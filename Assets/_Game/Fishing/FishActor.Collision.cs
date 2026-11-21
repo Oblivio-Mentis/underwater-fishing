@@ -11,6 +11,8 @@ namespace Raid
         float swimRadius;
         Vector3 lastClearSwimPosition;
         bool hasClearSwimPosition;
+        static readonly RaycastHit[] releasedHits = new RaycastHit[32];
+        static readonly Collider[] releasedOverlaps = new Collider[32];
 
         float SwimRadius
         {
@@ -191,13 +193,54 @@ namespace Raid
             return false;
         }
 
-        Bounds ExpandedRoom(Transform space, Bounds room)
+        Bounds ExpandedRoom(Transform space, Bounds room) => ExpandedRoom(space, room, SwimRadius);
+
+        static Bounds ExpandedRoom(Transform space, Bounds room, float bodyRadius)
         {
             var scale = space.lossyScale;
-            float radius = SwimRadius + SwimSkin;
+            float radius = bodyRadius + SwimSkin;
             room.Expand(new Vector3(radius / Mathf.Max(.0001f, Mathf.Abs(scale.x)),
                 radius / Mathf.Max(.0001f, Mathf.Abs(scale.y)), radius / Mathf.Max(.0001f, Mathf.Abs(scale.z))) * 2);
             return room;
+        }
+
+        // Released pocket fish are short-lived visual models, without a network FishActor.
+        // They use the same wall/interior rules and fade at the last clear position.
+        internal static bool ReleasedFishPathClear(Vector3 start, Vector3 end, float radius)
+        {
+            var overlaps = releasedOverlaps;
+            int count = Physics.OverlapSphereNonAlloc(start, radius, overlaps, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (count == overlaps.Length)
+            {
+                overlaps = Physics.OverlapSphere(start, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                count = overlaps.Length;
+            }
+            for (int i = 0; i < count; i++) if (SwimObstacle(overlaps[i])) return false;
+            Vector3 path = end - start;
+            float length = path.magnitude;
+            if (length > .00001f)
+            {
+                var hits = releasedHits;
+                count = Physics.SphereCastNonAlloc(start, radius, path / length, hits, length + SwimSkin,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                if (count == hits.Length)
+                {
+                    hits = Physics.SphereCastAll(start, radius, path / length, length + SwimSkin,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    count = hits.Length;
+                }
+                for (int i = 0; i < count; i++) if (SwimObstacle(hits[i].collider)) return false;
+            }
+            for (int i = 0; GetFishExclusion(i, out var space, out var room); i++)
+            {
+                room = ExpandedRoom(space, room, radius);
+                Vector3 localStart = space.InverseTransformPoint(start);
+                Vector3 localPath = space.InverseTransformVector(path);
+                if (room.Contains(localStart) || room.Contains(space.InverseTransformPoint(end))) return false;
+                if (localPath.sqrMagnitude > .000001f && room.IntersectRay(new Ray(localStart, localPath.normalized), out float entry)
+                    && entry <= localPath.magnitude) return false;
+            }
+            return true;
         }
 
         static bool GetFishExclusion(int index, out Transform space, out Bounds room)
