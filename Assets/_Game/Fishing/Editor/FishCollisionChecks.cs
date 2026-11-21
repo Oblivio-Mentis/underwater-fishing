@@ -36,6 +36,7 @@ namespace Raid.Editor
                 Move(fish, Vector3.right * 20);
                 Require(fish.transform.position.x <= wall.transform.position.x - radius, "A long reel/tug step crossed a thin wall.");
                 Require(Clear(fish, fish.transform.position), "Fish body overlaps the wall after sweep.");
+                Require(!ReleasedClear(origin, origin + Vector3.right * 20, radius), "A released pocket fish crossed the wall.");
 
                 Place(fish, origin + Vector3.up * (5 + radius * .5f));
                 Move(fish, Vector3.right * 20);
@@ -72,7 +73,9 @@ namespace Raid.Editor
                     "Fish entered the open ocean-side hatch.");
                 Require(!Clear(fish, lockObject.transform.position + airlock.ChamberBounds.center),
                     "An airlock spawn was accepted without a closed door collider.");
-                Debug.Log("RAID_FISH_COLLISION_PASS: thin wall, whole-body grazing, initial overlap, transformed submarine, interior recovery, open hatch.");
+                Require(!ReleasedClear(lockObject.transform.position + new Vector3(14, 2, 0),
+                    lockObject.transform.position + new Vector3(4, 2, 0), radius), "A released pocket fish entered the open hatch.");
+                Debug.Log("RAID_FISH_COLLISION_PASS: thin wall, whole-body grazing, initial overlap, transformed submarine, interior recovery, open hatch, cosmetic releases.");
             }
             finally
             {
@@ -88,6 +91,8 @@ namespace Raid.Editor
         static object Call(FishActor fish, string method, params object[] args) => typeof(FishActor).GetMethod(method, PrivateInstance).Invoke(fish, args);
         static void Move(FishActor fish, Vector3 movement) => Call(fish, "MoveSafely", movement);
         static bool Clear(FishActor fish, Vector3 point) => (bool)Call(fish, "IsSwimPositionClear", point);
+        static bool ReleasedClear(Vector3 start, Vector3 end, float radius) => (bool)typeof(FishActor)
+            .GetMethod("ReleasedFishPathClear", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { start, end, radius });
         static void Place(FishActor fish, Vector3 point) { fish.transform.position = point; Physics.SyncTransforms(); }
         static void Require(bool passed, string message) { if (!passed) throw new InvalidOperationException(message); }
     }

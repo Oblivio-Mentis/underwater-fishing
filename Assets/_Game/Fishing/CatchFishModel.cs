@@ -20,6 +20,8 @@ namespace Raid
         private FishActor actor;
         private float escapeAt = -1;
         private Vector3 escapeDirection;
+        private float escapeRadius;
+        private bool escapeBlocked;
 
         public static bool Supports(string species) => species == "Lanternfish" || species == "Bristlefish"
             || species == "Needlefish" || species == "Sailray";
@@ -46,7 +48,19 @@ namespace Raid
             var model = Create(null, species).GetComponent<CatchFishModel>();
             model.escapeAt = Time.time;
             model.escapeDirection = facing * new Vector3(Random.Range(-.6f,.6f),.18f,1).normalized;
-            model.transform.SetPositionAndRotation(position + model.escapeDirection*.55f, Quaternion.LookRotation(model.escapeDirection));
+            var bodyBounds = model.GetComponent<MeshFilter>().sharedMesh.bounds;
+            var tailBounds = model.tail.GetComponent<MeshFilter>().sharedMesh.bounds;
+            model.escapeRadius = .65f * Mathf.Max(bodyBounds.center.magnitude + bodyBounds.extents.magnitude,
+                model.tail.localPosition.magnitude + tailBounds.center.magnitude + tailBounds.extents.magnitude);
+            var start = position + model.escapeDirection * .55f;
+            if (!FishActor.ReleasedFishPathClear(position, start, model.escapeRadius))
+            {
+                model.gameObject.SetActive(false);
+                Destroy(model.gameObject);
+                return;
+            }
+            model.transform.SetPositionAndRotation(start, Quaternion.LookRotation(model.escapeDirection));
+            model.transform.localScale = Vector3.one * .65f;
         }
 
         private static GameObject MakePart(string label, Transform parent, Mesh mesh, Material[] materials)
@@ -64,7 +78,14 @@ namespace Raid
             {
                 float age = Time.time - escapeAt;
                 if (age >= 2.3f) { Destroy(gameObject); return; }
-                transform.position += escapeDirection * ((2.2f + Mathf.Sin(age*6)*.15f)*Time.deltaTime);
+                var next = transform.position + escapeDirection * ((2.2f + Mathf.Sin(age*6)*.15f)*Time.deltaTime);
+                if (!escapeBlocked && FishActor.ReleasedFishPathClear(transform.position, next, escapeRadius)) transform.position = next;
+                else if (!escapeBlocked)
+                {
+                    escapeBlocked = true;
+                    age = Mathf.Max(age, 1.8f);
+                    escapeAt = Time.time - age;
+                }
                 transform.localScale = Vector3.one * (.65f*Mathf.Clamp01(2.3f-age));
             }
             bool burst = escapeAt >= 0 || actor != null && (actor.Mode == FishMode.Struggling || actor.Mode == FishMode.Escaped || actor.Startled);
