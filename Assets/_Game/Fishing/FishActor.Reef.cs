@@ -46,7 +46,7 @@ namespace Raid
                 // A diver waiting at the shoal centre covers the entire inner entry ring.
                 float radius=i<8?6.5f:10.5f;
                 entry=_origin+new Vector3(Mathf.Cos(angle)*radius,.35f,Mathf.Sin(angle)*radius);
-                if(NearestSwimmer(entry,7)!=null || Physics.CheckSphere(entry,.65f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                if(NearestSwimmer(entry,7)!=null || !IsSwimPositionClear(entry))continue;
                 clear=true;break;
             }
             if(!clear){arrivalAt=Time.time+1.5f;return;}
@@ -138,8 +138,8 @@ namespace Raid
 
         Vector3 ClearHeading(Vector3 pos,Vector3 desired,float distance)
         {
-            if(Time.time<avoidUntil && !SolidAhead(pos,pos+avoidDirection*distance))return avoidDirection;
-            if(!SolidAhead(pos,pos+desired*distance))return desired;
+            if(Time.time<avoidUntil && ClearSwimDistance(pos,avoidDirection,distance)>=distance)return avoidDirection;
+            if(ClearSwimDistance(pos,desired,distance)>=distance)return desired;
             // Commit to one open side for the duration of a turn instead of
             // alternating directions against the corner of a rock every tick.
             float side=Vector3.Dot(transform.right,desired)>=0?1f:-1f;
@@ -147,16 +147,17 @@ namespace Raid
             {
                 float angle=(38+42*(i/2))*(i%2==0?side:-side);
                 var candidate=Quaternion.AngleAxis(angle,Vector3.up)*desired;
-                if(SolidAhead(pos,pos+candidate*distance))continue;
+                if(ClearSwimDistance(pos,candidate,distance)<distance)continue;
                 avoidDirection=candidate;
                 avoidUntil=Time.time+.65f;
                 return candidate;
             }
-            return !SolidAhead(pos,pos+Vector3.up*distance)?Vector3.up:Vector3.down;
+            return ClearSwimDistance(pos,Vector3.up,distance)>=distance?Vector3.up:Vector3.down;
         }
 
         void SwimReef(float dt,ref FishSnapshot state)
         {
+            if(!ResolveSwimOverlap())return;
             Vector3 pos=transform.position;
             if(Time.time>=senseAt && Time.time>=hookAvailableAt)
             {
@@ -180,8 +181,7 @@ namespace Raid
             swimSpeed=Mathf.MoveTowards(swimSpeed,speed,(fleeing?14f:2f)*dt);
             var heading=Vector3.RotateTowards(transform.forward,direction,dt*(fleeing?8f:2.3f),0);
             transform.rotation=Quaternion.LookRotation(heading);
-            Vector3 next=pos+transform.forward*(swimSpeed*dt);
-            if(!SolidAhead(pos,pos+transform.forward*(swimSpeed*dt+.48f)))transform.position=next;
+            MoveSafely(transform.forward*(swimSpeed*dt));
         }
     }
 }
