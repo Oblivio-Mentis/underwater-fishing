@@ -18,6 +18,9 @@ namespace Raid.Nereid
         TMP_Text display;
         float water,shownInner=1,shownOuter;
         public float WaterHeight => transform.position.y+Mathf.Lerp(-.12f,Height+.05f,water);
+        // Wild fish stay outside the entire lock even while its ocean door is open.
+        public Bounds ChamberBounds => new Bounds(new Vector3(OuterX*.5f,Height*.5f,0),
+            new Vector3(OuterX+.34f,Height+.36f,6.52f));
         public AirlockPad GetPad(int index) => index>=0&&index<pads.Length?pads[index]:null;
 
         public static NereidAirlock Install(Transform hull)
