@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
@@ -17,19 +16,16 @@ namespace Raid
         private readonly SyncVar<HarpoonContact> _impact = new();
         public HarpoonContact LastShotContact { get; private set; }
         public HarpoonContact AttachedContact => _impact.Value;
-        private static readonly List<HarpoonTool> ServerTools = new();
         private readonly SyncVar<NetworkObject> _fishObject = new();
         private readonly SyncVar<NetworkObject> _friendTarget = new();
         private readonly SyncVar<NetworkObject> _friendSource = new();
         private readonly SyncVar<float> _optOutRemaining = new();
         private FishActor _fish;
         private InputActionMap _actions;
-        private InputAction _fire, _release, _assist;
+        private InputAction _fire, _release;
         private LineRenderer _line;
         private float _nextHeartbeat, _nextFire, _lastControls;
-        private bool _reelHeld, _assistHeld;
-        private readonly SyncVar<NetworkObject> _assistTarget = new();
-        private readonly SyncVar<NetworkObject> _assistant = new();
+        private bool _reelHeld;
         private readonly SyncVar<bool> _reelingActive = new();
         public struct PocketCatch
         {
@@ -46,10 +42,10 @@ namespace Raid
         public DiverMotor Motor { get; private set; }
         public FishActor HookedFish => _fish;
         public int ActiveSlot => _slot.Value;
-        public bool HarpoonInHands => ActiveSlot == 0 && !HandsFull && _assistTarget.Value == null;
+        public bool HarpoonInHands => ActiveSlot == 0 && !HandsFull;
         public int ShotSequence => _shotSequence.Value;
-        public DiverMotor AssistTarget => MotorOf(_assistTarget.Value);
-        public DiverMotor AssistingDiver => MotorOf(_assistant.Value);
+        public DiverMotor AssistTarget => null;
+        public DiverMotor AssistingDiver => null;
         public bool HandsFull => _fish != null && _fish.RequiresPartner && _fish.Mode == FishMode.Captured;
         public int CatchCount => (HandsFull ? 1 : 0) + (_pocketA.Value.id > 0 ? 1 : 0)
             + (_pocketB.Value.id > 0 ? 1 : 0) + (_pocketC.Value.id > 0 ? 1 : 0);
@@ -94,7 +90,7 @@ namespace Raid
         public bool Reeling => IsServerInitialized
             ? _reelHeld && Time.unscaledTime - _lastControls < tuning.inputTimeout
             : _reelingActive.Value;
-        public bool IsAssisted => _assistant.Value != null;
+        public bool IsAssisted => _fish != null && _fish.IsCooperating;
 
         private void Awake()
         {
@@ -112,19 +108,17 @@ namespace Raid
 
         public override void OnStartServer()
         {
-            if (!ServerTools.Contains(this)) ServerTools.Add(this);
             _friendTarget.Value = null; _friendSource.Value = null; _optOutRemaining.Value = 0;
             _impact.Value=default;
             _reelingActive.Value=false;
             _friendRefuseUntil = _friendObstructed = 0;
             _friendLastPull = _lastControls = Time.unscaledTime;
-            _reelHeld = _assistHeld = false;
+            _reelHeld = false;
         }
 
         public override void OnStopServer()
         {
             ReleaseAll(false);
-            ServerTools.Remove(this);
         }
 
         public override void OnStartClient()
@@ -143,7 +137,6 @@ namespace Raid
             _actions = new InputActionMap("Harpoon");
             _fire = _actions.AddAction("FireAndReel", InputActionType.Button, "<Mouse>/leftButton");
             _release = _actions.AddAction("Release", InputActionType.Button, "<Keyboard>/r");
-            _assist = _actions.AddAction("Assist", InputActionType.Button, "<Keyboard>/e");
             _select = new InputAction[5];
             for (int slot = 0; slot < _select.Length; slot++)
                 _select[slot] = _actions.AddAction("Slot" + (slot + 1), InputActionType.Button, "<Keyboard>/" + (slot + 1));
@@ -175,18 +168,14 @@ namespace Raid
             if (Application.isFocused && _release.WasPressedThisFrame() && (controlling || IsPulled)) ReleaseServer();
             if (Time.unscaledTime < _nextHeartbeat) return;
             _nextHeartbeat = Time.unscaledTime + Mathf.Max(0.02f, tuning.heartbeatInterval);
-            bool gripInput = _assist.IsPressed() && (!UI.UiInputGate.Active || UI.UiInputGate.AllowAssist || AssistTarget != null)
-                || ActiveSlot == 1 && _fire.IsPressed();
             bool reel = controlling && ActiveSlot == 0 && _fire.IsPressed();
-            bool assist = controlling && gripInput;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (!UI.UiInputGate.Blocked && !UI.UiInputGate.PointerReserved)
             {
                 reel |= Time.unscaledTime < _qaReelUntil;
-                assist |= Time.unscaledTime < _qaGripUntil;
             }
 #endif
-            SetControlsServer(reel, assist);
+            SetControlsServer(reel);
         }
 
         [ServerRpc(RequireOwnership = true)]
@@ -222,10 +211,9 @@ namespace Raid
         }
 
         [ServerRpc(RequireOwnership = true)]
-        private void SetControlsServer(bool reel, bool assist)
+        private void SetControlsServer(bool reel)
         {
             _reelHeld = reel && !Motor.IsHelpless && ActiveSlot == 0;
-            _assistHeld = assist && !Motor.IsHelpless && ActiveSlot <= 1;
             _lastControls = Time.unscaledTime;
         }
 
@@ -245,7 +233,6 @@ namespace Raid
             _optOutRemaining.Value = _friendRefuseUntil - Time.unscaledTime;
             if (IsPulled) { ReleaseIncomingFriend(); return; }
             if (OwnsFriendTether) { ReleaseOutgoingFriend(); return; }
-            if (AssistTarget != null) { DetachGrip(); _assistHeld = false; return; }
             if (_fish != null) _fish.ReleaseHook(this);
             else EmptyPocket(ActiveSlot, true);
         }
@@ -257,14 +244,14 @@ namespace Raid
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        private float _qaReelUntil, _qaGripUntil;
+        private float _qaReelUntil;
 
         internal bool QaHoldOwned(bool grip, float duration)
         {
             if (!IsClientInitialized || !IsOwner || Motor.IsHelpless || UI.UiInputGate.Blocked || UI.UiInputGate.PointerReserved) return false;
             float until = Time.unscaledTime + Mathf.Clamp(duration, 0, 15);
-            if (grip) _qaGripUntil = until;
-            else _qaReelUntil = until;
+            if (grip) return false; // Cooperation requires an actual second harpoon hit.
+            _qaReelUntil = until;
             return true;
         }
 
@@ -294,8 +281,6 @@ namespace Raid
         {
             ReleaseOutgoingFriend();
             ReleaseIncomingFriend();
-            DetachGrip();
-            ToolOf(_assistant.Value)?.DetachGrip();
             if (_fish != null) _fish.ReleaseHook(this);
             for (int slot = 2; slot < 5; slot++) EmptyPocket(slot, showDrops);
         }
@@ -384,7 +369,6 @@ namespace Raid
                 _fish = null;
                 _fishObject.Value = null;
                 _impact.Value = default;
-                ToolOf(_assistant.Value)?.DetachGrip();
             }
         }
 
@@ -395,54 +379,11 @@ namespace Raid
             if (Motor.IsHelpless)
             {
                 ReleaseAll();
-                _reelHeld = _assistHeld = false;
+                _reelHeld = false;
                 return;
             }
             _optOutRemaining.Value = Mathf.Max(0, _friendRefuseUntil - Time.unscaledTime);
             TickFriendTether();
-            TickGrip();
-        }
-
-        private void TickGrip()
-        {
-            if (!_assistHeld || tuning == null || TetherActive || _fish != null || ActiveSlot > 1
-                || Time.unscaledTime - _lastControls >= tuning.inputTimeout)
-            { DetachGrip(); return; }
-            var shooter = ToolOf(_assistTarget.Value);
-            float reach = Mathf.Min(2.4f, tuning.assistRange);
-            if (shooter != null)
-            {
-                if (!CanGrip(shooter, reach + .45f)) { DetachGrip(); return; }
-            }
-            else
-            {
-                float nearest = reach;
-                foreach (var candidate in ServerTools)
-                {
-                    if (!CanGrip(candidate, nearest)) continue;
-                    shooter = candidate;
-                    nearest = Vector3.Distance(transform.position, candidate.transform.position);
-                }
-                if (shooter == null) return;
-                _assistTarget.Value = shooter.NetworkObject;
-                shooter._assistant.Value = NetworkObject;
-            }
-            // Pull both divers as one team. The motor sweeps collisions even when the helper is tugged toward the shooter.
-            Vector3 toShooter = shooter.transform.position - transform.position;
-            if (toShooter.magnitude > 1.15f)
-                Motor.ApplyTetherMotion(toShooter.normalized * Mathf.Min(toShooter.magnitude - 1.15f, 5f * Time.fixedDeltaTime));
-        }
-
-        private bool CanGrip(HarpoonTool shooter, float reach) => shooter != null && shooter != this
-            && shooter.gameObject.scene == gameObject.scene && shooter._fish != null && shooter._fish.Mode != FishMode.Captured
-            && !shooter.Motor.IsHelpless && !shooter.TetherActive && (shooter._assistant.Value == null || shooter._assistant.Value == NetworkObject)
-            && (shooter.transform.position - transform.position).sqrMagnitude <= reach * reach && FriendLineVisible(shooter);
-
-        private void DetachGrip()
-        {
-            var shooter = ToolOf(_assistTarget.Value);
-            if (shooter != null && shooter._assistant.Value == NetworkObject) shooter._assistant.Value = null;
-            _assistTarget.Value = null;
         }
 
         private void LateUpdate()
@@ -466,7 +407,6 @@ namespace Raid
             target._friendSource.Value = NetworkObject;
             _friendObstructed = 0; _friendLastPull = Time.unscaledTime;
             _friendExpiresAt = Time.unscaledTime + Safe(friendTetherTuning.maximumDuration, 10, 1, 20);
-            _assistHeld = false;
             return true;
         }
 
@@ -553,9 +493,9 @@ namespace Raid
             if (!IsClientInitialized || !IsOwner) return;
             GUI.Box(new Rect(Screen.width - 376f, Screen.height - 112f, 360f, 96f), "HARPOON");
             string status = _fish == null ? "Aim at a fish — LMB to fire" : _fish.Mode == FishMode.Captured
-                ? $"CARGO: {_fish.SpeciesId} — bring to container" : $"{_fish.Mode}   Tension {_fish.Tension:P0}   Stamina {_fish.Stamina:F1}";
+                ? $"CARGO: {_fish.SpeciesId} — bring to container" : $"{_fish.Mode}   Tension {_fish.Tension:P0}   Distance {Vector3.Distance(transform.position, _fish.transform.position):F1} m";
             GUI.Label(new Rect(Screen.width - 364f, Screen.height - 82f, 340f, 24f), status);
-            GUI.Label(new Rect(Screen.width - 364f, Screen.height - 54f, 340f, 24f), "Hold LMB: reel / ease during bursts   E: help   R: drop");
+            GUI.Label(new Rect(Screen.width - 364f, Screen.height - 54f, 340f, 24f), "Hold LMB: reel / same fish, same direction   R: drop");
         }
 
         private void OnDestroy()

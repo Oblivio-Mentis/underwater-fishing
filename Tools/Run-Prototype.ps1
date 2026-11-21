@@ -1,4 +1,4 @@
-param([ValidateSet('Menu','Host','Client')][string]$Mode='Menu', [string]$Build='FirstPlayable')
+param([ValidateSet('Menu','Host','Client')][string]$Mode='Menu', [string]$Build='RAID014')
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $buildDirectory = Join-Path $projectRoot "Builds/$Build"
 $gameExecutable = Join-Path $buildDirectory 'UnderwaterFishing.exe'

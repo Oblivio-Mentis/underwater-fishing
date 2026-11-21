@@ -49,3 +49,5 @@
 .idea/
 crashlytics-build.properties
 # <<< studioigor:unity
+.studioigor/local/
+.studioigor/test-results/

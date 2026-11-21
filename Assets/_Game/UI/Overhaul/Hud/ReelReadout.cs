@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace Raid.UI
 {
-    // Both participants see the same hook, tension and stamina snapshots.
+    // Each angler sees their line and the shared capture progress.
     sealed class ReelReadout
     {
         readonly RectTransform root;
@@ -60,14 +60,14 @@ namespace Raid.UI
         public void Refresh(UiContext ctx)
         {
             var tool=ctx.Harpoon;
-            bool helping=tool!=null&&tool.AssistTarget!=null;
-            if(helping)tool=tool.AssistTarget.GetComponent<HarpoonTool>();
             var fish=tool!=null?tool.HookedFish:null;
             bool active=!ctx.Player.IsDead && fish!=null && fish.Mode>=FishMode.Hooked && fish.Mode<=FishMode.Tired;
             root.gameObject.SetActive(active);
             if(!active)return;
             float t=Mathf.Clamp01(fish.Tension);
-            float energy=Mathf.Clamp01(fish.Stamina/Mathf.Max(.01f,fish.tuning.initialStamina*fish.power));
+            float distance=Vector3.Distance(tool.transform.position+Vector3.up*.6f,fish.transform.position);
+            float remaining=Mathf.Max(0,distance-fish.tuning.captureRange);
+            float progress=1-Mathf.Clamp01(remaining/Mathf.Max(.01f,fish.tuning.maxRange-fish.tuning.captureRange));
             SetTick(needle,t,new Vector2(4,18));
             for(int i=0;i<ticks.Length;i++)
             {
@@ -76,10 +76,12 @@ namespace Raid.UI
             }
             UiKit.Set(load,Mathf.RoundToInt(t*100)+"%");load.color=Signal(t);
             UiKit.Set(species,Species(fish.SpeciesId));
-            UiKit.Set(range,Vector3.Distance(tool.transform.position,fish.transform.position).ToString("0.0")+" м");
-            UiKit.Set(strength,"Силы рыбы   "+Mathf.RoundToInt(energy*100)+"%");
-            UiKit.Fraction(stamina,energy);
-            string action=helping?(ctx.Harpoon.ActiveSlot==1?"Отпустите ЛКМ или E, чтобы разжать захват":"Отпустите E, чтобы разжать захват"):fish.RequiresPartner&&!tool.IsAssisted?"Нужен захват напарника":t>=.82f?"Отпустите ЛКМ — обрыв близко":t>=.6f?"Ослабьте натяжение":"ЛКМ — тянуть"+(tool.IsAssisted?" вместе":"");
+            UiKit.Set(range,distance.ToString("0.0")+" м");
+            UiKit.Set(strength,"До захвата   "+remaining.ToString("0.0")+" м");
+            UiKit.Fraction(stamina,progress);
+            string action=t>=.82f?"Отпустите ЛКМ — обрыв близко":t>=.6f?"Ослабьте натяжение":
+                fish.RequiresPartner&&!tool.IsAssisted?(fish.HookCount<2?"Нужен второй гарпун в рыбу":"Тяните ЛКМ с одной стороны"):
+                tool.IsAssisted?"ЛКМ — тянуть вместе к себе":"ЛКМ — притянуть к себе";
             UiKit.Set(instruction,action);instruction.color=t>=.6f?Signal(t):UiTheme.Text;
         }
     }

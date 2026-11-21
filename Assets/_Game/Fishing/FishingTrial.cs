@@ -24,8 +24,8 @@ namespace Raid
         private string clientDir, reportPath;
         private RaidWorld world;
         private HarpoonTool host, helper;
-        private float nextGrip;
-        private bool refreshGrip;
+        private float nextHelper;
+        private bool refreshHelper;
         private ThreatDirector pausedThreats;
 
         public static void Begin(string remoteProbeDirectory, string resultPath)
@@ -68,7 +68,7 @@ namespace Raid
             if (host != null) host.QaHoldOwned(false, 0);
             if (helper != null)
             {
-                try { Send("fish_grip", 0); } catch (IOException) { }
+                try { Send("fish_reel", 0); } catch (IOException) { }
             }
             RestoreThreats();
             Write();
@@ -88,7 +88,10 @@ namespace Raid
             result.host = host.OwnerId;
             result.client = helper.OwnerId;
             var hello = Send("snapshot", 0);
-            yield return Wait(() => ReadClient()?.request == hello, 12, "Remote development probe did not acknowledge this trial.");
+            yield return Wait(() => { var peer=ReadClient(); return peer?.request==hello && peer.connected
+                && peer.owner==helper.OwnerId && peer.players==2 && !peer.inputBlocked; },
+                20, "Remote development probe did not reach a connected gameplay view.");
+            yield return Wait(()=>!UiInputGate.Blocked,5,"Host gameplay view did not become ready.");
             var remote = ReadClient();
             Require(remote != null && remote.owner == helper.OwnerId && remote.connected && remote.players == 2 && !remote.inputBlocked,
                 "Remote must be connected, playing, and own the other diver.");
@@ -155,31 +158,52 @@ namespace Raid
             yield return Hook(heavy);
             yield return Wait(() => heavy.Mode == FishMode.Struggling, 4, "Heavy fish did not enter its struggle.");
             float initial = heavy.Stamina;
+            Vector3 soloPosition = host.transform.position;
             Require(host.QaHoldOwned(false, 2), "Host could not hold reel.");
             yield return Pause(1.5f);
             Require(!host.IsAssisted && host.HookedFish == heavy && heavy.Mode == FishMode.Struggling &&
                 Mathf.Abs(heavy.Stamina - initial) < .025f, "Unassisted reeling reduced heavy stamina or changed state.");
             host.QaHoldOwned(false, 0);
+            Require(Vector3.Distance(soloPosition,host.transform.position)>.15f,"Unsupported large fish did not drag its angler.");
             Check("Heavy fish resisted a sustained solo reel at stamina " + initial.ToString("F2") + ".");
 
-            Phase("Remote diver grips shooter");
-            helper.Motor.Teleport(host.transform.position - host.Motor.AimDirection*1.45f);
+            Phase("Remote diver fires a second harpoon into the same fish");
+            helper.Motor.Teleport(heavy.transform.position-Vector3.forward*5-Vector3.up*.6f+Vector3.right*.7f);
             Physics.SyncTransforms();
-            Send("fish_grip", 15);
-            nextGrip = Time.unscaledTime + 5;
-            refreshGrip = true;
-            yield return Wait(() => host.AssistingDiver == helper.Motor && helper.AssistTarget == host.Motor &&
-                ReadClient()?.assistedOwner == host.OwnerId, 8, "No mutually observed physical grip.");
-            Check("Remote controls initiated grip; both peers observed the same shooter.");
+            Send("slot",0);
+            yield return Pause(.4f);
+            // Aim through the remote client's ordinary owned look/fire controls.
+            var direction=heavy.transform.position-(helper.transform.position+Vector3.up*.6f);
+            var angles=Quaternion.LookRotation(direction).eulerAngles;
+            Send("view",angles.y,Mathf.DeltaAngle(0,angles.x));
+            yield return Pause(.5f);
+            Send("fire",0);
+            yield return Wait(()=>helper.HookedFish==heavy && heavy.HookCount==2,5,"Remote harpoon did not join the existing fish.");
+            Check("Two independent owners attached separate harpoons to one fish.");
+            // Opposed lines must not count as cooperation even with both reels held.
+            helper.Motor.Teleport(heavy.transform.position+Vector3.forward*5-Vector3.up*.6f);
+            host.Motor.Teleport(heavy.transform.position-Vector3.forward*5-Vector3.up*.6f);
+            host.QaHoldOwned(false,1);
+            Send("fish_reel",1);
+            yield return Pause(.5f);
+            Require(!heavy.IsCooperating && heavy.Mode!=FishMode.Captured,"Opposing lines counted as cooperative pull.");
+            host.QaHoldOwned(false,0);
+            Send("fish_reel",0);
+            helper.Motor.Teleport(host.transform.position+Vector3.right*1.1f);
+            yield return Pause(.2f);
+            refreshHelper = true;
+            nextHelper = 0;
             Phase("Cooperative pull and heavy carry");
             yield return Reel(heavy);
-            refreshGrip = false;
+            refreshHelper = false;
             Require(!host.Motor.IsDead && host.HandsFull && host.CarriedFish == heavy && host.CatchCount == 4,
                 $"Heavy carry mismatch: health {host.Motor.Health:F1}, O2 {host.Motor.Oxygen:F1}, mode {heavy.Mode}, hands {host.HandsFull}, catches {host.CatchCount}.");
-            string releaseGrip=Send("fish_grip",0);
-            yield return Wait(() => {var peer=ReadClient();return peer?.request==releaseGrip && peer.assistedOwner<0 && !host.IsAssisted;},
-                12,"The independent helper did not return to its free-hand state after capture.");
-            yield return VerifyBothBolts();
+            string releaseGrip=Send("fish_reel",0);
+            yield return Wait(() => {var peer=ReadClient();return peer?.request==releaseGrip && helper.HookedFish==null && !host.IsAssisted;},
+                12,"The independent helper line did not detach after capture.");
+            Require(heavy.Stamina>0,"Distance capture still required exhausted stamina.");
+            Check("Heavy catch awarded once at nonzero stamina; helper harpoon released.");
+            Check("Remote helper returned to a free harpoon after the shared catch.");
             Require(!host.SelectSlot(1) && host.ActiveSlot == 0 && !host.QaFireOwned(), "Heavy catch allowed switching or firing.");
             yield return Pause(.5f);
             yield return Shot("catch-heavy.png");
@@ -260,7 +284,7 @@ namespace Raid
 
         private IEnumerator Reel(FishActor fish)
         {
-            bool pulling = true;
+            bool pulling = true, cooperativeSeen = false;
             float deadline = Time.unscaledTime + 65;
             long capturedId = fish.CargoId;
             while (fish.RequiresPartner ? fish.Mode != FishMode.Captured :
@@ -271,34 +295,27 @@ namespace Raid
                 if (fish.Tension >= .58f) pulling = false;
                 else if (fish.Tension < .24f) pulling = true;
                 host.QaHoldOwned(false, pulling ? .6f : 0);
-                if (refreshGrip && Time.unscaledTime >= nextGrip)
+                if (refreshHelper && Time.unscaledTime >= nextHelper)
                 {
-                    Send("fish_grip", 15);
-                    nextGrip = Time.unscaledTime + 5;
+                    Send("fish_reel", pulling ? 1 : 0);
+                    nextHelper = Time.unscaledTime + .25f;
+                }
+                if (refreshHelper && fish.IsCooperating && !cooperativeSeen)
+                {
+                    cooperativeSeen = true;
+                    Require(helper.HookedFish == fish, "Cooperation did not use the same fish.");
+                    Check("Both players reeled the same fish from an aligned direction.");
+                    yield return Shot("cooperative-lines.png");
                 }
                 yield return null;
             }
+            if (refreshHelper) Require(cooperativeSeen, "Heavy capture did not exercise aligned cooperative reeling.");
             host.QaHoldOwned(false, 0);
         }
 
-        private IEnumerator VerifyBothBolts()
+        private string Send(string action, float value, float second = 0)
         {
-            var local=FindObjectsByType<HarpoonShotFx>().FirstOrDefault(fx=>fx.VerifiedOwner==host.OwnerId
-                && fx.VerifiedShot==host.ShotSequence && fx.VerifiedFrames>=6 && fx.AnchorTravel>.2f);
-            Require(local!=null,"No moving host bolt was measured during the cooperative pull.");
-            Require(local.MaxTipError<.001f && local.MaxKnotError<.001f,"Host bolt separated from the fish or its cable.");
-            var request=Send("snapshot",0);
-            yield return Wait(()=>ReadClient()?.request==request,8,"No independent bolt snapshot.");
-            var peer=ReadClient();
-            Require(peer!=null && peer.anchorOwner==host.OwnerId && peer.anchorShot==host.ShotSequence
-                && peer.anchorFrames>=6 && peer.anchorTravel>.2f, "Peer did not observe the same moving hook.");
-            Require(peer.anchorTipError<.001f && peer.anchorKnotError<.001f,"Remote bolt separated from the fish or its cable.");
-            Check($"Hook #{host.ShotSequence}, host/peer frames {local.VerifiedFrames}/{peer.anchorFrames}, attached travel {local.AnchorTravel:F3}/{peer.anchorTravel:F3} m, worst tip drift {local.MaxTipError:F6}/{peer.anchorTipError:F6} m, worst nock drift {local.MaxKnotError:F6}/{peer.anchorKnotError:F6} m.");
-        }
-
-        private string Send(string action, float value)
-        {
-            var request = new UiQaProbe.Request { id=Guid.NewGuid().ToString("N"), action=action, number=value };
+            var request = new UiQaProbe.Request { id=Guid.NewGuid().ToString("N"), action=action, number=value, number2=second };
             string path=Path.Combine(clientDir,"request.json"), temp=path+"."+request.id+".tmp";
             File.WriteAllText(temp,JsonUtility.ToJson(request));
             if(File.Exists(path)) File.Replace(temp,path,null);
@@ -344,7 +361,8 @@ namespace Raid
             string path = Path.Combine(Path.GetDirectoryName(reportPath), filename);
             DateTime previous = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
             yield return null;
-            ScreenCapture.CaptureScreenshot(path);
+            if(Application.isBatchMode)UiQaProbe.CapturePeerCamera(path);
+            else ScreenCapture.CaptureScreenshot(path);
             // The screenshot is asynchronous. Keep the camera and held item in place until the frame reaches disk.
             yield return Wait(() => File.Exists(path) && File.GetLastWriteTimeUtc(path) != previous
                 && new FileInfo(path).Length > 0, 8, "Game View did not finish capture " + filename);

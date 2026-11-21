@@ -1,9 +1,9 @@
 # studioigor - Underwater Fishing
 PROJECT: Underwater Fishing
 PHASE: 6 — Mechanics
-UPDATED: 2026-11-19 15:43
+UPDATED: 2026-11-21 19:52
 ## Now
-Ручная оценка тональности сборки и ревью PR #11. Отдельно предстоит Steam-плейтест на двух аккаунтах.
+Ready for user playtest in InterfaceVerticalSlice or Builds/RAID014. Human game feel and external Steam accounts not tested. Work is local on raid/014-coop-harpoon; old checkout preserved on backup/before-upstream-20261121.
 
 ## Open questions
 Second Steam account/computer available later per user's answer. Cross-account Steam and human co-op/feel acceptance NOT RUN.
@@ -18,3 +18,4 @@ Second Steam account/computer available later per user's answer. Cross-account S
 | 2026-11-19 13:03 | 6 — Mechanics | RAID-011: 36 EditMode-тестов, пуск/стоп, пять LAN-участников и отмена гарпуна с обеих сторон. В Play Mode подтверждены 4/16 доставленных рыб, голод, усиление перекорма и возврат камеры. Финальное видео снято с камеры владельца, исправлена отрисовка капель. Windows release без предупреждений. | Ручной плейтест NEREID и ревью PR #9. Steam между двумя устройствами и аккаунтами, Overlay, физический ввод, звук и баланс остаются на ручную проверку. |
 | 2026-11-19 14:11 | 6 — Mechanics | RAID-012. Из камеры водолаза проверены HUD, резервуар, гибель и наблюдение. Два процесса FishNet поймали и доставили четыре улова, 38 EditMode-тестов и 16 проверок угроз прошли. | Ревью RAID-012, ручная оценка анимаций и внешний Steam-плейтест с двумя аккаунтами. |
 | 2026-11-19 15:43 | 6 — Mechanics | Настроены цвет воды, рассеянный свет и сигналы Фонарника. Сборка RAID013-Expedition проверена из камер хоста и клиента. | Ручная оценка тональности сборки и ревью PR #11. Отдельно предстоит Steam-плейтест на двух аккаунтах. |
+| 2026-11-21 19:52 | 6 — Mechanics | Imported upstream PRs 7-11; implemented aligned multi-harpoon fishing, proximity capture, unsupported fish surges and volume collision/ship exclusion on server and clients. 42 EditMode tests passed; collision fixture passed; two-peer fishing/cargo trial passed; Windows development build 0 errors/0 warnings. | Ready for user playtest in InterfaceVerticalSlice or Builds/RAID014. Human game feel and external Steam accounts not tested. Work is local on raid/014-coop-harpoon; old checkout preserved on backup/before-upstream-20261121. |

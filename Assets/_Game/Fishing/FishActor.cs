@@ -382,7 +382,12 @@ namespace Raid
             if (!IsServerInitialized)
             {
                 float blend = 1f - Mathf.Exp(-Time.deltaTime / Mathf.Max(0.02f, tuning.snapshotInterval));
-                transform.position = Vector3.Lerp(transform.position, _snapshot.Value.Position, blend);
+                var next = Vector3.Lerp(transform.position, _snapshot.Value.Position, blend);
+                bool swimming = _snapshot.Value.Active && Mode != FishMode.Captured && Mode != FishMode.Transported;
+                if (!swimming || ReleasedFishPathClear(transform.position, next, SwimRadius)) transform.position = next;
+                // Snapshot gaps must not draw a chord through a wall or from a hidden spawn inside the hull.
+                else if (IsSwimPositionClear(_snapshot.Value.Position)) transform.position = _snapshot.Value.Position;
+                else ResolveSwimOverlap();
                 transform.rotation = Quaternion.Slerp(transform.rotation, _snapshot.Value.Rotation, blend);
             }
             bool collidable = _snapshot.Value.Active && Mode != FishMode.Transported && Mode != FishMode.Captured;
@@ -393,6 +398,9 @@ namespace Raid
 
         private void OnSnapshotChanged(FishSnapshot previous, FishSnapshot next, bool asServer)
         {
+            if (!asServer && !IsServerInitialized && next.Active && next.Mode != FishMode.Captured && next.Mode != FishMode.Transported
+                && (!previous.Active || previous.Mode == FishMode.Captured || previous.Mode == FishMode.Transported))
+                transform.SetPositionAndRotation(next.Position, next.Rotation);
             if (!asServer && previous.Mode != next.Mode)
                 LayerStateChanged?.Invoke(new UniversalFsmLayerStateChange(0, "Default", (int)previous.Mode, (int)next.Mode));
         }

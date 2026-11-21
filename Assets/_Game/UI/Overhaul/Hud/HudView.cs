@@ -174,20 +174,20 @@ namespace Raid.UI
                     prompt=carryingLoot?UiText.HudLootOccupied:UiText.HudLootPrompt;color=carryingLoot?UiTheme.Amber:UiTheme.Text;break;
                 case UiInteraction.Assist:
                     if(reel.Visible)break;
-                    prompt=context.Harpoon.ActiveSlot==1?"ЛКМ — держать напарника":UiText.HudAssistPrompt;break;
+                    prompt=UiText.HudAssistPrompt;break;
                 case UiInteraction.Fish:
                     if(reel.Visible)break;
                     if(context.AimedFish!=null)
                     {
                         if(context.AimedFish.Mode==FishMode.Roam)prompt=context.Harpoon.ActiveSlot!=0?"1 — выбрать гарпун":context.AimedFish.RequiresPartner?"ЛКМ — зацепить · нужны двое":UiText.HudFishPrompt;
                         else if(context.Harpoon!=null && context.Harpoon.HookedFish==context.AimedFish)prompt=UiText.HudReelPrompt;
+                        else if(context.AimedFish.Mode>=FishMode.Hooked && context.AimedFish.Mode<=FishMode.Tired)
+                        {prompt=context.Harpoon.ActiveSlot!=0?"1 ? ??????? ??????":UiText.HudAssistPrompt;detail="???????? ? ????? ??????? ???? ? ?????? ??????";}
+                        else if(context.AimedFish.Mode>=FishMode.Hooked && context.AimedFish.Mode<=FishMode.Tired)
+                        {prompt=context.Harpoon.ActiveSlot!=0?"1 — выбрать гарпун":UiText.HudAssistPrompt;detail="Встаньте с одной стороны рыбы и тяните вместе";}
                         else {prompt=UiText.HudFishOccupied;color=UiTheme.Muted;}
                     }
                     break;
-            }
-            if(!reel.Visible && context.Harpoon!=null && context.Harpoon.AssistTarget!=null)
-            {
-                prompt="Держите напарника";detail=context.Harpoon.ActiveSlot==1?"Отпустите ЛКМ или E, чтобы разжать захват":"Отпустите E, чтобы разжать захват";color=UiTheme.Green;
             }
             var chamber=Nereid.NereidAirlock.Active;
             if(prompt.Length==0 && chamber!=null && chamber.Contains(player.transform.position) && context.World.Airlock.Busy)

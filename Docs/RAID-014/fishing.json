@@ -1,0 +1,28 @@
+{
+    "phase": "Hoist cargo into reservoir",
+    "status": "passed",
+    "error": "",
+    "host": 0,
+    "client": 1,
+    "checks": [
+        "Distinct connected owners 0 and 1",
+        "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Needlefish captured and stowed by one diver.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Lanternfish captured and stowed by one diver.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Needlefish captured and stowed by one diver.",
+        "Three loaded pockets include two distinct catches from one repopulating shoal; selecting a fish suppresses harpoon fire.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Heavy fish resisted a sustained solo reel at stamina 10,50.",
+        "Two independent owners attached separate harpoons to one fish.",
+        "Both players reeled the same fish from an aligned direction.",
+        "Heavy catch awarded once at nonzero stamina; helper harpoon released.",
+        "Remote helper returned to a free harpoon after the shared catch.",
+        "Heavy capture completed with all three small catches intact; tool switch and fire blocked.",
+        "Four authoritative catch IDs now swim in both cages; hands and pockets are empty.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Winch delivered each original ID to the reservoir and both cages emptied."
+    ]
+}

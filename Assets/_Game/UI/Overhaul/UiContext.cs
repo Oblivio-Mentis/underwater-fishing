@@ -58,19 +58,6 @@ namespace Raid.UI
                 AimedLoot=hit.collider.GetComponentInParent<LootActor>();AimedFish=hit.collider.GetComponentInParent<FishActor>();
                 if(AimedLoot!=null && hit.distance<=3 && AimedLoot.CarrierOwnerId<0 && !Loot.Any(l=>l!=null&&l.CarrierOwnerId==Player.OwnerId)){Interaction=UiInteraction.Loot;return;}
             }
-            foreach(var other in Players)
-            {
-                if(other==Player)continue;var tool=other.GetComponent<HarpoonTool>();
-                if(Harpoon!=null && Harpoon.ActiveSlot<=1 && !Harpoon.HandsFull && !Player.IsHelpless && !other.IsHelpless &&
-                    tool!=null && tool.HookedFish!=null && tool.HookedFish.Mode!=FishMode.Captured &&
-                    (tool.AssistingDiver==null||tool.AssistingDiver==Player) &&
-                    Vector3.Distance(Player.transform.position,other.transform.position)<=Mathf.Min(2.4f,Harpoon.tuning.assistRange))
-                {
-                    Vector3 from=Player.transform.position+Vector3.up*.6f,to=other.transform.position+Vector3.up*.6f;
-                    RaycastHit block;if(Physics.Raycast(from,(to-from).normalized,out block,Vector3.Distance(from,to),Harpoon.tuning.hitMask,QueryTriggerInteraction.Ignore)&&block.collider.GetComponentInParent<HarpoonTool>()!=tool)continue;
-                    AssistTarget=tool;Interaction=UiInteraction.Assist;return;
-                }
-            }
             if(AimedFish!=null)Interaction=UiInteraction.Fish;
         }
     }

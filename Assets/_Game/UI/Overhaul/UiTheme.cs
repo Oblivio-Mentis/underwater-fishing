@@ -19,7 +19,20 @@ namespace Raid.UI
     {
         public static bool Active, Modal, AllowAssist, PointerReserved;
         public static float ResumeAt;
+#if UNITY_EDITOR
+        public static bool Blocked => Active && (Modal || Time.unscaledTime < ResumeAt || !HasInputFocus);
+        static bool HasInputFocus
+        {
+            get
+            {
+                // An explicitly requested batch playtest has no focusable Game View.
+                if (Application.isBatchMode && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-raid-fishing-validation") >= 0) return true;
+                return Application.isFocused;
+            }
+        }
+#else
         public static bool Blocked => Active && (Modal || Time.unscaledTime < ResumeAt || !Application.isFocused);
+#endif
         public static void Reset() { Active=false; Modal=false; AllowAssist=false; PointerReserved=false; ResumeAt=0; }
     }
     public enum UiPage { None, Main, Connection, Crew, Terminal, Cargo, Pause, Settings }

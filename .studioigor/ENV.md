@@ -1,14 +1,14 @@
 # Environment
 VERIFIED: no
-## Installed
-Unity6000.5.6f1 at C:/Program Files/Unity/Hub/Editor/6000.5.6f1/Editor/Unity.exe.
-Unity MCP already installed and live; used for editor/scene/build/test/console operations.
-Git local only. Mandatory packages pinned in Packages manifest+lock.
+
+Unity 6000.5.6f1 is installed at C:/Program Files/Unity/Hub/Editor/6000.5.6f1/Editor/Unity.exe.
+Current scene: Assets/_Game/Scenes/InterfaceVerticalSlice.unity. Current build: Builds/RAID014/UnderwaterFishing.exe.
+
 ## Commands
-RUN: powershell -File Tools/Run-Prototype.ps1
-TEST: Unity MCP run_tests(mode=EditMode, assembly_names=[Raid.Progression.Tests])
-BUILD: Unity MCP manage_build(action=build, target=windows64, scenes=[Assets/_Game/Scenes/FirstPlayable.unity])
-CAPTURE: Unity MCP manage_camera(action=screenshot, output_folder=.studioigor/captures/playable)
-EDITOR: open existing RAID project in Unity Hub
-## Verification note
-Actual tool-run results live in Docs/TEST_RESULTS.md. VERIFIED remains no because studio.py verify shell adapter is not configured; this does not replace actual editor checks.
+RUN: powershell -ExecutionPolicy Bypass -File Tools/Run-Prototype.ps1
+TEST: & 'C:/Program Files/Unity/Hub/Editor/6000.5.6f1/Editor/Unity.exe' -batchmode -nographics -projectPath . -runTests -testPlatform EditMode -testResults Logs/RAID014/editmode.xml -logFile Logs/RAID014/tests.log
+BUILD: & 'C:/Program Files/Unity/Hub/Editor/6000.5.6f1/Editor/Unity.exe' -batchmode -nographics -quit -projectPath . -executeMethod Raid.Editor.Raid014Validation.Build -logFile Logs/RAID014/build.log
+CAPTURE: Two-peer FishingTrial via Raid.Editor.Raid014Validation.RunFishing; requires -raid-host -raid-fishing-validation and independent development client with -raid-ui-probe Logs/RAID014/client. GPU required.
+EDITOR: Unity 6000.5.6f1 -projectPath C:/Users/evernthi/Documents/RAID -executeMethod Raid.Editor.Raid014Validation.OpenPlayable
+
+Close interactive Unity before batch runs. Validation evidence: Logs/RAID014. Separate Steam accounts and human game-feel acceptance remain manual.
