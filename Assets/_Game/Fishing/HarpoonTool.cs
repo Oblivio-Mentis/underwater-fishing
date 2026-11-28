@@ -702,7 +702,8 @@ namespace Raid
         public static bool AimCast(FishingTuning tuning, Vector3 eye, Vector3 direction, out RaycastHit hit)
         {
             bool didHit=Physics.Raycast(eye, direction, out hit, tuning.maxRange, tuning.hitMask, QueryTriggerInteraction.Ignore);
-            if(didHit && hit.collider.GetComponentInParent<FishActor>()!=null) return true;
+            if(didHit && (hit.collider.GetComponentInParent<FishActor>()!=null ||
+                hit.collider.GetComponentInParent<DiverMotor>() is { IsTrapped:true }))return true;
             if(tuning.hitAssistRadius<=0) return didHit;
             if(Physics.SphereCast(eye, tuning.hitAssistRadius, direction, out var wide, tuning.maxRange, tuning.hitMask, QueryTriggerInteraction.Ignore)
                 && (wide.collider.GetComponentInParent<FishActor>()!=null && (!didHit || wide.distance<=hit.distance+tuning.hitAssistRadius)

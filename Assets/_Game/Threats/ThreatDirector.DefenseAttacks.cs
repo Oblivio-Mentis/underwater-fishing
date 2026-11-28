@@ -669,17 +669,20 @@ namespace Raid
             {ReleaseVictim(a);SetPose(a,AttackerPose.Stagger,.8f);return;}
             if(!linked)return;
             float age=(float)(DefenseClock-a.captureStarted);
-            float speed=defenseTuning.squidReelSpeed*Mathf.SmoothStep(.39f,1,age/1.85f);
-            if(victim.TryGetComponent<HarpoonTool>(out var harpoon) && harpoon.TeammateReelsThisDiver)
+            var delta=mouth-chest;
+            float remaining=delta.magnitude;
+            float longPull=Mathf.InverseLerp(7,defenseTuning.squidTongueRange,remaining);
+            float speed=Mathf.Lerp(defenseTuning.captiveCarrySpeed,defenseTuning.squidReelSpeed,longPull)*
+                Mathf.SmoothStep(.37f,1,age/2.4f);
+            bool teammateLine=victim.TryGetComponent<HarpoonTool>(out var harpoon) && harpoon.IsPulled;
+            if(teammateLine && harpoon.TeammateReelsThisDiver)
                 speed*=.27f;
             else if(a.rescuePull>0 && a.hooks.Count>0)
                 speed*=.48f;
             else if(victim.CanBreakRaidGrip && victim.TryGetComponent<RescueTool>(out var rescue) &&
                 rescue.DisplayTargetOwnerId==victim.OwnerId)
                 speed*=Mathf.Lerp(1,.39f,rescue.DisplayProgress);
-            var delta=mouth-chest;
-            float remaining=delta.magnitude;
-            if(remaining<=.37f && age>=defenseTuning.squidMinimumPullSeconds)
+            if(remaining<=.37f && age>=defenseTuning.squidMinimumPullSeconds && !teammateLine)
             {
                 ReleaseVictim(a);
                 victim.ConsumeBySquid();
