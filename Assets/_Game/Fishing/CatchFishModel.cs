@@ -9,13 +9,28 @@ namespace Raid
         private sealed class Shape
         {
             public Mesh body, tail;
-            public Material[] colors, wildColors;
+            public Vector3[] restVertices;
+            public Material[] colors, wildColors, catchColors;
         }
+        // Procedural spine: a travelling wave from head to tail plus a C-bend into the turn.
+        // The collider keeps the rest mesh; the harpoon anchor is displaced by the same function
+        // on every peer (see HarpoonContact.ResolveOn), so the bolt rides the bent body.
+        private Shape shape;
+        private Mesh spineMesh;
+        private Vector3[] spineWork;
+        private float wavePhase, waveAmplitude, bendCurve, yawRate, tailSlope, strokeClock;
+        private bool clockStarted;
+        private Vector3 lastHeading, lastAnchorForBend;
+        private bool hasHeading;
+        private const float HeadZ = .52f, TailZ = -.47f;
 
         private static readonly Dictionary<string, Shape> Shapes = new();
         private Transform tail;
         public Transform Tail => tail;
-        private float phase, strokeWeight;
+        public long CargoId { get; internal set; }
+        private float phase, strokeWeight, speedWeight, hitRecoil;
+        private int seenHook;
+        private Vector3 lastPosition;
         private bool ray;
         private FishActor actor;
         private float escapeAt = -1;
@@ -26,18 +41,21 @@ namespace Raid
         public static bool Supports(string species) => species == "Lanternfish" || species == "Bristlefish"
             || species == "Needlefish" || species == "Sailray";
 
-        public static GameObject Create(Transform parent, string species)
+        public static GameObject Create(Transform parent, string species, long cargoId = 0)
         {
             if (!Supports(species)) species = "Lanternfish";
             if (!Shapes.TryGetValue(species, out var shape) || shape.body == null)
                 Shapes[species] = shape = Build(species);
             var live=parent==null?null:parent.GetComponent<FishActor>();
-            var finish=live==null || shape.wildColors==null?shape.colors:shape.wildColors;
+            var finish=live!=null?shape.wildColors: cargoId>0?shape.catchColors:null;
+            finish ??= shape.colors;
             var body = MakePart(species, parent, shape.body, finish);
             var model = body.AddComponent<CatchFishModel>();
+            model.shape = shape;
             model.tail = MakePart("Caudal fin", body.transform, shape.tail, finish).transform;
             model.tail.localPosition = Vector3.back * .43f;
-            model.phase = Random.value * 6.28f;
+            model.CargoId = cargoId;
+            model.phase = cargoId>0?(cargoId%8191)/8191f*Mathf.PI*2:Random.value * 6.28f;
             model.actor = live;
             model.ray = species == "Sailray";
             return body;
@@ -72,8 +90,59 @@ namespace Raid
             return part;
         }
 
+        public Vector3 Displace(Vector3 local)
+        {
+            float t = Mathf.Clamp01((HeadZ - local.z) / (HeadZ - TailZ));
+            float wave = SwimWave(wavePhase,t,waveAmplitude);
+            float bend = bendCurve * t * t;
+            if (ray)
+            {
+                // A ray ripples its wings vertically and barely bends its short body.
+                local.y += Mathf.Sin(wavePhase - Mathf.Abs(local.x) * 2.4f - t * 1.2f) * waveAmplitude * .9f * Mathf.Clamp01(Mathf.Abs(local.x) * 1.4f);
+                local.x += wave * .25f + bend * .6f;
+                return local;
+            }
+            local.x += wave + bend;
+            // Pectoral fins flap up and down out of phase with the tail beat.
+            float fin = Mathf.Clamp01((Mathf.Abs(local.x) - .22f) / .18f);
+            if (fin > 0) local.y += Mathf.Sin(wavePhase * 1.15f + Mathf.Sign(local.x) * .6f) * (.03f + waveAmplitude * .35f) * fin;
+            return local;
+        }
+
+        internal static float SwimWave(float phase,float along,float amplitude)
+        {
+            float envelope=.08f+along*along*(.3f+.7f*along);
+            return Mathf.Sin(phase-along*3.1f)*amplitude*envelope;
+        }
+
+        private void DeformSpine()
+        {
+            if (shape == null || shape.body == null) return;
+            if (spineMesh == null)
+            {
+                var filter = GetComponent<MeshFilter>();
+                shape.restVertices ??= shape.body.vertices;
+                spineMesh = Instantiate(shape.body);
+                spineMesh.name = shape.body.name + " / spine";
+                spineMesh.hideFlags = HideFlags.DontSave;
+                spineMesh.MarkDynamic();
+                spineWork = new Vector3[shape.restVertices.Length];
+                filter.sharedMesh = spineMesh;
+            }
+            var rest = shape.restVertices;
+            for (int i = 0; i < rest.Length; i++) spineWork[i] = Displace(rest[i]);
+            spineMesh.vertices = spineWork;
+            spineMesh.RecalculateNormals();
+            spineMesh.RecalculateBounds();
+            // The hinged caudal fin sits on the displaced spine end and follows its slope.
+            Vector3 root = Displace(Vector3.back * .43f), ahead = Displace(Vector3.back * .33f);
+            tail.localPosition = root;
+            tailSlope = Mathf.Atan2(ahead.x - root.x, ahead.z - root.z) * Mathf.Rad2Deg;
+        }
+
         private void LateUpdate()
         {
+            if (actor != null && (!actor.InHabitat || actor.IsStowed || actor.Mode==FishMode.Transported)) return;
             if (escapeAt >= 0)
             {
                 float age = Time.time - escapeAt;
@@ -89,29 +158,90 @@ namespace Raid
                 transform.localScale = Vector3.one * (.65f*Mathf.Clamp01(2.3f-age));
             }
             bool burst = escapeAt >= 0 || actor != null && (actor.Mode == FishMode.Struggling || actor.Mode == FishMode.Escaped || actor.Startled);
+            // Actual travel speed drives tail frequency and amplitude; a hover barely moves, a surge whips.
+            float dt=Mathf.Max(Time.deltaTime,.0001f);
+            // On the host the body glides between fixed steps; everywhere else the parent is already smooth.
+            Vector3 presentedPosition = transform.position; Quaternion presentedRotation = transform.rotation;
+            bool presented = actor != null && actor.PresentedPose(out presentedPosition, out presentedRotation);
+            if (presented) transform.position = presentedPosition;
+            Vector3 anchor=presented?presentedPosition:transform.parent==null?transform.position:transform.parent.position;
+            float travel=Vector3.Distance(anchor,lastPosition)/dt;
+            lastPosition=anchor;
+            if(actor!=null)
+            {
+                var behaviour=actor.Behaviour;
+                float wanted=Mathf.InverseLerp(.25f,4.5f,travel);
+                if(behaviour==FishBehaviour.Hover||behaviour==FishBehaviour.Weakened)wanted*=.55f;
+                if(behaviour==FishBehaviour.Surge||behaviour==FishBehaviour.Flee||behaviour==FishBehaviour.LastEscape)wanted=Mathf.Max(wanted,.85f);
+                speedWeight=Mathf.MoveTowards(speedWeight,Mathf.Clamp01(wanted),dt*4f);
+                if(actor.HookSequence!=seenHook){seenHook=actor.HookSequence;if(seenHook>0)hitRecoil=1;}
+            }
+            hitRecoil=Mathf.MoveTowards(hitRecoil,0,dt*4.2f);
+            // The C-bend follows the curvature of the actual path, not the object's yaw: a fish
+            // that is pulled sideways by a line bends into that drift, and a snapped rotation
+            // from the network does not kink the body for a frame.
+            Vector3 travelDir = anchor - lastAnchorForBend;
+            float travelLen = travelDir.magnitude;
+            if (travelLen > .004f)
+            {
+                travelDir /= travelLen;
+                if (hasHeading)
+                {
+                    float signed = Vector3.SignedAngle(lastHeading, travelDir, Vector3.up);
+                    float rate = Mathf.Clamp(signed / Mathf.Max(dt, .008f), -360, 360);
+                    yawRate = Mathf.Lerp(yawRate, rate, 1 - Mathf.Exp(-dt * 4));
+                }
+                lastHeading = Vector3.Slerp(hasHeading ? lastHeading : travelDir, travelDir, 1 - Mathf.Exp(-dt * 12));
+                hasHeading = true;
+                lastAnchorForBend = anchor;
+            }
+            else yawRate = Mathf.Lerp(yawRate, 0, 1 - Mathf.Exp(-dt * 4));
             float clock=Time.time, offset=phase;
             if(actor!=null && (actor.IsServerInitialized || actor.IsClientInitialized))
             {
-                // All peers articulate the collider and the fin holding the bolt at the same network phase.
+                // All peers articulate the collider and the fin holding the bolt at the same network phase,
+                // but the shared clock is only a slow drift reference: the stroke itself advances by frame time,
+                // so a tick correction never snaps the tail.
                 var timer=actor.TimeManager;
-                clock=(float)(timer.TicksToTime(timer.Tick)+timer.GetTickElapsedAsDouble());
+                float shared=(float)(timer.TicksToTime(timer.Tick)+timer.GetTickElapsedAsDouble());
+                if(!clockStarted){strokeClock=shared;clockStarted=true;}
+                strokeClock+=Time.deltaTime;
+                float drift=shared-strokeClock;
+                strokeClock+=Mathf.Abs(drift)>.6f?drift:drift*(1-Mathf.Exp(-dt*1.2f));
+                clock=strokeClock;
                 offset=actor.ObjectId*2.39996f;
             }
             // The head leads each stroke; the hinged caudal fin follows out of phase.
             // Animate the meshes that own the hit colliders so an attached bolt rides
             // the same moving surface for the angler and observers.
-            strokeWeight=Mathf.MoveTowards(strokeWeight,burst?1f:0f,Time.deltaTime*6f);
+            strokeWeight=Mathf.MoveTowards(strokeWeight,Mathf.Max(burst?1f:0f,speedWeight),Time.deltaTime*6f);
             float cruise=clock*(ray?3.7f:7.1f)+offset, sprint=clock*14f+offset;
             float lead=Mathf.Lerp(Mathf.Sin(cruise),Mathf.Sin(sprint),strokeWeight);
-            float whip=Mathf.Lerp(Mathf.Sin(cruise-.9f)*25f,Mathf.Sin(sprint-.9f)*39f,strokeWeight);
-            tail.localRotation=Quaternion.Euler(ray?whip*.52f:0,ray?whip*.42f:whip,0);
+            float amplitude=Mathf.Lerp(.55f,1f,Mathf.Max(strokeWeight,speedWeight));
+            float whip=Mathf.Lerp(Mathf.Sin(cruise-.9f)*25f,Mathf.Sin(sprint-.9f)*39f,strokeWeight)*amplitude;
+            // Hook shock: a short asymmetric flinch of the whole tail, then back to the swim stroke.
+            float flinch=hitRecoil>0?Mathf.Sin(hitRecoil*Mathf.PI)*Mathf.Sin(hitRecoil*22f)*28f:0;
+            // Spine wave: faster and larger with effort; bend follows the measured turn rate.
+            wavePhase = Mathf.Lerp(cruise, sprint, strokeWeight) - .9f;
+            // Readable at a glance: a resting Lanternfish swings its tail root ~6 cm, a bolting one ~16 cm.
+            float effort = Mathf.Max(strokeWeight, speedWeight);
+            waveAmplitude = Mathf.Lerp(ray ? .05f : .075f, ray ? .11f : .19f, effort) + Mathf.Abs(flinch) * .003f;
+            float targetBend = Mathf.Clamp(-yawRate / 110f, -1, 1) * (ray ? .18f : .30f) * Mathf.Clamp01(travel / .6f);
+            bendCurve = Mathf.Lerp(bendCurve, targetBend, 1 - Mathf.Exp(-dt * 7));
+            DeformSpine();
+            tail.localRotation=Quaternion.Euler(ray?whip*.52f:0,(ray?whip*.42f:whip)*.55f+flinch+tailSlope,0);
             if(actor!=null)
             {
-                float bank=ray?8f:3.5f;
-                transform.localRotation=Quaternion.Euler(Mathf.Sin(cruise*.48f)*1.8f,
-                    lead*Mathf.Lerp(3.5f,8f,strokeWeight),Mathf.Sin(cruise-.6f)*bank);
+                // The body itself stays still: the spine wave and the tail carry the stroke.
+                // Only a slow roll remains, so the silhouette never vibrates against the spine.
+                float bank=ray?4f:1.6f;
+                var roll=Quaternion.Euler(-flinch*.12f,flinch*.25f,Mathf.Sin(cruise*.5f-.6f)*bank+flinch*.3f);
+                if(presented)transform.rotation=presentedRotation*roll;
+                else transform.localRotation=roll;
             }
         }
+
+        private void OnDestroy() { if (spineMesh != null) Destroy(spineMesh); }
 
         private static Shape Build(string species)
         {
@@ -139,10 +269,10 @@ namespace Raid
             }
 
             var wetShader=Resources.Load<Shader>("NereidFishSkin");
-            Material[] wild=null;
+            Material[] wild=null,loaded=null;
             if(wetShader!=null)
             {
-                wild=new Material[colors.Length];
+                wild=new Material[colors.Length];loaded=new Material[colors.Length];
                 for(int i=0;i<wild.Length;i++)
                 {
                     var lit=colors[i];
@@ -151,7 +281,11 @@ namespace Raid
                     waterSkin.SetColor("_BaseColor",albedo);
                     waterSkin.SetColor("_RimColor",Color.Lerp(albedo,new Color(.60f,.81f,.81f),.56f));
                     waterSkin.SetColor("_EmissionColor",lit.GetColor("_EmissionColor"));
-                    waterSkin.SetFloat("_Smoothness",lit.GetFloat("_Smoothness"));wild[i]=waterSkin;
+                    waterSkin.SetFloat("_Smoothness",lit.GetFloat("_Smoothness"));
+                    waterSkin.SetFloat("_PatternStrength",i<3?(ray?.78f:.36f):0);
+                    wild[i]=waterSkin;
+                    loaded[i]=new Material(waterSkin){name=species+" / transported scales "+i,hideFlags=HideFlags.DontSave};
+                    loaded[i].SetFloat("_CargoLighting",1);
                 }
             }
 
@@ -248,7 +382,7 @@ namespace Raid
             else foreach (int sign in new[]{-1,1})
                 tail.Fin(new Vector3(0,sign*.045f,.015f),new Vector3(0,sign*(needle?.16f:.22f),-.30f),
                          new Vector3(0,sign*.035f,-.18f),3);
-            return new Shape {body=body.Mesh(species), tail=tail.Mesh(species + " tail"), colors=colors,wildColors=wild};
+            return new Shape {body=body.Mesh(species), tail=tail.Mesh(species + " tail"), colors=colors,wildColors=wild,catchColors=loaded};
         }
 
         private static Vector3 Point(Vector3 ring, float angle) =>

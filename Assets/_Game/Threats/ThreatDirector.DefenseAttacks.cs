@@ -1,0 +1,835 @@
+using System.Collections.Generic;
+using Raid.Nereid;
+using UnityEngine;
+
+namespace Raid
+{
+    public sealed partial class ThreatDirector
+    {
+        readonly RaycastHit[] pursuitSurfaceHits=new RaycastHit[16];
+        readonly Collider[] pursuitOverlaps=new Collider[16];
+        sealed class DefenseHook
+        {
+            public HarpoonTool tool;
+            public FishingLine line;
+            public HarpoonContact contact;
+            public float obstructed, tension;
+            public Vector3 anchor;
+            public float distance;
+        }
+
+        sealed class DefenseAttacker
+        {
+            public AttackerSnapshot data;
+            public DefenseTuning.Species card;
+            public int cost;
+            public float vitality, progress, windAim, latchTick, life, rescuePull, gripObstruction;
+            public float captureDistance;
+            public double until, nextRoute, captureUntil, captureStarted, recoilUntil, nextFleeSearch, nextSightTest, unseenSince=-1;
+            public bool hasFleeRoute;
+            public bool counter, attached, ramHit, breachPursuit, breachPursuitUsed,seekingStock;
+            public Vector3 goal, waypoint, pathGoal, exit, fleeGoal;
+            public Vector3? stockApproach;
+            public DiverMotor target;
+            public CatchItem catchItem;
+            public CapsuleCollider collider;
+            public Collider[] hitShapes;
+            public CharacterController captiveController;
+            public readonly List<DefenseHook> hooks=new(4);
+            public FishFightBrain fight;
+            public double nextFightDeflection;
+        }
+
+        bool TrySpawnAttacker(DefenseTuning.Species card,Vector3 point,int slot,int group,bool large)
+        {
+            float size=Mathf.Lerp(defenseTuning.small,defenseTuning.large,(float)raidRandom.NextDouble());
+            if(large || AvailableBudget()>=card.cost+1 && activeRaid.budget>17 && raidRandom.NextDouble()<defenseTuning.titanChance)
+                size=defenseTuning.large*1.16f;
+            var swimmer=slot>=0?SampleDefenseSlot(slot):default;
+            Vector3 heading=slot>=0?swimmer.Forward:(DefenseCenter-point).normalized;
+            float scale=slot>=0?swimmer.Scale:size*card.silhouetteScale;
+            // A remora must be able to pivot into its shield approach immediately.
+            // Authored fallback lanes were checked with a nominal, rather than rolled, scale.
+            if(card.kind==DefenseSpecies.Remora && !OutsideAttackEntry(card.kind,point,heading,scale))return false;
+            int cost=card.cost+(size>defenseTuning.large && AvailableBudget()>card.cost?1:0);
+            var go=new GameObject("Defense target");
+            go.transform.SetParent(transform,true);
+            go.transform.position=point;
+            go.layer=Mathf.Max(0,RaiderLayer);
+            var hit=go.AddComponent<CapsuleCollider>();
+            hit.direction=2;
+            hit.radius=card.kind switch {DefenseSpecies.Rammer=>.60f,DefenseSpecies.Abductor=>.72f,_=>.47f};
+            hit.height=card.kind switch {DefenseSpecies.Remora=>2.47f,DefenseSpecies.Stalker=>2.86f,DefenseSpecies.Abductor=>3.75f,_=>2.56f};
+            if(card.kind==DefenseSpecies.Abductor)hit.center=new Vector3(0,.10f,-.46f);
+            if(card.kind is DefenseSpecies.Abductor or DefenseSpecies.Rammer)
+            {
+                var fins=go.AddComponent<CapsuleCollider>();
+                fins.direction=0;
+                fins.height=card.kind==DefenseSpecies.Abductor?2.18f:1.66f;
+                fins.radius=card.kind==DefenseSpecies.Abductor?.23f:.26f;
+                fins.center=new Vector3(0,card.kind==DefenseSpecies.Abductor?.04f:-.14f,-.23f);
+            }
+            var a=new DefenseAttacker {
+                data=new AttackerSnapshot{id=++actorSerial,kind=card.kind,position=point,
+                    forward=heading,
+                    velocity=slot>=0?swimmer.Velocity:Vector3.zero,
+                    scale=scale,
+                    slot=slot,victim=-1,group=group},
+                card=card,cost=cost,vitality=card.health*size,collider=hit,exit=point,
+                hitShapes=card.kind==DefenseSpecies.Abductor?go.GetComponents<Collider>():null
+            };
+            go.transform.localScale=Vector3.one*a.data.scale;
+            go.transform.rotation=Quaternion.LookRotation(a.data.forward);
+            attackers.Add(a);
+            var s=Defense;if(slot>=0)s.promoted|=1UL<<slot;defenseState.Value=s;
+            return true;
+        }
+
+        void SetPose(DefenseAttacker a,AttackerPose pose,float seconds)
+        {
+            a.data.pose=pose;
+            a.data.poseAt=DefenseClock;
+            if(pose==AttackerPose.Strike)a.ramHit=false;
+            if(pose==AttackerPose.Approach)a.data.tongueAim=default;
+            if(!a.attached && pose is (AttackerPose.Approach or AttackerPose.Retreat or AttackerPose.Stagger))
+                a.data.shieldContact=default;
+            a.until=DefenseClock+seconds;
+            a.nextRoute=0;
+        }
+
+        bool EligibleVictim(DiverMotor diver) =>
+            diver && diver.IsServerInitialized && !diver.IsDead && !diver.IsInside && !diver.IsHelpless &&
+            !diver.IsTrapped && !diver.CheatNoclip;
+
+        DiverMotor ChooseDefenseVictim(DefenseAttacker a,float range)
+        {
+            DiverMotor choice=null;
+            float best=range;
+            foreach(var diver in DiverMotor.ServerDivers)
+            {
+                if(!EligibleVictim(diver) || a.data.kind==DefenseSpecies.Abductor && !diver.CanBeRaidCaptive)continue;
+                Vector3 point=diver.transform.position+Vector3.up*.55f;
+                float score=Vector3.Distance(a.data.position,point);
+                if(a.data.kind==DefenseSpecies.Stalker || a.data.kind==DefenseSpecies.Abductor)
+                {
+                    var tool=diver.GetComponent<HarpoonTool>();
+                    if(tool && (tool.HookedFish || tool.HasDefenseLine))score*=.67f;
+                    if(Vector3.Dot(diver.AimDirection,(a.data.position-point).normalized)<.30f)score*=.79f;
+                }
+                if(score>=best || !ClearDefenseLine(a.data.position,point,diver))continue;
+                best=score;choice=diver;
+            }
+            return choice;
+        }
+
+        bool ClearDefenseLine(Vector3 from,Vector3 to,DiverMotor endpoint=null)
+        {
+            var leg=to-from;
+            if(leg.sqrMagnitude<.01f || !Physics.Raycast(from,leg.normalized,out var hit,Mathf.Max(0,leg.magnitude-.42f),
+                obstacleMask,QueryTriggerInteraction.Ignore))return true;
+            return endpoint && hit.collider.GetComponentInParent<DiverMotor>()==endpoint;
+        }
+
+        bool DefensePathClear(Vector3 from,Vector3 to,DiverMotor prey=null)
+        {
+            var leg=to-from;
+            if(leg.sqrMagnitude<.015f)return true;
+            int steps=Mathf.Max(1,Mathf.CeilToInt(leg.magnitude/1.2f));
+            var vessel=NereidVessel.Active;
+            if(vessel)for(int i=1;i<=steps;i++)if(vessel.ContainsSealed(from+leg*((float)i/steps)))return false;
+            return !DefenseObstacle(from,leg.normalized,leg.magnitude,prey,out _);
+        }
+
+        bool DefenseObstacle(Vector3 from,Vector3 direction,float distance,DiverMotor prey,out RaycastHit nearest)
+        {
+            var radius=defenseTuning.sceneryClearance;
+            if(!prey)return Physics.SphereCast(from,radius,direction,out nearest,distance,obstacleMask,QueryTriggerInteraction.Ignore);
+            int count=Physics.SphereCastNonAlloc(from,radius,direction,pursuitSurfaceHits,distance,obstacleMask,QueryTriggerInteraction.Ignore);
+            if(count==pursuitSurfaceHits.Length)
+                return Physics.SphereCast(from,radius,direction,out nearest,distance,obstacleMask,QueryTriggerInteraction.Ignore);
+            nearest=default;
+            float closest=float.PositiveInfinity;
+            for(int i=0;i<count;i++)
+            {
+                var hit=pursuitSurfaceHits[i];
+                if(hit.distance>=closest || hit.collider.GetComponentInParent<DiverMotor>()==prey)continue;
+                closest=hit.distance;
+                nearest=hit;
+            }
+            return nearest.collider;
+        }
+
+        bool DefenseOccupied(Vector3 point,DiverMotor prey)
+        {
+            float radius=defenseTuning.sceneryClearance;
+            if(!prey)return Physics.CheckSphere(point,radius,obstacleMask,QueryTriggerInteraction.Ignore);
+            int count=Physics.OverlapSphereNonAlloc(point,radius,pursuitOverlaps,obstacleMask,QueryTriggerInteraction.Ignore);
+            if(count==pursuitOverlaps.Length)return true;
+            for(int i=0;i<count;i++)
+                if(pursuitOverlaps[i].GetComponentInParent<DiverMotor>()!=prey)return true;
+            return false;
+        }
+
+        bool FindPath(Vector3 from,Vector3 goal,out Vector3 next,DiverMotor prey=null)
+        {
+            if(DefensePathClear(from,goal,prey)){next=goal;return true;}
+            var heading=(goal-from).normalized;
+            for(int i=0;i<8;i++)
+            {
+                float angle=(i/2+1)*42*(i%2==0?1:-1);
+                var detour=from+Quaternion.AngleAxis(angle,Vector3.up)*heading*4+
+                    Vector3.up*(i>=4?1.65f:-.62f);
+                if(DefensePathClear(from,detour,prey) && MarineSpawn.Floor(depthTier,detour,out var bed) &&
+                    detour.y>bed.point.y+defenseTuning.sceneryClearance)
+                {next=detour;return true;}
+            }
+            next=from;return false;
+        }
+
+        // Measured from the head silhouette of the swimming meshes. MouthSocket sits inside the jaw.
+        static Vector3 ShieldSnout(DefenseSpecies kind)=>kind switch {
+            DefenseSpecies.Rammer=>new(-.053f,-.018f,1.160f),
+            DefenseSpecies.Remora=>new(.269f,-.245f,1.025f),
+            DefenseSpecies.Thief=>new(.010f,-.212f,1.155f),
+            DefenseSpecies.Abductor=>new(.413f,.147f,1.855f),
+            _=>new(-.073f,.350f,1.275f)
+        };
+
+        Vector3 ContactPosition(AttackerSnapshot actor,Vector3 point,out Vector3 outward)
+        {
+            if(fieldView)point=fieldView.ContactFrame(point,out outward);
+            else outward=(point-DefenseCenter).normalized;
+            return point+outward*.042f-Quaternion.LookRotation(-outward)*(ShieldSnout(actor.kind)*actor.scale);
+        }
+
+        bool FitsOutsideShield(AttackerSnapshot actor,Vector3 position,Quaternion rotation)
+        {
+            if(!fieldView || Defense.breached)return !ShieldContains(position);
+            var nose=ShieldSnout(actor.kind)*actor.scale;
+            var fore=position+rotation*nose;
+            float beam=actor.scale*(actor.kind==DefenseSpecies.Abductor?.98f:.53f);
+            float keel=actor.scale*(actor.kind==DefenseSpecies.Abductor?.61f:.37f);
+            Vector3 side=rotation*Vector3.right*beam;
+            Vector3 height=rotation*Vector3.up*keel;
+            Vector3 cheek=Vector3.Lerp(position,fore,.62f);
+            Vector3 tail=position-rotation*Vector3.forward*(1.22f*actor.scale);
+            return !fieldView.ContainsWorld(position) && !fieldView.ContainsWorld(fore) &&
+                !fieldView.ContainsWorld(cheek+side*.63f) && !fieldView.ContainsWorld(cheek-side*.63f) &&
+                !fieldView.ContainsWorld(position+side) && !fieldView.ContainsWorld(position-side) &&
+                !fieldView.ContainsWorld(position+height) && !fieldView.ContainsWorld(position-height) &&
+                !fieldView.ContainsWorld(tail) && !fieldView.ContainsWorld(tail+side*.40f) &&
+                !fieldView.ContainsWorld(tail-side*.40f);
+        }
+
+        bool OutsideAttackEntry(DefenseSpecies kind,Vector3 position,Vector3 direction,float scale)
+        {
+            if(direction.sqrMagnitude<.0001f)return false;
+            var ship=NereidVessel.Active;
+            float hullScale=scale*(kind==DefenseSpecies.Abductor?1.3f:1);
+            return (!ship || ship.OutsideDefenseHull(position,direction,hullScale)) &&
+                FitsOutsideShield(new AttackerSnapshot{kind=kind,scale=scale},position,Quaternion.LookRotation(direction));
+        }
+
+        static float SwimmingAcceleration(DefenseSpecies kind)=>kind switch {
+            DefenseSpecies.Rammer=>7.8f,
+            DefenseSpecies.Remora=>8.9f,
+            DefenseSpecies.Thief=>12.5f,
+            DefenseSpecies.Abductor=>7.2f,
+            _=>10.6f
+        };
+
+        void SetAttackerPosition(DefenseAttacker a,Vector3 position,Vector3 facing)
+        {
+            a.data.position=position;
+            a.data.forward=facing;
+            a.collider.transform.SetPositionAndRotation(position,Quaternion.LookRotation(facing));
+        }
+
+        bool Steer(DefenseAttacker a,Vector3 goal,float speed,float dt,bool mayCrossShield=false,
+            DiverMotor prey=null,float arrival=.62f,Vector3 contactFacing=default)
+        {
+            if(DefenseClock>=a.nextRoute || (a.data.position-a.waypoint).sqrMagnitude<.5f ||
+                (a.pathGoal-goal).sqrMagnitude>2.25f)
+            {
+                FindPath(a.data.position,goal,out a.waypoint,prey);
+                a.pathGoal=goal;
+                a.nextRoute=DefenseClock+.35;
+            }
+            Vector3 previous=a.data.position;
+            Vector3 leg=a.waypoint-previous;
+            float distance=leg.magnitude;
+            if(distance<.015f)
+            {
+                a.data.velocity*=Mathf.Exp(-dt*9);
+                return (goal-previous).sqrMagnitude<arrival*arrival;
+            }
+
+            float accel=SwimmingAcceleration(a.data.kind);
+            float currentSpeed=a.data.velocity.magnitude;
+            Vector3 intent=leg/distance;
+            float rhythm=a.life*2.32f+a.data.id*1.83f;
+            bool committing=a.data.pose==AttackerPose.Strike;
+            if(distance>3.2f && a.data.pose==AttackerPose.Approach)
+            {
+                intent=Quaternion.AngleAxis(Mathf.Sin(rhythm)*5.5f,Vector3.up)*intent;
+                intent=(intent+Vector3.up*(Mathf.Sin(rhythm*.74f)*.06f)).normalized;
+                speed*=.96f+.08f*Mathf.Cos(rhythm);
+            }
+            float turnRate=Mathf.Lerp(5.6f,3.15f,Mathf.InverseLerp(1f,11f,currentSpeed));
+            Vector3 heading=Vector3.RotateTowards(currentSpeed>.20f?a.data.velocity/currentSpeed:a.data.forward,
+                intent,turnRate*dt,0).normalized;
+            float aligned=Mathf.InverseLerp(-.25f,.92f,Vector3.Dot(heading,intent));
+            float stoppingSpeed=Mathf.Sqrt(2*accel*(committing?2.1f:1.45f)*distance);
+            float desired=Mathf.Min(stoppingSpeed,speed)*Mathf.Lerp(.13f,1,aligned);
+            float pace=Mathf.MoveTowards(currentSpeed,desired,accel*(desired<currentSpeed?1.85f:committing?2.75f:1f)*dt);
+            float span=Mathf.Min(distance,pace*dt);
+            if(DefenseObstacle(previous,heading,span+.035f,prey,out var obstacle))
+            {
+                span=Mathf.Max(0,obstacle.distance-.035f);
+                pace*=.25f;
+                a.nextRoute=0;
+            }
+            Vector3 candidate=previous+heading*span;
+            float alignContact=contactFacing.sqrMagnitude>.1f?
+                1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.25f,1.85f,Vector3.Distance(goal,previous))):0;
+            Vector3 facing=Vector3.RotateTowards(a.data.forward,Vector3.Slerp(heading,contactFacing,alignContact),
+                Mathf.Lerp(5.1f,8.4f,alignContact)*dt,0).normalized;
+            var rotation=Quaternion.LookRotation(facing);
+            var vessel=NereidVessel.Active;
+            float hullScale=a.data.scale*(a.data.kind==DefenseSpecies.Abductor?1.30f:1f);
+            if((vessel && !vessel.OutsideDefenseHull(candidate,facing,hullScale)) || DefenseOccupied(candidate,prey) ||
+                !mayCrossShield && (!FitsOutsideShield(a.data,candidate,rotation) ||
+                    span>.28f && !FitsOutsideShield(a.data,Vector3.Lerp(previous,candidate,.5f),rotation)))
+            {
+                a.data.velocity*=.18f;
+                a.nextRoute=0;
+                if(mayCrossShield || FitsOutsideShield(a.data,previous,rotation))
+                    SetAttackerPosition(a,previous,facing);
+                return (goal-previous).sqrMagnitude<arrival*arrival;
+            }
+
+            a.data.velocity=heading*Mathf.Min(pace,span/Mathf.Max(.0001f,dt));
+            SetAttackerPosition(a,candidate,facing);
+            return (goal-candidate).sqrMagnitude<arrival*arrival;
+        }
+
+        void TickAttacker(int index,float dt)
+        {
+            var a=attackers[index];
+            a.life+=dt;
+            a.seekingStock=false;
+            if(Defense.breached && a.attached)
+            {
+                a.attached=false;
+                RemoveAttacker(index,true,false,fallFromShield:true);
+                return;
+            }
+            if(Defense.phase==DefensePhase.Assault && ((int)(a.life/.45f)!=(int)((a.life-dt)/.45f)))
+                FishActor.ScatterFromDefense(a.data.position,3.8f,1.1f,depthTier);
+            if(a.hooks.Count>0 && TickDefenseHooks(index,a,dt))
+            {
+                if(a.data.victim>=0)TickCapture(a,dt);
+                return;
+            }
+            if(a.data.victim>=0){TickCapture(a,dt);return;}
+            if(DefenseClock<a.recoilUntil)
+            {
+                Steer(a,a.goal,(float)(a.recoilUntil-DefenseClock)*8,dt,Defense.breached);
+                return;
+            }
+            if(Defense.phase==DefensePhase.Resolution)
+            {
+                if(Defense.breached && TickBreachPursuit(a,dt))return;
+                TickWithdrawal(index,a,dt);
+                return;
+            }
+            if(a.life>43+Defense.budget*.45f && a.data.pose!=AttackerPose.Retreat)SetPose(a,AttackerPose.Retreat,4);
+            if(a.data.pose==AttackerPose.Retreat && a.life>43+Defense.budget*.45f)
+            {
+                if(Steer(a,a.exit,a.card.burstSpeed,dt) || DefenseClock>=a.until)RemoveAttacker(index,false,false);
+                return;
+            }
+            if(a.data.pose==AttackerPose.Stagger)
+            {
+                if(DefenseClock>=a.until)SetPose(a,AttackerPose.Approach,0);
+                return;
+            }
+
+            var contact=a.data.kind==DefenseSpecies.Remora?FreeLatchPoint(a):FieldContact(a.data.position);
+            var outwards=(contact-DefenseCenter).normalized;
+            if(a.data.pose==AttackerPose.Retreat)
+            {
+                Steer(a,a.goal,a.card.speed,dt);
+                if(DefenseClock>=a.until)SetPose(a,AttackerPose.Approach,0);
+                return;
+            }
+            if(a.data.pose==AttackerPose.Latch)
+            {
+                a.latchTick+=dt;
+                if(a.latchTick>=.32f){HitField(a.card.shieldDamage*a.latchTick*a.data.scale,a.goal);a.latchTick=0;}
+                return;
+            }
+            TickStrike(a,contact,outwards,dt);
+        }
+
+        bool TickBreachPursuit(DefenseAttacker a,float dt)
+        {
+            if(a.breachPursuitUsed || a.catchItem!=null || a.data.kind!=DefenseSpecies.Abductor ||
+                !a.breachPursuit && DefenseAge>8)return false;
+            if(!EligibleVictim(a.target) || !a.target.CanBeRaidCaptive)
+                a.target=ChooseDefenseVictim(a,16f);
+            if(!a.target)return false;
+            if(!a.breachPursuit)
+            {
+                a.breachPursuit=true;
+                SetPose(a,AttackerPose.Approach,0);
+            }
+            var contact=FieldContact(a.data.position);
+            TickStrike(a,contact,(contact-DefenseCenter).normalized,dt);
+            if(a.data.pose is AttackerPose.Carry or AttackerPose.Retreat || DefenseAge>=11)
+                a.breachPursuitUsed=true;
+            return true;
+        }
+
+        Vector3 FreeLatchPoint(DefenseAttacker a)
+        {
+            if(a.data.shieldContact!=Vector3.zero)return a.data.shieldContact;
+            var along=a.data.position-DefenseCenter;
+            const float spacing=1.30f;
+            for(int i=0;i<11;i++)
+            {
+                int sector=i%7;
+                float angle=(sector+1)/2*(sector%2==0?-25:25);
+                var bearing=Quaternion.AngleAxis(angle,Vector3.up)*along;
+                if(i>=7)bearing.y+=((i%2)*2-1)*2.2f;
+                var at=FieldContact(DefenseCenter+bearing);
+                bool taken=false;
+                foreach(var other in attackers)
+                {
+                    if(other==a || other.data.kind!=DefenseSpecies.Remora || other.data.shieldContact==Vector3.zero)continue;
+                    if(other.attached || other.data.pose is AttackerPose.Windup or AttackerPose.Strike)
+                        if((other.data.shieldContact-at).sqrMagnitude<spacing*spacing){taken=true;break;}
+                }
+                if(taken)continue;
+                Vector3 pose=ContactPosition(a.data,at,out var normal);
+                Vector3 entry=LatchEntry(pose,normal);
+                var facing=Quaternion.LookRotation(-normal);
+                var ship=NereidVessel.Active;
+                if((ship && (!ship.OutsideDefenseHull(pose,-normal,a.data.scale) ||
+                    !ship.OutsideDefenseHull(entry,-normal,a.data.scale))) ||
+                    !FitsOutsideShield(a.data,pose,facing) || !FitsOutsideShield(a.data,entry,facing) ||
+                    DefenseOccupied(pose,null) || DefenseOccupied(entry,null) ||
+                    !DefensePathClear(entry,pose) || !DefensePathClear(a.data.position,entry))continue;
+                if(a.data.pose==AttackerPose.Approach)a.data.shieldContact=at;
+                return at;
+            }
+            return FieldContact(a.data.position);
+        }
+
+        static Vector3 LatchEntry(Vector3 pose,Vector3 normal) => pose+normal*1.52f;
+
+        void PrepareAttackStroke(DefenseAttacker a,Vector3 look,float dt,Vector3 contactFacing=default)
+        {
+            Vector3 desired=contactFacing.sqrMagnitude>.1f?contactFacing:(look-a.data.position).normalized;
+            if(desired.sqrMagnitude<.01f)desired=a.data.forward;
+            var facing=Vector3.RotateTowards(a.data.forward,desired,dt*7.2f,0).normalized;
+            float age=(float)(DefenseClock-a.data.poseAt);
+            float progress=Mathf.Clamp01(age/a.card.windup);
+            float windPull=a.data.kind==DefenseSpecies.Rammer?.88f:.23f;
+            var brake=-facing*(windPull*Mathf.Sin(progress*Mathf.PI));
+            var glide=Vector3.MoveTowards(a.data.velocity,brake,dt*25f);
+            var next=a.data.position+glide*dt;
+            var vessel=NereidVessel.Active;
+            if(DefensePathClear(a.data.position,next,a.target) &&
+                !DefenseOccupied(next,a.target) &&
+                (!vessel || vessel.OutsideDefenseHull(next,facing,a.data.scale)) &&
+                FitsOutsideShield(a.data,next,Quaternion.LookRotation(facing)))
+            {
+                a.data.velocity=glide;
+                SetAttackerPosition(a,next,facing);
+                return;
+            }
+            a.data.velocity=Vector3.zero;
+        }
+
+        void TickStrike(DefenseAttacker a,Vector3 contact,Vector3 outwards,float dt)
+        {
+            double now=DefenseClock;
+            if(a.data.pose==AttackerPose.Approach)
+            {
+                bool hunts=a.counter || a.data.kind is DefenseSpecies.Abductor or DefenseSpecies.Stalker;
+                if(hunts && a.target==null)a.target=ChooseDefenseVictim(a,a.counter?15f:a.data.kind==DefenseSpecies.Abductor?15f:10f);
+                if(!EligibleVictim(a.target))a.target=null;
+                if(a.data.kind==DefenseSpecies.Stalker && a.target)
+                {
+                    var view=a.target.AimDirection;
+                    var line=(a.data.position-a.target.transform.position).normalized;
+                    if(Vector3.Dot(view,line)>.86f && (a.data.position-a.target.transform.position).sqrMagnitude<45)
+                    {
+                        var flank=Vector3.Cross(Vector3.up,line).normalized;
+                        a.target=null;
+                        a.goal=a.data.position+flank*(a.data.id%2==0?6:-6)+Vector3.down*1.25f;
+                        SetPose(a,AttackerPose.Retreat,1.65f);
+                        return;
+                    }
+                }
+                Vector3 approachNormal=Vector3.zero;
+                Vector3 destination=a.target?a.target.transform.position+Vector3.up*.55f:
+                    ContactPosition(a.data,contact,out approachNormal);
+                if(a.data.kind==DefenseSpecies.Abductor && a.target)
+                {
+                    BeginTongueWindup(a,destination,dt);
+                    return;
+                }
+                float trigger=a.data.kind==DefenseSpecies.Rammer?4.8f:a.data.kind==DefenseSpecies.Stalker?3.1f:a.target?3.1f:1.65f;
+                bool settingLatch=a.data.kind==DefenseSpecies.Remora && !a.target && a.data.shieldContact!=Vector3.zero;
+                Vector3 approach=settingLatch?LatchEntry(destination,approachNormal):destination;
+                float entryRadius=settingLatch?.48f:trigger;
+                if((approach-a.data.position).sqrMagnitude>entryRadius*entryRadius)
+                {
+                    if(a.target && a.data.kind==DefenseSpecies.Stalker)
+                    {
+                        var side=Vector3.Cross(Vector3.up,(destination-a.data.position).normalized);
+                        approach+=side*((a.data.id%2==0?1:-1)*Mathf.Min(2.35f,
+                            Vector3.Distance(destination,a.data.position)*.28f));
+                    }
+                    Steer(a,approach,a.card.speed,dt,prey:a.target,contactFacing:-approachNormal);
+                    return;
+                }
+                a.goal=destination;
+                if(!a.target)a.data.shieldContact=contact;
+                a.windAim=a.data.kind==DefenseSpecies.Rammer?1:.62f;
+                SetPose(a,AttackerPose.Windup,a.card.windup);
+                return;
+            }
+            if(a.data.kind==DefenseSpecies.Abductor && (a.data.pose==AttackerPose.Tongue ||
+                a.data.pose==AttackerPose.Windup && a.target))
+            {
+                TickTongue(a,dt);
+                return;
+            }
+            if(a.data.pose==AttackerPose.Windup)
+            {
+                if(now<a.until)
+                {
+                    if(a.target && a.windAim<1)a.goal=Vector3.Lerp(a.goal,a.target.transform.position+Vector3.up*.55f,dt*3f);
+                    Vector3 faced=default;
+                    if(!a.target && a.data.shieldContact!=Vector3.zero)
+                    {
+                        ContactPosition(a.data,a.data.shieldContact,out var outer);
+                        faced=-outer;
+                    }
+                    PrepareAttackStroke(a,a.goal,dt,faced);
+                    return;
+                }
+                SetPose(a,AttackerPose.Strike,1.1f);
+            }
+            var prior=a.data.position;
+            bool strikingField=!a.target && a.data.shieldContact!=Vector3.zero && !Defense.breached;
+            Vector3 normal=outwards;
+            Vector3 destinationAtImpact=strikingField?ContactPosition(a.data,a.data.shieldContact,out normal):a.goal;
+            float speed=strikingField && a.data.kind==DefenseSpecies.Remora?a.card.burstSpeed*.7f:a.card.burstSpeed;
+            bool close=Steer(a,destinationAtImpact,speed,dt,prey:a.target,arrival:strikingField?.24f:.62f,
+                contactFacing:strikingField?-normal:default);
+            if(a.data.kind==DefenseSpecies.Rammer && a.target==null && !a.ramHit)
+            {
+                var sweep=a.data.position-prior;
+                if(sweep.sqrMagnitude>.0001f)
+                    foreach(var diver in DiverMotor.ServerDivers)
+                    {
+                        if(!EligibleVictim(diver))continue;
+                        var chest=diver.transform.position+Vector3.up*.66f;
+                        float along=Mathf.Clamp01(Vector3.Dot(chest-prior,sweep)/sweep.sqrMagnitude);
+                        if((prior+sweep*along-chest).sqrMagnitude>1.21f)continue;
+                        a.ramHit=true;
+                        diver.DamageFromCreature(a.card.diverDamage*a.data.scale);
+                        diver.ApplyTetherMotion(a.data.forward*.86f);
+                        break;
+                    }
+            }
+            if(!close && now<a.until)return;
+            if(a.target)
+            {
+                if(EligibleVictim(a.target) && (a.target.transform.position+Vector3.up*.55f-a.data.position).sqrMagnitude<2.8f && ClearDefenseLine(a.data.position,a.target.transform.position+Vector3.up*.55f,a.target))
+                {
+                    a.target.DamageFromCreature(a.card.diverDamage*a.data.scale);
+                    a.target.ApplyTetherMotion(a.data.forward*.52f);
+                }
+            }
+            else if(close && strikingField)
+            {
+                var vessel=NereidVessel.Active;
+                bool fits=(!vessel || vessel.OutsideDefenseHull(destinationAtImpact,-normal,a.data.scale)) &&
+                    DefensePathClear(a.data.position,destinationAtImpact) &&
+                    FitsOutsideShield(a.data,destinationAtImpact,Quaternion.LookRotation(-normal));
+                if(!fits && now<a.until)return;
+                if(fits)
+                {
+                    SetAttackerPosition(a,destinationAtImpact,-normal);
+                    a.data.velocity=Vector3.zero;
+                }
+                if(a.data.kind==DefenseSpecies.Remora)
+                {
+                    if(fits)
+                    {
+                        a.goal=a.data.shieldContact;a.latchTick=0;a.attached=true;
+                        SetPose(a,AttackerPose.Latch,0);
+                        return;
+                    }
+                }
+                else if(fits)
+                {
+                    HitField(a.card.shieldDamage*a.data.scale,a.data.shieldContact);
+                    if(Defense.breached)return;
+                    if(a.data.kind==DefenseSpecies.Rammer)a.data.velocity=normal*(a.card.burstSpeed*.31f);
+                }
+            }
+            a.counter=false;a.target=null;
+            Vector3 sweepAway=Vector3.Cross(Vector3.up,normal)*((a.data.id%2==0?1:-1)*2.2f);
+            a.goal=a.data.position+normal*(a.data.kind==DefenseSpecies.Stalker?8f:4.4f)+sweepAway+
+                Vector3.up*(a.data.kind==DefenseSpecies.Stalker?-1.4f:.38f);
+            SetPose(a,AttackerPose.Retreat,a.card.cooldown);
+        }
+
+        bool TryCapture(DefenseAttacker a,DiverMotor victim)
+        {
+            int able=0,held=0;
+            foreach(var diver in DiverMotor.ServerDivers)
+                if(diver && diver.IsServerInitialized && !diver.IsDead)able++;
+            foreach(var actor in attackers)if(actor.data.victim>=0)held++;
+            bool solo=able==1;
+            double now=DefenseClock;
+            if(held>=Mathf.Clamp(able/2,1,2) || !victim.BeginRaidCarry(a.data.id,solo,now))return false;
+            a.data.victim=victim.OwnerId;
+            a.target=victim;
+            a.captiveController=victim.GetComponent<CharacterController>();
+            SetCaptiveCollisions(a,true);
+            a.data.tongueAim=CaptiveChest(victim);
+            a.data.tongueReleasedAt=0;
+            a.captureDistance=Vector3.Distance(SquidMouth(a.data),a.data.tongueAim);
+            float carry=solo?defenseTuning.soloCarrySeconds:defenseTuning.carrySeconds;
+            a.captureStarted=now;
+            a.data.tongueGripAt=a.captureStarted;
+            a.captureUntil=a.captureStarted+carry;
+            a.rescuePull=0;
+            a.gripObstruction=0;
+            SetPose(a,AttackerPose.Carry,carry);
+            return true;
+        }
+
+        void TickCapture(DefenseAttacker a,float dt)
+        {
+            var victim=a.target;
+            if(!victim || !victim.IsServerInitialized || victim.IsDead || victim.IsInside || victim.RaidCaptive!=a.data.id ||
+                DefenseClock>=a.captureUntil)
+            {
+                ReleaseVictim(a);
+                a.goal=a.exit;SetPose(a,AttackerPose.Retreat,a.card.cooldown);
+                return;
+            }
+            Vector3 chest=CaptiveChest(victim);
+            Vector3 mouth=SquidMouth(a.data);
+            bool linked=TonguePathClear(mouth,chest,victim);
+            a.gripObstruction=linked?Mathf.Max(0,a.gripObstruction-dt*2):a.gripObstruction+dt;
+            if(a.gripObstruction>=.95f || (mouth-chest).sqrMagnitude>Mathf.Pow(defenseTuning.squidTongueRange+2,2))
+            {ReleaseVictim(a);SetPose(a,AttackerPose.Stagger,.8f);return;}
+            if(!linked)return;
+            float age=(float)(DefenseClock-a.captureStarted);
+            float speed=defenseTuning.captiveCarrySpeed*Mathf.SmoothStep(.37f,1,age/2.4f);
+            if(victim.TryGetComponent<HarpoonTool>(out var harpoon) && harpoon.TeammateReelsThisDiver)
+                speed*=.27f;
+            else if(a.rescuePull>0 && a.hooks.Count>0)
+                speed*=.48f;
+            else if(victim.CanBreakRaidGrip && victim.TryGetComponent<RescueTool>(out var rescue) &&
+                rescue.DisplayTargetOwnerId==victim.OwnerId)
+                speed*=Mathf.Lerp(1,.39f,rescue.DisplayProgress);
+            var delta=mouth-chest;
+            float remaining=delta.magnitude;
+            if(remaining<=.37f && age>=defenseTuning.squidMinimumPullSeconds)
+            {
+                ReleaseVictim(a);
+                victim.ConsumeBySquid();
+                EndTonguePass(a);
+                return;
+            }
+            float fraction=Mathf.Clamp01(age/defenseTuning.squidMinimumPullSeconds);
+            float approach=fraction*Mathf.Lerp(.24f,1,fraction);
+            float clearance=Mathf.Lerp(a.captureDistance,.28f,approach);
+            float movement=Mathf.Min(dt*speed,remaining-clearance);
+            if(movement>0)victim.ApplyTetherMotion(delta*(movement/remaining));
+        }
+
+        void ReleaseVictim(DefenseAttacker a)
+        {
+            if(a.data.victim<0)return;
+            SetCaptiveCollisions(a,false);
+            a.captiveController=null;
+            if(a.target)a.target.EndRaidCarry(a.data.id);
+            if(a.target)a.data.tongueAim=CaptiveChest(a.target);
+            a.data.tongueReleasedAt=DefenseClock;
+            a.target=null;a.data.victim=-1;a.rescuePull=0;
+        }
+
+        static void SetCaptiveCollisions(DefenseAttacker a,bool ignore)
+        {
+            if(!a.captiveController || !a.captiveController.enabled || a.hitShapes==null)return;
+            foreach(var shape in a.hitShapes)
+                if(shape && shape.enabled)Physics.IgnoreCollision(a.captiveController,shape,ignore);
+        }
+
+        internal bool RescueDefenseVictim(DiverMotor victim)
+        {
+            if(!IsServerInitialized || !victim || victim.RaidCaptive<=0)return false;
+            foreach(var a in attackers)
+                if(a.data.id==victim.RaidCaptive && a.target==victim)
+                {victim.PresentRaidReleasePose();ReleaseVictim(a);SetPose(a,AttackerPose.Stagger,1.4f);return true;}
+            return false;
+        }
+
+        internal bool BreakSoloGrip(DiverMotor victim)
+        {
+            if(!IsServerInitialized || !victim || !victim.CanBreakRaidGrip)return false;
+            foreach(var a in attackers)
+            {
+                if(a.data.id!=victim.RaidCaptive || a.target!=victim)continue;
+                Vector3 away=(victim.transform.position-a.data.position).normalized;
+                if(away.sqrMagnitude<.001f)away=-a.data.forward;
+                ReleaseVictim(a);
+                victim.PresentRaidBreak((Vector3.ProjectOnPlane(away,Vector3.up)+Vector3.up*.27f).normalized);
+                a.goal=a.data.position-away*2.6f+Vector3.up*.5f;
+                a.recoilUntil=DefenseClock+.58;
+                SetPose(a,AttackerPose.Stagger,1.25f);
+                return true;
+            }
+            return false;
+        }
+
+        void TickWithdrawal(int index,DefenseAttacker a,float dt)
+        {
+            if(a.catchItem!=null)
+            {
+                TickDefenseEscape(index,a,dt,true);
+                return;
+            }
+            bool canCarry=Defense.breached && a.data.kind is DefenseSpecies.Thief or DefenseSpecies.Stalker or DefenseSpecies.Abductor;
+            if(canCarry && a.data.pose!=AttackerPose.Retreat &&
+                (DefenseAge<defenseTuning.theftSeconds || a.data.pose==AttackerPose.Snatch) &&
+                activeRaid.lost+activeRaid.inTransit.Count<activeRaid.lossLimit)
+            {
+                a.seekingStock=true;
+                var pickup=TheftPickup();
+                if(a.data.pose==AttackerPose.Snatch)
+                {
+                    float age=(float)(DefenseClock-a.data.poseAt);
+                    if(age<defenseTuning.snatchSeconds)
+                    {
+                        if(age>=defenseTuning.snatchSeconds*.4f)
+                            Steer(a,a.goal,a.card.burstSpeed*.55f,dt,true);
+                        return;
+                    }
+                    a.catchItem=RaidWorld.Instance.TakeDefenseCatch();
+                    if(a.catchItem==null){SetPose(a,AttackerPose.Retreat,0);return;}
+                    a.data.stolenId=a.catchItem.id;
+                    a.data.stolenSpecies=a.catchItem.species;
+                    a.data.stolenAt=DefenseClock;
+                    SetPose(a,AttackerPose.Carry,0);
+                    return;
+                }
+                if(a.stockApproach==null && !DefensePathClear(a.data.position,pickup) &&
+                    TryStockChannel(a.data.position,pickup,a.exit,out var opening))a.stockApproach=opening;
+                Vector3 facing=(pickup-a.data.position).normalized;
+                float mouthReach=.8f*a.data.scale;
+                Vector3 poised=pickup-facing*(mouthReach+.53f);
+                if(!Steer(a,a.stockApproach??poised,a.card.speed,dt,true))return;
+                if(a.stockApproach.HasValue){a.stockApproach=null;a.nextRoute=0;return;}
+                a.data.snatchPoint=pickup;
+                a.goal=pickup-facing*mouthReach;
+                SetPose(a,AttackerPose.Snatch,defenseTuning.snatchSeconds);
+                return;
+            }
+            TickDefenseEscape(index,a,dt,false);
+        }
+
+        Vector3 TheftPickup()
+        {
+            float depth=fieldView?fieldView.DepthBelowCenter*.68f:.32f;
+            var pickup=DefenseCenter+Vector3.down*depth;
+            if(MarineSpawn.Floor(depthTier,pickup,out var floor))pickup.y=Mathf.Max(pickup.y,floor.point.y+.55f);
+            return pickup;
+        }
+
+        bool TryStockChannel(Vector3 from,Vector3 pickup,Vector3 preferred,out Vector3 point)
+        {
+            Vector3 broadside=fieldAnchor?fieldAnchor.right:Vector3.right;
+            float side=Vector3.Dot(preferred-pickup,broadside)<0?-1:1;
+            float halfWidth=fieldView?fieldView.radii.x:fieldRadii.x;
+            float distance=halfWidth+1.25f;
+            for(int i=0;i<2;i++)
+            for(int angle=0;angle<5;angle++)
+            {
+                float yaw=((angle+1)/2)*(angle%2==0?-20:20);
+                var lane=Quaternion.AngleAxis(yaw,Vector3.up)*(broadside*side*(i==0?1:-1));
+                var candidate=pickup+lane*distance;
+                if(!MarineSpawn.InOpenWater(depthTier,candidate,defenseTuning.sceneryClearance+.1f) ||
+                    !DefensePathClear(from,candidate) || !DefensePathClear(candidate,pickup))continue;
+                point=candidate;
+                return true;
+            }
+            point=default;
+            return false;
+        }
+
+        void RemoveAttacker(int index,bool loot,bool fled,HarpoonTool catcher=null,Vector3? blastOrigin=null,float blastRadius=0,
+            bool fallFromShield=false)
+        {
+            var a=attackers[index];
+            var world=RaidWorld.Instance;
+            ReleaseVictim(a);
+            ClearHooks(a,false);
+            if(a.catchItem!=null)
+            {
+                if(fled)
+                {
+                    world.LoseDefenseCatch(a.catchItem);
+                    var lost=Defense;lost.lost=activeRaid.lost;defenseState.Value=lost;
+                }
+                else
+                {
+                    world.RecoverDefenseCatch(a.catchItem,true);
+                    var recovered=Defense;recovered.returned++;defenseState.Value=recovered;
+                }
+            }
+            if(activeRaid.breached && (a.data.kind is DefenseSpecies.Thief or DefenseSpecies.Stalker or DefenseSpecies.Abductor))
+                activeRaid.remainingCarriers=Mathf.Max(0,activeRaid.remainingCarriers-1);
+            activeRaid.spent=Mathf.Min(activeRaid.budget,activeRaid.spent+a.cost);
+            var stateCopy=Defense;stateCopy.spent=activeRaid.spent;
+            defenseState.Value=stateCopy;
+            if(a.collider)Destroy(a.collider.gameObject);
+            attackers.RemoveAt(index);
+            if(world.ArchiveDefense() && loot)world.CreateDefenseCatch(a.data.kind,a.data.position,a.data.forward,catcher,
+                blastOrigin,blastRadius,fallFromShield);
+        }
+
+        void TearRemora(DefenseAttacker a)
+        {
+            if(inkClouds.Count>=4)inkClouds.RemoveAt(0);
+            inkClouds.Add(new InkCloud{id=++inkSerial,at=DefenseClock,center=a.data.position,forward=a.data.forward});
+            a.attached=false;
+        }
+
+        internal void BlastDefense(Vector3 origin,float radius,float damage)
+        {
+            if(!IsServerInitialized || !DefenseActive || radius<=0 || damage<=0)return;
+            for(int i=attackers.Count-1;i>=0;i--)
+            {
+                var a=attackers[i];
+                float intensity=1-Mathf.Clamp01(Vector3.Distance(a.data.position,origin)/radius);
+                if(intensity<=0 || !ClearDefenseLine(origin,a.data.position))continue;
+                a.vitality-=damage*Mathf.Lerp(.40f,1f,intensity);
+                ReleaseVictim(a);
+                if(a.vitality<=0){if(a.attached)TearRemora(a);RemoveAttacker(i,true,false,blastOrigin:origin,blastRadius:radius);}
+                else if(a.hooks.Count==0)SetPose(a,AttackerPose.Stagger,1.7f);
+            }
+        }
+    }
+}

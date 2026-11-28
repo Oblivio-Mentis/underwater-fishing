@@ -9,9 +9,6 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/InterfaceVerticalSlice.unity
     guid: 11c6ad5d7386a7444b65121c0c037dc9
   - enabled: 0
-    path: Assets/_Game/Scenes/FirstPlayable.unity
-    guid: 8146fc3a25a48784ea7f82d53656fad2
-  - enabled: 0
     path: Assets/_Game/Scenes/Foundation.unity
     guid: 8a91d4fcbd5dd2049be4db739ef44f70
   - enabled: 0

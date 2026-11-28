@@ -9,15 +9,17 @@ using UnityEngine.UI;
 namespace Raid.UI
 {
     /// <summary>Read-only presentation of the confirmed stock and existing world commands.</summary>
-    public sealed class TerminalView
+    public sealed partial class TerminalView
     {
         public RectTransform Root {get;private set;}
         readonly IUiController app;
-        readonly TMP_Text[] resources=new TMP_Text[4];
+        readonly MaterialStrip resources;
         readonly Dictionary<string,Button> tabs=new Dictionary<string,Button>();
         readonly List<Action> refreshRows=new List<Action>();
         readonly TMP_Text summary,footer,shellTitle;
-        readonly RectTransform tabRow;
+        readonly RectTransform tabRow,dispatchRow;
+        readonly Button sendFish;
+        readonly TMP_Text dispatchSummary;
         readonly RectTransform content;
         readonly ScrollRect scroll;
         string tab="catch",builtKey;
@@ -29,17 +31,16 @@ namespace Raid.UI
             this.app=app;RectTransform root;
             var layout=TerminalParts.Shell(parent,"TerminalView",UiText.TerminalTitle,UiText.TerminalKicker,app,out root);Root=root;
             shellTitle=layout.Find("Heading/Titles/Title").GetComponent<TMP_Text>();
-            var resourceRow=UiKit.Row(layout,"Resources",12);UiKit.Size(resourceRow,66);
-            string[] names={UiText.BiomassLabel,UiText.ChitinLabel,UiText.ScrapLabel,UiText.ElectronicsLabel};
-            for(int i=0;i<4;i++)
-            {
-                var panel=UiKit.Panel(resourceRow,"Resource"+i,UiTheme.Panel);UiKit.Tile(panel);UiKit.Size(panel,66,flexibleWidth:1);
-                var body=UiKit.Column(panel.transform,"Layout",0);UiKit.Fill(body,10);
-                TerminalParts.Text(body,"Name",names[i],22,17,UiTheme.Muted);resources[i]=TerminalParts.Text(body,"Amount","—",28,26);
-            }
+            resources=new MaterialStrip(layout,"Team treasury",true);
             summary=TerminalParts.Text(layout,"Summary",UiText.NoConfirmedState,30,21,UiTheme.Muted);
             tabRow=UiKit.Row(layout,"Tabs",8);UiKit.Size(tabRow,50);
-            AddTab(tabRow,"catch",UiText.CatchTab);AddTab(tabRow,"upgrades",UiText.UpgradesTab);AddTab(tabRow,"depths",UiText.DepthsTab);AddTab(tabRow,"feeding",UiText.FeedingTab);
+            AddTab(tabRow,"catch",UiText.CatchTab);AddTab(tabRow,"depths",UiText.DepthsTab);AddTab(tabRow,"feeding",UiText.FeedingTab);
+            dispatchRow=UiKit.Row(layout,"Dispatch controls",14);
+            UiKit.Size(dispatchRow,54);
+            dispatchSummary=UiKit.Label(dispatchRow,"Selection summary","",21);
+            UiKit.Size(dispatchSummary,50,flexibleWidth:1);
+            sendFish=UiKit.Button(dispatchRow,"SendFish","Отправить выбранную рыбу",SendSelection,true,52);
+            UiKit.Size(sendFish,52,340).flexibleWidth=0;
             scroll=TerminalParts.Body(layout,out content);
             footer=TerminalParts.Text(layout,"Footer","",40,19,UiTheme.Muted);
             Root.gameObject.SetActive(false);
@@ -57,10 +58,9 @@ namespace Raid.UI
             if(!Root.gameObject.activeInHierarchy)return;
             var ctx=app.Context;var view=ctx.View;
             var station=ctx.SelectedConsole;
-            bool equipment=station!=null&&station.kind==ShipConsoleKind.Upgrades;
             bool navigation=station!=null&&station.kind==ShipConsoleKind.Depths;
-            if(equipment)tab="upgrades";else if(navigation)tab="depths";
-            tabRow.gameObject.SetActive(!equipment&&!navigation);
+            if(navigation)tab="depths";
+            tabRow.gameObject.SetActive(!navigation);
             UiKit.Set(shellTitle,station==null?UiText.TerminalTitle:station.Caption.ToUpperInvariant());
             foreach(var pair in tabs)
             {
@@ -68,39 +68,74 @@ namespace Raid.UI
                 bool selected=pair.Key==tab;pair.Value.GetComponent<Image>().color=selected?UiTheme.Cyan:UiTheme.Panel;
                 pair.Value.GetComponentInChildren<TMP_Text>().color=selected?UiTheme.Steel:UiTheme.Text;
             }
+            resources.Balances(view);
+            dispatchRow.gameObject.SetActive(station?.kind==ShipConsoleKind.Reservoir && (tab=="catch" || tab=="feeding"));
+            if(dispatchRow.gameObject.activeSelf)RefreshDispatch();
             if(view==null)
             {
-                foreach(var text in resources)UiKit.Set(text,"—");UiKit.Set(summary,UiText.NoConfirmedState);UiKit.Set(footer,UiText.NoConfirmedState);
+                UiKit.Set(summary,UiText.NoConfirmedState);UiKit.Set(footer,UiText.NoConfirmedState);
             }
             else
             {
-                UiKit.Set(resources[0],view.biomass.ToString());UiKit.Set(resources[1],view.chitin.ToString());UiKit.Set(resources[2],view.scrap.ToString());UiKit.Set(resources[3],view.electronics.ToString());
-                UiKit.Set(summary,UiText.TerminalSummary(view,ctx.FoodRequired,ctx.DefendingReservoir));
-                if(equipment)UiKit.Set(summary,"Бортовая мастерская · оборудование экипажа");
+                UiKit.Set(summary,UiText.TerminalSummary(view,ctx.Tuning,ctx.FoodRequired,ctx.DefendingReservoir));
                 if(navigation)UiKit.Set(summary,"На борту: "+ctx.Players.Count(p=>p.IsInside)+" / "+ctx.Players.Count+"  ·  "+(ctx.AllInside?"Все водолазы в лодке":"Верните экипаж в лодку"));
                 string reason=TerminalParts.BaseReason(app);
                 UiKit.Set(footer,ctx.World.TravelRemaining>0?UiText.TravelRemaining(ctx.World.TravelRemaining):!string.IsNullOrEmpty(reason)?reason:UiText.CargoSummary(view,ctx.Tuning));
-                if(equipment&&string.IsNullOrEmpty(reason))UiKit.Set(footer,"Улучшения действуют на весь экипаж");
+                if(station?.kind==ShipConsoleKind.Reservoir && string.IsNullOrEmpty(reason))
+                    UiKit.Set(footer,view.processingRemainder.IsEmpty
+                        ?"Улов без задания остаётся в резервуаре"
+                        :"Дробный остаток переработки   "+YieldText(view.processingRemainder));
                 footer.color=string.IsNullOrEmpty(reason)?UiTheme.Muted:UiTheme.Amber;
             }
             string key=BuildKey();if(key!=builtKey){builtKey=key;Rebuild();}
             foreach(var update in refreshRows)update();
             RefreshFeeding();
         }
+        void RefreshDispatch()
+        {
+            var ctx=app.Context;
+            var view=ctx.View;
+            string reason=TerminalParts.BaseReason(app);
+            if(!string.IsNullOrEmpty(reason)){TerminalParts.ButtonReason(sendFish,dispatchSummary,reason,"");return;}
+            var route=ctx.World.FishRoute;
+            if(route.active || ctx.World.HasFishDispatch)
+            {
+                dispatchSummary.color=UiTheme.Cyan;
+                UiKit.Set(dispatchSummary,route.active
+                    ? $"{(route.feeding?"Кормление":"Переработка")} · {route.completed} / {route.total}"
+                    : "Подача готовится");
+                sendFish.interactable=false;
+                return;
+            }
+            int process=view.tank.Count(item=>FishRouteQuote.IsDraft(item,CatchDestination.Process));
+            int feed=view.tank.Count(item=>FishRouteQuote.IsDraft(item,CatchDestination.Feed));
+            dispatchSummary.color=UiTheme.Muted;
+            UiKit.Set(dispatchSummary,process+feed==0?"Выберите назначение для рыб":$"Переработка {process}   ·   Кормление {feed}");
+            sendFish.interactable=process+feed>0;
+            sendFish.GetComponentInChildren<TMP_Text>().color=sendFish.interactable?UiTheme.Steel:UiTheme.Text;
+        }
+
+        void SendSelection()
+        {
+            var ctx=app.Context;
+            if(ctx.View==null || ctx.World.HasFishDispatch)return;
+            long quote=FishRouteQuote.ComputeDraft(ctx.View.tank);
+            if(quote!=0)app.Send(WorldAction.SendFish,quote);
+        }
+
         string BuildKey()
         {
             var view=app.Context.View;if(view==null)return "waiting";
             var key=new StringBuilder(tab);
             if(tab=="catch" || tab=="feeding")foreach(var item in view.tank)key.Append('|').Append(item.id);
-            if(tab=="upgrades")foreach(Upgrade upgrade in Enum.GetValues(typeof(Upgrade)))key.Append('|').Append(view.Level(upgrade));
-            if(tab=="depths")key.Append('|').Append(view.highestDepth).Append('|').Append(view.hullLevel);
+            if(tab=="depths")key.Append('|').Append(view.highestDepth);
             return key.ToString();
         }
         void Rebuild()
         {
             UiKit.Clear(content);refreshRows.Clear();feedingSummary=feedingTime=feedingState=feedingThreat=feedingLoss=null;feedingBar=null;scroll.StopMovement();scroll.verticalNormalizedPosition=1;
             if(app.Context.View==null){TerminalParts.Text(content,"Waiting",UiText.NoConfirmedState,70);return;}
-            if(tab=="catch")BuildCatch(false);else if(tab=="upgrades")BuildUpgrades();else if(tab=="depths")BuildDepths();else BuildFeeding();
+            if(tab=="catch")BuildCatch(false);else if(tab=="depths")BuildDepths();else BuildFeeding();
         }
         void BuildCatch(bool foodOnly)
         {
@@ -112,105 +147,67 @@ namespace Raid.UI
                 TerminalParts.Text(empty,"Title",foodOnly?UiText.NoFoodStock:UiText.NoStock,40,28);
                 TerminalParts.Text(empty,"Description",foodOnly?UiText.NoFoodHint:UiText.NoStockHint,66,22,UiTheme.Muted);return;
             }
-            if(!foodOnly)TerminalParts.Text(content,"ListHint",UiText.StockIdentityHint,32,20,UiTheme.Muted);
-            if(ShipConsole.Stations.Count>0 && items.Any(item=>item.offering>0))
+            if(app.Context.SelectedConsole?.kind==ShipConsoleKind.Reservoir)
             {
-                var hint=TerminalParts.Text(content,"RouteHint","",32,20,UiTheme.Cyan);
-                refreshRows.Add(()=>UiKit.Set(hint,app.Context.World.FishRoute.active?UiText.RouteBusy:"Подача всей рыбы: пульты по сторонам резервуара"));
+                AddRoutingControls(items);
+                if(!individualFish)
+                {
+                    foreach(var group in items.GroupBy(item=>item.species).OrderBy(group=>UiText.ItemName(group.First())))
+                        AddSpeciesGroup(group.First(),foodOnly);
+                    return;
+                }
             }
-            for(int i=0;i<items.Count;i++)AddItem(items[i],i,foodOnly);
+            foreach(var item in items)AddItem(item);
         }
-        void AddItem(CatchItem item,int index,bool feedOnly)
+
+        void AddItem(CatchItem item)
         {
-            if(ShipConsole.Stations.Count>0 && item.offering>0)
-            {
-                var card=TerminalParts.Card(content,"Catch_"+item.id,100);
-                TerminalParts.Text(card,"Title",UiText.ItemTitle(index,item),30,25);
-                TerminalParts.Text(card,"Yield",UiText.YieldLabel(item)+"  •  "+UiText.FoodValue(item.offering),26,20,UiTheme.Muted);
-                return;
-            }
-            long id=item.id;var body=TerminalParts.Card(content,"Catch_"+id,192);
-            var titleRow=UiKit.Row(body,"TitleRow",16);UiKit.Size(titleRow,34);
-            var title=UiKit.Label(titleRow,"Title",UiText.ItemTitle(index,item),26);UiKit.Size(title,34,flexibleWidth:1);
-            var food=UiKit.Label(titleRow,"Food",UiText.FoodValue(item.offering),22,item.offering>0?UiTheme.Green:UiTheme.Muted);UiKit.Size(food,34,150);
-            TerminalParts.Text(body,"Yield",UiText.YieldLabel(item),30,21,UiTheme.Muted);
-            var actions=UiKit.Row(body,"Actions",12);UiKit.Size(actions,48);
-            var reason=TerminalParts.Text(body,"Reason","",30,19,UiTheme.Muted);
-            if(!feedOnly && item.biomass+item.chitin+item.scrap+item.electronics>0)
-            {
-                Func<string> check=()=>ItemReason(id,false);
-                var process=UiKit.Button(actions,"Process_"+id,UiText.ProcessAction,()=>ConfirmItem(id,false),false,48);
-                refreshRows.Add(()=>process.interactable=string.IsNullOrEmpty(check()));
-            }
-            if(item.offering>0)
-            {
-                Func<string> check=()=>ItemReason(id,true);
-                var feed=UiKit.Button(actions,"Feed_"+id,UiText.FeedAction,()=>ConfirmItem(id,true),true,48);
-                refreshRows.Add(()=>feed.interactable=string.IsNullOrEmpty(check()));
-            }
+            long id=item.id;
+            var body=TerminalParts.Card(content,"Catch_"+id,151);
+            var title=UiKit.Row(body,"Catch details",10);
+            UiKit.Size(title,35);
+            UiKit.Size(UiKit.Symbol(title,"Species",DiveInstruments.CatchMark(item.species),Color.white),35,40);
+            UiKit.Size(UiKit.Label(title,"Title",UiText.ItemName(item),25),35,flexibleWidth:1);
+            var food=UiKit.Label(title,"Saturation","",21,UiTheme.Amber);
+            UiKit.Size(food,35,220);
+            var forecastStrip=new MaterialStrip(body,"Processing yield");
+            var row=UiKit.Row(body,"Actions",10);
+            UiKit.Size(row,44);
+            var process=UiKit.Button(row,"Process_"+id,"На переработку",()=>app.Send(WorldAction.Process,id),false,44);
+            var feed=UiKit.Button(row,"Feed_"+id,"В пасть",()=>app.Send(WorldAction.Feed,id),false,44);
+            var hold=UiKit.Button(row,"Hold_"+id,"Оставить",()=>app.Send(WorldAction.HoldFish,id),false,44);
+            var status=UiKit.Label(row,"Destination","",18,UiTheme.Cyan);
+            UiKit.Size(status,44,240);
             refreshRows.Add(()=>
             {
-                string unavailable=TerminalParts.BaseReason(app);
-                UiKit.Set(reason,string.IsNullOrEmpty(unavailable)?UiText.ItemUnits(item.cargoSize):unavailable);
-                reason.color=string.IsNullOrEmpty(unavailable)?UiTheme.Muted:UiTheme.Amber;
+                var ctx=app.Context;
+                var progress=ctx.View;
+                var fish=progress.tank.Find(entry=>entry.id==id);
+                if(fish==null)return;
+                var forecast=progress.ProcessPreview(fish,ctx.Tuning);
+                forecastStrip.Quote(forecast,true);
+                UiKit.Set(food,"Насыщение  "+TeamProgress.FoodText(progress.FoodValue(fish,ctx.Tuning)));
+                bool travelling=ctx.World.IsInFishPipe(id);
+                bool enabled=!fish.dispatchCommitted && !travelling && string.IsNullOrEmpty(TerminalParts.BaseReason(app));
+                process.interactable=enabled && !forecast.IsEmpty && fish.destination!=CatchDestination.Process;
+                feed.interactable=enabled && fish.offering>0 && fish.destination!=CatchDestination.Feed;
+                hold.interactable=enabled && fish.destination!=CatchDestination.Hold;
+                var destination=fish.destination;
+                UiKit.Set(status,travelling?"В трубе":fish.dispatchCommitted?"Подача готовится":destination switch
+                {
+                    CatchDestination.Process=>"Выбрана переработка",
+                    CatchDestination.Feed=>"Выбрано кормление",
+                    _=>"В резервуаре"
+                });
+                process.GetComponent<Image>().color=destination==CatchDestination.Process?UiTheme.Hex("305F5D"):UiTheme.Panel;
+                feed.GetComponent<Image>().color=destination==CatchDestination.Feed?UiTheme.Hex("614A2E"):UiTheme.Panel;
             });
         }
-        string ItemReason(long id,bool feed)
-        {
-            string reason=TerminalParts.BaseReason(app);if(!string.IsNullOrEmpty(reason))return reason;
-            var item=app.Context.View.tank.Find(x=>x.id==id);if(item==null)return UiText.ItemGone;
-            if(feed)return item.offering>0?"":UiText.CannotFeed;
-            return item.biomass+item.chitin+item.scrap+item.electronics>0?"":UiText.NoYield;
-        }
-        void ConfirmItem(long id,bool feed)
-        {
-            string reason=ItemReason(id,feed);if(!string.IsNullOrEmpty(reason)){app.Toast(reason,true);return;}
-            var item=app.Context.View.tank.Find(x=>x.id==id);
-            string description=UiText.ItemName(item)+"\n"+(feed?UiText.FoodValue(item.offering):UiText.YieldLabel(item))+"\n\n"+UiText.ConsumeWarning;
-            app.Confirm(feed?UiText.FeedTitle:UiText.ProcessTitle,description,()=>TerminalParts.Execute(app,()=>ItemReason(id,feed),feed?WorldAction.Feed:WorldAction.Process,id));
-        }
-        void BuildUpgrades()
-        {
-            foreach(Upgrade value in Enum.GetValues(typeof(Upgrade)))
-            {
-                Upgrade upgrade=value;var ctx=app.Context;var view=ctx.View;var recipe=ctx.Tuning.Recipe(upgrade);
-                int level=view.Level(upgrade);var body=TerminalParts.Card(content,"Upgrade_"+upgrade,222);
-                var heading=UiKit.Row(body,"Heading",12);UiKit.Size(heading,34);
-                var title=UiKit.Label(heading,"Name",UiText.UpgradeName(upgrade),28);UiKit.Size(title,34,flexibleWidth:1);
-                var levelText=UiKit.Label(heading,"Level",UiText.UpgradeLevel(level,recipe==null?0:recipe.maximumLevel),22,UiTheme.Cyan);UiKit.Size(levelText,34,220);
-                bool maximum=recipe!=null && level>=recipe.maximumLevel;
-                TerminalParts.Text(body,"Bonus",maximum?UiText.CurrentUpgradeBonus(upgrade,level,ctx):UiText.UpgradeBonus(upgrade,level,ctx),38,22,maximum?UiTheme.Green:UiTheme.Text);
-                if(recipe==null){TerminalParts.Text(body,"MissingRecipe",UiText.MissingRecipe,70,22,UiTheme.Amber);continue;}
-                if(maximum){TerminalParts.Text(body,"Complete",UiText.MaxUpgrade,68,22,UiTheme.Muted);continue;}
-                var cost=view.Cost(upgrade,ctx.Tuning);
-                TerminalParts.Text(body,"Cost",UiText.UpgradeCost(cost),30,21,UiTheme.Muted);
-                var row=UiKit.Row(body,"Purchase",20);UiKit.Size(row,54);
-                var status=UiKit.Label(row,"Reason","",20,UiTheme.Amber);UiKit.Size(status,54,flexibleWidth:1);
-                var buy=UiKit.Button(row,"Buy_"+upgrade,UiText.BuyUpgradeLevel(level+1),()=>ConfirmUpgrade(upgrade),true,52);UiKit.Size(buy,52,210);buy.GetComponent<LayoutElement>().flexibleWidth=0;
-                refreshRows.Add(()=>TerminalParts.ButtonReason(buy,status,UpgradeReason(upgrade),UiText.UpgradeReady));
-            }
-        }
-        string UpgradeReason(Upgrade upgrade)
-        {
-            string reason=TerminalParts.BaseReason(app);if(!string.IsNullOrEmpty(reason))return reason;
-            var ctx=app.Context;var view=ctx.View;var recipe=ctx.Tuning.Recipe(upgrade);
-            if(recipe==null)return UiText.MissingRecipe;if(view.Level(upgrade)>=recipe.maximumLevel)return UiText.MaxUpgrade;
-            string missing=UiText.NeedMaterials(view.Cost(upgrade,ctx.Tuning),view);
-            if(upgrade==Upgrade.Hull && view.lifetimeCatch<ctx.Tuning.depthTwoLifetimeCatch)return UiText.LifetimeNeed(view.lifetimeCatch,ctx.Tuning.depthTwoLifetimeCatch)+(string.IsNullOrEmpty(missing)?"":"\n"+missing);
-            return missing;
-        }
-        void ConfirmUpgrade(Upgrade upgrade)
-        {
-            string reason=UpgradeReason(upgrade);if(!string.IsNullOrEmpty(reason)){app.Toast(reason,true);return;}
-            var ctx=app.Context;var view=ctx.View;
-            int quotedLevel=view.Level(upgrade);var quotedCost=view.Cost(upgrade,ctx.Tuning);
-            app.Confirm(UiText.BuyConfirmTitle,UiText.UpgradeName(upgrade)+"\n"+UiText.UpgradeTarget(view.Level(upgrade)+1)+"\n"+UiText.UpgradeCost(view.Cost(upgrade,ctx.Tuning))+"\n\n"+UiText.UpgradeConfirmHint,
-                ()=>
-                {
-                    if(ctx.View==null||ctx.View.Level(upgrade)!=quotedLevel||!ctx.View.Cost(upgrade,ctx.Tuning).Equals(quotedCost)){app.Toast(UiText.QuoteChanged,true);return;}
-                    TerminalParts.Execute(app,()=>UpgradeReason(upgrade),(WorldAction)((int)WorldAction.Reel+(int)upgrade));
-                });
-        }
+
+        static string YieldText(MaterialCost points) =>
+            TeamProgress.FoodText(points.biomass)+" Б  "+TeamProgress.FoodText(points.chitin)+" Х  "+
+            TeamProgress.FoodText(points.scrap)+" Л  "+TeamProgress.FoodText(points.electronics)+" Э";
+
         void BuildDepths()
         {
             var zones=UiKit.Row(content,"DepthZones",16);UiKit.Size(zones,356);
@@ -232,7 +229,7 @@ namespace Raid.UI
             {
                 var ctx=app.Context;if(ctx.View==null){button.interactable=false;return;}
                 bool unlocked=ctx.View.CanVisitDepth(depth);
-                UiKit.Set(access,unlocked?UiText.DepthAvailable:UiText.HullUnlock(ctx.View.lifetimeCatch,ctx.Tuning.depthTwoLifetimeCatch));access.color=unlocked?UiTheme.Green:UiTheme.Amber;
+                UiKit.Set(access,unlocked?UiText.DepthAvailable:UiText.HullUnlock);access.color=unlocked?UiTheme.Green:UiTheme.Amber;
                 TerminalParts.ButtonReason(button,reason,TravelReason(depth),"");
             });
         }
@@ -242,7 +239,7 @@ namespace Raid.UI
             var ctx=app.Context;var view=ctx.View;
             if(destination==ctx.World.CurrentDepth)return UiText.AlreadyHere;
             if(!view.CanVisitDepth(destination))return UiText.DepthLocked;
-            if(ctx.World.FishRoute.active)return UiText.RouteBusy;
+            if(ctx.World.HasFishDispatch)return UiText.RouteBusy;
             if(!ctx.AllInside)return UiText.NotAllInside;
             if(view.hoistPhase!=HoistPhase.Loading)return UiText.FinishCargoCycle;
             if(view.cargo.Count>0)return UiText.EmptyCargoBeforeTravel;
@@ -269,19 +266,20 @@ namespace Raid.UI
             TerminalParts.Text(explanation,"None",UiText.OutcomeNone,30,20,UiTheme.Muted);
             TerminalParts.Text(explanation,"Under",UiText.OutcomeUnder,30,20,UiTheme.Muted);
             TerminalParts.Text(explanation,"Enough",UiText.OutcomeEnough,32,20,UiTheme.Muted);
-            TerminalParts.Text(explanation,"Over",UiText.OverfeedingRule(app.Context.Tuning.maximumFoodCarry),54,20,UiTheme.Muted);
+            TerminalParts.Text(explanation,"Over",UiText.OverfeedingRule(app.Context.View.TeamValue(SkillLine.Carryover),app.Context.Tuning.maximumFoodCarry),54,20,UiTheme.Muted);
             TerminalParts.Text(content,"FeedingHint",UiText.FeedingHint,50,21,UiTheme.Muted);
             BuildCatch(true);
         }
         void RefreshFeeding()
         {
             if(feedingSummary==null || app.Context.View==null)return;var ctx=app.Context;var view=ctx.View;
-            UiKit.Set(feedingSummary,UiText.FeedingAmount(view.offering,ctx.FoodRequired));UiKit.Fraction(feedingBar,(float)view.offering/Mathf.Max(1,ctx.FoodRequired));
+            UiKit.Set(feedingSummary,TeamProgress.FoodText(view.offeringPoints)+" / "+TeamProgress.FoodText(ctx.FoodRequired)+" ед. питания");UiKit.Fraction(feedingBar,(float)view.offeringPoints/Mathf.Max(1,ctx.FoodRequired));
             bool wave=ctx.DefendingReservoir;
-            UiKit.Set(feedingTime,wave?"Срок кормления истёк":UiText.HungerCountdown(view.hungerRemaining));
-            feedingTime.color=!wave&&view.offering==0&&view.hungerRemaining<=30?UiTheme.Amber:UiTheme.Muted;
-            UiKit.Set(feedingState,wave?"Следующий срок начнётся после обороны":UiText.FoodProjection(view.offering,ctx.FoodRequired));
-            feedingState.color=wave?UiTheme.Muted:view.offering>0?UiTheme.Green:UiTheme.Amber;
+            float untilRisk=view.HungerUntilRisk(ctx.Tuning);
+            UiKit.Set(feedingTime,wave?"Срок кормления истёк":UiText.HungerForecast(untilRisk));
+            feedingTime.color=!wave&&untilRisk<=0?UiTheme.Red:UiTheme.Muted;
+            UiKit.Set(feedingState,wave?"Следующий срок начнётся после обороны":UiText.FoodProjection(view.offeringPoints,ctx.FoodRequired));
+            feedingState.color=wave?UiTheme.Muted:view.offeringPoints>0?UiTheme.Green:UiTheme.Amber;
             UiKit.Set(feedingThreat,wave?UiText.WaveActiveTitle:"");
             feedingThreat.gameObject.SetActive(wave);
             feedingThreat.color=UiTheme.Red;

@@ -7,7 +7,8 @@ namespace Raid
     public struct HarpoonContact
     {
         public NetworkObject target;
-        public bool tail;
+        public bool tail, ball;
+        public int defenseId;
         public Vector3 localPoint, localNormal, localDirection;
 
         public static HarpoonContact FromHit(NetworkObject target, Transform surface, bool tail, RaycastHit hit, Vector3 direction)
@@ -25,6 +26,21 @@ namespace Raid
         {
             surface=null;point=normal=direction=Vector3.zero;
             if(target==null)return false;
+            if(defenseId>0)
+            {
+                if(!target.TryGetComponent<ThreatDirector>(out var raid) || !raid.TryDefenseSurface(defenseId,out surface))return false;
+                ResolveOn(surface,out point,out normal,out direction);
+                point=raid.DeformDefenseContact(defenseId,point);
+                return true;
+            }
+            if(ball)
+            {
+                if(!target.TryGetComponent<RaidWorld>(out var world) || !world.TryBallAnchor(out surface,out var center))return false;
+                point=center+localPoint;
+                normal=localNormal;
+                direction=localDirection;
+                return true;
+            }
             surface=target.TryGetComponent<FishActor>(out var fish)?fish.ImpactSurface(tail):target.transform;
             if(surface==null)return false;
             ResolveOn(surface,out point,out normal,out direction);
@@ -33,7 +49,8 @@ namespace Raid
 
         internal void ResolveOn(Transform surface,out Vector3 point,out Vector3 normal,out Vector3 direction)
         {
-            point=surface.TransformPoint(localPoint);
+            // The bent body is a pure function of the network tick, so every peer lands on the same skin.
+            point=surface.TransformPoint(surface.TryGetComponent<CatchFishModel>(out var spine)?spine.Displace(localPoint):localPoint);
             normal=surface.worldToLocalMatrix.transpose.MultiplyVector(localNormal).normalized;
             direction=surface.TransformVector(localDirection).normalized;
         }

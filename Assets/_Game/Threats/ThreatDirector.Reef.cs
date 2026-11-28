@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using FishNet.Object.Synchronizing;
 using Raid.Nereid;
 using UnityEngine;
@@ -7,39 +6,42 @@ namespace Raid
 {
     public sealed partial class ThreatDirector
     {
-        public enum HuntStage : byte { Watching, Display, Pursuit, Recovery }
+        // Watching = patrol. Investigate/Circle/Overshoot were added for the full hunt; Display/Pursuit/Recovery keep their meaning.
+        public enum HuntStage : byte { Watching, Display, Pursuit, Recovery, Investigate, Circle, Overshoot }
+        [System.Serializable]
         public struct ReefSnapshot
         {
-            public bool Active,Deep,ClamClosed;
-            public Vector3 Clicker,ClickerHeading,Eel,EelHeading,Sweep;
-            public HuntStage ClickerStage;
+            public bool Active,Deep,ClamClosed,HasClam,HasKraken,HasEel;
+            public Vector3 Eel,EelHeading,Sweep,Clam,Kraken;
             public byte EelPhase,KrakenPhase;
         }
-        static readonly Vector3 ClickerHome=new(36,-11,-37),EelHome=new(41,-9,-29);
-        public static readonly Vector3 ClamBed=new(29,-15.9f,-33),Rift=new(48,-14,-50);
+        internal static readonly Vector3[] DefaultEelPatrol = {new(45,-8.5f,-36),new(48,-8.8f,-43),new(43,-8,-45),new(38,-8.3f,-34),new(41,-9,-29)};
+        int EelPatrolCount=>SpawnLayout?.eelPatrol is {Length:>0} patrol?patrol.Length:DefaultEelPatrol.Length;
+        Vector3 EelPoint(int index)
+        {
+            var marker=ExpeditionLayout.At(SpawnLayout?.eelPatrol,index);
+            return marker?marker.position:DefaultEelPatrol[Mathf.Clamp(index,0,DefaultEelPatrol.Length-1)];
+        }
+        readonly RaycastHit[] huntHits = new RaycastHit[16];
+        public static Vector3 ClamBed => Instance && Instance.Reef.HasClam ? Instance.Reef.Clam : Instance && Instance.tuning ? Instance.ClamArrival : new Vector3(29,-15.9f,-33);
+        public static Vector3 Rift => Instance && Instance.Reef.HasKraken ? Instance.Reef.Kraken : Instance && Instance.tuning ? Instance.KrakenArrival : new Vector3(48,-14,-50);
         readonly SyncVar<ReefSnapshot> reefState=new();
         public ReefSnapshot Reef => reefState.Value;
         const float ThinkPeriod=.12f;
-        float nextThink,clickerCooldown,eelCooldown,eelDelay,krakenCharge,krakenClock,anglerClock;
-        Vector3 clickerGoal,eelDecoy;
-        DiverMotor clampedDiver,eelTarget,anglerTarget;
-        float clickerWarn;
+        float reefArrivalAt, nextThink,eelCooldown,eelDelay,krakenCharge,krakenClock;
+        Vector3 eelDecoy, eelSeen, eelPreviousTarget;
+        float eelBlindTime, eelRouteAt;
+        int eelWaypoint;
+        DiverMotor clampedDiver,eelTarget;
         float clamCooldown;
         NereidFauna reefView;
-        sealed class Hearing
-        {
-            public Vector3 lastPosition,noiseAt;
-            public float noiseLeft,lastSpeed;
-            public bool hadCargo;
-        }
-        readonly Dictionary<DiverMotor,Hearing> sounds=new();
-        readonly List<DiverMotor> staleSounds=new();
-
         void ResetReef()
         {
-            reefState.Value=new ReefSnapshot{Clicker=ClickerHome,Eel=EelHome,EelHeading=Vector3.forward};
-            sounds.Clear();clampedDiver=null;eelTarget=null;anglerTarget=null;clickerWarn=0;
-            clickerGoal=ClickerHome;nextThink=clickerCooldown=eelCooldown=eelDelay=anglerClock=clamCooldown=krakenClock=krakenCharge=0;
+            reefState.Value=default;
+            clampedDiver=null;eelTarget=null;ResetAngler();
+            nextThink=eelCooldown=eelDelay=clamCooldown=krakenClock=krakenCharge=0;
+            reefArrivalAt=0; eelBlindTime=eelRouteAt=0;
+            eelWaypoint=0;
         }
 
         void TickReef(ref ThreatSnapshot main,float delta)
@@ -54,138 +56,88 @@ namespace Raid
             if(nextThink<ThinkPeriod)return;
             float dt=nextThink;nextThink=0;
             var reef=reefState.Value;
-            reef.Active=true;reef.Deep=depthTier>1;
+            reef.Active = true;
+            reef.Deep = depthTier > 1;
+            bool seekClam=SpawnLayout?.clamEnabled!=false && !reef.HasClam;
+            bool seekEel=(SpawnLayout?.eelEnabled??reef.Deep) && !reef.HasEel;
+            bool seekKraken=(SpawnLayout?.krakenEnabled??reef.Deep) && !reef.HasKraken;
+            if (Time.time >= reefArrivalAt && (seekClam || seekEel || seekKraken))
+            {
+                reefArrivalAt = Time.time + 1;
+                if (seekClam) reef.HasClam = TryBottomSite(ClamArrival, tuning.clamArrivalRadius, 1.15f, out reef.Clam);
+                if (seekKraken) reef.HasKraken = TryBottomSite(KrakenArrival, tuning.krakenArrivalRadius, 1.8f, out reef.Kraken);
+                if (seekEel && Time.time >= nextCagedEelArrival) reef.HasEel = TryEelEntry(ref reef);
+            }
             bool winch=w.Team.hoistPhase==HoistPhase.Raising || w.Team.hoistPhase==HoistPhase.Returning;
             bool movingWinch=winch&&w.container!=null;
-            Vector3 noise=movingWinch?w.container.position:ClickerHome;
-            float best=movingWinch?27:0;
-            DiverMotor noisy=null;
-            foreach(var diver in DiverMotor.ServerDivers)
-            {
-                if(!CanHunt(diver))continue;
-                if(!sounds.TryGetValue(diver,out var sound))
-                {
-                    sound=new Hearing{lastPosition=diver.transform.position};
-                    sounds.Add(diver,sound);
-                }
-                var pos=diver.transform.position;
-                float speed=Vector3.Distance(sound.lastPosition,pos)/dt;
-                var tool=diver.GetComponent<HarpoonTool>();
-                bool struggle=tool!=null&&tool.HookedFish!=null&&tool.Reeling;
-                bool cargo=tool!=null&&tool.CarriedFish!=null;
-                bool drop=sound.hadCargo&&!cargo;
-                if(struggle || drop || speed>4.7f || (speed>2.8f && speed-sound.lastSpeed>2.2f))
-                {
-                    sound.noiseLeft=drop?5f:2.6f;
-                    sound.noiseAt=pos;
-                }
-                sound.lastSpeed=speed;sound.lastPosition=pos;sound.hadCargo=cargo;
-                sound.noiseLeft-=dt;
-                float intensity=32-Vector3.Distance(sound.noiseAt,reef.Clicker)+(struggle?6:0);
-                if(sound.noiseLeft>0 && intensity>best){best=intensity;noise=sound.noiseAt;noisy=diver;}
-            }
-            staleSounds.Clear();
-            foreach(var entry in sounds)if(!CanHunt(entry.Key))staleSounds.Add(entry.Key);
-            foreach(var diver in staleSounds)sounds.Remove(diver);
-            clickerCooldown-=dt;
-            clickerGoal=best>0?noise:ClickerHome+new Vector3(Mathf.Sin(Time.time*.14f)*2.4f,0,Mathf.Cos(Time.time*.14f)*2.4f);
-            if(clickerCooldown<=0)
-            {
-                if(best<=0)reef.ClickerStage=HuntStage.Watching;
-                else if(reef.ClickerStage is HuntStage.Watching or HuntStage.Recovery)
-                {reef.ClickerStage=HuntStage.Display;clickerWarn=.66f;}
-                else if(reef.ClickerStage==HuntStage.Display && (clickerWarn-=dt)<=0)reef.ClickerStage=HuntStage.Pursuit;
-                var aim=clickerGoal-reef.Clicker;
-                if(aim.sqrMagnitude>.05f)reef.ClickerHeading=aim.normalized;
-                float pace=reef.ClickerStage==HuntStage.Display?.16f:best>0?4.25f:1.15f;
-                reef.Clicker=Swim(reef.Clicker,clickerGoal,pace*dt,noisy);
-                if(reef.ClickerStage==HuntStage.Pursuit && noisy!=null && Vector3.Distance(noisy.transform.position,reef.Clicker)<1.8f && ClearTo(reef.Clicker,noisy))
-                {noisy.DamageOxygen(14);clickerCooldown=4;reef.ClickerStage=HuntStage.Recovery;main.Message="Щелкун ударил по источнику шума.";}
-            }
-
             clamCooldown-=dt;
             if(clampedDiver!=null)
             {
-                if(!CanHunt(clampedDiver)||!clampedDiver.IsTrapped||Vector3.Distance(clampedDiver.transform.position,ClamBed)>3.4f)
+                if(!CanHunt(clampedDiver)||!clampedDiver.IsTrapped||Vector3.Distance(clampedDiver.transform.position,reef.Clam)>3.4f)
                 {clampedDiver=null;clamCooldown=5;}
                 else
                 {
-                    clampedDiver.DamageOxygen(1.4f*dt);
+                    clampedDiver.DamageFromCreature(1.4f*dt);
                     // Solo still gets the timed escape built into the diver. In co-op, a teammate can pry it open with F.
                     if(DiverMotor.ServerDivers.Count>1)clampedDiver.Trap();
                 }
             }
-            else if(clamCooldown<=0)
+            else if(reef.HasClam && clamCooldown<=0)
             {
-                var target=Nearest(ClamBed,1.7f);
+                var target=Nearest(reef.Clam,1.7f);
                 if(target!=null)
                 {target.Trap();clampedDiver=target;main.Message="Донный капкан захлопнулся. Напарник может разжать створки (F).";}
             }
             reef.ClamClosed=clampedDiver!=null;
-            if(reef.Deep)
-            {
-                TickEel(ref reef,dt,ref main);
-                TickKraken(ref reef,dt,movingWinch,ref main);
-            }
+            if (reef.HasEel) TickEel(ref reef,dt,ref main);
+            if (reef.HasKraken) TickKraken(ref reef,dt,movingWinch,ref main);
             reefState.Value=reef;
         }
 
-        void TickAngler(ref ThreatSnapshot main,float dt)
+        bool TryEelEntry(ref ReefSnapshot reef)
         {
-            if(main.PredatorHealth<=0)
+            int start = anglerRandom.Next(EelPatrolCount);
+            for (int i = 0; i < 20; i++)
             {
-                main.AnglerStage=HuntStage.Watching;anglerTarget=null;
-                respawn-=dt;
-                if(respawn<=0){main.PredatorHealth=tuning.predatorHealth*Strength;main.PredatorPosition=tuning.predatorSpawn;}
-                return;
+                int from = (start + i) % EelPatrolCount;
+                int to = (from + 1) % EelPatrolCount;
+                var point = Vector3.Lerp(EelPoint(from), EelPoint(to), Rand(.05f, .95f)) +
+                            MarineSpawn.Scatter(anglerRandom, tuning.eelArrivalRadius) + Vector3.up * Rand(-1.1f,1.1f);
+                if (!MarineSpawn.InOpenWater(depthTier, point, .65f) ||
+                    !ReefHabitats.CanArrive(point, 9, 14) || !MarineSpawn.ClearLeg(point, EelPoint(to), .45f, 2.7f)) continue;
+                reef.Eel = point;
+                reef.EelHeading = (EelPoint(to) - point).normalized;
+                eelWaypoint = to;
+                return true;
             }
-            predatorCooldown-=dt;
-            if(predatorCooldown>0)
+            return false;
+        }
+
+        bool TryBottomSite(Vector3 anchor, float spread, float radius, out Vector3 site)
+        {
+            site = default;
+            for (int i = 0; i < 20; i++)
             {
-                main.AnglerStage=HuntStage.Recovery;
-                main.PredatorPosition=Swim(main.PredatorPosition,tuning.predatorSpawn,2.2f*dt,null);
-                return;
+                var candidate = anchor + MarineSpawn.Scatter(anglerRandom, spread);
+                if (!MarineSpawn.Floor(depthTier, candidate, out var floor) || floor.normal.y < .88f) continue;
+                var centre = floor.point + Vector3.up * (radius + .25f);
+                if (!ReefHabitats.CanArrive(centre, 7, 12) || FishActor.InCage(centre) ||
+                    Physics.CheckSphere(centre, radius, obstacleMask, QueryTriggerInteraction.Ignore)) continue;
+                site = floor.point;
+                return true;
             }
-            if(anglerTarget!=null && (!CanHunt(anglerTarget) || Vector3.Distance(main.PredatorPosition,anglerTarget.transform.position)>14 ||
-                !ClearTo(main.PredatorPosition,anglerTarget) || (anglerClock-=dt)<=0 && main.AnglerStage==HuntStage.Pursuit))
-            {
-                anglerTarget=null;main.AnglerStage=HuntStage.Recovery;predatorCooldown=1.6f;return;
-            }
-            if(anglerTarget==null)
-            {
-                main.AnglerStage=HuntStage.Watching;
-                var bait=Nearest(main.PredatorPosition,4.8f);
-                if(bait==null || !ClearTo(main.PredatorPosition,bait))
-                {
-                    main.PredatorPosition=Swim(main.PredatorPosition,tuning.predatorSpawn,1.2f*dt,null);return;
-                }
-                anglerTarget=bait;anglerClock=.88f;main.AnglerStage=HuntStage.Display;
-            }
-            var offset=anglerTarget.transform.position-main.PredatorPosition;
-            if(offset.sqrMagnitude>.01f)main.AnglerHeading=offset.normalized;
-            if(main.AnglerStage==HuntStage.Display)
-            {
-                if(anglerClock>0)return;
-                main.AnglerStage=HuntStage.Pursuit;anglerClock=5.5f;
-            }
-            main.PredatorPosition=Swim(main.PredatorPosition,anglerTarget.transform.position,5.9f*dt,anglerTarget);
-            if(Vector3.Distance(main.PredatorPosition,anglerTarget.transform.position)>1.35f)return;
-            anglerTarget.DamageOxygen(tuning.attackDamage*Strength);
-            anglerTarget.GetComponent<HarpoonTool>()?.DropOneCatch();
-            predatorCooldown=Mathf.Max(3,tuning.attackInterval);anglerTarget=null;
-            main.AnglerStage=HuntStage.Recovery;main.Message="Фонарник атаковал из засады.";
+            return false;
         }
 
         public float NearbyDanger(Vector3 eye)
         {
             var r=reefState.Value;
             var main=state.Value;
-            float nearest=main.WaveActive?Vector3.Distance(eye,main.WavePosition):float.PositiveInfinity;
+            float nearest=main.WaveActive && !main.WaveAwaitingEntry?Vector3.Distance(eye,main.WavePosition):float.PositiveInfinity;
             if(r.Active)
             {
-                nearest=Mathf.Min(nearest,Vector3.Distance(eye,r.Clicker));
                 if(main.PredatorHealth>0)nearest=Mathf.Min(nearest,Vector3.Distance(eye,main.PredatorPosition));
-                if(r.Deep)nearest=Mathf.Min(nearest,Vector3.Distance(eye,r.Eel));
+                if(r.HasEel)nearest=Mathf.Min(nearest,Vector3.Distance(eye,r.Eel));
                 if(r.KrakenPhase!=0)nearest=Mathf.Min(nearest,Vector3.Distance(eye,r.Sweep));
             }
             return 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(2,13,nearest));
@@ -193,43 +145,102 @@ namespace Raid
 
         void TickEel(ref ReefSnapshot reef,float dt,ref ThreatSnapshot main)
         {
-            eelCooldown-=dt;eelDelay-=dt;
-            if(eelTarget!=null)
+            eelCooldown -= dt;
+            if (reef.EelPhase == 3 && eelCooldown <= 0) reef.EelPhase = 0;
+            if (reef.EelPhase == 0 && eelCooldown <= 0)
             {
-                var creel=eelTarget.GetComponent<HarpoonTool>();
-                if(!CanHunt(eelTarget) || creel==null || !creel.HasFullCreel || Vector3.Distance(eelTarget.transform.position,reef.Eel)>28)
+                eelTarget = NearestVisible(reef.Eel,15,needsFish:true);
+                if (eelTarget != null)
                 {
-                    eelDecoy=eelTarget.transform.position;eelTarget=null;eelCooldown=6;reef.EelPhase=3;
+                    eelDelay = 1.38f;
+                    eelBlindTime = 0;
+                    eelSeen = eelPreviousTarget = BodyPoint(eelTarget);
+                    reef.EelPhase = 1;
                 }
+                else eelCooldown = .34f;
             }
-            if(eelTarget==null && eelCooldown<=0)
+
+            if (eelTarget != null)
             {
-                reef.EelPhase=0;
-                float radius=18;
-                foreach(var diver in DiverMotor.ServerDivers)
+                if (!CanPursue(eelTarget))
+                    DistractEel(ref reef,EelPoint(eelWaypoint),4);
+                else if (!CarriesFish(eelTarget) && !(RaidWorld.Instance && RaidWorld.Instance.IsCageBait(eelTarget)))
+                    DistractEel(ref reef,eelTarget.transform.position,5);
+            }
+
+            if (eelTarget == null)
+            {
+                if (reef.EelPhase == 3 && eelCooldown > 3)
                 {
-                    if(!CanHunt(diver) || !diver.TryGetComponent<HarpoonTool>(out var tool) || !tool.HasFullCreel)continue;
-                    float distance=Vector3.Distance(reef.Eel,diver.transform.position);
-                    if(distance<radius){radius=distance;eelTarget=diver;}
+                    SwimEel(ref reef,eelDecoy,2.8f,dt);
+                    return;
                 }
-                if(eelTarget!=null){reef.EelPhase=1;eelDelay=1.45f;}
+                Vector3 goal = EelPoint(eelWaypoint);
+                if (Time.time >= eelRouteAt || (goal - reef.Eel).sqrMagnitude < 1.5f)
+                {
+                    if (eelRouteAt > 0) eelWaypoint = (eelWaypoint + 1) % EelPatrolCount;
+                    goal = EelPoint(eelWaypoint);
+                    eelRouteAt = Time.time + 11;
+                }
+                SwimEel(ref reef,goal,2.2f,dt);
+                return;
             }
-            Vector3 goal=reef.EelPhase==3?eelDecoy:EelHome+Vector3.right*Mathf.Sin(Time.time*.22f)*2;
-            float speed=1.75f;
-            if(eelTarget!=null)
+
+            eelDelay -= dt;
+            bool visible = ClearTo(reef.Eel,eelTarget);
+            Vector3 point = BodyPoint(eelTarget);
+            if (visible)
             {
-                goal=eelTarget.transform.position;
-                if(eelDelay<=0){reef.EelPhase=2;speed=6.2f;}else speed=.45f;
+                eelBlindTime = 0;
+                eelSeen = point;
             }
-            var step=Swim(reef.Eel,goal,speed*dt,eelTarget);
-            if((step-reef.Eel).sqrMagnitude>.0001f)reef.EelHeading=(step-reef.Eel).normalized;
-            reef.Eel=step;
-            if(eelTarget!=null && reef.EelPhase==2 && Vector3.Distance(step,goal)<1.5f && ClearTo(step,eelTarget))
+            else eelBlindTime += dt;
+            if (eelBlindTime > .65f || (point - reef.Eel).sqrMagnitude > 19 * 19)
             {
-                eelTarget.GetComponent<HarpoonTool>().DropOneCatch();eelTarget.DamageOxygen(7);
-                eelTarget=null;eelDecoy=goal;eelCooldown=7;reef.EelPhase=3;
-                main.Message="Сетевик сорвал рыбу и отвлёкся на добычу.";
+                DistractEel(ref reef,EelPoint(eelWaypoint),4.6f);
+                return;
             }
+
+            if (reef.EelPhase == 1)
+            {
+                SwimEel(ref reef,eelSeen,.55f,dt);
+                eelPreviousTarget = point;
+                if (eelDelay <= 0) { reef.EelPhase = 2; eelDelay = 2.8f; }
+                return;
+            }
+            if (eelDelay <= 0)
+            {
+                DistractEel(ref reef,EelPoint(eelWaypoint),5);
+                return;
+            }
+
+            Vector3 lead = visible ? Vector3.ClampMagnitude((point - eelPreviousTarget) / dt * .32f,1.65f) : Vector3.zero;
+            eelPreviousTarget = point;
+            SwimEel(ref reef,eelSeen + lead,5.9f,dt);
+            if ((reef.Eel - point).sqrMagnitude > 1.5f * 1.5f || !ClearTo(reef.Eel,eelTarget)) return;
+            var inventory = eelTarget.GetComponent<HarpoonTool>();
+            bool stoleFish = inventory != null && !inventory.ResistPocketTheft() && inventory.DropPocketCatch();
+            eelTarget.DamageFromCreature(7);
+            DistractEel(ref reef,point,7);
+            main.Message = stoleFish ? "Сетевик сорвал рыбу и отвлёкся на добычу." : "Сетевик наскочил на водолаза.";
+        }
+
+        void DistractEel(ref ReefSnapshot reef,Vector3 point,float seconds)
+        {
+            eelTarget = null;
+            eelDecoy = point;
+            eelCooldown = seconds;
+            reef.EelPhase = 3;
+        }
+
+        void SwimEel(ref ReefSnapshot reef,Vector3 goal,float speed,float dt)
+        {
+            var step = SwimToward(reef.Eel,goal,speed * dt,.36f);
+            if(ShieldContains(step))step=reef.Eel;
+            var travel = step - reef.Eel;
+            if (travel.sqrMagnitude > .00001f)
+                reef.EelHeading = Vector3.RotateTowards(reef.EelHeading,travel.normalized,dt * 4.7f,0);
+            reef.Eel = step;
         }
 
         void TickKraken(ref ReefSnapshot reef,float dt,bool winch,ref ThreatSnapshot main)
@@ -238,7 +249,7 @@ namespace Raid
             {
                 krakenCharge=winch?krakenCharge+dt:Mathf.Max(0,krakenCharge-dt*.45f);
                 if(krakenCharge<2.7f)return;
-                var target=Nearest(Rift,22);
+                var target=NearestVisible(reef.Kraken+Vector3.up*2,22);
                 if(target==null)return;
                 // Lock the strike area when the shadow appears. Swimming away or behind cover remains effective.
                 reef.Sweep=target.transform.position;
@@ -249,8 +260,8 @@ namespace Raid
             if(reef.KrakenPhase==1)
             {
                 foreach(var diver in DiverMotor.ServerDivers)
-                    if(CanHunt(diver) && Vector3.Distance(diver.transform.position,reef.Sweep)<3.7f && ClearTo(Rift+Vector3.up*2,diver))
-                    {diver.DamageOxygen(26);diver.ApplyExternalMotion((diver.transform.position-Rift).normalized*1.5f);main.Message="Кракен ударил в открытом проходе.";}
+                    if(CanPursue(diver) && Vector3.Distance(diver.transform.position,reef.Sweep)<3.7f && ClearTo(reef.Kraken+Vector3.up*2,diver))
+                    {diver.DamageFromCreature(26);diver.ApplyExternalMotion((diver.transform.position-reef.Kraken).normalized*1.5f);main.Message="Кракен ударил в открытом проходе.";}
                 reef.KrakenPhase=2;krakenClock=.85f;
             }
             else if(reef.KrakenPhase==2){reef.KrakenPhase=3;krakenClock=6;}
@@ -261,8 +272,7 @@ namespace Raid
         {
             var reef=reefState.Value;
             if(!reef.Active)return false;
-            if(Hits(origin,direction,reef.Clicker)){clickerCooldown=4.5f;return true;}
-            if(reef.Deep&&Hits(origin,direction,reef.Eel)){eelTarget=null;eelDecoy=EelHome;eelCooldown=6;reef.EelPhase=3;reefState.Value=reef;return true;}
+            if(reef.HasEel&&Hits(origin,direction,reef.Eel)){DistractEel(ref reef,EelPoint(EelPatrolCount-1),6);reefState.Value=reef;return true;}
             return false;
         }
 
@@ -279,16 +289,67 @@ namespace Raid
             return best;
         }
 
-        static bool ClearTo(Vector3 point,DiverMotor target) =>
-            !Physics.Linecast(point,target.transform.position,out var hit,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) || hit.transform.IsChildOf(target.transform);
+        static Vector3 BodyPoint(DiverMotor diver) => diver.transform.position + Vector3.up * .27f;
 
-        static Vector3 Swim(Vector3 pos,Vector3 goal,float distance,DiverMotor target)
+        static bool CanPursue(DiverMotor diver) => CanHunt(diver) && !ReefHabitats.InShelter(BodyPoint(diver));
+
+        static bool CarriesFish(DiverMotor diver)
         {
-            var step=Vector3.MoveTowards(pos,goal,distance);
-            if(!Physics.Linecast(pos,step,out var hit,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) ||
-               (target!=null && hit.transform.IsChildOf(target.transform)))return step;
-            var slide=Vector3.ProjectOnPlane(step-pos,hit.normal);
-            return slide.sqrMagnitude>.00001f && !Physics.Linecast(pos,pos+slide,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)?pos+slide:pos;
+            if (!diver.TryGetComponent<HarpoonTool>(out var inventory)) return false;
+            int count = 0;
+            for (int slot = 2; slot < inventory.SlotCount; slot++)
+                if (inventory.CatchIdInSlot(slot) > 0 && ++count >= 3) return true;
+            return false;
+        }
+
+        DiverMotor NearestVisible(Vector3 point,float radius,bool needsFish=false)
+        {
+            DiverMotor best = null;
+            float bestDistance = radius * radius;
+            foreach (var diver in DiverMotor.ServerDivers)
+            {
+                if (!CanPursue(diver) || needsFish && !CarriesFish(diver)) continue;
+                float distance = (BodyPoint(diver) - point).sqrMagnitude;
+                if (distance >= bestDistance || !ClearTo(point,diver)) continue;
+                best = diver;
+                bestDistance = distance;
+            }
+            return best;
+        }
+
+        bool ClearTo(Vector3 start,DiverMotor diver) => PredatorClear(start,BodyPoint(diver),0);
+
+        bool PredatorClear(Vector3 start,Vector3 end,float radius)
+        {
+            if(ShieldContains(end))return false;
+            if (ReefHabitats.InShelter(end)) return false;
+            Vector3 path = end - start;
+            if (path.sqrMagnitude < .00001f) return true;
+            int count = radius <= 0
+                ? Physics.RaycastNonAlloc(start,path.normalized,huntHits,path.magnitude,obstacleMask,QueryTriggerInteraction.Ignore)
+                : Physics.SphereCastNonAlloc(start,radius,path.normalized,huntHits,path.magnitude,obstacleMask,QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var collider = huntHits[i].collider;
+                if (collider.GetComponentInParent<DiverMotor>() == null && collider.GetComponentInParent<FishActor>() == null) return false;
+            }
+            return true;
+        }
+
+        Vector3 SwimToward(Vector3 position,Vector3 goal,float distance,float radius)
+        {
+            Vector3 direct = Vector3.ClampMagnitude(goal - position,distance);
+            if (direct.sqrMagnitude < .00001f) return position;
+            Vector3 head = direct.normalized;
+            float look = direct.magnitude + radius;
+            if (PredatorClear(position,position + head * look,radius)) return position + direct;
+            for (int i = 0; i < 6; i++)
+            {
+                float turn = (i % 2 == 0 ? 1 : -1) * (38 + (i / 2) * 38);
+                var side = Quaternion.AngleAxis(turn,Vector3.up) * head;
+                if (PredatorClear(position,position + side * look,radius)) return position + side * direct.magnitude;
+            }
+            return position;
         }
 
         void ShowReef()

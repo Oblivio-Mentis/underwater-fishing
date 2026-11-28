@@ -3,9 +3,9 @@ using UnityEngine;
 
 namespace Raid.Nereid
 {
-    // Presentation of confirmed feeding only. Mounting steel, economy, RPCs and player control are untouched.
+    // Presents confirmed meals and the bow creature’s reaction to a swallowed charge.
     [DefaultExecutionOrder(650)]
-    public sealed class NereidFeedingReaction : MonoBehaviour
+    public sealed partial class NereidFeedingReaction : MonoBehaviour
     {
         [Header("Presentation")]
         [Min(.2f)] public float burpDelay=.44f;
@@ -27,17 +27,21 @@ namespace Raid.Nereid
         public float LastBurpHungerRemaining {get;private set;}
         public float LastBurpSeverity {get;private set;}=1;
         public bool LastBurpWasOverfed => LastBurpFood>LastBurpRequired&&LastBurpRequired>0;
-        public float AppliedCameraPeakMetres => cameraImpulse==null?0:cameraImpulse.AppliedPeakMetres;
-        public float AppliedCameraPeakDegrees => cameraImpulse==null?0:cameraImpulse.AppliedPeakDegrees;
-        public bool CameraImpulseAppliedThisFrame => cameraImpulse!=null&&cameraImpulse.AppliedThisFrame;
+        public float AppliedCameraPeakMetres => CameraImpulse?.AppliedPeakMetres ?? 0;
+        public float AppliedCameraPeakDegrees => CameraImpulse?.AppliedPeakDegrees ?? 0;
+        public bool CameraImpulseAppliedThisFrame => CameraImpulse?.AppliedThisFrame == true;
         public int BurstParticleCount => (mist==null?0:mist.particleCount)+(drops==null?0:drops.particleCount)+(bubbles==null?0:bubbles.particleCount);
 
         Transform mouth,throat;
         Vector3 upperPosition,lowerPosition,upperScale,lowerScale,throatScale;
         readonly List<OrganicPart> dentition=new();
         struct OrganicPart {public Transform transform;public Vector3 position,scale;public bool upper,tongue;}
+        AnchoredLip upperLip,lowerLip;
         MeshFilter throatFilter;
         Mesh originalThroat,animatedThroat;
+        MeshRenderer throatSurface,throatBarrier;
+        Material originalThroatMaterial,deepThroatMaterial;
+        bool barrierWasVisible;
         Vector3[] throatRest,throatWork;
         bool throatWasDeformed;
         ParticleSystem mist,drops,bubbles;
@@ -45,8 +49,7 @@ namespace Raid.Nereid
         MaterialPropertyBlock foamBlock;
         Light pressureLight;
         NereidCreatureMotion creature;
-        NereidFeedingCameraImpulse cameraImpulse;
-        bool ownsCameraImpulse;
+        NereidFeedingCameraImpulse CameraImpulse => UI.UiRoot.Instance?.Context.Player?.CameraImpulse;
         Material particleMaterial,mistMaterial,dropMaterial,bubbleMaterial;
         Texture2D mistTexture,dropTexture,bubbleTexture;
         RaidWorld observedWorld;
@@ -58,7 +61,7 @@ namespace Raid.Nereid
         void OnEnable()
         {
             if(mist!=null)mist.Play();if(drops!=null)drops.Play();if(bubbles!=null)bubbles.Play();
-            if(throatFilter!=null&&animatedThroat!=null)throatFilter.sharedMesh=animatedThroat;
+            ShowLivingThroat();
         }
         bool TryBind()
         {
@@ -74,8 +77,9 @@ namespace Raid.Nereid
                 float floor=mouth.TransformPoint(lowerPosition+Vector3.up*(lowerMesh.sharedMesh.bounds.min.y*lowerScale.y)).y;
                 maxLowerTravel=Mathf.Max(.035f,(floor-.06f)/Mathf.Max(.001f,Mathf.Abs(mouth.lossyScale.y)));
             }
+            upperLip=new AnchoredLip(factory.upperJaw);
+            lowerLip=new AnchoredLip(factory.lowerJaw);
             creature=Object.FindAnyObjectByType<NereidCreatureMotion>();
-            cameraImpulse=GetComponent<NereidFeedingCameraImpulse>();if(cameraImpulse==null){cameraImpulse=gameObject.AddComponent<NereidFeedingCameraImpulse>();ownsCameraImpulse=true;}
             foreach(Transform child in mouth)
             {
                 bool fang=child.name.Contains("fang"),tongue=child.name=="Curved muscular tongue",palate=child.name.StartsWith("Palate muscular fold");
@@ -89,9 +93,23 @@ namespace Raid.Nereid
                 throatScale=throat.localScale;throatFilter=throat.GetComponent<MeshFilter>();
                 if(throatFilter!=null&&throatFilter.sharedMesh!=null)
                 {
-                    originalThroat=throatFilter.sharedMesh;animatedThroat=Instantiate(originalThroat);animatedThroat.name="Living throat / confirmed meal wave";
+                    originalThroat=throatFilter.sharedMesh;
+                    throatSurface=throat.GetComponent<MeshRenderer>();
+                    var barrier=mouth.Find("Mouth concealed throat barrier");
+                    if(barrier)throatBarrier=barrier.GetComponent<MeshRenderer>();
+                    barrierWasVisible=throatBarrier && throatBarrier.enabled;
+                    var materialShader=Resources.Load<Shader>("RaidKrakenGullet");
+                    if(throatSurface && materialShader)
+                    {
+                        originalThroatMaterial=throatSurface.sharedMaterial;
+                        var layout=RaidWorld.Instance?RaidWorld.Instance.expeditionLayout:null;
+                        deepThroatMaterial=layout && layout.gulletMaterial?new Material(layout.gulletMaterial):new Material(materialShader);
+                        animatedThroat=layout && layout.gulletMesh?Instantiate(layout.gulletMesh):KrakenGullet.Build();
+                    }
+                    else animatedThroat=Instantiate(originalThroat);
                     animatedThroat.MarkDynamic();throatRest=animatedThroat.vertices;throatWork=new Vector3[throatRest.Length];
-                    var bounds=animatedThroat.bounds;bounds.Expand(.8f);animatedThroat.bounds=bounds;throatFilter.sharedMesh=animatedThroat;
+                    var bounds=animatedThroat.bounds;bounds.Expand(.8f);animatedThroat.bounds=bounds;
+                    ShowLivingThroat();
                 }
             }
             var source=Resources.Load<Material>("NereidBubbles");
@@ -128,7 +146,7 @@ namespace Raid.Nereid
             {if(hasSnapshot)ResetObservation();AnimateMouth();return;}
             var route=world.FishRoute;
             if(!hasSnapshot||observedWorld!=world)
-            {ResetObservation();observedWorld=world;hasSnapshot=true;Baseline(route);AnimateMouth();return;}
+            {ResetObservation();observedWorld=world;hasSnapshot=true;Baseline(route);PresentFieryBurp(world);AnimateMouth();return;}
             if(route.sequence!=sequence)
             {if(route.sequence<sequence){ResetObservation();observedWorld=world;hasSnapshot=true;}Baseline(route);}
             else
@@ -138,25 +156,25 @@ namespace Raid.Nereid
                 {
                     pendingSequence=route.sequence;lastScheduled=route.sequence;burpAt=Time.time+burpDelay;
                     if(creature!=null)creature.PrepareBurp(burpDelay);
-                    if(cameraImpulse!=null)cameraImpulse.Anticipate(mouth.position,burpDelay);
+                    CameraImpulse?.Anticipate(mouth.position,burpDelay);
                 }
                 completed=route.completed;wasActive=route.active;wasFeeding=route.feeding;
             }
             if(route.feeding&&(route.active||burpAt>=0))ObserveFood(world);
             if(burpAt>=0&&Time.time>=burpAt)Burp();
-            AnimateMouth();UpdateBurst();
+            PresentFieryBurp(world);AnimateMouth();UpdateBurst();
         }
         void Baseline(FishRouteState route)
         {sequence=route.sequence;completed=route.completed;wasActive=route.active;wasFeeding=route.feeding;foodPeak=0;foodRequired=0;if(route.feeding)ObserveFood(observedWorld);if(!route.active)lastScheduled=route.sequence;}
         void ObserveFood(RaidWorld world)
         {
             if(world==null||world.View==null||world.progression==null)return;
-            foodPeak=Mathf.Max(foodPeak,world.View.offering);
+            foodPeak=Mathf.Max(foodPeak,world.View.offeringPoints);
             long required=(long)world.progression.foodRequired+((long)world.View.highestDepth-1)*world.progression.foodPerDepth;
-            foodRequired=(int)System.Math.Max(1,System.Math.Min(int.MaxValue,required));
+            foodRequired=(int)System.Math.Max(1,System.Math.Min(int.MaxValue,required*TeamProgress.FoodScale));
         }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        public void BeginBackgroundCameraQa(float seconds){if(cameraImpulse!=null)cameraImpulse.BeginBackgroundQa(seconds);}
+        public void BeginBackgroundCameraQa(float seconds){CameraImpulse?.BeginBackgroundQa(seconds);}
 #endif
         void Swallow(int count)
         {
@@ -171,7 +189,7 @@ namespace Raid.Nereid
         {
             swallowAt=Time.time;
             if(creature!=null)creature.ConfirmedSwallow();
-            if(cameraImpulse!=null)cameraImpulse.Swallow(mouth.position);
+            CameraImpulse?.Swallow(mouth.position);
             if(bubbles!=null)
             {
                 Vector3 point=mouth.TransformPoint(new Vector3(0,-.12f,-.48f));
@@ -191,7 +209,7 @@ namespace Raid.Nereid
             LastBurpSeverity=1+1.35f*Mathf.Sqrt(surplus);float visualGain=Mathf.Lerp(1,1.55f,(LastBurpSeverity-1)/1.35f);
             burpAt=-1;LastBurpSequence=pendingSequence;pendingSequence=int.MinValue;BurpCount++;LastBurpTime=Time.time;jetUntil=Time.time+.42f;PeakParticleCount=0;burstDuration=1.7f+(LastBurpSeverity-1)*.35f;
             if(creature!=null)creature.ConfirmedBurp(LastBurpSeverity);
-            if(cameraImpulse!=null)cameraImpulse.Release(mouth.position,LastBurpSeverity);
+            CameraImpulse?.Release(mouth.position,LastBurpSeverity);
             PlaceEmitter(mist);PlaceEmitter(drops);PlaceEmitter(bubbles);
             foreach(var ps in new[]{mist,drops,bubbles})if(ps!=null)
             {var main=ps.main;float low=ps==mist?.58f:ps==drops?.13f:.12f,high=ps==mist?1.25f:ps==drops?.24f:.32f;main.startSize=new ParticleSystem.MinMaxCurve(low*visualGain,high*visualGain);}
@@ -202,23 +220,25 @@ namespace Raid.Nereid
         {
             if(factory==null||factory.upperJaw==null||factory.lowerJaw==null)return;
             if(!factory.isActiveAndEnabled){RestoreMouth();return;}
+            ShowLivingThroat();
             float swallowAge=Time.time-swallowAt;
             float swallow=swallowAge>=0&&swallowAge<.52f?Mathf.Sin(swallowAge/.52f*Mathf.PI):0;
             float charge=burpAt>=0?Mathf.Clamp01(1-(burpAt-Time.time)/Mathf.Max(.2f,burpDelay)):0;
             float age=BurpAge;
             float release=age>=0&&age<burstDuration?Mathf.SmoothStep(0,1,age/.075f)*Mathf.Exp(-age*.9f)*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.8f,burstDuration,age))):0;
-            float opening=swallow*.17f+release*.46f*Mathf.Sqrt(LastBurpSeverity)-charge*.11f;
+            float opening=swallow*.17f+release*.46f*Mathf.Sqrt(LastBurpSeverity)-charge*.11f
+                + incomingFishGape + fieryOpening;
             float lowerOpening=Mathf.Min(opening,maxLowerTravel),upperOpening=opening*.65f+Mathf.Max(0,opening-lowerOpening)*.8f;
             JawOpeningMetres=Mathf.Max(0,(lowerOpening+upperOpening)*Mathf.Abs(mouth.lossyScale.y));
             factory.upperJaw.localPosition=upperPosition+Vector3.up*upperOpening;
             factory.lowerJaw.localPosition=lowerPosition+Vector3.down*lowerOpening;
-            float widen=swallow*.045f+release*.07f-charge*.022f;
-            // FactoryVisuals has already written ordinary breathing. Only organic lip/teeth geometry moves.
-            factory.upperJaw.localScale=Vector3.Scale(factory.upperJaw.localScale,new Vector3(1+widen,1,1));
-            factory.lowerJaw.localScale=Vector3.Scale(factory.lowerJaw.localScale,new Vector3(1+widen*1.25f,1,1));
+            float widen=swallow*.045f+release*.07f-charge*.022f+Mathf.Max(0,fieryOpening)*.12f;
+            upperLip?.Deform(upperOpening,widen);
+            lowerLip?.Deform(-lowerOpening,widen*1.25f);
             foreach(var part in dentition)if(part.transform!=null)
             {
-                part.transform.localPosition=part.position+Vector3.up*(part.upper?upperOpening:-lowerOpening)+(part.tongue?Vector3.forward*(swallow*.13f-release*.16f):Vector3.zero);
+                float travel=(part.upper?upperOpening:-lowerOpening)*(part.tongue?1:AnchoredLip.Flex(part.position.x));
+                part.transform.localPosition=part.position+Vector3.up*travel+(part.tongue?Vector3.forward*(swallow*.13f-release*.16f):Vector3.zero);
                 part.transform.localScale=Vector3.Scale(part.scale,new Vector3(1+widen*(part.upper?1:1.25f),1,part.tongue?1-swallow*.12f:1));
             }
             ThroatWaveAmount=swallow*.14f+release*.19f+charge*.08f;
@@ -237,7 +257,14 @@ namespace Raid.Nereid
                 Vector3 p=throatRest[i];float z=Mathf.Clamp01((p.z-min)/length);
                 float travelling=Mathf.Exp(-Mathf.Pow((z-swallowAge/.55f)/.23f,2))*swallow*.19f;
                 float ripple=release*(.12f+.065f*Mathf.Sin(z*10-Time.time*18))+charge*.07f;
-                p.x*=1+travelling+ripple;p.y*=1+travelling+ripple;throatWork[i]=p;
+                if(deepThroatMaterial)
+                {
+                    var center=KrakenGullet.Center(p.z);
+                    float effect=(travelling+ripple)*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.80f,2.5f,p.z)));
+                    p.x+=(p.x-center.x)*effect;p.y+=(p.y-center.y)*effect;
+                }
+                else {p.x*=1+travelling+ripple;p.y*=1+travelling+ripple;}
+                throatWork[i]=p;
             }
             animatedThroat.vertices=throatWork;animatedThroat.RecalculateNormals();throatWasDeformed=active;
         }
@@ -337,28 +364,43 @@ namespace Raid.Nereid
         {if(ps==null||mouth==null)return;ps.transform.position=mouth.TransformPoint(new Vector3(0,-.12f,-.48f));ps.transform.rotation=Quaternion.LookRotation(-mouth.forward,mouth.up);}
         void ResetObservation()
         {
+            ResetFieryBurp();
             hasSnapshot=false;observedWorld=null;burpAt=-1;pendingSequence=int.MinValue;lastScheduled=int.MinValue;swallowAt=-10;LastBurpTime=-1;jetUntil=0;JawOpeningMetres=ThroatWaveAmount=0;
             if(mist!=null){SetRate(mist,0);mist.Clear();}if(drops!=null){SetRate(drops,0);drops.Clear();}if(bubbles!=null){SetRate(bubbles,0);bubbles.Clear();}
             foreach(var ring in foam)if(ring!=null)ring.enabled=false;if(pressureLight!=null)pressureLight.intensity=0;
             if(creature!=null)creature.ClearFeedingReaction();
-            if(cameraImpulse!=null)cameraImpulse.Cancel();
+            CameraImpulse?.Cancel();
         }
+        void ShowLivingThroat()
+        {
+            if(!throatFilter || !animatedThroat || throatFilter.sharedMesh==animatedThroat)return;
+            throatFilter.sharedMesh=animatedThroat;
+            if(!deepThroatMaterial)return;
+            throatSurface.sharedMaterial=deepThroatMaterial;
+            if(throatBarrier)throatBarrier.enabled=false;
+        }
+
         void RestoreMouth()
         {
             if(factory!=null&&factory.upperJaw!=null){factory.upperJaw.localPosition=upperPosition;factory.upperJaw.localScale=upperScale;}
             if(factory!=null&&factory.lowerJaw!=null){factory.lowerJaw.localPosition=lowerPosition;factory.lowerJaw.localScale=lowerScale;}
+            upperLip?.Restore();lowerLip?.Restore();
             if(throat!=null)throat.localScale=throatScale;
             foreach(var part in dentition)if(part.transform!=null){part.transform.localPosition=part.position;part.transform.localScale=part.scale;}
-            if(throatFilter!=null&&originalThroat!=null)throatFilter.sharedMesh=originalThroat;
+            if(throatFilter && originalThroat)throatFilter.sharedMesh=originalThroat;
+            if(deepThroatMaterial && throatSurface)throatSurface.sharedMaterial=originalThroatMaterial;
+            if(throatBarrier)throatBarrier.enabled=barrierWasVisible;
         }
         void OnDisable(){ResetObservation();if(ready)RestoreMouth();}
         void OnDestroy()
         {
+            DestroyFieryBurp();
             RestoreMouth();if(animatedThroat!=null)Destroy(animatedThroat);
+            if(deepThroatMaterial)Destroy(deepThroatMaterial);
+            upperLip?.Dispose();lowerLip?.Dispose();
             if(particleMaterial!=null)Destroy(particleMaterial);if(mistMaterial!=null)Destroy(mistMaterial);if(mistTexture!=null)Destroy(mistTexture);
             if(dropMaterial!=null)Destroy(dropMaterial);if(bubbleMaterial!=null)Destroy(bubbleMaterial);
             if(dropTexture!=null)Destroy(dropTexture);if(bubbleTexture!=null)Destroy(bubbleTexture);
-            if(ownsCameraImpulse&&cameraImpulse!=null)Destroy(cameraImpulse);
         }
     }
 }

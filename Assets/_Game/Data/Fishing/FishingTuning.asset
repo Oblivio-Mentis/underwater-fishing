@@ -21,16 +21,34 @@ MonoBehaviour:
   roamSpeed: 1.45
   burstPeriod: 3
   burstDuration: 0.8
-  initialStamina: 7
+  initialStamina: 12
   exhaustionRate: 1
   staminaRecovery: 0.15
   tensionRise: 0.09
   burstTensionMultiplier: 4
   tensionRelease: 0.5
-  reelSpeed: 2.5
-  escapeSpeed: 0.8
-  tugSpeed: 0.7
-  captureRange: 2.2
+  reelSpeed: 1.8
+  escapeSpeed: 1.5
+  tugSpeed: 3.5
+  tugAcceleration: 12
+  maxTugSpeed: 5.5
+  soloHeavyTugSpeed: 2.4
+  soloHeavyTugAcceleration: 3.5
+  soloHeavyEscapeSpeedMultiplier: 1
+  soloHeavyTensionMultiplier: 0.35
+  soloHeavyFeedback: 0.82
+  gripTugMultiplier: 0.55
+  soloHeavyCameraImpulse: 2.5
+  soloHeavyCameraHit: 0.012
+  fightTrembleMultiplier: 1
+  warningSeconds: 0.55
+  minimumWindingSeconds: 0.4
+  slackAllowance: 0.18
+  pullDirectionDot: 0.35
+  fightFov: 7
+  burstFov: 2
+  captureRange: 0.72
+  hitAssistRadius: 0.16
   assistRange: 3
   assistBonus: 0.4
   cooperationAlignment: 0.7
@@ -42,3 +60,8 @@ MonoBehaviour:
   hitMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  fightProfiles:
+  - {fileID: 11400000, guid: a1d4f27c6b3e4f0a8c9d1e2b3f4a5601, type: 2}
+  - {fileID: 11400000, guid: b2e5a38d7c4f4a1b9d0e2f3c4a5b6702, type: 2}
+  - {fileID: 11400000, guid: c3f6b49e8d5a4b2c0e1f3a4d5b6c7803, type: 2}
+  - {fileID: 11400000, guid: d4a7c50f9e6b4c3d1f2a4b5e6c7d8904, type: 2}

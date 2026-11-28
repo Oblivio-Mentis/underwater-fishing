@@ -4,86 +4,149 @@ using UnityEngine.UI;
 
 namespace Raid.UI
 {
-    // Each angler sees their line and the shared capture progress.
     sealed class ReelReadout
     {
-        readonly RectTransform root;
-        readonly TMP_Text species,range,load,instruction,strength;
-        readonly Image stamina;
-        readonly Image[] ticks=new Image[24];
-        readonly RectTransform needle;
+        readonly RectTransform root, cardRoot;
+        readonly LineTensionArc arc;
+        readonly TMP_Text species, range, hookCount;
+        readonly Image stamina, speciesIcon;
+        FishActor lastFish;
+        int lastDefense;
+        HarpoonTool lineOwner;
+        float shownLoad, targetStamina, shownStamina;
         public bool Visible => root.gameObject.activeSelf;
 
-        public ReelReadout(Transform parent)
+        public ReelReadout(RectTransform parent, RectTransform safe = null)
         {
-            var shell=UiKit.Panel(parent,"Line load instrument",new Color(.043f,.081f,.091f,.90f));UiKit.Tile(shell);
-            root=shell.rectTransform;
-            UiKit.Place(root,new Vector2(1,.44f),new Vector2(1,.5f),new Vector2(-28,0),new Vector2(438,170));
-            var graphic=UiKit.Node(root,"Line gauge");
-            UiKit.Place(graphic,Vector2.up,Vector2.up,new Vector2(10,-20),new Vector2(118,118));
-            for(int i=0;i<ticks.Length;i++)
-            {
-                ticks[i]=UiKit.Panel(graphic,"Line graduation "+i,UiTheme.Muted);
-                SetTick(ticks[i].rectTransform,i/(ticks.Length-1f),new Vector2(5,9));
-            }
-            needle=UiKit.Panel(graphic,"Load needle",UiTheme.Text).rectTransform;
-            SetTick(needle,0,new Vector2(4,18));
-            load=Text(root,"Load",19,-66,100,32,28);
-            load.alignment=TextAlignmentOptions.Center;
-            var caption=Text(root,"Gauge legend",10,-110,118,24,17);caption.text="НАГРУЗКА";caption.alignment=TextAlignmentOptions.Center;
-            range=Text(root,"Distance",320,-12,101,30,21);range.alignment=TextAlignmentOptions.Right;range.color=UiTheme.Cyan;
-            species=Text(root,"Species",142,-12,177,36,25);species.fontStyle=FontStyles.Bold;
-            strength=Text(root,"Stamina",143,-57,272,28,20);strength.color=UiTheme.Muted;
-            var track=UiKit.Panel(root,"Fish stamina track",new Color(.21f,.30f,.31f));
-            UiKit.Place(track.rectTransform,Vector2.up,Vector2.up,new Vector2(144,-85),new Vector2(266,9));
-            stamina=UiKit.Panel(track.transform,"Remaining stamina",UiTheme.Cyan);UiKit.Fill(stamina.rectTransform);
-            instruction=Text(root,"Action",142,-100,283,60,21);
-            root.gameObject.SetActive(false);
+            root = UiKit.Node(parent, "Fishing instruments");
+            UiKit.Fill(root);
+            var gauge = UiKit.Node(root, "Line tension");
+            UiKit.Place(gauge, Vector2.one * .5f, Vector2.one * .5f, Vector2.zero, new Vector2(358, 358));
+            arc = gauge.gameObject.AddComponent<LineTensionArc>();
+            arc.raycastTarget = false;
+
+            var card = UiKit.Panel(safe ? safe : parent, "Hooked fish", new Color(.025f, .065f, .077f, .84f));
+            cardRoot = card.rectTransform;
+            UiKit.Tile(card);
+            UiKit.Place(cardRoot, Vector2.one, Vector2.one, new Vector2(-26, -18), new Vector2(265, 72));
+            speciesIcon = UiKit.Symbol(card.transform, "Species icon", DiveInstruments.Mark.Lantern, Color.white);
+            UiKit.Place(speciesIcon.rectTransform, Vector2.up, Vector2.up, new Vector2(10, -7), new Vector2(29, 29));
+            species = Label(card.transform, "Species", 47, -5, 146, 33, 23);
+            species.fontStyle = FontStyles.Bold;
+            range = Label(card.transform, "Distance", 189, -5, 65, 33, 19);
+            range.color = UiTheme.Muted;
+            range.alignment = TextAlignmentOptions.MidlineRight;
+
+            var hook = UiKit.Symbol(card.transform, "Attached harpoons", DiveInstruments.Mark.Spear, UiTheme.Cyan);
+            UiKit.Place(hook.rectTransform, Vector2.up, Vector2.up, new Vector2(10, -43), new Vector2(21, 20));
+            hookCount = Label(card.transform, "Hook count", 35, -40, 42, 27, 17);
+            var track = UiKit.Panel(card.transform, "Fish stamina track", new Color(.19f, .29f, .32f));
+            UiKit.Place(track.rectTransform, Vector2.up, Vector2.up, new Vector2(83, -50), new Vector2(169, 7));
+            stamina = UiKit.Panel(track.transform, "Remaining stamina", UiTheme.Cyan);
+            UiKit.Fill(stamina.rectTransform);
+            SetVisible(false);
         }
-        static TMP_Text Text(Transform parent,string name,float x,float y,float w,float h,float size)
+
+        void SetVisible(bool visible)
         {
-            var t=UiKit.Label(parent,name,"",size);
-            UiKit.Place(t.rectTransform,Vector2.up,Vector2.up,new Vector2(x,y),new Vector2(w,h));return t;
+            root.gameObject.SetActive(visible);
+            cardRoot.gameObject.SetActive(visible);
         }
-        static Color Signal(float load) => load>=.82f?UiTheme.Red:load>=.6f?UiTheme.Amber:UiTheme.Green;
-        static void SetTick(RectTransform rect,float value,Vector2 size)
+
+        static TMP_Text Label(Transform parent, string name, int x, int y, int width, int height, int size)
         {
-            float angle=219-258*value;
-            Vector2 direction=new Vector2(Mathf.Cos(angle*Mathf.Deg2Rad),Mathf.Sin(angle*Mathf.Deg2Rad));
-            UiKit.Place(rect,Vector2.one*.5f,Vector2.one*.5f,direction*50,size);
-            rect.localRotation=Quaternion.Euler(0,0,angle-90);
+            var label = UiKit.Label(parent, name, "", size);
+            UiKit.Place(label.rectTransform, Vector2.up, Vector2.up, new Vector2(x, y), new Vector2(width, height));
+            label.alignment = TextAlignmentOptions.MidlineLeft;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            return label;
         }
-        internal static string Species(string id) => id switch {
-            "Bristlefish"=>"Щетинник","Sailray"=>"Парусный скат","Lanternfish"=>"Фонарная рыба",
-            "Needlefish"=>"Иглорыба",_=>"Улов" };
+
+        internal static string Species(string id) => DefenseCreatureAssets.ReadKey(id,out var kind)?DefenseCreatureAssets.Name(kind):id switch
+        {
+            "Bristlefish" => "Щетинник", "Sailray" => "Парусный скат", "Lanternfish" => "Фонарная рыба",
+            "Needlefish" => "Иглорыба", _ => "Улов"
+        };
+
+        internal static string ActionHint(HarpoonTool tool, FishActor fish)
+        {
+            if (fish.SoloTow) return tool.IsAssisted ? "Хват ослабляет унос · нужен второй гарпун" : "Вас уносит · нужен второй гарпун";
+            if (tool.LineTension >= LineTensionArc.Danger) return "Ослабить леску";
+            if (fish.Surging || fish.Behaviour == FishBehaviour.LastEscape) return "Отпустить на рывке";
+            if (fish.SurgeWarning || fish.Behaviour == FishBehaviour.SurgeWindup) return "Приготовиться отпустить";
+            if (fish.RequiresPartner && fish.HookCount < 2) return "Нужен второй гарпун";
+            if (fish.Mode == FishMode.Tired && fish.RequiresPartner) return "Тянуть и сблизиться";
+            if (fish.RequiresPartner && !fish.Coordinated) return "Тянуть в одну сторону";
+            return fish.Coordinated ? "Тянуть вместе" : "Подтягивать рыбу";
+        }
+
+        // A partner fish is held by two lines: both anglers read the same worst load on the catch.
+        static float LoadOf(HarpoonTool tool, FishActor fish) =>
+            fish != null && fish.RequiresPartner ? Mathf.Max(tool.LineTension, fish.Tension) : tool.LineTension;
 
         public void Refresh(UiContext ctx)
         {
-            var tool=ctx.Harpoon;
-            var fish=tool!=null?tool.HookedFish:null;
-            bool active=!ctx.Player.IsDead && fish!=null && fish.Mode>=FishMode.Hooked && fish.Mode<=FishMode.Tired;
-            root.gameObject.SetActive(active);
-            if(!active)return;
-            float t=Mathf.Clamp01(fish.Tension);
-            float distance=Vector3.Distance(tool.transform.position+Vector3.up*.6f,fish.transform.position);
-            float remaining=Mathf.Max(0,distance-fish.tuning.captureRange);
-            float progress=1-Mathf.Clamp01(remaining/Mathf.Max(.01f,fish.tuning.maxRange-fish.tuning.captureRange));
-            SetTick(needle,t,new Vector2(4,18));
-            for(int i=0;i<ticks.Length;i++)
+            HarpoonTool tool = ctx.Harpoon;
+            if (tool != null && tool.AssistTarget != null) tool = tool.AssistTarget.GetComponent<HarpoonTool>();
+            FishActor fish = tool != null ? tool.HookedFish : null;
+            ThreatDirector.AttackerSnapshot predator=default;
+            bool defense=tool && tool.TryHookedDefense(out predator);
+            bool active = !ctx.Player.IsDead && !UiInputGate.Modal &&
+                (defense || fish != null && fish.Mode >= FishMode.Hooked && fish.Mode <= FishMode.Tired);
+            bool entering = active && (!Visible || lastFish != fish || lastDefense!=predator.id);
+            if (Visible != active) SetVisible(active);
+            lastFish = active ? fish : null;
+            lastDefense=active?predator.id:0;
+            lineOwner = active ? tool : null;
+            if (!active) return;
+
+            targetStamina=defense?predator.fightRemaining:
+                Mathf.Clamp01(fish.Stamina/Mathf.Max(.01f,fish.tuning.initialStamina*fish.power));
+            if (entering)
             {
-                float amount=i/(ticks.Length-1f);Color hue=Signal(amount);
-                ticks[i].color=amount<=t?hue:Color.Lerp(new Color(.10f,.15f,.15f),hue,.36f);
+                shownLoad = Mathf.Clamp01(LoadOf(tool, fish));
+                shownStamina = targetStamina;
+                arc.ShowLoad(shownLoad,defense && predator.fightPhase==FishBehaviour.SurgeWindup);
+                UiKit.Fraction(stamina, shownStamina);
             }
-            UiKit.Set(load,Mathf.RoundToInt(t*100)+"%");load.color=Signal(t);
-            UiKit.Set(species,Species(fish.SpeciesId));
-            UiKit.Set(range,distance.ToString("0.0")+" м");
-            UiKit.Set(strength,"До захвата   "+remaining.ToString("0.0")+" м");
-            UiKit.Fraction(stamina,progress);
-            string action=t>=.82f?"Отпустите ЛКМ — обрыв близко":t>=.6f?"Ослабьте натяжение":
-                fish.RequiresPartner&&!tool.IsAssisted?(fish.HookCount<2?"Нужен второй гарпун в рыбу":"Тяните ЛКМ с одной стороны"):
-                tool.IsAssisted?"ЛКМ — тянуть вместе к себе":"ЛКМ — притянуть к себе";
-            UiKit.Set(instruction,action);instruction.color=t>=.6f?Signal(t):UiTheme.Text;
+
+            string id=defense?DefenseCreatureAssets.Key(predator.kind):fish.SpeciesId;
+            Vector3 point=defense?predator.position:fish.transform.position;
+            speciesIcon.sprite=DiveInstruments.Art(defense?DiveInstruments.Mark.Jaw:DiveInstruments.CatchMark(id));
+            speciesIcon.color=defense?UiTheme.Red:Color.white;
+            stamina.color=defense?new Color(.88f,.53f,.40f):UiTheme.Cyan;
+            UiKit.Set(species,Species(id));
+            UiKit.Set(range,Mathf.RoundToInt(Vector3.Distance(tool.transform.position,point))+" м");
+            UiKit.Set(hookCount,defense?"×"+Mathf.Max(1,predator.hookCount):fish.HookCount+"/"+(fish.RequiresPartner?2:1));
+            hookCount.color=!defense && fish.RequiresPartner && fish.HookCount<2?UiTheme.Amber:UiTheme.Text;
+        }
+
+        internal void Animate()
+        {
+            if (!root.gameObject.activeInHierarchy) return;
+            if(!lineOwner || UiInputGate.Modal)
+            {
+                SetVisible(false);
+                return;
+            }
+            bool warning=false;
+            if(lastDefense>0)
+            {
+                if(!lineOwner.TryHookedDefense(out var predator) || predator.id!=lastDefense)
+                {SetVisible(false);return;}
+                targetStamina=predator.fightRemaining;
+                warning=predator.fightPhase==FishBehaviour.SurgeWindup;
+            }
+            else if(!lastFish || lineOwner.HookedFish!=lastFish || lastFish.Mode<FishMode.Hooked || lastFish.Mode>FishMode.Tired)
+            {SetVisible(false);return;}
+            float targetLoad = Mathf.Clamp01(LoadOf(lineOwner, lastFish));
+            float blend = 1f - Mathf.Exp(-Time.unscaledDeltaTime * 24f);
+            // Show danger on the first confirmed snapshot, even during a fast surge.
+            shownLoad = targetLoad >= LineTensionArc.Danger && shownLoad < LineTensionArc.Danger
+                ? targetLoad : Mathf.Lerp(shownLoad, targetLoad, blend);
+            shownStamina = Mathf.Lerp(shownStamina, targetStamina, blend);
+            arc.ShowLoad(shownLoad,warning);
+            UiKit.Fraction(stamina, shownStamina);
         }
     }
-
 }

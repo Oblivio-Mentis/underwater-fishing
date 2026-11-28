@@ -11,6 +11,11 @@ namespace Raid
         [Serializable]
         private sealed class Envelope { public string format, payload, sha256; }
 
+        [Serializable]
+        sealed class LegacyTeamV6 { public LegacyPlayerV6[] players; }
+        [Serializable]
+        sealed class LegacyPlayerV6 { public string key; public TechSlot[] techSlots; }
+
         public static void Save(string path, TeamProgress progress)
         {
             if (progress == null) throw new ArgumentNullException(nameof(progress));
@@ -32,7 +37,7 @@ namespace Raid
         }
 
         /// <summary>Missing/corrupt/unsupported saves throw; callers must explicitly choose recovery or a new team.</summary>
-        public static TeamProgress Load(string path)
+        public static TeamProgress Load(string path, ProgressionTuning tuning=null)
         {
             string document = File.ReadAllText(path, Encoding.UTF8);
             try
@@ -43,11 +48,48 @@ namespace Raid
                     throw new InvalidDataException("Save format or checksum mismatch.");
                 TeamProgress progress = JsonUtility.FromJson<TeamProgress>(envelope.payload);
                 if (progress == null) throw new InvalidDataException("Missing team progress.");
+                if(progress.schemaVersion==4)
+                {
+                    progress.techPurchases=new System.Collections.Generic.List<TechPurchase>();
+                    progress.rigs=new System.Collections.Generic.List<TechRig>();
+                    progress.schemaVersion=5;
+                }
+                if(progress.schemaVersion==5)
+                {
+                    if(progress.players!=null)
+                        foreach(var crew in progress.players)if(crew!=null)crew.pocketStacks=new TechSlot[TechSlot.PocketCount];
+                    progress.schemaVersion=TeamProgress.CurrentSchema;
+                }
+                else if(progress.schemaVersion==6)
+                {
+                    MigrateV6Pockets(progress,envelope.payload);
+                    progress.schemaVersion=TeamProgress.CurrentSchema;
+                }
+                if(progress.schemaVersion==7)progress.schemaVersion=TeamProgress.CurrentSchema;
+                // Unity's inline serialization materializes an absent class as an empty object.
+                if(progress.ongoingDefense is {seed:0,budget:0,appetite:0,spent:0,lost:0} idle &&
+                    (idle.inTransit==null || idle.inTransit.Count==0))progress.ongoingDefense=null;
                 progress.Validate();
                 return progress;
             }
-            catch (Exception error) when (error is ArgumentException || error is InvalidOperationException || error is InvalidDataException)
+            catch (Exception error) when (error is ArgumentException || error is InvalidOperationException || error is InvalidDataException || error is OverflowException)
             { throw new InvalidDataException("Team save is corrupt or unsupported; original preserved: " + path, error); }
+        }
+
+        static void MigrateV6Pockets(TeamProgress progress,string payload)
+        {
+            var legacy=JsonUtility.FromJson<LegacyTeamV6>(payload);
+            if(progress.players==null || legacy?.players?.Length!=progress.players.Count)
+                throw new InvalidDataException("Missing crew inventory in schema 6.");
+            for(int i=0;i<progress.players.Count;i++)
+            {
+                var player=progress.players[i];
+                var previous=legacy.players[i];
+                if(player==null || previous==null || previous.key!=player.key || previous.techSlots?.Length!=4)
+                    throw new InvalidDataException("Invalid schema 6 equipment slots.");
+                player.pocketStacks=new TechSlot[TechSlot.PocketCount];
+                Array.Copy(previous.techSlots,player.pocketStacks,previous.techSlots.Length);
+            }
         }
 
         private static string Hash(string payload)

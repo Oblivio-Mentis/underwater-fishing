@@ -43,7 +43,7 @@ namespace Raid.UI
         public const string HudPressureDangerHint="Вернитесь к безопасной глубине. Скорость снижена";
         public const string HudPressureWarning="ДАВЛЕНИЕ РАСТЁТ";
         public const string HudPressureWarningHint="Двигайтесь к безопасной глубине";
-        public const string HudWave="НАПАДЕНИЕ НА РЕЗЕРВУАР";
+        public const string HudWave="АТАКА НА ЗАЩИТНОЕ ПОЛЕ";
         public const string HudWaveHint="Защитите необработанный улов гарпунами";
         public const string HudWaveEnded="Оборона завершена. Начался новый срок кормления";
         public static string HudCrewCount(int value) => HudCrew+"  "+value+" / 5";
@@ -53,9 +53,8 @@ namespace Raid.UI
         public static string HudStress(float stress,bool inside) => "Нагрузка  "+stress.ToString("0")+"%"+(inside && stress>1?" · снижается":"");
         public static string HudDepthState(bool inside) => inside?"НА БОРТУ":"ПОД ВОДОЙ";
         public static string HudFood(int amount,int required) => "Пища  "+amount+" / "+required;
-        public static string HudHungerTime(float seconds) => Time(seconds);
-        public static string HudConsolePrompt(ShipConsole console) => "ЛКМ — "+console.Caption;
-        public static string HudConsoleAction(ShipConsoleKind kind) => kind==ShipConsoleKind.Process?"Переработать всю рыбу":kind==ShipConsoleKind.Feed?"Отдать всю рыбу":kind==ShipConsoleKind.Upgrades?"Улучшения снаряжения":kind==ShipConsoleKind.Reservoir?"Улов и состояние кормления":"Глубина и возвращение";
+        public static string HudConsolePrompt(ShipConsole console) => console.IsMonitor?console.Caption:"ЛКМ — "+console.Caption;
+        public static string HudConsoleAction(ShipConsoleKind kind) => kind==ShipConsoleKind.CargoControl?"Начать подъём клети":kind==ShipConsoleKind.Process?"Запустить линию переработки":kind==ShipConsoleKind.Feed?"Запустить линию кормления":kind==ShipConsoleKind.SkillTree?"Прокачка":kind==ShipConsoleKind.Reservoir?"Улов и состояние кормления":"Глубина и возвращение";
         public static string HudTetherActor(DiverMotor other,bool pulled) => (pulled?"ТРОС ОТ ":"ТРОС К ")+(other==null?(pulled?"НАПАРНИКА":"НАПАРНИКУ"):"ВОДОЛАЗ"+(pulled?"А ":"У ")+(other.OwnerId+1).ToString("00"));
         public static string HudTetherDistance(float distance,float maximum) => "Дистанция "+distance.ToString("0.0",CultureInfo.GetCultureInfo("ru-RU"))+" / "+maximum.ToString("0.0",CultureInfo.GetCultureInfo("ru-RU"))+" м";
         public static string HudHarpoonState(FishMode mode) => mode==FishMode.Hooked?"РЫБА ЗАЦЕПЛЕНА":mode==FishMode.Tired?"РЫБА ИСТОЩЕНА":"РЫБА СОПРОТИВЛЯЕТСЯ";

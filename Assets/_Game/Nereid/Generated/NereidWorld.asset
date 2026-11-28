@@ -21,3 +21,18 @@ MonoBehaviour:
   snapshotInterval: 0.25
   autoSaveInterval: 15
   rescueRange: 2.5
+  petScale: 0.365
+  petReach: 2.05
+  patCooldown: 1.35
+  petCrawlSpeed: 2.3
+  petFetchSpeed: 4.8
+  petChaseSpeed: 5.8
+  petSwimSpeed: 3.8
+  petCatchUpSpeed: 6.2
+  fetchTimeout: 24
+  lostCompanionSeconds: 32
+  playfulFallSeconds: 1.2
+  ballThrowSpeed: 15.6
+  ballWindSeconds: 0.55
+  ballShortThrow: 4.6
+  ballThrowLift: 2

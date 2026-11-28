@@ -29,20 +29,6 @@ namespace Raid.Tests
 
         private static CatchItem Fish(long id, int size = 1) => new CatchItem(id, 4, 1, 3, size, 1);
 
-        [Test]
-        public void LaterTierUpgradeRequiresNewMaterialsWithoutPartiallyCharging()
-        {
-            tuning.Recipe(Upgrade.Reel).additionalPerLevel=new MaterialCost(0,2,1,1);
-            team.biomass=100;
-            Assert.That(team.Buy(Upgrade.Reel,true,tuning),Is.True);
-            int balance=team.biomass;
-            Assert.That(team.Buy(Upgrade.Reel,true,tuning),Is.False);
-            Assert.That(team.biomass,Is.EqualTo(balance));
-            team.chitin=2;team.scrap=1;team.electronics=1;
-            Assert.That(team.Buy(Upgrade.Reel,true,tuning),Is.True);
-            Assert.That(team.chitin+team.scrap+team.electronics,Is.Zero);
-        }
-
         [TestCase(true)]
         [TestCase(false)]
         public void FishCanBeConsumedOnlyOnce(bool processFirst)
@@ -68,76 +54,6 @@ namespace Raid.Tests
             team.Process(1);
             Assert.That(team.biomass, Is.EqualTo(4), "External mutable item cannot change delivered yields.");
             Assert.That(team.lifetimeCatch, Is.EqualTo(5));
-        }
-
-        [Test]
-        public void UpgradePriceScalesAndChargesExactMaterials()
-        {
-            tuning.Recipe(Upgrade.Reel).initialCost = new MaterialCost(3, 2, 1, 1);
-            tuning.Recipe(Upgrade.Reel).costMultiplier = 1.5f;
-            team.biomass = 30; team.chitin = 20; team.scrap = 10; team.electronics = 10;
-            Assert.That(team.Buy(Upgrade.Reel, true, tuning), Is.True);
-            MaterialCost next = team.Cost(Upgrade.Reel, tuning);
-            Assert.That(next.biomass, Is.EqualTo(5));
-            Assert.That(next.chitin, Is.EqualTo(3));
-            Assert.That(next.scrap, Is.EqualTo(2));
-            Assert.That(next.electronics, Is.EqualTo(2));
-            Assert.That(team.biomass, Is.EqualTo(27));
-            Assert.That(team.chitin, Is.EqualTo(18));
-            Assert.That(team.scrap, Is.EqualTo(9));
-            Assert.That(team.electronics, Is.EqualTo(9));
-        }
-
-        [Test]
-        public void DecimalPriceMultiplierDoesNotAddSpuriousUnitFromFloatRounding()
-        {
-            tuning.Recipe(Upgrade.Reel).initialCost = new MaterialCost(10);
-            tuning.Recipe(Upgrade.Reel).costMultiplier = 1.7f;
-            team.reelLevel = 1;
-            Assert.That(team.Cost(Upgrade.Reel, tuning).biomass, Is.EqualTo(17));
-        }
-
-        [Test]
-        public void MissingOneMaterialOrBeingUnderwaterDoesNotChargeAnything()
-        {
-            tuning.Recipe(Upgrade.Reel).initialCost = new MaterialCost(3, 2, 1, 1);
-            team.biomass = 30; team.chitin = 20; team.scrap = 10;
-            Assert.That(team.Buy(Upgrade.Reel, true, tuning), Is.False);
-            team.electronics = 1;
-            Assert.That(team.Buy(Upgrade.Reel, false, tuning), Is.False);
-            Assert.That(team.biomass, Is.EqualTo(30));
-            Assert.That(team.chitin, Is.EqualTo(20));
-            Assert.That(team.scrap, Is.EqualTo(10));
-            Assert.That(team.electronics, Is.EqualTo(1));
-            Assert.That(team.reelLevel, Is.Zero);
-        }
-
-        [Test]
-        public void MaximumUpgradeLevelCannotSpendResourcesAgain()
-        {
-            tuning.Recipe(Upgrade.Fins).maximumLevel = 1;
-            team.biomass = 100;
-            Assert.That(team.Buy(Upgrade.Fins, true, tuning), Is.True);
-            int balance = team.biomass;
-            Assert.That(team.Buy(Upgrade.Fins, true, tuning), Is.False);
-            Assert.That(team.biomass, Is.EqualTo(balance));
-            Assert.That(team.finsLevel, Is.EqualTo(1));
-        }
-
-        [Test]
-        public void DepthTwoUnlockUsesCumulativeCatchAndOnlyAccessibleFirstDepthMaterials()
-        {
-            team.biomass = 100;
-            Assert.That(team.Buy(Upgrade.Hull, true, tuning), Is.False);
-            team.biomass = 0;
-            for (int i = 1; i <= 6; i++) { team.Deposit(Fish(i)); team.Process(i); }
-            Assert.That(team.lifetimeCatch, Is.EqualTo(30));
-            MaterialCost cost = team.Cost(Upgrade.Hull, tuning);
-            Assert.That(cost.chitin + cost.scrap + cost.electronics, Is.Zero);
-            Assert.That(team.Buy(Upgrade.Hull, true, tuning), Is.True);
-            Assert.That(team.CanVisitDepth(1), Is.True);
-            Assert.That(team.CanVisitDepth(2), Is.True);
-            Assert.That(team.lifetimeCatch, Is.EqualTo(30), "Paying materials does not reduce technology progress.");
         }
 
         [Test]
@@ -179,12 +95,12 @@ namespace Raid.Tests
         }
 
         [Test]
-        public void WinchUpgradeActuallyIncreasesCapacityAndShortensCycle()
+        public void WinchUpgradeKeepsCapacityAndShortensCycle()
         {
             team.biomass = 100;
             int capacity = team.Capacity(tuning);
-            Assert.That(team.Buy(Upgrade.Winch, true, tuning), Is.True);
-            Assert.That(team.Capacity(tuning), Is.GreaterThan(capacity));
+            team.teamSkills.Add(SkillTreeDefinition.Id(SkillLine.Winch,1));
+            Assert.That(team.Capacity(tuning), Is.EqualTo(capacity));
             team.LoadCargo(Fish(1), tuning);
             team.BeginHoist(tuning);
             Assert.That(team.hoistRemaining, Is.LessThan(tuning.raisingSeconds));
@@ -201,13 +117,14 @@ namespace Raid.Tests
             HungerReport report = team.EvaluateHunger(tuning);
             Assert.That(report.outcome, Is.EqualTo(outcome));
             Assert.That(report.deficit, Is.EqualTo(deficit).Within(.001));
-            Assert.That(report.Attack, Is.EqualTo(offered == 0));
-            Assert.That(team.offering, Is.EqualTo(Math.Min(3, Math.Max(0, offered - 12))));
+            Assert.That(report.Attack, Is.EqualTo(offered < tuning.foodRequired));
+            Assert.That(team.offering, Is.Zero);
         }
 
         [Test]
         public void LastSecondMealProtectsOnlyTheDeadlineItReaches()
         {
+            tuning.foodRequired=1;
             team.hungerRemaining = 121;
             Assert.That(team.TickHunger(1, tuning), Is.False);
             Assert.That(team.hungerRemaining, Is.EqualTo(120));
@@ -216,8 +133,40 @@ namespace Raid.Tests
             Assert.That(team.Feed(91), Is.True);
             Assert.That(team.TickHunger(.5f, tuning), Is.True);
             Assert.That(team.EvaluateHunger(tuning).Attack, Is.False);
-            Assert.That(team.TickHunger(tuning.hungerInterval, tuning), Is.True);
+            Assert.That(team.RequiredFood(tuning),Is.GreaterThan(TeamProgress.FoodScale));
+            Assert.That(team.TickHunger(team.HungerLatest(tuning), tuning), Is.True);
             Assert.That(team.EvaluateHunger(tuning).Attack, Is.True);
+        }
+
+        [Test]
+        public void FeedingForecastEntersTheRiskWindowBeforeTheHiddenDeadline()
+        {
+            for(int i=0;i<12;i++)
+            {
+                var expedition=new TeamProgress(tuning);
+                float safe=expedition.HungerUntilRisk(tuning);
+                Assert.That(safe,Is.EqualTo(expedition.HungerLatest(tuning)-expedition.HungerWindowSeconds(tuning)).Within(.001f));
+                Assert.That(expedition.hungerRemaining,Is.InRange(safe,expedition.HungerLatest(tuning)));
+                var restored=JsonUtility.FromJson<TeamProgress>(JsonUtility.ToJson(expedition));
+                Assert.That(restored.HungerUntilRisk(tuning),Is.EqualTo(safe).Within(.001f));
+            }
+        }
+
+        [Test]
+        public void AppetiteAndUnfinishedRaidSurviveTheCampaignSave()
+        {
+            int first=team.RequiredFood(tuning);
+            team.offeringPoints=first-1;
+            var report=team.EvaluateHunger(tuning);
+            Assert.That(report.Attack,Is.True);
+            Assert.That(report.required,Is.EqualTo(first));
+            team.ongoingDefense=new DefenseRecord{seed=7,budget=3,spent=1,deficit=report.deficit,appetite=report.required,integrity=40};
+            TeamSave.Save(savePath,team);
+            var restored=TeamSave.Load(savePath,tuning);
+            Assert.That(restored.feedingCycle,Is.EqualTo(1));
+            Assert.That(restored.RequiredFood(tuning),Is.GreaterThan(first));
+            Assert.That(restored.ongoingDefense.integrity,Is.EqualTo(40));
+            Assert.That(restored.ongoingDefense.spent,Is.EqualTo(1));
         }
 
         [Test]
@@ -225,15 +174,16 @@ namespace Raid.Tests
         {
             for (int i = 1; i <= 20; i++) team.Deposit(Fish(i));
             team.biomass = 100;
-            team.Buy(Upgrade.Hull, true, tuning);
-            team.Buy(Upgrade.Reel, true, tuning);
+            team.teamSkills.Add(SkillTreeDefinition.Id(SkillLine.Hull,1));
+            var diver=team.RegisterPlayer("local");
+            diver.skills.Add(SkillTreeDefinition.Id(SkillLine.Reel,1));
             int resources = team.biomass;
             Assert.That(team.ApplyStockLoss(tuning), Is.EqualTo(4));
             Assert.That(team.tank.Count, Is.EqualTo(16));
             Assert.That(team.lifetimeCatch, Is.EqualTo(100));
             Assert.That(team.highestDepth, Is.EqualTo(2));
-            Assert.That(team.hullLevel, Is.EqualTo(1));
-            Assert.That(team.reelLevel, Is.EqualTo(1));
+            Assert.That(team.TeamRank(SkillLine.Hull), Is.EqualTo(1));
+            Assert.That(SkillTreeDefinition.Rank(diver.skills,SkillLine.Reel), Is.EqualTo(1));
             Assert.That(team.biomass, Is.EqualTo(resources));
         }
 
@@ -268,32 +218,46 @@ namespace Raid.Tests
         }
 
         [Test]
-        public void DeliveredLootSurvivesSaveAndProcessesScrapAndElectronicsExactlyOnce()
+        public void CrewPetSurvivesRestartOnlyAfterReturningAboard()
         {
-            Assert.That(team.Deposit(new CatchItem(7001, 0, 0, 0, 2, 2, 5, 3)), Is.True);
-            TeamSave.Save(savePath, team);
-            TeamProgress restored = TeamSave.Load(savePath);
-            Assert.That(restored.tank.Count, Is.EqualTo(1));
-            Assert.That(restored.tank[0].scrap, Is.EqualTo(5));
-            Assert.That(restored.tank[0].electronics, Is.EqualTo(3));
-            Assert.That(restored.tank[0].depthTier, Is.EqualTo(2));
-            Assert.That(restored.Process(7001), Is.True);
-            Assert.That(restored.Process(7001), Is.False);
-            TeamSave.Save(savePath, restored);
-            TeamProgress processed = TeamSave.Load(savePath);
-            Assert.That(processed.scrap, Is.EqualTo(5));
-            Assert.That(processed.electronics, Is.EqualTo(3));
-            Assert.That(processed.biomass + processed.chitin, Is.Zero);
-            Assert.That(processed.lifetimeCatch, Is.EqualTo(8));
-            Assert.That(processed.tank, Is.Empty);
-            Assert.That(processed.Deposit(new CatchItem(7001, 0, 0, 0, 2, 2, 5, 3)), Is.False);
+            var crew = new TeamProgress(tuning);
+            Assert.That(crew.goshaMet || crew.goshaTamed, Is.False);
+            crew.goshaMet = true;
+            TeamSave.Save(savePath, crew);
+            var stillOutside = TeamSave.Load(savePath);
+            Assert.That(stillOutside.goshaMet && !stillOutside.goshaTamed);
+            stillOutside.goshaTamed = true;
+            TeamSave.Save(savePath, stillOutside);
+            Assert.That(TeamSave.Load(savePath).goshaTamed);
         }
 
         [Test]
-        public void ZeroOfferingLootCannotBeFedOrDiscardedByFeeding()
+        public void SalvageHoistsWithAFullReservoirAndCreditsOnceAfterReload()
+        {
+            int capacity = team.ReservoirCapacity(tuning);
+            for (int i = 0; i < capacity; ++i)
+                Assert.That(team.Deposit(new CatchItem(2000+i, 1, 0, 1, 1, 1, species:"Needlefish"), tuning), Is.True);
+
+            var salvage = CatchItem.Salvage(7001, 2, 5, 3);
+            Assert.That(team.LoadCargo(salvage, tuning), Is.True);
+            Assert.That(team.BeginHoist(tuning), Is.True);
+            Assert.That(team.TickHoist(1000, tuning), Is.EqualTo(new MaterialCost(0, 0, 5, 3)));
+            TeamSave.Save(savePath, team);
+
+            var restored = TeamSave.Load(savePath);
+            Assert.That(restored.tank.Count, Is.EqualTo(capacity));
+            Assert.That(restored.Treasury, Is.EqualTo(new MaterialCost(0, 0, 5, 3)));
+            Assert.That(restored.Deposit(salvage, tuning), Is.False);
+            Assert.That(restored.lifetimeCatch, Is.EqualTo(capacity+8));
+        }
+
+        [Test]
+        public void NamedFishWithOnlyMineralYieldRemainsFishAfterSaveAndCannotBeFed()
         {
             team.offering = 3;
-            Assert.That(team.Deposit(new CatchItem(7002, 0, 0, 0, 1, 1, 2, 1)), Is.True);
+            Assert.That(team.Deposit(new CatchItem(7002, 0, 0, 0, 1, 1, 2, 1, species:"Bristlefish")), Is.True);
+            TeamSave.Save(savePath,team);
+            team=TeamSave.Load(savePath);
             Assert.That(team.Feed(7002), Is.False);
             Assert.That(team.offering, Is.EqualTo(3));
             Assert.That(team.tank.Count, Is.EqualTo(1), "A rejected feed must preserve the resource item.");
@@ -354,17 +318,17 @@ namespace Raid.Tests
         {
             tuning.raisingSeconds = 2; tuning.unloadingSeconds = 3; tuning.returningSeconds = 4;
             Assert.That(team.LoadCargo(new CatchItem(7003, 4, 1, 3, 1, 1, 2, 3), tuning), Is.True);
-            Assert.That(team.LoadCargo(new CatchItem(7004, 0, 0, 0, 2, 2, 5, 2), tuning), Is.True);
+            Assert.That(team.LoadCargo(CatchItem.Salvage(7004,2,5,2), tuning), Is.True);
             Assert.That(team.BeginHoist(tuning), Is.True);
             team.TickHoist(2, tuning);
             Assert.That(team.lifetimeCatch, Is.Zero, "Raising alone must not count undelivered resources.");
-            team.TickHoist(3, tuning);
-            Assert.That(team.tank.Count, Is.EqualTo(2));
+            Assert.That(team.TickHoist(3, tuning), Is.EqualTo(new MaterialCost(0,0,5,2)));
+            Assert.That(team.tank.Count, Is.EqualTo(1));
             Assert.That(team.lifetimeCatch, Is.EqualTo(17));
-            team.TickHoist(100, tuning);
+            Assert.That(team.TickHoist(100, tuning).IsEmpty, Is.True);
             Assert.That(team.lifetimeCatch, Is.EqualTo(17), "Returning/idle ticks cannot deliver twice.");
             Assert.That(team.Process(7003), Is.True);
-            Assert.That(team.Process(7004), Is.True);
+            Assert.That(team.Process(7004), Is.False);
             Assert.That(team.biomass, Is.EqualTo(4));
             Assert.That(team.chitin, Is.EqualTo(1));
             Assert.That(team.scrap, Is.EqualTo(7));

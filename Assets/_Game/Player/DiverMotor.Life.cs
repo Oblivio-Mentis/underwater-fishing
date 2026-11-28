@@ -12,9 +12,9 @@ namespace Raid
         readonly SyncVar<int> interactionSequence = new();
         Rigidbody deathBody;
         Vector3 deathAnchor;
-        float deathAge, lastStationPress;
+        float deathAge, lastStationPress, goshaFall;
         Image deathShade;
-        bool viewingDeath;
+        bool viewingDeath, driftingAfterBlast;
         public bool IsDead => _state.Value.Dead;
         public bool IsConsumed => _state.Value.Consumed;
         public bool CanRespawn => IsDead && _state.Value.MayReturn;
@@ -49,6 +49,13 @@ namespace Raid
         {
             if(IsDead)return;
             var state=_state.Value;
+            departureAir = default;
+            if (state.Noclip && !consumed && FindFlightExit(out var exit))
+            {
+                transform.position = state.Position = exit;
+                state.Inside = IsSealedInterior(exit);
+            }
+            state.Noclip = state.FastMovement = false;
             state.Dead=true;
             state.Consumed=consumed;
             state.MayReturn=false;
@@ -65,6 +72,9 @@ namespace Raid
             _serverSprint=false;
             _lastInputTime=float.NegativeInfinity;
             ResetIndoorMovement();
+            Vector3 launch=blastVelocity;
+            blastVelocity=Vector3.zero;
+            driftingAfterBlast=!consumed && launch.sqrMagnitude>1;
             if(consumed){ShowBite();return;}
 
             var body=new GameObject("Inert diver "+OwnerId);
@@ -79,7 +89,12 @@ namespace Raid
             deathBody.linearDamping=2.6f;
             deathBody.angularDamping=2.4f;
             deathBody.maxAngularVelocity=.9f;
-            deathBody.constraints=RigidbodyConstraints.FreezePositionX | RigidbodyConstraints.FreezePositionZ;
+            if(driftingAfterBlast)
+            {
+                deathBody.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
+                deathBody.linearVelocity=launch;
+            }
+            else deathBody.constraints=RigidbodyConstraints.FreezePositionX | RigidbodyConstraints.FreezePositionZ;
             deathBody.AddTorque(transform.forward*(state.Inside?1.8f:.32f),ForceMode.VelocityChange);
         }
 
@@ -98,7 +113,13 @@ namespace Raid
             {
                 state.Inside=IsSealedInterior(deathBody.position);
                 deathBody.useGravity=state.Inside;
-                if(!deathBody.useGravity)
+                if(driftingAfterBlast && deathAge>=1.1f)
+                {
+                    driftingAfterBlast=false;
+                    deathAnchor=deathBody.position;
+                    deathBody.constraints=RigidbodyConstraints.FreezePositionX | RigidbodyConstraints.FreezePositionZ;
+                }
+                if(!deathBody.useGravity && !driftingAfterBlast)
                 {
                     float surface=deathAnchor.y+.08f*Mathf.Sin(deathAge*1.32f);
                     deathBody.AddForce(Vector3.up*((surface-deathBody.position.y)*9f-deathBody.linearVelocity.y*1.5f),ForceMode.Acceleration);
@@ -131,7 +152,7 @@ namespace Raid
         [ServerRpc]
         public void RequestRespawn()
         {
-            if(CanRespawn)ReviveAt(new Vector3((OwnerId%4-1.5f)*1.05f,1.2f,1));
+            if(CanRespawn)ReviveAt(Nereid.NereidDeckNavigation.CrewSpawn(OwnerId,new Vector3((OwnerId%4-1.5f)*1.05f,1.2f,1)));
         }
 
         void ReviveAt(Vector3 position)
@@ -197,10 +218,13 @@ namespace Raid
             {
                 Spectating=null;
                 if(deathShade!=null){deathShade.enabled=false;deathShade.color=Color.clear;}
-                _camera.transform.localPosition=Vector3.up*.6f;
                 viewingDeath=false;
             }
-            _camera.transform.rotation=Quaternion.Euler(_pitch,_yaw,0);
+            bool knocked=RaidWorld.Instance?.GoshaKnocked(this)??false;
+            goshaFall=Mathf.MoveTowards(goshaFall,knocked?1:0,Time.deltaTime*5.5f);
+            // Start every rendered frame at the eye before adding any presentation impulse.
+            _camera.transform.localPosition=Vector3.up*(.6f-.66f*goshaFall);
+            _camera.transform.rotation=Quaternion.Euler(_pitch,_yaw,goshaFall*11);
         }
     }
 }

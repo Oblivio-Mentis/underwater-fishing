@@ -8,16 +8,25 @@ namespace Raid.UI
     {
         readonly IUiController app;
         public RectTransform Root {get;private set;}
-        readonly TMP_Text harpoonState,tetherDistance,harpoonTip;
-        readonly TMP_Text cargoCount,cargoPhase;
-        readonly TMP_Text promptLabel,promptDetail,rescueLabel;
-        readonly TMP_Text noticeTitle,noticeDetail;
+        readonly TMP_Text cargoCount,cargoPhase,scanMarker;
         readonly AimReticle reticle;
+        readonly FishingPullEdges pullEdges;
+        readonly Image cageHold;
+
+        public void HitMark(Color tint, float strength) => reticle.Hit(tint, strength);
+        public void PullEdge(Vector2 direction, float strength) => pullEdges.Show(direction, strength);
         readonly DiveInstruments instruments;
-        readonly Image cargoBar,rescueBar;
+        readonly Image cargoBar;
         readonly ReelReadout reel;
-        readonly Image noticeEdge;
-        readonly RectTransform harpoonPanel,cargoPanel,promptPanel,noticePanel;
+        readonly RectTransform cargoPanel;
+        readonly HudSafeArea safe;
+        readonly HudEdgePanel prompts;
+        readonly HudWarnings warnings;
+        readonly HudDefenseSignals defenseSignals;
+        int lastSlot=-1;
+        bool lastInside;
+        ShipConsole lastMonitor;
+        float idleUntil;
         DiverMotor observedPlayer;
         RaidWorld observedWorld;
         bool previousWave;
@@ -29,15 +38,20 @@ namespace Raid.UI
             Root=UiKit.Node(parent,"Diver HUD");UiKit.Fill(Root);
             var group=Root.gameObject.AddComponent<CanvasGroup>();group.interactable=false;group.blocksRaycasts=false;
 
+            var edgeArea = UiKit.Node(Root, "Line pull");
+            UiKit.Fill(edgeArea);
+            pullEdges = edgeArea.gameObject.AddComponent<FishingPullEdges>();
+            pullEdges.raycastTarget = false;
+
             RectTransform content;
-            instruments=new DiveInstruments(Root);reel=new ReelReadout(Root);
+            instruments=new DiveInstruments(Root);
+            defenseSignals=new HudDefenseSignals(Root);
 
-            harpoonPanel=Instrument(Root,"HUD Harpoon",new Vector2(1,0),new Vector2(1,0),new Vector2(-24,24),new Vector2(352,194),out content);
-            harpoonState=Line(content,"Hook State","",18,UiTheme.Cyan,24);
-            tetherDistance=Line(content,"Friend Tether Distance","",18,UiTheme.Muted,24);tetherDistance.gameObject.SetActive(false);
-            harpoonTip=Line(content,"Harpoon Controls",UiText.HudHarpoonTip,16,UiTheme.Muted,40);
-
-            cargoPanel=Instrument(Root,"HUD Cargo",new Vector2(1,0),new Vector2(1,0),new Vector2(-24,242),new Vector2(352,120),out content);
+            safe=new HudSafeArea(Root);
+            reel=new ReelReadout(Root,safe.root);
+            warnings=new HudWarnings(safe.root);
+            prompts=new HudEdgePanel(safe.root);
+            cargoPanel=Instrument(safe.root,"HUD Cargo",Vector2.right,Vector2.right,new Vector2(-24,24),new Vector2(352,120),out content);
             Line(content,"Cargo Heading",UiText.HudCargo,16,UiTheme.Muted,20);
             cargoCount=Line(content,"Cargo Count","",20,UiTheme.Text,26);
             cargoBar=UiKit.Bar(content,"Cargo Progress",UiTheme.Amber,5);
@@ -45,17 +59,17 @@ namespace Raid.UI
 
             var reticleRoot=UiKit.Node(Root,"Harpoon Reticle");UiKit.Place(reticleRoot,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(64,64));
             reticle=reticleRoot.gameObject.AddComponent<AimReticle>();reticle.Initialize(app);
-            promptPanel=Instrument(Root,"HUD Context",new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,125),new Vector2(580,82),out content);
-            promptLabel=Line(content,"Context Action","",20,UiTheme.Text,26);promptLabel.alignment=TextAlignmentOptions.Center;
-            promptDetail=Line(content,"Context Reason","",16,UiTheme.Muted,22);promptDetail.alignment=TextAlignmentOptions.Center;
-            rescueBar=UiKit.Bar(content,"Rescue Progress",UiTheme.Green,6);
-            rescueLabel=Line(content,"Rescue Confirmation","",16,UiTheme.Green,22);rescueLabel.alignment=TextAlignmentOptions.Center;
-
-            noticePanel=Instrument(Root,"HUD Alert",new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-151),new Vector2(680,94),out content);
-            noticeEdge=noticePanel.GetComponent<Image>();
-            noticeTitle=Line(content,"Alert Title","",21,UiTheme.Amber,26);noticeTitle.alignment=TextAlignmentOptions.Center;
-            noticeDetail=Line(content,"Alert Detail","",17,UiTheme.Text,30);noticeDetail.alignment=TextAlignmentOptions.Center;
-            harpoonPanel.gameObject.SetActive(false);cargoPanel.gameObject.SetActive(false);promptPanel.gameObject.SetActive(false);noticePanel.gameObject.SetActive(false);
+            var holdTrack=UiKit.Panel(Root,"Cargo hold track",new Color(.025f,.07f,.09f,.94f));
+            UiKit.Place(holdTrack.rectTransform,new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(0,-23),new Vector2(108,7));
+            cageHold=UiKit.Panel(holdTrack.transform,"Cargo hold progress",UiTheme.Amber);
+            UiKit.Fill(cageHold.rectTransform,1);
+            holdTrack.gameObject.SetActive(false);
+            scanMarker=UiKit.Label(Root,"Detected signal","",20,UiTheme.Cyan);
+            scanMarker.alignment=TextAlignmentOptions.Center;
+            scanMarker.raycastTarget=false;
+            UiKit.Place(scanMarker.rectTransform,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(260,30));
+            scanMarker.gameObject.SetActive(false);
+            cargoPanel.gameObject.SetActive(false);
         }
 
         // The root calls Refresh at 10 Hz; Set avoids dirtying unchanged text/layout.
@@ -65,175 +79,66 @@ namespace Raid.UI
             if(context==null || !context.Connected || context.Player.tuning==null)
             {observedPlayer=null;observedWorld=null;return;}
             var player=context.Player;var view=context.View;var tuning=context.Tuning;
-            float capacity=Mathf.Max(1,player.tuning.oxygenCapacity*player.OxygenMultiplier);
-            float oxygenFraction=Mathf.Clamp01(player.Oxygen/capacity);
+            float oxygenFraction=Mathf.Clamp01(player.Oxygen/Mathf.Max(1,player.AirCapacity));
+            safe.Refresh();
             reel.Refresh(context);
-            RefreshHarpoon(context);
-            RefreshContext(context);
-            if(view!=null&&tuning!=null)RefreshCargo(context);else cargoPanel.gameObject.SetActive(false);
-            if(player.IsDead)
+            if(view!=null && tuning!=null && !player.IsDead)RefreshCargo(context);
+            else cargoPanel.gameObject.SetActive(false);
+            var tool=context.Harpoon;
+            var monitor=UiInputGate.MonitorLook?context.SelectedConsole:null;
+            if(observedPlayer!=player || lastMonitor!=monitor || lastSlot!=(tool?tool.ActiveSlot:-1) || lastInside!=player.IsInside)
             {
-                harpoonPanel.gameObject.SetActive(false);cargoPanel.gameObject.SetActive(false);
-                promptPanel.gameObject.SetActive(false);reticle.gameObject.SetActive(false);
+                lastSlot=tool?tool.ActiveSlot:-1;lastInside=player.IsInside;lastMonitor=monitor;
+                idleUntil=Time.unscaledTime+6;
             }
-            instruments.Refresh(context,oxygenFraction,!harpoonPanel.gameObject.activeSelf&&!cargoPanel.gameObject.activeSelf&&!reel.Visible);
-            RefreshNotice(context,oxygenFraction);
+            var hint=monitor?UiText.MonitorActions(monitor):UiText.ContextAction(context);
+            prompts.Show(hint,!UiInputGate.Modal&&(!hint.idle||Time.unscaledTime<idleUntil),cargoPanel.gameObject.activeSelf);
+            reticle.gameObject.SetActive(!player.IsDead && !UiInputGate.Modal);
+            reticle.ContextColor=hint.caution?UiTheme.Amber:context.AimedConsole!=null||context.AimedFish!=null?UiTheme.Cyan:UiTheme.Text;
+            instruments.Refresh(context,oxygenFraction,!cargoPanel.gameObject.activeSelf&&!reel.Visible);
+            warnings.Refresh(context,oxygenFraction);
             RefreshEvents(context);
-        }
-
-        void RefreshHarpoon(UiContext context)
-        {
-            var tool=context.Harpoon;var fish=tool==null?null:tool.HookedFish;
-            // Incoming R refuses the friend tether and preserves a captured fish.
-            // Its controls take priority over the carried-fish hint for that reason.
-            bool tether=tool!=null && tool.TetherActive && (fish==null || tool.IsPulled);
-            bool captured=tool!=null && tool.HandsFull;
-            harpoonPanel.gameObject.SetActive(captured||tether);
-            tetherDistance.gameObject.SetActive(tether);
-            if(!captured&&!tether)return;
-            if(tether)
-            {
-                bool pulled=tool.IsPulled;
-                var owner=tool.TetherOwner;var target=tool.TetherTarget;
-                UiKit.Set(harpoonState,UiText.HudTetherActor(pulled?owner:target,pulled));
-                UiKit.Set(tetherDistance,owner!=null&&target!=null?UiText.HudTetherDistance(Vector3.Distance(owner.transform.position,target.transform.position),tool.TetherMaxRange):UiText.HudTetherReleasing);
-                UiKit.Set(harpoonTip,pulled?UiText.HudTetherRefuse:UiText.HudTetherControls);
-                harpoonState.color=pulled?UiTheme.Amber:UiTheme.Cyan;harpoonTip.color=pulled?UiTheme.Amber:UiTheme.Text;
-                harpoonTip.fontSizeMax=pulled?20:16;UiKit.Size(harpoonTip,pulled?28:44);harpoonPanel.sizeDelta=new Vector2(352,pulled?118:134);
-                return;
-            }
-            harpoonState.color=UiTheme.Cyan;harpoonTip.color=UiTheme.Muted;harpoonTip.fontSizeMax=16;
-            UiKit.Size(harpoonTip,32);harpoonPanel.sizeDelta=new Vector2(352,92);
-            UiKit.Set(harpoonState,ReelReadout.Species(fish.SpeciesId)+" · обе руки заняты");
-            UiKit.Set(harpoonTip,"К клети за кормой   ·   R — отпустить");
-
         }
 
         void RefreshCargo(UiContext context)
         {
             var view=context.View;var tuning=context.Tuning;
             bool busy=view.hoistPhase!=HoistPhase.Loading;
-            cargoPanel.gameObject.SetActive(context.NearCargo || busy);
-            cargoPanel.anchoredPosition=new Vector2(-24,harpoonPanel.gameObject.activeSelf?harpoonPanel.sizeDelta.y+38:24);
+            cargoPanel.gameObject.SetActive(Nereid.NereidVessel.Active==null && (context.NearCargo || busy));
             if(!cargoPanel.gameObject.activeSelf)return;
             int capacity=view.Capacity(tuning);UiKit.Set(cargoCount,UiText.HudCargoCount(view.CargoUsed,capacity));
-            float duration=view.hoistPhase==HoistPhase.Raising?tuning.raisingSeconds:view.hoistPhase==HoistPhase.Unloading?tuning.unloadingSeconds:tuning.returningSeconds;
-            duration=Mathf.Max(.01f,duration/Mathf.Max(1,1+view.winchLevel*tuning.winchSpeedPerLevel));
+            float duration=Mathf.Max(.01f,view.HoistDuration(view.hoistPhase,tuning));
             UiKit.Fraction(cargoBar,busy?1-view.hoistRemaining/duration:(float)view.CargoUsed/Mathf.Max(1,capacity));
             bool full=view.CargoUsed>=capacity;SetColor(cargoBar,full?UiTheme.Red:busy?UiTheme.Cyan:UiTheme.Amber);
             UiKit.Set(cargoPhase,busy?UiText.HudHoistTime(view.hoistPhase,view.hoistRemaining):full?UiText.HudCargoFull:UiText.HudCargoReady);
             cargoPhase.color=full?UiTheme.Amber:UiTheme.Muted;
         }
 
-        void RefreshContext(UiContext context)
+        internal void ShowCargoHold(float progress)
         {
-            string prompt="",detail="";Color color=UiTheme.Text;
-            var player=context.Player;var view=context.View;
-            if(player.IsHelpless)prompt=UiText.HudWaitForRescue;
-            else if(UiRoot.Instance!=null && UiRoot.Instance.AimedPad!=null)
-            {
-                var pad=UiRoot.Instance.AimedPad;
-                prompt=(pad.CanRequest?"ЛКМ   ":"")+pad.Caption;
-                detail=context.World.Airlock.Caption;
-                color=pad.CanRequest?UiTheme.Cyan:UiTheme.Amber;
-            }
-            else switch(context.Interaction)
-            {
-                case UiInteraction.Rescue:
-                    if(context.RescueTarget!=null){prompt=UiText.HudRescuePrompt(context.RescueTarget);detail=UiText.HudRescueDuration(player.tuning.rescueSeconds);}break;
-                case UiInteraction.Terminal:
-                    var console=context.AimedConsole;
-                    if(console!=null)
-                    {
-                        prompt=UiText.HudConsolePrompt(console);detail=UiText.HudConsoleAction(console.kind);
-                        color=console.kind==ShipConsoleKind.Feed?UiTheme.Amber:UiTheme.Cyan;
-                        if(console.kind==ShipConsoleKind.Feed||console.kind==ShipConsoleKind.Process)
-                        {
-                            var route=context.World.FishRoute;
-                            bool matching=route.feeding==(console.kind==ShipConsoleKind.Feed);
-                            prompt=route.active&&matching&&!route.stopping?"ЛКМ — остановить подачу":"ЛКМ — запустить подачу";
-                            detail=route.active?(route.stopping?"Клапан закрыт · рыба в трубе завершает путь":matching?"Повторное нажатие сохранит оставшуюся рыбу":"Другая линия занята"):"Поток из резервуара · повторное нажатие — стоп";
-                        }
-                    }
-                    else {prompt=UiText.HudTerminalPrompt;detail=UiText.HudTerminalHint;}
-                    break;
-                case UiInteraction.Cargo:
-                    prompt=UiText.HudCargoPrompt;
-                    if(view==null || context.Tuning==null)break;
-                    if(view.hoistPhase!=HoistPhase.Loading){detail=UiText.HudCargoBlocked(view.hoistPhase);color=UiTheme.Amber;}
-                    else if(context.HasCargo)
-                    {
-                        int free=view.Capacity(context.Tuning)-view.CargoUsed;
-                        if(context.CarriedSize<=free){prompt=UiText.HudLoadPrompt;detail=UiText.HudCargoCount(view.CargoUsed,view.Capacity(context.Tuning));}
-                        else {detail=UiText.HudCargoSpace(context.CarriedSize,free);color=UiTheme.Amber;}
-                    }
-                    else detail=view.cargo.Count>0?UiText.HudHoistReady:UiText.HudCargoEmpty;
-                    break;
-                case UiInteraction.Loot:
-                    bool carryingLoot=false;foreach(var loot in context.Loot)if(loot!=null && loot.CarrierOwnerId==player.OwnerId){carryingLoot=true;break;}
-                    prompt=carryingLoot?UiText.HudLootOccupied:UiText.HudLootPrompt;color=carryingLoot?UiTheme.Amber:UiTheme.Text;break;
-                case UiInteraction.Assist:
-                    if(reel.Visible)break;
-                    prompt=UiText.HudAssistPrompt;break;
-                case UiInteraction.Fish:
-                    if(reel.Visible)break;
-                    if(context.AimedFish!=null)
-                    {
-                        if(context.AimedFish.Mode==FishMode.Roam)prompt=context.Harpoon.ActiveSlot!=0?"1 — выбрать гарпун":context.AimedFish.RequiresPartner?"ЛКМ — зацепить · нужны двое":UiText.HudFishPrompt;
-                        else if(context.Harpoon!=null && context.Harpoon.HookedFish==context.AimedFish)prompt=UiText.HudReelPrompt;
-                        else if(context.AimedFish.Mode>=FishMode.Hooked && context.AimedFish.Mode<=FishMode.Tired)
-                        {prompt=context.Harpoon.ActiveSlot!=0?"1 ? ??????? ??????":UiText.HudAssistPrompt;detail="???????? ? ????? ??????? ???? ? ?????? ??????";}
-                        else if(context.AimedFish.Mode>=FishMode.Hooked && context.AimedFish.Mode<=FishMode.Tired)
-                        {prompt=context.Harpoon.ActiveSlot!=0?"1 — выбрать гарпун":UiText.HudAssistPrompt;detail="Встаньте с одной стороны рыбы и тяните вместе";}
-                        else {prompt=UiText.HudFishOccupied;color=UiTheme.Muted;}
-                    }
-                    break;
-            }
-            var chamber=Nereid.NereidAirlock.Active;
-            if(prompt.Length==0 && chamber!=null && chamber.Contains(player.transform.position) && context.World.Airlock.Busy)
-            {
-                prompt=context.World.Airlock.Caption;detail="Вода   "+Mathf.RoundToInt(context.World.Airlock.Water*100)+"%";color=UiTheme.Cyan;
-            }
-            float rescue=context.Rescue==null?0:context.Rescue.DisplayProgress;
-            int target=context.Rescue==null?-1:context.Rescue.DisplayTargetOwnerId;
-            bool rescuing=rescue>0 && target>=0;
-            if(rescuing && prompt.Length==0)prompt=UiText.HudRescueProgress(target,rescue);
-            promptPanel.gameObject.SetActive(prompt.Length>0&&!UiInputGate.Modal);reticle.gameObject.SetActive(!UiInputGate.Modal && (UiInputGate.PointerReserved || context.Harpoon!=null && context.Harpoon.HarpoonInHands));
-            UiKit.Set(promptLabel,prompt);promptLabel.color=color;
-            UiKit.Set(promptDetail,detail);promptDetail.gameObject.SetActive(detail.Length>0);
-            rescueBar.transform.parent.gameObject.SetActive(rescuing);rescueLabel.gameObject.SetActive(rescuing);
-            if(rescuing){UiKit.Fraction(rescueBar,rescue);UiKit.Set(rescueLabel,UiText.HudRescueProgress(target,rescue));}
-            promptPanel.sizeDelta=new Vector2(580,rescuing?130:detail.Length>0?82:56);
-            reticle.ContextColor=context.AimedConsole!=null?color:context.AimedFish!=null && context.AimedFish.Mode==FishMode.Roam?UiTheme.Cyan:UiTheme.Text;
+            cageHold.transform.parent.gameObject.SetActive(progress>0);
+            UiKit.Fraction(cageHold,progress);
         }
 
-        void RefreshNotice(UiContext context,float oxygenFraction)
+        internal void AnimateReeling() {reel.Animate();warnings.Animate();}
+
+        public void UpdateScan()
         {
-            var player=context.Player;string title="",detail="";Color color=UiTheme.Amber;
-            if(player.IsDead)
-            {
-                title=player.Spectating!=null?"Наблюдение  ·  "+UiText.HudPlayerName(player.Spectating):
-                    player.IsConsumed?"Вас проглотил левиафан":"Водолаз погиб";
-                bool teammate=false;
-                foreach(var member in context.Players)if(member!=null&&member!=player&&!member.IsHelpless){teammate=true;break;}
-                detail=teammate?"ПКМ — наблюдать":"";
-                if(player.CanRespawn)detail+=(detail.Length>0?"    ·    ":"")+"E — вернуться на борт";
-                else if(player.CanBeRescued&&teammate)detail+="    ·    Напарник может спасти вас [F]";
-            }
-            else if(player.IsHypoxic)
-            {
-                title="Гипоксия";detail="Теряете здоровье · вернитесь в сухой отсек";
-                color=Color.Lerp(UiTheme.Amber,UiTheme.Red,player.HypoxiaSeverity);
-            }
-            else if(player.IsHelpless){title=UiText.HudOxygenCritical;detail=UiText.HudRescueHint;color=UiTheme.Red;}
-            else if(player.IsTrapped){title=UiText.HudTrapped;detail=UiText.HudRescueHint;color=UiTheme.Red;}
-            else if(!player.IsInside && oxygenFraction<=.1f){title=UiText.HudOxygenLow;detail=UiText.HudOxygenLowHint;color=UiTheme.Red;}
-            else if(!player.IsInside && player.PressureStress>=player.tuning.stressDanger){title=UiText.HudPressureDanger;detail=UiText.HudPressureDangerHint;color=UiTheme.Red;}
-            else if(context.DefendingReservoir){title=UiText.HudWave;detail=UiText.HudWaveHint;color=UiTheme.Red;}
-            else if(!player.IsInside && oxygenFraction<=.2f){title=UiText.HudOxygenLow;detail=UiText.HudOxygenLowHint;}
-            else if(!player.IsInside && player.PressureStress>=player.tuning.stressWarning){title=UiText.HudPressureWarning;detail=UiText.HudPressureWarningHint;}
-            noticePanel.gameObject.SetActive(title.Length>0);UiKit.Set(noticeTitle,title);UiKit.Set(noticeDetail,detail);noticeTitle.color=color;SetColor(noticeEdge,color);
+            defenseSignals.Present(app.Context);
+            var diver=app.Context.Player;
+            bool active=diver!=null && diver.MarkerActive && !diver.IsDead;
+            scanMarker.gameObject.SetActive(active);
+            if(!active)return;
+            var camera=diver.GetComponentInChildren<Camera>();
+            if(camera==null)return;
+            var at=camera.WorldToViewportPoint(diver.MarkerPosition);
+            var anchor=new Vector2(at.z<.2f?.5f:Mathf.Clamp(at.x,.20f,.80f),at.z<.2f?.63f:Mathf.Clamp(at.y,.24f,.76f));
+            scanMarker.rectTransform.anchorMin=scanMarker.rectTransform.anchorMax=anchor;
+            scanMarker.rectTransform.anchoredPosition=new Vector2(0,22);
+            UiKit.Set(scanMarker,diver.ScanLabel);
         }
+
+        DefensePhase seenDefensePhase;
 
         void RefreshEvents(UiContext context)
         {
@@ -242,10 +147,17 @@ namespace Raid.UI
             if(observedPlayer!=context.Player || observedWorld!=context.World || loss<previousLoss)
             {
                 observedPlayer=context.Player;observedWorld=context.World;
-                previousWave=wave;previousLoss=loss;previousWorldMessage=message;return;
+                previousWave=wave;previousLoss=loss;previousWorldMessage=message;seenDefensePhase=context.Threats?context.Threats.Defense.phase:DefensePhase.Idle;return;
             }
             if(message!=previousWorldMessage && message.StartsWith("Feeding: ") && !message.Contains("None"))app.Toast(UiText.WorldMessage(message));
-            if(wave && !previousWave && !Root.gameObject.activeInHierarchy)app.Toast(UiText.HudWave+". "+UiText.HudWaveHint,true);
+            var raid=context.Threats;
+            if(raid && raid.Defense.phase!=seenDefensePhase)
+            {
+                seenDefensePhase=raid.Defense.phase;
+                if(seenDefensePhase!=DefensePhase.Idle && !string.IsNullOrEmpty(raid.Message))
+                    app.Toast(raid.Message,seenDefensePhase!=DefensePhase.Recovery);
+            }
+            if(raid && !raid.DefenseActive && wave && !previousWave && !Root.gameObject.activeInHierarchy)app.Toast(UiText.HudWave+". "+UiText.HudWaveHint,true);
             if(!wave && previousWave)app.Toast(UiText.HudWaveEnded);
             if(loss>previousLoss)app.Toast(UiText.HudStockLost(loss-previousLoss),true);
             previousWave=wave;previousLoss=loss;previousWorldMessage=message;

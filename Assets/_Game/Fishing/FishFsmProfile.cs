@@ -6,6 +6,8 @@ namespace Raid
 {
     public enum FishMode { Roam = 1, Hooked, Struggling, Tired, Captured, Transported, Escaped }
 
+    // FishBehaviour lives in Raid.Progression (FishFightBrain.cs) so the fight brain and its tests can use it.
+
     public sealed class FishContext
     {
         public FishActor Actor;

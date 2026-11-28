@@ -5,26 +5,33 @@ using UnityEngine.Rendering;
 
 namespace Raid.Nereid
 {
-    public sealed class NereidAirlock : MonoBehaviour
+    public sealed partial class NereidAirlock : MonoBehaviour
     {
         public static NereidAirlock Active {get;private set;}
         const float OuterX=8.65f, HalfDoor=1.48f, Height=4.15f;
         readonly Transform[,] leaves=new Transform[2,2];
         readonly AirlockPad[] pads=new AirlockPad[4];
         readonly List<Material> owned=new();
-        Material steel, charcoal, trim, paint, amber, cold, signal;
+        Light chamberKey,chamberFill;
+        static readonly Color DryKey=new(1,.78f,.52f), WetKey=new(.21f,.65f,.76f);
+        static readonly Color DryFill=new(.42f,.67f,.81f), WetFill=new(.17f,.58f,.67f);
+        Material steel, charcoal, trim, paint, amber, cold, signal, floor;
         Transform surface, gauge, impeller;
+        NereidPressureDoors authored;
+        float Level => authored ? Mathf.Lerp(authored.emptyLevel,authored.fullLevel,water) : Mathf.Lerp(-.12f,Height+.05f,water);
+        Mesh pressurePlate;
         PressureTransferFlow transfer;
+        AirlockWaterVfx waterVfx;
         TMP_Text display;
         float water,shownInner=1,shownOuter;
-        public float WaterHeight => transform.position.y+Mathf.Lerp(-.12f,Height+.05f,water);
-        // Wild fish stay outside the entire lock even while its ocean door is open.
-        public Bounds ChamberBounds => new Bounds(new Vector3(OuterX*.5f,Height*.5f,0),
-            new Vector3(OuterX+.34f,Height+.36f,6.52f));
+        bool receivedDoorPose;
+        public float WaterHeight => transform.TransformPoint(Vector3.up*Level).y;
         public AirlockPad GetPad(int index) => index>=0&&index<pads.Length?pads[index]:null;
 
         public static NereidAirlock Install(Transform hull)
         {
+            var doors=hull.GetComponentInChildren<NereidPressureDoors>();
+            if(doors) return doors.gameObject.AddComponent<NereidAirlock>();
             var go=new GameObject("Stern pressure lock");
             go.transform.SetPositionAndRotation(hull.TransformPoint(new Vector3(5.95f,0,-14)),hull.rotation);
             go.transform.SetParent(hull,true);
@@ -34,21 +41,37 @@ namespace Raid.Nereid
         void Awake()
         {
             Active=this;
-            steel=Metal("Petrol enamel",new Color(.14f,.25f,.27f),.51f);
+            steel=Metal("Petrol enamel",new Color(.16f,.23f,.24f),.51f);
             charcoal=Metal("Gasket",new Color(.028f,.055f,.062f),.13f);
-            trim=Metal("Brushed sill",new Color(.37f,.47f,.47f),.67f);
-            paint=Metal("Safety ochre",new Color(.72f,.37f,.065f),.4f);
+            trim=Metal("Brushed sill",new Color(.45f,.54f,.53f),.67f);
+            paint=Metal("Safety ochre",new Color(.69f,.39f,.10f),.4f);
             amber=Metal("Pump telltale",new Color(.96f,.53f,.11f),.18f,1.8f);
             cold=Metal("Deck lighting",new Color(.27f,.82f,.84f),.22f,1.5f);
             signal=Metal("Door status",new Color(.34f,.82f,.57f),.22f,1.1f);
+            floor=Metal("Flood chamber deck",new Color(.19f,.245f,.249f),.42f);
+            NereidSurfaceFinish.Apply(steel,NereidSurfaceFinish.Surface.Enamel);
+            NereidSurfaceFinish.Apply(trim,NereidSurfaceFinish.Surface.Ceramic);
+            NereidSurfaceFinish.Apply(floor,NereidSurfaceFinish.Surface.Deck);
+            authored=GetComponent<NereidPressureDoors>();
+            if(authored) authored.Bind();
             BuildChamber();
             BuildGate(false);BuildGate(true);
-            BuildPad(0,false,-.39f,-1.92f,-1);
-            BuildPad(1,false,.39f,1.92f,1);
-            BuildPad(2,true,OuterX-.39f,-1.92f,-1);
-            BuildPad(3,true,OuterX+.39f,1.92f,1);
-            BuildWater();
+            if(authored)
+            {
+                foreach(var pad in authored.controls) pads[pad.Id]=pad;
+            }
+            else
+            {
+                BuildPad(0,false,-.39f,-1.92f,-1);
+                BuildPad(1,false,.39f,1.92f,1);
+                BuildPad(2,true,OuterX-.39f,-1.92f,-1);
+                BuildPad(3,true,OuterX+.39f,1.92f,1);
+            }
+            BuildMarineCollar();
+            if(authored) surface=authored.waterSurface;
+            else BuildWater();
             if(surface!=null)transfer=PressureTransferFlow.Install(transform,surface.GetComponent<MeshRenderer>(),steel,charcoal,trim);
+            waterVfx=AirlockWaterVfx.Install(transform);
             ApplyDoors(AirlockSnapshot.Dry);
         }
 
@@ -61,6 +84,15 @@ namespace Raid.Nereid
         public bool DoorOccupied(bool sea)
         {
             float x=sea?OuterX:0;
+            var world=RaidWorld.Instance;
+            if(world!=null && world.PetInDoor(transform.InverseTransformPoint(world.Gosha.Position),x))return true;
+            var threats = ThreatDirector.Instance;
+            if (threats != null && threats.WaveActive)
+            {
+                var raider = transform.InverseTransformPoint(threats.WavePosition);
+                if (Mathf.Abs(raider.x-x) < threats.tuning.raiderBodyRadius + .18f && Mathf.Abs(raider.z) < HalfDoor)
+                    return true;
+            }
             foreach(var d in DiverMotor.ServerDivers)
             {
                 if(d==null||d.IsConsumed)continue;
@@ -81,13 +113,30 @@ namespace Raid.Nereid
 
         void BuildChamber()
         {
-            Box("Pressure ceiling",new Vector3(OuterX*.5f,Height+.12f,0),new Vector3(OuterX+.32f,.26f,6.52f),steel,true);
-            Box("Slotted deck",new Vector3(OuterX*.5f,-.055f,0),new Vector3(OuterX+.16f,.14f,6.4f),charcoal,true);
-            for(int i=0;i<15;i++)Box("Floor traction strip",new Vector3(.25f+i*.58f,.025f,0),new Vector3(.09f,.025f,5.95f),trim);
+            var pressedSteel=Metal("Pressed steel inserts",new Color(.32f,.37f,.39f),.27f);
+            Lining("Pressure ceiling",new(OuterX*.5f,Height+.12f,0),new(OuterX+.32f,.26f,6.52f),steel,
+                Vector3.down,Vector3.right,Vector3.forward);
+            Lining("Slotted deck",new(OuterX*.5f,-.055f,0),new(OuterX+.16f,.14f,6.4f),floor,
+                Vector3.up,Vector3.right,Vector3.back);
+            // Flush threshold inlays pick out the two doors across the matte deck.
+            foreach(float x in new[]{.42f,OuterX-.42f})
+                Box("Pressure threshold inlay",new Vector3(x,.025f,0),new Vector3(.072f,.014f,2.62f),paint);
             for(int side=-1;side<=1;side+=2)
             {
-                Box("Pressure chamber flank",new Vector3(OuterX*.5f,Height*.5f,side*3.2f),new Vector3(OuterX+.32f,Height,.22f),steel,true);
+                Lining("Pressure chamber flank",new(OuterX*.5f,Height*.5f,side*3.2f),new(OuterX+.32f,Height,.22f),
+                    steel,Vector3.back*side,Vector3.left*side,Vector3.up);
+                for(int bay=0;bay<4;bay++)
+                {
+                    float center=.92f+bay*2.12f;
+                    Box("Bearing panel above waterline",new Vector3(center,2.45f,side*3.019f),
+                        new Vector3(1.90f,1.36f,.092f),steel);
+                    Box("Machined windowless pressure insert",new Vector3(center,2.47f,side*2.961f),
+                        new Vector3(1.73f,1.19f,.052f),pressedSteel);
+                    Box("High water witness line",new Vector3(center,3.05f,side*2.929f),
+                        new Vector3(1.57f,.031f,.025f),paint);
+                }
                 Box("Waist rail",new Vector3(OuterX*.5f,1.06f,side*2.97f),new Vector3(OuterX-.48f,.08f,.10f),paint);
+                Box("Flood chamber egress line",new Vector3(OuterX*.5f,.038f,side*1.69f),new Vector3(OuterX-.24f,.013f,.052f),cold);
                 for(int i=0;i<4;i++)
                 {
                     float x=.64f+i*2.43f;
@@ -99,10 +148,17 @@ namespace Raid.Nereid
             {
                 float x=1.4f+i*2.82f;
                 Box("Overhead rib",new Vector3(x,Height-.08f,0),new Vector3(.18f,.22f,6.24f),charcoal);
-                Box("Inspection light",new Vector3(x,Height-.22f,0),new Vector3(.24f,.08f,1.45f),amber);
+                Box("Inspection lens housing",new Vector3(x,Height-.20f,0),new Vector3(.32f,.19f,1.78f),charcoal);
+                for(int s=-1;s<=1;s+=2)
+                    Box("Recessed inspection lens",new Vector3(x,Height-.31f,s*.47f),new Vector3(.147f,.023f,.61f),amber);
             }
             var lum=new GameObject("Amber chamber fill");lum.transform.SetParent(transform,false);lum.transform.localPosition=new Vector3(4.3f,3.25f,0);
-            var light=lum.AddComponent<Light>();light.type=LightType.Point;light.color=new Color(1,.78f,.52f);light.intensity=4;light.range=8;light.shadows=LightShadows.None;
+            chamberKey=lum.AddComponent<Light>();chamberKey.type=LightType.Point;chamberKey.color=DryKey;chamberKey.intensity=8;chamberKey.range=8;chamberKey.shadows=LightShadows.None;
+            var wallLight=new GameObject("Cool reflected lock light").transform;
+            wallLight.SetParent(transform,false);
+            wallLight.localPosition=new(6.68f,2.81f,-1.43f);
+            chamberFill=wallLight.gameObject.AddComponent<Light>();chamberFill.type=LightType.Point;
+            chamberFill.color=DryFill;chamberFill.intensity=3.2f;chamberFill.range=5.6f;chamberFill.shadows=LightShadows.None;
             // A measured column and pump on the same wall give the surface a visible reference.
             Box("Level staff",new Vector3(4.35f,2,2.99f),new Vector3(.26f,3.85f,.1f),charcoal);
             for(int i=0;i<9;i++)Box("Staff graduation",new Vector3(4.36f,.21f+i*.44f,2.932f),new Vector3(i%2==0?.18f:.10f,.024f,.018f),trim);
@@ -116,14 +172,22 @@ namespace Raid.Nereid
 
         void BuildGate(bool outer)
         {
+            if(authored && (outer ? authored.seaFrame : authored.cabinFrame)) return;
             float x=outer?OuterX:0;int gate=outer?1:0;
             for(int s=-1;s<=1;s+=2)
             {
-                Box("Pressure bulkhead",new Vector3(x,Height*.5f,s*2.37f),new Vector3(.32f,Height,1.8f),steel,true);
+                var point=new Vector3(x,Height*.5f,s*2.37f);
+                var size=new Vector3(.32f,Height,1.8f);
+                if(outer)Lining("Pressure bulkhead",point,size,steel,Vector3.left,Vector3.forward,Vector3.up);
+                else Box("Pressure bulkhead",point,size,steel,true);
                 Box("Door track",new Vector3(x,1.65f,s*1.55f),new Vector3(.4f,3.3f,.14f),charcoal);
             }
-            Box("Sealed header",new Vector3(x,(Height+3.22f)*.5f,0),new Vector3(.34f,Height-3.22f,3.12f),steel,true);
+            var header=new Vector3(x,(Height+3.22f)*.5f,0);
+            var span=new Vector3(.34f,Height-3.22f,3.12f);
+            if(outer)Lining("Sealed header",header,span,steel,Vector3.left,Vector3.forward,Vector3.up);
+            else Box("Sealed header",header,span,steel,true);
             if(!outer)Box("Hatch crown seal",new Vector3(x,5.18f,0),new Vector3(.36f,2.1f,6.56f),steel,true);
+            if(authored)return;
             for(int side=0;side<2;side++)
             {
                 float sign=side==0?-1:1;
@@ -135,9 +199,9 @@ namespace Raid.Nereid
                 for(int face=-1;face<=1;face+=2)
                 {
                     float skin=face*.128f;
-                    Box("Raised armour",new Vector3(skin,.16f,0),new Vector3(.042f,1.79f,.98f),trim,false,leaf);
-                    Box("Maintenance cover",new Vector3(face*.156f,.18f,0),new Vector3(.025f,1.53f,.82f),steel,false,leaf);
-                    Box("Status slit",new Vector3(face*.18f,.63f,0),new Vector3(.03f,.058f,.54f),signal,false,leaf);
+                    DressLeaf(leaf,face,sign);
+                    Box("Door instrumentation bezel",new Vector3(face*.174f,.66f,0),new Vector3(.035f,.22f,.77f),charcoal,false,leaf);
+                    Box("Door status slit",new Vector3(face*.195f,.685f,0),new Vector3(.018f,.056f,.54f),signal,false,leaf);
                     Box("Door caution band",new Vector3(skin,-1.13f,0),new Vector3(.045f,.24f,1.35f),paint,false,leaf);
                     for(int k=-1;k<=1;k++)
                     {
@@ -146,6 +210,40 @@ namespace Raid.Nereid
                     }
                 }
             }
+        }
+
+        void DressLeaf(Transform leaf,int face,float openingSide)
+        {
+            if(pressurePlate==null)
+            {
+                var shape=new ReefGeometry();
+                Vector2[] outline={
+                    new(-.62f,-.61f),new(-.47f,-.90f),new(.47f,-.90f),new(.62f,-.61f),
+                    new(.62f,.74f),new(.40f,1.03f),new(-.40f,1.03f),new(-.62f,.74f)
+                };
+                int center=shape.Add(new Vector3(.182f,.04f,0),Color.white);
+                for(int i=0;i<outline.Length;i++)
+                {
+                    Vector2 a=outline[i], b=outline[(i+1)%outline.Length];
+                    var outerA=shape.Add(new Vector3(.114f,a.y,a.x),Color.white);
+                    var outerB=shape.Add(new Vector3(.114f,b.y,b.x),Color.white);
+                    var innerA=shape.Add(new Vector3(.182f,a.y*.91f,a.x*.89f),Color.white);
+                    var innerB=shape.Add(new Vector3(.182f,b.y*.91f,b.x*.89f),Color.white);
+                    shape.Quad(outerA,innerA,innerB,outerB);
+                    shape.Face(center,innerB,innerA);
+                }
+                pressurePlate=shape.Mesh("Chamfered pressure leaf plate");
+            }
+            var assembly=new GameObject("Bevelled pressure armour");
+            assembly.transform.SetParent(leaf,false);
+            assembly.transform.localRotation=face>0?Quaternion.identity:Quaternion.Euler(0,180,0);
+            assembly.AddComponent<MeshFilter>().sharedMesh=pressurePlate;
+            assembly.AddComponent<MeshRenderer>().sharedMaterial=trim;
+            Box("Edge clamp",new Vector3(face*.14f,.24f,openingSide*.61f),
+                new Vector3(.080f,1.39f,.11f),charcoal,false,leaf);
+            for(int i=0;i<3;i++)
+                Box("Locking lug",new Vector3(face*.19f,-.22f+i*.46f,openingSide*.62f),
+                    new Vector3(.046f,.13f,.15f),paint,false,leaf);
         }
 
         void BuildPad(byte id,bool sea,float x,float z,int side)
@@ -172,19 +270,36 @@ namespace Raid.Nereid
         void Update()
         {
             var w=RaidWorld.Instance;
-            if(w==null || w.NetworkObject==null || (!w.IsClientInitialized&&!w.IsServerInitialized))return;
+            if(w==null || w.NetworkObject==null || (!w.IsClientInitialized&&!w.IsServerInitialized))
+            {receivedDoorPose=false;return;}
             var s=w.Airlock;
-            if(!w.IsServerInitialized)
+            if(!w.IsServerInitialized && (!receivedDoorPose || (s.Outer>0 && shownInner>.001f) || (s.Inner>0 && shownOuter>.001f)))
+            {
+                // Late boarding and reconnect restore one coherent seal/water state before interpolating.
+                ApplyDoors(s);
+                receivedDoorPose=true;
+            }
+            else if(!w.IsServerInitialized)
             {
                 float step=Time.deltaTime*1.2f;
                 shownInner=Mathf.MoveTowards(shownInner,s.Inner,step);shownOuter=Mathf.MoveTowards(shownOuter,s.Outer,step);
                 PositionLeaves(0,shownInner);PositionLeaves(1,shownOuter);
             }
             water=w.IsServerInitialized?s.Water:Mathf.MoveTowards(water,s.Water,Time.deltaTime*.35f);
-            if(surface!=null){surface.gameObject.SetActive(water>.006f&&water<.997f);surface.localPosition=new Vector3(OuterX*.5f,Mathf.Lerp(-.12f,Height+.05f,water),0);}
+            if(surface!=null)
+            {
+                surface.gameObject.SetActive(water>.006f && water<.997f);
+                var position=surface.localPosition;
+                position.y=Level;
+                surface.localPosition=position;
+            }
+            chamberKey.color=Color.Lerp(DryKey,WetKey,water);
+            chamberFill.color=Color.Lerp(DryFill,WetFill,water);
+            chamberFill.intensity=Mathf.Lerp(3.2f,7.8f,water);
             gauge.localPosition=new Vector3(4.34f,Mathf.Lerp(.19f,3.8f,water),2.9f);
             bool running=s.Phase==AirlockPhase.Flooding||s.Phase==AirlockPhase.Draining;
             if(transfer!=null)transfer.Present(s.Phase,surface.localPosition.y);
+            if(waterVfx!=null)waterVfx.Present(s.Phase,Level);
             if(running)impeller.Rotate(0,0,Time.deltaTime*240);
             if(display!=null)
             {
@@ -200,6 +315,7 @@ namespace Raid.Nereid
         }
         void PositionLeaves(int gate,float open)
         {
+            if(authored){authored.MoveGate(gate,open);return;}
             for(int i=0;i<2;i++)leaves[gate,i].localPosition=new Vector3(gate==0?0:OuterX,1.61f,(i==0?-1:1)*(HalfDoor*.5f+open*(HalfDoor+.11f)));
         }
         Transform Box(string label,Vector3 at,Vector3 scale,Material mat,bool solid=false,Transform parent=null)
@@ -225,7 +341,9 @@ namespace Raid.Nereid
         void OnDestroy()
         {
             if(Active==this)Active=null;
+            if(pressurePlate!=null)Destroy(pressurePlate);
             foreach(var mat in owned)if(mat!=null)Destroy(mat);
+            foreach(var mesh in fairingMeshes)if(mesh!=null)Destroy(mesh);
         }
     }
 }

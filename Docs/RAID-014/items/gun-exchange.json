@@ -1,0 +1,112 @@
+{
+  "source": "7ed44178835a1be83d92d0ff8c5963fbfa037d1b",
+  "before": {
+    "host": {
+      "owner": 0,
+      "activeSlot": 0,
+      "harpoonInstance": "4911356364152695886",
+      "selectedItem": "Harpoon",
+      "selectedInstance": "4911356364152695886",
+      "droppedItems": [],
+      "inputBlocked": false,
+      "worldMessage": "Depth 1: catch fish and deliver cargo"
+    },
+    "client": {
+      "owner": 1,
+      "activeSlot": 0,
+      "harpoonInstance": "5307170210838044759",
+      "selectedItem": "Harpoon",
+      "selectedInstance": "5307170210838044759",
+      "droppedItems": [],
+      "inputBlocked": false,
+      "worldMessage": "Depth 1: catch fish and deliver cargo"
+    }
+  },
+  "off_aim_rejected": {
+    "owner": 1,
+    "activeSlot": 0,
+    "harpoonInstance": "5307170210838044759",
+    "selectedItem": "Harpoon",
+    "selectedInstance": "5307170210838044759",
+    "droppedItems": [
+      {
+        "instance": "4911356364152695886",
+        "kind": "Harpoon",
+        "species": "",
+        "position": {
+          "x": -4.869999885559082,
+          "y": 0.17000000178813934,
+          "z": 3.0
+        }
+      }
+    ],
+    "inputBlocked": false,
+    "worldMessage": "Depth 1: catch fish and deliver cargo"
+  },
+  "remote_physical_E_swap": {
+    "host": {
+      "owner": 0,
+      "activeSlot": 0,
+      "harpoonInstance": "0",
+      "selectedItem": "None",
+      "selectedInstance": "0",
+      "droppedItems": [
+        {
+          "instance": "5307170210838044759",
+          "kind": "Harpoon",
+          "species": "",
+          "position": {
+            "x": -4.869999885559082,
+            "y": 0.17000000178813934,
+            "z": 3.0
+          }
+        }
+      ],
+      "inputBlocked": false,
+      "worldMessage": "Depth 1: catch fish and deliver cargo"
+    },
+    "client": {
+      "owner": 1,
+      "activeSlot": 0,
+      "harpoonInstance": "4911356364152695886",
+      "selectedItem": "Harpoon",
+      "selectedInstance": "4911356364152695886",
+      "droppedItems": [
+        {
+          "instance": "5307170210838044759",
+          "kind": "Harpoon",
+          "species": "",
+          "position": {
+            "x": -4.869999885559082,
+            "y": 0.17000000178813934,
+            "z": 3.0
+          }
+        }
+      ],
+      "inputBlocked": false,
+      "worldMessage": "Depth 1: catch fish and deliver cargo"
+    }
+  },
+  "completed": {
+    "host": {
+      "owner": 0,
+      "activeSlot": 0,
+      "harpoonInstance": "5307170210838044759",
+      "selectedItem": "Harpoon",
+      "selectedInstance": "5307170210838044759",
+      "droppedItems": [],
+      "inputBlocked": false,
+      "worldMessage": "Depth 1: catch fish and deliver cargo"
+    },
+    "client": {
+      "owner": 1,
+      "activeSlot": 0,
+      "harpoonInstance": "4911356364152695886",
+      "selectedItem": "Harpoon",
+      "selectedInstance": "4911356364152695886",
+      "droppedItems": [],
+      "inputBlocked": false,
+      "worldMessage": "Depth 1: catch fish and deliver cargo"
+    }
+  }
+}

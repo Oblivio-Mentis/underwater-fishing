@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bebff382ed1c56fa96a23c3f706c2fd9, type: 3}
+  m_Name: Atmosphere settings
+  m_EditorClassIdentifier: Assembly-CSharp::Raid.Nereid.DefenseAtmosphereSettings
+  silhouetteCount: 53
+  orbitRadius: 56
+  radiusVariation: 24
+  handoffRadius: 32
+  heightVariation: 7.4
+  swimSpeed: 1
+  sizeVariation: 0.29
+  clearDrawingDistance: 160
+  darkDrawingDistance: 145
+  eyeGlow: 1.52
+  cloudCount: 510
+  cloudRadius: 34
+  cloudDistanceScale: 3
+  cloudHeight: 23
+  cloudDrawingDistance: 64
+  cloudOrbitSpeed: 0.12
+  currentOpacity: 0.24
+  currentLength: 23
+  currentHeight: 5.8
+  silhouetteMaterial: {fileID: 2100000, guid: 16dec4a992bb51228b7c881468a2a56f, type: 2}
+  silhouetteMeshes:
+  - {fileID: 4300000, guid: a45e4373af43b6f489cf42735363497b, type: 2}
+  - {fileID: 4300000, guid: a4d85eff0e74ee54086276cfaa78396e, type: 2}
+  - {fileID: 4300000, guid: dd4561e5eb0814444889b896963cb030, type: 2}
+  - {fileID: 4300000, guid: 26b32aa4b6ebb714d8c48789454cdeab, type: 2}
+  - {fileID: 4300000, guid: f20f49821b4757f4b97a36b4667cfba2, type: 2}

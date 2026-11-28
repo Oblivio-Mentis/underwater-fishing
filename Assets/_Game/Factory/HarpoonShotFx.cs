@@ -13,7 +13,7 @@ namespace Raid
         [Min(.03f)] public float maximumFlightSeconds=.16f;
         [Min(.02f)] public float attachmentWaitSeconds=.18f;
         [Min(.02f)] public float retrievalSeconds=.24f;
-        [Min(.001f)] public float cableWidth=.011f;
+        [Min(.001f)] public float cableWidth=.014f;
         public CablePhase Phase {get;private set;}
         public int AcceptedShotCount {get;private set;}
         public float SpoolDegrees {get;private set;}
@@ -44,8 +44,8 @@ namespace Raid
 #endif
 
         const int Segments=25;
-        static readonly Vector3 BoltTipLocal=new Vector3(0,.025f,.48f);
-        static readonly Vector3 BoltNockLocal=new Vector3(0,.025f,.19f);
+        Vector3 BoltTipLocal=new Vector3(0,.025f,.48f);
+        Vector3 BoltNockLocal=new Vector3(0,.025f,.19f);
         readonly Vector3[] points=new Vector3[Segments];
         HarpoonTool tool;
         bool worldView;
@@ -61,6 +61,8 @@ namespace Raid
         public void Initialize(HarpoonTool source,Transform muzzleAnchor,Transform template,Transform spool,Material fallback,bool worldView=false)
         {
             this.worldView=worldView;muzzle=muzzleAnchor;loadedBolt=template;reel=spool;
+            var rig=template.GetComponentInParent<HarpoonVisualRig>(true);
+            if (rig) { BoltTipLocal=rig.boltTipLocal; BoltNockLocal=rig.boltNockLocal; }
             flightRotation=muzzle.rotation;
             flightBolt=Instantiate(template,transform,false);flightBolt.name="Accepted-shot flying bolt";flightBolt.gameObject.SetActive(false);
             var go=new GameObject("Braided harpoon cable");go.transform.SetParent(transform,false);cable=go.AddComponent<LineRenderer>();
@@ -127,7 +129,7 @@ namespace Raid
             float now=Time.unscaledTime,dt=Mathf.Min(Time.unscaledDeltaTime,.05f);
             var hit=tool.AttachedContact;
             bool confirmed=hit.Resolve(out var target,out var targetPoint,out var targetNormal,out var targetDirection)
-                && (tool.OwnsFriendTether || tool.HookedFish!=null && tool.HookedFish.Mode>=FishMode.Hooked && tool.HookedFish.Mode<=FishMode.Tired);
+                && (tool.HasDefenseLine || tool.OwnsFriendTether || tool.HasBallLine || tool.HookedFish!=null && tool.HookedFish.Mode>=FishMode.Hooked && tool.HookedFish.Mode<=FishMode.Tired);
             if(confirmed)
             {
                 attached=target;
@@ -185,7 +187,7 @@ namespace Raid
                 float length=Vector3.Distance(MuzzlePoint(),tip);
                 bool ownerInput=tool.IsOwner&&Application.isFocused&&!UI.UiInputGate.Blocked&&!UI.UiInputGate.PointerReserved&&Mouse.current!=null&&Mouse.current.leftButton.isPressed;
                 bool reeling=confirmed && (tool.Reeling || ownerInput);
-                float tension=tool.HookedFish==null?(reeling?1:0):tool.HookedFish.Tension;
+                float tension=tool.HookedFish!=null || tool.HasDefenseLine?tool.LineTension:(reeling?1:0);
                 DrawCable(MuzzlePoint(),LineKnot,now,tension,reeling);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
                 if(settled)
@@ -219,32 +221,85 @@ namespace Raid
         void Retract(float now)
         {retractStart=tip;phaseAt=now;Phase=CablePhase.Retracting;}
 
+        float shownLoad, thrum, twangKick; int cableTug;
+        FishingFightView lastFight;
+        // The cable tells the fight: slack line hangs in a lazy catenary and drifts; a loaded line
+        // snaps straight, thins, and thrums with a high-frequency standing wave that grows with pull.
         void DrawCable(Vector3 from,Vector3 to,float now,float tension,bool reeling)
         {
             Vector3 delta=to-from;
-            Vector3 normal=Vector3.Cross(delta.normalized,Vector3.up);if(normal.sqrMagnitude<.1f)normal=Vector3.right;normal.Normalize();
+            float length=delta.magnitude;
+            Vector3 dir=length>.001f?delta/length:Vector3.forward;
+            Vector3 normal=Vector3.Cross(dir,Vector3.up);if(normal.sqrMagnitude<.1f)normal=Vector3.right;normal.Normalize();
+            Vector3 binormal=Vector3.Cross(dir,normal);
             bool flying=Phase==CablePhase.Flying;
-            float sag=Mathf.Lerp(Mathf.Min(.65f,.06f+delta.magnitude*.035f),.015f,Mathf.Clamp01(tension));
-            if(reeling)sag*=.35f;if(Phase==CablePhase.Retracting)sag=.2f;
-            float wave=flying?.06f:Phase==CablePhase.Retracting?.035f:.008f*(1-Mathf.Clamp01(tension));
-            for(int i=0;i<points.Length;i++)
+            var fight=default(FishingFightView);
+            bool fighting=Phase==CablePhase.Attached && tool.TryFishingFight(out fight);
+            // Load = how taut the physical line is. The server spool pays out to the body anchor:
+            // when paid-out length is within the slack allowance of the real anchor distance the
+            // line is a straight wire; only genuine slack hangs.
+            float anchorDistance=fighting && tool.AttachedContact.Resolve(out _,out var contactPoint,out _,out _)
+                ? Vector3.Distance(tool.FishingAnchor,contactPoint) : length;
+            float slack=fighting?Mathf.Max(0,tool.LineLength-anchorDistance):0;
+            float allowance=tool.tuning!=null?tool.tuning.slackAllowance:.18f;
+            bool taut=fighting?slack<=allowance+.04f:reeling;
+            bool pulling=fighting && (fight.Surging || fight.Warning || tool.Reeling);
+            float load=fighting?(taut||pulling?1f:Mathf.Clamp01(1-slack/.9f)*.5f+tension*.3f):(reeling?1:0);
+            shownLoad=Mathf.Lerp(shownLoad,load,1-Mathf.Exp(-Time.unscaledDeltaTime*(load>shownLoad?22:8)));
+            float sag=Mathf.Lerp(Mathf.Min(.8f,.05f+length*.045f),0f,shownLoad)+Mathf.Min(.7f,slack*.4f)*(1-shownLoad);
+            if(Phase==CablePhase.Retracting)sag=.2f;
+            if(flying)sag=.02f;
+            // Thrum: a fast standing wave while loaded, stronger during a tug, invisible when slack.
+            float pull=fighting?Mathf.Clamp01(fight.tug):0;
+            if(fighting && taut) sag=Mathf.Min(sag,.004f);
+            // A taut wire is still. A tug plucks it once: a short twang that dies within a third of a second.
+            if(!fight.SameTarget(lastFight)){cableTug=0;twangKick=0;}
+            lastFight=fight;
+            if(fighting && fight.tugSequence!=cableTug){cableTug=fight.tugSequence;twangKick=.018f*Mathf.Clamp01(length/3f);}
+            twangKick=Mathf.Lerp(twangKick,0,1-Mathf.Exp(-Time.unscaledDeltaTime*9));
+            float wantThrum=twangKick+(taut?0:shownLoad*.003f*Mathf.Clamp01(length/3f));
+            thrum=Mathf.Lerp(thrum,wantThrum,1-Mathf.Exp(-Time.unscaledDeltaTime*18));
+            float drift=flying?.06f:Phase==CablePhase.Retracting?.035f:.012f*(1-shownLoad);
+            float twang=Mathf.Sin(now*62f)*thrum+Mathf.Sin(now*41f+1.3f)*thrum*.5f;
+            // The muzzle and nock are physical attachment points; only the cable between them vibrates.
+            points[0]=from;
+            points[^1]=to;
+            for(int i=1;i<points.Length-1;i++)
             {
                 float t=i/(float)(points.Length-1),envelope=Mathf.Sin(t*Mathf.PI);
-                points[i]=Vector3.Lerp(from,to,t)+Vector3.down*(envelope*sag)+normal*(Mathf.Sin(t*24-now*36)*envelope*wave);
+                float standing=Mathf.Sin(t*Mathf.PI*3f)*twang+Mathf.Sin(t*Mathf.PI*5f+now*9f)*thrum*.35f;
+                points[i]=Vector3.Lerp(from,to,t)
+                    +Vector3.down*(envelope*sag)
+                    +normal*(Mathf.Sin(t*24-now*36)*envelope*drift+standing)
+                    +binormal*(Mathf.Cos(t*19+now*31)*envelope*drift*.6f+standing*.4f);
             }
             cable.SetPositions(points);
+            // A loaded line reads bright and hard; slack hangs dull and a little thicker.
+            float width=cableWidth*Mathf.Lerp(1.3f,1f,shownLoad);
+            cable.startWidth=cable.endWidth=width;
+            if(material!=null && material.HasProperty("_BaseColor"))
+            {
+                float glow=Mathf.Clamp01(shownLoad*.75f+pull*.6f);
+                material.SetColor("_BaseColor",Color.Lerp(new Color(.46f,.42f,.30f),new Color(.98f,.94f,.74f),glow));
+                if(material.HasProperty("_EmissionColor"))
+                {
+                    if(!material.IsKeywordEnabled("_EMISSION"))material.EnableKeyword("_EMISSION");
+                    material.SetColor("_EmissionColor",new Color(.9f,.86f,.62f)*(glow*glow*.9f));
+                }
+            }
         }
 
         void Clear()
         {
             Phase=CablePhase.Idle;attached=null;inFlightContact=default;lastLength=0;
+            lastFight=default;cableTug=0;twangKick=0;
             if(cable!=null)cable.enabled=false;if(flightBolt!=null)flightBolt.gameObject.SetActive(false);if(loadedBolt!=null)loadedBolt.gameObject.SetActive(true);
         }
 
         public void Release()
         {
             if(tool!=null)tool.ShotVisual-=OnShot;
-            Clear();if(legacy!=null)legacy.enabled=tool!=null&&tool.NetworkObject!=null&&tool.IsClientInitialized&&(tool.OwnsFriendTether||tool.HookedFish!=null&&tool.HookedFish.Mode>=FishMode.Hooked&&tool.HookedFish.Mode<=FishMode.Tired);
+            Clear();if(legacy!=null)legacy.enabled=tool!=null&&tool.NetworkObject!=null&&tool.IsClientInitialized&&(tool.OwnsFriendTether||tool.HasBallLine||tool.HookedFish!=null&&tool.HookedFish.Mode>=FishMode.Hooked&&tool.HookedFish.Mode<=FishMode.Tired);
             if(material!=null){Destroy(material);material=null;}if(braid!=null){Destroy(braid);braid=null;}
             tool=null;legacy=null;
         }

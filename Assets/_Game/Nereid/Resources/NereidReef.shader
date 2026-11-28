@@ -1,6 +1,24 @@
 Shader "RAID/Nereid Reef"
 {
-    Properties { _Tint("Tint",Color)=(1,1,1,1) _Glow("Bioluminescence",Range(0,3))=0 _Hide("Wet hide",Range(0,1))=0 _BasaltLayers("Basalt layers",Range(0,1))=0 }
+    Properties
+    {
+        _Tint("Tint",Color)=(1,1,1,1)
+        _Glow("Bioluminescence",Range(0,3))=0
+        _Hide("Wet hide",Range(0,1))=0
+        _BasaltLayers("Basalt layers",Range(0,1))=0
+        _Sand("Current-washed sand",Float)=0
+        _Rift("Abyssal strata",Float)=0
+        _StoneArch("Exposed limestone fractures",Float)=0
+        _Wreck("Oxidized hull finish",Float)=0
+        _WreckDirection("Wreck length",Vector)=(0,0,1,0)
+        _WreckLampOrigin("First worklight",Vector)=(0,0,0,0)
+        _PigmentLightCap("Matte pigment light cap",Float)=0
+        [HideInInspector] _RaidPromotion("Raid swimmer appearing", Range(0,1))=1
+        [HideInInspector] _EncounterClearance("First-person clearance",Float)=0
+        [HideInInspector] _RemoraJaw("Remora jaw and length",Vector)=(0,0,0,0)
+        [HideInInspector] _RemoraForward("Remora body direction",Vector)=(0,0,0,0)
+        [HideInInspector] _RemoraPull("Remora pull displacement",Vector)=(0,0,0,0)
+    }
     SubShader
     {
         Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
@@ -14,9 +32,13 @@ Shader "RAID/Nereid Reef"
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/_Game/Materials/FacetNormal.hlsl"
+            #include "Assets/_Game/Threats/Resources/RemoraStretch.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float4 _Tint;
-            float _Glow, _Hide, _BasaltLayers;
+            float _Glow, _Hide, _BasaltLayers, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
+            float4 _WreckDirection, _WreckLampOrigin;
+            float4 _RemoraJaw, _RemoraForward, _RemoraPull;
             CBUFFER_END
             #include "NereidDiveLamp.hlsl"
             #include "NereidWaterColumn.hlsl"
@@ -46,7 +68,8 @@ Shader "RAID/Nereid Reef"
             struct Vary {float4 clip:SV_POSITION;float3 pos:TEXCOORD0;half3 norm:TEXCOORD1;half4 color:COLOR;half fog:TEXCOORD2;};
             Vary vert(Input v)
             {
-                Vary o;o.pos=TransformObjectToWorld(v.pos);o.clip=TransformWorldToHClip(o.pos);
+                Vary o;o.pos=StretchRemora(TransformObjectToWorld(v.pos),_RemoraJaw,_RemoraForward.xyz,_RemoraPull.xyz);
+                o.clip=TransformWorldToHClip(o.pos);
                 o.norm=TransformObjectToWorldNormal(v.norm);o.color=v.color;o.fog=ComputeFogFactor(o.clip.z);return o;
             }
             float2 jitter(float2 v)
@@ -80,49 +103,157 @@ Shader "RAID/Nereid Reef"
                 p+=.38*sin(p.yx*1.42+float2(time,-time*.61));
                 half field=ReefNoise(projected*.103+float2(time*.045,0));
                 half litPool=smoothstep(.31,.83,field)*smoothstep(.22,.74,ReefNoise(projected*.23+field*1.86));
-                half grain=ReefNoise(i.pos.xz*3.1+i.pos.y*.72);
-                half3 n=normalize(i.norm);
-                Light key=GetMainLight(TransformWorldToShadowCoord(i.pos));
-                half shaft=max(0,n.y)*key.shadowAttenuation;
-                half sun=saturate(dot(n,normalize(half3(-.49,.84,-.21))));
-                half light=.43+.54*sun+.14*saturate(dot(n,key.direction))*key.shadowAttenuation;
-                half3 base=i.color.rgb*_Tint.rgb;
-                if (_BasaltLayers > .5)
+                half3 n = FacetNormalWS(i.pos, i.norm);
+                float3 eye=GetCameraPositionWS();
+                float3 toSurface=i.pos-eye;
+                float d=max(.01,length(toSurface));
+                if(_RaidPromotion<.9999 || _EncounterClearance>.01)
                 {
-                    // World-space bedding follows the formation across its differently scaled facets.
-                    float2 fracture=i.pos.xz*.27+i.pos.y*float2(.11,-.13);
-                    float uplift=ReefNoise(fracture);
-                    float bed=i.pos.y*.38+dot(i.pos.xz,float2(.105,-.073))+uplift*.95;
-                    float seam=(1-smoothstep(.014,.088,abs(frac(bed)-.5)))*smoothstep(.28,.72,uplift);
-                    float mineral=.72*uplift+.28*ReefNoise(fracture*2.7+bed*.13);
-                    base=lerp(half3(.062,.099,.114),half3(.16,.21,.19),mineral)
-                        *(.80+.20*saturate(n.y+.4))*(1-.13*seam);
+                    float keep=_EncounterClearance>.01?smoothstep(_EncounterClearance*.70,_EncounterClearance,d):1;
+                    float pattern=frac(52.9829189*frac(dot(floor(i.clip.xy),float2(.06711056,.00583715))));
+                    clip(min(keep,_RaidPromotion)-pattern-.001);
                 }
-                half wet=saturate(dot(reflect(-normalize(half3(-.49,.84,-.21)),n),SafeNormalize(GetWorldSpaceViewDir(i.pos))));
-                half3 rgb=base*((light+litPool*.29)*(.90+.15*grain)+_Glow);
-                rgb+=half3(.078,.175,.14)*caustic(p,time)*shaft*litPool+half3(.02,.044,.05)*pow(wet,12)*key.shadowAttenuation;
+                float3 view=toSurface/d;
+                // Rift basalt and anything standing in Depth II water loses the surface key
+                // (sun direction, shadowed shafts, wet gloss). A weak wrap from above keeps forms round.
+                half rift=max(step(.5,_Rift),NereidDeepWater(_NereidReefClarity.x));
+                Light key=GetMainLight(TransformWorldToShadowCoord(i.pos));
+                half shaft=max(0,n.y)*key.shadowAttenuation*(1-rift);
+                half sun=saturate(dot(n,normalize(half3(-.49,.84,-.21))));
+                half wrap=saturate(n.y*.5+.5);
+                half light=lerp(.43+.54*sun+.14*saturate(dot(n,key.direction))*key.shadowAttenuation,
+                    .40+.36*wrap*wrap,rift);
+                half3 base=i.color.rgb*_Tint.rgb;
+                if (_Rift > .5)
+                {
+                    half3 cool=NereidLuminance(base)*half3(.72,1.05,1.38);
+                    base=lerp(base,cool,.32);
+                }
+                else if (_BasaltLayers > .5)
+                {
+                    half crown=saturate(n.y*.65+.25);
+                    base=lerp(half3(.075,.106,.117),half3(.145,.185,.170),crown);
+                }
+                if(_StoneArch>.5) base*=lerp(half3(.86,.90,.92),half3(1.02,1.04,.94),saturate(n.y));
+                if(_Wreck>.5) base=lerp(base*.76,half3(.16,.083,.048),.26);
+                half wet=saturate(dot(reflect(-normalize(half3(-.49,.84,-.21)),n),-view))*(1-rift);
+                half3 rgb=base*(light+litPool*.25*(1-rift)+_Glow);
+                // A cool top light so needle crowns and terrace edges keep a silhouette in the rift.
+                rgb+=half3(.030,.062,.098)*saturate(n.y)*saturate(n.y)*.85*rift;
+                if(_Rift<.5)
+                {
+                    // Caustics are a soft accent that fades out past working distance.
+                    half reach=1-smoothstep(9.,14.,d);
+                    rgb+=half3(.078,.175,.14)*.5*caustic(p,time)*shaft*litPool*reach;
+                }
+                else
+                {
+                    // Local colour near the deep fissures. Their surroundings still recede into fog.
+                    float2 first=i.pos.xz-float2(41,-46.2);
+                    float2 second=i.pos.xz-float2(45.5,-58);
+                    float2 third=i.pos.xz-float2(52,-52.2);
+                    float distanceToVent=min(dot(first,first),min(dot(second,second),dot(third,third)));
+                    half vent=exp2(-distanceToVent*.23)*saturate((-i.pos.y-12.5)*.25);
+                    rgb+=half3(.013,.086,.079)*vent*(.45+.55*abs(n.y));
+                    float2 lower=i.pos.xz-float2(43,-86),fault=i.pos.xz-float2(48.4,-88.5);
+                    float2 crown=i.pos.xz-float2(51,-80),terminal=i.pos.xz-float2(47,-95);
+                    float2 gate=i.pos.xz-float2(41.5,-77);
+                    half blueGlow=exp2(-min(dot(lower,lower),min(dot(crown,crown),dot(gate,gate)))*.135);
+                    half violetGlow=exp2(-min(dot(fault,fault),dot(terminal,terminal))*.21);
+                    float2 portVoid=i.pos.xz-float2(-29,-35),foreVent=i.pos.xz-float2(17,30);
+                    half portGlow=exp2(-dot(portVoid,portVoid)*.091)*saturate((-i.pos.y-17)*.17);
+                    half foreGlow=exp2(-dot(foreVent,foreVent)*.112)*saturate((-i.pos.y-11)*.19);
+                    rgb+=half3(.038,.026,.096)*portGlow+half3(.012,.074,.092)*foreGlow;
+                    rgb+=(blueGlow*half3(.011,.049,.110)+violetGlow*half3(.072,.020,.093))*
+                        saturate((-i.pos.y-21.)*.12)*(.50+.50*abs(n.y));
+                }
+                if(_Wreck>.5)
+                {
+                    float3 fromLamp=i.pos-_WreckLampOrigin.xyz;
+                    float nearest=4.2*clamp(round(dot(fromLamp,_WreckDirection.xyz)/4.2),0,3);
+                    float3 delta=fromLamp-_WreckDirection.xyz*nearest;
+                    float warmth=exp2(-dot(delta,delta)*.21);
+                    rgb+=warmth*half3(.27,.13,.038)*(.44+.56*abs(n.y));
+                }
+                rgb+=half3(.02,.044,.05)*pow(max(0.,wet),12.)*key.shadowAttenuation;
                 // Wavelength-dependent extinction gives both cliff layers an underwater silhouette.
-                float range=max(0,distance(GetCameraPositionWS(),i.pos)-4);
+                float range=max(0,d-4);
                 half3 transmit=exp(-range*float3(.031,.019,.014));
                 half3 water=half3(.010,.071,.098);
                 half3 outside=rgb*transmit+water*(1-transmit);
-                float3 toSurface=i.pos-GetCameraPositionWS();
-                float d=max(.01,length(toSurface));
                 float pool=NereidBeam(i.pos);
-                float face=abs(dot(n,-toSurface/d));
+                float face=abs(dot(n,-view));
                 float rim=(1.-face)*(1.-face);
                 float wrapped=.32+.68*face;
-                float clarity=exp2(-d*d*_NereidReefClarity.x);
-                half3 closeColor=rgb*_NereidReefClarity.y+pool*(base*(wrapped*1.45)+half3(.016,.027,.028)*(.4+grain)*wrapped);
+                half3 lit=rgb*_NereidReefClarity.y;
+                if(_Sand>.5)
+                {
+                    // Sand under the key compresses towards .75 luminance; it never goes to white.
+                    half lum=NereidLuminance(lit);
+                    half knee=.55;
+                    half shoulder=knee+(.75-knee)*(1-exp2(-(lum-knee)*5.));
+                    lit*=lerp(1.,shoulder/max(lum,.001),step(knee,lum));
+                }
+                half3 closeColor=lit+pool*(base*(wrapped*1.45)+half3(.016,.027,.028)*.9*wrapped);
                 closeColor+=_Hide*pool*rim*half3(.025,.092,.103);
-                half3 murk=lerp(WaterColumnColor(toSurface/d),closeColor,clarity);
-                half3 workLight=base*HullIrradiance(i.pos,n)*(.86+.18*grain);
+                half3 murk=NereidWaterFade(closeColor,view,d*d,_NereidReefClarity.x);
+                half3 workLight=base*HullIrradiance(i.pos,n)*.95;
                 half3 workTransmission=lerp(transmit,exp2(-d*_NereidReefClarity.z*half3(.14,.114,.10)),_NereidTurbidity);
-                return half4(lerp(outside,murk,_NereidTurbidity)+workLight*workTransmission,1);
+                half glassHaze=_RaidDryHaze*smoothstep(4,23,d);
+                half3 result=lerp(outside,murk,max(_NereidTurbidity,glassHaze))+workLight*workTransmission;
+                // A close mask lamp should still reveal the companion's shell markings.
+                if (_PigmentLightCap>0) result=min(result,base*_PigmentLightCap+.022+rgb*_Wreck*.38);
+                if(_RemoraJaw.w>0)
+                {
+                    half tension=saturate(length(_RemoraPull.xyz)*_RemoraJaw.w);
+                    half aft=saturate(dot(_RemoraJaw.xyz-i.pos,_RemoraForward.xyz)*_RemoraJaw.w);
+                    result+=half3(.086,.18,.20)*tension*rim*sin(aft*3.14159)*exp2(-d*d*.006);
+                }
+                return half4(result,1);
             }
             ENDHLSL
         }
         UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        Pass
+        {
+            Name "DepthOnly"
+            Tags {"LightMode"="DepthOnly"}
+            ZWrite On
+            ColorMask R
+            HLSLPROGRAM
+            #pragma vertex VertDepth
+            #pragma fragment FragDepth
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Assets/_Game/Threats/Resources/RemoraStretch.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+            float4 _Tint;
+            float _Glow, _Hide, _BasaltLayers, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
+            float4 _WreckDirection, _WreckLampOrigin;
+            float4 _RemoraJaw, _RemoraForward, _RemoraPull;
+            CBUFFER_END
+            struct DepthInput {float3 position:POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID};
+            struct DepthOutput {float4 clip:SV_POSITION; float3 world:TEXCOORD0;};
+            DepthOutput VertDepth(DepthInput v)
+            {
+                UNITY_SETUP_INSTANCE_ID(v);
+                DepthOutput o;
+                o.world=StretchRemora(TransformObjectToWorld(v.position),_RemoraJaw,_RemoraForward.xyz,_RemoraPull.xyz);
+                o.clip=TransformWorldToHClip(o.world);
+                return o;
+            }
+            half FragDepth(DepthOutput i):SV_Target
+            {
+                if(_RaidPromotion<.9999 || _EncounterClearance>.01)
+                {
+                    float d=distance(i.world,GetCameraPositionWS());
+                    float keep=_EncounterClearance>.01?smoothstep(_EncounterClearance*.70,_EncounterClearance,d):1;
+                    float pattern=frac(52.9829189*frac(dot(floor(i.clip.xy),float2(.06711056,.00583715))));
+                    clip(min(keep,_RaidPromotion)-pattern-.001);
+                }
+                return i.clip.z;
+            }
+            ENDHLSL
+        }
     }
 }

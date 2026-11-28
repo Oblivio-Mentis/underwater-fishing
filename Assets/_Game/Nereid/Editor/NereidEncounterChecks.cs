@@ -52,7 +52,8 @@ namespace Raid.Nereid.Editor
             foreach(var candidate in DiverMotor.ServerDivers)
             {
                 var gear=candidate.GetComponent<HarpoonTool>();
-                if(candidate.IsHelpless || candidate.IsTrapped || gear==null || gear.CatchCount!=0 || gear.HookedFish!=null || gear.TetherActive)
+                if(candidate.IsHelpless || candidate.IsTrapped || gear==null || gear.CatchCount!=0 || gear.HookedFish!=null || gear.TetherActive ||
+                    Enumerable.Range(2,gear.PocketCapacity).Any(gear.HasBallInSlot))
                     throw new InvalidOperationException("Run the probe with living divers and empty hands and pockets.");
                 saved.Add(new SavedDiver{motor=candidate,position=candidate.transform.position,state=DiverState(candidate).Value});
             }
@@ -69,9 +70,10 @@ namespace Raid.Nereid.Editor
         static IEnumerable<Until> Sequence()
         {
             Stage(1);
+            yield return Wait("Shelf has a fixed cargo berth, an elevated ledge and a traversable gate",()=>LandscapeReady(false),6);
             var school=UnityEngine.Object.FindObjectsByType<FishActor>().Where(f=>f.depthTier==1).ToArray();
             yield return Wait("Travel begins with a quiet fishing ground",()=>school.All(f=>!f.InHabitat));
-            yield return Wait("A single scout swims into the habitat",()=>school.Count(f=>f.InHabitat)==1,4);
+            yield return Wait("The first fish swim into the habitat",()=>school.Any(f=>f.InHabitat),6);
             var scout=school.First(f=>f.InHabitat);
             var start=scout.transform.position;
             yield return Wait("Scout swims several body lengths on patrol",()=>Vector3.Distance(scout.transform.position,start)>2f,4);
@@ -89,9 +91,11 @@ namespace Raid.Nereid.Editor
             yield return Wait("A close living swimmer makes the scout flee",()=>scout.Startled);
             yield return Wait("Startled fish actually moves away",()=>Vector3.Distance(diver.transform.position,scout.transform.position)>2.5f);
             Place(new Vector3(1,1.1f,1));
-            yield return Wait("Three fish arrive over separate release windows",()=>school.Count(f=>f.InHabitat)==3,18);
+            yield return Wait("Schools fill the shelf over successive arrivals",()=>school.Count(f=>f.InHabitat)>=12,22);
+            if(school.Where(f=>f.InHabitat).Select(f=>f.HabitatName).Distinct().Count()<2)
+                throw new InvalidOperationException("Staggered fish did not occupy separate habitats.");
             yield return Pause(6.6f);
-            if(school.Count(f=>f.InHabitat)>3)throw new InvalidOperationException("A fourth wild fish exceeded the cap.");
+            if(school.Count(f=>f.InHabitat)>scout.HabitatPopulationLimit)throw new InvalidOperationException("Wild fish exceeded the habitat population limit.");
             foreach(bool breakLine in new[]{false,true})
             {
                 // Stage only the shooter's position. Both the impact and line loss run through
@@ -114,22 +118,32 @@ namespace Raid.Nereid.Editor
             }
             yield return Wait("Dry deck restores authored visibility",()=>UnderwaterLook.Instance.WaterBlend<.015f && RenderSettings.fogDensity<.03f);
             yield return Wait("Depth one active",()=>threats.Reef.Active&&!threats.Reef.Deep);
-            var angler=threats.tuning.predatorSpawn;
-            Place(angler+new Vector3(0,.3f,7.5f));
+            Place(AnglerWater(7.5f));
             yield return Wait("Nearby passive angler watches the diver in murky water",()=>
                 threats.AnglerStage==ThreatDirector.HuntStage.Watching && threats.NearbyDanger(diver.transform.position)>.16f &&
                 UnderwaterLook.Instance.WaterBlend>.95f && RenderSettings.fogDensity>.03f && RenderSettings.fogDensity<.05f);
-            float health=diver.Oxygen;
-            Place(angler+new Vector3(0,.1f,3.6f));
-            yield return Wait("Angler gives a display before contact",()=>threats.AnglerStage==ThreatDirector.HuntStage.Display);
-            yield return Wait("Angler pursues after its warning",()=>threats.AnglerStage==ThreatDirector.HuntStage.Pursuit);
-            yield return Wait("Angler ambush removes oxygen",()=>diver.Oxygen<=health-10 && threats.Message.Contains("Фонарник"));
-            Place(threats.Reef.Clicker+Vector3.right*5.8f);
-            yield return Pause(.3f);
+            float shelfFog=RenderSettings.fogDensity;
+            float shelfExtinction=Shader.GetGlobalVector("_NereidReefClarity").x;
+            float health=diver.Oxygen;int bites=threats.BiteSequence;
+            Place(AnglerWater(3.6f));
+            yield return Wait("Angler notices the diver and starts circling",()=>threats.AnglerStage==ThreatDirector.HuntStage.Circle);
+            yield return Wait("Angler gives a display before contact",()=>threats.AnglerStage==ThreatDirector.HuntStage.Display,8);
+            yield return Wait("Angler charges after its warning",()=>threats.AnglerStage==ThreatDirector.HuntStage.Pursuit);
+            yield return Wait("Swept bite removes oxygen exactly once",()=>diver.Oxygen<=health-10 && threats.BiteSequence==bites+1 && threats.Message.Contains("Фонарник"));
+            yield return Wait("Angler overshoots past the diver after the bite",()=>threats.AnglerStage==ThreatDirector.HuntStage.Overshoot);
+            Place(new Vector3(1,1.1f,1));
+            yield return Wait("Angler loses its prey in shelter and withdraws",()=>threats.AnglerStage==ThreatDirector.HuntStage.Recovery,6);
+            yield return Wait("Angler returns to patrol",()=>threats.AnglerStage==ThreatDirector.HuntStage.Watching,8);
+            bites=threats.BiteSequence;
+            Place(AnglerWater(3.8f));
+            yield return Wait("Patrolling angler circles a second time",()=>threats.AnglerStage==ThreatDirector.HuntStage.Circle);
+            yield return Wait("Second display",()=>threats.AnglerStage==ThreatDirector.HuntStage.Display,8);
+            yield return Wait("Lunge is committed before dodging",()=>threats.AnglerStage==ThreatDirector.HuntStage.Pursuit);
             health=diver.Oxygen;
-            Place(threats.Reef.Clicker+Vector3.right*.75f);
-            yield return Wait("Clicker strikes a sudden acceleration",()=>diver.Oxygen<=health-10 && threats.Message.Contains("Щелкун"));
-
+            Place(AnglerWater(7.8f,diver.transform.position-threats.AnglerPosition));
+            yield return Wait("A sideways dodge avoids the committed lunge and the angler repositions",()=>
+                threats.AnglerStage is ThreatDirector.HuntStage.Overshoot or ThreatDirector.HuntStage.Circle or ThreatDirector.HuntStage.Recovery &&
+                threats.BiteSequence==bites && diver.Oxygen>health-8);
             Place(ThreatDirector.ClamBed+Vector3.up*.21f);
             yield return Wait("Bottom trap closes and holds",()=>diver.IsTrapped&&threats.Reef.ClamClosed);
             diver.Rescue();
@@ -137,9 +151,32 @@ namespace Raid.Nereid.Editor
 
             Stage(2);
             yield return Wait("Depth two active",()=>threats.Reef.Active&&threats.Reef.Deep);
-            FillCreel();Place(threats.Reef.Eel+Vector3.forward*1.2f);
-            yield return Wait("Deep water keeps its shorter sightline",()=>UnderwaterLook.Instance.WaterBlend>.95f && RenderSettings.fogDensity>.10f);
-            yield return Wait("Eel warns with three occupied pockets",()=>threats.Reef.EelPhase==1&&tool.HasFullCreel);
+            yield return Wait("Rift has a fixed cargo berth and an open descent to the lower fault",()=>LandscapeReady(true),6);
+            FillCreel(2);
+            int previousSlot=tool.ActiveSlot;
+            if(!(bool)typeof(HarpoonTool).GetMethod("StoreBall",Private).Invoke(tool,null))
+                throw new InvalidOperationException("Could not stage a ball in the remaining pocket.");
+            try
+            {
+                Place(threats.Reef.Eel+Vector3.forward*1.2f);
+                yield return Pause(1.7f);
+                if(threats.Reef.EelPhase!=0 || tool.CatchCount!=2 || !tool.HasFullCreel)
+                    throw new InvalidOperationException("Two fish and a pocketed ball must not attract an eel.");
+            }
+            finally
+            {
+                if(tool!=null && tool.IsServerInitialized)
+                {
+                    typeof(HarpoonTool).GetMethod("RemoveBall",Private).Invoke(tool,null);
+                    typeof(HarpoonTool).GetMethod("EquipSlot",Private).Invoke(tool,new object[]{previousSlot});
+                }
+            }
+            tool.DropCargo();
+            FillCreel();
+            Place(threats.Reef.Eel+Vector3.forward*1.2f);
+            yield return Wait("Deep water keeps its shorter sightline",()=>UnderwaterLook.Instance.WaterBlend>.95f &&
+                RenderSettings.fogDensity>shelfFog && Shader.GetGlobalVector("_NereidReefClarity").x>shelfExtinction*2f);
+            yield return Wait("Eel warns with three pocket fish",()=>threats.Reef.EelPhase==1&&tool.CatchCount==3);
             if(!tool.DropOneCatch())throw new InvalidOperationException("Could not drop the selected catch.");
             yield return Wait("Dropped fish diverts eel",()=>threats.Reef.EelPhase==3&&tool.CatchCount==2);
             Place(new Vector3(0,1.5f,0));
@@ -167,28 +204,81 @@ namespace Raid.Nereid.Editor
             yield return Wait("Swimming out of the locked area avoids hit",()=>threats.Reef.KrakenPhase==2&&Vector3.Distance(locked,threats.Reef.Sweep)<.1f&&diver.Oxygen>health-8,4);
         }
 
+        static bool LandscapeReady(bool deep)
+        {
+            string label=deep?"Needle Rift floor and collision":"Pale Shoals / shelf terraces and sand channels";
+            var floor=GameObject.Find(label)?.GetComponent<MeshCollider>();
+            if(floor==null)return false;
+            bool Height(float x,float z,out float y)
+            {
+                if(floor.Raycast(new Ray(new Vector3(x,16,z),Vector3.down),out var hit,78))
+                {
+                    y=hit.point.y;
+                    return true;
+                }
+                y=0;
+                return false;
+            }
+            if(!Height(23,-28,out float berth) || Mathf.Abs(berth+17.47f)>.22f)return false;
+            if(deep)
+            {
+                if(!Height(46,-88,out float fault) || fault>berth-17)return false;
+                return PassageClear(new(50,-22,-68),new(49,-24,-81));
+            }
+            if(!Height(60,-49,out float ledge) || ledge<berth+5 ||
+                !Height(47.5f,-72,out float basin) || basin>berth-3)return false;
+            return PassageClear(new(43,-11.9f,-43),new(44.5f,-11.9f,-57));
+        }
+
+        static bool PassageClear(Vector3 from,Vector3 to)
+        {
+            Vector3 delta=to-from;
+            return !Physics.SphereCast(from,.56f,delta.normalized,out _,delta.magnitude,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+        }
+
+        static Vector3 AnglerWater(float distance, Vector3 awayFromAim=default)
+        {
+            var at=threats.AnglerPosition;
+            var forward=awayFromAim.sqrMagnitude>.1f ? Vector3.Cross(awayFromAim,Vector3.up).normalized : Vector3.forward;
+            for(int i=0;i<8;i++)
+            {
+                var direction=Quaternion.AngleAxis(i*45,Vector3.up)*forward;
+                if(awayFromAim.sqrMagnitude>.1f && Mathf.Abs(Vector3.Dot(direction,awayFromAim.normalized))>.38f)continue;
+                var point=at+direction*distance+Vector3.up*.1f;
+                if(NereidVessel.Active.ContainsSealed(point) || NereidAirlock.Active?.Contains(point)==true)continue;
+                if(Physics.CheckSphere(point,.48f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                if(!Physics.Linecast(at,point,out var hit,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) ||
+                    hit.collider.GetComponentInParent<DiverMotor>()!=null)
+                    return point;
+            }
+            throw new InvalidOperationException("No open water for the angler encounter fixture.");
+        }
+
         static void Stage(int tier)
         {
             tool.DropCargo();diver.Rescue();
-            var fixture=new TeamProgress(world.progression){highestDepth=2,hullLevel=1,hungerRemaining=3600};
+            var fixture=new TeamProgress(world.progression){hungerRemaining=3600};
+            fixture.teamSkills.Add(SkillTreeDefinition.Id(SkillLine.Hull,1));
             Field(world,"team").SetValue(world,fixture);
             Travel(tier);
             var value=DiverState(diver);var state=value.Value;
             state.Oxygen=diver.tuning.oxygenCapacity;state.Stress=0;value.Value=state;
         }
 
-        static void FillCreel()
+        static void FillCreel(int count=3)
         {
-            var catches=UnityEngine.Object.FindObjectsByType<FishActor>().Where(f=>!f.RequiresPartner&&f.IsServerInitialized).Take(3).ToArray();
-            if(catches.Length<3)throw new InvalidOperationException("Three ordinary fish are required for full-creel fixture.");
+            var catches=UnityEngine.Object.FindObjectsByType<FishActor>().Where(f=>!f.RequiresPartner&&f.IsServerInitialized).Take(count).ToArray();
+            if(catches.Length<count)throw new InvalidOperationException("The eel fixture requires real pocket fish.");
             foreach(var fish in catches)
             {
                 fish.SetDepthActive(true);
-                if(!fish.TryHook(tool))throw new InvalidOperationException("Fixture fish could not attach to the server tool.");
+                // This encounter fixture stages cargo directly; fishing is exercised by the two-peer trial.
                 Field(tool,"_fish").SetValue(tool,fish);
-                fish.EnterState(FishMode.Captured);
+                var stow=typeof(HarpoonTool).GetMethod("StowCapture",Private);
+                if(!(bool)stow.Invoke(tool,new object[]{fish}))throw new InvalidOperationException("Fixture pocket refused catch.");
             }
-            if(!tool.HasFullCreel)throw new InvalidOperationException("Fish did not occupy three real inventory slots.");
+            if(tool.CatchCount!=count)throw new InvalidOperationException("Fish did not occupy the expected real pockets.");
         }
 
         static void Hoist()

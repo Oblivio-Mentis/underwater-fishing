@@ -10,9 +10,17 @@ namespace Raid
     public sealed class HarpoonPresentation : MonoBehaviour
     {
         public Material steel,amber,dark,cyan;
+        [Tooltip("Shared by the owned camera, crew and dropped equipment.")] public HarpoonVisualRig weaponAppearance;
         const string ModelName="NEREID Harpoon / presentation";
-        static readonly Vector3 RestPosition=new Vector3(.29f,-.245f,.53f);
         static HarpoonPresentation active;
+        internal static HarpoonPresentation ActiveModel => active;
+        internal bool HasCameraOn(DiverMotor actor) => actor!=null && owner!=null
+            && (owner.IsDead?owner.Spectating:owner)==actor;
+        internal bool TryCameraBallCenter(DiverMotor actor,out Vector3 center)
+        {
+            center=hands==null?Vector3.zero:hands.BallCenter;
+            return actor==viewed && hands?.BallVisible==true;
+        }
         readonly List<Mesh> meshes=new List<Mesh>();
         Camera view;
         DiverMotor owner;
@@ -25,13 +33,22 @@ namespace Raid
         float nextSuitCheck;
         int observedShot;
         Renderer statusLamp;
-        Vector3 sway;
-        float searchAt,recoil,recoilVelocity;
+        Vector3 sway, tugPull, fightOffset;
+        Vector3 fightAngles;
+        FishingFightView lastFight;
+        float searchAt,recoil,recoilVelocity,monitorRest,fightTremble;
+        int seenHookKick; float hookKickAt=-10; Vector3 hookKickDir;
+        int observedTug; float tugVelocity,tugKick;
 
         void OnEnable()
         {
             if(active!=null&&active!=this){enabled=false;return;}
             active=this;
+            if (!weaponAppearance)
+            {
+                var prefab=Resources.Load<GameObject>("ExpeditionHarpoon");
+                if (prefab) weaponAppearance=prefab.GetComponent<HarpoonVisualRig>();
+            }
         }
 
         void LateUpdate()
@@ -87,17 +104,82 @@ namespace Raid
             }
             visible&=viewedTool!=null;
             hands.SetVisible(visible);
-            if(!visible){model.gameObject.SetActive(false);sway=Vector3.zero;recoil=0;recoilVelocity=0;return;}
+            if(!visible){model.gameObject.SetActive(false);sway=Vector3.zero;recoil=0;recoilVelocity=0;monitorRest=0;return;}
 
             float dt=Mathf.Clamp(Time.unscaledDeltaTime,0,.05f);
+            monitorRest=Mathf.MoveTowards(monitorRest,UI.UiInputGate.MonitorLook?1f:0f,dt*6);
             bool controlling=actor==owner&&Application.isFocused&&Cursor.lockState==CursorLockMode.Locked&&!UI.UiInputGate.Blocked;
             var mouse=Mouse.current;
             Vector2 look=controlling&&mouse!=null?mouse.delta.ReadValue():Vector2.zero;
             Vector3 desiredSway=new Vector3(Mathf.Clamp(-look.x*.00005f,-.0035f,.0035f),Mathf.Clamp(-look.y*.00004f,-.0025f,.0025f),0);
             sway=Vector3.Lerp(sway,desiredSway,1-Mathf.Exp(-12*dt));
-            bool hasLine=(viewedTool.HookedFish!=null&&viewedTool.HookedFish.Mode>=FishMode.Hooked&&viewedTool.HookedFish.Mode<=FishMode.Tired)||viewedTool.OwnsFriendTether;
+            bool hasFight=viewedTool.TryFishingFight(out var fight);
+            bool hasLine=hasFight||viewedTool.HasDefenseLine||viewedTool.OwnsFriendTether||viewedTool.HasBallLine;
             if(actor!=owner&&observedShot!=viewedTool.ShotSequence)recoilVelocity+=1.05f;
             observedShot=viewedTool.ShotSequence;
+            // A confirmed tug yanks the forearms a few centimetres and rolls the receiver; it never changes aim.
+            if(!fight.SameTarget(lastFight))
+            {
+                observedTug=0;
+                seenHookKick=0;
+            }
+            lastFight=fight;
+            if(hasFight && fight.tugSequence!=observedTug)
+            {
+                observedTug=fight.tugSequence;
+                float strength=Mathf.Clamp01(fight.tug);
+                tugVelocity-=(fight.partner?.5f:.9f)*(.35f+strength);
+            }
+            float remainingTug=dt;
+            while(remainingTug>0)
+            {
+                float step=Mathf.Min(remainingTug,.008f);remainingTug-=step;
+                tugVelocity+=(-tugKick*180-tugVelocity*19)*step;tugKick=Mathf.Clamp(tugKick+tugVelocity*step,-.03f,.05f);
+            }
+            float tensionPull=hasFight?viewedTool.LineTension:0;
+            tugPull=Vector3.Lerp(tugPull,Vector3.back*(tensionPull*.012f),1-Mathf.Exp(-dt*8));
+            // Fight pose: the line of pull drags the gun and both arms toward the fish, reeling
+            // braces the receiver back into the shoulder with the barrel up, a tired fish lets the
+            // arms sink. Tremble grows with tension. Aim is untouched: only the viewmodel moves.
+            Vector3 wantOffset=Vector3.zero, wantAngles=Vector3.zero; float wantTremble=0;
+            if(hasFight)
+            {
+                Vector3 toFish=view.transform.InverseTransformDirection((fight.position-view.transform.position).normalized);
+                float pull=Mathf.Clamp01(fight.tug);
+                float load=Mathf.Clamp01(tensionPull);
+                float reach=.035f+.075f*pull+.03f*load;
+                wantOffset+=new Vector3(toFish.x,toFish.y,Mathf.Max(0,toFish.z))*reach;      // arms stretch toward the pull
+                wantAngles+=new Vector3(-toFish.y*14f*(0.4f+pull),toFish.x*16f*(0.4f+pull),-toFish.x*9f*pull); // barrel swings after the line
+                if(viewedTool.Reeling && pull<.3f)
+                {
+                    wantOffset+=new Vector3(.012f,-.006f,-.045f);                                 // brace into the shoulder
+                    wantAngles+=new Vector3(-5.5f,0,2.5f);                                       // barrel up, slight cant
+                }
+                if(fight.tired)
+                {
+                    wantOffset+=new Vector3(0,-.02f,-.015f);
+                    wantAngles+=new Vector3(4f,0,0);                                             // arms sink, barrel dips
+                }
+                if(fight.Warning)
+                {
+                    wantOffset+=new Vector3(0,.006f,.012f);                                      // leaning in, expecting it
+                }
+                wantTremble=(load*load*.0028f+pull*.0022f)*fight.tremble;
+            }
+            if(hasFight && fight.hookSequence!=seenHookKick)
+            {
+                seenHookKick=fight.hookSequence;
+                if(seenHookKick>0){hookKickAt=Time.unscaledTime;hookKickDir=view.transform.InverseTransformDirection((fight.position-view.transform.position).normalized);}
+            }
+            float kickAge=Time.unscaledTime-hookKickAt;
+            float hookKick=kickAge<0?0:kickAge<.07f?1f:Mathf.Exp(-(kickAge-.07f)*13f);
+            if(kickAge>.6f)hookKick=0;
+            float poseRate=hasFight && fight.Surging?14f:5f;
+            fightOffset=Vector3.Lerp(fightOffset,wantOffset,1-Mathf.Exp(-dt*poseRate));
+            fightAngles=Vector3.Lerp(fightAngles,wantAngles,1-Mathf.Exp(-dt*poseRate));
+            fightTremble=Mathf.Lerp(fightTremble,wantTremble,1-Mathf.Exp(-dt*6));
+            float tt=Time.unscaledTime;
+            Vector3 tremble=new Vector3(Mathf.Sin(tt*53f)+.5f*Mathf.Sin(tt*87f),Mathf.Sin(tt*61f+1.1f)+.5f*Mathf.Sin(tt*97f),Mathf.Sin(tt*44f)*.4f)*fightTremble;
             if(statusLamp!=null)statusLamp.enabled=hasLine;
             // The receiver's damped spring is kicked only by the accepted server-shot event.
             float remaining=dt;
@@ -107,18 +189,27 @@ namespace Raid
                 recoilVelocity+=(-recoil*260-recoilVelocity*22)*step;recoil=Mathf.Clamp(recoil+recoilVelocity*step,-.004f,.055f);
             }
             float aim=actor==owner?Nereid.NereidAim.Blend:0;
-            Vector3 rest=Vector3.Lerp(RestPosition,new Vector3(0,-.080f,.55f),aim);
+            Vector3 rest=Vector3.Lerp(owner.firstPersonAppearance.harpoonHip,owner.firstPersonAppearance.harpoonAim,aim);
             float steadiness=Mathf.Lerp(1,.18f,aim),kick=Mathf.Lerp(1,.4f,aim);
-            model.localPosition=rest+sway*steadiness+Vector3.back*(recoil*kick);
-            model.localRotation=Quaternion.Euler(-2.1f*aim-recoil*65*kick-sway.y*90*steadiness,sway.x*60*steadiness,0);
-            model.gameObject.SetActive(hands.Animate(actor,viewedTool,model,aim,dt,panelPress));
+            Vector3 kickOffset=new Vector3(hookKickDir.x,hookKickDir.y,Mathf.Max(0,hookKickDir.z))*(.05f*hookKick*kick);
+            model.localPosition=rest+sway*steadiness+Vector3.back*(recoil*kick)+tugPull+Vector3.back*(tugKick*kick)+fightOffset*Mathf.Lerp(1,.35f,aim)+tremble+kickOffset;
+            model.localRotation=Quaternion.Euler(-2.1f*aim-recoil*65*kick-sway.y*90*steadiness+fightAngles.x*Mathf.Lerp(1,.35f,aim)+tremble.y*220-hookKickDir.y*12f*hookKick*kick,
+                sway.x*60*steadiness+fightAngles.y*Mathf.Lerp(1,.35f,aim)+tremble.x*160+hookKickDir.x*12f*hookKick*kick,tugKick*140*kick+fightAngles.z-hookKickDir.x*6f*hookKick*kick);
+            model.gameObject.SetActive(hands.Animate(actor,viewedTool,model,aim,dt,panelPress,monitorRest));
             if(slide!=null)slide.localPosition=Vector3.back*Mathf.Max(0,recoil*1.3f);
         }
 
         void BuildModel()
         {
-            hands=new DiveHands(this,view.transform);
-            model=new GameObject(ModelName).transform;model.SetParent(view.transform,false);model.localPosition=RestPosition;
+            hands=new DiveHands(owner.firstPersonAppearance,view.transform);
+            model=new GameObject(ModelName).transform;model.SetParent(view.transform,false);model.localPosition=owner.firstPersonAppearance.harpoonHip;
+            if (weaponAppearance && weaponAppearance.Ready)
+            {
+                var rig=Instantiate(weaponAppearance,model,false);
+                staticHousing=rig.housing;loadedBolt=rig.bolt;reel=rig.drum;slide=rig.slide;statusLamp=rig.lineLamp;
+                BindFirstPersonShot(rig.muzzle);
+                return;
+            }
             staticHousing=DiveOutfit.Pivot(model,"Pressure assembly",Vector3.zero);
             buildParent=staticHousing;
             // Four axial rings and an eight-sided profile bevel every receiver edge.
@@ -180,18 +271,14 @@ namespace Raid
             for(int i=0;i<3;i++)
                 Box("Foregrip rib "+i,new Vector3(0,-.018f,.117f+i*.025f),new Vector3(.066f,.045f,.014f),.005f,dark);
             buildParent=model;
-            // The articulated sleeve meets this cuff; the trigger fingers stay on the grip.
-            Tube("Sealed glove cuff",new[]{new Vector3(.057f,-.14f,-.101f),new Vector3(.04f,-.103f,-.083f)},.043f,dark,10,null,.037f);
-            Box("Glove palm",new Vector3(.030f,-.091f,-.063f),new Vector3(.053f,.065f,.067f),.012f,dark,Quaternion.Euler(-13,0,-12));
-            for(int i=0;i<4;i++)
-            {
-                float y=-.071f-i*.015f;
-                Box("Glove finger "+i,new Vector3(-.008f,y,-.041f),new Vector3(.048f,.013f,.028f),.004f,dark,Quaternion.Euler(-8,0,8));
-            }
-            Tube("Glove thumb",new[]{new Vector3(.039f,-.064f,-.07f),new Vector3(.017f,-.051f,-.04f),new Vector3(-.002f,-.06f,-.031f)},.012f,dark,7);
             slide=new GameObject("Spring-loaded receiver slide").transform;slide.SetParent(model,false);
             Part("Bolt shuttle",BeveledBox(new Vector3(.032f,.014f,.07f),.003f),new Vector3(0,.073f,.06f),Quaternion.identity,steel,slide);
             var muzzle=new GameObject("Harpoon muzzle anchor").transform;muzzle.SetParent(model,false);muzzle.localPosition=new Vector3(0,.025f,.34f);
+            BindFirstPersonShot(muzzle);
+        }
+
+        void BindFirstPersonShot(Transform muzzle)
+        {
             var fx=new GameObject("Owned harpoon shot presentation");fx.transform.SetParent(view.transform,false);shotFx=fx.AddComponent<HarpoonShotFx>();
             shotFx.Initialize(tool,muzzle,loadedBolt,reel,steel);tool.ShotVisual+=OnAcceptedShot;
         }
@@ -201,6 +288,13 @@ namespace Raid
         internal bool MakeWorldModel(Transform worldGun,List<Mesh> worldMeshes,out Transform bolt,out Transform drum,out Transform muzzle,out Transform shuttle)
         {
             bolt=drum=muzzle=shuttle=null;
+            if (weaponAppearance && weaponAppearance.Ready)
+            {
+                var rig=Instantiate(weaponAppearance,worldGun,false);
+                bolt=rig.bolt;drum=rig.drum;muzzle=rig.muzzle;shuttle=rig.slide;
+                if (rig.lineLamp) rig.lineLamp.enabled=false;
+                return true;
+            }
             if(staticHousing==null || loadedBolt==null || slide==null)return false;
             CopyRigidGroup(staticHousing,worldGun,worldMeshes);
             bolt=CopyRigidGroup(loadedBolt,worldGun,worldMeshes);
@@ -323,7 +417,7 @@ namespace Raid
             if(model!=null){model.gameObject.SetActive(false);Destroy(model.gameObject);}
             foreach(var mesh in meshes)if(mesh!=null)Destroy(mesh);
             meshes.Clear();model=null;reel=null;loadedBolt=null;slide=null;statusLamp=null;legacyModel=null;view=null;owner=null;tool=null;
-            sway=Vector3.zero;recoil=0;recoilVelocity=0;
+            sway=Vector3.zero;recoil=0;recoilVelocity=0;tugPull=Vector3.zero;observedTug=0;tugVelocity=0;tugKick=0;fightOffset=Vector3.zero;fightAngles=Vector3.zero;fightTremble=0;
         }
         void OnDisable() { ReleaseModel();if(active==this)active=null; }
         void OnDestroy() { ReleaseModel();if(active==this)active=null; }

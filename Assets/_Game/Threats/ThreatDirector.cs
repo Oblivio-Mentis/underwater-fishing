@@ -8,6 +8,13 @@ namespace Raid
     public sealed partial class ThreatDirector : NetworkBehaviour
     {
         public ThreatTuning tuning;
+        public Nereid.ExpeditionLayout expeditionLayout;
+        Nereid.ExpeditionLayout.Depth SpawnLayout=>expeditionLayout?expeditionLayout.ForDepth(depthTier):null;
+        Vector3 AnglerArrival => SpawnLayout?.anglerTerritories is {Length:>0} points && points[0]
+            ?points[0].position:tuning.predatorSpawn;
+        Vector3 RaiderArrival => SpawnLayout?.raiderArrival is Transform marker && marker?marker.position:tuning.waveSpawn;
+        Vector3 ClamArrival => SpawnLayout?.clamSite is Transform marker && marker?marker.position:tuning.clamAnchor;
+        Vector3 KrakenArrival => SpawnLayout?.krakenSite is Transform marker && marker?marker.position:tuning.krakenAnchor;
         public Vector3[] factoryWaveRoute;
         public static ThreatDirector Instance { get; private set; }
         public event Action<float> StockAttacked;
@@ -16,7 +23,12 @@ namespace Raid
             public Vector3 PredatorPosition, WavePosition,AnglerHeading;
             public HuntStage AnglerStage;
             public float PredatorHealth, WaveHealth;
-            public bool WaveActive;
+            public bool WaveActive, WaveAwaitingEntry;
+            public Vector3 WaveHeading;
+            public int WaveHits;
+            // One confirmed bite = one increment. Victim is the bitten diver's owner id; direction is from attacker to victim.
+            public int BiteSequence, BiteVictim;
+            public Vector3 BiteDirection;
             public string Message;
         }
         private readonly SyncVar<ThreatSnapshot> state = new();
@@ -24,15 +36,29 @@ namespace Raid
         private bool ownsTuning, throughAirlock;
         private int depthTier = 1, stockAttacks;
         private int factoryWaypoint;
-        private float predatorCooldown, respawn, waveRemaining, stockCooldown, waveDeficit, patrolTime;
-        public bool WaveActive => state.Value.WaveActive;
+        private Collider reservoirWall;
+        int obstacleMask;
+        MeshCollider primitiveHitbox;
+        internal static int RaiderLayer => LayerMask.NameToLayer("ReservoirRaider");
+        internal void ShowPrimitiveHitbox(bool usePrimitive)
+        {
+            if (primitiveHitbox != null) primitiveHitbox.enabled = usePrimitive && IsServerInitialized;
+        }
+        public Vector3 WavePosition => DefenseActive?(defenseActors.Count>0?defenseActors[0].position:DefenseCenter):state.Value.WavePosition;
+        public float WaveHealth => DefenseActive?Defense.integrity:state.Value.WaveHealth;
+        public int WaveHits => state.Value.WaveHits;
+        private float waveArrivalAt, predatorCooldown, respawn, waveRemaining, stockCooldown, waveDeficit, patrolTime;
+        public bool WaveActive => DefenseActive || state.Value.WaveActive;
         public string Message => state.Value.Message ?? "";
         public HuntStage AnglerStage=>state.Value.AnglerStage;
+        public Vector3 AnglerPosition=>state.Value.PredatorPosition;
 
         private void Awake()
         {
             Instance = this;
             if (tuning == null) { tuning = ScriptableObject.CreateInstance<ThreatTuning>(); ownsTuning = true; }
+            EnsureProfile();
+            LoadDefenseSettings();
             state.UpdateSettings(new SyncTypeSettings(Mathf.Max(.02f, tuning.snapshotInterval)));
             reefState.UpdateSettings(new SyncTypeSettings(.15f));
             predatorView = Primitive("Predator", new Vector3(1.4f, .8f, 2.8f), new Color(.8f, .23f, .12f));
@@ -57,12 +83,21 @@ namespace Raid
 
         public override void OnStartServer()
         {
+            obstacleMask = Physics.DefaultRaycastLayers & ~(1 << RaiderLayer);
+            waveView.gameObject.layer = RaiderLayer;
+            primitiveHitbox = waveView.GetComponent<MeshCollider>();
+            if (primitiveHitbox == null) primitiveHitbox = waveView.gameObject.AddComponent<MeshCollider>();
+            primitiveHitbox.sharedMesh = waveView.GetComponent<MeshFilter>().sharedMesh;
+            primitiveHitbox.enabled = true;
             ResetReef();
+            ResetDefense();
             depthTier = 1; predatorCooldown = 0f; respawn = 0f; patrolTime = 0f;
-            state.Value = new ThreatSnapshot { PredatorPosition = tuning.predatorSpawn, PredatorHealth = tuning.predatorHealth };
+            state.Value = new ThreatSnapshot { PredatorPosition = AnglerArrival, PredatorHealth = Nereid.NereidVessel.Active || SpawnLayout?.anglerEnabled==false ? 0 : tuning.predatorHealth, AnglerHeading = Vector3.forward };
         }
 
-        public override void OnStopClient() { if(reefView!=null)reefView.gameObject.SetActive(false); predatorView.gameObject.SetActive(false); waveView.gameObject.SetActive(false); }
+        public override void OnStopServer() => StopDefense();
+
+        public override void OnStopClient() { StopDefensePresentation();if(reefView!=null)reefView.gameObject.SetActive(false); predatorView.gameObject.SetActive(false); waveView.gameObject.SetActive(false); }
 
         public void SetDepth(int tier)
         {
@@ -70,8 +105,8 @@ namespace Raid
             depthTier = Mathf.Clamp(tier, 1, 2);
             ResetReef();
             ThreatSnapshot next = state.Value;
-            next.PredatorPosition = tuning.predatorSpawn;
-            next.PredatorHealth = tuning.predatorHealth * Strength;
+            next.PredatorPosition = AnglerArrival;
+            next.PredatorHealth = Nereid.NereidVessel.Active || SpawnLayout?.anglerEnabled==false ? 0 : tuning.predatorHealth * Strength;
             next.AnglerStage=HuntStage.Watching;next.AnglerHeading=Vector3.forward;
             respawn = 0f; predatorCooldown = 0f;
             state.Value = next;
@@ -79,14 +114,29 @@ namespace Raid
 
         private float Strength => depthTier > 1 ? Mathf.Max(1f, tuning.depthTwoStrength) : 1f;
 
-        public void StartWave(float deficit, int masteredDepth)
+        public void StartWave(float deficit, int masteredDepth, bool provoked=false)
         {
-            if (!IsServerInitialized || WaveActive || !Finite(deficit) || deficit <= 0f) return;
+            if (!IsServerInitialized || SpawnLayout?.raiderEnabled==false || WaveActive || !Finite(deficit) || deficit <= 0f) return;
+            var world=RaidWorld.Instance;
+            if(Nereid.NereidVessel.Active && world?.Team!=null)
+            {
+                int need=world.Team.RequiredFood(world.progression);
+                BeginDefense(new HungerReport{required=need,paid=Mathf.FloorToInt(need*(1-Mathf.Clamp01(deficit))),
+                    deficit=Mathf.Clamp01(deficit),outcome=FeedingOutcome.Underfed},provoked);
+                return;
+            }
             ThreatSnapshot next = state.Value;
             waveDeficit = Mathf.Clamp01(deficit);
-            next.WaveActive = true; next.WavePosition = tuning.waveSpawn;
+            next.WaveActive = true;
+            next.WaveAwaitingEntry = Nereid.NereidVessel.Active != null;
+            next.WavePosition = RaiderArrival;
+            waveArrivalAt = 0;
+            next.WaveHeading = Vector3.forward;
+            var vessel = Nereid.NereidVessel.Active;
+            var navigation = Nereid.NereidDeckNavigation.Active;
+            reservoirWall = navigation ? navigation.reservoirGlass : vessel == null ? null : vessel.transform.Find("Cylindrical tank collision")?.GetComponent<Collider>();
             next.WaveHealth = tuning.waveHealth * Mathf.Max(1, masteredDepth - 1) * Mathf.Lerp(.5f, 1f, waveDeficit);
-            next.Message = "ГОЛОД: мелководный налётчик идёт к резервуару! Защитите запас гарпунами.";
+            next.Message = provoked ? "ТРЕВОГА: рёв кракена привлёк нового налётчика!" : "ГОЛОД: мелководный налётчик идёт к резервуару! Защитите запас гарпунами.";
             waveRemaining = Mathf.Max(1f, tuning.waveSeconds); stockCooldown = 0f; stockAttacks = 0; throughAirlock = false;factoryWaypoint=0;
             state.Value = next;
         }
@@ -96,23 +146,46 @@ namespace Raid
             if (!IsServerInitialized) return;
             ThreatSnapshot next = state.Value;
             float dt = Time.fixedDeltaTime;
+            TickDefense(dt);
+            next=state.Value;
             if(Nereid.NereidVessel.Active!=null)
             {
                 TickReef(ref next,dt);
-                if(reefState.Value.Active)TickAngler(ref next,dt);
+                if(SpawnLayout?.anglerEnabled==false)next.PredatorHealth=0;
+                else if(reefState.Value.Active)TickAngler(ref next,dt);
             }
             else TickPredator(ref next, dt);
-            if (next.WaveActive)
+            if (next.WaveActive && next.WaveAwaitingEntry && Time.time >= waveArrivalAt)
+            {
+                waveArrivalAt = Time.time + .75f;
+                next.WaveAwaitingEntry = !TryWaveEntry(ref next);
+            }
+            if (next.WaveActive && !next.WaveAwaitingEntry)
             {
                 waveRemaining -= dt;
-                bool factoryPath=factoryWaveRoute!=null&&factoryWaveRoute.Length>0;
-                Vector3 goal = factoryPath?factoryWaveRoute[Mathf.Min(factoryWaypoint,factoryWaveRoute.Length-1)]:throughAirlock ? tuning.reservoirPoint + tuning.reservoirApproachOffset : tuning.airlockWaypoint;
-                next.WavePosition = Vector3.MoveTowards(next.WavePosition, goal, Mathf.Max(.1f, tuning.pursuitSpeed) * dt);
-                if (Vector3.Distance(next.WavePosition, goal) < .2f)
+                var approach = Nereid.NereidDeckNavigation.Active?.raiderApproach;
+                int waypointCount = approach?.Length ?? factoryWaveRoute?.Length ?? 0;
+                bool factoryPath = waypointCount > 0;
+                Vector3 goal = approach != null && waypointCount > 0 ? approach[Mathf.Min(factoryWaypoint,waypointCount-1)].position : factoryPath?factoryWaveRoute[Mathf.Min(factoryWaypoint,waypointCount-1)]:throughAirlock ? tuning.reservoirPoint + tuning.reservoirApproachOffset : tuning.airlockWaypoint;
+                Vector3 delta = goal - next.WavePosition;
+                bool atTank = false;
+                if (delta.sqrMagnitude > .0001f)
                 {
-                    if(factoryPath&&factoryWaypoint<factoryWaveRoute.Length-1)factoryWaypoint++;
+                    var direction = delta.normalized;
+                    next.WaveHeading = direction;
+                    float step = Mathf.Min(delta.magnitude, Mathf.Max(.1f, tuning.pursuitSpeed) * dt);
+                    float clearance = Mathf.Max(.05f, tuning.raiderBodyRadius);
+                    bool blocked = Physics.SphereCast(next.WavePosition, clearance, direction, out var hit,
+                        step + .03f, obstacleMask, QueryTriggerInteraction.Ignore);
+                    if (blocked) step = Mathf.Clamp(hit.distance - .03f, 0, step);
+                    next.WavePosition += direction * step;
+                    atTank = blocked && hit.collider == reservoirWall && hit.distance <= .04f && factoryPath && factoryWaypoint == waypointCount - 1;
+                }
+                if (atTank || Vector3.Distance(next.WavePosition, goal) < .2f)
+                {
+                    if(factoryPath&&factoryWaypoint<waypointCount-1)factoryWaypoint++;
                     else if (!factoryPath&&!throughAirlock) throughAirlock = true;
-                    else if ((stockCooldown -= dt) <= 0f)
+                    else if ((Nereid.NereidVessel.Active == null || atTank) && (stockCooldown -= dt) <= 0f)
                     {
                         StockAttacked?.Invoke(waveDeficit);
                         ++stockAttacks;
@@ -124,14 +197,46 @@ namespace Raid
                 { next.WaveActive = false; next.Message = "Нападение окончено. Технологии и улучшения сохранены."; }
             }
             state.Value = next;
+            PlaceRaider(next, false);
+        }
+
+        bool TryWaveEntry(ref ThreatSnapshot snapshot)
+        {
+            var approach = Nereid.NereidDeckNavigation.Active?.raiderApproach;
+            var gate = approach != null && approach.Length > 0 && approach[0] ? approach[0].position :
+                       factoryWaveRoute != null && factoryWaveRoute.Length > 0 ? factoryWaveRoute[0] : tuning.airlockWaypoint;
+            for (int i = 0; i < 24; i++)
+            {
+                var point = RaiderArrival + MarineSpawn.Scatter(anglerRandom, tuning.raiderArrivalRadius) + Vector3.up * Rand(-1.25f, 1.25f);
+                if (!MarineSpawn.InOpenWater(depthTier, point, tuning.raiderBodyRadius + .1f) ||
+                    !ReefHabitats.CanArrive(point, 4.5f, 0) ||
+                    !MarineSpawn.ClearLeg(point, gate, tuning.raiderBodyRadius, float.PositiveInfinity)) continue;
+                snapshot.WavePosition = point;
+                snapshot.WaveHeading = (gate - point).normalized;
+                return true;
+            }
+            return false;
+        }
+
+        void PlaceRaider(ThreatSnapshot snapshot, bool interpolate)
+        {
+            bool appeared = !waveView.gameObject.activeSelf;
+            bool visible = snapshot.WaveActive && !snapshot.WaveAwaitingEntry;
+            waveView.gameObject.SetActive(visible);
+            if (!visible) return;
+            float blend = interpolate && !appeared ? 1 - Mathf.Exp(-Time.deltaTime / tuning.snapshotInterval) : 1;
+            waveView.position = Vector3.Lerp(waveView.position, snapshot.WavePosition, blend);
+            if (snapshot.WaveHeading.sqrMagnitude > .01f)
+                waveView.rotation = Quaternion.Slerp(waveView.rotation, Quaternion.LookRotation(snapshot.WaveHeading), blend);
         }
 
         private void TickPredator(ref ThreatSnapshot next, float dt)
         {
+            if(SpawnLayout?.anglerEnabled==false){next.PredatorHealth=0;return;}
             if (next.PredatorHealth <= 0f)
             {
                 respawn -= dt;
-                if (respawn <= 0f) { next.PredatorHealth = tuning.predatorHealth * Strength; next.PredatorPosition = tuning.predatorSpawn; }
+                if (respawn <= 0f) { next.PredatorHealth = tuning.predatorHealth * Strength; next.PredatorPosition = AnglerArrival; }
                 return;
             }
             predatorCooldown -= dt; patrolTime += dt;
@@ -143,38 +248,42 @@ namespace Raid
                 float distance = (diver.transform.position - next.PredatorPosition).sqrMagnitude;
                 if (distance < nearest) { nearest = distance; target = diver; }
             }
-            Vector3 goal = target != null ? target.transform.position : tuning.predatorSpawn +
+            Vector3 goal = target != null ? target.transform.position : AnglerArrival +
                 new Vector3(Mathf.Sin(patrolTime * tuning.patrolSpeed), 0f, Mathf.Cos(patrolTime * tuning.patrolSpeed)) * tuning.patrolRadius;
             Vector3 step = Vector3.MoveTowards(next.PredatorPosition, goal, tuning.predatorSpeed * Mathf.Sqrt(Strength) * dt);
             if (!Physics.Linecast(next.PredatorPosition, step, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) next.PredatorPosition = step;
             if (target == null || predatorCooldown > 0f || Vector3.Distance(next.PredatorPosition, goal) > tuning.attackRange) return;
             if (Physics.Linecast(next.PredatorPosition, goal, out RaycastHit hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
                 !hit.transform.IsChildOf(target.transform)) return;
-            target.DamageOxygen(tuning.attackDamage * Strength);
+            target.DamageFromCreature(tuning.attackDamage * Strength);
             target.GetComponent<HarpoonTool>()?.DropCargo();
             predatorCooldown = Mathf.Max(.1f, tuning.attackInterval);
             next.Message = "Хищник ударил водолаза и сорвал улов. Укройтесь в подлодке или за скалой!";
         }
 
-        public bool Strike(Vector3 origin, Vector3 direction, float power)
+        public bool Strike(Vector3 origin, Vector3 direction, float power, RaycastHit firstHit)
         {
             if (!IsServerInitialized || !Finite(origin.x) || !Finite(origin.y) || !Finite(origin.z) ||
                 !Finite(direction.x) || !Finite(direction.y) || !Finite(direction.z) || !Finite(power) || power <= 0f || direction.sqrMagnitude < .01f) return false;
             ThreatSnapshot next = state.Value;
             direction.Normalize();
-            bool waveHit = next.WaveActive && Hits(origin, direction, next.WavePosition);
+            bool waveHit = next.WaveActive && !next.WaveAwaitingEntry && firstHit.collider != null && firstHit.distance <= tuning.strikeRange &&
+                firstHit.collider.transform.IsChildOf(waveView);
             bool predatorHit = next.PredatorHealth > 0f && Hits(origin, direction, next.PredatorPosition);
             if (!waveHit && !predatorHit) return StrikeReef(origin,direction);
             power = Mathf.Clamp(power, 0f, tuning.maximumStrikePower);
-            if (waveHit && (!predatorHit || (next.WavePosition - origin).sqrMagnitude <= (next.PredatorPosition - origin).sqrMagnitude))
+            if (waveHit)
             {
                 next.WaveHealth -= power;
+                next.WaveHits++;
+                next.Message = "Гарпун попал в налётчика!";
                 if (next.WaveHealth <= 0f) { next.WaveActive = false; next.Message = "Резервуар защищён. Налётчик не даёт ресурсов."; }
             }
             else
             {
                 next.PredatorHealth -= power;
                 if (next.PredatorHealth <= 0f) { respawn = Mathf.Max(1f, tuning.predatorRespawnSeconds); next.Message = "Хищник отступил. Путь временно безопасен."; }
+                else if (Nereid.NereidVessel.Active != null) AnglerStruck(ref next);
             }
             state.Value = next;
             return true;
@@ -193,23 +302,25 @@ namespace Raid
             ThreatSnapshot snapshot = state.Value;
             bool nereid=Nereid.NereidVessel.Active!=null;
             if(nereid)ShowReef();
-            Show(predatorView, snapshot.PredatorPosition, snapshot.PredatorHealth > 0f && (!nereid || reefState.Value.Active));
-            if(nereid && snapshot.AnglerStage!=HuntStage.Watching && snapshot.AnglerHeading.sqrMagnitude>.01f)
-                predatorView.rotation=Quaternion.RotateTowards(predatorView.rotation,Quaternion.LookRotation(snapshot.AnglerHeading),Time.deltaTime*360);
-            Show(waveView, snapshot.WavePosition, snapshot.WaveActive);
+            Show(predatorView,snapshot.PredatorPosition,snapshot.PredatorHealth > 0f && (!nereid || reefState.Value.Active),!nereid);
+            if (nereid && snapshot.AnglerHeading.sqrMagnitude > .01f)
+                predatorView.rotation = Quaternion.RotateTowards(predatorView.rotation,Quaternion.LookRotation(snapshot.AnglerHeading),
+                    Time.deltaTime * (snapshot.AnglerStage == HuntStage.Pursuit ? 240 : 120));
+            if (!IsServerInitialized) PlaceRaider(snapshot, true);
+            PresentDefense();
         }
 
-        private void Show(Transform visual, Vector3 position, bool visible)
+        private void Show(Transform visual, Vector3 position, bool visible, bool faceTravel)
         {
             bool wasVisible = visual.gameObject.activeSelf;
             visual.gameObject.SetActive(visible);
             if (!visible) return;
             Vector3 previous = visual.position;
             visual.position = wasVisible ? Vector3.Lerp(previous, position, 1f - Mathf.Exp(-Time.deltaTime / Mathf.Max(.02f, tuning.snapshotInterval))) : position;
-            if ((position - previous).sqrMagnitude > .001f) visual.rotation = Quaternion.LookRotation(position - previous);
+            if (faceTravel && (position - previous).sqrMagnitude > .001f) visual.rotation = Quaternion.LookRotation(position - previous);
         }
 
         private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
-        private void OnDestroy() { if (Instance == this) Instance = null; if (ownsTuning) Destroy(tuning); }
+        private void OnDestroy() { if (Instance == this) Instance = null; if (ownsTuning) Destroy(tuning); if (ownsProfile) Destroy(anglerProfile); if(ownsDefenseTuning)Destroy(defenseTuning); if(inkMaterial)Destroy(inkMaterial); }
     }
 }

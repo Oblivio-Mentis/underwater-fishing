@@ -30,6 +30,8 @@ namespace Raid
             return mat;
         }
         float searchAt;
+        int seenWaveHits;
+        float recoilUntil;
         sealed class Visual
         {
             public Transform source,root,tail,leftFin,rightFin,jaw;
@@ -47,7 +49,7 @@ namespace Raid
                 Release();if(Time.unscaledTime<searchAt)return;
                 searchAt=Time.unscaledTime+.3f;director=Object.FindAnyObjectByType<ThreatDirector>();
             }
-            if(director==null||director.NetworkObject==null||!director.IsClientInitialized){RestoreOriginals();return;}
+            if(director==null||director.NetworkObject==null||(!director.IsClientInitialized && !director.IsServerInitialized)){RestoreOriginals();return;}
             if(visuals.Count==0&&skin!=null&&dark!=null&&tooth!=null)
             {
                 foreach(Transform child in director.transform)
@@ -56,19 +58,28 @@ namespace Raid
                     else if(child.name=="Reservoir raider")Build(child,true);
                 }
             }
+            director.ShowPrimitiveHitbox(visuals.Count == 0);
+            if (seenWaveHits != director.WaveHits)
+            {
+                seenWaveHits = director.WaveHits;
+                recoilUntil = Time.time + .22f;
+            }
             foreach(var visual in visuals)
             {
                 if(visual.source==null||visual.root==null)continue;
                 if(visual.original!=null&&visual.original.enabled)visual.original.enabled=false;
                 if(!visual.root.gameObject.activeSelf)visual.root.gameObject.SetActive(true);
+                if (!visual.ambusher)
+                    visual.root.localRotation = Quaternion.Euler(0, 0, Mathf.Clamp01((recoilUntil-Time.time)/.22f)*20f);
                 var hunt=visual.ambusher?director.AnglerStage:ThreatDirector.HuntStage.Watching;
                 bool display=hunt==ThreatDirector.HuntStage.Display;
                 bool rushing=hunt==ThreatDirector.HuntStage.Pursuit;
-                visual.phase=Mathf.Repeat(visual.phase+Time.deltaTime*(rushing?9f:3.4f),Mathf.PI*200);
+                bool fast=rushing||hunt==ThreatDirector.HuntStage.Overshoot;
+                visual.phase=Mathf.Repeat(visual.phase+Time.deltaTime*(fast?9f:hunt==ThreatDirector.HuntStage.Circle?5f:3.4f),Mathf.PI*200);
                 float clock=visual.phase;
                 // Pectorals fan outward during the warning and sweep back into the body for the pursuit.
                 visual.finSpread=Mathf.MoveTowards(visual.finSpread,display?23f:rushing?-9f:0f,Time.deltaTime*80f);
-                visual.tail.localRotation=Quaternion.Euler(0,Mathf.Sin(clock)*(rushing?21:6),0);
+                visual.tail.localRotation=Quaternion.Euler(0,Mathf.Sin(clock)*(fast?21:6),0);
                 visual.leftFin.localRotation=Quaternion.Euler(0,0,Mathf.Sin(clock*.72f)*3-visual.finSpread);
                 visual.rightFin.localRotation=Quaternion.Euler(0,0,-Mathf.Sin(clock*.72f+.7f)*3+visual.finSpread);
                 float gape=visual.ambusher?(display?-2f:rushing?12f:-20f):6f;
@@ -154,6 +165,14 @@ namespace Raid
             }
             float hitRadius=director.tuning==null?1.25f:Mathf.Max(.1f,director.tuning.strikeRadius);
             root.localScale=Vector3.one*Mathf.Min(.98f,hitRadius*.92f/Mathf.Max(.01f,radius));
+            if (raider && director.IsServerInitialized)
+            {
+                foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    filter.gameObject.layer = ThreatDirector.RaiderLayer;
+                    filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+                }
+            }
             visuals.Add(visual);
         }
 
@@ -243,6 +262,7 @@ namespace Raid
 
         void RestoreOriginals()
         {
+            if (director != null) director.ShowPrimitiveHitbox(true);
             foreach(var visual in visuals)
             {
                 if(visual.original!=null)visual.original.enabled=visual.originalEnabled;

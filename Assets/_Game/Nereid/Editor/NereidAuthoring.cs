@@ -18,11 +18,19 @@ namespace Raid.Nereid.Editor
         static Transform root;
         static Dictionary<string,Material> mats;
 
+        public static void RebuildExpedition()
+        {
+            EditorSceneManager.OpenScene(Scene);
+            Install();
+        }
+
         [MenuItem("RAID/011/Rebuild NEREID vessel")]
         public static void Install()
         {
             if(EditorApplication.isPlaying||UnityEngine.SceneManagement.SceneManager.GetActiveScene().path!=Scene)
                 throw new InvalidOperationException("NEREID authoring requires the stopped InterfaceVerticalSlice scene");
+            if(Object.FindAnyObjectByType<NereidShipLayout>()!=null)
+                throw new InvalidOperationException("This scene uses editable NEREID room prefabs. Open Tools / NEREID to edit the installed vessel.");
             if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty)throw new InvalidOperationException("Save scene before rebuild");
             if(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Nereid/Art/Nereid_Interior.fbx")==null)
                 throw new InvalidOperationException("Import Nereid_Interior.fbx and Nereid_Exterior.fbx first");
@@ -42,15 +50,15 @@ namespace Raid.Nereid.Editor
             HideOldArchitecture();
             Import("Nereid_Exterior");Import("Nereid_Interior");
             ImportCreature();
-            PhysicalRooms();Lighting();ServiceExit(vessel);Labels();RerouteFeed();ConfigureProcessingHall();TankBarrier();OceanSilhouettes();TraversableDecks();
+            PhysicalRooms();Lighting();ServiceExit(vessel);RerouteFeed();ConfigureProcessingHall();TankBarrier();OceanSilhouettes();TraversableDecks();
             NereidEquipmentAuthoring.Upgrade();BindIdleScreens();
             RemoveWorkshopGlazing();PlaceFishingGrounds();
             foreach(var text in factory.GetComponentsInChildren<TMPro.TMP_Text>(true))
                 if(text.name.StartsWith("Label 01 /",StringComparison.Ordinal)||text.name.StartsWith("Label 02 /",StringComparison.Ordinal)||text.name.StartsWith("Label ПАСТЬ /",StringComparison.Ordinal))text.gameObject.SetActive(false);
             var menu=Object.FindAnyObjectByType<RaidSession>().menuCamera;
-            menu.transform.position=new Vector3(-53,15,51);menu.transform.LookAt(new Vector3(0,3,-8));menu.fieldOfView=62;
+            menu.transform.position=new Vector3(-38,17,-52);menu.transform.LookAt(new Vector3(1,5,-27));menu.fieldOfView=60;
             EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());AssetDatabase.SaveAssets();
-            Debug.Log("[NEREID REBUILD] Imported pressure hull and structural interior; aft room and real starboard stern exit, isolated scene tuning.");
+            Debug.Log("[NEREID REBUILD] Installed the expedition hull, pressure compartments and physical vessel systems.");
         }
 
         static void HideOldArchitecture()
@@ -145,11 +153,11 @@ namespace Raid.Nereid.Editor
             var threats=Object.FindAnyObjectByType<ThreatDirector>();
             if(threats!=null)
             {
-                threats.factoryWaveRoute=new[]{new Vector3(20,1.5f,-28),new Vector3(10,1.5f,-28),new Vector3(0,1.5f,-28),new Vector3(0,1.5f,-15.6f),new Vector3(0,1.5f,-9.6f)};
+                threats.factoryWaveRoute=new[]{new Vector3(24,1.5f,-28),new Vector3(20,1.5f,-28),new Vector3(10,1.5f,-28),new Vector3(0,1.5f,-28),new Vector3(0,1.5f,-15.6f),new Vector3(0,1.5f,-9.6f)};
                 string threatPath=Folder+"/NereidThreats.asset";var threatTuning=AssetDatabase.LoadAssetAtPath<ThreatTuning>(threatPath);
                 if(threatTuning==null){threatTuning=Object.Instantiate(threats.tuning);AssetDatabase.CreateAsset(threatTuning,threatPath);}
-                threatTuning.predatorSpawn=new Vector3(28,-5,-29);threatTuning.waveSpawn=new Vector3(26,1.5f,-36);threatTuning.airlockWaypoint=new Vector3(12,1.5f,-28);threatTuning.reservoirPoint=new Vector3(0,2.8f,-6);
-                threats.tuning=threatTuning;EditorUtility.SetDirty(threatTuning);EditorUtility.SetDirty(threats);
+                threatTuning.predatorSpawn=new Vector3(28,-5,-29);threatTuning.waveSpawn=new Vector3(28,1.5f,-28);threatTuning.airlockWaypoint=new Vector3(12,1.5f,-28);threatTuning.reservoirPoint=new Vector3(0,2.8f,-6);
+                threats.tuning=threatTuning;if(threats.anglerProfile==null)threats.anglerProfile=AssetDatabase.LoadAssetAtPath<PredatorProfile>("Assets/_Game/Data/PredatorProfile.asset");EditorUtility.SetDirty(threatTuning);EditorUtility.SetDirty(threats);
             }
         }
 
@@ -159,15 +167,16 @@ namespace Raid.Nereid.Editor
             var probe=new SphericalHarmonicsL2();probe.AddAmbientLight(new Color(.18f,.23f,.26f));RenderSettings.ambientProbe=probe;
             RenderSettings.fog=true;RenderSettings.fogMode=FogMode.ExponentialSquared;RenderSettings.fogColor=new Color(.075f,.23f,.29f);RenderSettings.fogDensity=.022f/VesselScale;
             var sun=GameObject.Find("Directional Light").GetComponent<Light>();sun.intensity=.65f;sun.color=new Color(.3f,.61f,.76f);sun.shadows=LightShadows.Soft;
-            foreach(float z in new[]{-6.6f,-1,4.6f})foreach(int side in new[]{-1,1})
+            foreach(float z in new[]{-7.48f,-1.97f,3.91f})foreach(int side in new[]{-1,1})
             {
-                var lamp=new GameObject("Caged luminaire downlight");lamp.transform.SetParent(root,false);lamp.transform.localPosition=new Vector3(side*2.7f,3.58f,z);lamp.transform.localRotation=Quaternion.Euler(90,0,0);
-                var spot=lamp.AddComponent<Light>();spot.type=LightType.Spot;spot.color=new Color(1,.76f,.49f);spot.intensity=70;spot.range=7.5f;spot.spotAngle=112;spot.innerSpotAngle=78;spot.shadows=LightShadows.Soft;spot.shadowBias=.025f;spot.shadowNormalBias=.15f;
-                Light("Cold pressure window bounce",new Vector3(side*5.1f,2.6f,z),new Color(.16f,.48f,.62f),5,4.8f,false);
+                var lamp=new GameObject("Caged luminaire downlight");lamp.transform.SetParent(root,false);lamp.transform.localPosition=new Vector3(side*3.89f,3.53f,z);lamp.transform.localRotation=Quaternion.Euler(90,0,0);
+                var spot=lamp.AddComponent<Light>();spot.type=LightType.Spot;spot.color=new Color(1,.76f,.49f);spot.intensity=z<0?77:66;spot.range=7.8f;spot.spotAngle=105;spot.innerSpotAngle=65;spot.shadows=z==-1.97f?LightShadows.Soft:LightShadows.None;spot.shadowBias=.025f;spot.shadowNormalBias=.15f;
+                Light("Cold pressure window bounce",new Vector3(side*5.1f,2.6f,z),new Color(.27f,.53f,.68f),7,5.4f,false);
             }
-            foreach(float z in new[]{-5.5f,1.5f})foreach(int side in new[]{-1,1})Light("Warm reflected working-plane fill",new Vector3(side*2.7f,2.2f,z),new Color(1,.76f,.52f),12,5,false);
-            Light("Aft loading room",new Vector3(0,3.05f,-12),new Color(1,.65f,.34f),24,7,true);
-            Light("Reservoir reflected water",new Vector3(0,2.9f,-3),new Color(.18f,.7f,.8f),7,4.3f,false);
+            foreach(float z in new[]{-5.5f,1.5f})foreach(int side in new[]{-1,1})Light("Warm reflected working-plane fill",new Vector3(side*2.7f,2.2f,z),new Color(1,.789f,.61f),13,5,false);
+            Light("Aft loading room",new Vector3(0,2.84f,-12.25f),new Color(1,.679f,.386f),19,7,true);
+            Light("Aft loading work light",new Vector3(1.97f,2.82f,-14.72f),new Color(1,.749f,.452f),10,4.8f,false);
+            Light("Reservoir reflected water",new Vector3(0,2.9f,-3),new Color(.28f,.72f,.84f),10,5.2f,false);
             Light("Workshop task light",new Vector3(-2.5f,2.65f,-11.5f),new Color(1,.74f,.46f),20,5.5f,true);
             Light("Living mouth inspection",new Vector3(-1.7f,2.9f,5.8f),new Color(.4f,.65f,.72f),6,5,false);
             foreach(int side in new[]{-1,1})
@@ -188,8 +197,9 @@ namespace Raid.Nereid.Editor
             blueShaft.shadows=LightShadows.Soft;
             foreach(int side in new[]{-1,1})
             {
-                var position=new Vector3(side*5,4,7);
-                var rotation=Quaternion.LookRotation(new Vector3(side*3,2,13)-position);
+                // Flush-mounted on the wet side of the inspection cover, looking forward along the hull.
+                var position=new Vector3(side*6.33f,3.15f,6.39f);
+                var rotation=Quaternion.LookRotation(new Vector3(side*12,1.9f,11.2f)-position);
                 Solid("Bow inspection floodlight",position,new Vector3(.45f,.28f,.22f),"Nereid_Dark");
                 root.GetChild(root.childCount-1).localRotation=rotation;
                 Solid("Bow floodlight lens",position+rotation*Vector3.forward*.12f,new Vector3(.34f,.18f,.025f),"Nereid_Lamp");
@@ -202,12 +212,6 @@ namespace Raid.Nereid.Editor
             reflection.timeSlicingMode=ReflectionProbeTimeSlicingMode.IndividualFaces;reflection.resolution=128;reflection.size=new Vector3(12,5,24);reflection.center=new Vector3(-3,0,-3);
             reflection.boxProjection=true;reflection.intensity=.8f;reflection.blendDistance=1;reflection.clearFlags=ReflectionProbeClearFlags.SolidColor;reflection.backgroundColor=RenderSettings.fogColor;reflection.shadowDistance=25;reflection.nearClipPlane=.2f;reflection.farClipPlane=60;
             foreach(var light in root.GetComponentsInChildren<Light>()){light.range*=VesselScale;light.intensity*=VesselScale*VesselScale;}
-        }
-
-        static void Labels()
-        {
-            Label("ЦЕХ",new Vector3(0,3.2f,-7.85f),Quaternion.Euler(0,180,0),.2f);
-            Label("КОРМОВОЙ ШЛЮЗ",new Vector3(5.72f,2.8f,-14),Quaternion.Euler(0,90,0),.14f);
         }
 
         static void TraversableDecks()
@@ -224,26 +228,34 @@ namespace Raid.Nereid.Editor
             }
             for(float z=-3.9f;z<3;z+=2.2f)foreach(int side in new[]{-1,1})
                 Solid("Gallery structural foot",new Vector3(x+side*.5f,.71f,z),new Vector3(.085f,1.42f,.12f),"Nereid_Dark",true);
-            const int steps=20;const float run=.15f;
-            for(int i=0;i<steps;i++)
+            const int steps=20;
+            foreach(var (foot,top,name) in new[]{
+                (NereidVessel.GalleryAftFoot,NereidVessel.GalleryAftTop,"Aft gallery stair "),
+                (NereidVessel.GalleryBowFoot,NereidVessel.GalleryBowTop,"Forward gallery stair ")})
             {
-                float h=level*(i+1)/steps;
-                Solid("Aft gallery stair "+i,new Vector3(x,h*.5f,-7.5f+(i+.5f)*run),new Vector3(1.25f,h,run+.008f),"Nereid_Steel",true);
-                Solid("Forward gallery stair "+i,new Vector3(x,h*.5f,6-(i+.5f)*run),new Vector3(1.25f,h,run+.008f),"Nereid_Steel",true);
-                foreach(float z in new[]{-7.5f+(i+1)*run,6-(i+1)*run})
-                    Solid("Stair nosing",new Vector3(x,h+.003f,z),new Vector3(1.22f,.012f,.022f),"Nereid_Ochre");
-            }
-            foreach(int side in new[]{-1,1})for(int i=0;i<=5;i++)
-            {
-                float t=i/5f,edge=x+side*.61f;
-                foreach(float z in new[]{Mathf.Lerp(-7.5f,-4.5f,t),Mathf.Lerp(6,3,t)})
-                    Solid("Stair safety post",new Vector3(edge,level*t+.27f,z),new Vector3(.035f,.54f,.035f),"Nereid_Trim",true);
-            }
-            foreach(int side in new[]{-1,1})
-            {
-                float edge=x+side*.61f;
-                Rail(new Vector3(edge,.54f,-7.5f),new Vector3(edge,level+.54f,-4.5f));
-                Rail(new Vector3(edge,level+.54f,3),new Vector3(edge,.54f,6));
+                float run=Mathf.Abs(top-foot)/steps;
+                for(int i=0;i<steps;i++)
+                {
+                    float h=level*(i+1)/steps;
+                    float z=Mathf.Lerp(foot,top,(i+.5f)/steps);
+                    Solid(name+i,new Vector3(x,h*.5f,z),new Vector3(1.25f,h,run+.008f),"Nereid_Steel",true);
+                    float nosing=Mathf.Lerp(foot,top,(i+1f)/steps);
+                    Solid("Stair nosing",new Vector3(x,h+.003f,nosing),new Vector3(1.22f,.012f,.022f),"Nereid_Ochre");
+                }
+                foreach(int side in new[]{-1,1})
+                {
+                    float edge=x+side*.61f;
+                    for(int i=0;i<=5;i++)
+                    {
+                        float t=i/5f;
+                        Solid("Stair safety post",new Vector3(edge,level*t+.27f,Mathf.Lerp(foot,top,t)),
+                            new Vector3(.035f,.54f,.035f),"Nereid_Trim",true);
+                    }
+                    var footRail=new Vector3(edge,.54f,foot);
+                    var topRail=new Vector3(edge,level+.54f,top);
+                    if(foot<top)Rail(footRail,topRail);
+                    else Rail(topRail,footRail);
+                }
             }
         }
 
@@ -259,8 +271,6 @@ namespace Raid.Nereid.Editor
             var vessel=Object.FindAnyObjectByType<NereidVessel>();
             var owner=vessel.GetComponent<NereidShipScreens>();if(owner==null)owner=vessel.gameObject.AddComponent<NereidShipScreens>();
             var stations=new List<ShipConsole>();var labels=new List<TMPro.TMP_Text>();
-            var upgrade=GameObject.Find("UpgradeConsole");if(upgrade!=null){upgrade.transform.localPosition=new Vector3(3.7f,0,-7.45f);upgrade.transform.rotation=Quaternion.Euler(0,180,0);}
-            var reservoir=GameObject.Find("ReservoirConsole");if(reservoir!=null)reservoir.transform.localPosition=new Vector3(0,0,-.75f);
             foreach(var station in Object.FindObjectsByType<ShipConsole>())
             {
                 if(station.kind==ShipConsoleKind.Feed||station.kind==ShipConsoleKind.Process||station.screenAnchor==null)continue;
@@ -268,7 +278,7 @@ namespace Raid.Nereid.Editor
                 var go=new GameObject("Live idle instrument");go.transform.SetParent(station.screenAnchor,false);go.transform.localPosition=new Vector3(0,0,-.012f);
                 var text=go.AddComponent<TMPro.TextMeshPro>();text.font=AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/PTSans-SDF.asset");
                 text.fontSize=1.2f;text.color=new Color(.3f,.83f,.83f);text.alignment=TMPro.TextAlignmentOptions.Center;text.textWrappingMode=TMPro.TextWrappingModes.NoWrap;
-                float scale=station.screenScale/.0018f;text.rectTransform.sizeDelta=new Vector2(2.25f*scale,1.55f*scale);text.fontSize*=scale;
+                text.rectTransform.sizeDelta=station.DisplaySize*.89f;
                 text.text="NEREID";text.overflowMode=TMPro.TextOverflowModes.Ellipsis;stations.Add(station);labels.Add(text);
             }
             owner.stations=stations.ToArray();owner.screens=labels.ToArray();EditorUtility.SetDirty(owner);
@@ -450,14 +460,14 @@ namespace Raid.Nereid.Editor
         static void SetupMaterials()
         {
             mats=new Dictionary<string,Material>();
-            Mat("Nereid_Hull",new Color(.12f,.23f,.27f),.55f,.35f);
-            Mat("Nereid_Steel",new Color(.21f,.28f,.29f),.58f,.33f);
-            Mat("Nereid_Dark",new Color(.065f,.085f,.09f),.3f,.27f);
-            Mat("Nereid_Trim",new Color(.37f,.42f,.4f),.68f,.38f);
+            Mat("Nereid_Hull",new Color(.125f,.211f,.225f),.31f,.39f);
+            Mat("Nereid_Steel",new Color(.244f,.305f,.307f),.48f,.37f);
+            Mat("Nereid_Dark",new Color(.067f,.086f,.095f),.29f,.32f);
+            Mat("Nereid_Trim",new Color(.52f,.576f,.553f),.24f,.48f);
             Mat("Nereid_Ochre",new Color(.61f,.37f,.105f),.3f,.32f);
-            Mat("Nereid_Grate",new Color(.105f,.13f,.14f),.65f,.3f);
+            Mat("Nereid_Grate",new Color(.101f,.123f,.127f),.42f,.40f);
             Mat("Nereid_Rubber",new Color(.025f,.034f,.038f),.05f,.2f);
-            Mat("Nereid_Lamp",new Color(1,.77f,.47f),.05f,.4f,3);
+            Mat("Nereid_Lamp",new Color(1,.77f,.50f),.05f,.4f,2.45f);
             Mat("Nereid_CreatureSkin",new Color(.14f,.17f,.23f),.05f,.43f);
             Mat("Nereid_CreatureDark",new Color(.055f,.08f,.135f),.05f,.36f);
             Mat("Nereid_CreatureGill",new Color(.21f,.09f,.145f),.02f,.48f);
@@ -486,13 +496,6 @@ namespace Raid.Nereid.Editor
         static void Light(string name,Vector3 p,Color color,float intensity,float range,bool shadows)
         {
             var go=new GameObject(name);go.transform.SetParent(root,false);go.transform.localPosition=p;var l=go.AddComponent<Light>();l.type=LightType.Point;l.color=color;l.intensity=intensity;l.range=range;l.shadows=shadows?LightShadows.Soft:LightShadows.None;l.shadowBias=.025f;l.shadowNormalBias=.18f;
-        }
-        static void Label(string text,Vector3 p,Quaternion rotation,float size)
-        {
-            Solid("Navigation sign backing",p+rotation*Vector3.forward*.025f,new Vector3(2.6f,.38f,.035f),"Nereid_Dark");
-            root.GetChild(root.childCount-1).localRotation=rotation;
-            var go=new GameObject("Sign "+text);go.transform.SetParent(root,false);go.transform.localPosition=p;go.transform.localRotation=rotation;
-            var label=go.AddComponent<TMPro.TextMeshPro>();label.font=AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/PTSans-SDF.asset");label.text=text;label.fontSize=size*10;label.alignment=TMPro.TextAlignmentOptions.Center;label.color=new Color(.7f,.78f,.73f);label.rectTransform.sizeDelta=new Vector2(4,.45f);
         }
     }
 }
