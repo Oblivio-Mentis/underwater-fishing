@@ -32,7 +32,7 @@ namespace Raid
             public int fightTug;
             public DefenseUrgency urgency;
             public Vector3 position, forward, impactOffset, snatchPoint, tongueAim, remoraPull;
-            public Vector3 velocity, shieldContact;
+            public Vector3 velocity, shieldContact, remoraGrip;
             public bool shieldAttached, ocean;
             public float scale, effort, fightRemaining;
             public byte hookCount;

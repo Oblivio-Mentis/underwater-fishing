@@ -226,7 +226,7 @@ namespace Raid
             _nextSend = Time.unscaledTime + Mathf.Max(0.02f, tuning.sendInterval);
             Vector2 move = controlling ? _move.ReadValue<Vector2>() : Vector2.zero;
             float vertical = walking ? (controlling&&_localJumpQueued?1f:0f) : controlling ? _rise.ReadValue<float>() - _sink.ReadValue<float>() : 0f;
-            bool sprint = controlling && _sprint.IsPressed();
+            bool sprint = walking && controlling && _sprint.IsPressed();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (!walking && !UI.UiInputGate.Blocked && Time.unscaledTime < qaSwimUntil &&
                 (qaSwimTarget - transform.position).sqrMagnitude > 9f)
@@ -234,7 +234,6 @@ namespace Raid
                 LookAtConsole(qaSwimTarget);
                 move = Vector2.up;
                 vertical = 0;
-                sprint = true;
             }
 #endif
             SubmitInput(new Vector3(move.x, vertical, move.y), _yaw, _pitch, sprint);
@@ -316,8 +315,7 @@ namespace Raid
                 // Previous scenes and open water retain their original pitch-driven swimming.
                 Vector3 direction = Quaternion.Euler(_serverPitch, _serverYaw, 0f) * new Vector3(axes.x, 0f, axes.z);
                 direction = Vector3.ClampMagnitude(direction + Vector3.up * axes.y, 1f);
-                float speed = Mathf.Max(0f,tuning.swimSpeed)*equipmentPace*speedScale*(SpeedMultiplier+Mathf.Clamp(Personal(SkillLine.Fins),0,.45f))*
-                    (_serverSprint?Mathf.Max(1f,tuning.sprintMultiplier):1);
+                float speed = Mathf.Max(0f,tuning.swimSpeed)*equipmentPace*speedScale*(SpeedMultiplier+Mathf.Clamp(Personal(SkillLine.Fins),0,.45f));
                 if(skillEquipment?.HandsFull==true)speed*=Mathf.Lerp(.68f,1,Mathf.Clamp(Personal(SkillLine.CargoCarry),0,.65f));
                 bool inHatch=Nereid.NereidAirlock.Active?.Contains(transform.position)==true;
                 if(inHatch)dashUntil=0;
@@ -354,7 +352,7 @@ namespace Raid
             state.Yaw = _serverYaw;
             state.Pitch = _serverPitch;
             state.BodyRotation=transform.rotation;
-            state.Sprinting=_serverSprint && active && axes.sqrMagnitude>.04f && (state.Position-_previousPosition).sqrMagnitude>.000001f;
+            state.Sprinting=walking && _serverSprint && active && axes.sqrMagnitude>.04f && (state.Position-_previousPosition).sqrMagnitude>.000001f;
             state.Inside = IsSealedInterior(state.Position);
             state.Trapped = IsTrapped;
             TickExpeditionSkills(state.Inside,Time.fixedDeltaTime);

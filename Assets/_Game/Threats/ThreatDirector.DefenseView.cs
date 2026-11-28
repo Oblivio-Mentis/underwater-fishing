@@ -22,7 +22,6 @@ namespace Raid
             public float handoffAt=-1;
             public SkinnedMeshRenderer squidSkin;
             public bool captiveCamera;
-            public GameObject faceShade;
             public Renderer[] remoraSkin;
             public MaterialPropertyBlock remoraMaterial;
             public RemoraStretch remora;
@@ -46,7 +45,6 @@ namespace Raid
         readonly List<int> retiredInk=new();
         readonly HashSet<int> liveInk=new();
         Material inkMaterial;
-        Material faceShadeMaterial;
         MaterialPropertyBlock inkProperties;
         DefenseAtmosphereView atmosphere;
         static readonly int RaidPromotion=Shader.PropertyToID("_RaidPromotion");
@@ -310,10 +308,17 @@ namespace Raid
             bool attached=snapshot.shieldAttached && !Defense.breached;
             bool faceLatch=snapshot.ocean && snapshot.kind==DefenseSpecies.Remora && snapshot.victim>=0;
             Quaternion attachedRotation=Quaternion.identity;
+            bool facePinned=false;
             if(attached)
             {
                 next=ContactPosition(snapshot,snapshot.shieldContact,out var normal);
                 attachedRotation=Quaternion.LookRotation(-normal);
+            }
+            else if(faceLatch && ViewFaceLatch(snapshot,out var faceAt,out var faceRotation))
+            {
+                facePinned=true;
+                next=faceAt;
+                attachedRotation=faceRotation;
             }
             else if(vessel && !vessel.OutsideDefenseHull(next,snapshot.forward,hullScale))
                 next=snapshot.position;
@@ -355,7 +360,7 @@ namespace Raid
                 finWave*=held;
             }
             Quaternion rotation=root.rotation;
-            if(attached)
+            if(attached || facePinned)
             {
                 view.currentHeading=attachedRotation*Vector3.forward;
                 view.turn=0;
@@ -370,13 +375,12 @@ namespace Raid
                 var look=Quaternion.LookRotation(view.currentHeading)*Quaternion.Euler(0,0,-view.turn+finWave*8);
                 rotation=Quaternion.Slerp(root.rotation,look,blend);
             }
-            if(!attached && !FitsOutsideShield(snapshot,next,rotation))
+            if(!attached && !facePinned && !FitsOutsideShield(snapshot,next,rotation))
             {
                 next=snapshot.position;
                 rotation=Quaternion.LookRotation(snapshot.forward);
             }
             root.SetPositionAndRotation(next,rotation);
-            PresentFaceLatch(snapshot,view,faceLatch);
             float poseAge=Mathf.Max(0,(float)(DefenseClock-snapshot.poseAt));
             float compression=snapshot.pose==AttackerPose.Windup?Mathf.SmoothStep(0,.15f,poseAge/.95f):
                 snapshot.pose==AttackerPose.Strike?-.17f*Mathf.Exp(-poseAge*2.9f):0;
@@ -449,40 +453,22 @@ namespace Raid
             }
         }
 
-        void PresentFaceLatch(AttackerSnapshot snapshot,VisibleAttacker view,bool latched)
+        static bool ViewFaceLatch(AttackerSnapshot snapshot,out Vector3 root,out Quaternion rotation)
         {
-            var player=UI.UiRoot.Instance?.Context?.Player;
-            var eye=latched && player && !player.IsDead && player.RaidGripVisual==snapshot.id?player.OwnerEye:null;
-            if(!eye)
+            var crew=UI.UiRoot.Instance?.Context?.Players;
+            if(crew!=null)
             {
-                if(view.root.parent!=transform)view.root.SetParent(transform,true);
-                if(view.faceShade)view.faceShade.SetActive(false);
-                return;
+                foreach(var diver in crew)
+                {
+                    if(!diver || diver.OwnerId!=snapshot.victim || diver.IsDead)continue;
+                    var aim=Quaternion.Euler(diver.ViewPitch,diver.transform.eulerAngles.y,0)*Vector3.forward;
+                    root=FaceLatchRoot(CaptiveChest(diver),aim,snapshot.scale,out rotation);
+                    return true;
+                }
             }
-            var root=view.root;
-            if(root.parent!=eye)root.SetParent(eye,false);
-            root.localScale=Vector3.one*snapshot.scale;
-            root.localRotation=Quaternion.Euler(0,180,0);
-            var socket=view.mouth?view.mouth.localPosition:ShieldSnout(DefenseSpecies.Remora);
-            root.localPosition=new Vector3(.055f,.01f,.24f)-root.localRotation*(socket*snapshot.scale);
-            if(!view.faceShade)
-            {
-                var shader=Shader.Find("Universal Render Pipeline/Unlit");
-                if(!shader)return;
-                if(!faceShadeMaterial)faceShadeMaterial=new Material(shader){color=new Color(.023f,.007f,.009f)};
-                var shade=view.faceShade=GameObject.CreatePrimitive(PrimitiveType.Quad);
-                shade.name="Darkness behind the remora jaw";
-                var collider=shade.GetComponent<Collider>();
-                collider.enabled=false;
-                Destroy(collider);
-                var renderer=shade.GetComponent<MeshRenderer>();
-                renderer.sharedMaterial=faceShadeMaterial;
-                renderer.shadowCastingMode=ShadowCastingMode.Off;
-                shade.transform.SetParent(root,false);
-            }
-            view.faceShade.SetActive(true);
-            view.faceShade.transform.SetPositionAndRotation(eye.TransformPoint(Vector3.forward*.58f),eye.rotation);
-            view.faceShade.transform.localScale=Vector3.one*(5/snapshot.scale);
+            root=default;
+            rotation=default;
+            return false;
         }
 
         void PresentSquid(AttackerSnapshot s,VisibleAttacker view,float poseAge,float wave)
@@ -534,12 +520,9 @@ namespace Raid
 
         static void PresentRemoraStretch(AttackerSnapshot actor,VisibleAttacker view,float blend)
         {
-            var stretch=view.remora;
-            stretch.displacement=Vector3.Lerp(stretch.displacement,actor.remoraPull,blend);
-            if(stretch.displacement.sqrMagnitude<.00001f && actor.remoraPull.sqrMagnitude<.00001f)stretch.displacement=Vector3.zero;
-            stretch.direction=view.root.forward;
-            stretch.inverseLength=stretch.displacement.sqrMagnitude>0?RemoraStretch.InverseLength(actor.scale):0;
-            stretch.mouth=view.root.TransformPoint(ShieldSnout(DefenseSpecies.Remora));
+            Vector3 pull=Vector3.Lerp(view.remora.displacement,actor.remoraPull,blend);
+            var stretch=RemoraStretch.Between(view.root.TransformPoint(ShieldSnout(DefenseSpecies.Remora)),
+                view.root.TransformPoint(actor.remoraGrip),pull);
             foreach(var part in view.remoraSkin)
             {
                 if(!part)continue;

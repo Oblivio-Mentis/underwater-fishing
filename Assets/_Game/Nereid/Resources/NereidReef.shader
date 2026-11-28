@@ -206,7 +206,7 @@ Shader "RAID/Nereid Reef"
                 if(_RemoraJaw.w>0)
                 {
                     half tension=saturate(length(_RemoraPull.xyz)*_RemoraJaw.w);
-                    half aft=saturate(dot(_RemoraJaw.xyz-i.pos,_RemoraForward.xyz)*_RemoraJaw.w);
+                    half aft=saturate(dot(i.pos-_RemoraJaw.xyz,_RemoraForward.xyz)*_RemoraJaw.w);
                     result+=half3(.086,.18,.20)*tension*rim*sin(aft*3.14159)*exp2(-d*d*.006);
                 }
                 return half4(result,1);

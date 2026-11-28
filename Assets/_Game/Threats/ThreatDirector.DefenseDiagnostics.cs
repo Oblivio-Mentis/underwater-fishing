@@ -165,10 +165,10 @@ namespace Raid
             extension=0;
             if(!visibleAttackers.TryGetValue(id,out var view) || view.remora.inverseLength<=0)return false;
             var s=view.remora;
-            Vector3 tail=s.mouth-s.direction/s.inverseLength;
-            Vector3 delta=s.Point(tail)-tail;
+            Vector3 grip=s.mouth+s.direction/s.inverseLength;
+            Vector3 delta=s.Point(grip)-grip;
             extension=delta.magnitude;
-            return extension>1.08f && Vector3.Dot(delta.normalized,(towards-view.root.position).normalized)>.85f &&
+            return extension>.65f && Vector3.Dot(delta.normalized,(towards-grip).normalized)>.90f &&
                 (s.Point(s.mouth)-s.mouth).sqrMagnitude<.00001f;
         }
 

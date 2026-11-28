@@ -402,10 +402,7 @@ namespace Raid
             else
             {
                 threat=swimmer.transform.position;
-                Vector3 fromSwimmer = position - threat;
-                bool approachingFast = swimmer.IsSprinting && swimmer.TryGetComponent<CharacterController>(out var controller) &&
-                    Vector3.Dot(controller.velocity, fromSwimmer.normalized) > 1.2f;
-                close = fromSwimmer.sqrMagnitude < spec.closeDistance * spec.closeDistance || approachingFast;
+                close = swimmerDistance < spec.closeDistance * spec.closeDistance;
             }
             if (SolidAhead(position, threat)) return;
             alertTime += .18f;

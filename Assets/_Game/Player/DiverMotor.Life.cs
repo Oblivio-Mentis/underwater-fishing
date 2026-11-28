@@ -186,6 +186,7 @@ namespace Raid
 
         void UpdateOwnerView()
         {
+            PresentRemoraMouth();
             if(IsDead)
             {
                 if(Spectating!=null && (!Spectating.IsClientInitialized || Spectating.IsHelpless))CycleSpectator();

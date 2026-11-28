@@ -14,9 +14,15 @@ namespace Raid
 
         static void FaceLatchPose(DefenseAttacker a,DiverMotor victim,out Vector3 root,out Vector3 facing)
         {
-            facing=-victim.AimDirection;
-            var mouth=CaptiveChest(victim)-facing*.18f;
-            root=mouth-Quaternion.LookRotation(facing)*(ShieldSnout(DefenseSpecies.Remora)*a.data.scale);
+            var aim=victim.AimDirection;
+            facing=-aim;
+            root=FaceLatchRoot(CaptiveChest(victim),aim,a.data.scale,out _);
+        }
+
+        static Vector3 FaceLatchRoot(Vector3 eye,Vector3 aim,float scale,out Quaternion rotation)
+        {
+            rotation=Quaternion.LookRotation(-aim);
+            return eye+aim*.18f-rotation*(ShieldSnout(DefenseSpecies.Remora)*scale);
         }
 
         void SetFaceLatch(DefenseAttacker a,DiverMotor victim)

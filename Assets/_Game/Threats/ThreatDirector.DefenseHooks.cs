@@ -92,6 +92,9 @@ namespace Raid
         bool TickDefenseHooks(int index,DefenseAttacker a,float dt)
         {
             DiverMotor escapedFrom=null;
+            bool rescuing=a.data.victim>=0;
+            bool faceLatch=rescuing && a.data.ocean && a.data.kind==DefenseSpecies.Remora;
+            bool planted=a.attached || faceLatch;
             if(a.attached && a.latchTick>=.32f)
             {HitField(a.card.shieldDamage*a.latchTick*a.data.scale*.68f,a.goal);a.latchTick=0;}
             if(a.attached)a.latchTick+=dt;
@@ -109,7 +112,7 @@ namespace Raid
                 }
                 var position=tool.FishingAnchor;
                 Vector3 attachment=a.collider.transform.TransformPoint(hook.contact.localPoint);
-                hook.anchor=a.attached?DefenseLineAnchor(a,attachment):attachment;
+                hook.anchor=planted?DefenseLineAnchor(a,attachment):attachment;
                 // Stretch follows the loaded line. Measuring load against the moving skin
                 // lets the effect shorten its own line and switch itself off every other tick.
                 hook.distance=Vector3.Distance(attachment,position);
@@ -134,9 +137,6 @@ namespace Raid
             float needed=FightWork(a);
             var brain=a.fight;
             float surge=0;
-            bool rescuing=a.data.victim>=0;
-            bool faceLatch=rescuing && a.data.ocean && a.data.kind==DefenseSpecies.Remora;
-            bool planted=a.attached || faceLatch;
             if(!rescuing)
             {
                 brain.Tick(new FishFightInput {
@@ -156,7 +156,7 @@ namespace Raid
             if(a.data.pose!=AttackerPose.Fight)SetPose(a,AttackerPose.Fight,0);
 
             DefenseHook strongest=null;
-            float totalWinding=0, loadedTension=0;
+            float totalWinding=0;
             int engaged=0;
             Vector3 pull=Vector3.zero;
             var world=RaidWorld.Instance;
@@ -188,7 +188,6 @@ namespace Raid
                 }
                 float strength=reel*teamwork*(1+world.SkillFactor(tool.Motor,SkillLine.Tip)*.55f);
                 totalWinding+=strength;
-                loadedTension+=hook.tension*strength;
                 pull+=lineDirection*strength;
                 engaged++;
                 if(strongest==null || hook.distance<strongest.distance)strongest=hook;
@@ -198,16 +197,7 @@ namespace Raid
                 OnDefenseEscape(a,escapedFrom);
                 return true;
             }
-            if(planted)
-            {
-                Vector3 stretch=Vector3.zero;
-                if(totalWinding>.01f && pull.sqrMagnitude>.01f)
-                {
-                    float strain=Mathf.Clamp01(.53f+.52f*(loadedTension/totalWinding)+.54f*a.progress/needed);
-                    stretch=(pull/totalWinding)*(strain*1.86f*a.data.scale);
-                }
-                a.data.remoraPull=Vector3.Lerp(a.data.remoraPull,stretch,1-Mathf.Exp(-dt*(totalWinding>.01f?8.5f:4.2f)));
-            }
+            if(planted)UpdateRemoraPull(a,strongest,faceLatch? a.rescuePull/needed : a.progress/needed,dt);
             if(strongest==null)
             {
                 if(!a.attached && !rescuing && !brain.Weakened)SwimAgainstLine(a,a.hooks[0],brain,0,dt);
@@ -245,13 +235,29 @@ namespace Raid
             return true;
         }
 
+        static void UpdateRemoraPull(DefenseAttacker a,DefenseHook hook,float progress,float dt)
+        {
+            Vector3 stretch=Vector3.zero;
+            if(hook!=null)
+            {
+                bool fresh=a.data.remoraPull.sqrMagnitude<.0001f;
+                var grip=hook.contact.localPoint;
+                a.data.remoraGrip=fresh?grip:Vector3.Lerp(a.data.remoraGrip,grip,1-Mathf.Exp(-dt*14));
+                var attachment=a.collider.transform.TransformPoint(a.data.remoraGrip);
+                var toward=hook.tool.FishingAnchor-attachment;
+                float strain=Mathf.Clamp01(.30f+.64f*hook.tension+.72f*Mathf.Clamp01(progress));
+                float travel=Mathf.Min(2.2f*a.data.scale*strain,Mathf.Max(0,toward.magnitude-.48f));
+                stretch=toward.normalized*travel;
+            }
+            a.data.remoraPull=Vector3.Lerp(a.data.remoraPull,stretch,1-Mathf.Exp(-dt*(hook!=null?10:6)));
+        }
+
         static Vector3 DefenseLineAnchor(DefenseAttacker a,Vector3 point)
         {
             if(a.data.remoraPull.sqrMagnitude<.00001f)return point;
-            return new RemoraStretch {
-                direction=a.data.forward, mouth=a.collider.transform.TransformPoint(ShieldSnout(a.data.kind)),
-                displacement=a.data.remoraPull, inverseLength=RemoraStretch.InverseLength(a.data.scale)
-            }.Point(point);
+            var surface=a.collider.transform;
+            return RemoraStretch.Between(surface.TransformPoint(ShieldSnout(a.data.kind)),
+                surface.TransformPoint(a.data.remoraGrip),a.data.remoraPull).Point(point);
         }
 
         void SwimAgainstLine(DefenseAttacker a,DefenseHook hook,FishFightBrain brain,float winding,float dt)

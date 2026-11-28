@@ -321,6 +321,6 @@ namespace Raid
         }
 
         private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
-        private void OnDestroy() { if (Instance == this) Instance = null; if (ownsTuning) Destroy(tuning); if (ownsProfile) Destroy(anglerProfile); if(ownsDefenseTuning)Destroy(defenseTuning); if(inkMaterial)Destroy(inkMaterial); if(faceShadeMaterial)Destroy(faceShadeMaterial); }
+        private void OnDestroy() { if (Instance == this) Instance = null; if (ownsTuning) Destroy(tuning); if (ownsProfile) Destroy(anglerProfile); if(ownsDefenseTuning)Destroy(defenseTuning); if(inkMaterial)Destroy(inkMaterial); }
     }
 }

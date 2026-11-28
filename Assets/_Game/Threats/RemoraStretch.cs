@@ -11,7 +11,15 @@ namespace Raid
         public Vector3 mouth, direction, displacement;
         public float inverseLength;
 
-        internal static float InverseLength(float scale) => 1/Mathf.Max(.2f,2.25f*scale);
+        internal static RemoraStretch Between(Vector3 mouth,Vector3 grip,Vector3 displacement)
+        {
+            var span=grip-mouth;
+            float length=span.magnitude;
+            if(length<.025f || displacement.sqrMagnitude<.000001f)return default;
+            return new RemoraStretch {
+                mouth=mouth,direction=span/length,displacement=displacement,inverseLength=1/length
+            };
+        }
 
         internal void Apply(MaterialPropertyBlock properties)
         {
@@ -25,13 +33,9 @@ namespace Raid
             if(inverseLength<=0)return world;
             Vector3 fromJaw=world-mouth;
             float along=Vector3.Dot(fromJaw,direction);
-            float aft=-along*inverseLength;
-            float weight=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.05f,.97f,aft));
-            float travel=displacement.magnitude;
-            float load=Mathf.Clamp01(travel*inverseLength);
-            float taper=load*weight*(.80f-.31f*weight);
-            Vector3 draw=displacement-direction*(travel*.24f*weight);
-            return world+draw*weight-(fromJaw-direction*along)*taper;
+            float weight=Mathf.SmoothStep(0,1,along*inverseLength);
+            float taper=Mathf.Clamp01(displacement.magnitude*inverseLength*.62f)*weight*.34f;
+            return world+displacement*weight-(fromJaw-direction*along)*taper;
         }
     }
 }

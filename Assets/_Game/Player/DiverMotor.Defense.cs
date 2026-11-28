@@ -19,7 +19,14 @@ namespace Raid
         internal bool CanBeRaidCaptive=>raidCaptive==0 && Time.timeAsDouble>=raidCaptureSafeUntil;
         internal bool RemoraOnFace=>oceanGripView.Value==(byte)DefenseSpecies.Remora+1;
         internal bool ThiefHolding=>oceanGripView.Value==(byte)DefenseSpecies.Thief+1;
-        internal Transform OwnerEye=>_camera?_camera.transform:null;
+        RemoraMouthView mouthView;
+
+        void PresentRemoraMouth()
+        {
+            bool visible=RemoraOnFace && !IsDead;
+            if(!mouthView && visible)mouthView=RemoraMouthView.Attach(_camera.transform);
+            if(mouthView)mouthView.gameObject.SetActive(visible);
+        }
 
         void ResetRaidGrip()
         {
