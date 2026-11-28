@@ -6,6 +6,36 @@ namespace Raid
     public sealed partial class ThreatDirector
     {
         Material raidWakeMaterial;
+        MaterialPropertyBlock predatorSkin;
+        static readonly int PredatorFinish=Shader.PropertyToID("_PredatorFinish");
+
+        void SetPredatorSkin(Transform root,DefenseSpecies kind)
+        {
+            predatorSkin??=new MaterialPropertyBlock();
+            var tones=kind switch {
+                DefenseSpecies.Rammer=>new Vector4(.23f,.55f,.67f,1.1f),
+                DefenseSpecies.Remora=>new Vector4(.35f,.72f,.48f,1.4f),
+                DefenseSpecies.Thief=>new Vector4(.31f,.60f,.48f,.7f),
+                DefenseSpecies.Abductor=>new Vector4(.53f,.45f,.84f,1.25f),
+                _=>new Vector4(.34f,.55f,.73f,.9f)
+            };
+            foreach(var skin in root.GetComponentsInChildren<Renderer>())
+            {
+                skin.GetPropertyBlock(predatorSkin);
+                predatorSkin.SetVector(PredatorFinish,tones);
+                skin.SetPropertyBlock(predatorSkin);
+            }
+        }
+
+        Material PredatorWake()
+        {
+            if(!raidWakeMaterial)
+            {
+                var shader=Resources.Load<Shader>("PredatorWake");
+                if(shader)raidWakeMaterial=new Material(shader){name="Predator pressure in water"};
+            }
+            return raidWakeMaterial;
+        }
 
         void PresentRaiderWake(VisibleAttacker view,AttackerSnapshot actor,float pace)
         {
@@ -13,25 +43,21 @@ namespace Raid
                 Defense.phase==DefensePhase.Assault && DefenseAge<7;
             bool rushing=actor.pose is AttackerPose.Strike or AttackerPose.Snatch ||
                 actor.pose==AttackerPose.Carry && (actor.stolenId>0 || actor.victim>=0) ||
-                actor.pose==AttackerPose.Retreat && Defense.phase==DefensePhase.Resolution || openingPass;
+                actor.pose==AttackerPose.Retreat && (Defense.phase==DefensePhase.Resolution || actor.kind==DefenseSpecies.Rammer) ||
+                actor.pose==AttackerPose.Fight && actor.effort>.36f || openingPass;
             bool pump=actor.kind is DefenseSpecies.Abductor or DefenseSpecies.Remora;
             bool cruising=pace>.12f && actor.pose is AttackerPose.Approach or AttackerPose.Retreat or AttackerPose.Carry;
             if(pump && cruising && view.previousJet<.62f && view.jet>=.62f)BurstRaider(view,actor,true);
             var style=actor.kind switch {
-                DefenseSpecies.Rammer=>(.57f,.57f,.68f,new Color(.56f,.84f,.89f)),
-                DefenseSpecies.Remora=>(.24f,.25f,.39f,new Color(.45f,.76f,.72f)),
+                DefenseSpecies.Rammer=>(.69f,.72f,.76f,new Color(.59f,.87f,.91f)),
+                DefenseSpecies.Remora=>(.31f,.35f,.44f,new Color(.47f,.76f,.62f)),
                 DefenseSpecies.Thief=>(.78f,.30f,.52f,new Color(.46f,.72f,.77f)),
-                DefenseSpecies.Abductor=>(.48f,.37f,.36f,new Color(.52f,.62f,.74f)),
+                DefenseSpecies.Abductor=>(.54f,.46f,.46f,new Color(.58f,.63f,.81f)),
                 _=>(.43f,.36f,.50f,new Color(.50f,.81f,.92f))
             };
             if(view.wake==null && (rushing || cruising))
             {
-                if(!raidWakeMaterial)
-                {
-                    var shader=Resources.Load<Shader>("NereidFishWake");
-                    if(!shader)return;
-                    raidWakeMaterial=new Material(shader){name="Raider cavitation"};
-                }
+                if(!PredatorWake())return;
                 view.wake=new TrailRenderer[2];
                 for(int i=0;i<view.wake.Length;i++)
                 {
@@ -41,6 +67,8 @@ namespace Raid
                     trail.sharedMaterial=raidWakeMaterial;
                     trail.time=style.Item1*(i==0?1:.73f);
                     trail.minVertexDistance=.10f;
+                    trail.numCornerVertices=2;
+                    trail.textureMode=LineTextureMode.Stretch;
                     trail.widthCurve=new AnimationCurve(new Keyframe(0,.42f),new Keyframe(.19f,1),new Keyframe(1,0));
                     trail.colorGradient=new Gradient{
                         colorKeys=new[]{new GradientColorKey(style.Item4,0),new GradientColorKey(style.Item4*.51f,1)},
@@ -65,7 +93,7 @@ namespace Raid
             }
         }
 
-        void BurstRaider(VisibleAttacker view,AttackerSnapshot actor,bool swimPulse=false)
+        void BurstRaider(VisibleAttacker view,AttackerSnapshot actor,bool swimPulse=false,bool impact=false)
         {
             if(!view.thrust)
             {
@@ -106,9 +134,50 @@ namespace Raid
             view.thrust.transform.localPosition=origin;
             view.thrust.transform.localRotation=Quaternion.Euler(contact?-55:18,contact?0:180,0);
             var cone=view.thrust.shape;
-            cone.angle=swimPulse?20:contact?44:30;
-            view.thrust.Emit(swimPulse?actor.kind==DefenseSpecies.Abductor?12:6:
+            cone.shapeType=impact?ParticleSystemShapeType.Sphere:ParticleSystemShapeType.Cone;
+            cone.angle=swimPulse?21:contact?44:30;
+            cone.radius=impact?.39f:swimPulse?.15f:.20f;
+            if(impact)view.thrust.transform.position=actor.impactWorld;
+            view.thrust.Emit(impact?actor.kind==DefenseSpecies.Rammer?39:24:swimPulse?actor.kind==DefenseSpecies.Abductor?17:8:
                 actor.pose==AttackerPose.Tongue?25:contact?20:actor.kind==DefenseSpecies.Rammer?44:22);
+        }
+
+        void BeginPredatorImpact(VisibleAttacker view,AttackerSnapshot actor)
+        {
+            if(actor.kind is not (DefenseSpecies.Rammer or DefenseSpecies.Stalker) || !PredatorWake())return;
+            if(!view.impactRing)
+            {
+                var node=new GameObject("Predator impact pressure wave");
+                node.transform.SetParent(view.root,false);
+                view.impactRing=node.AddComponent<LineRenderer>();
+                view.impactRing.sharedMaterial=raidWakeMaterial;
+                view.impactRing.loop=true;
+                view.impactRing.positionCount=32;
+                view.impactRing.shadowCastingMode=ShadowCastingMode.Off;
+                view.impactRing.receiveShadows=false;
+            }
+            view.impactRing.enabled=true;
+            view.impactOrigin=actor.impactWorld;
+            view.impactSide=Vector3.Cross(Vector3.up,actor.forward).normalized;
+            if(view.impactSide.sqrMagnitude<.01f)view.impactSide=Vector3.right;
+            view.impactUp=Vector3.Cross(actor.forward,view.impactSide).normalized;
+            view.impactTime=Time.time;
+        }
+
+        static void PresentPredatorImpact(VisibleAttacker view)
+        {
+            var ring=view.impactRing;
+            if(!ring || !ring.enabled)return;
+            float age=(Time.time-view.impactTime)/.43f;
+            if(age>=1){ring.enabled=false;return;}
+            float reach=Mathf.Lerp(.31f,2.55f,1-Mathf.Pow(1-age,2));
+            ring.widthMultiplier=Mathf.Lerp(.22f,.025f,age);
+            ring.startColor=ring.endColor=new Color(.60f,.87f,.91f,.72f*(1-age)*(1-age));
+            for(int i=0;i<ring.positionCount;i++)
+            {
+                float theta=i*2*Mathf.PI/ring.positionCount;
+                ring.SetPosition(i,view.impactOrigin+(view.impactSide*Mathf.Cos(theta)+view.impactUp*Mathf.Sin(theta)*.79f)*reach);
+            }
         }
     }
 }

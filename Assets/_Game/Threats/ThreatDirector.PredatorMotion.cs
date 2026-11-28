@@ -26,8 +26,8 @@ namespace Raid
             if(actor.kind==DefenseSpecies.Abductor)
             {
                 float power=Mathf.Lerp(.30f,1,pace);
-                taper=1+Mathf.Lerp(.21f,-.14f,view.jet)*power;
-                length=1+Mathf.Lerp(-.075f,.205f,view.jet)*power;
+                taper=1+Mathf.Lerp(.29f,-.19f,view.jet)*power;
+                length=1+Mathf.Lerp(-.115f,.25f,view.jet)*power;
                 wave*=.28f;tip*=.24f;
                 fin=Mathf.Lerp(.85f,-.58f,view.jet)*power;
             }
@@ -75,16 +75,18 @@ namespace Raid
             };
             float open=actor.pose switch {
                 AttackerPose.Windup=>Mathf.SmoothStep(.12f,.92f,Mathf.InverseLerp(.02f,.55f,age)),
-                AttackerPose.Strike=>Mathf.Lerp(1,.68f,Mathf.Clamp01(age/.48f)),
+                AttackerPose.Strike=>Mathf.Lerp(1,.71f,Mathf.Clamp01(age/.65f)),
                 AttackerPose.Snatch=>Mathf.Sin(Mathf.PI*Mathf.Clamp01(bite)),
-                AttackerPose.Retreat=>.52f*Mathf.Exp(-age*16),
+                AttackerPose.Retreat=>.71f*Mathf.Exp(-age*11),
+                AttackerPose.Fight when actor.kind==DefenseSpecies.Stalker=>.24f+.26f*(.5f+.5f*Mathf.Sin(view.phase)),
                 AttackerPose.Latch=>.18f,
                 _=>.035f+.055f*(.5f+.5f*Mathf.Sin(view.phase*.8f))
             };
             if(carrying)open=Mathf.Max(open,.41f);
             if(actor.kind==DefenseSpecies.Thief && actor.victim>=0)open=Mathf.Max(open,.64f);
             if(actor.kind==DefenseSpecies.Remora && (actor.shieldAttached || actor.victim>=0))open=.18f;
-            view.jawAngle=Mathf.Lerp(view.jawAngle,Mathf.Lerp(closed,24,open),1-Mathf.Exp(-Time.deltaTime*22));
+            float gape=actor.kind==DefenseSpecies.Stalker?34:24;
+            view.jawAngle=Mathf.Lerp(view.jawAngle,Mathf.Lerp(closed,gape,open),1-Mathf.Exp(-Time.deltaTime*24));
             view.jaw.localRotation=view.jawRest*Quaternion.Euler(view.jawAngle,0,0);
         }
     }

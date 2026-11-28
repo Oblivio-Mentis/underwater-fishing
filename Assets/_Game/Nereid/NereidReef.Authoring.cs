@@ -246,20 +246,7 @@ namespace Raid.Nereid
         void Kelp(ReefGeometry mesh,Vector3 p,float size)
         {
             if(NereidSalvage.Reserved(p.x,p.z))return;
-            float yaw=Range(0,6);
-            var d=new Vector3(Mathf.Cos(yaw),0,Mathf.Sin(yaw));
-            var side=Vector3.Cross(Vector3.up,d);
-            int start=0;
-            for(int i=0;i<=5;i++)
-            {
-                float t=i/5f;
-                var mid=p+Vector3.up*(size*2.1f*t)+d*size*(.5f*t+.42f*t*t)+side*Mathf.Sin(t*6+yaw)*size*.17f;
-                float w=(Mathf.Sin(t*Mathf.PI)*.21f+.01f)*size;
-                var colour=Color.Lerp(new Color(.02f,.069f,.06f),new Color(.105f,.245f,.122f),t);
-                int a=mesh.Add(mid-side*w,colour);mesh.Add(mid+d*w*.25f,colour*1.1f);mesh.Add(mid+side*w,colour);
-                if(i==0){start=a;continue;}
-                for(int k=0;k<2;k++){int q=start+(i-1)*3+k;mesh.Quad(q,q+3,q+4,q+1);}
-            }
+            mesh.Kelp(p,size,Range(0,6),new Color(.02f,.069f,.06f),new Color(.105f,.245f,.122f));
         }
 
         static void Fan(ReefGeometry mesh,Vector3 p,float angle)

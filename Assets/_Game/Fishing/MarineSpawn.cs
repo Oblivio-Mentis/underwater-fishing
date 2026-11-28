@@ -16,12 +16,25 @@ namespace Raid
             return new Vector3(Mathf.Cos(angle) * distance, 0, Mathf.Sin(angle) * distance);
         }
 
+        static MeshCollider ActiveBed(int depth)
+        {
+            if (!reef) reef = Object.FindAnyObjectByType<NereidReef>();
+            var bed = reef ? reef.BedFor(depth) : null;
+            return bed && bed.enabled && bed.gameObject.activeInHierarchy ? bed : null;
+        }
+
+        internal static bool TryBounds(int depth,out Bounds bounds)
+        {
+            var bed=ActiveBed(depth);
+            bounds=bed?bed.bounds:default;
+            return bed;
+        }
+
         internal static bool Floor(int depth, Vector3 point, out RaycastHit ground)
         {
             ground = default;
-            if (!reef) reef = Object.FindAnyObjectByType<NereidReef>();
-            var bed = reef ? reef.BedFor(depth) : null;
-            if (!bed || !bed.enabled || !bed.gameObject.activeInHierarchy) return false;
+            var bed=ActiveBed(depth);
+            if(!bed)return false;
             var bounds = bed.bounds;
             var top = new Vector3(point.x, bounds.max.y + 1, point.z);
             return bed.Raycast(new Ray(top, Vector3.down), out ground, bounds.size.y + 2);

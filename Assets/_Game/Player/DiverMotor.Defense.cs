@@ -81,6 +81,13 @@ namespace Raid
             if(state.Health<=0)BeginDeath(false);
         }
 
+        internal void TakePredatorImpact(float damage,Vector3 launch)
+        {
+            if(!IsServerInitialized || IsDead || IsInside)return;
+            BeginBlastImpulse(launch);
+            TakeRigImpact(damage);
+        }
+
         internal bool RaidStrugglePose(out float brace,out float push)
         {
             if(seenRaidBreak!=raidBreakSequence.Value)

@@ -25,9 +25,11 @@ namespace Raid
             return eye+aim*.18f-rotation*(ShieldSnout(DefenseSpecies.Remora)*scale);
         }
 
-        void SetFaceLatch(DefenseAttacker a,DiverMotor victim)
+        void SetFaceLatch(DefenseAttacker a,DiverMotor victim,float dt=0)
         {
-            FaceLatchPose(a,victim,out var root,out var facing);
+            var aim=victim.AimDirection;
+            var facing=dt<=0?-aim:Vector3.RotateTowards(a.data.forward,-aim,dt*5.8f,0).normalized;
+            var root=CaptiveChest(victim)+aim*.18f-Quaternion.LookRotation(facing)*(ShieldSnout(DefenseSpecies.Remora)*a.data.scale);
             a.data.velocity=Vector3.zero;
             SetAttackerPosition(a,root,facing);
         }
@@ -45,7 +47,7 @@ namespace Raid
             }
             if(a.data.kind==DefenseSpecies.Remora)
             {
-                SetFaceLatch(a,victim);
+                SetFaceLatch(a,victim,dt);
                 victim.DamageFromFaceLatch(defenseTuning.oceanRemoraDamagePerSecond*dt);
                 return;
             }

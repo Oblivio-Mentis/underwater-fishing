@@ -55,11 +55,12 @@ namespace Raid
         [Min(2)] public float squidTongueRange=23f;
         [Min(.1f)] public float squidTongueSeconds=.52f;
         [Min(.5f)] public float squidReelSpeed=6.2f;
-        [Min(.5f)] public float remoraStretchMetres=4.5f;
+        [Min(.5f)] public float remoraStretchMetres=5.6f;
         [Min(1)] public float squidMinimumPullSeconds=5.6f;
         [Min(.1f)] public float rescuePullSeconds=.74f;
         [Header("Open-ocean encounters")]
-        [Min(4)] public float oceanHuntRadius=14, oceanTerritoryRadius=31, oceanRamRunout=18;
+        [Min(4)] public float oceanHuntRadius=14, oceanTerritoryRadius=31, oceanRamRunout=22;
+        [Min(1)] public float oceanRamSpeed=16, ramImpulse=15.5f, rammedLineTow=7.2f;
         [Min(.1f)] public float oceanRemoraLungeSpeed=13, oceanRemoraDamagePerSecond=5;
         [Min(.1f)] public float oceanBaitRange=6, oceanBaitReach=1.6f;
         [Min(1)] public float oceanBaitEscapeSeconds=7;

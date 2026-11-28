@@ -18,6 +18,7 @@ Shader "RAID/Nereid Reef"
         [HideInInspector] _RemoraJaw("Remora jaw and length",Vector)=(0,0,0,0)
         [HideInInspector] _RemoraForward("Remora body direction",Vector)=(0,0,0,0)
         [HideInInspector] _RemoraPull("Remora pull displacement",Vector)=(0,0,0,0)
+        [HideInInspector] _PredatorFinish("Predator wet pigment",Vector)=(0,0,0,0)
     }
     SubShader
     {
@@ -38,7 +39,7 @@ Shader "RAID/Nereid Reef"
             float4 _Tint;
             float _Glow, _Hide, _BasaltLayers, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
             float4 _WreckDirection, _WreckLampOrigin;
-            float4 _RemoraJaw, _RemoraForward, _RemoraPull;
+            float4 _RemoraJaw, _RemoraForward, _RemoraPull, _PredatorFinish;
             CBUFFER_END
             #include "NereidDiveLamp.hlsl"
             #include "NereidWaterColumn.hlsl"
@@ -65,12 +66,12 @@ Shader "RAID/Nereid Reef"
                 return total;
             }
             struct Input {float3 pos:POSITION;float3 norm:NORMAL;half4 color:COLOR;};
-            struct Vary {float4 clip:SV_POSITION;float3 pos:TEXCOORD0;half3 norm:TEXCOORD1;half4 color:COLOR;half fog:TEXCOORD2;};
+            struct Vary {float4 clip:SV_POSITION;float3 pos:TEXCOORD0;half3 norm:TEXCOORD1;half4 color:COLOR;float3 local:TEXCOORD2;};
             Vary vert(Input v)
             {
                 Vary o;o.pos=StretchRemora(TransformObjectToWorld(v.pos),_RemoraJaw,_RemoraForward.xyz,_RemoraPull.xyz);
                 o.clip=TransformWorldToHClip(o.pos);
-                o.norm=TransformObjectToWorldNormal(v.norm);o.color=v.color;o.fog=ComputeFogFactor(o.clip.z);return o;
+                o.norm=TransformObjectToWorldNormal(v.norm);o.color=v.color;o.local=v.pos;return o;
             }
             float2 jitter(float2 v)
             {
@@ -203,6 +204,22 @@ Shader "RAID/Nereid Reef"
                 half3 result=lerp(outside,murk,max(_NereidTurbidity,glassHaze))+workLight*workTransmission;
                 // A close mask lamp should still reveal the companion's shell markings.
                 if (_PigmentLightCap>0) result=min(result,base*_PigmentLightCap+.022+rgb*_Wreck*.38);
+                if(_PredatorFinish.w>0 && _Hide>.1)
+                {
+                    float2 skin=i.local.xz+float2(.35,.17)*i.local.y;
+                    half flecks=ReefNoise(skin*11+float2(4.1,2));
+                    half mottled=ReefNoise(skin*3.7)*.77+flecks*.23;
+                    half gloss=pow(saturate(dot(reflect(-normalize(float3(-.28,.88,-.31)),n),-view)),14);
+                    half lanternSpec=pow(face,8)*pool;
+                    half underlip=smoothstep(-.55,.36,i.local.y);
+                    half3 colour=_PredatorFinish.rgb;
+                    half3 sheen=colour*(gloss*.16+rim*(.07+underlip*.07)+lanternSpec*.23);
+                    half marks=ReefNoise(skin*5.0+_Time.y*float2(.66,.15));
+                    half chromatophore=smoothstep(.51,.82,mottled)*(.18+.82*marks);
+                    half strength=_PredatorFinish.w*_Hide*exp2(-d*d*.0028);
+                    result=result*lerp(1,.89+.22*mottled,strength*.74)+
+                        (sheen+colour*chromatophore*(.02+.09*pool))*strength;
+                }
                 if(_RemoraJaw.w>0)
                 {
                     half tension=saturate(length(_RemoraPull.xyz)*_RemoraJaw.w);
@@ -230,7 +247,7 @@ Shader "RAID/Nereid Reef"
             float4 _Tint;
             float _Glow, _Hide, _BasaltLayers, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
             float4 _WreckDirection, _WreckLampOrigin;
-            float4 _RemoraJaw, _RemoraForward, _RemoraPull;
+            float4 _RemoraJaw, _RemoraForward, _RemoraPull, _PredatorFinish;
             CBUFFER_END
             struct DepthInput {float3 position:POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID};
             struct DepthOutput {float4 clip:SV_POSITION; float3 world:TEXCOORD0;};

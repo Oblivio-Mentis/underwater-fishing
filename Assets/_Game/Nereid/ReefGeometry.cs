@@ -17,6 +17,29 @@ namespace Raid.Nereid
         public void Face(int a,int b,int c) {indices.Add(a);indices.Add(b);indices.Add(c);}
         public void Quad(int a,int b,int c,int d) {Face(a,b,c);Face(a,c,d);}
 
+        internal void Kelp(Vector3 root,float size,float yaw,Color low,Color high)
+        {
+            var forward=new Vector3(Mathf.Cos(yaw),0,Mathf.Sin(yaw));
+            var side=Vector3.Cross(Vector3.up,forward);
+            int first=VertexCount;
+            for(int i=0;i<=5;i++)
+            {
+                float t=i/5f;
+                var mid=root+Vector3.up*(size*2.1f*t)+forward*size*(.5f*t+.42f*t*t)+side*Mathf.Sin(t*6+yaw)*size*.17f;
+                float width=(Mathf.Sin(t*Mathf.PI)*.21f+.01f)*size;
+                var colour=Color.Lerp(low,high,t);
+                Add(mid-side*width,colour);
+                Add(mid+forward*width*.25f,colour*1.1f);
+                Add(mid+side*width,colour);
+                if(i==0)continue;
+                for(int k=0;k<2;k++)
+                {
+                    int q=first+(i-1)*3+k;
+                    Quad(q,q+3,q+4,q+1);
+                }
+            }
+        }
+
         public void Tube(Vector3[] path, float[] radii, Color color, int sides=8, float height=1)
         {
             int start=points.Count;

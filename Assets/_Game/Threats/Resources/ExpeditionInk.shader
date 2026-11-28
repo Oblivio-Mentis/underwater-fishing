@@ -70,7 +70,7 @@ Shader "RAID/Expedition/Remora ink"
                 }
                 half alpha=(1-exp2(-mass*span*4.5*_Density))*saturate((last-first)*4);
                 half tint=saturate(light/max(.0001,mass));
-                return half4(lerp(half3(.018,.009,.028),half3(.20,.081,.185),tint*tint),alpha*.94);
+                return half4(lerp(half3(.005,.006,.011),half3(.080,.053,.102),tint*tint),alpha*.98);
             }
             ENDHLSL
         }

@@ -54,12 +54,15 @@ MonoBehaviour:
   squidTongueRange: 23
   squidTongueSeconds: 0.52
   squidReelSpeed: 6.2
-  remoraStretchMetres: 4.5
+  remoraStretchMetres: 5.6
   squidMinimumPullSeconds: 5.6
   rescuePullSeconds: 0.74
   oceanHuntRadius: 14
   oceanTerritoryRadius: 31
-  oceanRamRunout: 18
+  oceanRamRunout: 22
+  oceanRamSpeed: 16
+  ramImpulse: 15.5
+  rammedLineTow: 7.2
   oceanRemoraLungeSpeed: 13
   oceanRemoraDamagePerSecond: 5
   oceanBaitRange: 6

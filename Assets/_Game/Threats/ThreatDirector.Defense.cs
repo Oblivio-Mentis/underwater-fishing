@@ -25,14 +25,14 @@ namespace Raid
 
         public struct AttackerSnapshot
         {
-            public int id, victim, group, slot;
+            public int id, victim, group, slot, remoraPullOwner, contactSerial;
             public DefenseSpecies kind;
             public AttackerPose pose;
             public FishBehaviour fightPhase;
             public int fightTug;
             public DefenseUrgency urgency;
             public Vector3 position, forward, impactOffset, snatchPoint, tongueAim, remoraPull;
-            public Vector3 velocity, shieldContact, remoraGrip;
+            public Vector3 velocity, shieldContact, remoraGrip, impactWorld;
             public bool shieldAttached, ocean;
             public float scale, effort, fightRemaining;
             public byte hookCount;
@@ -49,7 +49,8 @@ namespace Raid
         {
             public int id;
             public double at;
-            public Vector3 center, forward;
+            public Vector3 center, forward, head, tail;
+            public float scale;
         }
         readonly SyncList<InkCloud> inkClouds=new();
         int inkSerial;
@@ -311,9 +312,9 @@ namespace Raid
                 LocateDefenseField();
                 if(!fieldAnchor)fieldAnchor=vessel.authoredRail?vessel.authoredRail.aquarium:null;
             }
-            if(!DefenseActive || activeRaid==null)return;
             double now=DefenseClock;
             if(inkClouds.Count>0 && now-inkClouds[0].at>=defenseTuning.inkSeconds)inkClouds.RemoveAt(0);
+            if(!DefenseActive || activeRaid==null)return;
             var snapshot=Defense;
             float age=(float)(now-snapshot.phaseAt);
             switch(snapshot.phase)

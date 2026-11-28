@@ -24,7 +24,7 @@ namespace Raid
             public DefenseTuning.Species card;
             public int cost;
             public float vitality, progress, windAim, latchTick, life, rescuePull, gripObstruction;
-            public float captureDistance;
+            public float captureDistance, patrolStall;
             public double until, nextRoute, captureUntil, captureStarted, recoilUntil, nextFleeSearch, nextSightTest, unseenSince=-1;
             public bool hasFleeRoute;
             public bool counter, attached, ramHit, breachPursuit, breachPursuitUsed,seekingStock;
@@ -40,6 +40,10 @@ namespace Raid
             public double nextFightDeflection;
             public double nextOceanThink, oceanLureUntil;
             public double nextFlank;
+            public Vector3 patrolPoint, previousPatrol;
+            public double patrolUntil, nextPatrolPick, counterAt;
+            public DiverMotor hookCounterTarget;
+            public bool hookCounter;
             public long baitId;
             public DroppedItem oceanCatch;
             public HashSet<DiverMotor> ramVictims;
@@ -88,10 +92,10 @@ namespace Raid
                     forward=heading,
                     velocity=velocity,
                     scale=scale,
-                    slot=slot,victim=-1,group=group,ocean=ocean},
+                    slot=slot,victim=-1,group=group,ocean=ocean,remoraPullOwner=-1},
                 card=card,cost=cost,vitality=vitality,collider=hit,exit=point,
                 hitShapes=ocean || card.kind==DefenseSpecies.Abductor?go.GetComponents<Collider>():null,
-                ramVictims=ocean && card.kind==DefenseSpecies.Rammer?new HashSet<DiverMotor>():null
+                ramVictims=card.kind==DefenseSpecies.Rammer?new HashSet<DiverMotor>():null
             };
             go.transform.localScale=Vector3.one*a.data.scale;
             go.transform.rotation=Quaternion.LookRotation(a.data.forward);
@@ -154,14 +158,14 @@ namespace Raid
             return true;
         }
 
-        bool DefensePathClear(Vector3 from,Vector3 to,DiverMotor prey=null)
+        bool DefensePathClear(Vector3 from,Vector3 to,DiverMotor prey=null,bool ignoreSwimmers=false)
         {
             var leg=to-from;
             if(leg.sqrMagnitude<.015f)return true;
             int steps=Mathf.Max(1,Mathf.CeilToInt(leg.magnitude/1.2f));
             var vessel=NereidVessel.Active;
             if(vessel)for(int i=1;i<=steps;i++)if(vessel.ContainsSealed(from+leg*((float)i/steps)))return false;
-            return !DefenseObstacle(from,leg.normalized,leg.magnitude,prey,out _);
+            return !DefenseObstacle(from,leg.normalized,leg.magnitude,prey,out _,passCrew:ignoreSwimmers);
         }
 
         bool DefenseObstacle(Vector3 from,Vector3 direction,float distance,DiverMotor prey,out RaycastHit nearest,bool passCrew=false)
@@ -185,14 +189,19 @@ namespace Raid
             return nearest.collider;
         }
 
-        bool DefenseOccupied(Vector3 point,DiverMotor prey)
+        bool DefenseOccupied(Vector3 point,DiverMotor prey,bool ignoreSwimmers=false)
         {
             float radius=defenseTuning.sceneryClearance;
-            if(!prey)return Physics.CheckSphere(point,radius,obstacleMask,QueryTriggerInteraction.Ignore);
+            if(!prey && !ignoreSwimmers)return Physics.CheckSphere(point,radius,obstacleMask,QueryTriggerInteraction.Ignore);
             int count=Physics.OverlapSphereNonAlloc(point,radius,pursuitOverlaps,obstacleMask,QueryTriggerInteraction.Ignore);
             if(count==pursuitOverlaps.Length)return true;
             for(int i=0;i<count;i++)
-                if(pursuitOverlaps[i].GetComponentInParent<DiverMotor>()!=prey)return true;
+            {
+                var shape=pursuitOverlaps[i];
+                var diver=shape.GetComponentInParent<DiverMotor>();
+                if(diver && (diver==prey || ignoreSwimmers) || ignoreSwimmers && shape.GetComponentInParent<FishActor>())continue;
+                return true;
+            }
             return false;
         }
 
@@ -559,8 +568,7 @@ namespace Raid
                         float along=Mathf.Clamp01(Vector3.Dot(chest-prior,sweep)/sweep.sqrMagnitude);
                         if((prior+sweep*along-chest).sqrMagnitude>1.21f)continue;
                         a.ramHit=true;
-                        diver.DamageFromCreature(a.card.diverDamage*a.data.scale);
-                        diver.ApplyTetherMotion(a.data.forward*.86f);
+                        LandRam(a,diver);
                         break;
                     }
             }
@@ -569,8 +577,12 @@ namespace Raid
             {
                 if(EligibleVictim(a.target) && (a.target.transform.position+Vector3.up*.55f-a.data.position).sqrMagnitude<2.8f && ClearDefenseLine(a.data.position,a.target.transform.position+Vector3.up*.55f,a.target))
                 {
-                    a.target.DamageFromCreature(a.card.diverDamage*a.data.scale);
-                    a.target.ApplyTetherMotion(a.data.forward*.52f);
+                    if(a.data.kind==DefenseSpecies.Rammer)LandRam(a,a.target);
+                    else
+                    {
+                        MarkPredatorContact(a,CaptiveChest(a.target));
+                        a.target.TakePredatorImpact(a.card.diverDamage*a.data.scale,a.data.forward*2.7f);
+                    }
                 }
             }
             else if(close && strikingField)
@@ -863,7 +875,11 @@ namespace Raid
         void TearRemora(DefenseAttacker a)
         {
             if(inkClouds.Count>=4)inkClouds.RemoveAt(0);
-            inkClouds.Add(new InkCloud{id=++inkSerial,at=DefenseClock,center=a.data.position,forward=a.data.forward});
+            var surface=a.collider.transform;
+            var jaw=surface.TransformPoint(ShieldSnout(a.data.kind));
+            var rear=DefenseLineAnchor(a,surface.TransformPoint(new Vector3(0,-.08f,-.65f)));
+            inkClouds.Add(new InkCloud{id=++inkSerial,at=DefenseClock,center=Vector3.Lerp(jaw,rear,.48f),
+                forward=a.data.forward,head=jaw,tail=rear,scale=a.data.scale});
             a.attached=false;
         }
 
