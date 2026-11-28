@@ -59,14 +59,12 @@ namespace Raid
             reef.Active = true;
             reef.Deep = depthTier > 1;
             bool seekClam=SpawnLayout?.clamEnabled!=false && !reef.HasClam;
-            bool seekEel=(SpawnLayout?.eelEnabled??reef.Deep) && !reef.HasEel;
             bool seekKraken=(SpawnLayout?.krakenEnabled??reef.Deep) && !reef.HasKraken;
-            if (Time.time >= reefArrivalAt && (seekClam || seekEel || seekKraken))
+            if (Time.time >= reefArrivalAt && (seekClam || seekKraken))
             {
                 reefArrivalAt = Time.time + 1;
                 if (seekClam) reef.HasClam = TryBottomSite(ClamArrival, tuning.clamArrivalRadius, 1.15f, out reef.Clam);
                 if (seekKraken) reef.HasKraken = TryBottomSite(KrakenArrival, tuning.krakenArrivalRadius, 1.8f, out reef.Kraken);
-                if (seekEel && Time.time >= nextCagedEelArrival) reef.HasEel = TryEelEntry(ref reef);
             }
             bool winch=w.Team.hoistPhase==HoistPhase.Raising || w.Team.hoistPhase==HoistPhase.Returning;
             bool movingWinch=winch&&w.container!=null;
@@ -136,6 +134,8 @@ namespace Raid
             float nearest=main.WaveActive && !main.WaveAwaitingEntry?Vector3.Distance(eye,main.WavePosition):float.PositiveInfinity;
             if(r.Active)
             {
+                foreach(var actor in defenseActors)
+                    if(actor.ocean)nearest=Mathf.Min(nearest,Vector3.Distance(eye,actor.position));
                 if(main.PredatorHealth>0)nearest=Mathf.Min(nearest,Vector3.Distance(eye,main.PredatorPosition));
                 if(r.HasEel)nearest=Mathf.Min(nearest,Vector3.Distance(eye,r.Eel));
                 if(r.KrakenPhase!=0)nearest=Mathf.Min(nearest,Vector3.Distance(eye,r.Sweep));

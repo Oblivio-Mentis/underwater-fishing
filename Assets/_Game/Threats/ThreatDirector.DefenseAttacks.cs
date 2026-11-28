@@ -38,6 +38,10 @@ namespace Raid
             public readonly List<DefenseHook> hooks=new(4);
             public FishFightBrain fight;
             public double nextFightDeflection;
+            public double nextOceanThink, oceanLureUntil;
+            public long baitId;
+            public DroppedItem oceanCatch;
+            public HashSet<DiverMotor> ramVictims;
         }
 
         bool TrySpawnAttacker(DefenseTuning.Species card,Vector3 point,int slot,int group,bool large)
@@ -52,7 +56,16 @@ namespace Raid
             // Authored fallback lanes were checked with a nominal, rather than rolled, scale.
             if(card.kind==DefenseSpecies.Remora && !OutsideAttackEntry(card.kind,point,heading,scale))return false;
             int cost=card.cost+(size>defenseTuning.large && AvailableBudget()>card.cost?1:0);
-            var go=new GameObject("Defense target");
+            CreateAttacker(card,point,heading,scale,slot,group,cost,card.health*size,
+                slot>=0?swimmer.Velocity:Vector3.zero,false);
+            var s=Defense;if(slot>=0)s.promoted|=1UL<<slot;defenseState.Value=s;
+            return true;
+        }
+
+        DefenseAttacker CreateAttacker(DefenseTuning.Species card,Vector3 point,Vector3 heading,float scale,
+            int slot,int group,int cost,float vitality,Vector3 velocity,bool ocean)
+        {
+            var go=new GameObject(ocean?"Ocean predator":"Defense target");
             go.transform.SetParent(transform,true);
             go.transform.position=point;
             go.layer=Mathf.Max(0,RaiderLayer);
@@ -72,24 +85,24 @@ namespace Raid
             var a=new DefenseAttacker {
                 data=new AttackerSnapshot{id=++actorSerial,kind=card.kind,position=point,
                     forward=heading,
-                    velocity=slot>=0?swimmer.Velocity:Vector3.zero,
+                    velocity=velocity,
                     scale=scale,
-                    slot=slot,victim=-1,group=group},
-                card=card,cost=cost,vitality=card.health*size,collider=hit,exit=point,
-                hitShapes=card.kind==DefenseSpecies.Abductor?go.GetComponents<Collider>():null
+                    slot=slot,victim=-1,group=group,ocean=ocean},
+                card=card,cost=cost,vitality=vitality,collider=hit,exit=point,
+                hitShapes=ocean || card.kind==DefenseSpecies.Abductor?go.GetComponents<Collider>():null,
+                ramVictims=ocean && card.kind==DefenseSpecies.Rammer?new HashSet<DiverMotor>():null
             };
             go.transform.localScale=Vector3.one*a.data.scale;
             go.transform.rotation=Quaternion.LookRotation(a.data.forward);
             attackers.Add(a);
-            var s=Defense;if(slot>=0)s.promoted|=1UL<<slot;defenseState.Value=s;
-            return true;
+            return a;
         }
 
         void SetPose(DefenseAttacker a,AttackerPose pose,float seconds)
         {
             a.data.pose=pose;
             a.data.poseAt=DefenseClock;
-            if(pose==AttackerPose.Strike)a.ramHit=false;
+            if(pose==AttackerPose.Strike){a.ramHit=false;a.ramVictims?.Clear();}
             if(pose==AttackerPose.Approach)a.data.tongueAim=default;
             if(!a.attached && pose is (AttackerPose.Approach or AttackerPose.Retreat or AttackerPose.Stagger))
                 a.data.shieldContact=default;
@@ -107,9 +120,11 @@ namespace Raid
             float best=range;
             foreach(var diver in DiverMotor.ServerDivers)
             {
-                if(!EligibleVictim(diver) || a.data.kind==DefenseSpecies.Abductor && !diver.CanBeRaidCaptive)continue;
+                if(!EligibleVictim(diver) || (a.data.kind==DefenseSpecies.Abductor ||
+                    a.data.ocean && a.data.kind is (DefenseSpecies.Remora or DefenseSpecies.Thief)) && !diver.CanBeRaidCaptive)continue;
                 Vector3 point=diver.transform.position+Vector3.up*.55f;
                 float score=Vector3.Distance(a.data.position,point);
+                if(a.data.ocean && (score>range || ReefHabitats.InShelter(diver.transform.position) || ShieldContains(point)))continue;
                 if(a.data.kind==DefenseSpecies.Stalker || a.data.kind==DefenseSpecies.Abductor)
                 {
                     var tool=diver.GetComponent<HarpoonTool>();
@@ -140,10 +155,10 @@ namespace Raid
             return !DefenseObstacle(from,leg.normalized,leg.magnitude,prey,out _);
         }
 
-        bool DefenseObstacle(Vector3 from,Vector3 direction,float distance,DiverMotor prey,out RaycastHit nearest)
+        bool DefenseObstacle(Vector3 from,Vector3 direction,float distance,DiverMotor prey,out RaycastHit nearest,bool passCrew=false)
         {
             var radius=defenseTuning.sceneryClearance;
-            if(!prey)return Physics.SphereCast(from,radius,direction,out nearest,distance,obstacleMask,QueryTriggerInteraction.Ignore);
+            if(!prey && !passCrew)return Physics.SphereCast(from,radius,direction,out nearest,distance,obstacleMask,QueryTriggerInteraction.Ignore);
             int count=Physics.SphereCastNonAlloc(from,radius,direction,pursuitSurfaceHits,distance,obstacleMask,QueryTriggerInteraction.Ignore);
             if(count==pursuitSurfaceHits.Length)
                 return Physics.SphereCast(from,radius,direction,out nearest,distance,obstacleMask,QueryTriggerInteraction.Ignore);
@@ -152,7 +167,9 @@ namespace Raid
             for(int i=0;i<count;i++)
             {
                 var hit=pursuitSurfaceHits[i];
-                if(hit.distance>=closest || hit.collider.GetComponentInParent<DiverMotor>()==prey)continue;
+                if(hit.distance>=closest)continue;
+                var diver=hit.collider.GetComponentInParent<DiverMotor>();
+                if(diver && (passCrew || diver==prey))continue;
                 closest=hit.distance;
                 nearest=hit;
             }
@@ -460,19 +477,7 @@ namespace Raid
                 bool hunts=a.counter || a.data.kind is DefenseSpecies.Abductor or DefenseSpecies.Stalker;
                 if(hunts && a.target==null)a.target=ChooseDefenseVictim(a,a.counter?15f:a.data.kind==DefenseSpecies.Abductor?15f:10f);
                 if(!EligibleVictim(a.target))a.target=null;
-                if(a.data.kind==DefenseSpecies.Stalker && a.target)
-                {
-                    var view=a.target.AimDirection;
-                    var line=(a.data.position-a.target.transform.position).normalized;
-                    if(Vector3.Dot(view,line)>.86f && (a.data.position-a.target.transform.position).sqrMagnitude<45)
-                    {
-                        var flank=Vector3.Cross(Vector3.up,line).normalized;
-                        a.target=null;
-                        a.goal=a.data.position+flank*(a.data.id%2==0?6:-6)+Vector3.down*1.25f;
-                        SetPose(a,AttackerPose.Retreat,1.65f);
-                        return;
-                    }
-                }
+                if(TryStalkerFlank(a))return;
                 Vector3 approachNormal=Vector3.zero;
                 Vector3 destination=a.target?a.target.transform.position+Vector3.up*.55f:
                     ContactPosition(a.data,contact,out approachNormal);
@@ -591,6 +596,18 @@ namespace Raid
             SetPose(a,AttackerPose.Retreat,a.card.cooldown);
         }
 
+        bool TryStalkerFlank(DefenseAttacker a)
+        {
+            if(a.data.kind!=DefenseSpecies.Stalker || !a.target)return false;
+            var offset=a.data.position-a.target.transform.position;
+            if(offset.sqrMagnitude>=45 || Vector3.Dot(a.target.AimDirection,offset.normalized)<=.86f)return false;
+            var flank=Vector3.Cross(Vector3.up,offset.normalized).normalized;
+            a.target=null;
+            a.goal=a.data.position+flank*(a.data.id%2==0?6:-6)+Vector3.down*1.25f;
+            SetPose(a,AttackerPose.Retreat,1.65f);
+            return true;
+        }
+
         bool TryCapture(DefenseAttacker a,DiverMotor victim)
         {
             int able=0,held=0;
@@ -599,7 +616,9 @@ namespace Raid
             foreach(var actor in attackers)if(actor.data.victim>=0)held++;
             bool solo=able==1;
             double now=DefenseClock;
-            if(held>=Mathf.Clamp(able/2,1,2) || !victim.BeginRaidCarry(a.data.id,solo,now))return false;
+            bool soloEscape=solo && (!a.data.ocean || a.data.kind!=DefenseSpecies.Thief);
+            byte oceanGrip=a.data.ocean?(byte)((int)a.data.kind+1):(byte)0;
+            if(held>=Mathf.Clamp(able/2,1,2) || !victim.BeginRaidCarry(a.data.id,soloEscape,now,oceanGrip))return false;
             a.data.victim=victim.OwnerId;
             a.target=victim;
             a.captiveController=victim.GetComponent<CharacterController>();
@@ -610,7 +629,7 @@ namespace Raid
             float carry=solo?defenseTuning.soloCarrySeconds:defenseTuning.carrySeconds;
             a.captureStarted=now;
             a.data.tongueGripAt=a.captureStarted;
-            a.captureUntil=a.captureStarted+carry;
+            a.captureUntil=a.data.ocean && a.data.kind==DefenseSpecies.Remora?double.PositiveInfinity:a.captureStarted+carry;
             a.rescuePull=0;
             a.gripObstruction=0;
             SetPose(a,AttackerPose.Carry,carry);
@@ -677,12 +696,20 @@ namespace Raid
                 if(shape && shape.enabled)Physics.IgnoreCollision(a.captiveController,shape,ignore);
         }
 
-        internal bool RescueDefenseVictim(DiverMotor victim)
+        internal bool RescueDefenseVictim(DiverMotor victim,bool harpoon=false)
         {
             if(!IsServerInitialized || !victim || victim.RaidCaptive<=0)return false;
             foreach(var a in attackers)
                 if(a.data.id==victim.RaidCaptive && a.target==victim)
-                {victim.PresentRaidReleasePose();ReleaseVictim(a);SetPose(a,AttackerPose.Stagger,1.4f);return true;}
+                {
+                    if(a.data.ocean && (a.data.kind==DefenseSpecies.Remora ||
+                        a.data.kind==DefenseSpecies.Thief && !harpoon))return false;
+                    victim.PresentRaidReleasePose();
+                    ReleaseVictim(a);
+                    if(a.data.ocean)RetreatIntoOcean(a);
+                    else SetPose(a,AttackerPose.Stagger,1.4f);
+                    return true;
+                }
             return false;
         }
 
@@ -783,6 +810,11 @@ namespace Raid
             bool fallFromShield=false)
         {
             var a=attackers[index];
+            if(a.data.ocean)
+            {
+                RemoveOceanPredator(index,loot,fled,catcher,blastOrigin,blastRadius);
+                return;
+            }
             var world=RaidWorld.Instance;
             ReleaseVictim(a);
             ClearHooks(a,false);
@@ -819,7 +851,7 @@ namespace Raid
 
         internal void BlastDefense(Vector3 origin,float radius,float damage)
         {
-            if(!IsServerInitialized || !DefenseActive || radius<=0 || damage<=0)return;
+            if(!IsServerInitialized || radius<=0 || damage<=0)return;
             for(int i=attackers.Count-1;i>=0;i--)
             {
                 var a=attackers[i];

@@ -171,7 +171,7 @@ namespace Raid
                 rig.contents.Add(sample);
                 return;
             }
-            if (threats && rig.contents.Count > 0 && (threats.AnglerPosition-rig.position).magnitude < Fishery.trapPredatorDistance &&
+            if (threats && rig.contents.Count > 0 && threats.OceanPredatorNear(rig.position,Fishery.trapPredatorDistance) &&
                 Random.value < Fishery.trapPredatorLoss/GearScale(rig,"reinforced"))
             {
                 rig.contents.RemoveAt(rig.contents.Count-1);

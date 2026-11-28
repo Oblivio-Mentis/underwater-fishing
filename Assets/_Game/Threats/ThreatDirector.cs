@@ -103,6 +103,7 @@ namespace Raid
         {
             if (!IsServerInitialized) return;
             depthTier = Mathf.Clamp(tier, 1, 2);
+            ClearOceanPredators();
             ResetReef();
             ThreatSnapshot next = state.Value;
             next.PredatorPosition = AnglerArrival;
@@ -151,8 +152,7 @@ namespace Raid
             if(Nereid.NereidVessel.Active!=null)
             {
                 TickReef(ref next,dt);
-                if(SpawnLayout?.anglerEnabled==false)next.PredatorHealth=0;
-                else if(reefState.Value.Active)TickAngler(ref next,dt);
+                TickOceanPredators(dt);
             }
             else TickPredator(ref next, dt);
             if (next.WaveActive && next.WaveAwaitingEntry && Time.time >= waveArrivalAt)
@@ -321,6 +321,6 @@ namespace Raid
         }
 
         private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
-        private void OnDestroy() { if (Instance == this) Instance = null; if (ownsTuning) Destroy(tuning); if (ownsProfile) Destroy(anglerProfile); if(ownsDefenseTuning)Destroy(defenseTuning); if(inkMaterial)Destroy(inkMaterial); }
+        private void OnDestroy() { if (Instance == this) Instance = null; if (ownsTuning) Destroy(tuning); if (ownsProfile) Destroy(anglerProfile); if(ownsDefenseTuning)Destroy(defenseTuning); if(inkMaterial)Destroy(inkMaterial); if(faceShadeMaterial)Destroy(faceShadeMaterial); }
     }
 }

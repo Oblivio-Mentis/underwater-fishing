@@ -98,7 +98,7 @@ namespace Raid.Nereid
             }
             if(service)
             {
-                int serverRank=world!=null && world.IsServerInitialized?(world.Team?.TeamRank(SkillLine.GoshaDelivery)??0):0;
+                int serverRank=world!=null && world.NetworkObject && world.IsServerInitialized?(world.Team?.TeamRank(SkillLine.GoshaDelivery)??0):0;
                 service.gameObject.SetActive(Mathf.Max(delivery,serverRank)>=5);
                 if(service.isActiveAndEnabled)service.SetFlow(world!=null && world.Gosha.ServiceHatchActive?1:0);
             }

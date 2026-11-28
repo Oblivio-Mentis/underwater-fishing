@@ -33,7 +33,7 @@ namespace Raid
             public DefenseUrgency urgency;
             public Vector3 position, forward, impactOffset, snatchPoint, tongueAim, remoraPull;
             public Vector3 velocity, shieldContact;
-            public bool shieldAttached;
+            public bool shieldAttached, ocean;
             public float scale, effort, fightRemaining;
             public byte hookCount;
             public double poseAt, stolenAt, tongueGripAt, tongueReleasedAt, fightAt;
@@ -63,7 +63,7 @@ namespace Raid
 
         public DefenseSnapshot Defense => defenseState.Value;
         public bool DefenseActive => Defense.phase!=DefensePhase.Idle;
-        public int DefenseActorCount => defenseActors.Count;
+        public int DefenseActorCount => DefenseActive?defenseActors.Count:0;
         public AttackerSnapshot DefenseActorAt(int index) => defenseActors[index];
         public float DefenseAge => Mathf.Max(0,(float)(DefenseClock-Defense.phaseAt));
         public float SwarmAge => Mathf.Max(0,(float)(DefenseClock-Defense.beginsAt));
@@ -103,6 +103,7 @@ namespace Raid
         {
             foreach(var a in attackers){ReleaseVictim(a);ClearHooks(a,false);if(a.collider)Destroy(a.collider.gameObject);}
             attackers.Clear();defenseActors.Clear();inkClouds.Clear();activeRaid=null;
+            ResetOceanPopulation();
             defenseState.Value=new DefenseSnapshot{integrity=defenseTuning.maximumIntegrity,
                 maximum=defenseTuning.maximumIntegrity,blackoutFadeAt=blackoutFadeAt};
         }
@@ -147,6 +148,7 @@ namespace Raid
 
         void StartDefense(DefenseRecord record)
         {
+            ClearOceanPredators();
             activeRaid=record;
             raidRandom=new System.Random(record.seed ^ record.spent);
             double now=DefenseClock;
@@ -483,6 +485,7 @@ namespace Raid
                 data.hookCount=(byte)actor.hooks.Count;
                 data.fightRemaining=1-Mathf.Clamp01(actor.progress/FightWork(actor));
                 data.urgency=actor.data.victim>=0?DefenseUrgency.Rescue:
+                    data.ocean?DefenseUrgency.None:
                     actor.catchItem!=null || actor.seekingStock?DefenseUrgency.Stock:
                     actor.attached || Defense.phase==DefensePhase.Assault && !actor.target && data.hookCount==0 &&
                     data.pose is AttackerPose.Approach or AttackerPose.Windup or AttackerPose.Strike

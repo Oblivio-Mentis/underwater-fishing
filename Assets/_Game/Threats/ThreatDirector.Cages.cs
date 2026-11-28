@@ -4,13 +4,32 @@ namespace Raid
 {
     public sealed partial class ThreatDirector
     {
-        float nextCagedEelArrival;
+        static DefenseSpecies? OceanCageSpecies(string id) => id switch
+        {
+            "ReefAngler"=>DefenseSpecies.Stalker,
+            "NetEel"=>DefenseSpecies.Thief,
+            _=>null
+        };
+
+        int OceanCagePrey(string id,Vector3 centre,float radius)
+        {
+            var kind=OceanCageSpecies(id);
+            if(!kind.HasValue)return -1;
+            for(int i=0;i<attackers.Count;i++)
+            {
+                var a=attackers[i];
+                if(a.data.ocean && a.data.kind==kind.Value && a.data.victim<0 && a.oceanCatch.id==0 &&
+                    (a.data.position-centre).sqrMagnitude<=radius*radius && PredatorClear(a.data.position,centre,0))return i;
+            }
+            return -1;
+        }
 
         // Only the animals represented in the fishery definition have a cargo form.
         // The kraken and the vessel's hunger-wave attacker keep their own combat loops.
         internal bool CageAnimalNear(CageSpecies species, Vector3 centre, float radius)
         {
             if (!IsServerInitialized || !reefState.Value.Active || (species.deepOnly && depthTier < 2)) return false;
+            if(OceanCagePrey(species.id,centre,radius)>=0)return true;
             Vector3 position;
             switch (species.id)
             {
@@ -30,6 +49,12 @@ namespace Raid
         internal bool TakeCageAnimal(CageSpecies species, Vector3 centre, float radius)
         {
             if (!CageAnimalNear(species, centre, radius)) return false;
+            int ocean=OceanCagePrey(species.id,centre,radius);
+            if(ocean>=0)
+            {
+                RemoveOceanPredator(ocean,false,false);
+                return true;
+            }
             if (species.id == "ReefAngler")
             {
                 var main = state.Value;
@@ -46,7 +71,6 @@ namespace Raid
                 reef.EelPhase = 0;
                 eelTarget = null;
                 reefState.Value = reef;
-                nextCagedEelArrival = Time.time + Mathf.Max(1f, tuning.predatorRespawnSeconds);
             }
             return true;
         }
@@ -54,28 +78,30 @@ namespace Raid
         internal void ReleaseCageAnimal(string id, Vector3 point)
         {
             if (!IsServerInitialized || !reefState.Value.Active || !PredatorClear(point,point+Vector3.up*.1f,0)) return;
-            if (id == "ReefAngler" && state.Value.PredatorHealth <= 0)
+            var kind=OceanCageSpecies(id);
+            if(kind.HasValue)
             {
-                var main = state.Value;
-                main.PredatorPosition = point;
-                main.PredatorHealth = tuning.predatorHealth * Strength;
-                AnglerRecover(ref main, P.stunnedCooldown);
-                state.Value = main;
-            }
-            else if (id == "NetEel" && !reefState.Value.HasEel)
-            {
-                var reef = reefState.Value;
-                reef.HasEel = true;
-                reef.Eel = point;
-                reef.EelHeading = Vector3.forward;
-                DistractEel(ref reef,point+Vector3.forward*3,4);
-                reefState.Value = reef;
+                if(!DefenseActive && !double.IsPositiveInfinity(oceanArrival[(int)kind.Value]) &&
+                    defenseTuning.For(kind.Value) is DefenseTuning.Species card)SpawnOceanPredator(card,point);
+                return;
             }
         }
 
         internal void AdvertiseCage(Vector3 centre, DiverMotor bait, float radius, bool artificial, bool attractEel)
         {
             if (!IsServerInitialized || !reefState.Value.Active) return;
+            foreach(var a in attackers)
+            {
+                if(!a.data.ocean || a.data.pose!=AttackerPose.Approach || a.target ||
+                    a.data.kind!=DefenseSpecies.Stalker && !(attractEel && a.data.kind==DefenseSpecies.Thief) ||
+                    (a.data.position-centre).sqrMagnitude>radius*radius)continue;
+                if(EligibleVictim(bait) && ClearDefenseLine(a.data.position,CaptiveChest(bait),bait))a.target=bait;
+                else if(artificial && PredatorClear(a.data.position,centre,0))
+                {
+                    a.stockApproach=centre;
+                    a.oceanLureUntil=DefenseClock+1;
+                }
+            }
             var main = state.Value;
             if (main.PredatorHealth > 0 && (centre-main.PredatorPosition).sqrMagnitude < radius*radius)
             {

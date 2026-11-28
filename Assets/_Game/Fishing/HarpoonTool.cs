@@ -333,7 +333,7 @@ namespace Raid
         private void FireServer()
         {
             if (HasBallLine || HasDefenseLine || (RaidWorld.Instance?.IsHoldingGosha(Motor)??false) || (RaidWorld.Instance?.GoshaKnocked(Motor)??false))return;
-            if (!OwnsHarpoon || HandsFull || tuning == null || ActiveSlot != 0 || AssistTarget != null || _fish != null || TetherActive || Motor.IsHelpless || Time.unscaledTime < _nextFire) return;
+            if (!OwnsHarpoon || HandsFull || tuning == null || ActiveSlot != 0 || AssistTarget != null || _fish != null || TetherActive || Motor.IsHelpless || Motor.RemoraOnFace || Time.unscaledTime < _nextFire) return;
             if(FishLoadTarget(out _,out _) && CargoDispatch.ServerSeesOpening(RaidWorld.Instance,Motor,Motor.AimDirection))return;
             _nextFire = Time.unscaledTime + Mathf.Max(0.1f, tuning.fireCooldown);
             Vector3 eye = transform.position + Vector3.up * 0.6f;
@@ -685,7 +685,7 @@ namespace Raid
                 var raid=ThreatDirector.Instance;
                 raidRescueWinding+=Time.fixedDeltaTime*Mathf.Max(.5f,ReelMultiplier);
                 if(!raid || raidRescueWinding<raid.defenseTuning.rescuePullSeconds)return;
-                raid.RescueDefenseVictim(target.Motor);
+                if(!raid.RescueDefenseVictim(target.Motor,harpoon:true))return;
                 raidRescueWinding=0;
             }
             float separation = Safe(friendTetherTuning.stopDistance, 1.8f, .8f, Mathf.Max(.8f, TetherMaxRange - .25f));

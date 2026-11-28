@@ -10,7 +10,7 @@ namespace Raid
         internal bool HookDefense(HarpoonTool tool,RaycastHit hit,out HarpoonContact contact)
         {
             contact=default;
-            if(!IsServerInitialized || !DefenseActive || !hit.collider || !tool || tool.HasDefenseLine || tool.Motor.IsTrapped)return false;
+            if(!IsServerInitialized || !hit.collider || !tool || tool.HasDefenseLine || tool.Motor.IsTrapped)return false;
             foreach(var a in attackers)
             {
                 if(hit.collider.transform!=a.collider.transform || a.hooks.Count>=4)continue;
@@ -21,7 +21,7 @@ namespace Raid
                 {
                     if(!predatorFightProfile)predatorFightProfile=Resources.Load<FishFightProfile>("ExpeditionDefenseFight");
                     var profile=predatorFightProfile?predatorFightProfile:tool.tuning.FightProfile("Needlefish");
-                    a.fight=new FishFightBrain(profile,unchecked(Defense.seed*397^a.data.id));
+                    a.fight=new FishFightBrain(profile,unchecked((a.data.ocean?depthTier:Defense.seed)*397^a.data.id));
                     a.data.fightPhase=a.data.victim<0?FishBehaviour.HookShock:FishBehaviour.None;
                     a.data.fightAt=DefenseClock;
                 }
@@ -31,7 +31,7 @@ namespace Raid
                 a.data.impactOffset=Quaternion.Inverse(Quaternion.LookRotation(a.data.forward))*(hit.point-a.data.position);
                 tool.AttachDefenseLine(a.data.id);
                 tool.UpdateFishingLine(distance,.1f);
-                var s=state.Value;s.WaveHits++;state.Value=s;
+                if(!a.data.ocean){var s=state.Value;s.WaveHits++;state.Value=s;}
                 return true;
             }
             return false;
@@ -68,7 +68,14 @@ namespace Raid
             a.fight=null;
             if(a.data.victim>=0)
             {
+                if(a.data.ocean && a.data.kind==DefenseSpecies.Remora)
+                {SetPose(a,AttackerPose.Latch,0);return;}
                 SetPose(a,AttackerPose.Carry,Mathf.Max(0,(float)(a.captureUntil-DefenseClock)));
+                return;
+            }
+            if(a.data.ocean)
+            {
+                if(a.oceanCatch.id==0)RetreatIntoOcean(a);
                 return;
             }
             if(Defense.phase!=DefensePhase.Assault){SetPose(a,AttackerPose.Carry,0);return;}
@@ -128,6 +135,8 @@ namespace Raid
             var brain=a.fight;
             float surge=0;
             bool rescuing=a.data.victim>=0;
+            bool faceLatch=rescuing && a.data.ocean && a.data.kind==DefenseSpecies.Remora;
+            bool planted=a.attached || faceLatch;
             if(!rescuing)
             {
                 brain.Tick(new FishFightInput {
@@ -157,7 +166,7 @@ namespace Raid
                 var tool=hook.tool;
                 float cable=1+world.SkillFactor(tool.Motor,SkillLine.Cable);
                 float teamwork=(a.hooks.Count>1 || tool.IsAssisted)?1.28f+world.SkillFactor(tool.Motor,SkillLine.SyncPull):1;
-                float jawLoad=a.attached?1.27f:1;
+                float jawLoad=planted?1.27f:1;
                 bool winding=tool.Reeling && hook.obstructed<=0 && hook.line.Loaded(hook.distance,tool.tuning.slackAllowance);
                 if(!winding)hook.line.Slip(hook.distance);
                 float resistance=rescuing?.065f:brain.Weakened?.055f:.105f+.89f*surge;
@@ -189,7 +198,7 @@ namespace Raid
                 OnDefenseEscape(a,escapedFrom);
                 return true;
             }
-            if(a.attached)
+            if(planted)
             {
                 Vector3 stretch=Vector3.zero;
                 if(totalWinding>.01f && pull.sqrMagnitude>.01f)
@@ -209,9 +218,21 @@ namespace Raid
             if(rescuing)
             {
                 a.rescuePull+=dt*combined;
-                if(a.rescuePull<defenseTuning.rescuePullSeconds)return true;
+                if(a.rescuePull<(faceLatch?needed:defenseTuning.rescuePullSeconds))return true;
                 a.target?.PresentRaidReleasePose();
+                if(faceLatch)
+                {
+                    TearRemora(a);
+                    RemoveAttacker(index,true,false,strongest.tool);
+                    return true;
+                }
                 ReleaseVictim(a);
+                if(a.data.ocean && a.data.kind==DefenseSpecies.Thief)
+                {
+                    ClearHooks(a,false);
+                    RetreatIntoOcean(a);
+                    return true;
+                }
             }
             a.progress+=dt*combined*Mathf.Lerp(1,.71f,surge);
             if(!a.attached)SwimAgainstLine(a,strongest,brain,combined,dt);

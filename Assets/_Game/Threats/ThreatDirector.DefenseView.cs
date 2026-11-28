@@ -22,6 +22,7 @@ namespace Raid
             public float handoffAt=-1;
             public SkinnedMeshRenderer squidSkin;
             public bool captiveCamera;
+            public GameObject faceShade;
             public Renderer[] remoraSkin;
             public MaterialPropertyBlock remoraMaterial;
             public RemoraStretch remora;
@@ -45,6 +46,7 @@ namespace Raid
         readonly List<int> retiredInk=new();
         readonly HashSet<int> liveInk=new();
         Material inkMaterial;
+        Material faceShadeMaterial;
         MaterialPropertyBlock inkProperties;
         DefenseAtmosphereView atmosphere;
         static readonly int RaidPromotion=Shader.PropertyToID("_RaidPromotion");
@@ -112,7 +114,7 @@ namespace Raid
             foreach(var current in defenseActors)
             {
                 visibleIds.Add(current.id);
-                if(!visibleAttackers.TryGetValue(current.id,out var visual))
+                if(!visibleAttackers.TryGetValue(current.id,out var visual) || !visual.root)
                 {
                     var model=DefenseCreatureAssets.Model(current.kind,transform);
                     if(!model)continue;
@@ -168,7 +170,7 @@ namespace Raid
                             skin.localBounds=bounds;
                         }
                     }
-                    visibleAttackers.Add(current.id,visual);
+                    visibleAttackers[current.id]=visual;
                 }
                 UpdateAttackModel(current,visual);
                 if(visual.lastPose!=current.pose)
@@ -186,7 +188,11 @@ namespace Raid
             }
             retiredViews.Clear();
             foreach(var pair in visibleAttackers)
-                if(!visibleIds.Contains(pair.Key)){Destroy(pair.Value.root.gameObject);retiredViews.Add(pair.Key);}
+                if(!visibleIds.Contains(pair.Key))
+                {
+                    if(pair.Value.root)Destroy(pair.Value.root.gameObject);
+                    retiredViews.Add(pair.Key);
+                }
             foreach(int id in retiredViews)visibleAttackers.Remove(id);
             PresentDefenseAtmosphere(snapshot);
         }
@@ -302,6 +308,7 @@ namespace Raid
             var vessel=NereidVessel.Active;
             float hullScale=snapshot.scale*(snapshot.kind==DefenseSpecies.Abductor?1.30f:1f);
             bool attached=snapshot.shieldAttached && !Defense.breached;
+            bool faceLatch=snapshot.ocean && snapshot.kind==DefenseSpecies.Remora && snapshot.victim>=0;
             Quaternion attachedRotation=Quaternion.identity;
             if(attached)
             {
@@ -340,7 +347,7 @@ namespace Raid
             float tailWave=CatchFishModel.SwimWave(view.phase,.79f,view.stroke);
             float tipWave=CatchFishModel.SwimWave(view.phase,1,view.stroke);
             float finWave=CatchFishModel.SwimWave(view.phase,.39f,view.stroke);
-            if(attached && snapshot.kind==DefenseSpecies.Remora)
+            if((attached || faceLatch) && snapshot.kind==DefenseSpecies.Remora)
             {
                 float held=Mathf.Lerp(1,.26f,Mathf.Clamp01(snapshot.remoraPull.magnitude/1.25f));
                 tailWave*=held;
@@ -369,6 +376,7 @@ namespace Raid
                 rotation=Quaternion.LookRotation(snapshot.forward);
             }
             root.SetPositionAndRotation(next,rotation);
+            PresentFaceLatch(snapshot,view,faceLatch);
             float poseAge=Mathf.Max(0,(float)(DefenseClock-snapshot.poseAt));
             float compression=snapshot.pose==AttackerPose.Windup?Mathf.SmoothStep(0,.15f,poseAge/.95f):
                 snapshot.pose==AttackerPose.Strike?-.17f*Mathf.Exp(-poseAge*2.9f):0;
@@ -395,7 +403,7 @@ namespace Raid
                 AttackerPose.Carry=>8,
                 _=>tipWave*4
             };
-            if(view.jaw)view.jaw.localRotation=view.jawRest*Quaternion.Euler(jawAngle,0,0);
+            if(view.jaw)view.jaw.localRotation=view.jawRest*Quaternion.Euler(faceLatch?12+tipWave*5:jawAngle,0,0);
             if(view.tongue)PresentSquid(snapshot,view,poseAge,tipWave);
             if(view.remoraSkin!=null)PresentRemoraStretch(snapshot,view,blend);
             PresentRaiderWake(view,snapshot,pace);
@@ -412,7 +420,7 @@ namespace Raid
                         var world=RaidWorld.Instance;
                         if(world && world.container)raidCargoShoal=world.container.GetComponentInChildren<WetCargoShoal>();
                     }
-                    view.cargo=raidCargoShoal?raidCargoShoal.DetachRaidCatch(snapshot.stolenId):null;
+                    view.cargo=!snapshot.ocean && raidCargoShoal?raidCargoShoal.DetachRaidCatch(snapshot.stolenId):null;
                     view.cargoOrigin=snapshot.snatchPoint;
                     view.cargoRotation=mouth.rotation*Quaternion.Euler(31,64,52);
                     if(view.cargo)
@@ -439,6 +447,42 @@ namespace Raid
                 var orientation=mouth.rotation*Quaternion.Euler(wriggle*15,83+wriggle*12,13+wriggle*21+tipWave*4);
                 view.cargo.SetPositionAndRotation(grab,Quaternion.Slerp(view.cargoRotation,orientation,t));
             }
+        }
+
+        void PresentFaceLatch(AttackerSnapshot snapshot,VisibleAttacker view,bool latched)
+        {
+            var player=UI.UiRoot.Instance?.Context?.Player;
+            var eye=latched && player && !player.IsDead && player.RaidGripVisual==snapshot.id?player.OwnerEye:null;
+            if(!eye)
+            {
+                if(view.root.parent!=transform)view.root.SetParent(transform,true);
+                if(view.faceShade)view.faceShade.SetActive(false);
+                return;
+            }
+            var root=view.root;
+            if(root.parent!=eye)root.SetParent(eye,false);
+            root.localScale=Vector3.one*snapshot.scale;
+            root.localRotation=Quaternion.Euler(0,180,0);
+            var socket=view.mouth?view.mouth.localPosition:ShieldSnout(DefenseSpecies.Remora);
+            root.localPosition=new Vector3(.055f,.01f,.24f)-root.localRotation*(socket*snapshot.scale);
+            if(!view.faceShade)
+            {
+                var shader=Shader.Find("Universal Render Pipeline/Unlit");
+                if(!shader)return;
+                if(!faceShadeMaterial)faceShadeMaterial=new Material(shader){color=new Color(.023f,.007f,.009f)};
+                var shade=view.faceShade=GameObject.CreatePrimitive(PrimitiveType.Quad);
+                shade.name="Darkness behind the remora jaw";
+                var collider=shade.GetComponent<Collider>();
+                collider.enabled=false;
+                Destroy(collider);
+                var renderer=shade.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial=faceShadeMaterial;
+                renderer.shadowCastingMode=ShadowCastingMode.Off;
+                shade.transform.SetParent(root,false);
+            }
+            view.faceShade.SetActive(true);
+            view.faceShade.transform.SetPositionAndRotation(eye.TransformPoint(Vector3.forward*.58f),eye.rotation);
+            view.faceShade.transform.localScale=Vector3.one*(5/snapshot.scale);
         }
 
         void PresentSquid(AttackerSnapshot s,VisibleAttacker view,float poseAge,float wave)
