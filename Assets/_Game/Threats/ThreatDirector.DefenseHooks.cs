@@ -235,7 +235,7 @@ namespace Raid
             return true;
         }
 
-        static void UpdateRemoraPull(DefenseAttacker a,DefenseHook hook,float progress,float dt)
+        void UpdateRemoraPull(DefenseAttacker a,DefenseHook hook,float progress,float dt)
         {
             Vector3 stretch=Vector3.zero;
             if(hook!=null)
@@ -245,9 +245,13 @@ namespace Raid
                 a.data.remoraGrip=fresh?grip:Vector3.Lerp(a.data.remoraGrip,grip,1-Mathf.Exp(-dt*14));
                 var attachment=a.collider.transform.TransformPoint(a.data.remoraGrip);
                 var toward=hook.tool.FishingAnchor-attachment;
-                float strain=Mathf.Clamp01(.30f+.64f*hook.tension+.72f*Mathf.Clamp01(progress));
-                float travel=Mathf.Min(2.2f*a.data.scale*strain,Mathf.Max(0,toward.magnitude-.48f));
-                stretch=toward.normalized*travel;
+                float strain=Mathf.Clamp01(.48f+.52f*hook.tension+.64f*Mathf.Clamp01(progress));
+                float travel=Mathf.Min(defenseTuning.remoraStretchMetres*strain,Mathf.Max(0,toward.magnitude-.60f));
+                Vector3 direction=toward.normalized;
+                Vector3 span=attachment-a.collider.transform.TransformPoint(ShieldSnout(a.data.kind));
+                float shortening=-Vector3.Dot(direction,span.normalized);
+                if(shortening>.05f)travel=Mathf.Min(travel,span.magnitude*.52f/shortening);
+                stretch=direction*travel;
             }
             a.data.remoraPull=Vector3.Lerp(a.data.remoraPull,stretch,1-Mathf.Exp(-dt*(hook!=null?10:6)));
         }

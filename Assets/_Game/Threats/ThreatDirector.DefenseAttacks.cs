@@ -39,6 +39,7 @@ namespace Raid
             public FishFightBrain fight;
             public double nextFightDeflection;
             public double nextOceanThink, oceanLureUntil;
+            public double nextFlank;
             public long baitId;
             public DroppedItem oceanCatch;
             public HashSet<DiverMotor> ramVictims;
@@ -140,9 +141,17 @@ namespace Raid
         bool ClearDefenseLine(Vector3 from,Vector3 to,DiverMotor endpoint=null)
         {
             var leg=to-from;
-            if(leg.sqrMagnitude<.01f || !Physics.Raycast(from,leg.normalized,out var hit,Mathf.Max(0,leg.magnitude-.42f),
-                obstacleMask,QueryTriggerInteraction.Ignore))return true;
-            return endpoint && hit.collider.GetComponentInParent<DiverMotor>()==endpoint;
+            float reach=leg.magnitude-.42f;
+            if(reach<=0)return true;
+            if(!endpoint)return !Physics.Raycast(from,leg.normalized,reach,obstacleMask,QueryTriggerInteraction.Ignore);
+            int count=Physics.RaycastNonAlloc(from,leg.normalized,pursuitSurfaceHits,reach,obstacleMask,QueryTriggerInteraction.Ignore);
+            if(count==pursuitSurfaceHits.Length)return false;
+            for(int i=0;i<count;i++)
+            {
+                var collider=pursuitSurfaceHits[i].collider;
+                if(collider.GetComponentInParent<DiverMotor>()!=endpoint && !collider.GetComponentInParent<FishActor>())return false;
+            }
+            return true;
         }
 
         bool DefensePathClear(Vector3 from,Vector3 to,DiverMotor prey=null)
@@ -169,7 +178,7 @@ namespace Raid
                 var hit=pursuitSurfaceHits[i];
                 if(hit.distance>=closest)continue;
                 var diver=hit.collider.GetComponentInParent<DiverMotor>();
-                if(diver && (passCrew || diver==prey))continue;
+                if(diver && (passCrew || diver==prey) || hit.collider.GetComponentInParent<FishActor>())continue;
                 closest=hit.distance;
                 nearest=hit;
             }
@@ -265,6 +274,8 @@ namespace Raid
         bool Steer(DefenseAttacker a,Vector3 goal,float speed,float dt,bool mayCrossShield=false,
             DiverMotor prey=null,float arrival=.62f,Vector3 contactFacing=default)
         {
+            if(a.data.kind is DefenseSpecies.Abductor or DefenseSpecies.Remora && a.data.pose!=AttackerPose.Strike)
+                speed*=Mathf.Lerp(.55f,1.64f,PredatorPump(a.data,DefenseClock));
             if(DefenseClock>=a.nextRoute || (a.data.position-a.waypoint).sqrMagnitude<.5f ||
                 (a.pathGoal-goal).sqrMagnitude>2.25f)
             {
@@ -394,7 +405,7 @@ namespace Raid
             if(a.breachPursuitUsed || a.catchItem!=null || a.data.kind!=DefenseSpecies.Abductor ||
                 !a.breachPursuit && DefenseAge>8)return false;
             if(!EligibleVictim(a.target) || !a.target.CanBeRaidCaptive)
-                a.target=ChooseDefenseVictim(a,16f);
+                a.target=ChooseDefenseVictim(a,SquidDetectionRange);
             if(!a.target)return false;
             if(!a.breachPursuit)
             {
@@ -475,7 +486,8 @@ namespace Raid
             if(a.data.pose==AttackerPose.Approach)
             {
                 bool hunts=a.counter || a.data.kind is DefenseSpecies.Abductor or DefenseSpecies.Stalker;
-                if(hunts && a.target==null)a.target=ChooseDefenseVictim(a,a.counter?15f:a.data.kind==DefenseSpecies.Abductor?15f:10f);
+                if(hunts && a.target==null)
+                    a.target=ChooseDefenseVictim(a,a.data.kind==DefenseSpecies.Abductor?SquidDetectionRange:a.counter?15f:10f);
                 if(!EligibleVictim(a.target))a.target=null;
                 if(TryStalkerFlank(a))return;
                 Vector3 approachNormal=Vector3.zero;
@@ -598,13 +610,16 @@ namespace Raid
 
         bool TryStalkerFlank(DefenseAttacker a)
         {
-            if(a.data.kind!=DefenseSpecies.Stalker || !a.target)return false;
+            if(a.data.kind!=DefenseSpecies.Stalker || !a.target || DefenseClock<a.nextFlank)return false;
             var offset=a.data.position-a.target.transform.position;
             if(offset.sqrMagnitude>=45 || Vector3.Dot(a.target.AimDirection,offset.normalized)<=.86f)return false;
             var flank=Vector3.Cross(Vector3.up,offset.normalized).normalized;
-            a.target=null;
-            a.goal=a.data.position+flank*(a.data.id%2==0?6:-6)+Vector3.down*1.25f;
-            SetPose(a,AttackerPose.Retreat,1.65f);
+            float side=a.data.id%2==0?1:-1;
+            var step=flank*(side*4.8f)+Vector3.up*.6f;
+            if(!DefensePathClear(a.data.position,a.data.position+step,a.target))step=Vector3.up*2.4f-step;
+            a.goal=a.data.position+step;
+            a.nextFlank=DefenseClock+7f;
+            SetPose(a,AttackerPose.Retreat,1.12f);
             return true;
         }
 
@@ -654,7 +669,7 @@ namespace Raid
             {ReleaseVictim(a);SetPose(a,AttackerPose.Stagger,.8f);return;}
             if(!linked)return;
             float age=(float)(DefenseClock-a.captureStarted);
-            float speed=defenseTuning.captiveCarrySpeed*Mathf.SmoothStep(.37f,1,age/2.4f);
+            float speed=defenseTuning.squidReelSpeed*Mathf.SmoothStep(.39f,1,age/1.85f);
             if(victim.TryGetComponent<HarpoonTool>(out var harpoon) && harpoon.TeammateReelsThisDiver)
                 speed*=.27f;
             else if(a.rescuePull>0 && a.hooks.Count>0)

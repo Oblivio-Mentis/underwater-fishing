@@ -11,8 +11,9 @@ namespace Raid
         {
             public Transform root, body, tail, tip, left, right, jaw, mouth, cargo;
             public Quaternion tailRest,tipRest,leftRest,rightRest,jawRest,cargoRotation;
-            public Vector3 bodyRest, currentHeading,cargoOrigin;
-            public float phase, stroke, turn;
+            public Quaternion bodyRotation;
+            public Vector3 bodyRest, currentHeading,cargoOrigin,bodyOrigin,tailOrigin,tipOrigin;
+            public float phase, stroke, turn, jawAngle, jet, previousJet;
             public TrailRenderer[] wake;
             public ParticleSystem thrust;
             public DefenseSignal signal;
@@ -143,6 +144,9 @@ namespace Raid
                     visual.tailRest=visual.tail?visual.tail.localRotation:Quaternion.identity;
                     visual.tipRest=visual.tip?visual.tip.localRotation:Quaternion.identity;
                     visual.bodyRest=visual.body?visual.body.localScale:Vector3.one;
+                    if(visual.body){visual.bodyRotation=visual.body.localRotation;visual.bodyOrigin=visual.body.localPosition;}
+                    if(visual.tail)visual.tailOrigin=visual.tail.localPosition;
+                    if(visual.tip)visual.tipOrigin=visual.tip.localPosition;
                     visual.currentHeading=root.forward;
                     visual.phase=stroke;
                     visual.handoffAt=introducedAt;
@@ -164,7 +168,7 @@ namespace Raid
                         foreach(var skin in visual.remoraSkin)
                         {
                             var bounds=skin.localBounds;
-                            bounds.Expand(4.4f);
+                            bounds.Expand(2*defenseTuning.remoraStretchMetres/Mathf.Max(.35f,current.scale)+1);
                             skin.localBounds=bounds;
                         }
                     }
@@ -173,7 +177,8 @@ namespace Raid
                 UpdateAttackModel(current,visual);
                 if(visual.lastPose!=current.pose)
                 {
-                    if(current.pose is AttackerPose.Strike or AttackerPose.Latch or AttackerPose.Snatch or AttackerPose.Tongue)
+                    if(current.pose is AttackerPose.Strike or AttackerPose.Latch or AttackerPose.Snatch or AttackerPose.Tongue ||
+                        visual.lastPose==AttackerPose.Strike && current.kind==DefenseSpecies.Stalker)
                         BurstRaider(visual,current);
                     visual.lastPose=current.pose;
                 }
@@ -349,16 +354,7 @@ namespace Raid
             float frequency=carrying?Mathf.Lerp(9,15,pace):
                 snapshot.pose is AttackerPose.Strike or AttackerPose.Fight?Mathf.Lerp(4,13,view.stroke):Mathf.Lerp(3.6f,9,pace);
             view.phase=Mathf.Repeat(view.phase+frame*frequency,Mathf.PI*2);
-            float tailWave=CatchFishModel.SwimWave(view.phase,.79f,view.stroke);
-            float tipWave=CatchFishModel.SwimWave(view.phase,1,view.stroke);
             float finWave=CatchFishModel.SwimWave(view.phase,.39f,view.stroke);
-            if((attached || faceLatch) && snapshot.kind==DefenseSpecies.Remora)
-            {
-                float held=Mathf.Lerp(1,.26f,Mathf.Clamp01(snapshot.remoraPull.magnitude/1.25f));
-                tailWave*=held;
-                tipWave*=held;
-                finWave*=held;
-            }
             Quaternion rotation=root.rotation;
             if(attached || facePinned)
             {
@@ -372,7 +368,8 @@ namespace Raid
                     Vector3.ProjectOnPlane(snapshot.forward,Vector3.up),Vector3.up);
                 view.turn=Mathf.Lerp(view.turn,Mathf.Clamp(yaw*1.75f,-28,28),blend);
                 view.currentHeading=Vector3.Slerp(view.currentHeading,snapshot.forward,blend);
-                var look=Quaternion.LookRotation(view.currentHeading)*Quaternion.Euler(0,0,-view.turn+finWave*8);
+                float bank=snapshot.kind==DefenseSpecies.Abductor?finWave*3:finWave*11;
+                var look=Quaternion.LookRotation(view.currentHeading)*Quaternion.Euler(0,0,-view.turn+bank);
                 rotation=Quaternion.Slerp(root.rotation,look,blend);
             }
             if(!attached && !facePinned && !FitsOutsideShield(snapshot,next,rotation))
@@ -391,24 +388,11 @@ namespace Raid
                     FishBehaviour.Surge=>-.12f*Mathf.Exp(-fightAge*6),
                     _=>0
                 };
-            if(view.body)view.body.localScale=Vector3.Scale(view.bodyRest,new Vector3(
-                1+compression*.5f,1+compression*.5f,1-compression));
-            if(view.tail)view.tail.localRotation=view.tailRest*Quaternion.Euler(4*tipWave,tailWave*31+view.turn*.47f,0);
-            if(view.tip)view.tip.localRotation=view.tipRest*Quaternion.Euler(0,tipWave*25-tailWave*9,0);
-            if(view.left)view.left.localRotation=view.leftRest*Quaternion.Euler(0,view.turn*.22f,finWave*34);
-            if(view.right)view.right.localRotation=view.rightRest*Quaternion.Euler(0,-view.turn*.22f,-finWave*34);
             float gripAge=carrying?Mathf.Max(0,(float)(DefenseClock-snapshot.stolenAt)):0;
-            float jawAngle=snapshot.pose switch {
-                AttackerPose.Snatch=>Mathf.SmoothStep(0,35,Mathf.InverseLerp(0,.48f,bite))*
-                    (1-Mathf.SmoothStep(0,.75f,Mathf.InverseLerp(.72f,1,bite))),
-                _ when carrying=>Mathf.Lerp(13,7,Mathf.Clamp01(gripAge/.27f))+tipWave*1.8f,
-                AttackerPose.Windup or AttackerPose.Strike=>19+tipWave*9,
-                AttackerPose.Stagger=>21*Mathf.Exp(-poseAge*3.2f),
-                AttackerPose.Carry=>8,
-                _=>tipWave*4
-            };
-            if(view.jaw)view.jaw.localRotation=view.jawRest*Quaternion.Euler(faceLatch?12+tipWave*5:jawAngle,0,0);
-            if(view.tongue)PresentSquid(snapshot,view,poseAge,tipWave);
+            float tipWave=CatchFishModel.SwimWave(view.phase,1,view.stroke);
+            PresentPredatorStroke(snapshot,view,pace,poseAge,compression,attached || faceLatch);
+            PresentPredatorJaw(snapshot,view,poseAge,bite,carrying);
+            if(view.tongue)PresentSquid(snapshot,view,poseAge,view.jet);
             if(view.remoraSkin!=null)PresentRemoraStretch(snapshot,view,blend);
             PresentRaiderWake(view,snapshot,pace);
 
@@ -508,13 +492,14 @@ namespace Raid
             }
             view.tongue.Present(mouth,Vector3.Lerp(mouth,target,reach),captive,wrap,view.phase,firstPerson);
             if(view.jaw)
-                view.jaw.localRotation=view.jawRest*Quaternion.Euler(gripping?29+wave*4:firing?38:8+charge*34,0,0);
+                view.jaw.localRotation=view.jawRest*Quaternion.Euler(gripping?23+wave*7:firing?44:-12+charge*48,0,0);
             foreach(var arm in view.arms)
             {
                 float beat=Mathf.Sin(view.phase*.72f+arm.index*.81f+arm.side*.3f);
-                float fan=gripping?-9:firing?12:charge*17;
-                arm.joint.localRotation=arm.rest*Quaternion.Euler(beat*(gripping?6:16)+arm.index*fan*.53f,
-                    -arm.side*(fan+beat*6),arm.side*(beat*11+fan*.61f));
+                float fan=gripping?-7:firing?23:Mathf.Lerp(29,-15,wave)+charge*13;
+                float curl=arm.index*(fan*.58f+9*beat);
+                arm.joint.localRotation=arm.rest*Quaternion.Euler(beat*(gripping?6:23)+curl,
+                    -arm.side*(fan+beat*12),arm.side*(beat*13+fan*.76f));
             }
         }
 

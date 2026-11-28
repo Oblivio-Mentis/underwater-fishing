@@ -32,6 +32,7 @@ namespace Raid.Nereid
 
         NereidPipeRoute pipe;
         [SerializeField] NereidPipeRoute service;
+        [SerializeField] GameObject serviceDeckSeal;
         public NereidPipeRoute ServicePipe=>service;
         Vector3 serviceAnchor;
 
@@ -96,10 +97,13 @@ namespace Raid.Nereid
                     ?waypoints[5].position:NereidVessel.Active.transform.TransformPoint(GoshaDeck.DefaultMarks[5]);
                 ServiceRoute(entrance);
             }
+            int serverRank=world!=null && world.NetworkObject && world.IsServerInitialized
+                ?world.Team?.TeamRank(SkillLine.GoshaDelivery)??0:0;
+            bool serviceReady=service && Mathf.Max(delivery,serverRank)>=5;
+            if(serviceDeckSeal && serviceDeckSeal.activeSelf==serviceReady)serviceDeckSeal.SetActive(!serviceReady);
             if(service)
             {
-                int serverRank=world!=null && world.NetworkObject && world.IsServerInitialized?(world.Team?.TeamRank(SkillLine.GoshaDelivery)??0):0;
-                service.gameObject.SetActive(Mathf.Max(delivery,serverRank)>=5);
+                service.gameObject.SetActive(serviceReady);
                 if(service.isActiveAndEnabled)service.SetFlow(world!=null && world.Gosha.ServiceHatchActive?1:0);
             }
             if (readyLamp != null)

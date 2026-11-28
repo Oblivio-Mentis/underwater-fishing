@@ -9,7 +9,7 @@ using Object=UnityEngine.Object;
 
 namespace Raid.Nereid.Editor
 {
-    public static class PipeFabrication
+    public static partial class PipeFabrication
     {
         const string MainScene="Assets/_Game/Scenes/InterfaceVerticalSlice.unity";
         const string Plumbing="Assets/_Game/Nereid/ShipRebuild/Prefabs/Plumbing/";
@@ -102,6 +102,7 @@ namespace Raid.Nereid.Editor
                 FitPenetration(vessel.transform,aisle,service,0,2,1,.565f,.546f,"Gosha deck");
                 FitExteriorMount(vessel.transform,service);
             }
+            FitDeckSeals(vessel);
 
             foreach(var route in issueRoutes)route.Rebuild();
             Physics.SyncTransforms();

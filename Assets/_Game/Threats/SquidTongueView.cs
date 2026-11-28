@@ -94,8 +94,8 @@ namespace Raid
                 if(desired.sqrMagnitude>.01f)across=desired;
                 Vector3 edge=Vector3.Cross(tangent,across).normalized;
                 float taper=1-.85f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.90f,1,t));
-                float width=(winding?Mathf.Lerp(.101f,.068f,t)+.007f*turn:
-                    Mathf.Lerp(.145f,.077f,t)+.041f*Mathf.Exp(-72*(t-.78f)*(t-.78f)))*taper;
+                float width=(winding?Mathf.Lerp(.128f,.079f,t)+.007f*turn:
+                    Mathf.Lerp(.187f,.095f,t)+.045f*Mathf.Exp(-72*(t-.78f)*(t-.78f)))*taper;
                 float thickness=width*Mathf.Lerp(.62f,.38f,turn);
                 for(int side=0;side<Sides;side++)
                 {

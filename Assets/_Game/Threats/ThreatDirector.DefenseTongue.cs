@@ -10,13 +10,15 @@ namespace Raid
             squid.position+Quaternion.LookRotation(squid.forward)*SquidBeak*squid.scale;
 
         static Vector3 CaptiveChest(DiverMotor victim) => victim.transform.position+Vector3.up*.62f;
+        float SquidDetectionRange => defenseTuning.squidTongueRange+3f;
 
         bool TonguePathClear(Vector3 from,Vector3 to,DiverMotor victim)
         {
             if(!ClearDefenseLine(from,to,victim))return false;
             if(Defense.breached)return true;
-            for(int i=0;i<=6;i++)
-                if(ShieldContains(Vector3.Lerp(from,to,i/6f)))return false;
+            int samples=Mathf.Max(1,Mathf.CeilToInt(Vector3.Distance(from,to)/.72f));
+            for(int i=0;i<=samples;i++)
+                if(ShieldContains(Vector3.Lerp(from,to,(float)i/samples)))return false;
             return true;
         }
 
@@ -54,8 +56,15 @@ namespace Raid
             {
                 if(!EligibleVictim(prey) || !prey.CanBeRaidCaptive){EndTonguePass(a);return;}
                 var aim=CaptiveChest(prey);
-                if(now<a.until-.19)
-                    a.data.tongueAim=Vector3.Lerp(a.data.tongueAim,aim,1-Mathf.Exp(-dt*10));
+                if(now<a.until-.12)
+                {
+                    if(prey.TryGetComponent<CharacterController>(out var body))
+                    {
+                        float lead=Vector3.Distance(SquidMouth(a.data),aim)/defenseTuning.squidTongueRange;
+                        aim+=Vector3.ClampMagnitude(body.velocity*(.16f+.26f*lead),2.1f);
+                    }
+                    a.data.tongueAim=Vector3.Lerp(a.data.tongueAim,aim,1-Mathf.Exp(-dt*14));
+                }
                 Vector3 facing=Vector3.RotateTowards(a.data.forward,(a.data.tongueAim-a.data.position).normalized,dt*7,0);
                 SetAttackerPosition(a,a.data.position,facing);
                 a.data.velocity=Vector3.MoveTowards(a.data.velocity,Vector3.zero,dt*14);
@@ -82,7 +91,7 @@ namespace Raid
                 var chest=CaptiveChest(prey);
                 var sweep=tip-from;
                 float fraction=Mathf.Clamp01(Vector3.Dot(chest-from,sweep)/Mathf.Max(.0001f,sweep.sqrMagnitude));
-                if((chest-from-sweep*fraction).sqrMagnitude<.57f*.57f &&
+                if((chest-from-sweep*fraction).sqrMagnitude<.68f*.68f &&
                     TonguePathClear(mouth,chest,prey) && TryCapture(a,prey))return;
             }
             if(now>=a.until)EndTonguePass(a);

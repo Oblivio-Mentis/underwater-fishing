@@ -113,7 +113,8 @@ namespace Raid
                 if(!a.target && DefenseClock>=a.nextOceanThink)
                 {
                     a.nextOceanThink=DefenseClock+.25;
-                    var prey=ChooseDefenseVictim(a,defenseTuning.oceanHuntRadius);
+                    float range=a.data.kind==DefenseSpecies.Abductor?SquidDetectionRange:defenseTuning.oceanHuntRadius;
+                    var prey=ChooseDefenseVictim(a,range);
                     if(prey && (prey.transform.position-a.exit).sqrMagnitude<
                         defenseTuning.oceanTerritoryRadius*defenseTuning.oceanTerritoryRadius)a.target=prey;
                 }
@@ -145,10 +146,9 @@ namespace Raid
             {
                 if(TryStalkerFlank(a))return;
                 float trigger=a.data.kind==DefenseSpecies.Rammer?7f:3.2f;
-                if((target-a.data.position).sqrMagnitude>trigger*trigger ||
-                    a.data.kind==DefenseSpecies.Remora && !ClearDefenseLine(a.data.position,target,prey))
+                if((target-a.data.position).sqrMagnitude>trigger*trigger || !ClearDefenseLine(a.data.position,target,prey))
                 {
-                    if(a.data.kind==DefenseSpecies.Stalker)
+                    if(a.data.kind==DefenseSpecies.Stalker && (target-a.data.position).sqrMagnitude>16)
                         target+=Vector3.Cross(Vector3.up,(target-a.data.position).normalized)*(a.data.id%2==0?1.6f:-1.6f);
                     Steer(a,target,a.card.speed,dt,prey:prey);
                     return;
@@ -170,7 +170,7 @@ namespace Raid
                     SetAttackerPosition(a,a.data.position,course);
                     a.goal+=course*defenseTuning.oceanRamRunout;
                 }
-                SetPose(a,AttackerPose.Strike,ram?(Vector3.Distance(a.data.position,a.goal)/a.card.burstSpeed+1):.85f);
+                SetPose(a,AttackerPose.Strike,ram?(Vector3.Distance(a.data.position,a.goal)/a.card.burstSpeed+1):1.04f);
             }
             if(ram){TickOceanRam(a,dt);return;}
             float speed=a.data.kind==DefenseSpecies.Remora?defenseTuning.oceanRemoraLungeSpeed:a.card.burstSpeed;
@@ -237,7 +237,7 @@ namespace Raid
         {
             foreach(var a in defenseActors)
                 if(a.ocean && a.pose is (AttackerPose.Windup or AttackerPose.Strike or AttackerPose.Tongue) &&
-                    (a.position-point).sqrMagnitude<defenseTuning.oceanHuntRadius*defenseTuning.oceanHuntRadius)return true;
+                    (a.position-point).sqrMagnitude<Mathf.Pow(a.kind==DefenseSpecies.Abductor?SquidDetectionRange:defenseTuning.oceanHuntRadius,2))return true;
             return false;
         }
 
