@@ -9,6 +9,7 @@ namespace Raid
 
         void TickDefenseEscape(int index,DefenseAttacker a,float dt,bool carrying)
         {
+            float squidScale=a.data.kind==DefenseSpecies.Abductor?a.data.scale:0;
             AttackerPose pose=carrying?AttackerPose.Carry:AttackerPose.Retreat;
             if(a.data.pose!=pose)
             {
@@ -19,14 +20,14 @@ namespace Raid
             if(!a.hasFleeRoute && DefenseClock>=a.nextFleeSearch)
             {
                 a.nextFleeSearch=DefenseClock+.30;
-                a.hasFleeRoute=FindDefenseEscape(a,origin,out a.fleeGoal);
+                a.hasFleeRoute=FindDefenseEscape(a,origin,squidScale,out a.fleeGoal);
                 if(a.hasFleeRoute)a.nextRoute=0;
             }
             float age=(float)(DefenseClock-(carrying?a.data.stolenAt:a.data.poseAt));
             float sprint=carrying?defenseTuning.escapeSpeedMultiplier:1.10f;
             float speed=a.card.burstSpeed*sprint*Mathf.SmoothStep(.35f,1,age/.72f);
             if(a.hasFleeRoute && (Steer(a,a.fleeGoal,speed,dt,true) ||
-                a.life%1.5f<dt && !DefensePathClear(a.data.position,a.fleeGoal)))
+                a.life%1.5f<dt && !DefenseSwimLegClear(a.data.position,a.fleeGoal,null,squidScale)))
                 a.hasFleeRoute=false;
 
             float minimumEscapeAge=carrying?1.15f:defenseTuning.retreatSeconds;
@@ -43,7 +44,7 @@ namespace Raid
             if(DefenseClock-a.unseenSince>=.48)RemoveAttacker(index,false,carrying);
         }
 
-        bool FindDefenseEscape(DefenseAttacker a,Vector3 origin,out Vector3 goal)
+        bool FindDefenseEscape(DefenseAttacker a,Vector3 origin,float squidScale,out Vector3 goal)
         {
             Vector3 start=a.data.position;
             var away=Vector3.ProjectOnPlane(start-origin,Vector3.up);
@@ -59,7 +60,7 @@ namespace Raid
                 float reach=i<8?16:7;
                 var candidate=start+direction*reach+Vector3.up*((i%3) switch {0=>-.65f,1=>1.55f,_=>3.2f});
                 if(!MarineSpawn.InOpenWater(depthTier,candidate,defenseTuning.sceneryClearance+.15f) ||
-                    !DefensePathClear(start,candidate))continue;
+                    !DefenseSwimLegClear(start,candidate,null,squidScale))continue;
                 float score=Vector3.Dot(direction,away)*2+reach*.03f+
                     (CrewSeesEscape(candidate)?0:5);
                 if(score<=best)continue;
@@ -67,7 +68,7 @@ namespace Raid
                 goal=candidate;
             }
             if(best>float.NegativeInfinity)return true;
-            return FindPath(start,a.exit,out goal) && (start-goal).sqrMagnitude>.35f;
+            return FindPath(start,a.exit,out goal,squidScale:squidScale) && (start-goal).sqrMagnitude>.35f;
         }
 
         bool CrewSeesEscape(Vector3 point,float minimumRange=0)

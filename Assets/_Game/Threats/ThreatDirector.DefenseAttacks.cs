@@ -206,18 +206,23 @@ namespace Raid
             return false;
         }
 
+        bool DefenseSwimLegClear(Vector3 from,Vector3 to,DiverMotor prey,float squidScale)
+        {
+            var leg=to-from;
+            return DefensePathClear(from,to,prey) && (squidScale<=0 || leg.sqrMagnitude<=.001f ||
+                SquidScenery.Fits(to,Quaternion.LookRotation(leg),squidScale,leg));
+        }
+
         bool FindPath(Vector3 from,Vector3 goal,out Vector3 next,DiverMotor prey=null,float squidScale=0)
         {
-            bool LaneClear(Vector3 point) => DefensePathClear(from,point,prey) && (squidScale<=0 ||
-                (point-from).sqrMagnitude<=.001f || SquidScenery.Fits(point,Quaternion.LookRotation(point-from),squidScale,point-from));
-            if(LaneClear(goal)){next=goal;return true;}
+            if(DefenseSwimLegClear(from,goal,prey,squidScale)){next=goal;return true;}
             var heading=(goal-from).normalized;
             for(int i=0;i<8;i++)
             {
                 float angle=(i/2+1)*42*(i%2==0?1:-1);
                 var detour=from+Quaternion.AngleAxis(angle,Vector3.up)*heading*4+
                     Vector3.up*(i>=4?1.65f:-.62f);
-                if(LaneClear(detour) && MarineSpawn.Floor(depthTier,detour,out var bed) &&
+                if(DefenseSwimLegClear(from,detour,prey,squidScale) && MarineSpawn.Floor(depthTier,detour,out var bed) &&
                     detour.y>bed.point.y+defenseTuning.sceneryClearance)
                 {next=detour;return true;}
             }
