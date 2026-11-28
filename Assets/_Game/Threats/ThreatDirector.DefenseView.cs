@@ -390,6 +390,11 @@ namespace Raid
                 next=snapshot.position;
                 rotation=Quaternion.LookRotation(snapshot.forward);
             }
+            if(snapshot.kind==DefenseSpecies.Abductor && !SquidScenery.Fits(next,rotation,snapshot.scale))
+            {
+                next=snapshot.position;
+                rotation=Quaternion.LookRotation(snapshot.forward);
+            }
             root.SetPositionAndRotation(next,rotation);
             float poseAge=Mathf.Max(0,(float)(DefenseClock-snapshot.poseAt));
             float compression=snapshot.pose==AttackerPose.Windup?Mathf.SmoothStep(0,.15f,poseAge/.95f):

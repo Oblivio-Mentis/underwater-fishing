@@ -137,6 +137,7 @@ namespace Raid
                 float distance=Vector3.Distance(origin,point);
                 float score=cover*3-Mathf.Abs(distance-(squid?39:30))*.13f+(float)oceanRandom.NextDouble()*2;
                 if(score<=best || roaming && !OpenRoamingSite(kind,point))continue;
+                if(squid && !SquidSpawnClear(point,OceanSpawnHeading(point),defenseTuning.For(kind).silhouetteScale))continue;
                 best=score;position=point;
             }
             return best>float.NegativeInfinity;
@@ -161,6 +162,7 @@ namespace Raid
                 float altitude=roaming?Mathf.Lerp(3.4f,9,fraction):squid?2.3f+fraction*1.6f:1+fraction*1.15f;
                 if(!TryOceanWater(kind,near+direction*reach,altitude,out var candidate) ||
                     !DefensePathClear(start,candidate,ignoreSwimmers:roaming) || (candidate-start).sqrMagnitude<(roaming?12:1.3f))continue;
+                if(squid && !SquidScenery.Fits(candidate,Quaternion.LookRotation(candidate-start),a.data.scale,candidate-start))continue;
                 if(kind==DefenseSpecies.Remora && kelpCover.Count>0 && !NearVegetation(candidate))continue;
                 float score=Vector3.Dot((candidate-start).normalized,a.data.forward)*2+
                     Mathf.Min(1,Vector3.Distance(a.previousPatrol,candidate)*.10f)+fraction*(roaming?1.2f:.5f);

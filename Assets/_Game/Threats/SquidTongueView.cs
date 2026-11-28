@@ -77,12 +77,19 @@ namespace Raid
             Vector3 torsoUp=Vector3.up;
             if(winding)torsoUp=TraceGrip(origin,target,captive,wrap,phase);
             else TraceStrike(origin,target,phase);
+            int last=ClipToScenery();
+            if(last<Rings-1)
+            {
+                winding=false;
+                wrapLength=0;
+                if((centers[last]-origin).sqrMagnitude<=.003f){draw.enabled=false;return;}
+            }
 
             var space=transform.worldToLocalMatrix;
             Vector3 across=transform.right;
             for(int i=0;i<Rings;i++)
             {
-                float t=i/(Rings-1f);
+                float t=Mathf.Clamp01(i/(float)last);
                 Vector3 tangent=(centers[Mathf.Min(Rings-1,i+1)]-centers[Mathf.Max(0,i-1)]).normalized;
                 if(tangent.sqrMagnitude<.01f)tangent=transform.forward;
                 Vector3 flat=Vector3.Cross(Vector3.up,tangent);
@@ -96,6 +103,7 @@ namespace Raid
                 float taper=1-.85f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.90f,1,t));
                 float width=(winding?Mathf.Lerp(.128f,.079f,t)+.007f*turn:
                     Mathf.Lerp(.187f,.095f,t)+.045f*Mathf.Exp(-72*(t-.78f)*(t-.78f)))*taper;
+                if(i>last)width=0;
                 float thickness=width*Mathf.Lerp(.62f,.38f,turn);
                 for(int side=0;side<Sides;side++)
                 {
@@ -117,6 +125,30 @@ namespace Raid
             draw.SetPropertyBlock(properties);
         }
 
+        int ClipToScenery()
+        {
+            Vector3 start=centers[0], end=centers[Rings-1], axis=end-start;
+            float distanceSquared=axis.sqrMagnitude;
+            float widest=0;
+            for(int i=1;i<Rings-1;i++)
+            {
+                Vector3 offset=centers[i]-start;
+                float along=distanceSquared>.0001f?Mathf.Clamp01(Vector3.Dot(offset,axis)/distanceSquared):0;
+                widest=Mathf.Max(widest,(offset-axis*along).sqrMagnitude);
+            }
+            const float radius=SquidScenery.TongueRadius;
+            if(SquidScenery.ClearTube(start,end,Mathf.Sqrt(widest)+radius))return Rings-1;
+
+            for(int i=1;i<Rings;i++)
+            {
+                Vector3 limit=SquidScenery.LimitTongue(centers[i-1],centers[i]);
+                if(limit==centers[i])continue;
+                for(int j=i;j<Rings;j++)centers[j]=limit;
+                return i;
+            }
+            return Rings-1;
+        }
+
         void TraceStrike(Vector3 origin,Vector3 target,float phase)
         {
             Vector3 leg=target-origin;
@@ -124,8 +156,7 @@ namespace Raid
             float length=leg.magnitude;
             Vector3 lateral=Vector3.Cross(Vector3.up,direction).normalized;
             float slack=Mathf.Min(.48f,length*.17f);
-            Vector3 first=origin+Vector3.Slerp(direction,transform.forward,.35f)*(length*.31f)
-                -Vector3.up*slack*.47f;
+            Vector3 first=origin+leg*.31f+lateral*slack*.25f-Vector3.up*slack*.47f;
             Vector3 last=target-leg*.29f+(lateral*Mathf.Sin(phase*.58f)-Vector3.up)*slack;
             for(int i=0;i<Rings;i++)centers[i]=Bezier(origin,first,last,target,i/(Rings-1f));
         }

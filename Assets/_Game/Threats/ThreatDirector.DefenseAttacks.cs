@@ -60,6 +60,7 @@ namespace Raid
             // A remora must be able to pivot into its shield approach immediately.
             // Authored fallback lanes were checked with a nominal, rather than rolled, scale.
             if(card.kind==DefenseSpecies.Remora && !OutsideAttackEntry(card.kind,point,heading,scale))return false;
+            if(card.kind==DefenseSpecies.Abductor && !SquidSpawnClear(point,heading,scale))return false;
             int cost=card.cost+(size>defenseTuning.large && AvailableBudget()>card.cost?1:0);
             CreateAttacker(card,point,heading,scale,slot,group,cost,card.health*size,
                 slot>=0?swimmer.Velocity:Vector3.zero,false);
@@ -205,16 +206,18 @@ namespace Raid
             return false;
         }
 
-        bool FindPath(Vector3 from,Vector3 goal,out Vector3 next,DiverMotor prey=null)
+        bool FindPath(Vector3 from,Vector3 goal,out Vector3 next,DiverMotor prey=null,float squidScale=0)
         {
-            if(DefensePathClear(from,goal,prey)){next=goal;return true;}
+            bool LaneClear(Vector3 point) => DefensePathClear(from,point,prey) && (squidScale<=0 ||
+                (point-from).sqrMagnitude<=.001f || SquidScenery.Fits(point,Quaternion.LookRotation(point-from),squidScale,point-from));
+            if(LaneClear(goal)){next=goal;return true;}
             var heading=(goal-from).normalized;
             for(int i=0;i<8;i++)
             {
                 float angle=(i/2+1)*42*(i%2==0?1:-1);
                 var detour=from+Quaternion.AngleAxis(angle,Vector3.up)*heading*4+
                     Vector3.up*(i>=4?1.65f:-.62f);
-                if(DefensePathClear(from,detour,prey) && MarineSpawn.Floor(depthTier,detour,out var bed) &&
+                if(LaneClear(detour) && MarineSpawn.Floor(depthTier,detour,out var bed) &&
                     detour.y>bed.point.y+defenseTuning.sceneryClearance)
                 {next=detour;return true;}
             }
@@ -273,11 +276,19 @@ namespace Raid
             _=>10.6f
         };
 
-        void SetAttackerPosition(DefenseAttacker a,Vector3 position,Vector3 facing)
+        bool SetAttackerPosition(DefenseAttacker a,Vector3 position,Vector3 facing)
         {
+            var rotation=Quaternion.LookRotation(facing);
+            if(a.data.kind==DefenseSpecies.Abductor && !SquidScenery.Fits(position,rotation,a.data.scale,position-a.data.position))
+            {
+                a.data.velocity=Vector3.zero;
+                a.nextRoute=0;
+                return false;
+            }
             a.data.position=position;
             a.data.forward=facing;
-            a.collider.transform.SetPositionAndRotation(position,Quaternion.LookRotation(facing));
+            a.collider.transform.SetPositionAndRotation(position,rotation);
+            return true;
         }
 
         bool Steer(DefenseAttacker a,Vector3 goal,float speed,float dt,bool mayCrossShield=false,
@@ -288,7 +299,7 @@ namespace Raid
             if(DefenseClock>=a.nextRoute || (a.data.position-a.waypoint).sqrMagnitude<.5f ||
                 (a.pathGoal-goal).sqrMagnitude>2.25f)
             {
-                FindPath(a.data.position,goal,out a.waypoint,prey);
+                FindPath(a.data.position,goal,out a.waypoint,prey,a.data.kind==DefenseSpecies.Abductor?a.data.scale:0);
                 a.pathGoal=goal;
                 a.nextRoute=DefenseClock+.35;
             }
@@ -346,8 +357,7 @@ namespace Raid
             }
 
             a.data.velocity=heading*Mathf.Min(pace,span/Mathf.Max(.0001f,dt));
-            SetAttackerPosition(a,candidate,facing);
-            return (goal-candidate).sqrMagnitude<arrival*arrival;
+            return SetAttackerPosition(a,candidate,facing) && (goal-candidate).sqrMagnitude<arrival*arrival;
         }
 
         void TickAttacker(int index,float dt)

@@ -111,7 +111,7 @@ namespace Raid.Nereid
                 }
             }
             BuildCoralGarden(life,rubble);
-            Publish("Washed cobbles around the shelves",rubble,rock,false,shoal.transform);
+            Publish("Washed cobbles around the shelves",rubble,rock,false,shoal.transform,squidCover:true);
             Publish("Fan corals, sponges and ribbon kelp",life,rock,false,shoal.transform);
             Publish("Broken survey skiff",SurveyWreck(),rock,true,shoal.transform);
             ExpeditionWreck();
@@ -266,7 +266,7 @@ namespace Raid.Nereid
             }
         }
 
-        GameObject Publish(string label,ReefGeometry geometry,Material material,bool solid,Transform parent)
+        GameObject Publish(string label,ReefGeometry geometry,Material material,bool solid,Transform parent,bool squidCover=false)
         {
             var piece=new GameObject(label);
             // Authored points are world-space metres, independent of the 2x vessel scale.
@@ -277,6 +277,7 @@ namespace Raid.Nereid
             renderer.sharedMaterial=material;
             if(material==lightColumns){renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;}
             if(solid)piece.AddComponent<MeshCollider>().sharedMesh=mesh;
+            if(squidCover)SquidCover.AddTo(piece);
             return piece;
         }
 

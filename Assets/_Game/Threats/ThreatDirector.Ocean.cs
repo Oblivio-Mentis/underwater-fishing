@@ -43,12 +43,16 @@ namespace Raid
             for(int i=attackers.Count-1;i>=0;i--)TickOceanPredator(i,dt);
         }
 
+        Vector3 OceanSpawnHeading(Vector3 point)
+        {
+            var heading=Vector3.ProjectOnPlane(DefenseCenter-point,Vector3.up).normalized;
+            return heading.sqrMagnitude<.01f?Vector3.forward:heading;
+        }
+
         DefenseAttacker SpawnOceanPredator(DefenseTuning.Species card,Vector3 point)
         {
             float scale=card.silhouetteScale*(card.kind==DefenseSpecies.Remora?.78f:1f);
-            var heading=Vector3.ProjectOnPlane(DefenseCenter-point,Vector3.up).normalized;
-            if(heading.sqrMagnitude<.01f)heading=Vector3.forward;
-            var a=CreateAttacker(card,point,heading,scale,-1,0,0,card.health,Vector3.zero,true);
+            var a=CreateAttacker(card,point,OceanSpawnHeading(point),scale,-1,0,0,card.health,Vector3.zero,true);
             a.patrolPoint=a.previousPatrol=point;
             oceanArrival[(int)card.kind]=double.PositiveInfinity;
             SetPose(a,AttackerPose.Approach,0);
