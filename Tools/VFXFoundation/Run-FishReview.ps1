@@ -16,7 +16,8 @@ $run=(Resolve-Path -LiteralPath $Output).Path
 $common=@('-noaudio',"-force-$Graphics",'-screen-fullscreen','0','-screen-width',"$Width",'-screen-height',"$Height",'-raid-local-port',"$Port",'-job-worker-count','3')
 if($Clean){$common+=@('-raid-vfx-effects','off')}
 function Launch([string[]]$options){
-     $viewStyle=if($Mode -eq "profile" -and !($options -contains "-batchmode")){"Normal"}else{"Hidden"}
+    # Focus unlocks the ordinary owner input gate and presentation drives hardware frame timings.
+    $viewStyle=if($options -contains "-batchmode"){"Hidden"}else{"Normal"}
     $quoted=foreach($a in ($common+$options)){'"'+$a+'"'}
     Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList ($quoted -join ' ') -WindowStyle $viewStyle -PassThru
 }
