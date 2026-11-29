@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -31,14 +31,19 @@ namespace Raid.Nereid
             yield return AtMark(observer-Vector3.up*EyeHeight,shoal);
             report.phase="Continuous wild fishing encounter";Write();
             var frames=Path.Combine(folder,"frames");
-            var recorder=FishingRecorder.Begin(frames,130,12);
+            var listener=eye.GetComponentInChildren<AudioListener>();
+            if(!listener || !listener.enabled)throw new InvalidOperationException("No active output listener on the observer");
+            var mix=listener.gameObject.AddComponent<FoundationListenerCapture>();
+            mix.Begin(115);
+            var recorder=FishingRecorder.Begin(frames,130,15,true);
             var stages=new List<string>();
             var ids=new HashSet<string>();
             string prior="";
             int bites=threats.BiteSequence;
             bool started=false,departed=false;
             float began=Time.unscaledTime, nextPeerAim=began+3, departureAt=0;
-            Shot("H01");
+            if((threats.AnglerStage.ToString()=="Watching" || threats.AnglerStage.ToString()=="Recovery") &&
+                Vector3.Distance(eye.transform.position,threats.AnglerPosition)>12)Shot("H01");
             double lastLog=-1;
             using(var log=new StreamWriter(Path.Combine(folder,"encounter.tsv")))
             {
@@ -53,7 +58,7 @@ namespace Raid.Nereid
                     int clear=ClearRays(pos);
                     bool visible=OnScreen(pos);
                     var peerTool=peer.GetComponent<HarpoonTool>();
-                    if(elapsed>2 && elapsed<5)Shot("H02");
+                    if(elapsed>2 && elapsed<5 && OnScreen(shoal) && Vector3.Distance(eye.transform.position,shoal)<21f)Shot("H02");
                     if(elapsed>4 && !started)
                     {
                         var broad=Vector3.Lerp(shoal,pos,.62f);
@@ -109,7 +114,9 @@ namespace Raid.Nereid
                 }
             }
             FishingRecorder.Stop();
-            yield return new WaitForSecondsRealtime(1f);
+            mix.Save(Path.Combine(folder,"listener.wav"));
+            Destroy(mix);
+            yield return Until(()=>recorder.Drained,6,"Final video frame did not finish GPU readback");
             File.WriteAllLines(Path.Combine(folder,"stages.txt"),stages);
             foreach(var id in Enumerable.Range(1,10).Select(i=>"H"+i.ToString("D2")))
                 if(!ids.Contains(id))report.views.Add(new View{id=id,error="Scenario was not visible from the owned camera on this run."});
