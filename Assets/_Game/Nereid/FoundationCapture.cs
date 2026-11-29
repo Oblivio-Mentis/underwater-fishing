@@ -147,12 +147,19 @@ namespace Raid.Nereid
             if(mark.prop=="fishing" || mark.prop=="medium" || mark.prop=="crew-fishing")
             {
                 bool heavy=mark.prop=="crew-fishing";
-                subject=FindObjectsByType<FishActor>().Where(f=>f.depthTier==1 && f.InHabitat && f.Mode==FishMode.Roam &&
-                    (!heavy || f.RequiresPartner) && f.GetComponentsInChildren<Collider>().Any(c=>c.enabled && !c.isTrigger))
+                string species=heavy?"Bristlefish":mark.prop=="medium"?"Lanternfish":"Needlefish";
+                subject=FindObjectsByType<FishActor>().Where(f=>f.depthTier==1 && f.Mode==FishMode.Roam &&
+                    f.SpeciesId==species && (!heavy || f.RequiresPartner))
                     .OrderBy(f=>(f.transform.position-look).sqrMagnitude).FirstOrDefault();
-                if(!subject)throw new InvalidOperationException("No swimming subject at this depth");
+                if(!subject)throw new InvalidOperationException("Missing comparison species "+species);
                 view.specimen=subject.SpeciesId;
-                yield return FrameSubject(subject,mark.prop=="medium"?7f:4.3f);
+                // Only these paired stills use the existing art mark. The encounter film never poses fauna.
+                yield return AtMark(feet,look);
+                var flank=Vector3.Cross(Vector3.up,look-eye.transform.position);
+                subject.SetArtMark(look,Quaternion.LookRotation(flank,Vector3.up));
+                Physics.SyncTransforms();
+                yield return null;
+                if(!VisibleFish(subject))throw new InvalidOperationException("Foreground blocks the marked "+species);
                 if(mark.prop!="medium")
                 {
                     yield return Hook(subject);
@@ -204,23 +211,6 @@ namespace Raid.Nereid
             }
             yield return Until(()=>Helmet().enabled==enabledState,2,"L input did not toggle helmet lamp");
             yield return new WaitForSecondsRealtime(.45f);
-        }
-        IEnumerator FrameSubject(FishActor fish,float distance)
-        {
-            var left=Vector3.ProjectOnPlane(fish.transform.forward,Vector3.up);
-            if(left.sqrMagnitude<.1f)left=Vector3.forward;
-            foreach(float yaw in new[]{70f,-70f,0f,145f,-145f,180f})
-            {
-                var direction=Quaternion.AngleAxis(yaw,Vector3.up)*left.normalized;
-                Vector3 proposed=fish.transform.position-direction*distance;
-                if(Physics.CheckSphere(proposed,.38f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
-                host.Teleport(proposed-Vector3.up*EyeHeight);
-                yield return null;
-                host.LookAtConsole(fish.transform.position);
-                yield return null;yield return null;
-                if(VisibleFish(fish))yield break;
-            }
-            throw new InvalidOperationException($"No clear camera lane to live {fish.SpeciesId}");
         }
         bool VisibleFish(FishActor fish)
         {
