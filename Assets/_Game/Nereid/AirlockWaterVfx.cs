@@ -1,3 +1,4 @@
+using Raid.Vfx;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -15,7 +16,7 @@ namespace Raid.Nereid
         ParticleSystem.EmissionModule jetEmission, sprayEmission, vortexEmission, mistEmission;
         Material particleMaterial;
         Texture2D softDisc;
-        float shownPhase = -1f;
+        float shownPhase = -1f, nextPockets;
 
         public static AirlockWaterVfx Install(Transform chamber)
         {
@@ -135,13 +136,19 @@ namespace Raid.Nereid
         public void Present(AirlockPhase phase, float surfaceY)
         {
             int mode = phase == AirlockPhase.Flooding ? 1 : phase == AirlockPhase.Draining ? -1 : 0;
+            if(mode>0 && surfaceY>.33f && Time.time>=nextPockets)
+            {
+                var entry=Intake;
+                entry.y=Mathf.Min(surfaceY-.15f,Intake.y);
+                WaterFx.Emit(WaterFxKind.LargeBubbles,root.TransformPoint(entry),root.up,.44f);
+                nextPockets=Time.time+.51f;
+            }
             if (mode == shownPhase) { FollowSurface(surfaceY, mode); return; }
             shownPhase = mode;
-            jetEmission.rateOverTime = mode > 0 ? 110 : 0;
-            sprayEmission.rateOverTime = mode > 0 ? 60 : 0;
-            vortexEmission.rateOverTime = mode < 0 ? 80 : 0;
+            jetEmission.rateOverTime = mode > 0 ? 68 : 0;
+            sprayEmission.rateOverTime = mode > 0 ? 36 : 0;
+            vortexEmission.rateOverTime = mode < 0 ? 49 : 0;
             mistEmission.rateOverTime = mode != 0 ? 9 : 0;
-            if (mode == 0) { mistEmission.rateOverTime = 3f; }
             FollowSurface(surfaceY, mode);
         }
 

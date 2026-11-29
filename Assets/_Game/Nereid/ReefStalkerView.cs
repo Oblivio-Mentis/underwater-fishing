@@ -1,5 +1,5 @@
 using UnityEngine;
-using UnityEngine.Rendering;
+using Raid.Vfx;
 
 namespace Raid.Nereid
 {
@@ -8,8 +8,7 @@ namespace Raid.Nereid
     internal sealed class ReefStalkerView : MonoBehaviour
     {
         Transform tail, tip, left, right, jaw;
-        ParticleSystem wake;
-        Material sediment;
+        CreatureVfxRig rig;
         Vector3 previousPosition, previousHeading;
         float stroke, cycle, effort, bank, tailTurn, tipTurn, jawOpen, gather, closed, wakeDistance;
         int lastBite;
@@ -28,36 +27,8 @@ namespace Raid.Nereid
             view.left = model.transform.Find("FinLeft");
             view.right = model.transform.Find("FinRight");
             view.jaw = model.transform.Find("Jaw");
-            view.BuildWake();
+            view.rig=CreatureVfxRig.GetOrBind(model.transform,"Stalker");
             return view;
-        }
-
-        void BuildWake()
-        {
-            var node = new GameObject("Disturbed water");
-            node.transform.SetParent(transform, false);
-            wake = node.AddComponent<ParticleSystem>();
-            wake.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = wake.main;
-            main.playOnAwake = false;
-            main.maxParticles = 36;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.scalingMode = ParticleSystemScalingMode.Local;
-            var emission = wake.emission;
-            emission.enabled = false;
-            var shape = wake.shape;
-            shape.enabled = false;
-            var fade = wake.colorOverLifetime;
-            fade.enabled = true;
-            var alpha = new Gradient();
-            alpha.SetKeys(new[]{new GradientColorKey(Color.white,0), new GradientColorKey(Color.white,1)},
-                new[]{new GradientAlphaKey(0,0), new GradientAlphaKey(.9f,.19f), new GradientAlphaKey(0,1)});
-            fade.color = alpha;
-            var renderer = wake.GetComponent<ParticleSystemRenderer>();
-            sediment = new Material(Resources.Load<Shader>("NereidSilt")) { name = "Stalker suspended fines" };
-            renderer.sharedMaterial = sediment;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            wake.Play();
         }
 
         public void Swim(ThreatDirector.HuntStage stage, int biteSequence, PredatorProfile profile)
@@ -113,16 +84,14 @@ namespace Raid.Nereid
                 if (wakeDistance > interval)
                 {
                     wakeDistance %= interval;
-                    float side = Mathf.Sin(stroke) > 0 ? 1 : -1;
-                    var fleck = new ParticleSystem.EmitParams {
-                        position = axis.TransformPoint(new Vector3(.33f*side,-.17f,-1.24f)),
-                        velocity = axis.TransformDirection(new Vector3(.23f*side,-.07f,-.24f)) + Vector3.right*.1f,
-                        startSize = attack ? .19f : .09f, startLifetime = attack ? .82f : 1.13f,
-                        startColor = attack ? new Color(.43f,.64f,.65f,.41f) : new Color(.48f,.59f,.55f,.25f)
-                    };
-                    wake.Emit(fleck,1);
+                    if(rig.TryEmission(CreaturePart.TailTip,out var caudal,out var tailFx))
+                        WaterFx.Emit((WaterFxKind)tailFx.effect,caudal.position,-axis.forward,
+                            (attack?.66f:.24f)*tailFx.intensity,travel/dt*tailFx.inheritedVelocity);
+
                 }
             }
+            if(lastBite!=biteSequence && rig.TryEmission(CreaturePart.Mouth,out var mouth,out var biteFx))
+                WaterFx.Emit((WaterFxKind)biteFx.effect,mouth.position,axis.forward,.8f*biteFx.intensity,travel/dt*biteFx.inheritedVelocity);
             previousPosition = axis.position;
             previousHeading = axis.forward;
             lastBite = biteSequence;
@@ -132,9 +101,7 @@ namespace Raid.Nereid
         {
             tracking = false;
             wakeDistance = effort = closed = bank = gather = jawOpen = tailTurn = tipTurn = 0;
-            if(wake) wake.Clear();
         }
 
-        void OnDestroy() { if(sediment) Destroy(sediment); }
     }
 }

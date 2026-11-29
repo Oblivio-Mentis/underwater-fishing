@@ -327,6 +327,7 @@ namespace Raid
                 var cue=rig.mode is "armed" or "captured"?chirp:click;
                 if(cue)sound.PlayOneShot(cue);
             }
+            PresentWaterAtPorts(rig,snap);
             lastMode=rig.mode;
             bool busy=rig.mode is not ("placed" or "carried" or "damaged");
             int light=rig.health<.36f?3:rig.mode is "armed" or "closing" or "fuse"?2:rig.contents.Count>0?1:0;

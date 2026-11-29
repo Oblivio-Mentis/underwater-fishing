@@ -1,0 +1,94 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4452365c67c543f8a0fef3bf4a3a3b5e, type: 3}
+  m_Name: DeviceWaterPorts
+  m_EditorClassIdentifier: Assembly-CSharp::Raid.DeviceWaterPorts
+  devices:
+  - device: mail
+    ports:
+    - {x: 0, y: 0.12, z: 0.55}
+    direction: {x: 0, y: 0.19, z: 1}
+    interval: 0.6
+    intensity: 1
+  - device: cage
+    ports:
+    - {x: 0, y: 0.48, z: -0.65}
+    direction: {x: 0, y: 1, z: 0}
+    interval: 0.6
+    intensity: 1
+  - device: farm
+    ports:
+    - {x: 0, y: 0.55, z: 0}
+    direction: {x: 0, y: 1, z: 0}
+    interval: 0.6
+    intensity: 1
+  - device: trap
+    ports:
+    - {x: 0, y: 0.18, z: 0}
+    direction: {x: 0, y: 1, z: 0}
+    interval: 0.6
+    intensity: 1
+  - device: vacuum
+    ports:
+    - {x: 0, y: 2.40824, z: 0}
+    direction: {x: 0, y: 1, z: 0}
+    interval: 0.5
+    intensity: 1
+  - device: net
+    ports:
+    - {x: 0, y: 0, z: 0.23}
+    direction: {x: 0, y: 0, z: 1}
+    interval: 0.4
+    intensity: 1
+  - device: oxygen
+    ports:
+    - {x: -0.14, y: 0.52, z: 0}
+    - {x: 0.14, y: 0.52, z: 0}
+    direction: {x: 0, y: 1, z: 0}
+    interval: 0.32
+    intensity: 1
+  - device: bubbles
+    ports:
+    - {x: 0, y: 0.01, z: 0.25}
+    - {x: 0.28, y: 0.01, z: 0}
+    - {x: 0, y: 0.01, z: -0.25}
+    - {x: -0.28, y: 0.01, z: 0}
+    direction: {x: 0, y: 1, z: 0}
+    interval: 0.12
+    intensity: 1
+  - device: robot
+    ports:
+    - {x: -0.43, y: 0, z: -0.28}
+    - {x: 0.43, y: 0, z: -0.28}
+    direction: {x: 0, y: 0, z: -1}
+    interval: 0.34
+    intensity: 1
+  - device: lure
+    ports:
+    - {x: -0.34, y: 0.325, z: 0.06}
+    - {x: 0.34, y: 0.325, z: 0.06}
+    direction: {x: 0, y: 1, z: 0}
+    interval: 1.45
+    intensity: 1
+  - device: magnet
+    ports:
+    - {x: -0.17, y: 0, z: 0.44}
+    - {x: 0.17, y: 0, z: 0.44}
+    direction: {x: 0, y: 0, z: 1}
+    interval: 0.83
+    intensity: 1
+  - device: winch
+    ports:
+    - {x: 0, y: 0.04, z: -0.3}
+    direction: {x: 0, y: 1, z: 0}
+    interval: 0.62
+    intensity: 1

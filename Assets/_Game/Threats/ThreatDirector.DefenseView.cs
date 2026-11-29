@@ -14,7 +14,12 @@ namespace Raid
             public Vector3 bodyRest, currentHeading,cargoOrigin;
             public float phase, stroke, turn;
             public TrailRenderer[] wake;
-            public ParticleSystem thrust;
+            public CreatureVfxRig waterRig;
+            public bool sampledWater;
+            public int lastVictim=-1;
+            public long lastCargo;
+            public float nextWake;
+            public Vector3 lastContact, lastTongueTip, tongueWakeAt;
             public DefenseSignal signal;
             public SquidTongueView tongue;
             public DiverMotor tongueVictim;
@@ -139,6 +144,7 @@ namespace Raid
                     root.localScale=Vector3.one*current.scale;
                     visual=new VisibleAttacker{root=root,body=root.Find("Body"),tail=root.Find("Tail"),left=root.Find("FinLeft"),
                         right=root.Find("FinRight"),jaw=root.Find("Jaw"),mouth=root.Find("MouthSocket"),lastPose=current.pose};
+                    visual.waterRig=CreatureVfxRig.GetOrBind(root,current.kind.ToString());
                     visual.tip=visual.tail?visual.tail.Find("TailTip"):null;
                     visual.tailRest=visual.tail?visual.tail.localRotation:Quaternion.identity;
                     visual.tipRest=visual.tip?visual.tip.localRotation:Quaternion.identity;
@@ -171,12 +177,7 @@ namespace Raid
                     visibleAttackers.Add(current.id,visual);
                 }
                 UpdateAttackModel(current,visual);
-                if(visual.lastPose!=current.pose)
-                {
-                    if(current.pose is AttackerPose.Strike or AttackerPose.Latch or AttackerPose.Snatch or AttackerPose.Tongue)
-                        BurstRaider(visual,current);
-                    visual.lastPose=current.pose;
-                }
+                PresentCreatureContacts(visual,current);
                 PresentPromotion(visual);
                 bool danger=current.urgency!=DefenseUrgency.None && visual.handoffAt<0;
                 var local=UI.UiRoot.Instance?.Context?.Player;
