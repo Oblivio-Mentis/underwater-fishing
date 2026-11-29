@@ -24,6 +24,36 @@ namespace Raid
         public int InteractionSequence => interactionSequence.Value;
         public DiverMotor Spectating { get; private set; }
 
+        DiverSuitVisual exhaustSuit;
+        Vector3 previousExhaust;
+        float previousBreathTime;
+
+        internal static void PresentBreathing(DiverMotor viewed,Transform camera,bool viewedWet,float phase)
+        {
+            if(!Vfx.WaterFx.PresentationEnabled)return;
+            foreach(var diver in ClientCrew)
+            {
+                if(!diver || diver.IsDead || diver.IsConsumed || (diver.transform.position-camera.position).sqrMagnitude>625)continue;
+                bool firstPerson=diver==viewed;
+                if(firstPerson && !viewedWet)continue;
+                if(!diver.exhaustSuit)diver.TryGetComponent(out diver.exhaustSuit);
+                var head=firstPerson?camera:diver.exhaustSuit?.RegulatorHead;
+                if(!head)continue;
+                var position=head.position+head.right*(firstPerson?.245f:.125f)-head.up*(firstPerson?.20f:.10f)+head.forward*(firstPerson?.49f:.12f);
+                float elapsed=Time.time-diver.previousBreathTime;
+                var displacement=position-diver.previousExhaust;
+                var velocity=elapsed>.01f && elapsed<.65f && displacement.sqrMagnitude<4?displacement/elapsed:Vector3.zero;
+                diver.previousExhaust=position;
+                diver.previousBreathTime=Time.time;
+                bool exerting=diver.IsSprinting || diver.skillEquipment && diver.skillEquipment.Reeling;
+                float cycle=firstPerson?phase:Time.time*2.2f+diver.OwnerId*1.79f;
+                float exhale=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.25f,.95f,Mathf.Sin(cycle)));
+                if(exhale<=.04f)continue;
+                Vfx.WaterFx.Emit(Vfx.WaterFxKind.MicroBubbles,position,head.right*.55f+Vector3.up*.6f-head.forward*.15f,
+                    exhale*(exerting?1.05f:.65f),velocity*.35f,.78f,.015f);
+            }
+        }
+
         public void ConfirmInteraction()
         {
             if(IsServerInitialized && !IsDead)interactionSequence.Value++;

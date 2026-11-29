@@ -27,6 +27,8 @@ namespace Raid
         internal bool BallVisible { get; private set; }
         internal Vector3 BallCenter { get; private set; }
         internal bool Visible => body!=null && body.gameObject.activeSelf;
+        internal Transform RegulatorHead => Visible && avatar ? avatar.head : null;
+        internal Transform AssistingGlove => Visible ? arms[1]?.End : null;
         float stride,speed,swimming,kick,reach,draw,movingPhase,shownWind,throwFollow;
         uint lastBallLaunch;
         readonly DiverStride gait=new();
