@@ -86,15 +86,24 @@ namespace Raid
             {
                 var step=Quaternion.AngleAxis(i*60,Vector3.up)*Vector3.forward*11;
                 if(!TryOceanWater(kind,point+step,5.6f,scale,out var channel) ||
-                    !SquidScenery.PredatorFits(kind,channel,Quaternion.LookRotation(channel-point),scale,channel-point))continue;
+                    !ClearPatrolLeg(kind,point,channel,(channel-point).normalized,scale))continue;
                 if(++exits>=2)return true;
             }
             return false;
         }
 
-        bool TrySquidRecovery(Vector3 start,Vector3 facing,Vector3 home,float scale,out Vector3 goal)
+        bool ClearPatrolLeg(DefenseSpecies kind,Vector3 from,Vector3 to,Vector3 facing,float scale)
         {
-            var bank=Quaternion.LookRotation(facing);
+            var leg=to-from;
+            if(!SquidScenery.PredatorFits(kind,to,Quaternion.LookRotation(facing),scale,leg))return false;
+            int samples=Mathf.Max(1,Mathf.CeilToInt(leg.magnitude/1.35f));
+            for(int i=0;i<=samples;i++)
+                if(!OutsideAttackEntry(kind,from+leg*(i/(float)samples),facing,scale))return false;
+            return true;
+        }
+
+        bool TryPatrolRecovery(DefenseSpecies kind,Vector3 start,Vector3 facing,Vector3 home,float scale,out Vector3 goal)
+        {
             var horizontal=Vector3.ProjectOnPlane(facing,Vector3.up).normalized;
             if(horizontal.sqrMagnitude<.1f)horizontal=Vector3.forward;
             float best=float.NegativeInfinity;
@@ -105,9 +114,8 @@ namespace Raid
                 var direction=Quaternion.AngleAxis(turn,Vector3.up)*horizontal;
                 var leg=direction*(i<9?2.1f:4.6f)+Vector3.up*(i<9?2f:1.1f);
                 var candidate=start+leg;
-                if(!MarineSpawn.WithinExpedition(candidate,scale) ||
-                    !OutsideAttackEntry(DefenseSpecies.Abductor,candidate,facing,scale) ||
-                    !SquidScenery.PredatorFits(DefenseSpecies.Abductor,candidate,bank,scale,leg))continue;
+                if(!MarineSpawn.WithinExpedition(candidate,scale) || !ClearPatrolLeg(kind,start,candidate,facing,scale))continue;
+                if(kind==DefenseSpecies.Remora && kelpCover.Count>0 && !NearVegetation(candidate))continue;
                 float score=Vector3.Dot(horizontal,direction)*.45f-
                     Mathf.Max(0,Vector3.Distance(candidate,home)-6)*.55f+leg.y*.38f;
                 if(score<=best)continue;
@@ -166,7 +174,7 @@ namespace Raid
                 float score=cover*3-Mathf.Abs(distance-(squid?39:30))*.13f+(float)oceanRandom.NextDouble()*2;
                 if(score<=best || roaming && !OpenRoamingSite(kind,point,scale))continue;
                 var heading=OceanSpawnHeading(point);
-                bool clear=squid?SquidSpawnClear(point,heading,scale) && TrySquidRecovery(point,heading,point,scale,out _):
+                bool clear=squid?SquidSpawnClear(point,heading,scale) && TryPatrolRecovery(kind,point,heading,point,scale,out _):
                     SquidScenery.PredatorFits(kind,point,Quaternion.LookRotation(heading),scale) &&
                     SquidScenery.HasEntrance(point,reef.max.y+1f);
                 if(!clear)continue;
@@ -184,7 +192,7 @@ namespace Raid
             if(heading.sqrMagnitude<.1f)heading=Vector3.forward;
             var explored=Vector3.ProjectOnPlane(a.patrolHeading,Vector3.up).normalized;
             bool blocked=a.patrolStall>.65f;
-            if(blocked && squid && TrySquidRecovery(start,a.data.forward,a.exit,a.data.scale,out point))return true;
+            if(blocked && TryPatrolRecovery(kind,start,a.data.forward,roaming?start:a.exit,a.data.scale,out point))return true;
             float best=float.NegativeInfinity;
             point=start;
             float offset=(float)oceanRandom.NextDouble()*30;
@@ -205,7 +213,7 @@ namespace Raid
                 }
                 if(!TryOceanWater(kind,near+direction*reach,altitude,a.data.scale,out var candidate) ||
                     (candidate-start).sqrMagnitude<(roaming?12:1.3f) ||
-                    !DefenseSwimLegClear(start,candidate,null,a,ignoreSwimmers:true))continue;
+                    !ClearPatrolLeg(kind,start,candidate,(candidate-start).normalized,a.data.scale))continue;
                 if(kind==DefenseSpecies.Remora && kelpCover.Count>0 && !NearVegetation(candidate))continue;
                 float score=Vector3.Dot(direction,heading)*1.8f+
                     Mathf.Min(1.8f,Vector3.Distance(a.previousPatrol,candidate)*.12f)+fraction*.55f;
