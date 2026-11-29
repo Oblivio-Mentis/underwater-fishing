@@ -709,6 +709,8 @@ namespace Raid
             if (rangeBreak) Check("The normal server range check detached the fish before the independent camera measurement.");
             else Check($"Held reel detached the line in {Time.unscaledTime-started:F2} s; peak tension {peakTension:F3}.");
             host.QaHoldOwned(false,0);
+            // The film diver swam away to load the rope. Wait for the existing swim deceleration before the independent idle camera test.
+            if(FishingReviewRecorder.Enabled)yield return Pause(1.1f);
             Vector3 anchor=host.FishingAnchor;
             Vector3 startDirection=camera.transform.forward;
             float maxYaw=0, maxBodyDrift=0, maxDetachedEyeOffset=0;
