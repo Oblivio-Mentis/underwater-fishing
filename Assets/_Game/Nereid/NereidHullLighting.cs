@@ -45,7 +45,7 @@ namespace Raid.Nereid
             beams[1]=Fixture("Starboard approach flood",new Vector3(6.8f,-2.37f,-7.8f),transform.TransformPoint(new Vector3(9.8f,-8.62f,-7.3f)),
                 new Color(.68f,.87f,1f),blueLens,1550,23,43,67);
             beams[2]=Fixture("Stern return flood",new Vector3(6.8f,-2.37f,-19.7f),transform.TransformPoint(new Vector3(10.6f,-8.62f,-20.7f)),
-                new Color(.77f,.91f,.91f),blueLens,1700,24,42,65);
+                new Color(1f,.81f,.59f),amberLens,1700,24,37,68);
             BuildWaterBeams();
             var cargo=beams[0];
             cargo.shadows=LightShadows.Hard;cargo.shadowNearPlane=.23f;cargo.shadowNormalBias=.18f;
@@ -166,7 +166,10 @@ namespace Raid.Nereid
             for(int s=-1;s<=1;s+=2)Pipe(rim,new Vector3(-.163f,s*.082f,.185f),new Vector3(.163f,s*.082f,.185f),.011f);
             Shape(head,"Bronze lens guard",rim,brass);
             var glass=new ReefGeometry();
-            glass.Tube(new[]{Vector3.forward*.15f,Vector3.forward*.174f},new[]{.204f,.20f},Color.white,16);
+            // The emitter is recessed behind a domed diffuser; the bronze
+            // guards silhouette against it at grazing angles as the diver returns.
+            glass.Tube(new[]{Vector3.forward*.15f,Vector3.forward*.17f,Vector3.forward*.185f,Vector3.forward*.19f},
+                new[]{.202f,.18f,.12f,.055f},Color.white,16);
             Shape(head,"Prismatic glass",glass,lens);
             var optic=Pivot(head,"Optical axis",new Vector3(0,0,.20f));
             var light=optic.gameObject.AddComponent<Light>();

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEditor;
 
 namespace Raid.Nereid.Editor
 {
@@ -66,14 +67,47 @@ namespace Raid.Nereid.Editor
             foreach(float start in new[]{.053f,.39f})collar.Ring(amber,v=>Shell(.91f,start+.051f*v,1.022f),.045f,2);
         }
 
+        [MenuItem("Tools/NEREID/Rebake exterior rescue markings")]
+        public static void RebakeDesignation()
+        {
+            var scratch = new GameObject("Exterior stencil bake");
+            var hull = PrefabUtility.LoadPrefabContents(Envelope);
+            try
+            {
+                body = scratch.transform;
+                assemblies.Clear();
+                Palette();
+                PaintMark(-1);
+                PaintMark(1);
+                foreach(var part in assemblies)
+                {
+                    string name = part.mesh.node.name;
+                    part.mesh.Save(Folder + "/Meshes/" + name + ".asset");
+                    var panel = hull.transform.Find(name).GetComponent<MeshRenderer>();
+                    panel.sharedMaterials = part.mesh.node.GetComponent<MeshRenderer>().sharedMaterials;
+                }
+                PrefabUtility.SaveAsPrefabAsset(hull,Envelope);
+                AssetDatabase.SaveAssets();
+            }
+            finally
+            {
+                assemblies.Clear();
+                body = null;
+                Object.DestroyImmediate(scratch);
+                PrefabUtility.UnloadPrefabContents(hull);
+            }
+        }
+
         static void PaintMark(int side)
         {
             var mark=Part((side<0?"Port":"Starboard")+" enamel designation",new(side*7,1.74f,-10));
             // Project the stencil onto the pressure shell, retaining its curvature and the player's perspective.
             Vector3 At(float x,float h,float offset)
             {
-                float z=-10.04f+side*x;
-                return Side(side,z,1.75f+h)+Vector3.right*side*offset;
+                // Keep clear of the protruding boarding collar. The larger designation
+                // sits on the unbroken bow plating and is legible from either approach.
+                float z=-23.82f+side*x*2.28f;
+                return Side(side,z,1.56f+h*1.84f)+Vector3.right*side*(.24f+offset);
             }
             mark.Surface(slate,3,1,(u,v)=>At(Mix(-1.86f,1.86f,u),Mix(-.48f,.48f,v),.025f),(u,v)=>Vector3.right*side);
             void Stroke(float x,float y,float a,float b,float width,Material mat)
@@ -97,6 +131,13 @@ namespace Raid.Nereid.Editor
                 if(letter=='D'){Line(0,1,.65f,1);Line(.65f,1,1,.74f);Line(1,.74f,1,.26f);Line(1,.26f,.65f,0);Line(.65f,0,0,0);}
             }
             Stroke(-1.68f,-.27f,-1.50f,.27f,.092f,orange);
+            // Broad rescue chevrons wrap the shoulder above the pressure plates.
+            // Leave the observation glazing and working door entirely clear.
+            foreach(float station in new[]{-30.9f,-29.45f})
+                mark.Surface(orange,2,3,(u,v)=>{
+                    float z=station+.85f*u+Mathf.Abs(v-.50f)*1.70f;
+                    return Side(side,z,Mix(.81f,3.42f,v))+Vector3.right*side*.255f;
+                },(u,v)=>Vector3.right*side);
         }
     }
 }

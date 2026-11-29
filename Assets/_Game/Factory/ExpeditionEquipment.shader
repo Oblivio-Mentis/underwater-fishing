@@ -109,8 +109,14 @@ Shader "RAID/Faceted Expedition Equipment"
                 light.shadowMask=half4(1,1,1,1);
                 half3 lit=UniversalFragmentPBR(light,surface).rgb;
                 half peak=max(lit.r,max(lit.g,lit.b));
-                half excess=max(peak-.72,0);
-                lit*=min(1.,(.72+excess/(1.+excess*.88))/max(peak,.001));
+                // In the central cone of another diver's lamp irradiance can rise by
+                // orders of magnitude. Compress in pigment space so dark neoprene
+                // and pale alloy keep different values even at arm's length.
+                half pigment=max(surface.albedo.r,max(surface.albedo.g,surface.albedo.b));
+                half knee=.12+.48*sqrt(saturate(pigment));
+                half shoulder=.10+.25*sqrt(saturate(pigment))+.11*surface.smoothness;
+                half excess=max(peak-knee,0.);
+                lit*=min(1.,(knee+shoulder*excess/(shoulder+excess))/max(peak,.001));
                 return half4(MixFog(lit,i.fog),1);
             }
             ENDHLSL

@@ -66,7 +66,9 @@ Shader "RAID/Submerged Work Beam"
                     float core=saturate(1.-r2);
                     // A diffuser on the emitter and a feathered range eliminate cone/cap outlines.
                     float falloff=smoothstep(0.,.025,z)*(1.-smoothstep(.62,1.,z))/(1.+z*z*16.);
-                    accumulated+=core*core*falloff;
+                    // A broad diffuser skirt surrounds the narrower optical lobe.
+                    float diffuser=core*core*(3.-2.*core);
+                    accumulated+=diffuser*(.32+.68*core*core)*falloff;
                 }
                 int lamp=(int)_FloodIndex;
                 float3 forward=lerp(_NereidWorkLightDirections[min(2,lamp)].xyz,_RaidLampDirections[lamp].xyz,_DefenseBeam);

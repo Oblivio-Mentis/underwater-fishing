@@ -90,7 +90,7 @@ namespace Raid.Nereid.Editor
             Finish("Smoked service lens",new(.19f,.28f,.275f),.12f,.33f);
             visor=AssetDatabase.LoadAssetAtPath<Material>(Folder+"/Materials/Command laminated visor.mat");
             if (visor && !update) return;
-            visor=Finish("Command laminated visor",new(.22f,.29f,.28f,.16f),.08f,.50f);
+            visor=Finish("Command laminated visor",new(.68f,.43f,.20f,.30f),.08f,.42f,.74f);
             visor.SetFloat("_Surface",1);visor.SetFloat("_SrcBlend",5);visor.SetFloat("_DstBlend",10);
             visor.SetFloat("_SrcBlendAlpha",1);visor.SetFloat("_DstBlendAlpha",10);visor.SetFloat("_ZWrite",0);
             visor.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");visor.SetOverrideTag("RenderType","Transparent");
