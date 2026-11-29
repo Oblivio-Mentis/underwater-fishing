@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using UnityEditor;
-using UnityEditorInternal;
 using UnityEngine;
 
 namespace Raid.Editor
@@ -13,6 +12,7 @@ namespace Raid.Editor
         static UnityEngine.Object selection;
         static int pass;
         static double ready;
+        static bool raised;
         static string folder;
         [MenuItem("RAID/VFX/Capture authoring windows")]
         public static void Record()
@@ -39,6 +39,7 @@ namespace Raid.Editor
                 Selection.activeObject=CreaturePresentationProfile.Load("Bristlefish");
                 var type=typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.InspectorWindow");
                 window=(EditorWindow)ScriptableObject.CreateInstance(type);
+                window.titleContent=new GUIContent("Creature Profile Inspector");
                 window.ShowUtility();window.position=rect;
                 var serialized=new SerializedObject(Selection.activeObject);
                 var array=serialized.FindProperty("anchors");
@@ -52,7 +53,8 @@ namespace Raid.Editor
                 window.ShowUtility();window.position=rect;
             }
             window.Focus();window.Repaint();
-            ready=EditorApplication.timeSinceStartup+2.5;
+            raised=false;
+            ready=EditorApplication.timeSinceStartup+1.8;
         }
 
         static void Tick()
@@ -60,16 +62,23 @@ namespace Raid.Editor
             if(!window || EditorApplication.timeSinceStartup<ready)return;
             try
             {
-                var rect=window.position;
-                int w=Mathf.FloorToInt(rect.width),h=Mathf.FloorToInt(rect.height);
-                var texture=new Texture2D(w,h,TextureFormat.RGB24,false);
+#if UNITY_EDITOR_WIN
+                var title=pass==0?"Creature Profile Inspector":"Creature VFX Showcase";
+                if(!raised)
+                {
+                    CreatureEditorWindowPixels.Raise(title);
+                    window.Repaint();raised=true;ready=EditorApplication.timeSinceStartup+.70;
+                    return;
+                }
+                var texture=CreatureEditorWindowPixels.Capture(title);
                 try
                 {
-                    texture.SetPixels(InternalEditorUtility.ReadScreenPixel(rect.position,w,h));
-                    texture.Apply();
                     File.WriteAllBytes(Path.Combine(folder,pass==0?"Unity-Inspector.png":"Unity-Showcase.png"),texture.EncodeToPNG());
                 }
                 finally{UnityEngine.Object.DestroyImmediate(texture);}
+#else
+                throw new PlatformNotSupportedException("Verified native window capture requires Windows.");
+#endif
                 window.Close();window=null;
                 if(++pass<2){Advance();return;}
                 Selection.activeObject=selection;
