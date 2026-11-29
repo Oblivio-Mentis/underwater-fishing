@@ -1,0 +1,168 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d59777fc03b15c9dae90dbd936ab2ea2, type: 3}
+  m_Name: Lanternfish
+  m_EditorClassIdentifier: 
+  species: Lanternfish
+  strokeFrequency: 0.96
+  spineAmplitude: 0.94
+  tailAmplitude: 1
+  tailLag: 0.94
+  finAction: 1.4
+  banking: 0.97
+  transitionSeconds: 0.23
+  hitResponse: 0.85
+  anchors:
+  - part: 1
+    bone: 
+    position: {x: 0, y: -0.005, z: 0.517}
+    euler: {x: 15, y: 0, z: 0}
+    radius: 0.018
+    shape: 2
+    enabled: 1
+    effect: 1
+    trigger: 5
+    intensity: 1
+    inheritedVelocity: 0.62
+    groundReach: 0
+  - part: 0
+    bone: 
+    position: {x: 0, y: 0.0632, z: 0.395}
+    euler: {x: 0, y: 0, z: 0}
+    radius: 0.04
+    shape: 2
+    enabled: 1
+    effect: 0
+    trigger: 0
+    intensity: 1
+    inheritedVelocity: 0.62
+    groundReach: 0
+  - part: 2
+    bone: 
+    position: {x: 0, y: -0.0561, z: 0.414}
+    euler: {x: 30, y: 0, z: 0}
+    radius: 0.04
+    shape: 2
+    enabled: 1
+    effect: 0
+    trigger: 0
+    intensity: 1
+    inheritedVelocity: 0.62
+    groundReach: 0
+  - part: 3
+    bone: 
+    position: {x: -0.195, y: -0.0133, z: 0.21}
+    euler: {x: 8, y: -109, z: 0}
+    radius: 0.024
+    shape: 2
+    enabled: 1
+    effect: 0
+    trigger: 0
+    intensity: 1
+    inheritedVelocity: 0.62
+    groundReach: 0
+  - part: 3
+    bone: 
+    position: {x: 0.195, y: -0.0133, z: 0.21}
+    euler: {x: 8, y: 109, z: 0}
+    radius: 0.024
+    shape: 2
+    enabled: 1
+    effect: 0
+    trigger: 0
+    intensity: 1
+    inheritedVelocity: 0.62
+    groundReach: 0
+  - part: 4
+    bone: 
+    position: {x: 0, y: 0.2029, z: 0.075}
+    euler: {x: 0, y: 180, z: 0}
+    radius: 0.08
+    shape: 2
+    enabled: 1
+    effect: 4
+    trigger: 3
+    intensity: 1
+    inheritedVelocity: 0.62
+    groundReach: 0
+  - part: 10
+    bone: 
+    position: {x: 0, y: -0.1985, z: 0.067}
+    euler: {x: 80, y: 180, z: 0}
+    radius: 0.07
+    shape: 2
+    enabled: 1
+    effect: 6
+    trigger: 9
+    intensity: 1
+    inheritedVelocity: 0.62
+    groundReach: 0.7
+  - part: 5
+    bone: 
+    position: {x: 0, y: 0.3026, z: -0.18}
+    euler: {x: 0, y: 180, z: 0}
+    radius: 0.025
+    shape: 2
+    enabled: 1
+    effect: 4
+    trigger: 1
+    intensity: 1
+    inheritedVelocity: 0.62
+    groundReach: 0
+  - part: 6
+    bone: 
+    position: {x: -0.35, y: -0.085, z: -0.139}
+    euler: {x: 12, y: -142, z: 0}
+    radius: 0.05
+    shape: 2
+    enabled: 1
+    effect: 4
+    trigger: 2
+    intensity: 1
+    inheritedVelocity: 0.62
+    groundReach: 0
+  - part: 7
+    bone: 
+    position: {x: 0.35, y: -0.085, z: -0.139}
+    euler: {x: 12, y: 142, z: 0}
+    radius: 0.05
+    shape: 2
+    enabled: 1
+    effect: 4
+    trigger: 2
+    intensity: 1
+    inheritedVelocity: 0.62
+    groundReach: 0
+  - part: 8
+    bone: 
+    position: {x: 0, y: 0, z: -0.4255}
+    euler: {x: 0, y: 180, z: 0}
+    radius: 0.05
+    shape: 2
+    enabled: 1
+    effect: 4
+    trigger: 3
+    intensity: 1
+    inheritedVelocity: 0.62
+    groundReach: 0
+  - part: 9
+    bone: Caudal fin
+    position: {x: 0, y: 0.19, z: -0.268}
+    euler: {x: 0, y: 180, z: 0}
+    radius: 0.056
+    shape: 2
+    enabled: 1
+    effect: 4
+    trigger: 1
+    intensity: 1
+    inheritedVelocity: 0.62
+    groundReach: 0.9

@@ -1,0 +1,116 @@
+using UnityEngine;
+
+namespace Raid
+{
+    public struct CreatureAnchorSample
+    {
+        public Vector3 position, direction, velocity;
+        public float area;
+    }
+
+    [DisallowMultipleComponent]
+    public sealed class CreatureVfxRig : MonoBehaviour
+    {
+        [SerializeField] CreaturePresentationProfile profile;
+        public CreaturePresentationProfile Profile => profile;
+        CatchFishModel fish;
+        CreaturePresentationProfile bound;
+        Transform[] bones, overrides;
+        string[] paths;
+        Vector3[] previous, speeds;
+        double[] clocks;
+
+        public static CreatureVfxRig GetOrBind(Transform model, string speciesId)
+        {
+            if (!model) return null;
+            if (!model.TryGetComponent(out CreatureVfxRig rig)) rig = model.gameObject.AddComponent<CreatureVfxRig>();
+            if (!rig.profile) rig.profile = CreaturePresentationProfile.Load(speciesId);
+            rig.EnsureBound();
+            return rig;
+        }
+
+        void EnsureBound()
+        {
+            if (!profile || (bound == profile && bones != null && bones.Length == profile.anchors.Length)) return;
+            bound = profile;
+            TryGetComponent(out fish);
+            int count = profile.anchors.Length;
+            bones = new Transform[count];
+            paths = new string[count];
+            overrides = new Transform[count];
+            previous = new Vector3[count];
+            clocks = new double[count];
+            speeds = new Vector3[count];
+            for (int i=0;i<count;i++) clocks[i] = -1;
+        }
+
+        public bool TrySample(CreaturePart part,out CreatureAnchorSample sample,int occurrence=0)
+        {
+            EnsureBound();
+            if (profile) for (int i=0;i<profile.anchors.Length;i++)
+                if (profile.anchors[i].part == part && occurrence-- == 0) return TrySampleIndex(i,out sample);
+            sample=default;
+            return false;
+        }
+
+        public void OverrideAnchor(CreaturePart part,Transform anchor)
+        {
+            EnsureBound();
+            if (profile) for (int i=0;i<profile.anchors.Length;i++)
+                if (profile.anchors[i].part==part) { overrides[i]=anchor; clocks[i]=-1; }
+        }
+
+        public bool TrySampleIndex(int index,out CreatureAnchorSample sample)
+        {
+            sample=default;
+            EnsureBound();
+            if (!profile || index<0 || index>=profile.anchors.Length) return false;
+            var a=profile.anchors[index];
+            Vector3 local=a.position, axis=Quaternion.Euler(a.euler)*Vector3.forward;
+            var frame=BindingFrame(index);
+            if (!frame) return false;
+            if (overrides[index]) local=Vector3.zero;
+            if (fish && frame==transform)
+            {
+                axis=fish.Displace(local+axis*.01f)-fish.Displace(local);
+                local=fish.Displace(local);
+            }
+            sample.position=frame.TransformPoint(local);
+            sample.direction=frame.TransformVector(axis).normalized;
+            sample.area=a.radius*Mathf.Max(.001f,Mathf.Abs(frame.lossyScale.x));
+            double now=Time.realtimeSinceStartupAsDouble;
+            if (now-clocks[index]>.0001)
+            {
+                double dt=now-clocks[index];
+                if (clocks[index]>=0 && dt<.5)
+                    speeds[index]=Vector3.ClampMagnitude((sample.position-previous[index])/(float)dt,32);
+                else speeds[index]=Vector3.zero;
+                previous[index]=sample.position;
+                clocks[index]=now;
+            }
+            sample.velocity=speeds[index];
+            return true;
+        }
+
+        public Transform BindingFrame(int index)
+        {
+            EnsureBound();
+            if (!profile || index<0 || index>=profile.anchors.Length) return null;
+            if (overrides[index]) return overrides[index];
+            string path=profile.anchors[index].bone;
+            if (string.IsNullOrEmpty(path)) return fish ? transform : null;
+            if (paths[index]!=path)
+            {
+                paths[index]=path;
+                bones[index]=transform.Find(path);
+            }
+            return bones[index];
+        }
+
+        public void PreviewPose(FishBehaviour phase,float seconds,bool dead=false)
+        {
+            EnsureBound();
+            if (fish) fish.PreviewPose(phase,seconds,dead);
+        }
+    }
+}

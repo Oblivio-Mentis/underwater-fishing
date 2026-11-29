@@ -4,13 +4,14 @@ using UnityEngine;
 namespace Raid
 {
     /// <summary>Shared silhouettes for live fish, held catches and the shoal inside the recovery cage.</summary>
-    public sealed class CatchFishModel : MonoBehaviour
+    public sealed partial class CatchFishModel : MonoBehaviour
     {
         private sealed class Shape
         {
             public Mesh body, tail;
             public Vector3[] restVertices;
             public Material[] colors, wildColors, catchColors;
+            public int[] faces;
         }
         // Procedural spine: a travelling wave from head to tail plus a C-bend into the turn.
         // The collider keeps the rest mesh; the harpoon anchor is displaced by the same function
@@ -28,7 +29,7 @@ namespace Raid
         private Transform tail;
         public Transform Tail => tail;
         public long CargoId { get; internal set; }
-        private float phase, strokeWeight, speedWeight, hitRecoil;
+        private float phase, speedWeight, hitRecoil;
         private int seenHook;
         private Vector3 lastPosition;
         private bool ray;
@@ -56,6 +57,7 @@ namespace Raid
             model.phase = cargoId>0?(cargoId%8191)/8191f*Mathf.PI*2:Random.value * 6.28f;
             model.actor = live;
             model.ray = species == "Sailray";
+            model.presentation=CreatureVfxRig.GetOrBind(body.transform,species).Profile;
             return body;
         }
 
@@ -80,18 +82,28 @@ namespace Raid
         {
             float t = Mathf.Clamp01((HeadZ - local.z) / (HeadZ - TailZ));
             float wave = SwimWave(wavePhase,t,waveAmplitude);
-            float bend = bendCurve * t * t;
+            float t2=t*t;
+            float bend = bendCurve*t2 + curl*t*t*(2.2f-1.2f*t);
+            local.z += Mathf.Abs(bend)*.31f*t;
             if (ray)
             {
                 // A ray ripples its wings vertically and barely bends its short body.
-                local.y += Mathf.Sin(wavePhase - Mathf.Abs(local.x) * 2.4f - t * 1.2f) * waveAmplitude * .9f * Mathf.Clamp01(Mathf.Abs(local.x) * 1.4f);
+                float span=Mathf.Clamp01(Mathf.Abs(local.x)/.90f);
+                local.y += (Mathf.Sin(wavePhase-span*2.9f-t*.9f)*waveAmplitude*2.4f
+                    + Mathf.Sin(wavePhase*.5f+Mathf.Sign(local.x))*.015f*gesture)*span*span;
+                local.z += waveAmplitude*.39f*span*Mathf.Cos(wavePhase-span*2.7f);
                 local.x += wave * .25f + bend * .6f;
                 return local;
             }
             local.x += wave + bend;
             // Pectoral fins flap up and down out of phase with the tail beat.
             float fin = Mathf.Clamp01((Mathf.Abs(local.x) - .22f) / .18f);
-            if (fin > 0) local.y += Mathf.Sin(wavePhase * 1.15f + Mathf.Sign(local.x) * .6f) * (.03f + waveAmplitude * .35f) * fin;
+            if (fin > 0)
+            {
+                float paddle=Mathf.Sin(wavePhase*.82f+Mathf.Sign(local.x)*.72f);
+                local.y+=(.061f*gesture*paddle + .045f*(finSpread-.5f))*fin;
+                local.z+=.043f*gesture*Mathf.Cos(wavePhase*.82f)*fin;
+            }
             return local;
         }
 
@@ -119,7 +131,7 @@ namespace Raid
             for (int i = 0; i < rest.Length; i++) spineWork[i] = Displace(rest[i]);
             spineMesh.vertices = spineWork;
             spineMesh.RecalculateNormals();
-            spineMesh.RecalculateBounds();
+            spineMesh.bounds = new Bounds(shape.body.bounds.center,shape.body.bounds.size+new Vector3(1.8f,.95f,.8f));
             // The hinged caudal fin sits on the displaced spine end and follows its slope.
             Vector3 root = Displace(Vector3.back * .43f), ahead = Displace(Vector3.back * .33f);
             tail.localPosition = root;
@@ -190,37 +202,25 @@ namespace Raid
                 clock=strokeClock;
                 offset=actor.ObjectId*2.39996f;
             }
-            // The head leads each stroke; the hinged caudal fin follows out of phase.
-            // Animate the meshes that own the hit colliders so an attached bolt rides
-            // the same moving surface for the angler and observers.
-            strokeWeight=Mathf.MoveTowards(strokeWeight,Mathf.Max(burst?1f:0f,speedWeight),Time.deltaTime*6f);
-            float cruise=clock*(ray?3.7f:7.1f)+offset, sprint=clock*14f+offset;
-            float lead=Mathf.Lerp(Mathf.Sin(cruise),Mathf.Sin(sprint),strokeWeight);
-            float amplitude=Mathf.Lerp(.55f,1f,Mathf.Max(strokeWeight,speedWeight));
-            float whip=Mathf.Lerp(Mathf.Sin(cruise-.9f)*25f,Mathf.Sin(sprint-.9f)*39f,strokeWeight)*amplitude;
-            // Hook shock: a short asymmetric flinch of the whole tail, then back to the swim stroke.
-            float flinch=hitRecoil>0?Mathf.Sin(hitRecoil*Mathf.PI)*Mathf.Sin(hitRecoil*22f)*28f:0;
-            // Spine wave: faster and larger with effort; bend follows the measured turn rate.
-            wavePhase = Mathf.Lerp(cruise, sprint, strokeWeight) - .9f;
-            // Readable at a glance: a resting Lanternfish swings its tail root ~6 cm, a bolting one ~16 cm.
-            float effort = Mathf.Max(strokeWeight, speedWeight);
-            waveAmplitude = Mathf.Lerp(ray ? .05f : .075f, ray ? .11f : .19f, effort) + Mathf.Abs(flinch) * .003f;
-            float targetBend = Mathf.Clamp(-yawRate / 110f, -1, 1) * (ray ? .18f : .30f) * Mathf.Clamp01(travel / .6f);
-            bendCurve = Mathf.Lerp(bendCurve, targetBend, 1 - Mathf.Exp(-dt * 7));
-            DeformSpine();
-            tail.localRotation=Quaternion.Euler(ray?whip*.52f:0,(ray?whip*.42f:whip)*.55f+flinch+tailSlope,0);
-            if(actor!=null)
+            var state=actor?actor.Behaviour:escapeAt>=0?FishBehaviour.Flee:CargoId!=0?CargoPhase:FishBehaviour.Cruise;
+            if (state==FishBehaviour.None) state=burst?FishBehaviour.Flee:FishBehaviour.Cruise;
+            float steering=Mathf.Clamp(-yawRate/110f,-1,1)*(ray?.18f:.30f)*Mathf.Clamp01(travel/.6f);
+            if (hitRecoil>0) steering+=Mathf.Sin(hitRecoil*Mathf.PI)*.12f*(presentation?presentation.hitResponse:1);
+            AnimatePresentation(state,clock,offset,dt,actor?actor.Tension:0,steering);
+            if(actor)
             {
-                // The body itself stays still: the spine wave and the tail carry the stroke.
-                // Only a slow roll remains, so the silhouette never vibrates against the spine.
-                float bank=ray?4f:1.6f;
-                var roll=Quaternion.Euler(-flinch*.12f,flinch*.25f,Mathf.Sin(cruise*.5f-.6f)*bank+flinch*.3f);
+                var roll=Quaternion.Euler(headPitch,0,bodyRoll);
                 if(presented)transform.rotation=presentedRotation*roll;
                 else transform.localRotation=roll;
             }
         }
 
-        private void OnDestroy() { if (spineMesh != null) Destroy(spineMesh); }
+        private void OnDestroy()
+        {
+            if (!spineMesh) return;
+            if (Application.isPlaying) Destroy(spineMesh);
+            else DestroyImmediate(spineMesh);
+        }
 
         private static Shape Build(string species)
         {
@@ -234,13 +234,13 @@ namespace Raid
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             // Weak reflected water color on the back, stronger along the iridescent flank and pale underside.
             // Direct URP lighting still supplies facet shading, highlights, and the moving work-light response.
-            float[] shadowFill = { .10f, .34f, .19f, .16f, 1.35f };
+            float[] shadowFill = { .10f, .34f, .19f, .16f, species=="Lanternfish"?.89f:.28f };
             for (int i = 0; i < colors.Length; i++)
             {
                 ColorUtility.TryParseHtmlString("#" + palette[i], out var color);
                 var material = new Material(shader) { name = species + " / " + i, hideFlags = HideFlags.DontSave };
                 material.SetColor("_BaseColor", color);
-                material.SetFloat("_Smoothness", i == 4 ? .8f : .48f);
+                material.SetFloat("_Smoothness", i == 4 ? .62f : .34f);
                 material.EnableKeyword("_EMISSION");
                 Color reflected = i == 4 ? color : Color.Lerp(color, new Color(.17f,.46f,.54f), i == 0 ? .45f : .14f);
                 material.SetColor("_EmissionColor", reflected * shadowFill[i]);
@@ -336,7 +336,16 @@ namespace Raid
                         body.Gem(new Vector3(sign*(.28f+spot*.065f), .055f-spot*.008f, -.08f-spot*.037f), .018f, 4);
                 }
                 else body.Fin(new Vector3(sign*.13f*width,0,.18f),new Vector3(sign*.40f*width,-.11f,-.20f),new Vector3(sign*.12f*width,-.055f,-.07f),3);
-                body.Gem(new Vector3(sign*.175f*width, .074f*height, .30f), ray ? .044f : .031f, 4);
+                // A dark socket and smaller reflective iris preserve the gaze without lighting the head.
+                var eye=new Vector3(sign*.177f*width,.067f*height,.30f);
+                body.Gem(eye,ray?.049f:needle?.023f:.032f,0);
+                body.Gem(eye+Vector3.right*sign*(ray?.031f:needle?.014f:.020f),ray?.022f:needle?.011f:.014f,4);
+                if(!ray)
+                {
+                    var gill=new Vector3(sign*.202f*width,-.018f*height,.205f);
+                    body.Fin(gill+new Vector3(0,.073f*height,.025f),gill+new Vector3(sign*.014f,0,-.021f),
+                        gill+new Vector3(0,-.065f*height,.008f),3);
+                }
                 if (!bristle && !needle && !ray)
                     for (int spot=0; spot<5; spot++)
                         body.Gem(new Vector3(sign*(.20f-.007f*Mathf.Abs(spot-2)), -.07f, .19f-spot*.07f), .016f, 4);
@@ -359,8 +368,15 @@ namespace Raid
                 tail.Fin(new Vector3(-.012f,0,-.38f),new Vector3(.006f,.08f,-.69f),new Vector3(.014f,0,-.48f),1);
             }
             else foreach (int sign in new[]{-1,1})
-                tail.Fin(new Vector3(0,sign*.045f,.015f),new Vector3(0,sign*(needle?.16f:.22f),-.30f),
-                         new Vector3(0,sign*.035f,-.18f),3);
+            {
+                var baseEdge=new Vector3(0,sign*.045f,.015f);
+                var tip=new Vector3(0,sign*(needle?.16f:bristle?.25f:.22f),needle?-.34f:-.30f);
+                var seam=new Vector3(.011f,sign*.092f,-.174f);
+                var notch=new Vector3(0,sign*.031f,bristle?-.21f:-.17f);
+                tail.Fin(baseEdge,tip,seam,3);
+                tail.Fin(tip,notch,seam,1);
+                tail.Fin(notch,baseEdge,seam,3);
+            }
             return new Shape {body=body.Mesh(species), tail=tail.Mesh(species + " tail"), colors=colors,wildColors=wild,catchColors=loaded};
         }
 
