@@ -1,0 +1,190 @@
+{
+  "status": "passed",
+  "build": {
+    "player": "UnderwaterFishing.exe",
+    "assemblySha256": "94fc89643f800f152e881697d05ca296141dda27fb1894b728381c396664b487",
+    "level0Sha256": "698421558b52a74b700b5cd2061496d702c81bbc60ea35e57420a601cb350775",
+    "scene": "InterfaceVerticalSlice",
+    "graphicsAPI": "Direct3D11",
+    "device": "NVIDIA GeForce RTX 4070",
+    "quality": "PC"
+  },
+  "physicalStations": {
+    "method": "At use distance the normal diver camera looks at each authored screen; ShipConsole.ResolveSight must return that station, UiRoot.QaPointAtMonitor must accept the central reticle and camera FOV must remain within 0.4 degrees of settings.",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "results": [
+      {
+        "name": "06-reservoir-display",
+        "inside": true,
+        "eye": {
+          "x": 6.001224517822266,
+          "y": 1.5799998044967651,
+          "z": -2.658708095550537
+        },
+        "direction": {
+          "x": 0.9450741410255432,
+          "y": -0.030668463557958603,
+          "z": 0.32541462779045105
+        }
+      },
+      {
+        "name": "09-skill-display",
+        "inside": true,
+        "eye": {
+          "x": 4.3178205490112305,
+          "y": 1.5799999237060547,
+          "z": -44.55227279663086
+        },
+        "direction": {
+          "x": 0.926604151725769,
+          "y": -0.035358134657144547,
+          "z": -0.3743725121021271
+        }
+      },
+      {
+        "name": "12-navigation-display",
+        "inside": true,
+        "eye": {
+          "x": -0.9660313129425049,
+          "y": 11.279999732971191,
+          "z": -56.475257873535156
+        },
+        "direction": {
+          "x": 0.27533096075057983,
+          "y": -0.04712126404047012,
+          "z": -0.9601941704750061
+        }
+      }
+    ]
+  },
+  "navigation": {
+    "fixture": "Separate save from the same-build Skills trial after earning Hull I. ArtPass staged the monitor on depth 1.",
+    "reticleProcedure": [
+      "reticle_aim Dive_2",
+      "reticle_click",
+      "normal travel dialog shown",
+      "click Confirm accept in the dialog",
+      "wait for arrival"
+    ],
+    "aimBeforeClick": {
+      "page": "Terminal",
+      "pointerReserved": true,
+      "reticleControl": "Dive_2",
+      "actualFov": 80.0,
+      "fov": 80.0,
+      "cursor": "Locked",
+      "applicationFocused": true,
+      "depthTier": 1,
+      "travel": 0.0
+    },
+    "dialogControls": [
+      "Confirm cancel",
+      "Confirm accept"
+    ],
+    "inTransit": {
+      "page": "Terminal",
+      "pointerReserved": true,
+      "reticleControl": "Dive_2",
+      "actualFov": 80.0,
+      "fov": 80.0,
+      "cursor": "Locked",
+      "applicationFocused": true,
+      "depthTier": 1,
+      "travel": 2.8600001335144043
+    },
+    "arrival": {
+      "page": "None",
+      "pointerReserved": false,
+      "reticleControl": "",
+      "actualFov": 80.0,
+      "fov": 80.0,
+      "cursor": "Locked",
+      "applicationFocused": true,
+      "depthTier": 2,
+      "travel": 0.0
+    }
+  },
+  "reservoir": {
+    "hostOwner": 0,
+    "peerOwner": 1,
+    "checks": [
+      "Distinct connected owners 0 and 1",
+      "A selected fish left on LMB at the physical processor; the feeding draft remained in the tank.",
+      "Aquarium Send launches both draft routes once, and the unassigned fish remains in the tank.",
+      "Both physical switches activated under the reticle and replicated exactly once; the feed cap depressed and returned."
+    ]
+  },
+  "skills": {
+    "status": "passed",
+    "checksPassed": 36,
+    "checks": [
+      "Two distinct profile bindings",
+      "One progression station, decorative workshop cannot receive commands",
+      "Aiming opens the physical dial",
+      "Monitor has no animation toggle",
+      "Physical monitor reserves the pointer and keeps the normal camera FOV",
+      "Host reticle LMB Sector0",
+      "Fresh campaign treasury begins empty",
+      "Host reticle LMB harpoon.cable.01",
+      "Insufficient materials leave the skill, wallet and revision unchanged",
+      "Host reticle LMB harpoon.cable.03",
+      "Server refuses III without II",
+      "Zoom and pan do not change ownership or treasury",
+      "Host reticle LMB ProgressionCenter",
+      "Host reticle LMB harpoon.cable.01",
+      "Host reticle RMB harpoon.cable.01",
+      "Confirmed price matches the debit at Cable 1",
+      "Host reticle LMB harpoon.cable.02",
+      "Host reticle RMB harpoon.cable.02",
+      "Confirmed price matches the debit at Cable 2",
+      "Host reticle LMB harpoon.cable.03",
+      "Host reticle RMB harpoon.cable.03",
+      "Confirmed price matches the debit at Cable 3",
+      "Cable III applies +36% on the server for only the buyer",
+      "Host reticle LMB ProgressionStage5",
+      "Host reticle LMB ProgressionOverview",
+      "Different private profiles spend the same treasury",
+      "Host reticle LMB Sector4",
+      "Host reticle RMB cargo.cage.01",
+      "Both Windows players submitted the second cage rank",
+      "Concurrent Cage II is charged once and capacity is 32 for both",
+      "Saved campaign contains owned private ranks and one shared capacity",
+      "Remote treasury snapshot carries no private profiles",
+      "LAN reconnect preserves crew capacity, both profiles and wallet",
+      "A valid rank cannot be purchased away from the physical console",
+      "Travel rejects purchases and persists the ranks and wallet at depth two",
+      "An incapacitated player cannot purchase a valid rank beside the monitor"
+    ],
+    "focusedHost": {
+      "samples": 123,
+      "cursorModes": [
+        "Locked"
+      ],
+      "actualFOV": [
+        80.0
+      ],
+      "controlsUnderReticle": [
+        "ProgressionCenter",
+        "ProgressionOverview",
+        "ProgressionStage5",
+        "Sector0",
+        "Sector4",
+        "cargo.cage.01",
+        "cargo.cage.02",
+        "harpoon.cable.01",
+        "harpoon.cable.02",
+        "harpoon.cable.03"
+      ]
+    }
+  },
+  "evidence": {
+    "monitor-skills/results/skill-results.json": "8323138b77e1f2310e3447415201c56d7cfb13c67321e7f8a80367fbe406d769",
+    "monitor-reservoir/results/fishing.json": "a4a48d98666d46ba653ed20b325652d3acbfdbf00f68dc401472600b5c7bb7f9",
+    "monitor-stations/views.json": "ecffa6f69cb8abdb932a9a43e0ff6ef9eb42eb07c64f87cd62cad4736fb30664",
+    "monitor-stations/navigation.json": "216fb73bc80fa8dc866df9799e3b8f5a5a83bd0a98007954e2e22586e122f710",
+    "checks/monitor-window-trace.jsonl": "0cab5684bdb0fa840774d049d5fc16019fe8fbcdd2ea21c8eab3488648a62ce2"
+  }
+}

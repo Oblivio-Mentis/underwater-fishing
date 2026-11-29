@@ -1,0 +1,44 @@
+{
+  "unity": "6000.5.6f1",
+  "host": "Windows Standalone x64 Development / PC URP / D3D11",
+  "reviewPlayer": {
+    "revision": "17dd7b07",
+    "status": "Succeeded",
+    "errors": 0,
+    "warnings": 3,
+    "unityReportedBytes": 265924716
+  },
+  "buildHashes": {
+    "encounter": {
+      "scene": "11f221a01b4160943634d8f64c26c890f0d753f7a2ba2ff3feb8386b9e98146a",
+      "code": "624586db9be8a1579b13ecac93ed0b1cadbe6de64663f533e7a58d06cac49929"
+    },
+    "final": {
+      "scene": "698421558b52a74b700b5cd2061496d702c81bbc60ea35e57420a601cb350775",
+      "code": "94fc89643f800f152e881697d05ca296141dda27fb1894b728381c396664b487"
+    },
+    "submission": {
+      "scene": "698421558b52a74b700b5cd2061496d702c81bbc60ea35e57420a601cb350775",
+      "code": "aa26ae9f33dbaadae5156faa80e7f19fe4198cacccec7d2cf26a16e423bd8e49"
+    },
+    "review-player": {
+      "scene": "698421558b52a74b700b5cd2061496d702c81bbc60ea35e57420a601cb350775",
+      "code": "0dec5b2f6a83fc228b6927ebc59b6f8f4006cf787d695a2435bfbd6bba1997cd"
+    }
+  },
+  "stillsRuntimeExceptions": 0,
+  "twoOwnerRunsScanned": [
+    "final-stills",
+    "ship/final-stills",
+    "offshore"
+  ],
+  "unchangedSpatialAudioReferences": {
+    "waterBed": "fccb7f96f1d444cab1d00d194c29f684",
+    "regulator": "89164df8e6ed4c6ca81cc6b0da7380b0",
+    "farCall": "a8debc3a03784c729890cef318b976aa",
+    "bodyWash": "58dc7f5b0131450eb65f3691a9a49199",
+    "rushingWater": "98bd4e62212b459e856905cf635c7dcb",
+    "jawImpact": "7b0d0061d80542e5b395f0340c73ab82"
+  },
+  "paidGenerations": 0
+}

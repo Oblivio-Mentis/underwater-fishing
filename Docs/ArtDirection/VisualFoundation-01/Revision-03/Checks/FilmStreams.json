@@ -1,0 +1,20 @@
+{
+  "FishingAtTheArch": {
+    "seconds": 32.04,
+    "video": "Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuvj420p(pc, bt470bg/unknown/unknown, progressive), 1280x720 [SAR 1:1 DAR 16:9], 1401 kb/s, 14.49 fps, 25 tbr, 12800 tbn (default)",
+    "audio": "Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 128 kb/s (default)",
+    "sha256": "37a93670708ec6c6f197ede73abdf29909919e1d1f34b0e036d8d49446310a57"
+  },
+  "FishingWithAPartner": {
+    "seconds": 32.04,
+    "video": "Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuvj420p(pc, bt470bg/unknown/unknown, progressive), 1280x720 [SAR 1:1 DAR 16:9], 1395 kb/s, 14.41 fps, 25 tbr, 12800 tbn (default)",
+    "audio": "Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 128 kb/s (default)",
+    "sha256": "eae522c3a6c05d54b52983c2eadd6a203d81bb46451f09033e090f6d7d4a853d"
+  },
+  "ReefAttack": {
+    "seconds": 48.04,
+    "video": "Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuvj420p(pc, bt470bg/unknown/unknown, progressive), 1280x720 [SAR 1:1 DAR 16:9], 805 kb/s, 14.33 fps, 25 tbr, 12800 tbn (default)",
+    "audio": "Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 128 kb/s (default)",
+    "sha256": "c0c0c31e45d5d3ea697b5d3bd24018999c2340f15d61ea9fa0e95ac92bed1283"
+  }
+}

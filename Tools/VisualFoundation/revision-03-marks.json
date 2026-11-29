@@ -227,21 +227,6 @@
       "depth": 1
     },
     {
-      "name": "OpenWater",
-      "feet": {
-        "x": 37,
-        "y": -10,
-        "z": -30
-      },
-      "look": {
-        "x": 62,
-        "y": -7,
-        "z": -44
-      },
-      "prop": "lamp-off",
-      "depth": 1
-    },
-    {
       "name": "Sand",
       "depth": 1,
       "feet": {
@@ -268,21 +253,6 @@
         "x": 46,
         "y": 14,
         "z": -51
-      },
-      "prop": "lamp-off"
-    },
-    {
-      "name": "Shelf",
-      "depth": 1,
-      "feet": {
-        "x": 62,
-        "y": -11,
-        "z": -43
-      },
-      "look": {
-        "x": 76,
-        "y": -7,
-        "z": -61
       },
       "prop": "lamp-off"
     },
@@ -396,6 +366,36 @@
         "z": -14.08
       },
       "benchmark": false
+    },
+    {
+      "name": "Offshore",
+      "depth": 1,
+      "feet": {
+        "x": 39,
+        "y": -3,
+        "z": -20
+      },
+      "look": {
+        "x": 68,
+        "y": -1,
+        "z": -26
+      },
+      "prop": "lamp-off"
+    },
+    {
+      "name": "ChannelMouth",
+      "depth": 1,
+      "feet": {
+        "x": 20,
+        "y": -3,
+        "z": -12
+      },
+      "look": {
+        "x": 34,
+        "y": -4,
+        "z": -32
+      },
+      "prop": "lamp-off"
     }
   ]
 }

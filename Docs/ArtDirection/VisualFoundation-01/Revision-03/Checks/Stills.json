@@ -1,0 +1,630 @@
+{
+  "resolution": [
+    1920,
+    1080
+  ],
+  "jpeg": [
+    1280,
+    720,
+    87
+  ],
+  "graphics": "D3D11, URP PC, renderScale 1",
+  "views": [
+    {
+      "view": "R01",
+      "originals": [
+        {
+          "sha256": "c01890737ee84e18bf6568b0841eaa758bdecf5a5d655747e9b8d54d3818c8a0",
+          "run": "base-stills"
+        },
+        {
+          "sha256": "d962213f6a03549f03543916c5946dcba4bef13b17b8d581e30be7bfb4832750",
+          "run": "final-stills"
+        }
+      ],
+      "eye": {
+        "x": 35.0,
+        "y": -9.899999618530273,
+        "z": -33.400001525878906
+      },
+      "forward": {
+        "x": 0.4081469178199768,
+        "y": 0.0919768437743187,
+        "z": -0.908271074295044
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "R02",
+      "originals": [
+        {
+          "sha256": "fcf9cdc0737af7c3dfd0d695e0168b0df2e3cd02c7a6f84eb8e2c1d68cbf2afb",
+          "run": "base-stills"
+        },
+        {
+          "sha256": "1b2c9c196943aa24c5f0e71118ce821fe816621ac41e6243fd3a68fb51485444",
+          "run": "final-stills"
+        }
+      ],
+      "eye": {
+        "x": 40.0,
+        "y": -12.399999618530273,
+        "z": -42.0
+      },
+      "forward": {
+        "x": -0.5382720828056335,
+        "y": 0.05382736399769783,
+        "z": 0.8410504460334778
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "R03",
+      "originals": [
+        {
+          "sha256": "5d5b828a9be5fa9cdd555a2c7971597eed18ff7030e56f6926f683e22b8ce7f1",
+          "run": "base-stills"
+        },
+        {
+          "sha256": "77b2a029e35d7d7648d7a2b92593869e35cc37a21ecad7a2cc95876e73a00744",
+          "run": "final-stills"
+        }
+      ],
+      "eye": {
+        "x": 33.599998474121094,
+        "y": -12.799999237060547,
+        "z": -36.79999923706055
+      },
+      "forward": {
+        "x": -0.5992512702941895,
+        "y": 0.04993746057152748,
+        "z": -0.7990019917488098
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "R04",
+      "originals": [
+        {
+          "sha256": "0473de91f578d2c77b055fc9a0d001de28c8a718dda933823bd1c884fb992bb2",
+          "run": "base-stills"
+        },
+        {
+          "sha256": "fc8be6bd74b27e677ad468784325a51e041a23b068ab8d6c41911a0627d4f011",
+          "run": "final-stills"
+        }
+      ],
+      "eye": {
+        "x": 44.099998474121094,
+        "y": -13.549999237060547,
+        "z": -51.599998474121094
+      },
+      "forward": {
+        "x": -0.1619943082332611,
+        "y": -0.09618443250656128,
+        "z": -0.9820929169654846
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "R05",
+      "originals": [
+        {
+          "sha256": "ad5ed90e21218cc24d80d61814808bf29e61bf16612da8c22254160dd0c05635",
+          "run": "base-stills"
+        },
+        {
+          "sha256": "bffc8988d8b26b94d09cf33f0c00f1deebb651e813dd78a34d75a535e03aebda",
+          "run": "final-stills"
+        }
+      ],
+      "eye": {
+        "x": 36.099998474121094,
+        "y": -15.09999942779541,
+        "z": -38.0
+      },
+      "forward": {
+        "x": -0.6756945252418518,
+        "y": -0.23649317026138306,
+        "z": -0.6982174515724182
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "Sand",
+      "originals": [
+        {
+          "sha256": "a6d164831662c635dbe20209331fee46e8d4777018b8311c16fb11b6714e385b",
+          "run": "base-extra"
+        },
+        {
+          "sha256": "dce339c1b28aeb8f97436c14b0df0d5bc6453bd7f2b63c54953421279f6a9f32",
+          "run": "final-stills"
+        }
+      ],
+      "eye": {
+        "x": 39.5,
+        "y": -7.500000476837158,
+        "z": -32.70000076293945
+      },
+      "forward": {
+        "x": -0.07742244750261307,
+        "y": -0.6193804740905762,
+        "z": -0.781264066696167
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "Swell",
+      "originals": [
+        {
+          "sha256": "7f8c9908747fed254bae97441f00e3c67c0f2687400a8b63f3ee5a4916f36054",
+          "run": "base-extra"
+        },
+        {
+          "sha256": "80b9ea06701076cd05dd680d8e75911cffbc9a513f55eef0063098d95cf50957",
+          "run": "final-stills"
+        }
+      ],
+      "eye": {
+        "x": 53.0,
+        "y": -7.400000095367432,
+        "z": -39.0
+      },
+      "forward": {
+        "x": -0.2743600308895111,
+        "y": 0.8387579321861267,
+        "z": -0.470331609249115
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "Overhang",
+      "originals": [
+        {
+          "sha256": "71cb0744e6a586dd35db133714636979a845a63970f38dce5435c6c4c0729763",
+          "run": "base-stills"
+        },
+        {
+          "sha256": "47485fc72033a70bd191245629ff8d8eb4ef75c86af5b0f1db21888a70cbc1bf",
+          "run": "final-stills"
+        }
+      ],
+      "eye": {
+        "x": 41.0,
+        "y": -14.399999618530273,
+        "z": -54.0
+      },
+      "forward": {
+        "x": -0.45132189989089966,
+        "y": 0.5415862202644348,
+        "z": 0.7092199325561523
+      },
+      "fov": 80.00003814697266,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "R06",
+      "originals": [
+        {
+          "sha256": "383e421020cbf5c347970a5642f752788ece3ca9e5d1a670d3ec56622956b873",
+          "run": "base-stills"
+        },
+        {
+          "sha256": "45f85c22ee301164db0a03f6ad3b36bb10d7b753d299bc8112067bce5cd34165",
+          "run": "final-stills"
+        }
+      ],
+      "eye": {
+        "x": 36.0,
+        "y": 5.599999904632568,
+        "z": -75.0
+      },
+      "forward": {
+        "x": -0.6808459758758545,
+        "y": -0.06565303355455399,
+        "z": 0.7294782400131226
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "R07",
+      "originals": [
+        {
+          "sha256": "23c6ed56be489cf4b789bc64627d279a89daeb49786ff38930d071835e219eaf",
+          "run": "base-stills"
+        },
+        {
+          "sha256": "cabf602026c90ae159de5e9f601cd505e64759493d067804e5998e40b36ee5e6",
+          "run": "final-stills"
+        }
+      ],
+      "eye": {
+        "x": 47.0,
+        "y": -3.5999999046325684,
+        "z": -60.0
+      },
+      "forward": {
+        "x": -0.9113841652870178,
+        "y": 0.10749652981758118,
+        "z": 0.3972700834274292
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "NEREID",
+      "originals": [
+        {
+          "sha256": "cd9c87e59a7344d5a50e950c10f886495594e9a96f72ff6e62a25871d74ec783",
+          "run": "base-stills"
+        },
+        {
+          "sha256": "cc435cc20f2f083a1d4defb45c1a7b1d38427edc1c4935eca150c9b4f6fbfed1",
+          "run": "final-stills"
+        }
+      ],
+      "eye": {
+        "x": 31.0,
+        "y": 2.6999998092651367,
+        "z": -47.0
+      },
+      "forward": {
+        "x": -0.997592031955719,
+        "y": 0.05474585294723511,
+        "z": -0.04257999360561371
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "R08",
+      "originals": [
+        {
+          "sha256": "797eeb519a2e84b06025778d1b7b40a2342eccbe4a77b30e7a69d93cf8f85504",
+          "run": "base-stills"
+        },
+        {
+          "sha256": "f321a0d415df66858dc93a573609ccc03c8837fab2ee619c02a835deee8d3646",
+          "run": "final-stills"
+        }
+      ],
+      "eye": {
+        "x": 37.0,
+        "y": -10.399999618530273,
+        "z": -35.0
+      },
+      "forward": {
+        "x": 0.39374980330467224,
+        "y": -0.15749980509281158,
+        "z": -0.9056242108345032
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "V10",
+      "originals": [
+        {
+          "sha256": "48c1d5d60c20d26edc2bb7e5cf15350351b0224313baaaf98809f713ed7833c7",
+          "run": "base-stills"
+        },
+        {
+          "sha256": "d47fd5478458ad0e154204924caa2485eb2633f5657e7107801039e90c836345",
+          "run": "final-stills"
+        }
+      ],
+      "eye": {
+        "x": 36.8585319519043,
+        "y": -10.399999618530273,
+        "z": -35.247074127197266
+      },
+      "forward": {
+        "x": 0.3449035882949829,
+        "y": -1.907348377017115e-07,
+        "z": -0.9386382102966309
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.07779555036241896,
+      "angularDifferenceDeg": 0.0001,
+      "owner": 1,
+      "peer": 1
+    },
+    {
+      "view": "Offshore",
+      "originals": [
+        {
+          "sha256": "54e451a1ccbfc940a2dd454468eae7f67e18af08f8940773cbedc108cff1480e",
+          "run": "base-pick"
+        },
+        {
+          "sha256": "67a2255ba81ff34361e61658109e84d2cfefed0518abf6a9cdf80479e4c9c002",
+          "run": "offshore"
+        }
+      ],
+      "eye": {
+        "x": 39.0,
+        "y": -2.4000000953674316,
+        "z": -20.0
+      },
+      "forward": {
+        "x": 0.9781681299209595,
+        "y": 0.04722212255001068,
+        "z": -0.2023797184228897
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "ChannelMouth",
+      "originals": [
+        {
+          "sha256": "836573cf60c2bd90bc6aef055f5c0107c69a07c44693fe3839a2c773a63195d0",
+          "run": "base-pick"
+        },
+        {
+          "sha256": "dc980cbd358072553d6f477f3908785aa4a93defb77da5241a2bd8fe1859548e",
+          "run": "offshore"
+        }
+      ],
+      "eye": {
+        "x": 20.0,
+        "y": -2.4000000953674316,
+        "z": -12.0
+      },
+      "forward": {
+        "x": 0.5722348690032959,
+        "y": -0.06539826095104218,
+        "z": -0.8174781799316406
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "V06",
+      "originals": [
+        {
+          "sha256": "b1208ff4eabafbbf59e8cb3df7cb80ea42d398c1ba844ba2b73e9fd167f20968",
+          "run": "ship/base-01"
+        },
+        {
+          "sha256": "24184f2eddbfb062655c3d8432a70f98614e871410feba6dcded14f96b674756",
+          "run": "ship/final-stills"
+        }
+      ],
+      "eye": {
+        "x": 28.0,
+        "y": 2.0,
+        "z": -28.0
+      },
+      "forward": {
+        "x": -0.9991905093193054,
+        "y": -0.04023585096001625,
+        "z": -2.9845978133380413e-07
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "V07",
+      "originals": [
+        {
+          "sha256": "d16f699220a6c0dbc94e62df3041bec6d2898651f3a51dc78884ca09bcb8ab5a",
+          "run": "ship/base-01"
+        },
+        {
+          "sha256": "a03f63790e3f9c63385bc36c2455bc5f048c4a1b28b54b058c310473ce656dc2",
+          "run": "ship/final-stills"
+        }
+      ],
+      "eye": {
+        "x": -6.800000190734863,
+        "y": 1.5799998044967651,
+        "z": 7.800000190734863
+      },
+      "forward": {
+        "x": 0.6139934062957764,
+        "y": 0.218509241938591,
+        "z": 0.7584627866744995
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.3883,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "V08",
+      "originals": [
+        {
+          "sha256": "ac73d454c26d77792bc5da37f9d0cb30cbf0c32158a3b79c24b029bc50a3971d",
+          "run": "ship/base-01"
+        },
+        {
+          "sha256": "d1449431deb21c8266d86d1489346df3e0b518010a20818800b7be61d684272f",
+          "run": "ship/final-stills"
+        }
+      ],
+      "eye": {
+        "x": 5.800000190734863,
+        "y": 1.5799998044967651,
+        "z": 10.399999618530273
+      },
+      "forward": {
+        "x": -0.7058614492416382,
+        "y": 0.26433315873146057,
+        "z": 0.6571815013885498
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.2418,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "BridgeCenter",
+      "originals": [
+        {
+          "sha256": "726eed66f2319ad554d66abc6d6f7fa74e0decc9177cf0efe7fac91bed74b306",
+          "run": "base-pick"
+        },
+        {
+          "sha256": "c133a0e5729571e9b7c6d9e34a2077137d9d8e801d04fb078334e4ea8df02ca1",
+          "run": "ship/final-stills"
+        }
+      ],
+      "eye": {
+        "x": 0.6399998664855957,
+        "y": 11.279999732971191,
+        "z": -52.19000244140625
+      },
+      "forward": {
+        "x": -0.27403557300567627,
+        "y": 0.008093258365988731,
+        "z": -0.9616855978965759
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.5047,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "WorkshopDeck",
+      "originals": [
+        {
+          "sha256": "57f3f694074670d754fd7b5311cf126ac23c94ca9fbff80bc7739ec11ebd183c",
+          "run": "ship/base-extra"
+        },
+        {
+          "sha256": "6a72059ca903e8f47e15eedac54ac265b3ec66c6eb84d743810a15be06ead9d1",
+          "run": "ship/final-stills"
+        }
+      ],
+      "eye": {
+        "x": 5.199999809265137,
+        "y": 1.5799999237060547,
+        "z": -34.880001068115234
+      },
+      "forward": {
+        "x": -0.38828450441360474,
+        "y": 0.10354261845350266,
+        "z": -0.9157042503356934
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "AirlockGate",
+      "originals": [
+        {
+          "sha256": "c99935a50fcb768f4ebc2c4dac2ced53c5fcb5f7061ff936fc9c48f57e7c6fff",
+          "run": "ship/base-extra"
+        },
+        {
+          "sha256": "785b1470a6bf757175ae8f6a48820ca9fec9189a17a661a807d76a5d1fe3869d",
+          "run": "ship/final-stills"
+        }
+      ],
+      "eye": {
+        "x": 17.0,
+        "y": 1.5949997901916504,
+        "z": -28.239999771118164
+      },
+      "forward": {
+        "x": -0.9849432706832886,
+        "y": 0.15228763222694397,
+        "z": 0.08182570338249207
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    },
+    {
+      "view": "ReturnApproach",
+      "originals": [
+        {
+          "sha256": "75673f8d7057e72ad5e7a83dbd688458c22e0f35c0775f21d7fd803c4738e770",
+          "run": "ship/base-extra"
+        },
+        {
+          "sha256": "9ae12bd52265fe055f8155a6b1329cac8aa2b1b69daa212d8f6c25a1752bff88",
+          "run": "ship/final-stills"
+        }
+      ],
+      "eye": {
+        "x": 31.219999313354492,
+        "y": 6.0,
+        "z": -31.5
+      },
+      "forward": {
+        "x": -0.9140390157699585,
+        "y": -0.2958163022994995,
+        "z": 0.27753502130508423
+      },
+      "fov": 80.0,
+      "eyeDifferenceMetres": 0.0,
+      "angularDifferenceDeg": 0.0,
+      "owner": 0,
+      "peer": 1
+    }
+  ]
+}
