@@ -1,0 +1,379 @@
+{
+  "A-Bristle-contact": {
+    "source": "take-ocean/A/Bristlefish",
+    "event": "art.contact",
+    "occurrence": 0,
+    "profile": "A",
+    "interval": {
+      "frames": 252,
+      "start": 9.0159321,
+      "end": 13.1967187,
+      "duration": 4.18079,
+      "meanFPS": 60.037,
+      "medianFPS": 60.041,
+      "p99GapMs": 25.883,
+      "maxGapMs": 26.625,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "sha256": "71d545f35faa4530781fbd35a40176604465d1c39ce3e6e220396691aaf92237"
+  },
+  "A-Coop-impulse": {
+    "source": "take-ocean/A/Coop",
+    "event": "art.surge",
+    "occurrence": 0,
+    "profile": "A",
+    "interval": {
+      "frames": 64,
+      "start": 12.6018214,
+      "end": 13.6443492,
+      "duration": 1.04253,
+      "meanFPS": 60.43,
+      "medianFPS": 60.199,
+      "p99GapMs": 27.586,
+      "maxGapMs": 27.586,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    }
+  },
+  "A-Needle-contact": {
+    "source": "take-ocean/A/Needlefish",
+    "event": "art.contact",
+    "occurrence": 0,
+    "profile": "A",
+    "interval": {
+      "frames": 252,
+      "start": 9.0391081,
+      "end": 13.2215946,
+      "duration": 4.18249,
+      "meanFPS": 60.012,
+      "medianFPS": 60.074,
+      "p99GapMs": 25.173,
+      "maxGapMs": 26.772,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "sha256": "66a8a9e554e5772d3f1f2fb82fe85c3ae380f75cdc19b484bd2ef7933d369ee1"
+  },
+  "B-Bottom-impulse": {
+    "source": "take-ocean/B/Bottom",
+    "event": "art.surge",
+    "occurrence": 0,
+    "profile": "B",
+    "interval": {
+      "frames": 150,
+      "start": 10.5064837,
+      "end": 12.9868675,
+      "duration": 2.48038,
+      "meanFPS": 60.071,
+      "medianFPS": 60.029,
+      "p99GapMs": 25.916,
+      "maxGapMs": 30.848,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "sha256": "611b10a75277893e8d610807387d568a8d45cf6d66935b0a26ce1c3669b24989"
+  },
+  "B-Bristle-contact": {
+    "source": "take-ocean/B/Bristlefish",
+    "event": "art.contact",
+    "occurrence": 0,
+    "profile": "B",
+    "interval": {
+      "frames": 252,
+      "start": 9.1875755,
+      "end": 13.3674346,
+      "duration": 4.17986,
+      "meanFPS": 60.05,
+      "medianFPS": 60.184,
+      "p99GapMs": 25.719,
+      "maxGapMs": 26.965,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "sha256": "945f0fd0ae45272c041982b916f26e84d23786a1c68c3118c176d167f7b11253"
+  },
+  "B-Bristle-stroke": {
+    "source": "take-ocean/B/Bristlefish",
+    "event": "art.stroke",
+    "occurrence": 4,
+    "profile": "B",
+    "interval": {
+      "frames": 159,
+      "start": 11.4003212,
+      "end": 14.0340984,
+      "duration": 2.63378,
+      "meanFPS": 59.99,
+      "medianFPS": 59.873,
+      "p99GapMs": 19.861,
+      "maxGapMs": 26.965,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "sha256": "9c3d031a7f8f0937060a2c4575353cb6aef0d9f507bca9c90f62869098461e98"
+  },
+  "B-Coop-helper": {
+    "source": "take-ocean/B/Coop",
+    "event": "art.surge",
+    "occurrence": 0,
+    "profile": "B",
+    "interval": {
+      "frames": 198,
+      "start": 4.0254065,
+      "end": 7.3091457,
+      "duration": 3.28374,
+      "meanFPS": 59.993,
+      "medianFPS": 59.603,
+      "p99GapMs": 18.926,
+      "maxGapMs": 21.771,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "sha256": "6e5fdd50eef00243844fd0e4772f8d7e50b72fc66fd32ecbeedd1e5f2cbbc4ee"
+  },
+  "B-Coop-owner": {
+    "source": "take-ocean/B/Coop",
+    "event": "art.surge",
+    "occurrence": 0,
+    "profile": "B",
+    "interval": {
+      "frames": 198,
+      "start": 11.5704739,
+      "end": 14.8520129,
+      "duration": 3.28154,
+      "meanFPS": 60.033,
+      "medianFPS": 60.322,
+      "p99GapMs": 20.65,
+      "maxGapMs": 21.423,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "sha256": "e86773c957ef98aef2717a968f924b2e51430e0632639327d9d7420bbe845ee2"
+  },
+  "B-LastEscape": {
+    "source": "take-ocean-retry/B/LastEscape",
+    "event": "art.lastEscape",
+    "occurrence": 0,
+    "profile": "B",
+    "interval": {
+      "frames": 95,
+      "start": 31.2314101,
+      "end": 32.8286233,
+      "duration": 1.59721,
+      "meanFPS": 58.853,
+      "medianFPS": 60.546,
+      "p99GapMs": 41.978,
+      "maxGapMs": 41.978,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "sha256": "14b90d8a6794d54a901dd4a3371efb3e09058e190820f65024706b920b0b6ef3"
+  },
+  "B-Line-break": {
+    "source": "take-ocean-repeat/B/Break",
+    "event": "plate.F13",
+    "occurrence": 0,
+    "profile": "B",
+    "interval": {
+      "frames": 102,
+      "start": 16.7540899,
+      "end": 18.4385539,
+      "duration": 1.68446,
+      "meanFPS": 59.96,
+      "medianFPS": 59.69,
+      "p99GapMs": 22.073,
+      "maxGapMs": 22.188,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "sha256": "b847dfbd48e84c31a4af4e3f4ab9db0c19fc1e3b3b9f467bbb69a398f129f8d7"
+  },
+  "B-Needle-contact": {
+    "source": "take-ocean/B/Needlefish",
+    "event": "art.contact",
+    "occurrence": 0,
+    "profile": "B",
+    "interval": {
+      "frames": 252,
+      "start": 9.3651547,
+      "end": 13.5476569,
+      "duration": 4.1825,
+      "meanFPS": 60.012,
+      "medianFPS": 59.811,
+      "p99GapMs": 21.46,
+      "maxGapMs": 29.646,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "sha256": "46d2feebf8447fdfa337ccc32bbd71fd657bf9459a1901a100b5ae9da47f5045"
+  },
+  "B-Needle-impulse": {
+    "source": "take-ocean/B/Needlefish",
+    "event": "art.surge",
+    "occurrence": 0,
+    "profile": "B",
+    "interval": {
+      "frames": 153,
+      "start": 10.5280875,
+      "end": 13.0620709,
+      "duration": 2.53398,
+      "meanFPS": 59.985,
+      "medianFPS": 59.805,
+      "p99GapMs": 18.699,
+      "maxGapMs": 29.646,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "sha256": "1c12050d2d89e63423cae073c4fd495c8ccf593e4fe09f9a4579adf1253abb74"
+  },
+  "B-Needle-landing": {
+    "source": "take-ocean/B/Needlefish",
+    "event": "art.caught",
+    "occurrence": 0,
+    "profile": "B",
+    "interval": {
+      "frames": 133,
+      "start": 19.9164831,
+      "end": 22.1124184,
+      "duration": 2.19594,
+      "meanFPS": 60.111,
+      "medianFPS": 59.834,
+      "p99GapMs": 26.56,
+      "maxGapMs": 28.259,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "sha256": "4e4b96b16c55fd004ef4befd41ca1c9092b1769401f1e245cc42cfb1fb0ce3a2"
+  },
+  "B-Needle-weakened": {
+    "source": "take-ocean/B/Needlefish",
+    "event": "art.weakened",
+    "occurrence": 0,
+    "profile": "B",
+    "interval": {
+      "frames": 105,
+      "start": 18.7623169,
+      "end": 20.4949817,
+      "duration": 1.73266,
+      "meanFPS": 60.023,
+      "medianFPS": 60.043,
+      "p99GapMs": 25.219,
+      "maxGapMs": 26.56,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "sha256": "cabb91e0493bb571a320d52a770086f739069777401004a2e48688e90cadc602"
+  },
+  "B-Needle-windup": {
+    "source": "take-ocean/B/Needlefish",
+    "event": "art.windup",
+    "occurrence": 0,
+    "profile": "B",
+    "interval": {
+      "frames": 63,
+      "start": 10.21274,
+      "end": 11.2448732,
+      "duration": 1.03213,
+      "meanFPS": 60.07,
+      "medianFPS": 60.345,
+      "p99GapMs": 18.573,
+      "maxGapMs": 18.573,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    }
+  },
+  "C-Bristle-contact": {
+    "source": "take-ocean/C/Bristlefish",
+    "event": "art.contact",
+    "occurrence": 0,
+    "profile": "C",
+    "interval": {
+      "frames": 252,
+      "start": 9.4413517,
+      "end": 13.6224541,
+      "duration": 4.1811,
+      "meanFPS": 60.032,
+      "medianFPS": 60.084,
+      "p99GapMs": 25.171,
+      "maxGapMs": 25.504,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "sha256": "b2a786362198d69b0432f1e61bc67b5892138078cc81ce0a06d87b1707ae0836"
+  },
+  "C-Coop-impulse": {
+    "source": "take-ocean/C/Coop",
+    "event": "art.surge",
+    "occurrence": 0,
+    "profile": "C",
+    "interval": {
+      "frames": 63,
+      "start": 13.0634733,
+      "end": 14.0935415,
+      "duration": 1.03007,
+      "meanFPS": 60.19,
+      "medianFPS": 59.955,
+      "p99GapMs": 20.352,
+      "maxGapMs": 20.352,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    }
+  },
+  "C-Needle-contact": {
+    "source": "take-ocean/C/Needlefish",
+    "event": "art.contact",
+    "occurrence": 0,
+    "profile": "C",
+    "interval": {
+      "frames": 250,
+      "start": 9.2563437,
+      "end": 13.4295839,
+      "duration": 4.17324,
+      "meanFPS": 59.666,
+      "medianFPS": 59.799,
+      "p99GapMs": 25.073,
+      "maxGapMs": 27.999,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "sha256": "de50d2b872fd7e074e2705683336ea7ef6d7986e1668a6394b3d5c6d50e7b422"
+  },
+  "V1-Bristle-contact": {
+    "source": "control/B/Bristlefish",
+    "event": "Impact",
+    "occurrence": 0,
+    "profile": "V1",
+    "interval": {
+      "frames": 243,
+      "start": 10.2886925,
+      "end": 14.3269803,
+      "duration": 4.03829,
+      "meanFPS": 59.926,
+      "medianFPS": 60.057,
+      "p99GapMs": 25.931,
+      "maxGapMs": 27.217,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 14
+    },
+    "sha256": "d5b00b764a5c3231fd6d467f94e8607c4e42fe01ae0b643afc68cd99f5bd2dbb"
+  },
+  "V1-Needle-contact": {
+    "source": "control/B/Needlefish",
+    "event": "Impact",
+    "occurrence": 0,
+    "profile": "V1",
+    "interval": {
+      "frames": 241,
+      "start": 9.4924187,
+      "end": 13.5138176,
+      "duration": 4.0214,
+      "meanFPS": 59.681,
+      "medianFPS": 59.956,
+      "p99GapMs": 25.869,
+      "maxGapMs": 35.172,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "sha256": "002a9ed6231dfdd39df9fd0a11ad4f1e4552d3d2a76a17e630c200e247594082"
+  }
+}
