@@ -43,6 +43,8 @@ Shader "RAID/Faceted Expedition Equipment"
             half _FacetWeight, _Metallic, _Smoothness, _NearBounce, _Casing;
             CBUFFER_END
 
+            float4 _NereidLampOriginRange, _NereidLampForward, _NereidLampCone;
+
             struct Vertex { float3 position:POSITION; float3 normal:NORMAL; half4 paint:COLOR; };
             struct Interpolants
             {
@@ -108,6 +110,16 @@ Shader "RAID/Faceted Expedition Equipment"
                 light.vertexLighting=i.vertexLight;
                 light.shadowMask=half4(1,1,1,1);
                 half3 lit=UniversalFragmentPBR(light,surface).rgb;
+                // Diffuse equipment response to the inspection lamp. URP uses an
+                // inverse-square point emitter; the actual near-field diffuser has
+                // a finite apparent area. Roll off that cone before tone mapping.
+                float3 lampToPart=i.world-_NereidLampOriginRange.xyz;
+                float r2=max(dot(lampToPart,lampToPart),.04);
+                half cone=smoothstep(_NereidLampCone.x,max(_NereidLampCone.y,_NereidLampCone.x+.001),
+                    dot(lampToPart*rsqrt(r2),_NereidLampForward.xyz));
+                float irradiance=_NereidLampForward.w*cone/r2;
+                half3 bounce=light.bakedGI*surface.albedo;
+                lit=min(lit,bounce)+max(0.,lit-bounce)/(1.+irradiance*.55);
                 half peak=max(lit.r,max(lit.g,lit.b));
                 // In the central cone of another diver's lamp irradiance can rise by
                 // orders of magnitude. Compress in pigment space so dark neoprene

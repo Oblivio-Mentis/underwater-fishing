@@ -79,9 +79,11 @@ namespace Raid.Nereid.Editor
                 Palette();
                 PaintMark(-1);
                 PaintMark(1);
+                Wheelhouse();
                 foreach(var part in assemblies)
                 {
                     string name = part.mesh.node.name;
+                    if(!name.EndsWith("enamel designation",System.StringComparison.Ordinal) && name!="Bowed command windscreen")continue;
                     part.mesh.Save(Folder + "/Meshes/" + name + ".asset");
                     var panel = hull.transform.Find(name).GetComponent<MeshRenderer>();
                     panel.sharedMaterials = part.mesh.node.GetComponent<MeshRenderer>().sharedMaterials;

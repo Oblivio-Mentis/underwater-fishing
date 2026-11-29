@@ -42,6 +42,11 @@ namespace Raid.Nereid.Editor
                     return new(x,y,z);
                 }
                 shield.Surface(visor,3,1,Pane,(u,v)=>new Vector3(side*.24f,0,-1));
+                // Warm, louvred cabin transoms behind the upper edge of the
+                // glass leave a clear eye-level view from the bridge.
+                foreach(var bay in new[]{(.06f,.38f),(.51f,.92f)})
+                    shield.Surface(amber,2,1,(u,v)=>Pane(Mix(bay.Item1,bay.Item2,u),Mix(.72f,.83f,v))+
+                        Vector3.forward*.18f,(u,v)=>new Vector3(side*.24f,0,-1));
                 foreach(float h in new[]{0f,1f})
                 {
                     seams.Ring(titanium,t=>Pane(t,h),h==0?.13f:.116f,3);
@@ -59,10 +64,15 @@ namespace Raid.Nereid.Editor
                 for(int i=0;i<2;i++)
                 {
                     float zA=i==0?-30.52f:-27.68f,zB=i==0?-27.68f:-24.77f;
-                    shield.Surface(visor,2,1,(u,v)=>{
+                    Vector3 SidePane(float u,float v)
+                    {
                         float z=Mix(zA,zB,u);var hi=Crown(side,z,1,.15f);var lo=Belly(z,1);
                         var p=Vector3.Lerp(lo,hi,v);p.x+=side*.07f*Mathf.Sin(Mathf.PI*v);return p;
-                    },(u,v)=>Vector3.right*side);
+                    }
+                    shield.Surface(visor,2,1,SidePane,(u,v)=>Vector3.right*side);
+                    foreach(var span in new[]{(.06f,.43f),(.52f,.91f)})
+                        shield.Surface(amber,1,1,(u,v)=>SidePane(Mix(span.Item1,span.Item2,u),Mix(.73f,.85f,v))-
+                            Vector3.right*(side*.12f),(u,v)=>Vector3.right*side);
                 }
             }
 
