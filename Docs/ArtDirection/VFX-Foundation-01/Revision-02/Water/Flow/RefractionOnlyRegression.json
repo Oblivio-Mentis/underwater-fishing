@@ -1,0 +1,29 @@
+[
+  {
+    "station": "Rock",
+    "frame": 636,
+    "age": 0.17051099240779877,
+    "changedAboveControl": 24879,
+    "controlNoise6": 1,
+    "matchedEdges": 6,
+    "medianDisplacementPx": 15.66
+  },
+  {
+    "station": "Kelp",
+    "frame": 844,
+    "age": 0.17156970500946045,
+    "changedAboveControl": 8627,
+    "controlNoise6": 0,
+    "matchedEdges": 7,
+    "medianDisplacementPx": 13.6
+  },
+  {
+    "station": "Hull",
+    "frame": 1258,
+    "age": 0.17053669691085815,
+    "changedAboveControl": 17853,
+    "controlNoise6": 4,
+    "matchedEdges": 7,
+    "medianDisplacementPx": 18.03
+  }
+]

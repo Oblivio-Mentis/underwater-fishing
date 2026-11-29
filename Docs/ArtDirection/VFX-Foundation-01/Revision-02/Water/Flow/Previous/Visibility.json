@@ -1,0 +1,219 @@
+[
+  {
+    "station": "OpenWater",
+    "roi1920": [
+      480,
+      183,
+      1324,
+      691
+    ],
+    "crop1920": [
+      755,
+      325,
+      1261,
+      617
+    ],
+    "offNoise6": 0,
+    "refraction": 0,
+    "flow": 18649,
+    "full": 17542,
+    "fullVsRefraction": 21381,
+    "flowPeakDelta": 26,
+    "samples": [
+      {
+        "source": "stroke-00",
+        "age": 0.0,
+        "pixels6": 0,
+        "centroid960": null
+      },
+      {
+        "source": "stroke-04",
+        "age": 0.0667,
+        "pixels6": 3308,
+        "centroid960": [
+          485.35,
+          239.03
+        ]
+      },
+      {
+        "source": "stroke-08",
+        "age": 0.1333,
+        "pixels6": 4149,
+        "centroid960": [
+          492.13,
+          236.71
+        ]
+      },
+      {
+        "source": "stroke-12",
+        "age": 0.2,
+        "pixels6": 4644,
+        "centroid960": [
+          500.42,
+          234.14
+        ]
+      },
+      {
+        "source": "stroke-17",
+        "age": 0.2833,
+        "pixels6": 5632,
+        "centroid960": [
+          511.03,
+          231.66
+        ]
+      },
+      {
+        "source": "stroke-23",
+        "age": 0.3833,
+        "pixels6": 6780,
+        "centroid960": [
+          525.38,
+          227.68
+        ]
+      },
+      {
+        "source": "stroke-30",
+        "age": 0.5,
+        "pixels6": 6113,
+        "centroid960": [
+          533.63,
+          225.53
+        ]
+      },
+      {
+        "source": "stroke-37",
+        "age": 0.6167,
+        "pixels6": 3843,
+        "centroid960": [
+          562.62,
+          217.97
+        ]
+      },
+      {
+        "source": "stroke-45",
+        "age": 0.75,
+        "pixels6": 0,
+        "centroid960": null
+      },
+      {
+        "source": "stroke-54",
+        "age": 0.9,
+        "pixels6": 0,
+        "centroid960": null
+      }
+    ]
+  },
+  {
+    "station": "Hull",
+    "roi1920": [
+      480,
+      183,
+      1324,
+      691
+    ],
+    "crop1920": [
+      757,
+      327,
+      1263,
+      619
+    ],
+    "offNoise6": 4,
+    "refraction": 19021,
+    "flow": 15362,
+    "full": 30433,
+    "fullVsRefraction": 14822,
+    "flowPeakDelta": 27,
+    "samples": [
+      {
+        "source": "stroke-00",
+        "age": 0.0,
+        "pixels6": 5,
+        "centroid960": [
+          355.2,
+          324.4
+        ]
+      },
+      {
+        "source": "stroke-04",
+        "age": 0.0667,
+        "pixels6": 2095,
+        "centroid960": [
+          480.08,
+          239.63
+        ]
+      },
+      {
+        "source": "stroke-08",
+        "age": 0.1333,
+        "pixels6": 3119,
+        "centroid960": [
+          492.9,
+          235.31
+        ]
+      },
+      {
+        "source": "stroke-12",
+        "age": 0.2,
+        "pixels6": 3861,
+        "centroid960": [
+          503.94,
+          231.59
+        ]
+      },
+      {
+        "source": "stroke-17",
+        "age": 0.2833,
+        "pixels6": 4782,
+        "centroid960": [
+          518.02,
+          225.26
+        ]
+      },
+      {
+        "source": "stroke-23",
+        "age": 0.3833,
+        "pixels6": 5420,
+        "centroid960": [
+          527.77,
+          220.37
+        ]
+      },
+      {
+        "source": "stroke-30",
+        "age": 0.5,
+        "pixels6": 5502,
+        "centroid960": [
+          548.74,
+          214.78
+        ]
+      },
+      {
+        "source": "stroke-37",
+        "age": 0.6167,
+        "pixels6": 1891,
+        "centroid960": [
+          559.96,
+          215.46
+        ]
+      },
+      {
+        "source": "stroke-45",
+        "age": 0.75,
+        "pixels6": 8,
+        "centroid960": [
+          572.88,
+          228.0
+        ]
+      },
+      {
+        "source": "stroke-54",
+        "age": 0.9,
+        "pixels6": 3,
+        "centroid960": [
+          333.67,
+          315.67
+        ]
+      }
+    ]
+  }
+]
