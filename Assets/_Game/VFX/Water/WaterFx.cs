@@ -182,7 +182,9 @@ namespace Raid.Vfx
             if(style.mesh)renderer.mesh=style.mesh;
             renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;renderer.sortMode=ParticleSystemSortMode.Distance;
             renderer.SetActiveVertexStreams(streams);
-            if(!preview)ps.Play(false);
+            // In an isolated PreviewScene a stopped native system drops the first Emit until initialized.
+            if(preview)ps.Simulate(0,false,true,false);
+            else ps.Play(false);
             return ps;
         }
 
