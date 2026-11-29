@@ -142,7 +142,22 @@ Shader "RAID/Nereid Reef"
                     base*=lerp(half3(.62,.88,.96),half3(1.32,1.26,.93),crown);
                 }
                 if(_Sand>.5 && rift<.5)
+                {
                     base*=lerp(half3(.68,.89,.96),half3(1.25,1.20,.91),field);
+                    // Broad curved sand waves taper out against stone and into the lee.
+                    // The frequency is metric and filtered, so the floor stays quiet at a distance.
+                    float2 shore=(i.pos.xz-float2(35,-38))*float2(.115,.095);
+                    float sandBank=exp2(-dot(shore,shore))*smoothstep(.78,.98,n.y);
+                    float phase=dot(i.pos.xz,float2(4.5,3.1))+1.66*sin(i.pos.z*.24)+.82*sin(i.pos.x*.48);
+                    float wave=sin(phase+.25*sin(phase));
+                    float detail=1-smoothstep(.17,1.0,fwidth(phase));
+                    float ridge=smoothstep(.30,.94,wave);
+                    base*=1+(ridge*.18-.067)*detail*sandBank;
+                    float2 lee=(i.pos.xz-float2(46,-56))*float2(.15,.11);
+                    float shelter=exp2(-dot(lee,lee));
+                    litPool=lerp(litPool,max(.51,litPool),sandBank);
+                    litPool*=1-.78*shelter;
+                }
                 if(_Wreck>.5) base=lerp(base*.76,half3(.16,.083,.048),.26);
                 half wet=saturate(dot(reflect(-normalize(half3(-.49,.84,-.21)),n),-view))*(1-rift);
                 half3 rgb=base*(light+litPool*.25*(1-rift)+_Glow);
