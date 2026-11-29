@@ -30,8 +30,8 @@ Material:
     - _PackedAir: 1
     - _SoftDistance: .012
     - _Cull: 2
-    - _RimStrength: 1.16
-    - _GlintStrength: 1.12
+    - _RimStrength: .76
+    - _GlintStrength: .63
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1

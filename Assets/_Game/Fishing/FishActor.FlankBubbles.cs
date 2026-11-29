@@ -98,6 +98,15 @@ namespace Raid
             var style=new FishingWaterStyle {count=1,priority=pass.surge,lifetime=look.duration*(shed?1.22f:.99f),
                 contrast=look.contrast,speed=look.travelSpeed};
             int born=WaterFx.EmitLive(WaterFxKind.FlankBubbleCluster,position,axis,1f,entrained,patchSize,0,false,style);
+            if (shed && pass.surge)
+            {
+                // Aerated return flow leaves at the moving fin, bends with the stroke and lingers in world space.
+                Vector3 aft = (-body.forward + body.right * (side * .36f) + body.up * .13f).normalized;
+                float width = modelScale * look.wakeWidth * .33f;
+                FishingWake.Emit(position, aft, body.right * side, width, width * 3.4f * look.wakeLength,
+                    look.deflection * .55f, look.duration * .86f, true, look.wakeForm, look.travelSpeed,
+                    look.currentVisibility * Mathf.Lerp(.58f, 1f, Mathf.Clamp01(pass.strength)));
+            }
             FishingArt.MarkCluster(this,shed?"tail-shed":side<0?"port-flank":"starboard-flank",position,born);
         }
     }

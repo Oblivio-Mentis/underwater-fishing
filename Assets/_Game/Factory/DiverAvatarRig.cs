@@ -68,6 +68,8 @@ namespace Raid
         public Vector3 triggerWrist = new Vector3(.055f, -.132f, -.097f);
         public Vector3 triggerAngles = new Vector3(-37, -39, -70);
         [Header("First-person held objects (camera space)")]
+        [Tooltip("Local offset of the receiver and both hand grips while two lines hold a catch.")]
+        public Vector3 cooperativeGripOffset = new(.062f, -.071f, .094f);
         public Vector3 harpoonHip = new(.157f, -.19f, .352f), harpoonAim = new(0, -.135f, .35f);
         public Vector3 ballRest = new(.05f, -.16f, .43f), ballWind = new(.192f, -.036f, .326f), ballRelease = new(.10f, -.095f, .575f);
         [Tooltip("Wrist positions relative to the surface model's centre while cradling the ball.")]

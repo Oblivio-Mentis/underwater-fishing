@@ -26,6 +26,21 @@ half3 FaunaLitCoat(half3 n,half3 v,half3 l,half3 incident,half3 cool,half3 warm,
     return incident*(gloss+warm*membraneLight);
 }
 
+// Diffuse skylight from the open shelf and the broad reflection it makes on a wet, turning flank.
+half3 FaunaWaterReflection(half3 n, half3 view, half3 pigment, half3 coat, half3 fin,
+    half membrane, half polish, half depth)
+{
+    half3 skyDir = half3(-.69, .66, -.30);
+    half incident = saturate(.38 + .62 * dot(n, skyDir));
+    half horizon = saturate(.5 + .5 * dot(reflect(-view, n), skyDir));
+    half roll = horizon * horizon * incident;
+    half grazing = 1 - saturate(dot(n, view));
+    half3 colour = pigment * (.12 + .55 * incident) + coat * roll * (.075 + .28 * polish);
+    colour += fin * membrane * grazing * (.075 + .16 * incident);
+    // Extinguish the shelf reflection below the sunlit zone and in dry interiors.
+    return colour * _NereidTurbidity * lerp(1., .16, depth);
+}
+
 // Resolve the diver's real beam and the individual ship cones. A searchlight
 // crossing a fin from the side must not produce a camera-centred highlight.
 half3 FaunaLampLight(float3 p,half3 n,half3 v,half3 pigment,half3 cool,half3 warm,half finish,half membrane)

@@ -250,7 +250,9 @@ namespace Raid
             }
             if(scenario=="Coop")
             {
-                yield return HookPeer(fish);
+                // Alternate station puts the actual second shooter to the left of the catch.
+                float angle = VfxArg("-raid-crew-view") == "crossing" ? 100f : -24f;
+                yield return HookPeer(fish, angle);
                 yield return Wait(()=>fish.HookCount==2 && helper.HookedFish==fish,4,"Second owner missed.");
                 Segment("Cooperative");
                 yield return Watch(.45f);

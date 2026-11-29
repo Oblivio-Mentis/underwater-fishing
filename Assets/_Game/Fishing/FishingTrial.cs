@@ -736,11 +736,11 @@ namespace Raid
                 "Camera did not stay at the diver's head across the break: "+measured);
         }
 
-        private IEnumerator HookPeer(FishActor fish)
+        private IEnumerator HookPeer(FishActor fish, float crossingAngle = -24f)
         {
             // Stage only the pose. The second process fires the normal owned RPC.
             // Aim across the first shooter's ray to put the second bolt on another patch of skin.
-            float yaw = Quaternion.LookRotation(host.Motor.AimDirection).eulerAngles.y-24;
+            float yaw = Quaternion.LookRotation(host.Motor.AimDirection).eulerAngles.y + crossingAngle;
             string view=Send("view",yaw);
             yield return Wait(()=>ReadClient()?.request==view && Mathf.Abs(Mathf.DeltaAngle(
                 Quaternion.LookRotation(helper.Motor.AimDirection).eulerAngles.y,yaw))<1,3,"Client aim did not reach the second sightline.");

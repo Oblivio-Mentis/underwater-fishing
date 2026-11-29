@@ -11,6 +11,7 @@ Shader "RAID/Nereid Wet Fauna"
         _FinLight("Fin margin in transmitted light",Color)=(.94,.56,.38,1)
         _Smoothness("Wet coat strength",Range(0,1))=.67
         _PatternStrength("Scale plate variation",Range(0,1))=.52
+        _WaterReflection("Directional shelf reflection",Range(0,2))=1
         _FlankBounce("Water bounce on flank and belly",Range(0,1))=.46
         _FinSpan("Pectoral tip distance",Float)=.40
         _CrownHeight("Dorsal tip height",Float)=.30
@@ -32,7 +33,7 @@ Shader "RAID/Nereid Wet Fauna"
         CBUFFER_START(UnityPerMaterial)
         half4 _BaseColor,_RimColor,_FinLight,_EmissionColor;
         half4 _Dorsal,_Stripe,_Belly,_Fin,_Lens;
-        half _Smoothness,_PatternStrength,_CargoLighting,_Flash,_SkinRole,_FinSpan,_CrownHeight,_FlankBounce;
+        half _Smoothness,_PatternStrength,_CargoLighting,_Flash,_SkinRole,_FinSpan,_CrownHeight,_FlankBounce,_WaterReflection;
         CBUFFER_END
         UNITY_INSTANCING_BUFFER_START(FishPose)
         UNITY_DEFINE_INSTANCED_PROP(float4, _Spine)
@@ -159,6 +160,8 @@ Shader "RAID/Nereid Wet Fauna"
                 half3 bounce=reflected*(stripe*(bandPigment+_RimColor.rgb*.047)+
                     belly*(pigment*.81+_RimColor.rgb*.025)+upperBand*(_Stripe.rgb*.29+_RimColor.rgb*.035));
                 half3 body=pigment*(sky+flux*(wrap*.74))+bounce+_EmissionColor.rgb;
+                body += FaunaWaterReflection(n,v,pigment,_RimColor.rgb,_FinLight.rgb,tip,polish,depth)
+                    * _WaterReflection * (1 - _CargoLighting);
                 body+=FaunaLitCoat(n,v,key.direction,flux,_RimColor.rgb,_FinLight.rgb,polish,tip);
                 body+=FaunaLampLight(i.world,n,v,pigment,_RimColor.rgb,_FinLight.rgb,polish,tip)*_NereidTurbidity;
                 half flankFlash=(.2+.8*shoulder)*(.4+.6*plate);

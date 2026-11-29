@@ -42,7 +42,7 @@ namespace Raid
             // Air opens away from the entry wound. The larger lobes lead the small trailing grains.
             var outgoing = (normal * .82f - shaft * .32f + Vector3.up * .19f).normalized;
             WaterFx.Emit(WaterFxKind.BubbleBurst, surface, outgoing, 1f, waterVelocity * .35f,
-                look.bubbleSize * fish.bubbleSize * .81f, .048f * fish.wakeSize,
+                look.bubbleSize * fish.bubbleSize * .47f, .048f * fish.wakeSize,
                 fishing: look.Air(fish.contactBubbles, true));
             FishingArt.Mark("contact", surface);
         }
@@ -219,14 +219,13 @@ namespace Raid
             // The loose bubbles mark the torn-off end; most of the air now rides around the rear body.
             int bubbles = Mathf.Max(2,Mathf.RoundToInt((release ? fish.surgeBubbles : fish.strokeBubbles)*.46f));
             if (wing || pectoral) bubbles = Mathf.CeilToInt(bubbles * .5f);
-            float size = fish.bubbleSize * look.bubbleSize * (release ? 1.28f : 1.02f);
-            int small = release ? bubbles / 3 : 0;
-            WaterFx.Emit(WaterFxKind.BubbleBurst, fin.position + direction * .045f, direction, slot.intensity,
-                inherited * .62f, size, fin.area * .8f, fishing: look.Air(bubbles-small, release, release ? 1.05f : .79f));
-            if (small > 0)
-                WaterFx.Emit(WaterFxKind.BubbleBurst, fin.position - model.forward * radius*.28f,
-                    (direction*.68f + backward*.52f).normalized, slot.intensity, inherited*.29f, size*.53f,
-                    fin.area*.38f, fishing: look.Air(small, true, .7f));
+            // The fin tears fine air into the return current. Only a strong release sheds larger pockets.
+            float size = fish.bubbleSize * look.bubbleSize;
+            WaterFx.Emit(WaterFxKind.MicroBubbles, fin.position + direction * .028f, direction, slot.intensity,
+                inherited * .46f, size * .78f, fin.area * .58f, fishing: look.Air(bubbles, release, .82f));
+            if (release && main)
+                WaterFx.Emit(WaterFxKind.BubbleBurst, fin.position, backward, slot.intensity,
+                    inherited * .33f, size * .66f, fin.area * .29f, fishing: look.Air(2, true, .66f));
             if (release && signalledRelease != releaseNumber)
             {
                 signalledRelease = releaseNumber;

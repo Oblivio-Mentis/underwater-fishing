@@ -147,6 +147,8 @@ namespace Raid
                 Vector3 toFish=view.transform.InverseTransformDirection((fight.position-view.transform.position).normalized);
                 float pull=Mathf.Clamp01(fight.tug);
                 float load=Mathf.Clamp01(tensionPull);
+                bool paired = fight.fish ? fight.fish.HookCount >= 2 : fight.partner;
+                if (paired) wantOffset += owner.firstPersonAppearance.cooperativeGripOffset;
                 float reach=.035f+.075f*pull+.03f*load;
                 wantOffset+=new Vector3(toFish.x,toFish.y,Mathf.Max(0,toFish.z))*reach;      // arms stretch toward the pull
                 wantAngles+=new Vector3(-toFish.y*14f*(0.4f+pull),toFish.x*16f*(0.4f+pull),-toFish.x*9f*pull); // barrel swings after the line

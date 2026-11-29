@@ -681,6 +681,24 @@ namespace Raid.UI
             viewCamera=Context.Player.GetComponentInChildren<Camera>();desiredFov=Settings.fov;
 
         }
+        // Preserve space for a connected second diver who is already in the player's forward view.
+        // Work in camera space so the same margin works on narrow and ultrawide displays.
+        float MinimumCrewFov(FishActor fish, float baseline)
+        {
+            float minimum = 0f;
+            float halfHeight = Mathf.Tan(.5f * baseline * Mathf.Deg2Rad);
+            foreach (var diver in Context.Players)
+            {
+                if (!diver || diver == Context.Player || !diver.TryGetComponent<HarpoonTool>(out var tool) || tool.HookedFish != fish) continue;
+                Vector3 local = viewCamera.transform.InverseTransformPoint(tool.FishingAnchor);
+                if (local.z <= .2f) continue;
+                float slope = Mathf.Max((Mathf.Abs(local.x) + .32f) / viewCamera.aspect, Mathf.Abs(local.y) + .55f) / local.z;
+                float weight = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1f, 1.28f, slope / halfHeight));
+                minimum = Mathf.Max(minimum, weight * 2f * Mathf.Atan(slope / .88f) * Mathf.Rad2Deg);
+            }
+            return Mathf.Min(minimum, baseline);
+        }
+
         void LateUpdate()
         {
             var aim=Nereid.NereidAim.Active;
@@ -699,8 +717,10 @@ namespace Raid.UI
                 {
                     var toFish=fish.transform.position-viewCamera.transform.position;
                     float centred=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.78f,.97f,Vector3.Dot(toFish.normalized,viewCamera.transform.forward)));
-                    float distance=Mathf.SmoothStep(0,1,Mathf.InverseLerp(3,7,toFish.magnitude));
-                    target-=Vfx.FishingArt.CooperativeFraming*centred*distance*cooperativelyFramed;
+                    float distance=Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.55f,4.4f,toFish.magnitude));
+                    float baseline = aim != null ? aim.ResolveFieldOfView(Settings.fov) : Settings.fov;
+                    float crop = Vfx.FishingArt.CooperativeFraming * centred * distance * cooperativelyFramed;
+                    target = Mathf.Max(target - crop, MinimumCrewFov(fish, baseline) - baseline);
                 }
                 float attack = fishingPunch > fightZoom + .05f ? 26f : 6f;
                 fightZoom = Mathf.Lerp(fightZoom, target * Settings.fishingCamera, 1-Mathf.Exp(-Time.unscaledDeltaTime*attack));

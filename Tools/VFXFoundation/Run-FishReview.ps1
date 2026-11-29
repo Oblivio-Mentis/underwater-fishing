@@ -5,7 +5,7 @@ param(
     [ValidateSet('capture','profile')][string]$Mode='capture',
     [ValidateSet('d3d11','d3d12')][string]$Graphics='d3d11',
     [int]$Port=25131,[int]$Width=1920,[int]$Height=1080,[int]$TargetFps=-1,
-    [switch]$Film,[switch]$PeerFilm,[switch]$Clean,
+    [switch]$Film,[switch]$PeerFilm,[switch]$Clean,[switch]$CrossingCrew,
     [string]$ContinuousEncoder,[ValidateRange(1.25,6.0)][float]$ViewDistance,[ValidateSet("off","on")][string]$Refraction,[ValidateSet("contact","surge","stroke")][string]$StudyWake,[ValidateSet("A","B","C")][string]$Art
 )
 $ErrorActionPreference='Stop'
@@ -32,6 +32,7 @@ $late=$null
 try{
     $flags=@('-raid-host','-raid-ui-probe',"$run/host",'-raid-save',"$run/host/team.json",'-logFile',"$run/host/player.log",'-raid-profile','137923b3-3adf-4f24-8c1c-43dc48ee1198',
         '-raid-fishing-peer',"$run/peer",'-raid-fishing-report',"$run/results/fishing.json",'-raid-vfx-case',$Scenario,'-raid-vfx-mode',$Mode,'-raid-vfx-fps',"$TargetFps")
+    if($CrossingCrew){$flags+=@('-raid-crew-view','crossing')}
     if($ViewDistance){$flags+=@('-raid-review-distance',$ViewDistance.ToString([cultureinfo]::InvariantCulture))}
     if($StudyWake){$flags+=@('-raid-study-wake',$StudyWake)}
     if($Mode -eq 'capture'){$flags+=@('-raid-vfx-trace',"$run/host/events.tsv")}

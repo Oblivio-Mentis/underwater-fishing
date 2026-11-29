@@ -120,7 +120,7 @@ Material:
     m_Colors:
     - _Fabric: {r: 0.245, g: 0.318, b: 0.35, a: 1}
     - _Bronze: {r: 0.68, g: 0.43, b: 0.17, a: 1}
-    - _Safety: {r: 0.93, g: 0.54, b: 0.16, a: 1}
+    - _Safety: {r: 0.75, g: 0.50, b: 0.22, a: 1}
     - _LightSteel: {r: 0.73, g: 0.76, b: 0.74, a: 1}
     - _Steel: {r: 0.37, g: 0.48, b: 0.53, a: 1}
     - _Rubber: {r: 0.165, g: 0.207, b: 0.23, a: 1}

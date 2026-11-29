@@ -5,6 +5,7 @@ Shader "RAID/Nereid Predator Hide"
         _Tint("Pigment tint",Color)=(1,1,1,1)
         _RimColor("Cool wet facets",Color)=(.65,.78,.89,1)
         _FinLight("Thin tissue in transmitted light",Color)=(.95,.53,.38,1)
+        _WaterReflection("Directional shelf reflection",Range(0,2))=.75
         _Finish("Wet coat strength",Range(0,1))=.74
         _MembraneKey("Painted tissue mask (normalized vertex RGB, tolerance)",Vector)=(.55,.74,1,.13)
         [HideInInspector] _RaidPromotion("Raid swimmer appearing",Range(0,1))=1
@@ -22,7 +23,7 @@ Shader "RAID/Nereid Predator Hide"
         #include "Assets/_Game/Threats/Resources/RemoraStretch.hlsl"
         CBUFFER_START(UnityPerMaterial)
         half4 _Tint,_RimColor,_FinLight,_MembraneKey;
-        half _Finish,_RaidPromotion,_EncounterClearance;
+        half _WaterReflection,_Finish,_RaidPromotion,_EncounterClearance;
         float4 _RemoraJaw,_RemoraForward,_RemoraPull;
         CBUFFER_END
 
@@ -79,6 +80,7 @@ Shader "RAID/Nereid Predator Hide"
                 half3 sky=max(half3(.095,.124,.15),SampleSH(n))*(1-.67*depth);
                 half3 body=pigment*(sky+flux*.83*wrap);
                 half polished=_Finish*lerp(.47,1.,smoothstep(.04,.21,NereidLuminance(pigment)));
+                body += FaunaWaterReflection(n,view,pigment,_RimColor.rgb,_FinLight.rgb,i.skin.a,polished,depth) * _WaterReflection;
                 body+=FaunaLitCoat(n,view,key.direction,flux,_RimColor.rgb,_FinLight.rgb,polished,i.skin.a);
                 body+=FaunaLampLight(i.world,n,view,pigment,_RimColor.rgb,_FinLight.rgb,polished,i.skin.a)*_NereidTurbidity;
                 if(_RemoraJaw.w>0)

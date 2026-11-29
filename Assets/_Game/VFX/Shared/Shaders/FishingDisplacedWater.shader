@@ -87,7 +87,14 @@ Shader "RAID/VFX/Fishing Displaced Water"
                 float2 jet=a+float2(-coil.y,coil.x)*(.075*sin(along*7.-age*8.+seed));
                 float thread=exp2(-65.*(dot(jet,jet)+3.*pow(abs(dot(jet,coil)),2)));
                 float segments=smoothstep(-.68,.72,sin(along*12.-age*10.+seed)+.35*sin(along*23.-age*16.));
-                return float3(core*grains,flank*(shape<1.5?.27:.82),thread*(.28+.72*segments))*head;
+                // Thin, torn layers cup the outside of the coiling core. Integration through them
+                // leaves clear patches between the lit creases when viewed along the tail.
+                float eddy = dot(a,a) + 2.4 * dot(a,coil) * dot(a,coil);
+                float crease = eddy - (.061 + .015*sin(15.*along - 6.*age + seed));
+                float film = exp2(-3400.*crease*crease);
+                float tears = smoothstep(-.35,.69,sin(along*16.+dot(a,coil)*11.-age*8.+seed));
+                return float3(core*grains*.72 + film*tears*.54, flank*(shape<1.5?.27:.68),
+                    thread*(.28+.72*segments) + film*tears*.21)*head;
             }
 
             half4 Frag(Varyings i):SV_Target

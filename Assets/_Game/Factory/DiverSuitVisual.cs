@@ -30,6 +30,7 @@ namespace Raid
         internal Transform RegulatorHead => Visible && avatar ? avatar.head : null;
         internal Transform AssistingGlove => Visible ? arms[1]?.End : null;
         float stride,speed,swimming,kick,reach,draw,movingPhase,shownWind,throwFollow;
+        float fishingBrace;
         uint lastBallLaunch;
         readonly DiverStride gait=new();
         Renderer legacyVisor,legacyCapsule;
@@ -170,7 +171,12 @@ namespace Raid
                 }
                 ApplyAppearance(Action.Swim,dt);return;
             }
-            float lean=Mathf.Lerp(1+run*13f,Mathf.Lerp(32,71,stride),swimming);
+            // Replicated line load drives the diver bracing against the same surge seen on the catch.
+            var quarry = tool.HookedFish;
+            float load = quarry && quarry.HookCount >= 2 && quarry.Mode <= FishMode.Tired
+                ? Mathf.Clamp01(.45f + tool.LineTension * .32f + quarry.TugStrength * .23f) * swimming : 0f;
+            fishingBrace = Mathf.Lerp(fishingBrace, load, 1 - Mathf.Exp(-dt * 7f));
+            float lean=Mathf.Lerp(1+run*13f,Mathf.Lerp(32,71,stride),swimming) + fishingBrace * (18f - 12f * stride);
             fall=Mathf.MoveTowards(fall,(RaidWorld.Instance?.GoshaKnocked(diver)??false)?1:0,dt*5.5f);
             body.localRotation=Quaternion.Euler(lean-fall*79,beat*run*4f,fall*13+beat*stride*(1-swimming)*2.5f-gait.Lateral*run*4f);
             body.localPosition=V(0,-fall*.53f+(1-swimming)*Mathf.Abs(beat)*(.025f+.045f*run)*stride+idle*.006f,0);
@@ -180,6 +186,7 @@ namespace Raid
                 int s=i==0?-1:1;float cycle=s*beat;
                 float lift=Mathf.Max(0,s*Mathf.Cos(phase));
                 float thigh=Mathf.Lerp(-cycle*(30f+run*23f)*stride,-cycle*(12+23*stride),swimming);
+                thigh += fishingBrace * (6f * cycle - 5f);
                 float knee=Mathf.Lerp((6f+lift*(35f+run*43f))*stride,12+Mathf.Max(0,cycle)*38*stride,swimming);
                 float ankle=Mathf.Lerp(-knee*.47f+cycle*stride*(7f+run*8f),18-knee*.48f,swimming);
                 Pose(legs[i],thigh,0,s*4+gait.Lateral*cycle*stride*11f*(1-swimming),knee,0,ankle);
