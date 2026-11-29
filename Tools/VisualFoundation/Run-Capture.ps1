@@ -3,7 +3,7 @@
     [Parameter(Mandatory)][string]$Output,
     [int]$Port=21844,
     [switch]$Encounter,
-    [ValidateSet("observe","fish","portraits")][string]$Behaviour="observe",
+    [ValidateSet("observe","fish","portraits","wild-open","wild-cover","wild-kelp","wild-fish","wild-crew","wild-retreat","wild-attack","wild-quiet")][string]$Behaviour="observe",
     [switch]$BatchStills,
     [string]$Tour,
     [string]$Marks="$PSScriptRoot/full-marks.json"

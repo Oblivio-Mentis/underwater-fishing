@@ -19,7 +19,13 @@ namespace Raid.Nereid
             var body=threats.transform.Find("Predator");
             yield return Until(()=>body && body.gameObject.activeInHierarchy && threats.Reef.Active &&
                 FindObjectsByType<FishActor>().Any(f=>f.InHabitat && f.depthTier==1 && !f.RequiresPartner),30,"Live reef predator and fishing population did not arrive");
-            if(Argument("-raid-foundation-behaviour")=="portraits")
+            string behaviour = Argument("-raid-foundation-behaviour");
+            if (behaviour != null && behaviour.StartsWith("wild-", StringComparison.Ordinal))
+            {
+                yield return WildFilm(behaviour.Substring(5), body);
+                yield break;
+            }
+            if(behaviour=="portraits")
             {
                 yield return EncounterPortraits(body);
                 yield break;
