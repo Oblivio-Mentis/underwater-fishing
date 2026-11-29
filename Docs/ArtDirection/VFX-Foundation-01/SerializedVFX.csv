@@ -1,0 +1,138 @@
+Asset,Component,File ID,Owner,Enabled or inherited
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,Light,7087978494649326017,"""\u041E\u0441\u0432\u0435\u0449\u0435\u043D\u0438\u0435 \u0432\u0438\u0442\u0440\u0438\u043D\u044B""",True
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,LineRenderer,1071570777935038789,"""\u041A\u043E\u043D\u0442\u0443\u0440 \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u043E\u0433\u043E",False
+Assets/_Game/Nereid/DefenseShield/Resources/DefenseShield/Field.prefab,Light,6180094407125718416,Port searchlight,False
+Assets/_Game/Nereid/DefenseShield/Resources/DefenseShield/Field.prefab,Light,1839418849076570906,Observation deck red alarm 3,False
+Assets/_Game/Nereid/DefenseShield/Resources/DefenseShield/Field.prefab,Light,4528295385765055679,Starboard searchlight,False
+Assets/_Game/Nereid/DefenseShield/Resources/DefenseShield/Field.prefab,Light,5941211242485172248,Starboard searchlight,False
+Assets/_Game/Nereid/DefenseShield/Resources/DefenseShield/Field.prefab,Light,50298624714738612,Observation deck red alarm 1,False
+Assets/_Game/Nereid/DefenseShield/Resources/DefenseShield/Field.prefab,Light,1973018683380663903,Observation deck red alarm 2,False
+Assets/_Game/Nereid/DefenseShield/Resources/DefenseShield/Field.prefab,Light,1538315666111354106,Port searchlight,False
+Assets/_Game/Nereid/ShipRebuild/OceanEnvelope/NereidOceanEnvelope.prefab,Light,3835997244543061990,Recessed amber wash,True
+Assets/_Game/Nereid/ShipRebuild/OceanEnvelope/NereidOceanEnvelope.prefab,Light,6441025203622129173,Downward work beam,True
+Assets/_Game/Nereid/ShipRebuild/OceanEnvelope/NereidOceanEnvelope.prefab,Light,7267655360014445257,Downward work beam,True
+Assets/_Game/Nereid/ShipRebuild/OceanEnvelope/NereidOceanEnvelope.prefab,Light,8435534660648697526,Recessed amber wash,True
+Assets/_Game/Nereid/ShipRebuild/OceanEnvelope/NereidOceanEnvelope.prefab,Light,5480116646159595972,Recessed amber wash,True
+Assets/_Game/Nereid/ShipRebuild/OceanEnvelope/NereidOceanEnvelope.prefab,Light,5731488673347781891,Recessed amber wash,True
+Assets/_Game/Nereid/ShipRebuild/OceanEnvelope/NereidOceanEnvelope.prefab,Light,5635705832598262619,Downward work beam,True
+Assets/_Game/Nereid/ShipRebuild/OceanEnvelope/NereidOceanEnvelope.prefab,Light,3015187035166823510,Downward work beam,True
+Assets/_Game/Nereid/ShipRebuild/OceanEnvelope/NereidOceanEnvelope.prefab,Light,6897020030010012002,Boarding collar porch light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Cargo/Deck recovery crane/Articulated recovery crane.prefab,Light,216794976383201148,Drawworks maintenance wash,False
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Cargo/Deck recovery crane/Articulated recovery crane.prefab,Light,6935118948432947178,Suspended load flood,False
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Cargo/RecoveryCage.prefab,Light,5796624733859635367,Cage work lights,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Processor/Nereid separation press.prefab,Light,2771923528207486891,Inspection wash,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/AftTransfer.prefab,Light,6873028884869241915,Task light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/AftTransfer.prefab,Light,5147954380083869130,Task light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/AftTransfer.prefab,Light,8258250648557436521,Task light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Aquarium.prefab,Light,3292674268065737177,Submerged inspection wash,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Aquarium.prefab,Light,8637475321065261557,Submerged inspection wash,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/BioContainment.prefab,Light,4306876392329079950,Starboard chute task spot,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/BioContainment.prefab,Light,3594302833294958330,Port mouth task spot,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Bridge companionway lining.prefab,Light,2939897246562062312,Upper stair worklight,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Bridge companionway lining.prefab,Light,1667717036146717090,Lower stair worklight,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/AftTransfer fittings.prefab,Light,1672063560476044127,Cargo signal bounce,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/AirlockCollar fittings.prefab,Light,1254000066590664507,Pressure gauge wash,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/BioContainment fittings.prefab,Light,7953402634666425969,Containment reflected task light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/CompanionBerth fittings.prefab,Light,7202821254529207138,Bunk reading pool,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/EquipmentRoom fittings.prefab,Light,5764061202232990879,Service task bounce,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/NavigationBridge fittings.prefab,Light,2539927103508473815,Chart canopy indirect light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/ObservationHall fittings.prefab,Light,5332777936495467406,Reservoir optical bounce,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/CompanionBerth.prefab,Light,4045115320726004919,Berth service light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Dive watch/NavigationBridge dive watch.prefab,Light,9129381999492764654,Chart reading light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Dive watch/ObservationHall dive watch.prefab,Light,6274471730382096712,Specimen worklight,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/EquipmentRoom.prefab,Light,5059725424804912576,Task light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/EquipmentRoom.prefab,Light,682637365397319341,Charge bay lamp,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/EquipmentRoom.prefab,Light,1074339286476798791,Repair work light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/EquipmentRoom.prefab,Light,7577029833228819167,Bench task light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/EquipmentRoom.prefab,Light,6277380091150725632,Task light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/EquipmentRoom.prefab,Light,9029691109606000774,Task light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/EquipmentRoom.prefab,Light,8024563244084841284,Task light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/EquipmentRoom.prefab,Light,3577609986009841190,Service deck downlight,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/EquipmentRoom.prefab,Light,915742244541370087,Service deck downlight,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/EquipmentRoom.prefab,Light,4240797057004232155,Boot well inspection light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/EquipmentRoom.prefab,Light,226484040039861785,Pump service bounce,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/EquipmentRoom.prefab,Light,7764392579486395482,Suit inspection light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/NavigationBridge.prefab,Light,5789269305786137909,Task light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/NavigationBridge.prefab,Light,1902180056011749686,Task light,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/ObservationHall.prefab,Light,5496414049271285499,Work lamp,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/ObservationHall.prefab,Light,2264722029102145883,Work lamp,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/ObservationHall.prefab,Light,6819105178363030773,Work lamp,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/ObservationHall.prefab,Light,1778475687431010317,Work lamp,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/ObservationHall.prefab,Light,1084303544696137898,Work lamp,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/ObservationHall.prefab,Light,2011227278744331705,Work lamp,True
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/Aquarium dispatch post.prefab,Light,1846272933053645965,Valve face lighting,True
+Assets/_Game/Scenes/FirstPlayable.unity,Light,569587613,Directional Light,True
+Assets/_Game/Scenes/FirstPlayable.unity,Light,1654653236,Interior lamp,True
+Assets/_Game/Scenes/FirstPlayable.unity,Light,1714600311,Interior lamp,True
+Assets/_Game/Scenes/FirstPlayable.unity,Light,1917070011,Interior lamp,True
+Assets/_Game/Scenes/Foundation.unity,Light,569587613,Directional Light,True
+Assets/_Game/Scenes/Foundation.unity,Light,1654653236,Interior lamp,True
+Assets/_Game/Scenes/Foundation.unity,Light,1714600311,Interior lamp,True
+Assets/_Game/Scenes/Foundation.unity,Light,1917070011,Interior lamp,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,212299024,Mouth inspection fill,False
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,223059198,Bow attachment inspection fill,False
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,241388312,Bow reflected ocean light,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,275573821,Ocean reflected fill,False
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,284545484,Coral faint spill,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,402798479,D01 reflected cold light,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,426580993,Reservoir bounce,False
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,552799318,Bow survey spotlight,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,569587613,Directional Light,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,593087725,Exterior graft inspection beam,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,654501106,Living mouth inspection,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,693257067,Daylight above the bow,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,720454500,Caged luminaire downlight,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,720877298,Warm reflected working-plane fill,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,784259605,Warm reflected working-plane fill,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,LineRenderer,827449513,Hoist cable,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,847887954,Warm overhead,False
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,887250418,Warm reflected working-plane fill,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,946992434,Warm graft inspection,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,992998470,Caged luminaire downlight,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,998678242,Workshop task light,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1040190201,Coral faint spill,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1063761459,Tank water fill,False
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1109044232,Workshop warm fill,False
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1115788001,Cold pressure window bounce,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1135563092,Caged luminaire downlight,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1145858896,Exterior graft inspection beam,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1150260432,Warm overhead,False
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1390765658,Cold pressure window bounce,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1397870963,Caged luminaire downlight,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1508282733,Stern dock light,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1572127649,Caged luminaire downlight,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1605908092,Aft loading work light,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1616092820,Warm reflected working-plane fill,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1654653236,Interior lamp,False
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1662633080,Cold pressure window bounce,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1680358283,Cold pressure window bounce,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1708897752,Warm overhead,False
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1714600311,Interior lamp,False
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1733097249,Salvage warm pool,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1832335940,Reservoir reflected water,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1857554215,Cold pressure window bounce,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1873636379,Aft loading room,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1897251012,Coral faint spill,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1917070011,Interior lamp,False
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1931175461,Cold pressure window bounce,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,1959705643,Caged luminaire downlight,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,2030286377,Bow survey spotlight,True
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,Light,2058147480,Warm graft inspection,True
+Assets/_Game/Scenes/VisualVerticalSlice.unity,Light,223059198,Bow attachment inspection fill,True
+Assets/_Game/Scenes/VisualVerticalSlice.unity,Light,275573821,Ocean reflected fill,True
+Assets/_Game/Scenes/VisualVerticalSlice.unity,Light,284545484,Coral faint spill,True
+Assets/_Game/Scenes/VisualVerticalSlice.unity,Light,402798479,D01 reflected cold light,True
+Assets/_Game/Scenes/VisualVerticalSlice.unity,Light,426580993,Reservoir bounce,True
+Assets/_Game/Scenes/VisualVerticalSlice.unity,Light,552799318,Bow survey spotlight,True
+Assets/_Game/Scenes/VisualVerticalSlice.unity,Light,569587613,Directional Light,True
+Assets/_Game/Scenes/VisualVerticalSlice.unity,LineRenderer,827449513,Hoist cable,True
+Assets/_Game/Scenes/VisualVerticalSlice.unity,Light,847887954,Warm overhead,True
+Assets/_Game/Scenes/VisualVerticalSlice.unity,Light,1040190201,Coral faint spill,True
+Assets/_Game/Scenes/VisualVerticalSlice.unity,Light,1150260432,Warm overhead,True
+Assets/_Game/Scenes/VisualVerticalSlice.unity,Light,1654653236,Interior lamp,False
+Assets/_Game/Scenes/VisualVerticalSlice.unity,Light,1708897752,Warm overhead,True
+Assets/_Game/Scenes/VisualVerticalSlice.unity,Light,1714600311,Interior lamp,False
+Assets/_Game/Scenes/VisualVerticalSlice.unity,Light,1733097249,Salvage warm pool,True
+Assets/_Game/Scenes/VisualVerticalSlice.unity,Light,1897251012,Coral faint spill,True
+Assets/_Game/Scenes/VisualVerticalSlice.unity,Light,1917070011,Interior lamp,False
+Assets/_Game/Scenes/VisualVerticalSlice.unity,Light,2030286377,Bow survey spotlight,True

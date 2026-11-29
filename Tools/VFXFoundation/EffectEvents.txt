@@ -1,0 +1,104 @@
+Water|Micro bubbles|WaterFx:Emit|Water FX library|MicroBubbles|new|Изредка при сильном движении или дыхании, подъём и слабый поперечный дрейф
+Water|Bubble burst|WaterFx:Emit|Water FX library|BubbleBurst|new|Короткая группа у выстрела, попадания или рта
+Water|Bubble stream|WaterFx:Emit|Water FX library|BubbleStream|new|Порционная подача из регулятора или клапана, отрыв в мировом пространстве
+Water|Large air pockets|WaterFx:Emit|Air Pocket|LargeBubbles|new|Редкие большие воздушные полости при сбросе и заполнении
+Turbulence|Tail wash|WaterFx:Emit|Water shear|TailWash|new|Направленная полоса с затуханием после гребка
+Turbulence|Pressurized jet|WaterFx:Emit|Water shear|Jet|new|Вытесненная вода покидает край сопла или мантию
+Silt|Bottom fines|WaterFx:Ground|Bottom fines|Silt|new|Выброс при близости подходящей поверхности, проверка коллайдера и нормали
+Energy|Field arcs|WaterFx:Emit|Field arcs|Energy|new|Локальная дуга вокруг контакта
+Mechanical|Metal strike|WaterFx:Emit|Metal flecks|Mechanical|new|Краткий скол в пространстве поверхности при механическом контакте
+Organic|Ink veil|WaterFx:Emit|Ink veil|Ink|new|Короткий тёмный след от отрыва присоски
+Impact|Surface dimple|WaterFx:Emit|Surface dimple|Impact|new|Небольшое видимое смещение в месте удара
+Feedback|Capture ripple|WaterFx:Emit|Capture ripple|Feedback|new|Локальный сигнал успешного действия или выдачи
+Ocean|Океан и вид через стекло|UnderwaterLook.Ocean:PresentSeaThroughGlass|UnderwaterGrading|Water|existing|Переход сухой камеры, окна и наружной воды, меняется видимость
+Ocean|Глубина, туман и поверхность|UnderwaterLook.Ocean:ApplyAmbient|NereidWaterDistance|Water|existing|Дальность, направление взгляда и горизонт определяют оттенок
+Ocean|Кромка у маски|WaterlineLens:LateUpdate|WaterlineLens.shader|Water|existing|Линия воды пересекает камеру шлюза
+Ocean|Блики на грунте и лучи|NereidReef:PublishSunlight|NereidReef.shader;NereidLightColumns|Water|existing|Высота, тень и три просвета над отмелью
+Ocean|Плавающая взвесь|NereidWaterLife:LateUpdate|NereidSuspension;NereidWaterTuning.asset|Silt|existing|Плотность по глубине и расстоянию до зарослей
+Ocean|Листья в течении|NereidWaterLife:LateUpdate|NereidTallKelp|Turbulence|existing|Движение от течения и прохода тела в ближней зоне
+Ocean|Разлёт мелких косяков|NereidDecorativeShoals:Draw|NereidShoal|Turbulence|existing|Особи расходятся вдоль траектории хищника
+Player|Выдох и гребки|UnderwaterLook:Update|Water FX library|MicroBubbles|reworked|Локальный подводный выдох и импульсы плавания
+Player|Движение корпуса и рук|DiverStride:Advance|DiverSuitVisual.cs|Feedback|existing|Скорость шага или гребка, рука поддерживает упор
+Player|Фонарь и видимость частиц|UnderwaterLook.Ocean:UpdateDiveLamp|NereidSuspension|Water|existing|Свет владельца в толще и на дне
+Player|Подводный удар и оптика|NereidFeedingCameraImpulse:Blast|RaidBlastRefraction|Impact|existing|Экранная волна приходит по расстоянию до взрыва
+Player|Крен от кормления и удара|NereidFeedingCameraImpulse:Hit|NereidFeedingCameraImpulse.cs|Impact|existing|Короткая отдача в камере при подтверждённом контакте
+Fishing|Иглорыба|CatchFishModel:DeformSpine|Needlefish.asset;NereidFishSkin|Turbulence|reworked|Быстрый боковой изгиб, отставание хвоста
+Fishing|Фонарная рыба|CatchFishModel:DeformSpine|Lanternfish.asset;NereidFishSkin|Organic|reworked|Движение плавников и ограниченный органический свет
+Fishing|Щетинник|CatchFishModel:DeformSpine|Bristlefish.asset;NereidFishSkin|Turbulence|reworked|Тяжёлый разгон и нарастание изгиба перед рывком
+Fishing|Парусный скат|CatchFishModel:DeformSpine|Sailray.asset;NereidFishSkin|Turbulence|reworked|Выраженный ход крыла и разворот диска
+Fishing|Анимация сопротивления|CatchFishModel.Presentation.cs|CreaturePresentationProfile.cs|Feedback|reworked|HookShock, Lateral, SurgeWindup, Surge, Weakened и LastEscape
+Fishing|Хвостовые импульсы|FishActor.Fx:PresentFx|Water FX library|TailWash|reworked|Изменение движения анимированной поверхности и усилия
+Fishing|Рывок и боковая турбулентность|FishActor.Fx:PresentFx|Water shear|Turbulence|reworked|Событие тяги и боковой ход вместо постоянной мутной оболочки
+Fishing|Взвесь под уловом|FishActor.Fx:PresentFx|Bottom fines|Silt|reworked|Вода над мягким грунтом в зоне действия брюха
+Fishing|Наконечник в изгибающемся теле|HarpoonContact:ResolveOn|CatchFishModel.Contact.cs|Impact|reworked|Позиция по деформированному треугольнику для каждого гарпуна
+Fishing|Выстрел и полёт болта|HarpoonShotFx:OnShot|HarpoonVisualRig.cs;Water FX library|BubbleBurst|reworked|Болт из ствола, направленное короткое возмущение
+Fishing|Попадание по поверхности|HarpoonShotFx:HitSurface|Water FX library|Impact|reworked|Вода, живая рыба и твёрдая поверхность получают разные импульсы
+Fishing|Провис, катушка и натяг|HarpoonShotFx:DrawCable|HarpoonPresentation.cs|Mechanical|reworked|Кабель связывает рукоять с конкретной точкой контакта
+Fishing|Освобождение и обрыв|HarpoonShotFx:Retract|Water FX library|Feedback|reworked|Отдача и отскок свободного конца при потере цели
+Fishing|Поимка, захват рукой|DiveHands:UpdateFish|CatchFishModel.cs;Water FX library|Feedback|reworked|Переход к удерживаемому улову и затухание борьбы
+Fishing|Рыба в руках напарника|DiverSuitVisual:UpdateFish|CatchFishModel.cs|Feedback|existing|Поза сетевой модели удерживает улов в руках
+Fishing|Падение на грунт|RaidWorld.DroppedItems:PresentDrops|CatchFishModel.cs|Impact|existing|Брошенный предмет имеет отображение и положение по сетевому состоянию
+Fishing|Оседание тушек и обводка|RaidWorld.BlastFish:PresentDeadFish|RaidFishOutline|Organic|reworked|Пассивная поза тушки и белая кромка вблизи
+Fishing|Перенос погибшей рыбы|WetCargoShoal:DriftInTank|CatchFishModel.Presentation.cs|Organic|reworked|Признак смерти сохраняется в манифесте и попадает в представление резервуара
+Fishing|Клеть, аквариум, разгрузка|WetCargoShoal:Reconcile|WetCargoShoal.cs|Water|reworked|Отдельные особи, индивидуальные позы и движение приёмки
+Fishing|Дрейф погибшего хищника|WetPredatorRagdoll:Drift|WetPredatorRagdoll.cs|Organic|existing|Пассивные позы челюстей и плавников на маршруте и в аквариуме
+Coop|Второй гарпун|FishActor.Lines.cs|HarpoonContact.cs|Impact|reworked|Две независимые точки приложения на одной сетевой рыбе
+Coop|Хват и страховка|HarpoonTool.cs|FriendTetherTuning.cs;Water FX library|Feedback|reworked|Второй водолаз удерживает ведущего, при освобождении состояние снимается
+Coop|Хват рукой и передача грузов|DiverSuitVisual:ReachGrip|DiverSuitVisual.cs|Feedback|existing|Визуальная поза рук другого участника в сети
+Coop|Язык и помощь пленнику|SquidTongueView:Present|SquidTongueView.cs;Water FX library|Impact|reworked|Обхват в точке захвата, освобождение после разрыва связи
+Coop|Общий подъём и предметы|RigFishingLines:Present|TechRigShell.cs|Mechanical|existing|Участники и лебёдка показаны физическими линями
+Nereid|Шлюз, створки и уровень|NereidAirlock:ApplyDoors|PressureLockWater|Water|existing|Фазы затопления и осушения задают створки и кромку
+Nereid|Шлюз, струя, брызги, слив|AirlockWaterVfx:Present|LockSpray;Water FX library|LargeBubbles|reworked|Более редкий выброс и крупные карманы воздуха под поднимающейся водой
+Nereid|Давление на насосе|PressureTransferFlow:Present|PressurePumpFlow|Water|existing|Вода движется через рабочий патрубок
+Nereid|Тросы, клеть и привод|NereidCargoDavit:PresentCycle|CargoBasket.cs|Mechanical|existing|Цикл лебёдки, механизм, индикатор груза
+Nereid|Касание клети о дно|CargoLandingSilt:Emit|NereidLandingSand|Silt|existing|Осадок в месте посадки
+Nereid|Приём улова и аэрация|NereidVfx:Update|Water FX library|BubbleBurst|reworked|Аэрация на разгрузке от источника, вода отделяется от объекта
+Nereid|Рыба в трубах|FactoryVisuals.RouteMotion:PipePoint|NereidPipeRoute.cs|Water|existing|Позиции по профилю трубопровода и зерну улова
+Nereid|Вода в трубах и выход|PipeInteriorWater:Present|RaidPipeWater|Water|existing|Струя по контуру трубы и выброс на конце
+Nereid|Завихрение и подача к пасти|FactoryVisuals.RouteMotion:SuctionPoint|RaidFacetedFlow|Turbulence|existing|Локальная воронка на входе и разгон по магистрали
+Nereid|Конвейер и шестерни|FactoryVisuals:UpdateMachinery|ProcessorDriveVisual.cs|Mechanical|existing|Стадия переработки вращает привод и меняет позу рыбы
+Nereid|Фрагменты переработки|FactoryVisuals.TransferEffects:UpdateGrinderFragments|FlowFragments.cs|Organic|existing|Выброс от соприкосновения улова с шестернями
+Nereid|Посылка из автомата|RaidWorld.VendingParcels.cs|InventionVendorDisplay.cs|Mechanical|existing|Предмет физически вылетает и перемещается к рукам
+Nereid|Маркировка, рабочие фары|NereidPracticalBeam:UpdateBeam|NereidWorkBeam;NereidHullCoating|Energy|existing|Наружный объём прожектора следует за светильником
+Kraken|Дыхание и органика|NereidCreatureMotion:LateUpdate|KrakenGullet.cs|Organic|existing|Независимые слои челюстей, глотки и щупалец
+Kraken|Проглатывание|NereidFeedingReaction:PlaySwallow|Water FX library|BubbleBurst|reworked|Капли в пасти и воздушный карман только в воде
+Kraken|Выдох, вода и рыгание|NereidFeedingReaction:Burp|NereidFeedingReaction.cs|Water|reworked|Меньше белой взвеси и капель на импульсе
+Kraken|Пламя после заряда|KrakenFlameFx:Present|RaidWorld.KrakenCharge.cs|Organic|existing|Языки пламени следуют серверной фазе выдоха
+Defense|Купол роя и глаза|DefenseAtmosphereView:RenderSwarm|DefenseAtmosphereSettings.cs|Organic|existing|Облачные группы, дальние силуэты и свечение глаз
+Defense|Подход волны|DefenseAtmosphereView:SetApproach|DefenseAtmosphereView.Currents.cs|Turbulence|existing|Переход из стаи в модель атакующего
+Defense|Сигнализация и прожекторы|NereidDefenseLighting:Present|NereidDefenseLighting.cs|Energy|existing|Сиренные огни и направление лучей к подходу
+Defense|Касание щита и труб|DefenseFieldView:ApplyRaiderContacts|DefenseFieldView.cs|Energy|existing|Локальное свечение рядом с трубой и присоской
+Defense|Удар по щиту|ThreatDirector.DefenseFeel:PresentRaidPressure|Water FX library|Energy|reworked|Положение и нормаль из поверхности, выброс только на свежем ударе
+Defense|Пробой и восстановление|DefenseFieldView:Apply|DefenseFieldView.cs|Energy|existing|Разрыв поля, мерцание, возврат оболочки
+Defense|Приоритетная цель|DefenseSignal:Present|DefenseSignal.cs|Feedback|existing|Опасная рыба отмечается в нужной фазе
+Creatures|Сталкер, скрытное скольжение|ReefStalkerView:Swim|Stalker.asset;Water FX library|TailWash|reworked|Ход хвоста создаёт импульс при фактическом перемещении
+Creatures|Сталкер, укус|ReefStalkerView:Swim|Stalker.asset;Water FX library|Impact|reworked|Изменение BiteSequence отрабатывает у пасти
+Creatures|Таранщик|ThreatDirector.DefenseFx:PresentCreatureContacts|Rammer.asset;Water FX library|Jet|reworked|Напор перед головой и реальное место удара по полю
+Creatures|Прилипала|ThreatDirector.DefenseFx.cs|Remora.asset;RemoraStretch.cs|Ink|reworked|Контакт на щите, деформация и чернила при отрыве
+Creatures|Вор|ThreatDirector.DefenseFx:PresentCreatureContacts|Thief.asset;Water FX library|Impact|reworked|Водяной импульс у захваченного улова, след на вывозе
+Creatures|Кальмар|ThreatDirector.DefenseFx:PresentCreatureContacts|Abductor.asset;SquidTongueView.cs|Jet|reworked|Сифон, движение эмиссии с кончиком языка, хват и освобождение
+Inventions|Динамит, фитиль|FisheryEffects:ShowChargeFuse|TechRigShell.cs|Mechanical|existing|Свет и искры у фитиля привязаны к установленному заряду
+Inventions|Динамит, подводный взрыв|FisheryEffects:Play|UnderwaterBlastLook;Water FX library|LargeBubbles|reworked|Локальная вспышка, волна, отдельные карманы воздуха и осадок у дна
+Inventions|Рыбосос|RaidWorld.Inventions.IndustryView:PresentVacuumIntake|RaidWaterPressure;DeviceWaterPorts|Turbulence|reworked|Воронка с вращением, поступление рыбы и локальный знак выгрузки
+Inventions|Невод|RigFishingLines:Present|DeviceWaterPorts|Jet|reworked|Увод кромки сети на развёртывании и натяг между участниками
+Inventions|Рыбная ловушка|TechRigShell.Water:PresentWaterAtPorts|DeviceWaterPorts|Impact|reworked|Локальное возмущение при изменении наполнения
+Inventions|Акустический манок|TechRigShell.Water:PresentWaterAtPorts|DeviceWaterPorts|TailWash|reworked|Поочерёдный импульс из двух излучателей работающего манка
+Inventions|Пузырьковый загон|TechRigShell.Water:PresentWaterAtPorts|DeviceWaterPorts|BubbleStream|reworked|Четыре выпускных сопла кольца, пузырьки всплывают самостоятельно
+Inventions|Рыбная ферма|TechRigShell.Water:PresentWaterAtPorts|DeviceWaterPorts;WetCargoShoal.cs|Feedback|reworked|Заселение и сбор сопровождаются локальной реакцией воды
+Inventions|Ловушка на монстров|TechRigShell:Display|DeviceWaterPorts|Mechanical|reworked|Закрывающийся механизм, движение улова и импульс захлопывания
+Inventions|Переносная лебёдка|RigFishingLines:Present|DeviceWaterPorts|MicroBubbles|reworked|Трос к цели и воздух от нагруженного барабана
+Inventions|Магнитный сборщик|TechRigShell.Water:PresentWaterAtPorts|DeviceWaterPorts|Energy|reworked|Импульс от концов полюсов во время притягивания
+Inventions|Кислородная станция|TechRigShell.Water:PresentWaterAtPorts|DeviceWaterPorts|BubbleStream|reworked|Клапаны выпускают воздух при уменьшении запаса
+Inventions|Подводный робот|TechRigShell.Water:PresentWaterAtPorts|DeviceWaterPorts|Jet|reworked|Вода отделяется у двух двигателей при движении
+Inventions|Пневмопочта|TechRigShell.Water:PresentWaterAtPorts|DeviceWaterPorts|Jet|reworked|Смена transit запускает направленный импульс из трубы
+Inventions|Установка и подтверждение|RaidWorld.InventionPlacement.cs|RaidPlacement|Feedback|existing|Призрак на разрешённой поверхности
+Gosha|Плавание и работа|GoshaView.Work:PresentWork|Water FX library;GoshaModel.cs|Water|reworked|Поиск, движение в воде, находка и возвращение к грузу
+Gosha|Ласка, игра и перенос|GoshaView:LateUpdate|GoshaBallGrip.cs|Feedback|existing|Поза головы и тела реагирует на состояние компаньона
+Gosha|Домик и склад|GoshaView.Den.cs|GoshaDenArt.cs|Mechanical|existing|Размещение принесённых предметов в убежище
+Crabs|Выход крабов, перенос, уход в расщелину|CrabHaulVisual:Present|RaidWorld.CrabHauls.cs;Bottom fines|Silt|reworked|Группа переносит конкретную тушку, грунт взлетает при выкопке
+UI|Дуга натяжения|LineTensionArc:ShowLoad|FishingPullEdges.cs|Feedback|existing|Направление и запас натяга без изменения камеры
+UI|Рывок и критический натяг|FishingPullEdges:Show|ReelReadout.cs|Feedback|existing|Край экрана и показания катушки
+UI|Урон и риск|HudWarningEdges:Set|HudWarnings.cs|Feedback|existing|Края экрана, дыхание и предупреждение
+UI|Рейд и захват|HudDefenseSignals:Present|DefenseSignal.cs|Feedback|existing|Сигналы команде при атаке и пленении
+UI|Переработка и награда|ProcessingReceiptHud:Credit|MaterialStrip.cs|Feedback|existing|Поступление материала отражается после транзакции
+UI|Покупка навыка и отклик монитора|SkillBoardPaint.cs|ReticleBoardInput.cs|Feedback|existing|Отметки и переход состояния под центральным прицелом
