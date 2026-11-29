@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -143,11 +143,11 @@ namespace Raid.Nereid
             var hull=NereidVessel.Active.transform;
             Vector3 feet=mark.shipLocal?hull.TransformPoint(mark.feet):mark.feet;
             Vector3 look=mark.shipLocal?hull.TransformPoint(mark.look):mark.look;
-            if(!host.IsDead && host.IsHelpless)throw new InvalidOperationException("Local diver incapacitated");
+            if(host.IsDead || host.IsHelpless)throw new InvalidOperationException("Local diver incapacitated");
             if(mark.prop=="fishing" || mark.prop=="medium" || mark.prop=="crew-fishing")
             {
                 bool heavy=mark.prop=="crew-fishing";
-                subject=FindObjectsByType<FishActor>().Where(f=>f.depthTier==1 && f.Mode==FishMode.Roam &&
+                subject=FindObjectsByType<FishActor>().Where(f=>f.depthTier==1 && f.InHabitat && f.Mode==FishMode.Roam &&
                     (!heavy || f.RequiresPartner) && f.GetComponentsInChildren<Collider>().Any(c=>c.enabled && !c.isTrigger))
                     .OrderBy(f=>(f.transform.position-look).sqrMagnitude).FirstOrDefault();
                 if(!subject)throw new InvalidOperationException("No swimming subject at this depth");

@@ -15,20 +15,24 @@ namespace Raid.Nereid
         IEnumerator Film()
         {
             var threats=world.threats;
-            if(!threats || !threats.enabled || !threats.Reef.Active)throw new InvalidOperationException("Wild reef director is inactive.");
+            if(!threats || !threats.enabled)throw new InvalidOperationException("Wild reef director is inactive.");
+            var body=threats.transform.Find("Predator");
+            yield return Until(()=>body && body.gameObject.activeInHierarchy && threats.Reef.Active &&
+                FindObjectsByType<FishActor>().Any(f=>f.InHabitat && f.depthTier==1 && !f.RequiresPartner),30,"Live Angler and fishing population did not arrive");
             Vector3 shoal=NereidDecorativeShoals.ShallowShoal;
             var sector=new Vector3(19,-6,-27);
             // Set starting positions before recording. After the first frame only normal diver controls and AI advance.
-            subject=FindObjectsByType<FishActor>().Where(f=>f.depthTier==1 && f.Mode==FishMode.Roam && !f.RequiresPartner)
-                .OrderBy(f=>(f.transform.position-sector).sqrMagnitude).FirstOrDefault();
+            subject=FindObjectsByType<FishActor>().Where(f=>f.depthTier==1 && f.InHabitat && f.Mode==FishMode.Roam && !f.RequiresPartner)
+                .OrderBy(f=>Mathf.Abs(Vector3.Distance(threats.AnglerPosition,f.transform.position)-19f) +
+                    .09f*Vector3.Distance(f.transform.position,sector)).FirstOrDefault();
             if(!subject)throw new InvalidOperationException("No ordinary first-horizon catch within the fishing grounds");
-            Vector3 sight=Vector3.ProjectOnPlane(subject.transform.position-sector,Vector3.up).normalized;
+            Vector3 sight=Vector3.ProjectOnPlane(threats.AnglerPosition-subject.transform.position,Vector3.up).normalized;
             if(sight.sqrMagnitude<.2f)sight=Vector3.forward;
             Vector3 fisher=subject.transform.position-sight*4f;
             peer.Teleport(fisher-Vector3.up*EyeHeight);
             yield return PeerLook(subject.transform.position);
             Vector3 observer=fisher-sight*6f+Vector3.Cross(Vector3.up,sight)*3f;
-            yield return AtMark(observer-Vector3.up*EyeHeight,shoal);
+            yield return AtMark(observer-Vector3.up*EyeHeight,subject.transform.position);
             report.phase="Continuous wild fishing encounter";Write();
             var frames=Path.Combine(folder,"frames");
             var listener=eye.GetComponentInChildren<AudioListener>();
@@ -39,16 +43,16 @@ namespace Raid.Nereid
             var stages=new List<string>();
             var ids=new HashSet<string>();
             string prior="";
-            int bites=threats.BiteSequence;
+            int previousBite=threats.BiteSequence;
             bool started=false,departed=false;
-            float began=Time.unscaledTime, nextPeerAim=began+3, departureAt=0;
+            float began=Time.unscaledTime, nextPeerAim=began+3, departureAt=0, departureRange=0;
             if((threats.AnglerStage.ToString()=="Watching" || threats.AnglerStage.ToString()=="Recovery") &&
                 Vector3.Distance(eye.transform.position,threats.AnglerPosition)>12)Shot("H01");
             double lastLog=-1;
             using(var log=new StreamWriter(Path.Combine(folder,"encounter.tsv")))
             {
                 log.WriteLine("elapsed_s\tstage\trange_m\tin_view\tclear_rays\tpeer_hook\tbite_sequence");
-                while(Time.unscaledTime-began<105)
+                while(Time.unscaledTime-began<85)
                 {
                     if(host.IsDead)break;
                     float elapsed=Time.unscaledTime-began;
@@ -58,10 +62,10 @@ namespace Raid.Nereid
                     int clear=ClearRays(pos);
                     bool visible=OnScreen(pos);
                     var peerTool=peer.GetComponent<HarpoonTool>();
-                    if(elapsed>2 && elapsed<5 && OnScreen(shoal) && Vector3.Distance(eye.transform.position,shoal)<21f)Shot("H02");
+                    if(elapsed>1 && OnScreen(shoal) && Vector3.Distance(eye.transform.position,shoal)<22f && ClearRays(shoal)>0)Shot("H02");
                     if(elapsed>4 && !started)
                     {
-                        var broad=Vector3.Lerp(shoal,pos,.62f);
+                        var broad=elapsed<8 ? subject.transform.position : Vector3.Lerp(peer.transform.position,pos,.75f);
                         host.LookAtConsole(broad);
                         if(elapsed>10 && distance>15f)host.QaSwimToward(broad,.24f);
                     }
@@ -90,20 +94,22 @@ namespace Raid.Nereid
                         host.LookAtConsole(Vector3.Lerp(pos,peer.transform.position,.16f));
                         if(distance>18 && stage!="Pursuit")host.QaSwimToward(pos,.18f);
                     }
-                    if(visible && clear>0)
+                    bool peerVisible=OnScreen(peer.transform.position) && ClearRays(peer.transform.position)>0;
+                    if(body.gameObject.activeInHierarchy && visible && clear>0)
                     {
                         if(distance>=12)Shot("H03");
                         if(clear<5 && distance>=5)Shot("H04");
                         if(distance>=19)Shot("H05");
                         if(stage=="Survey" || stage=="Circle")Shot("H06");
-                        if(peerTool.HookedFish && OnScreen(peer.transform.position) &&
+                        if(peerTool.HookedFish && peerVisible &&
                             (stage=="Investigate" || stage=="Circle" || stage=="Display" || stage=="Pursuit"))Shot("H07");
-                        if(stage=="Pursuit" && distance<12 || threats.BiteSequence>bites && distance<10)Shot("H08");
-                        if(started && OnScreen(peer.transform.position) && Vector3.Distance(host.transform.position,peer.transform.position)>2f)Shot("H10");
+                        if(stage=="Pursuit" && distance<12 || threats.BiteSequence>previousBite && distance<10)Shot("H08");
+                        if(started && peerVisible && Vector3.Distance(host.transform.position,peer.transform.position)>2f)Shot("H10");
                     }
+                    previousBite=threats.BiteSequence;
                     if(started && (stage=="Recovery" || stage=="Watching") && !departed)
-                    {departed=true; departureAt=elapsed;}
-                    if(departed && elapsed-departureAt>4 && (stage=="Recovery" || stage=="Watching"))Shot("H09");
+                    {departed=true; departureAt=elapsed;departureRange=distance;}
+                    if(departed && elapsed-departureAt>4 && distance>departureRange+1.5f && (stage=="Recovery" || stage=="Watching"))Shot("H09");
                     if(elapsed-lastLog>.25)
                     {
                         log.WriteLine(FormattableString.Invariant($"{elapsed:F3}\t{stage}\t{distance:F2}\t{visible}\t{clear}\t{peerTool.HookedFish!=null}\t{threats.BiteSequence}"));
