@@ -226,6 +226,38 @@ namespace Raid.Editor
             c.transform.SetPositionAndRotation(centre-rotation*Vector3.forward*length,rotation);
         }
 
+        internal void PoseAt(FishBehaviour state,float age)
+        {
+            phase=state;Clock=age;
+            effects=false;ground=false;sharpTurn=false;dead=false;
+            Pose();
+        }
+
+        internal void MeasurePose(ref Bounds extent,ref bool started)
+        {
+            var inverse=Quaternion.Inverse(Quaternion.Euler(pitch,yaw,0));
+            foreach(var part in model.GetComponentsInChildren<MeshFilter>())
+            {
+                if(!part.sharedMesh || !part.sharedMesh.isReadable)continue;
+                var matrix=part.transform.localToWorldMatrix;
+                foreach(var v in part.sharedMesh.vertices)
+                {
+                    var q=inverse*matrix.MultiplyPoint3x4(v);
+                    if(started)extent.Encapsulate(q);
+                    else{extent=new Bounds(q,Vector3.zero);started=true;}
+                }
+            }
+        }
+
+        internal void FramePoses(Bounds cameraSpace,float aspect)
+        {
+            var look=Quaternion.Euler(pitch,yaw,0);
+            bounds.center=look*cameraSpace.center;
+            fitDistance=cameraSpace.extents.z+.09f+
+                Mathf.Max(cameraSpace.extents.x/aspect,cameraSpace.extents.y)/(Mathf.Tan(Camera.fieldOfView*Mathf.Deg2Rad*.5f)*.79f);
+            zoom=1;
+        }
+
         internal Texture Draw(Rect viewport)
         {
             Lighting();
