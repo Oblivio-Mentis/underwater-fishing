@@ -63,6 +63,9 @@ namespace Raid
         Vector3 impactNormal,recoilAxis;
         float recoilDistance;
         int wakeStep;
+        Nereid.DefenseFieldView membrane;
+        Vector3 membranePoint,membraneNormal;
+        float membraneFraction;
         static readonly int BaseColor=Shader.PropertyToID("_BaseColor");
         static readonly int BaseMap=Shader.PropertyToID("_BaseMap");
         static readonly int BaseMapST=Shader.PropertyToID("_BaseMap_ST");
@@ -138,8 +141,46 @@ namespace Raid
             tip=flightStart;
             var direction=endpoint-flightStart;flightRotation=direction.sqrMagnitude>.001f?Quaternion.LookRotation(direction):muzzle.rotation;
             flightSeconds=Mathf.Lerp(minimumFlightSeconds,maximumFlightSeconds,Mathf.Clamp01(direction.magnitude/Mathf.Max(1,tool.tuning.maxRange)));
+            membraneFraction=FieldTransit(flightStart,endpoint);
             WaterFx.Emit(WaterFxKind.BubbleBurst,flightStart,flightRotation*Vector3.forward,.57f,scale:.74f);
             attached=null;Phase=CablePhase.Flying;loadedBolt.gameObject.SetActive(false);flightBolt.gameObject.SetActive(true);
+        }
+
+        // The reservoir envelope is intentionally permeable to harpoons. A transit disturbs
+        // the visible surface while the accepted projectile continues to its authoritative hit.
+        float FieldTransit(Vector3 start,Vector3 end)
+        {
+            if(!membrane)membrane=FindAnyObjectByType<Nereid.DefenseFieldView>();
+            var direction=end-start;
+            float length=direction.magnitude;
+            if(!membrane || !membrane.surface || !membrane.surface.enabled || length<.02f)return 2;
+            var raid=ThreatDirector.Instance;
+            if(raid && raid.Defense.breached && raid.Defense.phase!=DefensePhase.Recovery)return 2;
+            var ray=new Ray(start,direction/length);
+            Bounds bounds=membrane.surface.bounds;
+            if(!bounds.IntersectRay(ray,out var enter) || enter>length)return 2;
+            float lo=Mathf.Max(0,enter-.03f);
+            bool inside=membrane.ContainsWorld(ray.GetPoint(lo));
+            float last=Mathf.Min(length,enter+bounds.size.magnitude+.05f);
+            while(lo<last)
+            {
+                float hi=Mathf.Min(lo+.25f,last);
+                if(membrane.ContainsWorld(ray.GetPoint(hi))!=inside)
+                {
+                    float a=lo,b=hi;
+                    for(int i=0;i<8;i++)
+                    {
+                        float mid=(a+b)*.5f;
+                        if(membrane.ContainsWorld(ray.GetPoint(mid))==inside)a=mid;else b=mid;
+                    }
+                    var crossing=ray.GetPoint((a+b)*.5f);
+                    if(membrane.transform.InverseTransformPoint(crossing).y>=membrane.RimHeight-.018f)return 2;
+                    membranePoint=membrane.ContactFrame(crossing,out membraneNormal);
+                    return (a+b)*.5f/length;
+                }
+                lo=hi;
+            }
+            return 2;
         }
 
         void LateUpdate()
@@ -177,9 +218,14 @@ namespace Raid
                 var path=end-flightStart;
                 if(path.sqrMagnitude>.0001f)flightRotation=Quaternion.LookRotation(path);
                 SetBolt(tip,flightRotation);
+                float fraction=1-(1-t)*(1-t);
+                if(fraction>=membraneFraction)
+                {
+                    WaterFx.Emit(WaterFxKind.Energy,membranePoint,membraneNormal,.64f,scale:.78f);
+                    membraneFraction=2;
+                }
                 if(path.sqrMagnitude>1.5f)
                 {
-                    float fraction=1-(1-t)*(1-t);
                     while(wakeStep<2 && fraction>=(wakeStep+1)*.32f)
                     {
                         wakeStep++;
