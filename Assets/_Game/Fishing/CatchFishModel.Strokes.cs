@@ -9,6 +9,22 @@ namespace Raid
         const int SpineSteps=12;
         readonly Vector3[] strokeCentre=new Vector3[SpineSteps+1], strokeRight=new Vector3[SpineSteps+1],strokeUp=new Vector3[SpineSteps+1];
         float strokeBlend, shoulderArc, caudalArc, archLift, torsion, leftBlade, rightBlade, caudalFlick;
+        float barbAt=-1,barbSide,barbVertical,barbGain;
+
+        // Called only when the visible bolt reaches its actual skin contact. The network phase and
+        // its clock continue running; a second hook on another side can redirect the shoulder.
+        public void ReactToBarb(Vector3 worldNormal)
+        {
+            if(dead || worldNormal.sqrMagnitude<.0001f)return;
+            var local=transform.InverseTransformDirection(worldNormal.normalized);
+            float now=Time.time;
+            if(now-barbAt<.045f && Mathf.Abs(local.x-barbSide)<.22f)return;
+            barbAt=now;
+            barbSide=Mathf.Abs(local.x)>.12f?-local.x:Mathf.Sign(local.z)*.48f;
+            barbVertical=-local.y;
+            barbGain=currentPhase==FishBehaviour.HookShock?.60f:1;
+        }
+
         struct Stroke
         {
             public float shoulder,tail,lift,twist,left,right,flick;
@@ -40,7 +56,9 @@ namespace Raid
             bool resisting=state is FishBehaviour.HookShock or FishBehaviour.Lateral or FishBehaviour.SurgeWindup or
                 FishBehaviour.Surge or FishBehaviour.Weakened or FishBehaviour.LastEscape or FishBehaviour.Carried;
             float poseScale=Raid.Vfx.FishingArt.Active.poseScale;
-            float gain=resisting && !passive?poseScale:0;
+            float barbAge=Application.isPlaying && barbAt>=0?Time.time-barbAt:1;
+            float contact=passive?0:barbGain*Accent(barbAge,-.012f,.044f,.19f);
+            float gain=(resisting || contact>.001f) && !passive?poseScale:0;
             strokeBlend=Mathf.Lerp(strokeBlend,gain>0?1:0,blend);
             if(strokeBlend<.002f && gain==0)return;
 
@@ -98,6 +116,12 @@ namespace Raid
                     s.left=flex*side+.48f*kick; s.right=-delayed*side+.30f*kick;
                     s.twist=(21*flex-9*delayed)*side; s.flick=12*(delayed-flex)*side;break;
             }
+            if(!resisting)s=default;
+            float recoil=contact*(presentation?presentation.hitResponse:1);
+            s.shoulder+=barbSide*recoil*12;
+            s.tail-=barbSide*recoil*(strokeType==StrokeType.Needle?31:22);
+            s.twist+=barbSide*recoil*9;
+            s.lift+=barbVertical*recoil*12;
             float curvature=presentation?presentation.fightCurvature:1;
             float banking=presentation?presentation.banking:1;
             shoulderArc=Mathf.Lerp(shoulderArc,s.shoulder*gain*curvature*clampShoulder,blend);
