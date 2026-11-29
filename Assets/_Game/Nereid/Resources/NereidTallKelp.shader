@@ -2,6 +2,9 @@ Shader "RAID/Tall laminaria"
 {
     Properties
     {
+        _BladeShade("Blade pigment in shade (linear multiplier)", Vector) = (.34,.51,.53,0)
+        _BladeTip("Upper blade pigment (linear multiplier)", Vector) = (.68,.79,.61,0)
+        _BladeTransmission("Crown backlighting", Range(0,.5)) = .21
         _FrondSway("Current displacement (m)", Range(0,.65)) = .29
         _CurrentRate("Current speed", Range(.15,2)) = .78
         _TipFlutter("Ripple along blade edges (m)", Range(0,.16)) = .054
@@ -20,6 +23,8 @@ Shader "RAID/Tall laminaria"
             #include "NereidDiveLamp.hlsl"
             #include "NereidWaterColumn.hlsl"
             CBUFFER_START(UnityPerMaterial)
+                float4 _BladeShade, _BladeTip;
+                float _BladeTransmission;
                 float _BendRadius, _BendMetres, _FrondSway, _CurrentRate, _TipFlutter;
                 float4 _KelpSwimmers[5], _KelpHunter, _KelpHunterForward;
             CBUFFER_END
@@ -65,8 +70,13 @@ Shader "RAID/Tall laminaria"
                 p.xz+=push*_BendMetres*smoothstep(0,.43,h)/max(1.,length(push));
                 Vary o; o.clip=TransformWorldToHClip(p); o.pos=p;
                 // Olive laminaria from the palette: the top light is cool, so the blade loses the acid yellow.
-                half3 tissue=lerp(half3(.65,.82,.76),half3(1.12,1.19,.86),smoothstep(.16,.9,h));
-                o.color=v.color.rgb*tissue*(.76+.38*abs(dot(v.normal,normalize(float3(.45,.78,-.4)))));
+                half crown=smoothstep(.16,.93,h);
+                half3 tissue=lerp(_BladeShade.rgb,_BladeTip.rgb,crown);
+                half3 key=normalize(half3(-.49,.84,-.21));
+                half3 n=TransformObjectToWorldNormal(v.normal);
+                half incidence=abs(dot(n,key));
+                half transmission=saturate(dot(SafeNormalize(p-GetCameraPositionWS()),key))*crown;
+                o.color=v.color.rgb*tissue*(.65+.42*incidence+_BladeTransmission*transmission);
                 return o;
             }
             half4 frag(Vary i):SV_Target
@@ -74,7 +84,7 @@ Shader "RAID/Tall laminaria"
                 float3 ray=i.pos-GetCameraPositionWS();
                 float d=max(.001,length(ray));
                 float glint=NereidBeam(i.pos);
-                float3 close=i.color*(.83+.53*glint)+glint*half3(.013,.022,.009);
+                float3 close=i.color*(.83+.40*glint)+glint*half3(.004,.009,.006);
                 float extinction=lerp(.00136,_NereidReefClarity.x,_NereidTurbidity);
                 return half4(NereidWaterFade(close,ray/d,d*d,extinction),1);
             }

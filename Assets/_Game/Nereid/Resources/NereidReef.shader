@@ -6,6 +6,7 @@ Shader "RAID/Nereid Reef"
         _Glow("Bioluminescence",Range(0,3))=0
         _Hide("Wet hide",Range(0,1))=0
         _BasaltLayers("Basalt layers",Range(0,1))=0
+        _ReefRelief("Crown to crevice contrast", Range(0,1))=0
         _Sand("Current-washed sand",Float)=0
         _Rift("Abyssal strata",Float)=0
         _StoneArch("Exposed limestone fractures",Float)=0
@@ -36,7 +37,7 @@ Shader "RAID/Nereid Reef"
             #include "Assets/_Game/Threats/Resources/RemoraStretch.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float4 _Tint;
-            float _Glow, _Hide, _BasaltLayers, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
+            float _Glow, _Hide, _BasaltLayers, _ReefRelief, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
             float4 _WreckDirection, _WreckLampOrigin;
             float4 _RemoraJaw, _RemoraForward, _RemoraPull;
             CBUFFER_END
@@ -140,6 +141,10 @@ Shader "RAID/Nereid Reef"
                 half skyAccess=lerp(.53,1.,sunlit);
                 half light=lerp(.32+.23*wrap+.52*sun*skyAccess+.12*saturate(dot(n,key.direction))*sunlit,
                     .40+.36*wrap*wrap,rift);
+                // Directional colour reflected from the surface. Under ledges only the
+                // grazing blue light remains; the lamp still reaches into these shadows.
+                half edgeLight=saturate(sun*skyAccess+patch*.34);
+                half3 reefFill=lerp(half3(.50,.72,.84),half3(1.02,1.06,1.05),edgeLight);
                 half3 base=i.color.rgb*_Tint.rgb;
                 if (_Rift > .5)
                 {
@@ -184,7 +189,8 @@ Shader "RAID/Nereid Reef"
                 }
                 if(_Wreck>.5) base=lerp(base*.76,half3(.16,.083,.048),.26);
                 half wet=saturate(dot(reflect(-normalize(half3(-.49,.84,-.21)),n),-view))*(1-rift);
-                half3 rgb=base*(light+_Glow)+base*half3(.69,.53,.29)*litPool*shaft;
+                half3 rgb=base*(light*lerp(1.,reefFill,_ReefRelief)+_Glow)
+                    +base*half3(.66,.58,.42)*litPool*shaft;
                 rgb*=lerp(half3(.93,.96,1.02),half3(1.07,1.03,.95),sun*skyAccess*(1-rift));
                 // A cool top light so needle crowns and terrace edges keep a silhouette in the rift.
                 rgb+=half3(.030,.062,.098)*saturate(n.y)*saturate(n.y)*.85*rift;
@@ -245,7 +251,10 @@ Shader "RAID/Nereid Reef"
                     half shoulder=knee+(.75-knee)*(1-exp2(-(lum-knee)*5.));
                     lit*=lerp(1.,shoulder/max(lum,.001),step(knee,lum));
                 }
-                half3 closeColor=lit+pool*(base*(wrapped*1.45)+half3(.016,.027,.028)*.9*wrapped);
+                // Rough limestone reflects a broad, coloured pool. Keep terraces in the
+                // beam distinct at working distance instead of painting a white disc.
+                float lampFace=lerp(wrapped,.22+.78*face,_ReefRelief);
+                half3 closeColor=lit+pool*lampFace*(base*lerp(1.45,1.16,_ReefRelief)+half3(.014,.024,.025));
                 closeColor+=_Hide*pool*rim*half3(.025,.092,.103);
                 half3 murk=NereidWaterFade(closeColor,view,d*d,_NereidReefClarity.x);
                 half3 workLight=base*HullIrradiance(i.pos,n)*.95;
@@ -279,7 +288,7 @@ Shader "RAID/Nereid Reef"
             #include "Assets/_Game/Threats/Resources/RemoraStretch.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float4 _Tint;
-            float _Glow, _Hide, _BasaltLayers, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
+            float _Glow, _Hide, _BasaltLayers, _ReefRelief, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
             float4 _WreckDirection, _WreckLampOrigin;
             float4 _RemoraJaw, _RemoraForward, _RemoraPull;
             CBUFFER_END
