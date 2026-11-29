@@ -57,7 +57,7 @@ namespace Raid.UI.Editor
             trim=Mat("Machined stainless trim",new Color(.31f,.4f,.41f),.76f,.28f);
             amber=Mat("Enamel safety ochre",new Color(.83f,.36f,.055f),.35f,.34f);
             rubber=Mat("Conveyor rubber",new Color(.07f,.1f,.1f),.05f,.18f);
-            skin=TissueMat("Living mouth skin",new Color(.18f,.12f,.2f),.4f,.11f);
+            skin=TissueMat("Living mouth skin",new Color(.24f,.115f,.145f),.44f,.14f);
             flesh=TissueMat("Mouth inner folds",new Color(.11f,.055f,.09f),.46f,.14f);
             tooth=Mat("Mouth ivory teeth",new Color(.51f,.53f,.44f),.02f,.42f);
             cyan=Mat("Inspection cyan emission",new Color(.14f,.66f,.72f),.2f,.35f,1.8f);

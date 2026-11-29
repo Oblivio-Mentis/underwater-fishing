@@ -33,12 +33,12 @@ namespace Raid.Nereid.Editor
             seat.localRotation=Quaternion.Euler(0,yaw,0);
         }
 
-        static void LightStrip(ShipSectionMesh s,Vector3 at,float width,Material lens,Color light,float power)
+        static Light LightStrip(ShipSectionMesh s,Vector3 at,float width,Material lens,Color light,float power)
         {
             s.Box(dark,at,new(width+.24f,.22f,.43f));
             s.Box(lens,at-Vector3.up*.12f,new(width,.058f,.27f));
             foreach(int side in new[]{-1,1})s.Box(ochre,at+new Vector3(side*(width*.50f+.065f),-.053f,0),new(.13f,.17f,.44f));
-            s.Lamp("Task light",light,at-Vector3.up*.28f,power,8.6f);
+            return s.Lamp("Task light",light,at-Vector3.up*.28f,power,8.6f);
         }
 
         static void CargoDeck()
@@ -152,12 +152,18 @@ namespace Raid.Nereid.Editor
             var s=Part("Bow graft restraint",new(0,2,7.94f));
             foreach(int d in new[]{-1,1})
             {
-                s.Slab(ceramic,new(d*4.26f,2.20f,8.14f),new(3.42f,4.40f,.25f));
+                s.Slab(enamel,new(d*4.26f,2.20f,8.14f),new(3.42f,4.40f,.25f));
                 s.Box(dark,new(d*2.63f,1.49f,8.02f),new(.64f,2.96f,.64f));
                 for(int i=0;i<4;i++)s.Box(ochre,new(d*2.63f,.52f+i*.57f,7.70f),new(.62f,.097f,.18f));
-                // Warm maintenance key on port, softer neutral fill on the starboard inspection cover.
-                LightStrip(s,new(d*2.84f,3.49f,6.96f),.75f,warm,
-                    d<0?new Color(1,.76f,.52f):new Color(1,.87f,.70f),d<0?40:24);
+                // Cross-light the lips and feed chute while keeping the opposite service panel in shadow.
+                var mount = new Vector3(d*2.84f,3.49f,6.96f);
+                var target = new Vector3(d*.42f,1.52f,7.66f);
+                var light = LightStrip(s,mount,.75f,warm,
+                    d<0 ? new Color(1,.82f,.65f) : new Color(.70f,.85f,.89f),d<0 ? 46 : 24);
+                light.name = d<0 ? "Port mouth task spot" : "Starboard chute task spot";
+                light.type = LightType.Spot;
+                light.transform.localRotation = Quaternion.LookRotation(target-(mount-Vector3.up*.28f));
+                light.spotAngle=79;light.innerSpotAngle=40;
                 s.Tube(rubber,new(d*3.13f,.31f,7.98f),new(d*3.13f,3.64f,7.98f),.13f,-1,16);
             }
             s.Slab(dark,new(0,4.09f,8.14f),new(5.30f,1.19f,.28f));

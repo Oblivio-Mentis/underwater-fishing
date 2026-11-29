@@ -84,13 +84,13 @@ namespace Raid.Nereid.Editor
             carbon=Finish("Keel bituminous coat",new(.19f,.24f,.26f),.04f,.19f);
             teal=Finish("Weathered petrol enamel",new(.25f,.39f,.40f),.08f,.37f,marine:true);
             titanium=Finish("Brushed clamp steel",new(.55f,.59f,.58f),.46f,.40f);
-            orange=Finish("Faded safety ochre",new(.77f,.49f,.20f),.08f,.31f);
+            orange=Finish("Faded safety ochre",new(.88f,.56f,.22f),.08f,.31f,marine:true);
             black=Finish("Recessed acoustic rubber",new(.11f,.135f,.14f),.02f,.19f);
             amber=Finish("Amber flood lens",new(.98f,.63f,.30f),.10f,.34f,1.50f);
             Finish("Smoked service lens",new(.19f,.28f,.275f),.12f,.33f);
             visor=AssetDatabase.LoadAssetAtPath<Material>(Folder+"/Materials/Command laminated visor.mat");
             if (visor && !update) return;
-            visor=Finish("Command laminated visor",new(.68f,.43f,.20f,.30f),.08f,.42f,.74f);
+            visor=Finish("Command laminated visor",new(.75f,.46f,.22f,.36f),.08f,.42f,.94f);
             visor.SetFloat("_Surface",1);visor.SetFloat("_SrcBlend",5);visor.SetFloat("_DstBlend",10);
             visor.SetFloat("_SrcBlendAlpha",1);visor.SetFloat("_DstBlendAlpha",10);visor.SetFloat("_ZWrite",0);
             visor.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");visor.SetOverrideTag("RenderType","Transparent");

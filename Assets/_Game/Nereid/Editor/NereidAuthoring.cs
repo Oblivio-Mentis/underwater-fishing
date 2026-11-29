@@ -183,7 +183,7 @@ namespace Raid.Nereid.Editor
             {
                 Solid("Mouth inspection lamp casing",new Vector3(side*1.9f,1.55f,6.2f),new Vector3(.28f,.32f,.18f),"Nereid_Dark");
                 Solid("Mouth inspection lamp lens",new Vector3(side*1.9f,1.55f,6.31f),new Vector3(.19f,.23f,.035f),"Nereid_Lamp");
-                Light("Warm graft inspection",new Vector3(side*1.9f,1.55f,6.45f),new Color(1,.75f,.5f),30,4,false);
+                Light("Warm graft inspection",new Vector3(side*1.9f,1.55f,6.45f),new Color(1,.78f,.61f),side<0?9:5,3.2f,false);
             }
             Light("Stern dock light",new Vector3(7.6f,3.3f,-14),new Color(1,.7f,.4f),7,6,true);
             Light("Bow reflected ocean light",new Vector3(-6,5,14),new Color(.28f,.54f,.7f),20,14,false);

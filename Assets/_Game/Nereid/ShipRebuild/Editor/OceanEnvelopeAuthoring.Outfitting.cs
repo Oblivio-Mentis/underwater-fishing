@@ -31,6 +31,7 @@ namespace Raid.Nereid.Editor
                     light.transform.localRotation=Quaternion.LookRotation(facing);light.type=LightType.Spot;
                     light.spotAngle=54;light.innerSpotAngle=26;light.range=24;light.color=new(1,.77f,.52f);
                     light.intensity=180;light.shadows=LightShadows.None;
+                    if (z < 0) FitBeam(light);
                 }
                 PaintMark(side);
             }
@@ -65,6 +66,32 @@ namespace Raid.Nereid.Editor
                     (u,v)=>new Vector3(.18f,Mathf.Sin(v*2*Mathf.PI),Mathf.Cos(v*2*Mathf.PI)));
             collar.Surface(teal,1,12,(u,v)=>Shell(1,v,Mix(1,.91f,u)),(u,v)=>Vector3.right);
             foreach(float start in new[]{.053f,.39f})collar.Ring(amber,v=>Shell(.91f,start+.051f*v,1.022f),.045f,2);
+            // Set behind the upper collar lens; the beam grazes the lip and the recovery platform.
+            var source = new Vector3(10.52f,2.16f,-12.54f);
+            var wash = new GameObject("Boarding collar porch light").AddComponent<Light>();
+            wash.transform.SetParent(collar.node,false);
+            wash.transform.localPosition = source - collar.node.localPosition;
+            wash.transform.localRotation = Quaternion.LookRotation(new Vector3(11.20f,.12f,-14.64f)-source);
+            wash.type=LightType.Spot;wash.range=12;wash.spotAngle=88;wash.innerSpotAngle=49;
+            wash.color=new Color(1f,.74f,.49f);wash.intensity=180;wash.shadows=LightShadows.None;
+        }
+
+        static void FitBeam(Light fixture)
+        {
+            const string models = "Assets/_Game/Nereid/DefenseShield/Models/";
+            var cone = new GameObject("Light through suspended water");
+            cone.transform.SetParent(fixture.transform,false);
+            float length = fixture.range * .5f; // NEREID is placed in the scene at 2 m per hull unit.
+            float radius = length * Mathf.Tan(fixture.spotAngle*.5f*Mathf.Deg2Rad);
+            cone.transform.localScale = new Vector3(radius,radius,length);
+            cone.AddComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(models+"Defense beam volume.asset");
+            var renderer = cone.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(models+"Defense beam in water.mat");
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            var beam = new SerializedObject(cone.AddComponent<NereidPracticalBeam>());
+            beam.FindProperty("source").objectReferenceValue = fixture;
+            beam.ApplyModifiedPropertiesWithoutUndo();
         }
 
         [MenuItem("Tools/NEREID/Rebake exterior rescue markings")]

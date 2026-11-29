@@ -66,7 +66,8 @@ Shader "RAID011/Living Tissue"
                 SurfaceData surface=(SurfaceData)0;
                 surface.albedo=hide*(1-cavity*.67);
                 surface.metallic=0;
-                surface.smoothness=min(_Smoothness,.40);
+                // A thin wet film collects on raised folds; recessed tissue keeps a broad soft highlight.
+                surface.smoothness=saturate(_Smoothness+.12*fold-.13*cavity);
                 surface.specular=half3(.055,.05,.05);
                 surface.normalTS=half3(0,0,1);surface.occlusion=.9-cavity*.45;surface.alpha=1;
                 half4 color=UniversalFragmentPBR(lighting,surface);
