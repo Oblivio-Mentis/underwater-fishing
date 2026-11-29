@@ -1,0 +1,595 @@
+{
+  "environment": {
+    "gpu": "NVIDIA GeForce RTX 4070",
+    "api": "Direct3D11",
+    "profile": "PC",
+    "pipeline": "PC_RPAsset",
+    "width": 1920,
+    "height": 1080,
+    "msaa": 1,
+    "vsync": 0,
+    "renderScale": 1.0
+  },
+  "test": "Windows Steam/LAN standalone development host; same separate headless remote owner, fresh team save, camera marks, screen dimensions and graphics API every run. Matched seven viewmarks on each run; only V01 underwater and V07 on board specify benchmark=true.",
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7700X 8-Core Processor",
+    "driver": "610.88",
+    "os": "Майкрософт Windows 11 Pro",
+    "osVersion": "10.0.26300"
+  },
+  "playerDataSHA256": {
+    "R01": {
+      "Managed/Assembly-CSharp.dll": "aae9df79e948a2b15272a31b0417be26ea258c9c913584b21ecc47493dea59c3",
+      "level0": "cce0788fcf3dcd7f22eba3eabcc39c56220bc1ee6ed0085ac9825eda9ec3a011",
+      "Plugins/x86_64/Raid016Timing.dll": "891023d9f782897df9b0a11f11cf8f0a556d0abdeb85cbd8d3889759a3395d6d"
+    },
+    "R02": {
+      "Managed/Assembly-CSharp.dll": "5b3f7b65cd97a35bd9071ade2fbc1c95e17ab15ecbe4eb1271359cea52e064b2",
+      "level0": "f43c0b599e30ad2679e4c70f71864aa4482875b72ea1d4279cbb75211e74b7e5",
+      "Plugins/x86_64/Raid016Timing.dll": "891023d9f782897df9b0a11f11cf8f0a556d0abdeb85cbd8d3889759a3395d6d"
+    }
+  },
+  "command": "Tools/RAID016/Run-ArtPass.ps1 -Timing -FreshProfile -Peer -Width 1920 -Height 1080 -Graphics d3d11 -MarksFile Tools/VisualFoundation/camera-marks.json -Player <corresponding player> -Output <fresh directory> -Port <free port>",
+  "cameraMarksSHA256": "3a8cfed1180663f2f8067ce0d22f53c84f491202a8390c5c84aae23b629d19f4",
+  "runOrder": [
+    "A1/R01",
+    "B1/R02",
+    "B2/R02",
+    "A2/R01"
+  ],
+  "measurement": "The QA driver submits the same camera to an offscreen target for seven seconds, discards two seconds of warmup, takes native D3D11 timestamps around the camera render, and waits for a synchronous 1-pixel readback. CPU is elapsed host time surrounding submit; frame is elapsed submit-through-readback. This measures camera rendering at the recorded marks. It does not measure complete presented frame rate, encounters, server simulation cost, or tail latency outside these captures.",
+  "aggregation": "Each run computes its own median and p95; comparison takes the arithmetic mean of the two medians or the two p95s. Positive percentages mean slower. Per-pair changes compare A1→B1 and A2→B2.",
+  "perRun": {
+    "A1": {
+      "V01": {
+        "samples": 1251,
+        "inside": false,
+        "eye": {
+          "x": 36.0,
+          "y": -9.399999618530273,
+          "z": -42.0
+        },
+        "direction": {
+          "x": 0.6924405097961426,
+          "y": -0.35251519083976746,
+          "z": -0.6294915080070496
+        },
+        "frameMedianMs": 2.2301,
+        "frameP95Ms": 3.0364,
+        "cpuMedianMs": 0.7952,
+        "cpuP95Ms": 1.1947,
+        "gpuMedianMs": 1.169408,
+        "gpuP95Ms": 1.753088
+      },
+      "V07": {
+        "samples": 851,
+        "inside": true,
+        "eye": {
+          "x": -6.800000190734863,
+          "y": 1.5799998044967651,
+          "z": 7.800000190734863
+        },
+        "direction": {
+          "x": 0.6145700216293335,
+          "y": 0.21437625586986542,
+          "z": 0.7591748833656311
+        },
+        "frameMedianMs": 3.0959,
+        "frameP95Ms": 3.7287,
+        "cpuMedianMs": 1.5564,
+        "cpuP95Ms": 1.8711,
+        "gpuMedianMs": 1.742848,
+        "gpuP95Ms": 2.254848
+      }
+    },
+    "B1": {
+      "V01": {
+        "samples": 1250,
+        "inside": false,
+        "eye": {
+          "x": 36.0,
+          "y": -9.399999618530273,
+          "z": -42.0
+        },
+        "direction": {
+          "x": 0.6924405097961426,
+          "y": -0.35251519083976746,
+          "z": -0.6294915080070496
+        },
+        "frameMedianMs": 2.2822,
+        "frameP95Ms": 2.8814,
+        "cpuMedianMs": 0.8592,
+        "cpuP95Ms": 1.0902,
+        "gpuMedianMs": 1.197056,
+        "gpuP95Ms": 1.662976
+      },
+      "V07": {
+        "samples": 819,
+        "inside": true,
+        "eye": {
+          "x": -6.800000190734863,
+          "y": 1.5799998044967651,
+          "z": 7.800000190734863
+        },
+        "direction": {
+          "x": 0.6149111390113831,
+          "y": 0.21189138293266296,
+          "z": 0.7595961689949036
+        },
+        "frameMedianMs": 3.2694,
+        "frameP95Ms": 4.0095,
+        "cpuMedianMs": 1.5206,
+        "cpuP95Ms": 2.0718,
+        "gpuMedianMs": 1.87904,
+        "gpuP95Ms": 2.464768
+      }
+    },
+    "B2": {
+      "V01": {
+        "samples": 1280,
+        "inside": false,
+        "eye": {
+          "x": 36.0,
+          "y": -9.399999618530273,
+          "z": -42.0
+        },
+        "direction": {
+          "x": 0.6924405097961426,
+          "y": -0.35251519083976746,
+          "z": -0.6294915080070496
+        },
+        "frameMedianMs": 2.1764,
+        "frameP95Ms": 2.8254,
+        "cpuMedianMs": 0.8087,
+        "cpuP95Ms": 1.1007,
+        "gpuMedianMs": 1.140736,
+        "gpuP95Ms": 1.62816
+      },
+      "V07": {
+        "samples": 835,
+        "inside": true,
+        "eye": {
+          "x": -6.800000190734863,
+          "y": 1.5799998044967651,
+          "z": 7.800000190734863
+        },
+        "direction": {
+          "x": 0.6149111390113831,
+          "y": 0.21189138293266296,
+          "z": 0.7595961689949036
+        },
+        "frameMedianMs": 3.2088,
+        "frameP95Ms": 3.8329,
+        "cpuMedianMs": 1.519,
+        "cpuP95Ms": 1.8622,
+        "gpuMedianMs": 1.891328,
+        "gpuP95Ms": 2.397184
+      }
+    },
+    "A2": {
+      "V01": {
+        "samples": 1349,
+        "inside": false,
+        "eye": {
+          "x": 36.0,
+          "y": -9.399999618530273,
+          "z": -42.0
+        },
+        "direction": {
+          "x": 0.6924405097961426,
+          "y": -0.35251519083976746,
+          "z": -0.6294915080070496
+        },
+        "frameMedianMs": 2.0528,
+        "frameP95Ms": 2.8859,
+        "cpuMedianMs": 0.7211,
+        "cpuP95Ms": 1.0548,
+        "gpuMedianMs": 1.137664,
+        "gpuP95Ms": 1.692672
+      },
+      "V07": {
+        "samples": 782,
+        "inside": true,
+        "eye": {
+          "x": -6.800000190734863,
+          "y": 1.5799998044967651,
+          "z": 7.800000190734863
+        },
+        "direction": {
+          "x": 0.6145700216293335,
+          "y": 0.21437625586986542,
+          "z": 0.7591748833656311
+        },
+        "frameMedianMs": 3.541,
+        "frameP95Ms": 4.3717,
+        "cpuMedianMs": 1.6082,
+        "cpuP95Ms": 2.1957,
+        "gpuMedianMs": 2.134016,
+        "gpuP95Ms": 2.762752
+      }
+    },
+    "B3": {
+      "V01": {
+        "samples": 1281,
+        "inside": false,
+        "eye": {
+          "x": 36.0,
+          "y": -9.399999618530273,
+          "z": -42.0
+        },
+        "direction": {
+          "x": 0.6924405097961426,
+          "y": -0.35251519083976746,
+          "z": -0.6294915080070496
+        },
+        "frameMedianMs": 2.1696,
+        "frameP95Ms": 2.9019,
+        "cpuMedianMs": 0.8178,
+        "cpuP95Ms": 1.1507,
+        "gpuMedianMs": 1.098752,
+        "gpuP95Ms": 1.625088
+      },
+      "V07": {
+        "samples": 826,
+        "inside": true,
+        "eye": {
+          "x": -6.800000190734863,
+          "y": 1.5799998044967651,
+          "z": 7.800000190734863
+        },
+        "direction": {
+          "x": 0.6149111390113831,
+          "y": 0.21189138293266296,
+          "z": 0.7595961689949036
+        },
+        "frameMedianMs": 3.2225,
+        "frameP95Ms": 3.9731,
+        "cpuMedianMs": 1.5034,
+        "cpuP95Ms": 1.8674,
+        "gpuMedianMs": 1.869824,
+        "gpuP95Ms": 2.473984
+      }
+    },
+    "A3": {
+      "V01": {
+        "samples": 1306,
+        "inside": false,
+        "eye": {
+          "x": 36.0,
+          "y": -9.399999618530273,
+          "z": -42.0
+        },
+        "direction": {
+          "x": 0.6924405097961426,
+          "y": -0.35251519083976746,
+          "z": -0.6294915080070496
+        },
+        "frameMedianMs": 2.1484,
+        "frameP95Ms": 2.9547,
+        "cpuMedianMs": 0.7621,
+        "cpuP95Ms": 1.0748,
+        "gpuMedianMs": 1.181696,
+        "gpuP95Ms": 1.707008
+      },
+      "V07": {
+        "samples": 826,
+        "inside": true,
+        "eye": {
+          "x": -6.800000190734863,
+          "y": 1.5799998044967651,
+          "z": 7.800000190734863
+        },
+        "direction": {
+          "x": 0.6149111390113831,
+          "y": 0.21189138293266296,
+          "z": 0.7595961689949036
+        },
+        "frameMedianMs": 3.3291,
+        "frameP95Ms": 3.8928,
+        "cpuMedianMs": 1.557,
+        "cpuP95Ms": 1.8577,
+        "gpuMedianMs": 2.000896,
+        "gpuP95Ms": 2.45248
+      }
+    }
+  },
+  "comparison": {
+    "V01": {
+      "frameMedianMs": {
+        "R01meanOfRuns": 2.141,
+        "R02meanOfRuns": 2.229,
+        "differenceMs": 0.088,
+        "changePercent": 4.102,
+        "pairedChangesPercent": [
+          2.336,
+          6.021
+        ],
+        "thirdPairChangePercent": 0.987,
+        "threeRunsPerBuild": {
+          "R01mean": 2.144,
+          "R02mean": 2.209,
+          "deltaMs": 0.066,
+          "changePercent": 3.062
+        }
+      },
+      "frameP95Ms": {
+        "R01meanOfRuns": 2.961,
+        "R02meanOfRuns": 2.853,
+        "differenceMs": -0.108,
+        "changePercent": -3.639,
+        "pairedChangesPercent": [
+          -5.105,
+          -2.096
+        ],
+        "thirdPairChangePercent": -1.787,
+        "threeRunsPerBuild": {
+          "R01mean": 2.959,
+          "R02mean": 2.87,
+          "deltaMs": -0.089,
+          "changePercent": -3.022
+        }
+      },
+      "cpuMedianMs": {
+        "R01meanOfRuns": 0.758,
+        "R02meanOfRuns": 0.834,
+        "differenceMs": 0.076,
+        "changePercent": 9.998,
+        "pairedChangesPercent": [
+          8.048,
+          12.148
+        ],
+        "thirdPairChangePercent": 7.309,
+        "threeRunsPerBuild": {
+          "R01mean": 0.759,
+          "R02mean": 0.829,
+          "deltaMs": 0.069,
+          "changePercent": 9.098
+        }
+      },
+      "cpuP95Ms": {
+        "R01meanOfRuns": 1.125,
+        "R02meanOfRuns": 1.095,
+        "differenceMs": -0.029,
+        "changePercent": -2.605,
+        "pairedChangesPercent": [
+          -8.747,
+          4.352
+        ],
+        "thirdPairChangePercent": 7.062,
+        "threeRunsPerBuild": {
+          "R01mean": 1.108,
+          "R02mean": 1.114,
+          "deltaMs": 0.006,
+          "changePercent": 0.52
+        }
+      },
+      "gpuMedianMs": {
+        "R01meanOfRuns": 1.154,
+        "R02meanOfRuns": 1.169,
+        "differenceMs": 0.015,
+        "changePercent": 1.332,
+        "pairedChangesPercent": [
+          2.364,
+          0.27
+        ],
+        "thirdPairChangePercent": -7.019,
+        "threeRunsPerBuild": {
+          "R01mean": 1.163,
+          "R02mean": 1.146,
+          "deltaMs": -0.017,
+          "changePercent": -1.497
+        }
+      },
+      "gpuP95Ms": {
+        "R01meanOfRuns": 1.723,
+        "R02meanOfRuns": 1.646,
+        "differenceMs": -0.077,
+        "changePercent": -4.487,
+        "pairedChangesPercent": [
+          -5.14,
+          -3.811
+        ],
+        "thirdPairChangePercent": -4.799,
+        "threeRunsPerBuild": {
+          "R01mean": 1.718,
+          "R02mean": 1.639,
+          "deltaMs": -0.079,
+          "changePercent": -4.591
+        }
+      }
+    },
+    "V07": {
+      "frameMedianMs": {
+        "R01meanOfRuns": 3.318,
+        "R02meanOfRuns": 3.239,
+        "differenceMs": -0.079,
+        "changePercent": -2.391,
+        "pairedChangesPercent": [
+          5.604,
+          -9.382
+        ],
+        "thirdPairChangePercent": -3.202,
+        "threeRunsPerBuild": {
+          "R01mean": 3.322,
+          "R02mean": 3.234,
+          "deltaMs": -0.088,
+          "changePercent": -2.662
+        }
+      },
+      "frameP95Ms": {
+        "R01meanOfRuns": 4.05,
+        "R02meanOfRuns": 3.921,
+        "differenceMs": -0.129,
+        "changePercent": -3.185,
+        "pairedChangesPercent": [
+          7.531,
+          -12.325
+        ],
+        "thirdPairChangePercent": 2.063,
+        "threeRunsPerBuild": {
+          "R01mean": 3.998,
+          "R02mean": 3.938,
+          "deltaMs": -0.059,
+          "changePercent": -1.482
+        }
+      },
+      "cpuMedianMs": {
+        "R01meanOfRuns": 1.582,
+        "R02meanOfRuns": 1.52,
+        "differenceMs": -0.062,
+        "changePercent": -3.95,
+        "pairedChangesPercent": [
+          -2.3,
+          -5.547
+        ],
+        "thirdPairChangePercent": -3.443,
+        "threeRunsPerBuild": {
+          "R01mean": 1.574,
+          "R02mean": 1.514,
+          "deltaMs": -0.06,
+          "changePercent": -3.783
+        }
+      },
+      "cpuP95Ms": {
+        "R01meanOfRuns": 2.033,
+        "R02meanOfRuns": 1.967,
+        "differenceMs": -0.066,
+        "changePercent": -3.265,
+        "pairedChangesPercent": [
+          10.726,
+          -15.189
+        ],
+        "thirdPairChangePercent": 0.522,
+        "threeRunsPerBuild": {
+          "R01mean": 1.975,
+          "R02mean": 1.934,
+          "deltaMs": -0.041,
+          "changePercent": -2.078
+        }
+      },
+      "gpuMedianMs": {
+        "R01meanOfRuns": 1.938,
+        "R02meanOfRuns": 1.885,
+        "differenceMs": -0.053,
+        "changePercent": -2.747,
+        "pairedChangesPercent": [
+          7.814,
+          -11.372
+        ],
+        "thirdPairChangePercent": -6.551,
+        "threeRunsPerBuild": {
+          "R01mean": 1.959,
+          "R02mean": 1.88,
+          "deltaMs": -0.079,
+          "changePercent": -4.042
+        }
+      },
+      "gpuP95Ms": {
+        "R01meanOfRuns": 2.509,
+        "R02meanOfRuns": 2.431,
+        "differenceMs": -0.078,
+        "changePercent": -3.102,
+        "pairedChangesPercent": [
+          9.31,
+          -13.232
+        ],
+        "thirdPairChangePercent": 0.877,
+        "threeRunsPerBuild": {
+          "R01mean": 2.49,
+          "R02mean": 2.445,
+          "deltaMs": -0.045,
+          "changePercent": -1.796
+        }
+      }
+    }
+  },
+  "additionalOrder": [
+    "B3/R02",
+    "A3/R01"
+  ],
+  "additionalReason": "The on-board V07 GPU increase in pair 1 reversed in the counterbalanced pair, while underwater CPU submission was higher on the candidate in both pairs. A further pair was run in reverse order after recording other active rendering processes.",
+  "cameraPoseAgainstA1": {
+    "V01": {
+      "maxEyeDifferenceM": 0.0,
+      "maxDirectionDifferenceDegrees": 0.0
+    },
+    "V07": {
+      "maxEyeDifferenceM": 0.0,
+      "maxDirectionDifferenceDegrees": 0.146
+    }
+  },
+  "backgroundProcessControl": {
+    "startOtherCaptureClients": 0,
+    "preConfirmationPairOtherCaptureClients": 0,
+    "longLivedUnityProcesses": 4,
+    "longLivedShaderCompilerProcesses": 9,
+    "observedCpuSeconds": [
+      {
+        "process": "unity.exe",
+        "kind": "unity.exe",
+        "cpuSecondsDuringBenchmark": 0.0
+      },
+      {
+        "process": "Unity.exe",
+        "kind": "Unity.exe",
+        "cpuSecondsDuringBenchmark": 1.938
+      },
+      {
+        "process": "Unity.exe",
+        "kind": "import-worker",
+        "cpuSecondsDuringBenchmark": 0.328
+      },
+      {
+        "process": "UnityShaderCompiler.exe",
+        "kind": "import-worker",
+        "cpuSecondsDuringBenchmark": 0.0
+      },
+      {
+        "process": "UnityShaderCompiler.exe",
+        "kind": "UnityShaderCompiler.exe",
+        "cpuSecondsDuringBenchmark": 0.0
+      },
+      {
+        "process": "Unity.exe",
+        "kind": "import-worker",
+        "cpuSecondsDuringBenchmark": 0.312
+      },
+      {
+        "process": "UnityShaderCompiler.exe",
+        "kind": "import-worker",
+        "cpuSecondsDuringBenchmark": 0.0
+      },
+      {
+        "process": "UnityShaderCompiler.exe",
+        "kind": "UnityShaderCompiler.exe",
+        "cpuSecondsDuringBenchmark": 0.0
+      },
+      {
+        "process": "UnityShaderCompiler.exe",
+        "kind": "UnityShaderCompiler.exe",
+        "cpuSecondsDuringBenchmark": 0.0
+      },
+      {
+        "process": "UnityShaderCompiler.exe",
+        "kind": "UnityShaderCompiler.exe",
+        "cpuSecondsDuringBenchmark": 0.0
+      },
+      {
+        "process": "UnityShaderCompiler.exe",
+        "kind": "UnityShaderCompiler.exe",
+        "cpuSecondsDuringBenchmark": 0.0
+      },
+      {
+        "process": "UnityShaderCompiler.exe",
+        "kind": "UnityShaderCompiler.exe",
+        "cpuSecondsDuringBenchmark": 0.0
+      },
+      {
+        "process": "UnityShaderCompiler.exe",
+        "kind": "UnityShaderCompiler.exe",
+        "cpuSecondsDuringBenchmark": 0.0
+      }
+    ],
+    "observation": "Windows process snapshots before the primary and confirmation pairs; spot-check during B2 showed just its two players. This does not prove exclusive GPU access from the OS."
+  }
+}
