@@ -6,6 +6,8 @@ using UnityEngine.InputSystem;
 
 namespace Raid
 {
+    internal enum HarpoonSurface : byte { OpenWater, Fish, Suit, Metal, Reef, Seabed, Shield, Ball }
+
     [RequireComponent(typeof(DiverMotor))]
     public sealed partial class HarpoonTool : NetworkBehaviour
     {
@@ -15,6 +17,11 @@ namespace Raid
         public float ReelMultiplier = 1f;
         public event System.Action<Vector3,Vector3> ShotVisual;
         private readonly SyncVar<HarpoonContact> _impact = new();
+        internal HarpoonSurface LastShotSurface { get; private set; }
+        internal Vector3 LastShotNormal { get; private set; }
+        DiverMotor shownGripTarget;
+        DiverSuitVisual gripSuit;
+        Vector3 shownGripPoint;
         public HarpoonContact LastShotContact { get; private set; }
         public HarpoonContact AttachedContact => _impact.Value;
         private static readonly List<HarpoonTool> ServerTools = new();
@@ -253,8 +260,9 @@ namespace Raid
             _line = rope.AddComponent<LineRenderer>();
             _line.positionCount = 2;
             _line.useWorldSpace = true;
-            _line.startWidth = _line.endWidth = 0.025f;
-            _line.startColor = _line.endColor = Color.yellow;
+            _line.startWidth = _line.endWidth = .018f;
+            _line.startColor = _line.endColor = new Color(.61f,.59f,.43f);
+            shownGripTarget=AssistTarget;
             if (ropeMaterial != null) _line.sharedMaterial = ropeMaterial;
             _line.enabled = false;
             if (!IsOwner) return;
@@ -371,7 +379,23 @@ namespace Raid
             if(contact.target==null)FishActor.AlertNearShot(eye,endpoint);
             _impact.Value=contact;
             _shotSequence.Value++;
-            ShotVisualObservers(eye,endpoint,contact);
+            ShotVisualObservers(eye,endpoint,contact,DescribeSurface(hit,fish,friend,contact),didHit?hit.normal:Vector3.zero);
+        }
+
+        static HarpoonSurface DescribeSurface(RaycastHit hit,FishActor fish,DiverMotor diver,HarpoonContact contact)
+        {
+            var surface=hit.collider;
+            if(!surface)return HarpoonSurface.OpenWater;
+            if(diver)return HarpoonSurface.Suit;
+            if(fish || contact.defenseId>0 || surface.GetComponentInParent<ThreatDirector>())return HarpoonSurface.Fish;
+            if(contact.ball || surface.GetComponentInParent<Nereid.GoshaBallBody>())return HarpoonSurface.Ball;
+            if(surface.GetComponentInParent<Nereid.DefenseFieldView>())return HarpoonSurface.Shield;
+            var reef=surface.GetComponentInParent<Nereid.NereidReef>();
+            if(surface is TerrainCollider || reef && reef.Seabed==surface)return HarpoonSurface.Seabed;
+            if(reef)return HarpoonSurface.Reef;
+            if(surface.GetComponentInParent<Nereid.NereidVessel>() || surface.GetComponentInParent<Factory.FactoryVisuals>() ||
+               surface.GetComponentInParent<ShipConsole>() || surface.GetComponentInParent<RaidWorld>())return HarpoonSurface.Metal;
+            return HarpoonSurface.Reef;
         }
 
         [ServerRpc(RequireOwnership = true)]
@@ -384,8 +408,10 @@ namespace Raid
 
         // Acknowledges a real accepted shot, including misses; attachment still comes from replicated hook state.
         [ObserversRpc]
-        private void ShotVisualObservers(Vector3 origin, Vector3 endpoint, HarpoonContact contact)
+        private void ShotVisualObservers(Vector3 origin, Vector3 endpoint, HarpoonContact contact,HarpoonSurface surface,Vector3 normal)
         {
+            LastShotSurface=surface;
+            LastShotNormal=normal;
             LastShotContact=contact;
             ShotVisual?.Invoke(origin, endpoint);
         }
@@ -623,12 +649,33 @@ namespace Raid
         private void LateUpdate()
         {
             if (_line == null) return;
+            PresentGrip();
             bool attached = _impact.Value.Resolve(out _,out var contact,out _,out _)
                 && (OwnsFriendTether || HasBallLine || HasDefenseLine || HasFishingLine(this));
             _line.enabled=attached;
             if(!attached)return;
             _line.SetPosition(0,transform.position+Vector3.up*.6f+transform.right*.2f);
             _line.SetPosition(1,contact);
+        }
+
+        void PresentGrip()
+        {
+            var current=AssistTarget;
+            if(!current && !shownGripTarget)return;
+            if(!gripSuit)TryGetComponent(out gripSuit);
+            var glove=gripSuit?gripSuit.AssistingGlove:null;
+            var target=current?current:shownGripTarget;
+            var toward=target.transform.position-transform.position;
+            var glovedPoint=glove?glove.position:FishingAnchor+Vector3.ClampMagnitude(toward,.48f);
+            if(shownGripTarget!=current)
+            {
+                var point=current?glovedPoint:shownGripPoint;
+                var impulse=current?-toward:toward+Vector3.up*.24f;
+                Vfx.WaterFx.Emit(current?Vfx.WaterFxKind.Feedback:Vfx.WaterFxKind.TailWash,point,impulse,.45f,scale:.65f);
+                Vfx.WaterFx.Emit(Vfx.WaterFxKind.MicroBubbles,point,impulse,.6f);
+            }
+            shownGripTarget=current;
+            shownGripPoint=glovedPoint;
         }
 
         bool TryHookFriend(HarpoonTool target)

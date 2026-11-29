@@ -75,8 +75,20 @@ namespace Raid
             if(nearest==null) { progress=0; target=null; PublishDisplay(); return; }
             if(target!=nearest) { target=nearest; progress=0; }
             progress+=Time.fixedDeltaTime;
-            if(progress>=motor.tuning.rescueSeconds) { nearest.Rescue(); progress=0; target=null; }
+            if(progress>=motor.tuning.rescueSeconds)
+            {
+                var chest=nearest.transform.position+Vector3.up*.38f;
+                nearest.Rescue();
+                RescueShown(chest,chest-(transform.position+Vector3.up*.38f));
+                progress=0; target=null;
+            }
             PublishDisplay();
+        }
+        [ObserversRpc]
+        void RescueShown(Vector3 chest,Vector3 impulse)
+        {
+            Vfx.WaterFx.Emit(Vfx.WaterFxKind.Feedback,chest,impulse,.65f,scale:.7f);
+            Vfx.WaterFx.Emit(Vfx.WaterFxKind.BubbleBurst,chest,impulse+Vector3.up*.45f,.7f);
         }
         float SoloEscapeSeconds => ThreatDirector.Instance?.defenseTuning?.soloEscapeSeconds??.95f;
         private void PublishDisplay()
