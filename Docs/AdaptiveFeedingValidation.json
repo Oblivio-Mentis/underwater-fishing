@@ -1,0 +1,44 @@
+{
+    "date":  "2026-11-29",
+    "unity":  "6000.5.6f1",
+    "scene":  "Assets/_Game/Scenes/InterfaceVerticalSlice.unity",
+    "editmode":  {
+                     "total":  146,
+                     "passed":  146,
+                     "failed":  0,
+                     "skipped":  0,
+                     "durationSeconds":  13.0267776,
+                     "resultState":  "Passed"
+                 },
+    "editmode_job":  "c46702c47ef840a6bab6151a08e3baa5",
+    "playmode":  {
+                     "status":  "passed",
+                     "error":  "",
+                     "checks":  [
+                                    "Disposable campaign outside player saves",
+                                    "FishNet snapshot confirms day",
+                                    "Upgrades disabled during day",
+                                    "Hidden deadline requests feeding",
+                                    "Start window begins at 45 seconds",
+                                    "Existing feeding dispatch starts with one second left",
+                                    "Pipe keeps running beyond original start deadline",
+                                    "Delivered fish completes full feeding and history",
+                                    "Night begins at 180 seconds after the pipe drains",
+                                    "Night enables upgrades",
+                                    "Client receives night without hidden algorithm",
+                                    "Night suppresses all free swimming fish",
+                                    "Night adds existing eel and kraken encounters",
+                                    "Deep night increases population with an additional existing NetEel controller",
+                                    "Navigation monitor exposes the night sleep button",
+                                    "New day synchronizes to the client",
+                                    "New day closes upgrade purchases",
+                                    "Dawn removes the additional night encounter"
+                                ]
+                 },
+    "player_processes":  "Unity Editor local FishNet host/client",
+    "separate_remote_client_tested":  false,
+    "assembly_sha256":  {
+                            "runtime":  "F4B357D2E7B8AD8FFAD1EA31097049058507924F08B0314C39A04B37DEF97CBD",
+                            "progression":  "39BEFE2C62D8868DA4B2349AD440D7DFEFD3A4B1D477B5EF9FB2390961AC9A92"
+                        }
+}

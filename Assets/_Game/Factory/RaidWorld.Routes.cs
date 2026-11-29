@@ -28,6 +28,8 @@ namespace Raid
         bool BeginFishRoute(bool feeding,bool committedOnly=false)
         {
             if(fishRoute.Value.active)return false;
+            bool queuedFeeding=feeding && committedOnly && team.feedingStarted;
+            if(feeding && !CanBeginFeeding && !queuedFeeding)return false;
             routeIds.Clear();
             var destination=feeding?CatchDestination.Feed:CatchDestination.Process;
             foreach(var item in team.tank)
@@ -36,6 +38,7 @@ namespace Raid
                 if(CanRoute(item,destination))routeIds.Add(item.id);
             }
             if(routeIds.Count==0)return false;
+            if(feeding && !queuedFeeding && !team.TryStartFeeding(CountAvailableFood(),progression))return false;
             routeElapsed=0;
             fishRoute.Value=new FishRouteState{sequence=fishRoute.Value.sequence+1,total=routeIds.Count,feeding=feeding,active=true};
             message.Value=feeding?"Рыба направлена к чудовищу":"Рыба направлена на переработку";
@@ -50,6 +53,8 @@ namespace Raid
         bool CommitFishDispatch(CatchDestination? destination)
         {
             if(fishRoute.Value.active || HasCommittedDispatch)return false;
+            bool includesFood=team.tank.Exists(item=>FishRouteQuote.IsDraft(item,destination) && item.destination==CatchDestination.Feed);
+            if(includesFood && !CanBeginFeeding)return false;
             bool any=false;
             foreach(var item in team.tank)
             {
@@ -58,6 +63,7 @@ namespace Raid
                 any=true;
             }
             if(!any)return false;
+            if(includesFood && !team.TryStartFeeding(CountAvailableFood(),progression))return false;
             foreach(var item in team.tank)
                 item.dispatchCommitted=FishRouteQuote.IsDraft(item,destination);
             return LaunchCommittedFish();

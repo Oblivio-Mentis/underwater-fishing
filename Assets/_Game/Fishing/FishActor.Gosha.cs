@@ -12,7 +12,7 @@ namespace Raid
         Vector3 goshaAlarm;
 
         /// <summary>A candidate the pet may chase right now. Hooked, watched or large fish stay out.</summary>
-        public bool IsAvailableForGosha => IsServerInitialized && !goshaCarried && _depthActive &&
+        public bool IsAvailableForGosha => IsServerInitialized && !nightSuppressed && !goshaCarried && _depthActive &&
             !RequiresPartner && Mode==FishMode.Roam && DesiredState==FishMode.Roam && lines.Count==0 &&
             HookCount==0 && !arrivalPending && Time.time>=hookAvailableAt;
 
@@ -20,12 +20,12 @@ namespace Raid
         internal bool IsAvailForTrawl(FishActor first) => IsAvailableForGosha && first != null && SpeciesId == first.SpeciesId && habitat == first.habitat;
 
         /// <summary>True while this fish still runs its normal server AI and can still be shot.</summary>
-        public bool IsFreeSwimming => _depthActive && Mode==FishMode.Roam && DesiredState==FishMode.Roam && !goshaCarried;
+        public bool IsFreeSwimming => !nightSuppressed && _depthActive && Mode==FishMode.Roam && DesiredState==FishMode.Roam && !goshaCarried;
 
         /// <summary>Server-confirmed grab. The fish leaves the free school and rides at the jaws.</summary>
         public bool CaptureForGosha()
         {
-            if(!IsServerInitialized || goshaCarried || !_depthActive || RequiresPartner)return false;
+            if(!IsServerInitialized || nightSuppressed || goshaCarried || !_depthActive || RequiresPartner)return false;
             if(lines.Count>0 || Mode!=FishMode.Roam || DesiredState!=FishMode.Roam)return false;
             goshaCarried=true;
             fleeRemaining=0;

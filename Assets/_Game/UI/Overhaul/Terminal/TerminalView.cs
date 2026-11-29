@@ -109,9 +109,11 @@ namespace Raid.UI
             }
             int process=view.tank.Count(item=>FishRouteQuote.IsDraft(item,CatchDestination.Process));
             int feed=view.tank.Count(item=>FishRouteQuote.IsDraft(item,CatchDestination.Feed));
+            bool foodReady=view.gamePhase==GameCyclePhase.Feeding && !view.feedingStarted && view.feedingStartRemaining>0;
             dispatchSummary.color=UiTheme.Muted;
             UiKit.Set(dispatchSummary,process+feed==0?"Выберите назначение для рыб":$"Переработка {process}   ·   Кормление {feed}");
-            sendFish.interactable=process+feed>0;
+            sendFish.interactable=process+feed>0 && (feed==0 || foodReady);
+            if(feed>0 && !foodReady)UiKit.Set(dispatchSummary,"Отправка корма доступна, когда Кракен голоден");
             sendFish.GetComponentInChildren<TMP_Text>().color=sendFish.interactable?UiTheme.Steel:UiTheme.Text;
         }
 
@@ -210,6 +212,14 @@ namespace Raid.UI
 
         void BuildDepths()
         {
+            var sleepCard=TerminalParts.Card(content,"NightRest",142);
+            var phase=TerminalParts.Text(sleepCard,"Cycle phase","",32,22,UiTheme.Cyan);
+            var sleep=UiKit.Button(sleepCard,"GoToSleep","Пойти спать",()=>app.Context.World.RequestSleep(),true,52);
+            refreshRows.Add(()=>
+            {
+                UiKit.Set(phase,FeedingCycleText.Status(app.Context.View));
+                sleep.interactable=app.Context.View?.gamePhase==GameCyclePhase.Night;
+            });
             var zones=UiKit.Row(content,"DepthZones",16);UiKit.Size(zones,356);
             AddDepth(zones,1);AddDepth(zones,2);
             var cargo=TerminalParts.Card(content,"CargoInformation",96);
@@ -275,10 +285,9 @@ namespace Raid.UI
             if(feedingSummary==null || app.Context.View==null)return;var ctx=app.Context;var view=ctx.View;
             UiKit.Set(feedingSummary,TeamProgress.FoodText(view.offeringPoints)+" / "+TeamProgress.FoodText(ctx.FoodRequired)+" ед. питания");UiKit.Fraction(feedingBar,(float)view.offeringPoints/Mathf.Max(1,ctx.FoodRequired));
             bool wave=ctx.DefendingReservoir;
-            float untilRisk=view.HungerUntilRisk(ctx.Tuning);
-            UiKit.Set(feedingTime,wave?"Срок кормления истёк":UiText.HungerForecast(untilRisk));
-            feedingTime.color=!wave&&untilRisk<=0?UiTheme.Red:UiTheme.Muted;
-            UiKit.Set(feedingState,wave?"Следующий срок начнётся после обороны":UiText.FoodProjection(view.offeringPoints,ctx.FoodRequired));
+            UiKit.Set(feedingTime,FeedingCycleText.Status(view));
+            feedingTime.color=view.gamePhase==GameCyclePhase.Feeding?UiTheme.Amber:UiTheme.Muted;
+            UiKit.Set(feedingState,view.gamePhase==GameCyclePhase.Night?"Улучшения доступны. Сон — на навигационном мониторе.":UiText.FoodProjection(view.offeringPoints,ctx.FoodRequired));
             feedingState.color=wave?UiTheme.Muted:view.offeringPoints>0?UiTheme.Green:UiTheme.Amber;
             UiKit.Set(feedingThreat,wave?UiText.WaveActiveTitle:"");
             feedingThreat.gameObject.SetActive(wave);

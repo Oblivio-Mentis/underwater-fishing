@@ -32,11 +32,11 @@ namespace Raid.UI
         readonly RectTransform[] crewRows=new RectTransform[5];
         readonly TMP_Text depth,stock,food,oxygen,pressure,route;
         readonly Image phaseMeter, feedingRisk, riskElapsed, phaseIndex;
-        readonly TMP_Text phaseCaption, phaseValue;
+        readonly TMP_Text phaseCaption, phaseValue, cycleDuringDefense;
         readonly Image oxygenBar,pressureBar,healthBar,submarine;
         readonly TMP_Text healthText;
         readonly RectTransform navigation,hotbar,expedition;
-        const int PhaseTrackWidth=278;
+        const int PhaseTrackWidth=364;
 
         public DiveInstruments(RectTransform root)
         {
@@ -54,9 +54,10 @@ namespace Raid.UI
             expedition=At(root,"HUD Expedition",new Vector2(.5f,1),new Vector2(.5f,1),0,-13,394,126);
             depth=Caption(expedition,"Depth Value",0,0,394,43,36,TextAlignmentOptions.Center);
             depth.fontStyle=FontStyles.Bold;
-            var phaseStrip=Back(expedition,"Expedition phase",43,-43,308,43);
+            var phaseStrip=Back(expedition,"Expedition phase",0,-43,394,43);
             phaseCaption=Caption(phaseStrip,"Phase",15,-2,212,20,17,TextAlignmentOptions.Left);
-            phaseValue=Caption(phaseStrip,"Phase value",226,-2,67,20,16,TextAlignmentOptions.Right);
+            phaseValue=Caption(phaseStrip,"Phase value",224,-2,155,20,16,TextAlignmentOptions.Right);
+            cycleDuringDefense=Caption(expedition,"Cycle during defense",0,-132,394,24,16,TextAlignmentOptions.Center);
             var phaseTrack=Box(phaseStrip,"Phase track",15,-26,PhaseTrackWidth,10,new Color(.20f,.35f,.39f,.88f)).rectTransform;
             phaseMeter=UiKit.Panel(phaseTrack,"Phase fill",Blue);
             UiKit.Fill(phaseMeter.rectTransform);
@@ -186,6 +187,10 @@ namespace Raid.UI
             }
             var threats=c.Threats;
             bool defense=threats && threats.DefenseActive;
+            cycleDuringDefense.gameObject.SetActive(defense && v!=null);
+            if(defense && v!=null)UiKit.Set(cycleDuringDefense,v.gamePhase==GameCyclePhase.Day
+                ?"ДЕНЬ · кормление "+FeedingCycleText.Time(v.EarliestFeedingRemaining)+"–"+FeedingCycleText.Time(v.LatestFeedingRemaining)
+                :FeedingCycleText.Status(v));
             feedingRisk.gameObject.SetActive(!defense && v!=null);
             if(defense)
             {
@@ -213,17 +218,31 @@ namespace Raid.UI
             }
             else if(v!=null && c.Tuning)
             {
-                float window=v.HungerWindowSeconds(c.Tuning);
-                float safe=v.HungerUntilRisk(c.Tuning);
-                float latest=v.HungerLatest(c.Tuning);
+                bool day=v.gamePhase==GameCyclePhase.Day;
+                feedingRisk.gameObject.SetActive(day);
+                if(!day)
+                {
+                    bool night=v.gamePhase==GameCyclePhase.Night;
+                    UiKit.Set(phaseCaption,night?"НОЧЬ":v.feedingStarted?"КОРМЛЕНИЕ":"НАЧНИТЕ ПОДАЧУ");
+                    UiKit.Set(phaseValue,night?FeedingCycleText.Time(v.nightRemaining):v.feedingStarted?"ПОДАЧА":FeedingCycleText.Time(v.feedingStartRemaining));
+                    float remaining=night?v.nightRemaining:v.feedingStartRemaining;
+                    float duration=night?c.Tuning.feeding.nightSeconds:c.Tuning.feeding.feedingStartSeconds;
+                    PresentPhase(v.feedingStarted&&!night?1:remaining/Mathf.Max(.01f,duration),night?Blue:Gold);
+                }
+                else
+                {
+                float window=v.dayMaxTime-v.dayMinTime;
+                float safe=v.dayMinTime-v.dayElapsed;
+                float latest=Mathf.Max(1,v.dayMaxTime);
                 float start=1-window/latest;
                 float elapsed=Mathf.Clamp01(start-safe/latest);
                 feedingRisk.rectTransform.anchoredPosition=new Vector2(start*PhaseTrackWidth,0);
                 feedingRisk.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,(1-start)*PhaseTrackWidth);
                 UiKit.Fraction(riskElapsed,window>0?Mathf.Clamp01(-safe/window):0);
-                UiKit.Set(phaseCaption,safe>0?"ДО КОРМЛЕНИЯ":"ОКНО КОРМЛЕНИЯ");
-                UiKit.Set(phaseValue,"");
+                UiKit.Set(phaseCaption,"ДЕНЬ · ДО КОРМЛЕНИЯ");
+                UiKit.Set(phaseValue,FeedingCycleText.Time(v.EarliestFeedingRemaining)+"–"+FeedingCycleText.Time(v.LatestFeedingRemaining));
                 PresentPhase(elapsed,safe>0?Blue:UiTheme.Red,Mathf.Min(elapsed,start));
+                }
             }
             bool showNav=unobstructed&&!diver.IsInside&&!diver.IsDead&&(!defense || threats.DefenseConcealment<.32f);
             navigation.gameObject.SetActive(showNav);

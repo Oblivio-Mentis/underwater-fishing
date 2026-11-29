@@ -65,7 +65,7 @@ namespace Raid.UI
         int shownPlayer=int.MinValue, shownTeam=int.MinValue;
         float transition=1, fill=1, zoom=1, targetZoom=1, deadline, responseUntil, fillTime;
         Vector2 pan, targetPan, overviewFocus;
-        bool revised, approved, detailLabels;
+        bool revised, approved, detailLabels, shownCanBuy;
         bool ReducedMotion => app.Settings.reduceInterfaceMotion;
 
         public RectTransform Root { get; }
@@ -587,6 +587,8 @@ namespace Raid.UI
             Subscribe(app.Context.World);
             var profile=subscribed?.LocalProgress;
             var team=app.Context.View;
+            bool canBuy=team?.CanBuyUpgrades==true;
+            if(shownCanBuy!=canBuy){shownCanBuy=canBuy;Invalidate();}
             CheckTechRequest(team);
             if(TechnologyOpen && team!=null)RefreshTechnology(team);
             int p=profile?.revision??-1, t=team?.teamRevision??-1;
@@ -721,7 +723,8 @@ namespace Raid.UI
                 SkillNodeState.MissingMaterials=>"Не хватает материалов",
                 _=>"Готово к покупке"
             });
-            buy.interactable=!waiting && !awaitingProfile && state==SkillNodeState.Available;
+            buy.interactable=app.Context.View.CanBuyUpgrades && !waiting && !awaitingProfile && state==SkillNodeState.Available;
+            if(!app.Context.View.CanBuyUpgrades)UiKit.Set(note,"Покупка улучшений доступна ночью");
         }
 
         void Select(SkillId id)
@@ -742,7 +745,7 @@ namespace Raid.UI
             if(transition<1 || pending!=SkillId.None || pendingTech!=null || profile==null || team==null ||
                 context.Player==null || context.Player.IsHelpless || !context.NearTerminal || node?.Branch!=branch)return;
             Select(id);
-            if(Status(node,Owned(node),team.Treasury)!=SkillNodeState.Available)return;
+            if(!team.CanBuyUpgrades || Status(node,Owned(node),team.Treasury)!=SkillNodeState.Available)return;
             pending=id;
             approved=false;
             deadline=Time.unscaledTime+7;

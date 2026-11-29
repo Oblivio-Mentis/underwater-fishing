@@ -249,6 +249,8 @@ namespace Raid.UI
             if(!feed && console.kind!=ShipConsoleKind.Process)return new(Mark.Wrench,new(Key.Left,console.Caption));
             var route=c.World.FishRoute;
             var icon=feed?Mark.Jaw:Mark.Wrench;
+            if(feed && c.View?.gamePhase!=GameCyclePhase.Feeding && !route.active)
+                return new(icon,note:"Кормление доступно, когда Кракен голоден");
             if(route.active)return route.feeding!=feed||route.stopping
                 ?new(icon,note:route.stopping?"Клапан закрывается":"Работает другая линия")
                 :new(icon,new(Key.Left,"Остановить подачу"),note:"Рыб в пути · "+(route.total-route.completed));

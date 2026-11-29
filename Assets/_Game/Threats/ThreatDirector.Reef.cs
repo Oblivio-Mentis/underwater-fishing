@@ -28,20 +28,26 @@ namespace Raid
         readonly SyncVar<ReefSnapshot> reefState=new();
         public ReefSnapshot Reef => reefState.Value;
         const float ThinkPeriod=.12f;
-        float reefArrivalAt, nextThink,eelCooldown,eelDelay,krakenCharge,krakenClock;
-        Vector3 eelDecoy, eelSeen, eelPreviousTarget;
-        float eelBlindTime, eelRouteAt;
-        int eelWaypoint;
-        DiverMotor clampedDiver,eelTarget;
+        float reefArrivalAt, nextThink,krakenCharge,krakenClock;
+        DiverMotor clampedDiver;
+        sealed class EelMemory
+        {
+            internal float cooldown,delay,blindTime,routeAt;
+            internal Vector3 decoy,seen,previousTarget;
+            internal int waypoint;
+            internal DiverMotor target;
+        }
+        EelMemory mainEel=new();
         float clamCooldown;
         NereidFauna reefView;
         void ResetReef()
         {
             reefState.Value=default;
-            clampedDiver=null;eelTarget=null;ResetAngler();
-            nextThink=eelCooldown=eelDelay=clamCooldown=krakenClock=krakenCharge=0;
-            reefArrivalAt=0; eelBlindTime=eelRouteAt=0;
-            eelWaypoint=0;
+            ResetNightEncounters();
+            clampedDiver=null;mainEel.target=null;ResetAngler();
+            nextThink=mainEel.cooldown=mainEel.delay=clamCooldown=krakenClock=krakenCharge=0;
+            reefArrivalAt=0; mainEel.blindTime=mainEel.routeAt=0;
+            mainEel.waypoint=0;
         }
 
         void TickReef(ref ThreatSnapshot main,float delta)
@@ -59,8 +65,11 @@ namespace Raid
             reef.Active = true;
             reef.Deep = depthTier > 1;
             bool seekClam=SpawnLayout?.clamEnabled!=false && !reef.HasClam;
-            bool seekEel=(SpawnLayout?.eelEnabled??reef.Deep) && !reef.HasEel;
-            bool seekKraken=(SpawnLayout?.krakenEnabled??reef.Deep) && !reef.HasKraken;
+            bool night=w.IsNight;
+            if(!night && !(SpawnLayout?.eelEnabled??reef.Deep))reef.HasEel=false;
+            if(!night && !(SpawnLayout?.krakenEnabled??reef.Deep))reef.HasKraken=false;
+            bool seekEel=(night || (SpawnLayout?.eelEnabled??reef.Deep)) && !reef.HasEel;
+            bool seekKraken=(night || (SpawnLayout?.krakenEnabled??reef.Deep)) && !reef.HasKraken;
             if (Time.time >= reefArrivalAt && (seekClam || seekEel || seekKraken))
             {
                 reefArrivalAt = Time.time + 1;
@@ -90,12 +99,14 @@ namespace Raid
             }
             reef.ClamClosed=clampedDiver!=null;
             if (reef.HasEel) TickEel(ref reef,dt,ref main);
+            TickNightEncounters(ref main,dt);
             if (reef.HasKraken) TickKraken(ref reef,dt,movingWinch,ref main);
             reefState.Value=reef;
         }
 
-        bool TryEelEntry(ref ReefSnapshot reef)
+        bool TryEelEntry(ref ReefSnapshot reef,EelMemory mainEel=null)
         {
+            mainEel??=this.mainEel;
             int start = anglerRandom.Next(EelPatrolCount);
             for (int i = 0; i < 20; i++)
             {
@@ -107,7 +118,7 @@ namespace Raid
                     !ReefHabitats.CanArrive(point, 9, 14) || !MarineSpawn.ClearLeg(point, EelPoint(to), .45f, 2.7f)) continue;
                 reef.Eel = point;
                 reef.EelHeading = (EelPoint(to) - point).normalized;
-                eelWaypoint = to;
+                mainEel.waypoint = to;
                 return true;
             }
             return false;
@@ -138,104 +149,107 @@ namespace Raid
             {
                 if(main.PredatorHealth>0)nearest=Mathf.Min(nearest,Vector3.Distance(eye,main.PredatorPosition));
                 if(r.HasEel)nearest=Mathf.Min(nearest,Vector3.Distance(eye,r.Eel));
+                if(nightEelState.Value.HasEel)nearest=Mathf.Min(nearest,Vector3.Distance(eye,nightEelState.Value.Eel));
                 if(r.KrakenPhase!=0)nearest=Mathf.Min(nearest,Vector3.Distance(eye,r.Sweep));
             }
             return 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(2,13,nearest));
         }
 
-        void TickEel(ref ReefSnapshot reef,float dt,ref ThreatSnapshot main)
+        void TickEel(ref ReefSnapshot reef,float dt,ref ThreatSnapshot main,EelMemory mainEel=null)
         {
-            eelCooldown -= dt;
-            if (reef.EelPhase == 3 && eelCooldown <= 0) reef.EelPhase = 0;
-            if (reef.EelPhase == 0 && eelCooldown <= 0)
+            mainEel??=this.mainEel;
+            mainEel.cooldown -= dt;
+            if (reef.EelPhase == 3 && mainEel.cooldown <= 0) reef.EelPhase = 0;
+            if (reef.EelPhase == 0 && mainEel.cooldown <= 0)
             {
-                eelTarget = NearestVisible(reef.Eel,15,needsFish:true);
-                if (eelTarget != null)
+                mainEel.target = NearestVisible(reef.Eel,15,needsFish:true);
+                if (mainEel.target != null)
                 {
-                    eelDelay = 1.38f;
-                    eelBlindTime = 0;
-                    eelSeen = eelPreviousTarget = BodyPoint(eelTarget);
+                    mainEel.delay = 1.38f;
+                    mainEel.blindTime = 0;
+                    mainEel.seen = mainEel.previousTarget = BodyPoint(mainEel.target);
                     reef.EelPhase = 1;
                 }
-                else eelCooldown = .34f;
+                else mainEel.cooldown = .34f;
             }
 
-            if (eelTarget != null)
+            if (mainEel.target != null)
             {
-                if (!CanPursue(eelTarget))
-                    DistractEel(ref reef,EelPoint(eelWaypoint),4);
-                else if (!CarriesFish(eelTarget) && !(RaidWorld.Instance && RaidWorld.Instance.IsCageBait(eelTarget)))
-                    DistractEel(ref reef,eelTarget.transform.position,5);
+                if (!CanPursue(mainEel.target))
+                    DistractEel(ref reef,EelPoint(mainEel.waypoint),4,mainEel);
+                else if (!CarriesFish(mainEel.target) && !(RaidWorld.Instance && RaidWorld.Instance.IsCageBait(mainEel.target)))
+                    DistractEel(ref reef,mainEel.target.transform.position,5,mainEel);
             }
 
-            if (eelTarget == null)
+            if (mainEel.target == null)
             {
-                if (reef.EelPhase == 3 && eelCooldown > 3)
+                if (reef.EelPhase == 3 && mainEel.cooldown > 3)
                 {
-                    SwimEel(ref reef,eelDecoy,2.8f,dt);
+                    SwimEel(ref reef,mainEel.decoy,2.8f,dt);
                     return;
                 }
-                Vector3 goal = EelPoint(eelWaypoint);
-                if (Time.time >= eelRouteAt || (goal - reef.Eel).sqrMagnitude < 1.5f)
+                Vector3 goal = EelPoint(mainEel.waypoint);
+                if (Time.time >= mainEel.routeAt || (goal - reef.Eel).sqrMagnitude < 1.5f)
                 {
-                    if (eelRouteAt > 0) eelWaypoint = (eelWaypoint + 1) % EelPatrolCount;
-                    goal = EelPoint(eelWaypoint);
-                    eelRouteAt = Time.time + 11;
+                    if (mainEel.routeAt > 0) mainEel.waypoint = (mainEel.waypoint + 1) % EelPatrolCount;
+                    goal = EelPoint(mainEel.waypoint);
+                    mainEel.routeAt = Time.time + 11;
                 }
                 SwimEel(ref reef,goal,2.2f,dt);
                 return;
             }
 
-            eelDelay -= dt;
-            bool visible = ClearTo(reef.Eel,eelTarget);
-            Vector3 point = BodyPoint(eelTarget);
+            mainEel.delay -= dt;
+            bool visible = ClearTo(reef.Eel,mainEel.target);
+            Vector3 point = BodyPoint(mainEel.target);
             if (visible)
             {
-                eelBlindTime = 0;
-                eelSeen = point;
+                mainEel.blindTime = 0;
+                mainEel.seen = point;
             }
-            else eelBlindTime += dt;
-            if (eelBlindTime > .65f || (point - reef.Eel).sqrMagnitude > 19 * 19)
+            else mainEel.blindTime += dt;
+            if (mainEel.blindTime > .65f || (point - reef.Eel).sqrMagnitude > 19 * 19)
             {
-                DistractEel(ref reef,EelPoint(eelWaypoint),4.6f);
+                DistractEel(ref reef,EelPoint(mainEel.waypoint),4.6f,mainEel);
                 return;
             }
 
             if (reef.EelPhase == 1)
             {
-                SwimEel(ref reef,eelSeen,.55f,dt);
-                eelPreviousTarget = point;
-                if (eelDelay <= 0) { reef.EelPhase = 2; eelDelay = 2.8f; }
+                SwimEel(ref reef,mainEel.seen,.55f,dt);
+                mainEel.previousTarget = point;
+                if (mainEel.delay <= 0) { reef.EelPhase = 2; mainEel.delay = 2.8f; }
                 return;
             }
-            if (eelDelay <= 0)
+            if (mainEel.delay <= 0)
             {
-                DistractEel(ref reef,EelPoint(eelWaypoint),5);
+                DistractEel(ref reef,EelPoint(mainEel.waypoint),5,mainEel);
                 return;
             }
 
-            Vector3 lead = visible ? Vector3.ClampMagnitude((point - eelPreviousTarget) / dt * .32f,1.65f) : Vector3.zero;
-            eelPreviousTarget = point;
-            SwimEel(ref reef,eelSeen + lead,5.9f,dt);
-            if ((reef.Eel - point).sqrMagnitude > 1.5f * 1.5f || !ClearTo(reef.Eel,eelTarget)) return;
-            var inventory = eelTarget.GetComponent<HarpoonTool>();
+            Vector3 lead = visible ? Vector3.ClampMagnitude((point - mainEel.previousTarget) / dt * .32f,1.65f) : Vector3.zero;
+            mainEel.previousTarget = point;
+            SwimEel(ref reef,mainEel.seen + lead,5.9f,dt);
+            if ((reef.Eel - point).sqrMagnitude > 1.5f * 1.5f || !ClearTo(reef.Eel,mainEel.target)) return;
+            var inventory = mainEel.target.GetComponent<HarpoonTool>();
             bool stoleFish = inventory != null && !inventory.ResistPocketTheft() && inventory.DropPocketCatch();
-            eelTarget.DamageFromCreature(7);
-            DistractEel(ref reef,point,7);
+            mainEel.target.DamageFromCreature(7);
+            DistractEel(ref reef,point,7,mainEel);
             main.Message = stoleFish ? "Сетевик сорвал рыбу и отвлёкся на добычу." : "Сетевик наскочил на водолаза.";
         }
 
-        void DistractEel(ref ReefSnapshot reef,Vector3 point,float seconds)
+        void DistractEel(ref ReefSnapshot reef,Vector3 point,float seconds,EelMemory mainEel=null)
         {
-            eelTarget = null;
-            eelDecoy = point;
-            eelCooldown = seconds;
+            mainEel??=this.mainEel;
+            mainEel.target = null;
+            mainEel.decoy = point;
+            mainEel.cooldown = seconds;
             reef.EelPhase = 3;
         }
 
         void SwimEel(ref ReefSnapshot reef,Vector3 goal,float speed,float dt)
         {
-            var step = SwimToward(reef.Eel,goal,speed * dt,.36f);
+            var step = SwimToward(reef.Eel,goal,speed * NightSpeed * dt,.36f);
             if(ShieldContains(step))step=reef.Eel;
             var travel = step - reef.Eel;
             if (travel.sqrMagnitude > .00001f)
@@ -270,6 +284,7 @@ namespace Raid
 
         bool StrikeReef(Vector3 origin,Vector3 direction)
         {
+            if(StrikeNightEel(origin,direction))return true;
             var reef=reefState.Value;
             if(!reef.Active)return false;
             if(reef.HasEel&&Hits(origin,direction,reef.Eel)){DistractEel(ref reef,EelPoint(EelPatrolCount-1),6);reefState.Value=reef;return true;}
@@ -304,6 +319,7 @@ namespace Raid
 
         DiverMotor NearestVisible(Vector3 point,float radius,bool needsFish=false)
         {
+            radius*=NightEncounterRadius;
             DiverMotor best = null;
             float bestDistance = radius * radius;
             foreach (var diver in DiverMotor.ServerDivers)
@@ -354,6 +370,7 @@ namespace Raid
 
         void ShowReef()
         {
+            ShowNightEncounters();
             if(reefView==null && reefState.Value.Active)
             {
                 var group=new GameObject("Fishing-ground encounters");

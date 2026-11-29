@@ -48,7 +48,7 @@ namespace Raid
     [Serializable]
     public sealed partial class TeamProgress
     {
-        public const int CurrentSchema = 8;
+        public const int CurrentSchema = 9;
         public int schemaVersion = CurrentSchema;
         public int biomass, chitin, scrap, electronics;
         public long lifetimeCatch;
@@ -75,10 +75,10 @@ namespace Raid
 
         public float HungerInterval(ProgressionTuning tuning) => Math.Max(1f, tuning.hungerInterval*(1+TeamFactor(SkillLine.Satiety)));
 
-        public float HungerWindowSeconds(ProgressionTuning tuning) => HungerInterval(tuning)*UnityEngine.Mathf.Clamp(tuning.hungerWindow,0,.5f);
+        public float HungerWindowSeconds(ProgressionTuning tuning) => gameCycleVersion>0 ? dayMaxTime-dayMinTime : HungerInterval(tuning)*UnityEngine.Mathf.Clamp(tuning.hungerWindow,0,.5f);
         public float HungerUntilRisk(ProgressionTuning tuning) =>
-            hungerRemaining-HungerWindowSeconds(tuning)*(hungerTimingAssigned?hungerWindowRoll:.5f);
-        public float HungerLatest(ProgressionTuning tuning) => HungerInterval(tuning)+HungerWindowSeconds(tuning)*.5f;
+            gameCycleVersion>0 ? dayMinTime-dayElapsed : hungerRemaining-HungerWindowSeconds(tuning)*(hungerTimingAssigned?hungerWindowRoll:.5f);
+        public float HungerLatest(ProgressionTuning tuning) => gameCycleVersion>0 ? dayMaxTime : HungerInterval(tuning)+HungerWindowSeconds(tuning)*.5f;
 
         void ScheduleHunger(ProgressionTuning tuning)
         {
@@ -255,9 +255,9 @@ namespace Raid
             return hungerRemaining <= 0f;
         }
 
-        public HungerReport EvaluateHunger(ProgressionTuning tuning)
+        public HungerReport EvaluateHunger(ProgressionTuning tuning, bool scheduleNext = true)
         {
-            int required=RequiredFood(tuning);
+            int required=gameCycleVersion>0 && gamePhase==GameCyclePhase.Feeding ? cycleRequiredFood : RequiredFood(tuning);
             HungerReport report = new HungerReport { required = required, paid = offeringPoints,
                 deficit = (float)Math.Max(0,required-offeringPoints) / required,
                 outcome = offeringPoints == 0 ? FeedingOutcome.None : offeringPoints < required ? FeedingOutcome.Underfed :
@@ -271,7 +271,7 @@ namespace Raid
             }
             long retained=(long)Math.Max(0,offeringPoints-required)*TeamValue(SkillLine.Carryover)/100;
             offeringPoints=(int)Math.Min((long)Math.Max(0,tuning.maximumFoodCarry)*FoodScale,retained);
-            ScheduleHunger(tuning);
+            if(scheduleNext)ScheduleHunger(tuning);
             if(feedingCycle<int.MaxValue)feedingCycle++;
             return report;
         }
@@ -287,6 +287,7 @@ namespace Raid
 
         public void Validate()
         {
+            ValidateFeedingCycle();
             if (schemaVersion != CurrentSchema) throw new InvalidOperationException("Unsupported team save schema: " + schemaVersion);
             if (biomass < 0 || chitin < 0 || scrap < 0 || electronics < 0 || lifetimeCatch < 0 || offeringPoints < 0 ||
                 expeditionDepth < 1 || expeditionDepth > highestDepth || rationCyclesUntilReady < 0 || rationCyclesUntilReady > 2 ||

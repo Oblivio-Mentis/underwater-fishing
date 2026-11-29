@@ -97,7 +97,7 @@ namespace Raid
 
         public override void OnStopServer() => StopDefense();
 
-        public override void OnStopClient() { StopDefensePresentation();if(reefView!=null)reefView.gameObject.SetActive(false); predatorView.gameObject.SetActive(false); waveView.gameObject.SetActive(false); }
+        public override void OnStopClient() { StopDefensePresentation();if(nightEelView)nightEelView.gameObject.SetActive(false);if(reefView!=null)reefView.gameObject.SetActive(false); predatorView.gameObject.SetActive(false); waveView.gameObject.SetActive(false); }
 
         public void SetDepth(int tier)
         {

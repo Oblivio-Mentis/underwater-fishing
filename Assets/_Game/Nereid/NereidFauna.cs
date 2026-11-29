@@ -21,6 +21,7 @@ namespace Raid.Nereid
         ParticleSystem silt;
         byte previousKraken;
         bool first;
+        bool firstEel=true;
 
         public void Build(Transform angler)
         {
@@ -270,6 +271,34 @@ namespace Raid.Nereid
             }
         }
 
+        internal void BuildEelOnly()
+        {
+            skin=Material("NereidReef","Night eel skin");
+            luminous=Material("NereidReef","Night eel photophores");
+            skin.SetFloat("_Hide",1);luminous.SetFloat("_Glow",1.35f);
+            MakeEel();first=true;
+        }
+        internal void PresentEelOnly(ThreatDirector.ReefSnapshot state)
+        {
+            float t=Time.time;
+            float blend=firstEel || !eel.gameObject.activeSelf || (eel.position-state.Eel).sqrMagnitude>144f
+                ?1:1-Mathf.Exp(-Time.deltaTime*9);
+            eel.gameObject.SetActive(state.HasEel);
+            if(state.HasEel)
+            {
+                eel.position=Vector3.Lerp(eel.position,state.Eel,blend);
+                if(state.EelHeading.sqrMagnitude>.1f)eel.rotation=Quaternion.Slerp(eel.rotation,Quaternion.LookRotation(state.EelHeading),blend);
+                for(int i=0;i<eelBody.Count;i++)
+                {
+                    float u=i/(float)(eelBody.Count-1);
+                    eelBody.Path[i]=new Vector3(Mathf.Sin(u*6.4f-t*(state.EelPhase==2?7.6f:3.7f))*.52f*u,Mathf.Sin(u*4-t*1.4f)*u*.24f,-3.7f*u);
+                }
+                eelBody.Deform();
+                eelPhotophores.localScale = Vector3.one * (state.EelPhase == 1 ? 1 + .12f * Mathf.Sin(t*14) : 1);
+            }
+            firstEel=false;
+        }
+
         public void Present(ThreatDirector.ReefSnapshot state)
         {
             float t=Time.time,blend=first?1:1-Mathf.Exp(-Time.deltaTime*9);
@@ -287,19 +316,8 @@ namespace Raid.Nereid
                     petals[i].localRotation=Quaternion.Slerp(petals[i].localRotation,
                         Quaternion.Euler(state.ClamClosed?closedAngle:openAngle,0,0),1-Mathf.Exp(-Time.deltaTime*(state.ClamClosed?14:5)));
                 }
-            eel.gameObject.SetActive(state.HasEel);kraken.gameObject.SetActive(state.HasKraken);
-            if(state.HasEel)
-            {
-                eel.position=Vector3.Lerp(eel.position,state.Eel,blend);
-                if(state.EelHeading.sqrMagnitude>.1f)eel.rotation=Quaternion.Slerp(eel.rotation,Quaternion.LookRotation(state.EelHeading),blend);
-                for(int i=0;i<eelBody.Count;i++)
-                {
-                    float u=i/(float)(eelBody.Count-1);
-                    eelBody.Path[i]=new Vector3(Mathf.Sin(u*6.4f-t*(state.EelPhase==2?7.6f:3.7f))*.52f*u,Mathf.Sin(u*4-t*1.4f)*u*.24f,-3.7f*u);
-                }
-                eelBody.Deform();
-                eelPhotophores.localScale = Vector3.one * (state.EelPhase == 1 ? 1 + .12f * Mathf.Sin(t*14) : 1);
-            }
+            PresentEelOnly(state);
+            kraken.gameObject.SetActive(state.HasKraken);
             if (state.HasKraken)
             {
                 float breath = Mathf.Sin(t * .9f) * .035f;

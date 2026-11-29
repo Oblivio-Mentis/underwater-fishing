@@ -336,7 +336,8 @@ namespace Raid.UI
             note.color=state==SkillNodeState.Available?Cyan:bought?Muted:Amber;
             UiKit.Set(note,waiting?"Подтверждение хоста…":bought?"Куплено":blocked!=null?"Пока недоступно":
                 !techControl?"Подойдите к монитору":state==SkillNodeState.Available?"Готово к покупке":"Не хватает материалов");
-            buy.interactable=!waiting && techControl && state==SkillNodeState.Available;
+            buy.interactable=team.CanBuyUpgrades && !waiting && techControl && state==SkillNodeState.Available;
+            if(!team.CanBuyUpgrades)UiKit.Set(note,"Покупка улучшений доступна ночью");
             UiKit.Caption(buy,bought?"Приобретено":"Купить  ·  ПКМ по узлу");
         }
 
@@ -392,7 +393,7 @@ namespace Raid.UI
         {
             var team=app.Context.View;
             if(!TechnologyOpen || transition<1 || pendingTech!=null || pending!=SkillId.None ||
-                selectedTech==null || team==null || !app.Context.NearTerminal || app.Context.Player==null ||
+                selectedTech==null || team==null || !team.CanBuyUpgrades || !app.Context.NearTerminal || app.Context.Player==null ||
                 app.Context.Player.IsHelpless || TechStatus(team,selectedItem,selectedTech)!=SkillNodeState.Available)return;
             pendingTech=selectedItem;pendingUpgrade=selectedTech.Upgrade;pendingTechRank=selectedTech.TechRank;techAccepted=false;
             techRequestUntil=Time.unscaledTime+7;

@@ -2,6 +2,7 @@
 .DS_Store
 .claude/worktrees/
 .studioigor/captures/
+.studioigor/feeding-review/
 .studioigor/refs/**/*.jpg
 .studioigor/refs/**/*.jpeg
 .studioigor/refs/**/*.png

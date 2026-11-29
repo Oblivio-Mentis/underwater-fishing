@@ -57,7 +57,7 @@ namespace Raid.Nereid
             transform.localPosition=restPosition+Vector3.forward*(release*.045f);
             var w=RaidWorld.Instance;float intensity=1.7f;
             if(w!=null&&w.NetworkObject!=null&&w.IsClientInitialized&&w.View!=null)
-                intensity=w.FishRoute.active&&w.FishRoute.feeding?2.7f:w.View.hungerRemaining<20?2.2f:1.7f;
+                intensity=w.FishRoute.active&&w.FishRoute.feeding?2.7f:w.View.gamePhase==GameCyclePhase.Feeding?2.2f:1.7f;
             intensity+=swallow*.45f+charge*.65f+release*1.0f;
             block.SetColor("_EmissionColor",new Color(.9f,.3f,.055f)*intensity);
             if(eyes!=null)foreach(var eye in eyes)if(eye!=null)eye.SetPropertyBlock(block);

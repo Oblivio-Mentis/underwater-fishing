@@ -47,6 +47,7 @@ namespace Raid
         // The expected rank/revision belongs to the purchase shown on the client's screen.
         public bool TryBuyTech(string item,string upgrade,int expectedRank,int revision,Func<bool> persist,out string reason)
         {
+            if(!CanBuyUpgrades){reason="Покупка улучшений доступна ночью";return false;}
             int current=TechRank(item,upgrade);
             if(current!=expectedRank || revision!=teamRevision)
             {reason="Казна или ранг изменились. Обновите выбор";return false;}

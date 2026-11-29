@@ -81,6 +81,9 @@ namespace Raid
             string[] args=Environment.GetCommandLineArgs();
             int saveArg=Array.IndexOf(args,"-raid-save");
             if(saveArg>=0 && saveArg+1<args.Length) savePath=args[saveArg+1];
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if(FeedingCycleTrial.Active)savePath=FeedingCycleTrial.SavePath;
+#endif
             if(Array.IndexOf(args,"-raid-new-campaign")>=0)
             {
                 var absolute=Path.GetFullPath(savePath);
@@ -89,6 +92,9 @@ namespace Raid
             try { team=File.Exists(savePath)?TeamSave.Load(savePath,progression):new TeamProgress(progression); }
             catch(Exception e) { saveFailed=true; team=new TeamProgress(progression); message.Value="Сохранение несовместимо или повреждено. Запустите новую кампанию из Start-New-Campaign.cmd"; Debug.LogError("[RAID Save] "+e.Message); }
             pendingDepth=team.expeditionDepth;
+            feedingRandom=MarineSpawn.NewStream(271828);
+            feedingRoll=FeedingRoll;
+            team.EnsureFeedingCycle(progression,FeedingRoll);
             StartTech();
             ClearRackOrders();
             StartGosha();
@@ -151,6 +157,7 @@ namespace Raid
         private void FixedUpdate()
         {
             if(!IsServerInitialized || team==null) return;
+            team.ObserveFoodOpportunity(CountAvailableFood());
             EnsureInventionRack();
             TickRackOrders(Time.fixedDeltaTime);
             TickLooseFish(Time.fixedDeltaTime);
@@ -173,24 +180,7 @@ namespace Raid
             }
             if(!salvageYield.IsEmpty)
                 SendProcessingReceipt(salvageYield,beforeHoist,team.Treasury,fromSalvage:true);
-            // A defense belongs to the deadline that just expired. The next feeding
-            // interval stays full in the save and begins ticking when defense ends.
-            if(transitionRemaining<=0 && (threats==null || !threats.WaveActive) && team.TickHunger(Time.fixedDeltaTime,progression))
-            {
-                var report=team.EvaluateHunger(progression);
-                message.Value="Feeding: "+report.outcome+" ("+TeamProgress.FoodText(report.paid)+"/"+TeamProgress.FoodText(report.required)+")";
-                if(report.Attack && threats!=null)
-                {
-                    if(Nereid.NereidVessel.Active)threats.BeginDefense(report);
-                    else
-                    {
-                        waveLossBudget=team.StockLossLimit(progression);
-                        threats.StartWave(report.deficit*(1-report.mitigation),Mathf.Max(1,team.highestDepth-1));
-                    }
-                }
-                Publish();
-                Save();
-            }
+            TickAdaptiveFeeding(Time.fixedDeltaTime);
             if(transitionRemaining>0)
             {
                 transitionRemaining-=Time.fixedDeltaTime;
@@ -311,7 +301,11 @@ namespace Raid
                     if(chosen==CurrentDepth || !team.CanVisitDepth(chosen) || !AllInside() || team.hoistPhase!=HoistPhase.Loading || team.cargo.Count>0) break;
                     pendingDepth=chosen; transitionRemaining=tuning.transitionSeconds; message.Value="Changing depth…"; success=true; break;
                 case WorldAction.Process: success=factory?ChooseFishRoute(id,CatchDestination.Process):ProcessDeliveredFish(id); break;
-                case WorldAction.Feed: success=factory?ChooseFishRoute(id,CatchDestination.Feed):team.Feed(id,progression); break;
+                case WorldAction.Feed:
+                    if(factory)success=ChooseFishRoute(id,CatchDestination.Feed);
+                    else if(CanBeginFeeding && team.tank.Exists(item=>item.id==id && item.offering>0) && team.TryStartFeeding(CountAvailableFood(),progression))
+                        success=team.Feed(id,progression);
+                    break;
                 case WorldAction.HoldFish: success=ChooseFishRoute(id,CatchDestination.Hold);break;
                 case WorldAction.SendFish:
                 case WorldAction.SendProcessingDraft:
@@ -410,6 +404,7 @@ namespace Raid
             }
             Save();
             foreach(var fish in FishActor.FindObjectsByType<FishActor>()) fish.EnterHabitat(fish.depthTier==pendingDepth);
+            ApplyCycleToHabitat();
             foreach(var loot in FindObjectsByType<LootActor>()) loot.SetDepth(pendingDepth);
             if(threats!=null){threats.SetDepth(pendingDepth);threats.ResumeDefense(team.ongoingDefense);}
             if(!saveFailed) message.Value="Depth "+depth.Value+": catch fish and deliver cargo";

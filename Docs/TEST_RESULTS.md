@@ -35,3 +35,6 @@ The executable is Unity's bootstrap and has the same hash across builds. Runtime
 Local review commits:004cfae Foundation; c3ef3db fishing; 2e8925f progression; a541152 integrated gameplay; f1157de network-tested build; cf12346 latest build with later-tier material costs and23passing tests. Networking code is unchanged by cf12346; its multi-process smoke was not repeated. No remote push or main merge.
 
 Abrupt Windows host loss: PASS, client logged Timeout and an explicit ended-session message. Packaging initially encountered Unity's open data-file lock; closed test processes and successfully packaged afterward. The packaging script now rejects a running build.
+
+## 2026-11-29 — adaptive Kraken feeding
+Unity 6000.5.6f1, InterfaceVerticalSlice: 146/146 EditMode tests and 18/18 live Play Mode checks passed. The disposable campaign exercised the actual fish pipe, a start with one second remaining, server/client phase snapshots, night wildlife suppression, additional night encounters at depth 2, the navigation sleep button and dawn cleanup. HUD, sleep monitor and cheat diagnostics were captured and inspected. Evidence: [AdaptiveFeedingValidation.json](AdaptiveFeedingValidation.json); local captures: `.studioigor/feeding-review/`. No separate remote client or two-device Steam session was run for this change.

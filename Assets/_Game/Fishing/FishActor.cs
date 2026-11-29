@@ -201,6 +201,7 @@ namespace Raid
         public void SetDepthActive(bool active)
         {
             if (!IsServerInitialized) return;
+            if(nightSuppressed)active=false;
             goshaCarried=false;goshaRespawn=0;
             ClearFishing();
             arrivalPending=false;
@@ -277,6 +278,7 @@ namespace Raid
         private void FixedUpdate()
         {
             if (!IsServerInitialized || _runtime == null) return;
+            if(nightSuppressed && Mode!=FishMode.Captured)return;
             if(goshaCarried)return;
             if(goshaRespawn>0){TickGoshaRespawn();return;}
             if(arrivalPending)TryArrive();
@@ -384,8 +386,9 @@ namespace Raid
                 transform.rotation = Quaternion.Slerp(transform.rotation, visual.Rotation, turnBlend);
             }
             lastVisualActive = visual.Active;
-            bool collidable = !visual.Reserved && visual.Active && Mode != FishMode.Transported && Mode != FishMode.Captured;
-            bool visible = visual.Active && Mode != FishMode.Transported && !visual.Stowed && !IsHeldByLocalPlayer;
+            bool nightWild=RaidWorld.Instance && RaidWorld.Instance.IsNight && Mode!=FishMode.Captured;
+            bool collidable = !nightWild && !visual.Reserved && visual.Active && Mode != FishMode.Transported && Mode != FishMode.Captured;
+            bool visible = !nightWild && visual.Active && Mode != FishMode.Transported && !visual.Stowed && !IsHeldByLocalPlayer;
             PresentWake(visual,visible && !visual.Reserved,snap);
             PresentFx(visual,visible && !visual.Reserved);
             if(_model!=null)

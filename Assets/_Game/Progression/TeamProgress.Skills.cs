@@ -45,8 +45,12 @@ namespace Raid
 
         public int FoodValue(CatchItem item, ProgressionTuning tuning)
         {
-            int category=TeamValue(item.offering<=2 ? SkillLine.SmallRation : SkillLine.LargeRation);
-            return checked(item.offering*(FoodScale+TeamValue(SkillLine.Nutrition)+category));
+            return FoodValue(item.offering);
+        }
+        public int FoodValue(int baseOffering)
+        {
+            int category=TeamValue(baseOffering<=2 ? SkillLine.SmallRation : SkillLine.LargeRation);
+            return checked(baseOffering*(FoodScale+TeamValue(SkillLine.Nutrition)+category));
         }
 
         public MaterialCost ProcessPreview(CatchItem item, ProgressionTuning tuning)
@@ -85,6 +89,11 @@ namespace Raid
             projection.goshaDen=new List<GoshaJunkKind>(goshaDen);
             projection.tank=tank.ConvertAll(item=>item.PublicCopy());
             projection.cargo=cargo.ConvertAll(item=>item.PublicCopy());
+            projection.feedingTimer=null;
+            projection.feedingHistory=null;
+            projection.cycleFoodPeak=projection.cycleDivertedFood=0;
+            projection.availableFoodBeforeFeeding=projection.reservoirFoodBeforeFeeding=0;
+            projection.hungerRemaining=0;
             return projection;
         }
 
@@ -92,6 +101,7 @@ namespace Raid
             ProgressionTuning tuning, Func<bool> persist, out string reason)
         {
             var perk=SkillTreeDefinition.Get(id);
+            if(!CanBuyUpgrades){reason="Покупка улучшений доступна ночью";return false;}
             if(buyer==null || Player(buyer.key)!=buyer){reason="Профиль не подключён";return false;}
             if(perk==null){reason="Неизвестный узел";return false;}
             var owned=perk.Team ? teamSkills : buyer.skills;
@@ -133,6 +143,7 @@ namespace Raid
             int index=tank.FindIndex(item=>item.id==id);
             if(index<0)return false;
             var fish=tank[index];
+            ObserveFoodOpportunity(ReservoirFood(tuning)+offeringPoints);
             var points=ProcessPreview(fish,tuning);
             int b=checked(points.biomass+processingRemainder.biomass);
             int c=checked(points.chitin+processingRemainder.chitin);
@@ -140,6 +151,7 @@ namespace Raid
             int e=checked(points.electronics+processingRemainder.electronics);
             var total=new MaterialCost(b/100,c/100,s/100,e/100);
             if(teamRevision==int.MaxValue || !Treasury.CanAdd(total))return false;
+            RecordFoodDiversion(FoodValue(fish,tuning));
             int revision=checked(teamRevision+1);
             Treasury=Treasury.Add(total);
             teamRevision=revision;

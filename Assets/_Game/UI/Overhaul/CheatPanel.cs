@@ -41,7 +41,7 @@ namespace Raid.UI
         readonly UiRoot root;
         readonly RectTransform surface, resourcesPage, fishPage, fishList;
         readonly TMP_InputField amount;
-        readonly TMP_Text section, column, feedback, actionText;
+        readonly TMP_Text section, column, feedback, actionText, feedingDiagnostics;
         readonly Button resourcesTab, fishTab, grant, decrease, increase;
         readonly ModeSwitch noclip, fast;
         readonly List<ItemRow> resources = new(), fish = new();
@@ -55,6 +55,11 @@ namespace Raid.UI
         {
             this.root = root;
             surface = UiKit.Panel(root.transform, "CheatPanel", Ink, true).rectTransform;
+            var diagnostics=UiKit.Panel(surface,"Feeding diagnostics",Ink,true).rectTransform;
+            At(diagnostics,-448,0,440,386);
+            feedingDiagnostics=Text(diagnostics,"Adaptive timer details","",14,12,412,360,18,UiTheme.Text,TextAlignmentOptions.TopLeft);
+            feedingDiagnostics.textWrappingMode=TextWrappingModes.Normal;
+            feedingDiagnostics.overflowMode=TextOverflowModes.Overflow;
             UiKit.Place(surface, new Vector2(1,.5f), new Vector2(1,.5f), new Vector2(-28,0), new Vector2(Width,610));
             var edge = surface.gameObject.AddComponent<Outline>();
             edge.effectColor = UiTheme.Edge;
@@ -277,6 +282,8 @@ namespace Raid.UI
             var view=root.Context.View;
             var world=root.Context.World;
             if(view==null || !world || !player)return;
+            world.RefreshFeedingDebug();
+            UiKit.Set(feedingDiagnostics,world.FeedingDebug);
             UpdateFishList(world.CheatFishSpecies);
             resourcesPage.gameObject.SetActive(!showingFish);
             fishPage.gameObject.SetActive(showingFish);

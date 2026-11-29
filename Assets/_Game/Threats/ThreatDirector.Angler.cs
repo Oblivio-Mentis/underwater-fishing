@@ -19,7 +19,7 @@ namespace Raid
         bool anglerBit, firstAnglerArrival;
 
         PredatorProfile P => anglerProfile;
-        float AnglerScale => depthTier > 1 ? P.deepSpeedMultiplier : 1;
+        float AnglerScale => (depthTier > 1 ? P.deepSpeedMultiplier : 1)*NightSpeed;
         public int BiteSequence => state.Value.BiteSequence;
         public int BiteVictim => state.Value.BiteVictim;
         public Vector3 BiteDirection => state.Value.BiteDirection;

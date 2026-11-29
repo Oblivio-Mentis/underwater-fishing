@@ -78,6 +78,7 @@ namespace Raid
 
         void TryArrive()
         {
+            if(nightSuppressed)return;
             if(Time.time<arrivalAt)return;
             int budget = 0;
             foreach (var other in ServerSchool)

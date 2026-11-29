@@ -27,6 +27,7 @@ namespace Raid
 
         internal void BuyTechnology(DiverMotor diver,string id,string upgrade,int rank,int revision)
         {
+            if(team?.CanBuyUpgrades!=true){if(diver)SkillReply(diver.Owner,false,"Покупка улучшений доступна ночью");return;}
             if(!RigRequest(diver) || !ShipConsole.CanUseKind(diver,ShipConsoleKind.SkillTree))return;
             bool ok=team.TryBuyTech(id,upgrade,rank,revision,SaveTransaction,out var reason);
             if(ok){Publish();diver.ConfirmInteraction();}

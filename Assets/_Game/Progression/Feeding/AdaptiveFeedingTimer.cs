@@ -21,6 +21,7 @@ namespace Raid
         public float acceleratedDelay = .05f;
         public float nightThreatSpeed = 1.35f;
         public float nightEncounterRadius = 1.4f;
+        public bool nightExtraEel = true;
     }
 
     [Serializable]

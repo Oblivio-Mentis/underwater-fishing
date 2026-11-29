@@ -12,6 +12,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd37fd5bfb16f3d4098d7bb9aee47a7f, type: 3}
   m_Name: ProgressionTuning
   m_EditorClassIdentifier: Raid.Progression::Raid.ProgressionTuning
+  feeding:
+    minFeedingTime: 240
+    maxFeedingTime: 420
+    feedingStartSeconds: 45
+    nightSeconds: 180
+    strongReliefMin: 0.8
+    softReliefMin: 0.6
+    softStockMin: 0.9
+    softStockMax: 1.2
+    surplusFoodRatio: 1.5
+    surplusEarlyChance: 0.5
+    surplusEarlyMax: 1.1
+    lowFoodRatio: 0.5
+    acceleratedChance: 0.1
+    acceleratedDelay: 0.05
+    nightThreatSpeed: 1.35
+    nightEncounterRadius: 1.4
+    nightExtraEel: 1
   cargoCapacity: 8
   reservoirCapacity: 24
   raisingSeconds: 8

@@ -19,6 +19,7 @@ namespace Raid
                     position = state.Value.PredatorPosition;
                     break;
                 case "NetEel":
+                    if(NearNightEel(centre,radius))return true;
                     if (!reefState.Value.HasEel) return false;
                     position = reefState.Value.Eel;
                     break;
@@ -30,6 +31,15 @@ namespace Raid
         internal bool TakeCageAnimal(CageSpecies species, Vector3 centre, float radius)
         {
             if (!CageAnimalNear(species, centre, radius)) return false;
+            if(species.id=="NetEel" && NearNightEel(centre,radius))
+            {
+                var extra=nightEelState.Value;
+                extra.HasEel=false;extra.EelPhase=0;
+                extraEel.target=null;
+                nightEelState.Value=extra;
+                nextNightEelArrival=Time.time+Mathf.Max(1,tuning.predatorRespawnSeconds);
+                return true;
+            }
             if (species.id == "ReefAngler")
             {
                 var main = state.Value;
@@ -44,7 +54,7 @@ namespace Raid
                 var reef = reefState.Value;
                 reef.HasEel = false;
                 reef.EelPhase = 0;
-                eelTarget = null;
+                mainEel.target = null;
                 reefState.Value = reef;
                 nextCagedEelArrival = Time.time + Mathf.Max(1f, tuning.predatorRespawnSeconds);
             }
@@ -71,6 +81,12 @@ namespace Raid
                 DistractEel(ref reef,point+Vector3.forward*3,4);
                 reefState.Value = reef;
             }
+            else if(id=="NetEel" && RaidWorld.Instance && RaidWorld.Instance.IsNight && !nightEelState.Value.HasEel)
+            {
+                var extra=new ReefSnapshot {Active=true,HasEel=true,Eel=point,EelHeading=Vector3.forward};
+                DistractEel(ref extra,point+Vector3.forward*3,4,extraEel);
+                nightEelState.Value=extra;
+            }
         }
 
         internal void AdvertiseCage(Vector3 centre, DiverMotor bait, float radius, bool artificial, bool attractEel)
@@ -95,16 +111,23 @@ namespace Raid
                 }
             }
             var reef = reefState.Value;
-            if (attractEel && reef.HasEel && bait && eelTarget == null && (reef.Eel-centre).sqrMagnitude < radius*radius &&
+            if(AttractEelToCage(ref reef,mainEel,centre,bait,radius,attractEel))reefState.Value=reef;
+            var extra=nightEelState.Value;
+            if(AttractEelToCage(ref extra,extraEel,centre,bait,radius,attractEel))nightEelState.Value=extra;
+        }
+        bool AttractEelToCage(ref ReefSnapshot reef,EelMemory mainEel,Vector3 centre,DiverMotor bait,float radius,bool attractEel)
+        {
+            if (attractEel && reef.HasEel && bait && mainEel.target == null && (reef.Eel-centre).sqrMagnitude < radius*radius &&
                 CanPursue(bait) && ClearTo(reef.Eel,bait))
             {
-                eelTarget = bait;
-                eelDelay = 1.38f;
-                eelBlindTime = 0;
-                eelSeen = eelPreviousTarget = BodyPoint(bait);
+                mainEel.target = bait;
+                mainEel.delay = 1.38f;
+                mainEel.blindTime = 0;
+                mainEel.seen = mainEel.previousTarget = BodyPoint(bait);
                 reef.EelPhase = 1;
-                reefState.Value = reef;
+                return true;
             }
+            return false;
         }
     }
 }
