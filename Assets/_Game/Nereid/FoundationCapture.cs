@@ -212,6 +212,7 @@ namespace Raid.Nereid
             var route=JsonUtility.FromJson<Set>(File.ReadAllText(Argument("-raid-foundation-tour"))).cameras;
             if(route.Length<2)throw new InvalidOperationException("Tour requires a start and at least one destination.");
             yield return AtMark(route[0].feet,route[0].look);
+            yield return ToggleHelmet(false);
             var listener=eye.GetComponentInChildren<AudioListener>();
             if(!listener || !listener.enabled)throw new InvalidOperationException("Missing active diver listener");
             var mix=listener.gameObject.AddComponent<FoundationListenerCapture>();
@@ -227,6 +228,7 @@ namespace Raid.Nereid
                     host.QaSwimToward(mark.feet,.10f);
                     yield return null;
                 }
+                if(mark.prop=="lamp-on" || mark.prop=="lamp-off")yield return ToggleHelmet(mark.prop=="lamp-on");
                 float inspect=Time.unscaledTime+2.7f;
                 while(Time.unscaledTime<inspect){Pan(mark.look);yield return null;}
                 report.views.Add(new View{id=mark.name,owner=host.OwnerId,eye=eye.transform.position,forward=eye.transform.forward});

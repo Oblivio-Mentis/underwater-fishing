@@ -125,7 +125,7 @@ namespace Raid.Nereid
                         }
                         if(clear>0)
                         {
-                            if(ids.Contains("R15"))Shot("R16");
+                            if(clear==5 && ids.Contains("R15"))Shot("R16");
                             if(peerTool.HookedFish && peerVisible && Vector3.Distance(peer.transform.position,pos)<14f)Shot("R17");
                             if(distance<7f)Shot("R18");
                             hiddenSince=-1;
@@ -207,15 +207,35 @@ namespace Raid.Nereid
                 if(!StationClear(fishingEye) || !StationClear(fish) ||
                     !MarineSpawn.ClearLeg(fishingEye,fish,.18f,4)) {yield return null;continue;}
                 host.Teleport(fishingEye-Vector3.up*EyeHeight);
-                subject.SetArtMark(fish,Quaternion.LookRotation(shoulder,Vector3.up));
-                Physics.SyncTransforms();
-                yield return null;
-                if(!AimAtFish(subject))continue;
-                yield return null;
-                if(!gun.QaFireOwned())continue;
-                float deadline=Time.unscaledTime+1.25f;
-                while(!gun.HookedFish && Time.unscaledTime<deadline)yield return null;
-                if(gun.HookedFish!=subject)continue;
+                // The owner sends yaw to the server on its input tick. Test the ray used by FireServer
+                // before dispatch, rather than firing on the earlier frame that moved the local camera.
+                float deadline=Time.unscaledTime+3.5f;
+                float nextShot=0, nextMark=0;
+                int shots=0, hits=0;
+                while(!gun.HookedFish && Time.unscaledTime<deadline && subject.Mode==FishMode.Roam)
+                {
+                    if(Time.unscaledTime>=nextMark)
+                    {
+                        subject.SetArtMark(fish,Quaternion.LookRotation(shoulder,Vector3.up));
+                        Physics.SyncTransforms();
+                        nextMark=Time.unscaledTime+.26f;
+                    }
+                    AimAtFish(subject);
+                    Vector3 muzzle=host.transform.position+Vector3.up*EyeHeight;
+                    if(HarpoonTool.AimCast(gun.tuning,muzzle,host.AimDirection,out var ray) &&
+                        ray.collider.GetComponentInParent<FishActor>()==subject)
+                    {
+                        hits++;
+                        if(Time.unscaledTime>=nextShot && gun.QaFireOwned())
+                        { shots++; nextShot=Time.unscaledTime+gun.tuning.fireCooldown+.02f; }
+                    }
+                    yield return null;
+                }
+                if(gun.HookedFish!=subject)
+                {
+                    Debug.Log($"[Portrait] {attempt}: server ray hit {hits} times, dispatched {shots} shots on {subject.SpeciesId}");
+                    continue;
+                }
 
                 // Frame the fisherman and Stalker on opposite sides of the helper's view.
                 Vector3 crew=host.transform.position+Vector3.up*.28f;
