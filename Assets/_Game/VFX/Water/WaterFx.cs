@@ -213,6 +213,12 @@ namespace Raid.Vfx
                     new Keyframe(0,sheet?.92f:1.08f),new Keyframe(.38f,sheet?1.2f:.9f),new Keyframe(1,sheet?.58f:1.02f)));
                 shapeOverLife.z=new ParticleSystem.MinMaxCurve(1,AnimationCurve.EaseInOut(0,sheet?.80f:.94f,1,sheet?1.32f:1.05f));
             }
+            if (style.kind==WaterFxKind.Silt)
+            {
+                var spread=ps.sizeOverLifetime;
+                spread.enabled=true;
+                spread.size=new ParticleSystem.MinMaxCurve(1,AnimationCurve.EaseInOut(0,.62f,1,1.75f));
+            }
             var fade=ps.colorOverLifetime;fade.enabled=true;var g=new Gradient();
             g.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.white,1)},
                 new[]{new GradientAlphaKey(0,0),new GradientAlphaKey(1,Mathf.Clamp(style.fadeIn,.005f,.43f)),

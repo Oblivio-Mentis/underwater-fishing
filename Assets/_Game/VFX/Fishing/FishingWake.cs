@@ -1,0 +1,171 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Raid.Vfx
+{
+    // World-space pressure packets. All fish share a single mesh submission and the camera's existing colour copy.
+    [DefaultExecutionOrder(210)]
+    public sealed class FishingWake : MonoBehaviour
+    {
+        const int Capacity = 20;
+        const int Reserve = 4;
+        struct Vortex
+        {
+            public Vector3 center, heading, across, up;
+            public float start, life, radius, length, bend, phase;
+            public bool important;
+        }
+
+        static FishingWake live;
+        static readonly int CenterId = Shader.PropertyToID("_WakeCenter");
+        static readonly int AcrossId = Shader.PropertyToID("_WakeAcross");
+        static readonly int UpId = Shader.PropertyToID("_WakeUp");
+        static readonly int HeadingId = Shader.PropertyToID("_WakeHeading");
+        static readonly int FlowId = Shader.PropertyToID("_WakeFlow");
+        readonly Vortex[] packets = new Vortex[Capacity];
+        readonly Vector4[] centers = new Vector4[Capacity], across = new Vector4[Capacity],
+            up = new Vector4[Capacity], headings = new Vector4[Capacity], flow = new Vector4[Capacity];
+        MeshRenderer field;
+        MaterialPropertyBlock block;
+        Mesh proxies;
+        Camera eye;
+        int serial;
+        bool pending;
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        static bool studyVisible = true;
+        public static bool VisibleForStudy
+        {
+            get => studyVisible;
+            set { studyVisible = value; if (live && live.field) live.field.enabled = value && live.pending; }
+        }
+#endif
+        static readonly bool disabled = DisabledAtLaunch();
+        static bool DisabledAtLaunch()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            int i = System.Array.IndexOf(args, "-raid-fishing-refraction");
+            return i >= 0 && i + 1 < args.Length && string.Equals(args[i+1], "off", System.StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static void Emit(Vector3 point, Vector3 push, Vector3 fishForward, float radius, float length,
+            float bend, float lifetime, bool priority)
+        {
+            if (disabled || !WaterFx.PresentationEnabled || bend <= 0 || radius <= 0 || length <= 0 || lifetime <= 0 ||
+                !Application.isPlaying || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || !WaterFx.WaterAt(point)) return;
+            if (!live)
+            {
+                var material = FishingArt.WakeMaterial;
+                if (!material || !material.shader.isSupported || !(GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset pipeline)
+                    || !pipeline.supportsCameraOpaqueTexture) return;
+                live = new GameObject("Fishing water displacement").AddComponent<FishingWake>();
+                live.Initialize(material);
+            }
+            live.Add(point, push, fishForward, radius, length, bend, lifetime, priority);
+        }
+
+        void Add(Vector3 point, Vector3 push, Vector3 fishForward, float radius, float length, float bend, float life, bool important)
+        {
+            if (!eye || !eye.isActiveAndEnabled) eye = Camera.main;
+            if (!eye || (eye.transform.position - point).sqrMagnitude > 28f*28f) return;
+            float now = Time.time, best = float.NegativeInfinity;
+            int slot = -1, limit = important ? Capacity : Capacity - Reserve;
+            for (int i = 0; i < limit; ++i)
+            {
+                var old = packets[i];
+                if (old.life <= 0 || now >= old.start + old.life) { slot = i; break; }
+                if (old.important && !important) continue;
+                float fraction = (now - old.start) / old.life;
+                if ((important || fraction > .69f) && fraction - (old.important ? 1 : 0) > best)
+                { slot = i; best = fraction - (old.important ? 1 : 0); }
+            }
+            if (slot < 0) return;
+            Vector3 z = push.sqrMagnitude > .001f ? push.normalized : Vector3.up;
+            Vector3 x = Vector3.ProjectOnPlane(-fishForward,z);
+            if (x.sqrMagnitude < .01f) x = Vector3.Cross(Mathf.Abs(z.y) > .9f ? Vector3.right : Vector3.up, z);
+            x.Normalize();
+            packets[slot] = new Vortex
+            {
+                center=point, heading=z, across=x, up=Vector3.Cross(z,x), start=now, life=life,
+                radius=radius, length=length, bend=bend, phase=(++serial%29)*.83f, important=important
+            };
+            pending = true;
+        }
+
+        void LateUpdate()
+        {
+            if (!pending) return;
+            bool any = false;
+            Bounds bounds = default;
+            float now = Time.time;
+            for (int i = 0; i < Capacity; ++i)
+            {
+                var p = packets[i];
+                float t = p.life > 0 ? (now-p.start)/p.life : 1;
+                if (t >= 1) { flow[i] = Vector4.zero; continue; }
+                float expand = Mathf.Lerp(.67f, 1.28f, t);
+                float wide = p.radius * expand;
+                float deep = p.length * Mathf.Lerp(.64f, 1.17f, t);
+                var c = p.center + p.heading*p.length*(.19f + .76f*t) + p.across*p.radius*t*.36f + Vector3.up*(.07f*t);
+                centers[i] = new Vector4(c.x,c.y,c.z,t);
+                across[i] = Axis(p.across,wide);
+                up[i] = Axis(p.up,wide*.78f);
+                headings[i] = Axis(p.heading,deep);
+                flow[i] = new Vector4(p.bend, p.phase, 0, 0);
+                var span = new Bounds(c,Vector3.one*(2*(wide*1.78f+deep)));
+                if (any) bounds.Encapsulate(span); else bounds=span;
+                any=true;
+            }
+            pending=any;
+            field.enabled=any;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            field.enabled &= studyVisible;
+#endif
+            if (!any) return;
+            proxies.bounds = bounds;
+            block.SetVectorArray(CenterId,centers);
+            block.SetVectorArray(AcrossId,across);
+            block.SetVectorArray(UpId,up);
+            block.SetVectorArray(HeadingId,headings);
+            block.SetVectorArray(FlowId,flow);
+            field.SetPropertyBlock(block);
+        }
+
+        static Vector4 Axis(Vector3 dir, float extent) => new Vector4(dir.x*extent,dir.y*extent,dir.z*extent,1/(extent*extent));
+
+        void Initialize(Material material)
+        {
+            // One closed box per slot bounds rasterization. The shader ray-marches no steps:
+            // it intersects the analytic ellipsoid between the near plane and the first opaque surface.
+            var vertices = new Vector3[Capacity*8];
+            var index = new Vector2[vertices.Length];
+            var triangles = new int[Capacity*36];
+            int[] faces = { 0,2,3,0,3,1,4,5,7,4,7,6,0,4,6,0,6,2,1,3,7,1,7,5,0,1,5,0,5,4,2,6,7,2,7,3 };
+            for (int i=0;i<Capacity;++i)
+            {
+                for (int j=0;j<8;++j)
+                {
+                    vertices[i*8+j]=new Vector3((j&1)*2-1,(j&2)-1,((j&4)>>1)-1);
+                    index[i*8+j]=new Vector2(i,0);
+                }
+                for (int j=0;j<36;++j) triangles[i*36+j]=i*8+faces[j];
+            }
+            proxies=new Mesh { name="Water displacement bounds" };
+            proxies.vertices=vertices; proxies.uv=index; proxies.triangles=triangles;
+            gameObject.AddComponent<MeshFilter>().sharedMesh=proxies;
+            field=gameObject.AddComponent<MeshRenderer>();
+            field.sharedMaterial=material;
+            field.shadowCastingMode=ShadowCastingMode.Off;field.receiveShadows=false;
+            field.lightProbeUsage=LightProbeUsage.Off;field.reflectionProbeUsage=ReflectionProbeUsage.Off;
+            field.allowOcclusionWhenDynamic=false;
+            field.enabled=false;
+            block=new MaterialPropertyBlock();
+        }
+
+        void OnDestroy()
+        {
+            if (live==this) live=null;
+            if (proxies) Destroy(proxies);
+        }
+    }
+}

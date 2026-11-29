@@ -15,6 +15,8 @@ namespace Raid.Vfx
             [Min(.1f)] public float bubbleDensity = 1f, bubbleSize = 1f;
             [Min(.1f)] public float duration = 1f, travelSpeed = 1f, contrast = 1f;
             [Min(.1f)] public float wakeLength = 1f, wakeWidth = 1f;
+            [Tooltip("Peak displacement of the background in metres for a reference-sized fin stroke.")]
+            [Min(0)] public float deflection = .155f;
             public FishingWaterForm wakeForm = FishingWaterForm.Ribbon;
 
             internal FishingWaterStyle Water(int count, bool priority = false, float length = 1f, float width = 1f, float time = 1f)
@@ -47,6 +49,10 @@ namespace Raid.Vfx
             [Min(.05f)] public float wakeSize = 1f;
             [Min(.05f)] public float bubbleSize = 1f;
         }
+
+        [Tooltip("Shared URP material that refracts the opaque scene inside moving volumes of water.")]
+        public Material wakeMaterial;
+        internal static Material WakeMaterial => Settings ? Settings.wakeMaterial : null;
 
         [Tooltip("Used by every viewer unless the launch option -raid-fishing-art A, B or C is specified.")]
         public Variant selected = Variant.B;

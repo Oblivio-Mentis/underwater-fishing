@@ -35,7 +35,9 @@ namespace Raid
             var look = FishingArt.Active;
             var fish = FishingArt.For(SpeciesId);
             var surface = point + normal * .018f;
-            WaterFx.Emit(WaterFxKind.Impact, surface, normal, 1f, scale: fish.wakeSize * 1.15f,
+            FishingWake.Emit(surface, normal, shaft, .36f*fish.wakeSize, .57f*fish.wakeSize,
+                look.deflection*.8f, .48f*look.duration, true);
+            WaterFx.Emit(WaterFxKind.Impact, surface, normal, 1f, scale: fish.wakeSize * .46f,
                 fishing: look.Water(2, true, 1.18f, .9f, .82f));
             // Air opens away from the entry wound. The larger lobes lead the small trailing grains.
             var outgoing = (normal * .82f - shaft * .32f + Vector3.up * .19f).normalized;
@@ -89,7 +91,7 @@ namespace Raid
             if (newTug)
             {
                 releaseNumber++;
-                releaseUntil = now + .16f;
+                releaseUntil = now + .28f;
             }
             if (phaseChanged && state.Behaviour == FishBehaviour.SurgeWindup) FishingArt.Mark("windup", wakePosition);
             if (phaseChanged && state.Behaviour == FishBehaviour.Weakened) FishingArt.Mark("weakened", wakePosition);
@@ -142,7 +144,16 @@ namespace Raid
                         };
                         if (!play || !fxRig.TrySampleIndex(i, out var source)) break;
                         float power = slot.trigger == CreatureTrigger.Swimming ? .27f : .62f;
-                        WaterFx.Emit((WaterFxKind)slot.effect, source.position, source.direction - waterVelocity.normalized * .25f,
+                        var axis = source.direction - waterVelocity.normalized * .25f;
+                        if ((WaterFxKind)slot.effect is WaterFxKind.TailWash or WaterFxKind.Jet)
+                        {
+                            // The tail owns the strong packet. Other anatomical outlets only displace
+                            // a small neighbouring volume, preserving clear water between beats.
+                            float radius = (.19f + source.area) * fish.wakeSize * look.wakeWidth;
+                            FishingWake.Emit(source.position, axis, _model.transform.forward, radius, radius*1.5f,
+                                look.deflection * slot.intensity * power * .58f, .48f*look.duration, false);
+                        }
+                        else WaterFx.Emit((WaterFxKind)slot.effect, source.position, axis,
                             slot.intensity * power, source.velocity * slot.inheritedVelocity, Mathf.Clamp(.7f + source.area, .6f, 1.35f),
                             slot.shape == CreatureEmitterShape.Point ? 0 : source.area, slot.shape == CreatureEmitterShape.Disc);
                         break;
@@ -177,10 +188,10 @@ namespace Raid
             bool startsBeat = side != 0 && side != memory.side;
             if (side != 0) memory.side = side;
             bool release = main && releaseNumber != 0 && memory.release != releaseNumber && now <= releaseUntil &&
-                (sweep.sqrMagnitude > .09f || now >= releaseUntil - .045f);
+                (sweep.sqrMagnitude > .09f || now >= releaseUntil - .16f);
             if (!release && (!startsBeat || now < memory.nextBeat || effort < .14f)) return;
             if (!release && fxBehaviour == FishBehaviour.SurgeWindup) return;
-            memory.release = releaseNumber;
+            if (release) memory.release = releaseNumber;
             memory.nextBeat = now + fish.strokeInterval * (fighting ? 1f : 2.3f);
 
             bool heavy = SpeciesId == "Bristlefish";
@@ -190,18 +201,26 @@ namespace Raid
             float reach = fish.wakeSize * (release ? 1.65f : Mathf.Lerp(.47f, 1.18f, effort));
             if (!paddle) reach *= .48f;
             Vector3 inherited = waterVelocity * slot.inheritedVelocity + direction * Mathf.Min(4f, sweep.magnitude);
-            int ribbons = release && heavy ? 3 : 1;
-            var style = look.Water(ribbons, release, wing ? 1.45f : heavy ? 1.18f : 1f,
-                wing ? 1.32f : pectoral ? .68f : 1f, heavy ? 1.18f : pectoral ? .7f : .9f);
-            WaterFx.Emit((WaterFxKind)slot.effect, fin.position, direction, slot.intensity, inherited, reach,
-                slot.shape == CreatureEmitterShape.Point ? 0 : fin.area * .55f,
-                slot.shape == CreatureEmitterShape.Disc, style);
+            float radius = reach * look.wakeWidth * (wing ? .71f : pectoral ? .38f : .52f);
+            float length = reach * look.wakeLength * (heavy ? 1.02f : .84f);
+            float life = look.duration * (release ? .95f : heavy ? .78f : wing ? .72f : .50f);
+            float force = look.deflection * slot.intensity * Mathf.Lerp(.40f,1.18f,effort) * (release ? 1.46f : 1f);
+            if ((WaterFxKind)slot.effect is WaterFxKind.TailWash or WaterFxKind.Jet)
+                FishingWake.Emit(fin.position, direction, model.forward, radius, length, force, life, release);
+            else
+                WaterFx.Emit((WaterFxKind)slot.effect,fin.position,direction,slot.intensity,inherited,reach,
+                    fin.area*.55f,slot.shape == CreatureEmitterShape.Disc,look.Water(1,release));
             if (!paddle || !fighting || effort < .36f) return;
             int bubbles = release ? fish.surgeBubbles : fish.strokeBubbles;
             if (wing || pectoral) bubbles = Mathf.CeilToInt(bubbles * .5f);
             float size = fish.bubbleSize * look.bubbleSize * (release ? 1.28f : 1.02f);
+            int small = release ? bubbles / 3 : 0;
             WaterFx.Emit(WaterFxKind.BubbleBurst, fin.position + direction * .045f, direction, slot.intensity,
-                inherited * .62f, size, fin.area * .8f, fishing: look.Air(bubbles, release, release ? 1.05f : .79f));
+                inherited * .62f, size, fin.area * .8f, fishing: look.Air(bubbles-small, release, release ? 1.05f : .79f));
+            if (small > 0)
+                WaterFx.Emit(WaterFxKind.BubbleBurst, fin.position - model.forward * radius*.28f,
+                    (direction*.68f + backward*.52f).normalized, slot.intensity, inherited*.29f, size*.53f,
+                    fin.area*.38f, fishing: look.Air(small, true, .7f));
             if (release && signalledRelease != releaseNumber)
             {
                 signalledRelease = releaseNumber;
