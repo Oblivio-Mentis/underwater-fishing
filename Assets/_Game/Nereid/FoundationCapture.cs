@@ -20,9 +20,9 @@ namespace Raid.Nereid
         [Serializable] sealed class Mark { public string name, prop; public Vector3 feet, look; public bool shipLocal, benchmark; }
         [Serializable] sealed class View
         {
-            public string id, error, specimen;
+            public string id, error, specimen, encounterStage, quarry;
             public int owner, peer, samples, lines;
-            public Vector3 eye, forward;
+            public Vector3 eye, forward, predatorViewport, quarryViewport, peerViewport;
             public float fov, medianMs, p95Ms;
             public bool inside, helmet;
         }

@@ -146,7 +146,9 @@ namespace Raid.Nereid
                 if(!ids.Add(id))return;
                 UiQaProbe.CapturePeerCamera(Path.Combine(folder,id+".png"),1920,true);
                 report.views.Add(new View{id=id,owner=host.OwnerId,peer=peer.OwnerId,eye=eye.transform.position,forward=eye.transform.forward,
-                    fov=eye.fieldOfView,specimen=threats.AnglerStage.ToString(),lines=peer.GetComponent<HarpoonTool>().HookedFish?1:0});
+                    fov=eye.fieldOfView,specimen="Angler",encounterStage=threats.AnglerStage.ToString(),quarry=subject.SpeciesId,
+                    predatorViewport=eye.WorldToViewportPoint(body.position),quarryViewport=eye.WorldToViewportPoint(subject.transform.position),
+                    peerViewport=eye.WorldToViewportPoint(peer.transform.position+Vector3.up*EyeHeight),lines=peer.GetComponent<HarpoonTool>().HookedFish?1:0});
             }
         }
         void Pan(Vector3 target)
