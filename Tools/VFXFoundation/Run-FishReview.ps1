@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$Player,
     [Parameter(Mandatory)][string]$Output,
-    [ValidateSet('Cruise','School','Needlefish','Lanternfish','Bristlefish','Sailray','Bottom','Coop','Rescue','Break','Reservoir','Blast','Defense','LateJoin','Soak')][string]$Scenario,
+    [ValidateSet('Cruise','School','Needlefish','Lanternfish','Bristlefish','Sailray','Bottom','Coop','Rescue','Break','Reservoir','Blast','Defense','LateJoin','Soak','Budget')][string]$Scenario,
     [ValidateSet('capture','profile')][string]$Mode='capture',
     [ValidateSet('d3d11','d3d12')][string]$Graphics='d3d11',
     [int]$Port=25131,[int]$Width=1920,[int]$Height=1080,[int]$TargetFps=-1,

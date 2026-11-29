@@ -51,6 +51,7 @@ namespace Raid
                 case "Reservoir": yield return VfxReservoir(); break;
                 case "Defense": yield return VfxDefense(); break;
                 case "Soak": yield return VfxSoak(); break;
+                case "Budget": yield return VfxBudget(); break;
                 case "LateJoin": yield return VfxFight(scenario);break;
                 case "Coop":case "Rescue":case "Break":case "Bottom":case "Needlefish":case "Lanternfish":case "Bristlefish":case "Sailray":
                     yield return VfxFight(scenario);break;
