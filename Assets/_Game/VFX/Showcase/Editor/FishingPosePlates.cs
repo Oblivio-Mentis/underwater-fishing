@@ -9,8 +9,8 @@ namespace Raid.Editor
     public static class FishingPosePlates
     {
         [Serializable] class Pose { public string label,phase; public float seconds,amplitude,speed; }
-        [Serializable] class Species { public string species;public float phraseSeconds,pairMaxError;public int pairSamples;public Pose[] poses; }
-        [Serializable] class Audit { public string profile;public int fps; public Species[] species; }
+        [Serializable] class Species { public string species;public float phraseSeconds,pairMaxError,fightCurvature,strokeBladeLift,tailLag,firstExtreme,firstAt,secondExtreme,secondAt,peakLimbSpeed,peakSpeedAt;public int pairSamples;public Pose[] poses; }
+        [Serializable] class Audit { public string profile,sourceRevision,unity;public int fps; public Species[] species; }
         struct Motion { public float value,velocity; }
         static readonly (string name,float yaw,float pitch)[] Angles={("side",88,3),("front",180,2),("top",178,86),("quarter",133,23)};
 
@@ -27,7 +27,7 @@ namespace Raid.Editor
             return Local(rig,CreaturePart.TailTip)-Local(rig,CreaturePart.Head);
         }
 
-        static Pose[] Poses(CreatureStage stage,int index,float period)
+        static Pose[] Poses(CreatureStage stage,int index,float period,Species report)
         {
             int count=Mathf.CeilToInt(period*120);
             var motion=new Motion[count];
@@ -46,6 +46,12 @@ namespace Raid.Editor
                 for(int i=at+1;i<=stop;i++)if(score(motion[i])>score(motion[at]))at=i;
                 return new Pose{label=name,phase=FishBehaviour.Lateral.ToString(),seconds=at/120f,amplitude=motion[at].value,speed=motion[at].velocity};
             }
+            var low=Extreme("min",0,1,a=>-a.value);
+            var high=Extreme("max",0,1,a=>a.value);
+            var fastest=Extreme("fastest",0,1,a=>a.velocity);
+            report.firstExtreme=low.amplitude;report.firstAt=low.seconds;
+            report.secondExtreme=high.amplitude;report.secondAt=high.seconds;
+            report.peakLimbSpeed=fastest.speed;report.peakSpeedAt=fastest.seconds;
             float first=index==0?.22f:index==1?.30f:index==2?.52f:.42f;
             float second=index==0?.38f:index==1?.67f:index==2?.82f:.84f;
             var rise=Extreme("load",.025f,first*.51f,a=>a.velocity);
@@ -76,6 +82,7 @@ namespace Raid.Editor
             var args=Environment.GetCommandLineArgs();
             int index=Array.IndexOf(args,"-raidPoseOutput");
             string output=Path.GetFullPath(index>=0 && index+1<args.Length?args[index+1]:"Temp/FishingPoses");
+            int revisionArg=Array.IndexOf(args,"-raidPoseRevision");
             bool film=Array.IndexOf(args,"-raidPoseFilm")>=0;
             Directory.CreateDirectory(output);
             var rows=new List<Species>();
@@ -90,8 +97,10 @@ namespace Raid.Editor
                     float period=stage.Rig.Profile.strokePhraseSeconds;
                     var species=CreatureStage.Species[sp];
                     var folder=Path.Combine(output,species);Directory.CreateDirectory(folder);
-                    var poses=Poses(stage,sp,period);
-                    var row=new Species{species=species,phraseSeconds=period,poses=poses};
+                    var profile=stage.Rig.Profile;
+                    var row=new Species{species=species,phraseSeconds=period,fightCurvature=profile.fightCurvature,
+                        strokeBladeLift=profile.strokeBladeLift,tailLag=profile.tailLag};
+                    var poses=Poses(stage,sp,period,row);row.poses=poses;
                     row.pairMaxError=CatchFishModel.VerifyTwoBarbs(species,out row.pairSamples);
                     rows.Add(row);
                     foreach(var angle in Angles)
@@ -115,7 +124,8 @@ namespace Raid.Editor
                 }
             }
             File.WriteAllText(Path.Combine(output,"PoseAudit.json"),JsonUtility.ToJson(new Audit{fps=60,
-                profile="poseScale="+Raid.Vfx.FishingArt.Active.poseScale,species=rows.ToArray()},true));
+                profile="poseScale="+Raid.Vfx.FishingArt.Active.poseScale,unity=Application.unityVersion,
+                sourceRevision=revisionArg>=0 && revisionArg+1<args.Length?args[revisionArg+1]:"working tree",species=rows.ToArray()},true));
             Debug.Log("FISH_POSE_PLATES_OK 4 species x 4 fixed views x 7 selected poses, "+(4*13*90*2)+" paired harpoon measurements.");
         }
 
