@@ -18,7 +18,10 @@ namespace Raid
             public bool sampledWater;
             public int lastVictim=-1;
             public long lastCargo;
-            public float nextWake;
+            public float nextWake, nextHookWake;
+            public Vector3 lastHookTip;
+            public int hookStrokeSign, hookTug;
+            public bool samplingHook;
             public Vector3 lastContact, lastTongueTip, tongueWakeAt;
             public DefenseSignal signal;
             public SquidTongueView tongue;

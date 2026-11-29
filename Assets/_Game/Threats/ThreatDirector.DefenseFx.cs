@@ -15,6 +15,12 @@ namespace Raid
             bool rushing=actor.pose is AttackerPose.Strike or AttackerPose.Snatch ||
                 actor.pose==AttackerPose.Carry && (actor.stolenId>0 || actor.victim>=0) ||
                 actor.pose==AttackerPose.Retreat && Defense.phase==DefensePhase.Resolution || openingPass;
+            if (actor.hookCount>0 && actor.kind!=DefenseSpecies.Abductor)
+            {
+                PresentHookedFlanks(view,actor);
+                rushing=false;
+            }
+            else view.samplingHook=false;
             // A contraction pushes a short packet of water from the squid's siphon.
             // Suction pads stay against the barrier while a remora stretches.
             if(actor.kind==DefenseSpecies.Abductor || actor.kind==DefenseSpecies.Remora)
@@ -70,6 +76,51 @@ namespace Raid
                 trail.widthMultiplier=style.Item2*Mathf.Lerp(.28f,1,pace)*actor.scale;
                 trail.emitting=rushing && pace>(actor.kind==DefenseSpecies.Remora?.36f:.19f);
             }
+        }
+
+        // Only a hooked animal sheds this dense wrap. The distant school shares no emitters.
+        void PresentHookedFlanks(VisibleAttacker view,AttackerSnapshot actor)
+        {
+            if (!view.waterRig || !view.waterRig.TrySample(CreaturePart.TailTip,out var tip) ||
+                !view.waterRig.TrySample(CreaturePart.TailRoot,out var root)) return;
+            Vector3 local=view.root.InverseTransformPoint(tip.position);
+            Vector3 swing=view.samplingHook ? view.root.TransformVector(local-view.lastHookTip):Vector3.zero;
+            bool surge=!view.samplingHook || view.hookTug!=actor.fightTug;
+            view.lastHookTip=local;
+            view.hookTug=actor.fightTug;
+            view.samplingHook=true;
+            float sweep=Vector3.Dot(swing,view.root.right)/Mathf.Max(.001f,Time.deltaTime);
+            int sign=Mathf.Abs(sweep)>.12f ? (sweep>0?1:-1):0;
+            bool stroke=sign!=0 && sign!=view.hookStrokeSign;
+            if (sign!=0) view.hookStrokeSign=sign;
+            if (!surge && (!stroke || Time.time<view.nextHookWake || actor.fightPhase is FishBehaviour.Weakened or FishBehaviour.SurgeWindup)) return;
+            if (!view.waterRig.TrySample(CreaturePart.Body,out var body)) return;
+            view.nextHookWake=Time.time+(surge?.14f:.25f);
+            float span=Mathf.Clamp(Vector3.Distance(body.position,root.position),.20f,2.2f);
+            float thickness=.27f*span;
+            if (view.waterRig.TrySample(CreaturePart.Belly,out var belly))
+                thickness=Mathf.Clamp(Mathf.Abs(Vector3.Dot(body.position-belly.position,view.root.up))*.44f,.11f*span,.50f*span);
+            var look=FishingArt.Active;
+            var axis=(-view.root.forward-view.root.right*(sign*.46f)+view.root.up*.13f).normalized;
+            var air=look.Air(1,surge,.84f);
+            air.count=1;
+            for (int j=0;j<(surge?3:2);j++)
+            {
+                float u=.32f+.28f*j;
+                for (int flank=-1;flank<=1;flank+=2)
+                {
+                    float offset=u+flank*.045f;
+                    var center=Vector3.Lerp(body.position,root.position,offset);
+                    var surface=center+view.root.right*(flank*thickness*(1-.73f*u))+
+                        view.root.up*(thickness*(.20f+u*.48f));
+                    WaterFx.EmitLive(WaterFxKind.FlankBubbleCluster,surface,axis,1,actor.velocity*.85f,
+                        look.bubbleSize*Mathf.Clamp(span*1.25f,.72f,2.1f)*(flank==sign?1f:.70f),0,false,air);
+                }
+            }
+            WaterFx.EmitLive(WaterFxKind.FlankBubbleCluster,tip.position,axis,1,actor.velocity*.4f,
+                look.bubbleSize*Mathf.Clamp(span+thickness,.68f,2.2f),0,false,air);
+            FishingWake.Emit(tip.position,axis,view.root.forward,span*.60f*look.wakeWidth,span*look.wakeLength,
+                look.deflection*(surge?1.46f:.98f),look.duration*(surge?.94f:.64f),surge,look.wakeForm,look.travelSpeed,look.currentVisibility);
         }
 
         // TearRemora is the single authoritative branch shared by pulling the pad off and lethal blast.
