@@ -33,7 +33,7 @@ def capture(root):
             if not rows:
                 continue
             metrics={}
-            for name in ("elapsedMs","cpuMs","gpuMs","gcAllocatedBytes"):
+            for name in ("elapsedMs","cpuMs","gpuMs","pipelineGpuMs","gcAllocatedBytes"):
                 threshold=-1 if name=="gcAllocatedBytes" else 0
                 metrics[name]=quantiles([float(row[name]) for row in rows if float(row[name])>threshold])
             found[section]={"stats":metrics,"censusBegin":load(file.with_name(file.stem+"-begin.json")),
@@ -67,7 +67,6 @@ if __name__=="__main__":
         raise SystemExit(f"Section mismatch: {sorted(set(before)^set(after))}")
     if not before:
         raise SystemExit("No completed frame samples")
-    result={"method":"Full present in the Windows standalone game at native time scale with ordinary input and a separate headless connected owner. No film recorder or screenshot requests during profile windows. FrameTimingManager exposes time spent by CPU and GPU for the same delayed present; elapsed is the game wall-frame delta. GC uses ProfilerRecorder/GC Allocated In Frame for the live host process. Renderer/particle/material/mesh/object census runs at each segment boundary outside sample collection. Zero/unavailable hardware times are omitted, including the possibility of all samples unavailable for a metric.","statistics":"Per-segment distribution, median and nearest-rank p95. Positive after-minus-before means slower or more allocated. Effect-heavy segments are dynamic; values describe these runs, not device-independent budgets.","sections":compare(before,after)}
+    result={"method":"Full present in the Windows standalone game at native time scale with ordinary input and a separate headless connected owner. No film recorder or screenshot requests during profile windows. FrameTimingManager supplies timing of presented frames. Where Windows/D3D11 reports no hardware GPU present time, pipelineGpuMs is the native asynchronous D3D11 timestamp around the actual ordinary URP frame, including its active camera stack. No second camera is submitted. elapsed is the game wall-frame delta. GC uses ProfilerRecorder/GC Allocated In Frame for the live host process. Renderer/particle/material/mesh/object census runs at each segment boundary outside sample collection. Zero/unavailable hardware times are omitted, including the possibility of all samples unavailable for a metric.","statistics":"Per-segment distribution, median and nearest-rank p95. Positive after-minus-before means slower or more allocated. Effect-heavy segments are dynamic; values describe these runs, not device-independent budgets.","sections":compare(before,after)}
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_text(json.dumps(result,indent=2)+"\n",encoding="utf8")
-

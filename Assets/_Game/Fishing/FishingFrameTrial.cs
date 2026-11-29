@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using Unity.Profiling;
+using System.Runtime.InteropServices;
+using UnityEngine.Rendering;
 using UnityEngine;
 
 namespace Raid
@@ -14,7 +16,7 @@ namespace Raid
         struct Sample
         {
             public ulong stamp;
-            public double elapsedMs, cpuMs, gpuMs;
+            public double elapsedMs, cpuMs, gpuMs, pipelineGpuMs;
             public long gc;
         }
 
@@ -30,12 +32,35 @@ namespace Raid
         float sampleFrom;
         ulong lastStamp;
         int baselineFrame;
+        IntPtr callback;
+        ulong lastGpu;
+        bool bracketed;
+        [DllImport("Raid016Timing")] static extern IntPtr GetArtTimingEvent();
+        [DllImport("Raid016Timing")] static extern int ArtTimingReady();
+        [DllImport("Raid016Timing")] static extern ulong ReadArtTiming(out ulong nanoseconds);
+        // Bracket the real regular URP context without requesting a second camera render or waiting for readback.
+        void BeginPipeline(ScriptableRenderContext context,List<Camera> cameras)
+        {
+            if(segment==null || bracketed)return;
+            GL.IssuePluginEvent(callback,41);bracketed=true;
+        }
+        void EndPipeline(ScriptableRenderContext context,List<Camera> cameras)
+        {
+            if(!bracketed)return;
+            GL.IssuePluginEvent(callback,42);bracketed=false;
+        }
         Census start;
 
         public void Open(string folder)
         {
             directory=Path.Combine(folder,"frames");
             Directory.CreateDirectory(directory);
+            if(SystemInfo.graphicsDeviceType==GraphicsDeviceType.Direct3D11 && ArtTimingReady()!=0)
+            {
+                callback=GetArtTimingEvent();
+                RenderPipelineManager.beginContextRendering+=BeginPipeline;
+                RenderPipelineManager.endContextRendering+=EndPipeline;
+            }
             allocations=ProfilerRecorder.StartNew(ProfilerCategory.Memory,"GC Allocated In Frame",1);
         }
 
@@ -43,6 +68,7 @@ namespace Raid
         {
             EndSegment();
             segment=name; samples.Clear();start=Count();lastStamp=0;
+            if(callback!=IntPtr.Zero)lastGpu=ReadArtTiming(out _);
             sampleFrom=Time.realtimeSinceStartup+.65f;
             baselineFrame=Time.frameCount;
         }
@@ -57,7 +83,13 @@ namespace Raid
             // GPU and CPU refer to the same slightly delayed present; avoid reusing a timestamp.
             if(available && t.frameStartTimestamp!=0 && t.frameStartTimestamp==lastStamp)return;
             lastStamp=available?t.frameStartTimestamp:0;
-            samples.Add(new Sample{stamp=lastStamp,elapsedMs=1000.0*Time.unscaledDeltaTime,
+            double pipelineGpu=0;
+            if(callback!=IntPtr.Zero)
+            {
+                ulong sequence=ReadArtTiming(out ulong nanos);
+                if(sequence>lastGpu){lastGpu=sequence;pipelineGpu=nanos/1e6;}
+            }
+            samples.Add(new Sample{stamp=lastStamp,elapsedMs=1000.0*Time.unscaledDeltaTime,pipelineGpuMs=pipelineGpu,
                 cpuMs=available?t.cpuFrameTime:0,gpuMs=available?t.gpuFrameTime:0,
                 gc=allocations.Valid?allocations.LastValue:-1});
         }
@@ -70,10 +102,10 @@ namespace Raid
             File.WriteAllText(file+"-begin.json",JsonUtility.ToJson(start,true));
             File.WriteAllText(file+"-end.json",JsonUtility.ToJson(end,true));
             using var output=new StreamWriter(file+".csv");
-            output.WriteLine("frameStartTimestamp,elapsedMs,cpuMs,gpuMs,gcAllocatedBytes");
+            output.WriteLine("frameStartTimestamp,elapsedMs,cpuMs,gpuMs,gcAllocatedBytes,pipelineGpuMs");
             foreach(var row in samples)
-                output.WriteLine(string.Format(CultureInfo.InvariantCulture,"{0},{1:F5},{2:F5},{3:F5},{4}",
-                    row.stamp,row.elapsedMs,row.cpuMs,row.gpuMs,row.gc));
+                output.WriteLine(string.Format(CultureInfo.InvariantCulture,"{0},{1:F5},{2:F5},{3:F5},{4},{5:F5}",
+                    row.stamp,row.elapsedMs,row.cpuMs,row.gpuMs,row.gc,row.pipelineGpuMs));
         }
 
         static Census Count()
@@ -90,7 +122,12 @@ namespace Raid
             return result;
         }
 
-        void OnDestroy(){ EndSegment();allocations.Dispose(); }
+        void OnDestroy()
+        {
+            EndSegment();allocations.Dispose();
+            RenderPipelineManager.beginContextRendering-=BeginPipeline;
+            RenderPipelineManager.endContextRendering-=EndPipeline;
+        }
     }
 }
 #endif
