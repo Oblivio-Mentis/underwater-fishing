@@ -276,6 +276,8 @@ namespace Raid
             else DestroyImmediate(spineMesh);
         }
 
+        private static readonly string[] PigmentSlots = { "_Dorsal", "_Stripe", "_Belly", "_Fin", "_Lens" };
+
         private static Shape Build(string species)
         {
             bool ray = species == "Sailray", needle = species == "Needlefish", bristle = species == "Bristlefish";
@@ -284,42 +286,29 @@ namespace Raid
                 : needle ? new[] {"144749","ABD567","B2CEAE","398464","FFE398"}
                 : bristle ? new[] {"57362E","D88A45","CBAD79","9D5537","FFD571"}
                 : new[] {"214C60","56C4CA","ACD8CD","39798C","9BFFF2"};
-            var colors = new Material[palette.Length];
-            var shader = Shader.Find("Universal Render Pipeline/Lit");
-            // Weak reflected water color on the back, stronger along the iridescent flank and pale underside.
-            // Direct URP lighting still supplies facet shading, highlights, and the moving work-light response.
-            float[] shadowFill = { .10f, .34f, .19f, .16f, species=="Lanternfish"?.89f:.28f };
-            for (int i = 0; i < colors.Length; i++)
+            var skin = Resources.Load<Material>("CatchSkins/" + species);
+            var wetShader=skin ? skin.shader : Resources.Load<Shader>("NereidFishSkin");
+            var shader=wetShader ? wetShader : Shader.Find("Universal Render Pipeline/Lit");
+            var colors=new Material[palette.Length];
+            var loaded=wetShader ? new Material[palette.Length] : null;
+            for (int i=0;i<colors.Length;i++)
             {
-                ColorUtility.TryParseHtmlString("#" + palette[i], out var color);
-                var material = new Material(shader) { name = species + " / " + i, hideFlags = HideFlags.DontSave };
-                material.SetColor("_BaseColor", color);
-                material.SetFloat("_Smoothness", i == 4 ? .62f : .34f);
-                material.EnableKeyword("_EMISSION");
-                Color reflected = i == 4 ? color : Color.Lerp(color, new Color(.17f,.46f,.54f), i == 0 ? .45f : .14f);
-                material.SetColor("_EmissionColor", reflected * shadowFill[i]);
-                colors[i] = material;
-            }
-
-            var wetShader=Resources.Load<Shader>("NereidFishSkin");
-            Material[] wild=null,loaded=null;
-            if(wetShader!=null)
-            {
-                wild=new Material[colors.Length];loaded=new Material[colors.Length];
-                for(int i=0;i<wild.Length;i++)
+                ColorUtility.TryParseHtmlString("#"+palette[i],out var pigment);
+                if (skin) pigment=skin.GetColor(PigmentSlots[i]);
+                var material=skin ? new Material(skin) : new Material(shader);
+                material.name=species+" / "+PigmentSlots[i].Substring(1);
+                material.hideFlags=HideFlags.DontSave;
+                material.SetColor("_BaseColor",pigment);
+                // Pigment in the body is reflective. Only the eye and photophore submesh emits light.
+                material.SetColor("_EmissionColor",i==4 ? pigment*(species=="Lanternfish"?.59f:.19f) : Color.black);
+                colors[i]=material;
+                if(wetShader)
                 {
-                    var lit=colors[i];
-                    var waterSkin=new Material(wetShader){name=species+" / wet scales "+i,hideFlags=HideFlags.DontSave};
-                    var albedo=lit.GetColor("_BaseColor");
-                    waterSkin.SetColor("_BaseColor",albedo);
-                    waterSkin.SetColor("_RimColor",Color.Lerp(albedo,new Color(.60f,.81f,.81f),.56f));
-                    waterSkin.SetColor("_EmissionColor",lit.GetColor("_EmissionColor"));
-                    waterSkin.SetFloat("_Smoothness",lit.GetFloat("_Smoothness"));
-                    waterSkin.SetFloat("_PatternStrength",i<3?(ray?.78f:.36f):0);
-                    wild[i]=waterSkin;
-                    loaded[i]=new Material(waterSkin){name=species+" / transported scales "+i,hideFlags=HideFlags.DontSave};
+                    material.SetFloat("_SkinRole",i);
+                    loaded[i]=new Material(material){name=species+" / transported "+PigmentSlots[i].Substring(1),hideFlags=HideFlags.DontSave};
                     loaded[i].SetFloat("_CargoLighting",1);
                 }
+                else if(i==4) material.EnableKeyword("_EMISSION");
             }
 
             var body = new Geometry();
@@ -431,7 +420,7 @@ namespace Raid
                 tail.Fin(tip,notch,seam,1);
                 tail.Fin(notch,baseEdge,seam,3);
             }
-            return new Shape {bodyRings=rings,body=body.Mesh(species), tail=tail.Mesh(species + " tail"), colors=colors,wildColors=wild,catchColors=loaded};
+            return new Shape {bodyRings=rings,body=body.Mesh(species), tail=tail.Mesh(species + " tail"), colors=colors,wildColors=colors,catchColors=loaded};
         }
 
         private static Vector3 Point(Vector3 ring, float angle) =>
@@ -483,7 +472,9 @@ namespace Raid
             public Mesh Mesh(string label)
             {
                 var mesh = new Mesh {name=label, hideFlags=HideFlags.DontSave};
-                mesh.SetVertices(vertices); mesh.subMeshCount=triangles.Length;
+                mesh.SetVertices(vertices);
+                mesh.SetUVs(1,vertices); // Undeformed pigment coordinates stay attached during a stroke.
+                mesh.subMeshCount=triangles.Length;
                 for(int i=0;i<triangles.Length;i++) mesh.SetTriangles(triangles[i],i);
                 mesh.RecalculateNormals(); mesh.RecalculateBounds();
                 return mesh;

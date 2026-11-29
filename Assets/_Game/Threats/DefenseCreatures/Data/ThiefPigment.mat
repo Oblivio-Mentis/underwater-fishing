@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: ThiefPigment
-  m_Shader: {fileID: 4800000, guid: f723a9f5441f4abd9ef668ec7118f5ce, type: 3}
+  m_Shader: {fileID: 4800000, guid: 00c990c94fa6427699fa59918560c9f2, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -25,10 +25,11 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Glow: 0
-    - _Hide: 0.72
-    - _PigmentLightCap: 1.26
+    - _Finish: 0.84
     m_Colors:
     - _Tint: {r: 1, g: 1, b: 1, a: 1}
+    - _RimColor: {r: 0.5804, g: 0.7922, b: 0.7843, a: 1}
+    - _FinLight: {r: 0.8824, g: 0.6667, b: 0.4706, a: 1}
+    - _MembraneKey: {r: 0.87, g: 1, b: 0.49, a: 0.106}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
