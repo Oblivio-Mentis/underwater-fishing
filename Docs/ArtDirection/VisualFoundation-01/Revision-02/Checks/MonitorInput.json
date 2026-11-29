@@ -1,0 +1,187 @@
+{
+  "status": "passed",
+  "date": "2026-11-29",
+  "finalPlayer": {
+    "Assembly-CSharp.dll_SHA256": "bd81dc4699e57ea509a9f1fe037ef943a73ae0fcc1637183624e4fc375d78ec6",
+    "level0_SHA256": "f43c0b599e30ad2679e4c70f71864aa4482875b72ea1d4279cbb75211e74b7e5"
+  },
+  "physicalStations": {
+    "resolution": [
+      1920,
+      1080
+    ],
+    "observations": "Normal gameplay camera within use distance; ShipConsole.ResolveSight selected the physical station, central reticle accepted it, camera FOV within 0.4 degrees of configured value.",
+    "views": [
+      {
+        "name": "06-reservoir-display",
+        "eye": {
+          "x": 6.001224517822266,
+          "y": 1.5799998044967651,
+          "z": -2.658708095550537
+        },
+        "direction": {
+          "x": 0.9454760551452637,
+          "y": -0.009493081830441952,
+          "z": 0.3255532383918762
+        },
+        "inside": true
+      },
+      {
+        "name": "09-skill-display",
+        "eye": {
+          "x": 4.3178205490112305,
+          "y": 1.5799999237060547,
+          "z": -44.55227279663086
+        },
+        "direction": {
+          "x": 0.926604151725769,
+          "y": -0.035358134657144547,
+          "z": -0.3743725121021271
+        },
+        "inside": true
+      },
+      {
+        "name": "12-navigation-display",
+        "eye": {
+          "x": -0.9660313129425049,
+          "y": 11.279999732971191,
+          "z": -56.475257873535156
+        },
+        "direction": {
+          "x": 0.27533096075057983,
+          "y": -0.04712126404047012,
+          "z": -0.9601941704750061
+        },
+        "inside": true
+      }
+    ]
+  },
+  "reservoirDispatch": {
+    "status": "passed",
+    "host": 0,
+    "client": 1,
+    "checks": [
+      "Distinct connected owners 0 and 1",
+      "A selected fish left on LMB at the physical processor; the feeding draft remained in the tank.",
+      "Aquarium Send launches both draft routes once, and the unassigned fish remains in the tank.",
+      "Both physical switches activated under the reticle and replicated exactly once; the feed cap depressed and returned."
+    ]
+  },
+  "focusedWindow": {
+    "hostDevice": "D3D11, interactive window; the keyboard/mouse gameplay owner was the host. A headless process reports no OS cursor lock, so windowed observations are used for this check.",
+    "sampleCount": 103,
+    "allLockStates": [
+      "Locked"
+    ],
+    "allCameraFovDegrees": [
+      80.0
+    ],
+    "controlsObserved": [
+      "ProgressionCenter",
+      "ProgressionOverview",
+      "ProgressionStage5",
+      "Sector0",
+      "Sector4",
+      "cargo.cage.01",
+      "cargo.cage.02",
+      "harpoon.cable.01",
+      "harpoon.cable.02",
+      "harpoon.cable.03"
+    ]
+  },
+  "graphZoom": {
+    "procedure": "Keep the host at the SkillTree art-pass station. Use normal UiQaProbe reticle_aim Sector0, reticle_click, reticle_aim harpoon.cable.01, reticle_scroll(number=2). Wait for smoothing. Read the same three rects through host/state.json before and after.",
+    "status": "passed",
+    "wheelSteps": 2,
+    "zoomRects": {
+      "before": {
+        "harpoon.cable.01": [
+          32.18017578125,
+          35.5216064453125
+        ],
+        "harpoon.cable.02": [
+          35.4755859375,
+          37.815185546875
+        ],
+        "harpoon.cable.03": [
+          39.390380859375,
+          40.425048828125
+        ]
+      },
+      "after": {
+        "harpoon.cable.01": [
+          40.315673828125,
+          48.6253662109375
+        ],
+        "harpoon.cable.02": [
+          45.84808349609375,
+          53.01019287109375
+        ],
+        "harpoon.cable.03": [
+          52.825927734375,
+          58.25958251953125
+        ]
+      }
+    },
+    "widthRatios": [
+      1.2528108641226008,
+      1.2923841082390508,
+      1.341087000985478
+    ],
+    "view": {
+      "fov": 80.0,
+      "actualFov": 80.0,
+      "cursor": "Locked",
+      "applicationFocused": true,
+      "pointerReserved": true
+    },
+    "actualFovBefore": 80.0,
+    "poseDeltaDegrees": [
+      0.0,
+      0.0
+    ]
+  },
+  "mouseActions": {
+    "hostAndPeer": [
+      "Aiming opens the physical dial",
+      "Host reticle LMB Sector0",
+      "Host reticle LMB harpoon.cable.01",
+      "Host reticle LMB harpoon.cable.03",
+      "Zoom and pan do not change ownership or treasury",
+      "Host reticle LMB ProgressionCenter",
+      "Host reticle LMB harpoon.cable.01",
+      "Host reticle RMB harpoon.cable.01",
+      "Confirmed price matches the debit at Cable 1",
+      "Host reticle LMB harpoon.cable.02",
+      "Host reticle RMB harpoon.cable.02",
+      "Confirmed price matches the debit at Cable 2",
+      "Host reticle LMB harpoon.cable.03",
+      "Host reticle RMB harpoon.cable.03",
+      "Confirmed price matches the debit at Cable 3",
+      "Host reticle LMB ProgressionStage5",
+      "Host reticle LMB ProgressionOverview",
+      "Host reticle LMB Sector4",
+      "Host reticle RMB cargo.cage.01",
+      "Both Windows players submitted the second cage rank"
+    ],
+    "hold": "With pointer down in the graph viewport, the host shifted its aim across an empty region and released. The trial requires the same graph to move by more than ten UI units while ownership and treasury remain stable."
+  },
+  "fullSkillTrial": {
+    "originalStatus": "failed",
+    "legacyFail": "System.InvalidOperationException: Concurrent Cage II is charged once and capacity is 16 for both",
+    "catalog": "ProgressionTuning.cargoCapacity=8, RadialProgressionCatalog cargo.cage II magnitude=24; shared capacity is 32.",
+    "correctedQAOnlyCommit": "c6ed6558",
+    "testBuildSource": "b85ecaf9 + c6ed6558",
+    "correctedPlayerAssemblySHA256": "7e4ff014605aed35a6740081055b9ebd568e5ae49dfc50c07ad670a10a2432c5",
+    "correctedRunStatus": "passed",
+    "checksPassed": 36,
+    "selectedChecks": [
+      "Host reticle RMB cargo.cage.01",
+      "Both Windows players submitted the second cage rank",
+      "Concurrent Cage II is charged once and capacity is 32 for both",
+      "LAN reconnect preserves crew capacity, both profiles and wallet",
+      "Travel rejects purchases and persists the ranks and wallet at depth two"
+    ],
+    "reproduction": "Two fresh Windows QA processes; start Tools/RAID014/Run-LanTrial.ps1 -Case Skills -Player <qa player> -OutputDirectory <fresh directory>. For OS lock-state validation, omit -batchmode from the host Skills arguments and sample the focused host probe while the physical SkillTree is active."
+  }
+}
