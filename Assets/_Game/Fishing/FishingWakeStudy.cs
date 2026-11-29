@@ -14,7 +14,7 @@ namespace Raid
     {
         FishActor subject;
         string folder, cue;
-        PropertyInfo visible;
+        PropertyInfo visible,flow;
         EventInfo pulsed;
         Action<string,Vector3> listener;
         bool pending;
@@ -28,6 +28,7 @@ namespace Raid
             var assembly=typeof(FishActor).Assembly;
             study.pulsed=assembly.GetType("Raid.Vfx.FishingArt")?.GetEvent("Pulsed");
             study.visible=assembly.GetType("Raid.Vfx.FishingWake")?.GetProperty("VisibleForStudy");
+            study.flow=assembly.GetType("Raid.Vfx.FishingWake")?.GetProperty("FlowForStudy");
             if(study.pulsed==null || study.visible==null){Destroy(study.gameObject);return;}
             study.listener=study.OnPulse;
             study.pulsed.AddEventHandler(null,study.listener);
@@ -48,14 +49,18 @@ namespace Raid
             var frame=Time.frameCount;
             var time=Time.realtimeSinceStartupAsDouble;
             bool previous=(bool)visible.GetValue(null);
+            bool previousFlow=flow==null || (bool)flow.GetValue(null);
             try
             {
                 visible.SetValue(null,true);
+                flow?.SetValue(null,true);
+                UiQaProbe.CapturePeerCamera(Path.Combine(folder,"wake-full.png"),1280,false);
+                flow?.SetValue(null,false);
                 UiQaProbe.CapturePeerCamera(Path.Combine(folder,"wake-on.png"),1280,false);
                 visible.SetValue(null,false);
                 UiQaProbe.CapturePeerCamera(Path.Combine(folder,"wake-off.png"),1280,false);
             }
-            finally { visible.SetValue(null,previous); }
+            finally { flow?.SetValue(null,previousFlow);visible.SetValue(null,previous); }
             File.WriteAllText(Path.Combine(folder,"wake-pair.tsv"),
                 "cue\teventTime\tgameFrame\tframeTime\tspecies\tobject\ttugSequence\tworld\tviewport\tcamera\n"+
                 FormattableString.Invariant($"{cue}\t{at:F6}\t{frame}\t{time:F6}\t{subject.SpeciesId}\t{subject.ObjectId}\t{subject.TugSequence}\t{origin:F4}\t{screen:F4}\t{camera.transform.position:F4}\n"));
