@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Raid
 {
     // Opt-in capture only. The profiler runs without this trace or its scene scans.
-    internal sealed class FishingNetworkTrace : MonoBehaviour
+    internal sealed partial class FishingNetworkTrace : MonoBehaviour
     {
         readonly Dictionary<int,(int hook,int tug,FishMode mode,FishBehaviour state)> known=new();
         FishActor[] fish=Array.Empty<FishActor>();
@@ -34,6 +34,7 @@ namespace Raid
             probe.pulse=typeof(FishActor).Assembly.GetType("Raid.Vfx.FishingArt")?.GetEvent("Pulsed",BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static);
             probe.pulseHandler=(kind,point)=>probe.Emit("art."+kind,point,0);
             probe.pulse?.AddEventHandler(null,probe.pulseHandler);
+            if(Array.IndexOf(args,"-raid-review-distance")>=0)probe.OpenClusterTrace(Path.GetDirectoryName(path));
             probe.emission=library?.GetEvent("Emitted",BindingFlags.Static|BindingFlags.Public);
             if(probe.emission!=null)
             {
@@ -90,6 +91,7 @@ namespace Raid
         {
             if(pulse!=null && pulseHandler!=null)pulse.RemoveEventHandler(null,pulseHandler);
             if(emission!=null && listener!=null)emission.RemoveEventHandler(null,listener);
+            CloseClusterTrace();
             stream?.Dispose();
         }
     }
