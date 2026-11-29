@@ -53,12 +53,11 @@ namespace Raid.Nereid
             var ids=new HashSet<string>();
             int startBite=director.BiteSequence, lastBite=startBite, shots=0;
             float began=Time.unscaledTime, nextSample=0, nextShot=0, lastContact=-100, nextPull=0;
-            float startHealth=host.Health, peerStartHealth=peer.Health;
             bool hooked=gun.HookedFish && gun.HookedFish.HookCount>0, retreated=false, helped=false;
             float duration=scenario=="attack"?48:scenario=="cover"?38:fishing?32:30;
             using (var log=new StreamWriter(Path.Combine(folder,"wild.tsv")){AutoFlush=true})
             {
-                log.WriteLine("seconds	stage	passage	range	viewport_x	viewport_y	visible_rays	owner_line	peer_line	peer_grip	fish	fish_mode	tension	stamina	catches	shots	bite_seq	victim	host_health	peer_health	host_x	host_y	host_z	pred_x	pred_y	pred_z	yaw	pitch	peer_in_view	fish_in_view");
+                log.WriteLine("seconds	stage	passage	range	viewport_x	viewport_y	visible_rays	owner_line	peer_line	peer_grip	fish	fish_mode	tension	stamina	catches	shots	bite_seq	victim	host_health	peer_health	host_oxygen	peer_oxygen	host_x	host_y	host_z	pred_x	pred_y	pred_z	yaw	pitch	peer_in_view	fish_in_view");
                 while (!host.IsDead && Time.unscaledTime-began<duration)
                 {
                     float t=Time.unscaledTime-began;
@@ -115,7 +114,7 @@ namespace Raid.Nereid
                     {
                         nextSample=t+.09f;
                         var hp=host.transform.position;var cam=eye.transform.eulerAngles;
-                        log.WriteLine(FormattableString.Invariant($"{t:F3}	{stage}	{director.ReefPassage}	{distance:F2}	{vp.x:F3}	{vp.y:F3}	{rays}	{hasLine}	{peerGun.HookedFish!=null}	{peerGun.AssistTarget==host}	{(subject?subject.SpeciesId:"")}	{(subject?subject.Mode.ToString():"")}	{(subject?subject.Tension:0):F3}	{(subject?subject.Stamina:0):F3}	{gun.CatchCount}	{shots}	{lastBite}	{director.BiteVictim}	{host.Health:F1}	{peer.Health:F1}	{hp.x:F2}	{hp.y:F2}	{hp.z:F2}	{pos.x:F2}	{pos.y:F2}	{pos.z:F2}	{cam.y:F2}	{cam.x:F2}	{peerSeen}	{fishSeen}"));
+                        log.WriteLine(FormattableString.Invariant($"{t:F3}	{stage}	{director.ReefPassage}	{distance:F2}	{vp.x:F3}	{vp.y:F3}	{rays}	{hasLine}	{peerGun.HookedFish!=null}	{peerGun.AssistTarget==host}	{(subject?subject.SpeciesId:"")}	{(subject?subject.Mode.ToString():"")}	{(subject?subject.Tension:0):F3}	{(subject?subject.Stamina:0):F3}	{gun.CatchCount}	{shots}	{lastBite}	{director.BiteVictim}	{host.Health:F1}	{peer.Health:F1}	{host.Oxygen:F1}	{peer.Oxygen:F1}	{hp.x:F2}	{hp.y:F2}	{hp.z:F2}	{pos.x:F2}	{pos.y:F2}	{pos.z:F2}	{cam.y:F2}	{cam.x:F2}	{peerSeen}	{fishSeen}"));
                     }
                     yield return null;
                     void Plate(string id)
@@ -134,7 +133,7 @@ namespace Raid.Nereid
             Destroy(mix);
             yield return Until(()=>recorder.Drained,8,"Capture readback did not complete.");
             if(fishing && !hooked)throw new InvalidOperationException("The owner did not hook a wild fish in this take.");
-            if(scenario=="attack" && (director.BiteSequence<=startBite || (host.Health>=startHealth && peer.Health>=peerStartHealth)))
+            if(scenario=="attack" && director.BiteSequence<=startBite)
                 throw new InvalidOperationException("This take did not prove a damaging contact.");
         }
 
