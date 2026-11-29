@@ -12,11 +12,21 @@ namespace Raid.Editor
         [Serializable] class Entry
         {
             public string kind,family,material;
-            public int count,capacity,visiblePixels,liveParticles;
+            public int count,capacity,visiblePixels,orthographicPixels,liveParticles,firstImpulseSurvivors;
             public float intensity,scale,age,metresHigh;
             public Vector2 speed,lifetime,size;
         }
         [Serializable] class Index { public Entry[] effects; }
+
+        static int Coverage(Texture2D shot)
+        {
+            var rgb=shot.GetPixels32();
+            Color32 paper=rgb[0];
+            int visible=0;
+            foreach(var px in rgb)
+                if(Mathf.Max(Mathf.Abs(px.r-paper.r),Mathf.Max(Mathf.Abs(px.g-paper.g),Mathf.Abs(px.b-paper.b)))>=6)visible++;
+            return visible;
+        }
 
         [MenuItem("RAID/VFX/Capture twelve water effects")]
         public static void Record()
@@ -66,6 +76,7 @@ namespace Raid.Editor
                         foreach(var candidate in gameObject.GetComponentsInChildren<ParticleSystem>(true))
                             if(candidate.name==style.name)pool=candidate;
                     if(!pool)throw new InvalidOperationException("No native particle system for "+style.kind);
+                    int probe=pool.particleCount;
                     pool.Clear(false);
                     WaterFx.EmitPreview(sceneRoot.scene,style.kind,Vector3.zero,heading,gain,Vector3.zero,1);
                     for(int i=0;i<steps;i++)WaterFx.StepPreview(sceneRoot.scene,1f/60);
@@ -89,18 +100,23 @@ namespace Raid.Editor
                     int coverage;
                     try
                     {
-                        var rgb=shot.GetPixels32();
-                        Color32 paper=rgb[0];
-                        coverage=0;
-                        foreach(var px in rgb)
-                            if(Mathf.Max(Mathf.Abs(px.r-paper.r),Mathf.Max(Mathf.Abs(px.g-paper.g),Mathf.Abs(px.b-paper.b)))>=6)coverage++;
+                        coverage=Coverage(shot);
                         if(coverage<40)throw new InvalidOperationException("Blank capture for "+style.kind+
                             " (live="+live+", pixels="+coverage+", centre="+bounds.center+", height="+height+")");
                         File.WriteAllBytes(Path.Combine(path,style.kind+".png"),shot.EncodeToPNG());
                     }
                     finally {UnityEngine.Object.DestroyImmediate(shot);}
+                    // Render the same frozen systems from both projections to distinguish a preview
+                    // start-up loss from a depth/fade shader error under orthographic cameras.
+                    view.camera.orthographic=true;
+                    view.camera.orthographicSize=height;
+                    view.BeginStaticPreview(clip);view.Render(true);
+                    var ortho=view.EndStaticPreview();
+                    int orthoCoverage;
+                    try{orthoCoverage=Coverage(ortho);}
+                    finally{UnityEngine.Object.DestroyImmediate(ortho);view.camera.orthographic=false;}
                     entries.Add(new Entry{kind=style.kind.ToString(),family=style.family.ToString(),
-                        material=style.material?style.material.name:"",count=style.count,capacity=style.capacity,visiblePixels=coverage,liveParticles=live,
+                        material=style.material?style.material.name:"",count=style.count,capacity=style.capacity,visiblePixels=coverage,liveParticles=live,orthographicPixels=orthoCoverage,firstImpulseSurvivors=probe,
                         intensity=gain,scale=1,age=steps/60f,metresHigh=height*2,speed=style.speed,lifetime=style.lifetime,size=style.size});
                 }
                 if(entries.Count!=12)throw new InvalidOperationException("Expected twelve library variants, found "+entries.Count);
