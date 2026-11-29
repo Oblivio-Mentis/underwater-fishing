@@ -82,122 +82,104 @@ namespace Raid.Nereid
             Vector3 end,float withdrawal,bool distant,DefenseAtmosphereSettings profile)
         {
             if(!profile)profile=Stock;
+            if(distant)
+            {
+                var bankPath=new CloudPath(center,end,closing,withdrawal,profile);
+                return new CloudSwimmer(seed,slot).Sample(in bankPath,age,profile.cloudOrbitSpeed);
+            }
             const float sampleStep=.10f;
             uint key=SlotKey(seed,slot);
-            int pod=distant?(slot/SpeciesCount)%PodCount : slot<LeadSlots?0:1+(slot-LeadSlots)%(PodCount-1);
+            int pod=slot<LeadSlots?0:1+(slot-LeadSlots)%(PodCount-1);
             uint podKey=SlotKey(seed,pod+607);
             Vector3 axis=Vector3.ProjectOnPlane(end-center,Vector3.up).normalized;
             if(axis.sqrMagnitude<.5f)axis=Vector3.forward;
             float initial=Mathf.Max(profile.orbitRadius+40,Vector3.ProjectOnPlane(start-center,Vector3.up).magnitude);
             float shelf=Mathf.Max(profile.orbitRadius,Vector3.ProjectOnPlane(end-center,Vector3.up).magnitude);
             float level=end.y-center.y;
-            float offset=PhaseOffset(key,distant,pod==0);
+            float offset=PhaseOffset(key,false,pod==0);
             float clock=age+offset;
             int leadRun=LeadRun(slot);
-            var position=Path(clock,withdrawal,pod,leadRun,podKey,key,closing,initial,shelf,level,axis,distant,profile);
+            var position=Path(clock,withdrawal,pod,leadRun,podKey,key,closing,initial,shelf,level,axis,profile);
             var next=Path(clock+sampleStep,withdrawal>0?withdrawal+sampleStep:0,pod,leadRun,podKey,key,
-                closing,initial,shelf,level,axis,distant,profile);
-            Vector3 velocity;
-            float bank;
-            if(distant)
-            {
-                velocity=(next-position)/sampleStep;
-                var radius=Vector3.ProjectOnPlane(position,Vector3.up).normalized;
-                bank=Mathf.Clamp(Vector3.Cross(radius,velocity).y*1.9f,-18,18);
-            }
-            else
-            {
-                var previous=Path(clock-sampleStep,Mathf.Max(0,withdrawal-sampleStep),pod,leadRun,podKey,key,
-                    closing,initial,shelf,level,axis,distant,profile);
-                velocity=(next-previous)/(2*sampleStep);
-                float yaw=Vector3.SignedAngle(Vector3.ProjectOnPlane(position-previous,Vector3.up),
-                    Vector3.ProjectOnPlane(next-position,Vector3.up),Vector3.up);
-                bank=Mathf.Clamp(-yaw*11,-27,27);
-            }
+                closing,initial,shelf,level,axis,profile);
+            var previous=Path(clock-sampleStep,Mathf.Max(0,withdrawal-sampleStep),pod,leadRun,podKey,key,
+                closing,initial,shelf,level,axis,profile);
+            var velocity=(next-previous)/(2*sampleStep);
+            float yaw=Vector3.SignedAngle(Vector3.ProjectOnPlane(position-previous,Vector3.up),
+                Vector3.ProjectOnPlane(next-position,Vector3.up),Vector3.up);
+            float bank=Mathf.Clamp(-yaw*11,-27,27);
             float scale=Mathf.Lerp(1-profile.sizeVariation,1+profile.sizeVariation,Unit(key+17));
             return new OrbitPose(center+position,velocity,scale,bank,slot%SpeciesCount);
         }
 
         static uint SlotKey(int seed,int slot) => unchecked((uint)seed*0x9e3779b9u+(uint)slot*0x85ebca6bu);
         static float PhaseOffset(uint key,bool distant,bool lead) => (Unit(key+41)-.5f)*(distant?3.4f:lead?.42f:1.4f);
+        static float WithdrawalSpread(float age) => age>0?age-.9f*(1-Mathf.Exp(-age/.9f)):0;
 
         static Vector3 Path(float age,float withdrawal,int pod,int leadRun,uint podKey,uint key,float closing,float initial,float shelf,
-            float level,Vector3 axis,bool distant,DefenseAtmosphereSettings profile)
+            float level,Vector3 axis,DefenseAtmosphereSettings profile)
         {
-            bool wing=pod==0 && !distant;
+            bool wing=pod==0;
             float tier=PodTiers[pod];
             float angle=(PodBearings[pod]+(Unit(podKey+7)-.5f)*(wing?4:24))*Mathf.Deg2Rad;
-            float individual=(Unit(key+19)-.5f)*(distant?12:5.6f);
-            float scatter=(Unit(key+23)-.5f)*(distant?22:4.6f);
-            float depth=(Unit(key+29)-.5f)*(distant?10:3.8f);
+            float individual=(Unit(key+19)-.5f)*5.6f;
+            float scatter=(Unit(key+23)-.5f)*4.6f;
+            float depth=(Unit(key+29)-.5f)*3.8f;
             float phase=Unit(podKey+31)*Tau;
             float turn=(pod==2 || pod==5 || pod==7?-1:1);
             float strength=Mathf.Lerp(.72f,1.22f,Unit(podKey+37));
-            float speed=turn*profile.swimSpeed*strength*(distant?profile.cloudOrbitSpeed*.55f:.080f);
+            float speed=turn*profile.swimSpeed*strength*.080f;
             float radial,height;
             float bankAge=Mathf.Max(0,age+closing+WarningDrift);
             float pulse=Mathf.Sin(bankAge*.19f+phase);
-            if(distant)
+            float berth=wing?profile.handoffRadius:Mathf.Max(shelf+3,shelf+profile.radiusVariation*(.27f+tier*.63f));
+            float entranceSpeed=wing?-2.8f:-.7f;
+            float tangentSpeed=wing?.014f:turn*.043f;
+            float approachStart=-closing-WarningDrift;
+            float approachRadius=initial+5*tier;
+            float halfway=approachRadius-15;
+            if(age<-closing)
             {
-                // Several deep bands with open lanes. Drift round the sides at different
-                // rates and depths, leaving water between the groups for the searchlights.
-                float outer=profile.cloudRadius*profile.cloudDistanceScale;
-                radial=outer*(1.02f+tier*.33f)+11+6*pulse+2.3f*Mathf.Sin(bankAge*.43f+phase)+
-                    Mathf.SmoothStep(20,0,Mathf.InverseLerp(-closing-WarningDrift,3,age));
-                angle+=speed*bankAge+.085f*Mathf.Sin(bankAge*.24f+phase);
-                height=level-7+profile.cloudHeight*tier+3.9f*Mathf.Sin(bankAge*.13f+phase);
+                float t=Mathf.InverseLerp(approachStart,-closing,age);
+                radial=Hermite(approachRadius,halfway,0,-3.4f,t,WarningDrift);
+                angle+=Hermite(-tangentSpeed*2,0,0,tangentSpeed*.44f,t,WarningDrift);
+            }
+            else if(age<=0)
+            {
+                float t=Mathf.InverseLerp(-closing,0,age);
+                radial=Hermite(halfway,berth,-3.4f,entranceSpeed,t,closing);
+                angle+=Hermite(0,tangentSpeed*closing*.70f,tangentSpeed*.44f,tangentSpeed,t,closing);
             }
             else
             {
-                float berth=wing?profile.handoffRadius:Mathf.Max(shelf+3,shelf+profile.radiusVariation*(.27f+tier*.63f));
-                float entranceSpeed=wing?-2.8f:-.7f;
-                float tangentSpeed=wing?.014f:turn*.043f;
-                float approachStart=-closing-WarningDrift;
-                float approachRadius=initial+5*tier;
-                float halfway=approachRadius-15;
-                if(age<-closing)
-                {
-                    float t=Mathf.InverseLerp(approachStart,-closing,age);
-                    radial=Hermite(approachRadius,halfway,0,-3.4f,t,WarningDrift);
-                    angle+=Hermite(-tangentSpeed*2,0,0,tangentSpeed*.44f,t,WarningDrift);
-                }
-                else if(age<=0)
-                {
-                    float t=Mathf.InverseLerp(-closing,0,age);
-                    radial=Hermite(halfway,berth,-3.4f,entranceSpeed,t,closing);
-                    angle+=Hermite(0,tangentSpeed*closing*.70f,tangentSpeed*.44f,tangentSpeed,t,closing);
-                }
-                else
-                {
-                    float leave=wing?10:5;
-                    float orbit=wing?shelf+4:berth+4.1f;
-                    float t=Mathf.Clamp01(age/leave);
-                    radial=Hermite(berth,orbit,entranceSpeed,0,t,leave);
-                    radial+=Mathf.SmoothStep(0,1,Mathf.InverseLerp(2,11,age))*
-                        (4.4f*pulse+2.1f*Mathf.Sin(bankAge*.47f+phase));
-                    angle+=tangentSpeed*closing*.70f+
-                        EasedTravel(tangentSpeed,speed,age,leave);
-                    angle+=Mathf.SmoothStep(0,1,t)*.11f*Mathf.Sin(bankAge*.17f+phase);
-                }
-                height=level+profile.heightVariation*tier+1.55f*Mathf.Sin(bankAge*.34f+phase);
-                if(wing)
-                {
-                    // The fast pod peels into three offset runs before the server takes over.
-                    int split=leadRun;
-                    float release=split*.67f;
-                    float fork=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-6.4f+release,-.25f+release,age));
-                    float sweep=Mathf.Sin(fork*Mathf.PI);
-                    scatter+=split*(8.4f*fork+2.2f*sweep);
-                    height+=(2.0f-split*2.0f)*fork-2.4f*sweep*(split==0?1:.24f);
-                    radial+=split*3.1f*fork;
-                }
+                float leave=wing?10:5;
+                float orbit=wing?shelf+4:berth+4.1f;
+                float t=Mathf.Clamp01(age/leave);
+                radial=Hermite(berth,orbit,entranceSpeed,0,t,leave);
+                radial+=Mathf.SmoothStep(0,1,Mathf.InverseLerp(2,11,age))*
+                    (4.4f*pulse+2.1f*Mathf.Sin(bankAge*.47f+phase));
+                angle+=tangentSpeed*closing*.70f+
+                    EasedTravel(tangentSpeed,speed,age,leave);
+                angle+=Mathf.SmoothStep(0,1,t)*.11f*Mathf.Sin(bankAge*.17f+phase);
+            }
+            height=level+profile.heightVariation*tier+1.55f*Mathf.Sin(bankAge*.34f+phase);
+            if(wing)
+            {
+                // The fast pod peels into three offset runs before the server takes over.
+                int split=leadRun;
+                float release=split*.67f;
+                float fork=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-6.4f+release,-.25f+release,age));
+                float sweep=Mathf.Sin(fork*Mathf.PI);
+                scatter+=split*(8.4f*fork+2.2f*sweep);
+                height+=(2.0f-split*2.0f)*fork-2.4f*sweep*(split==0?1:.24f);
+                radial+=split*3.1f*fork;
             }
             float spacing=wing?Mathf.SmoothStep(.25f,1,Mathf.InverseLerp(.65f,3.3f,Mathf.Abs(age))):1;
-            radial+=(individual+Mathf.Sin(age*.77f+Unit(key+59)*Tau)*(distant?2.4f:.66f))*spacing;
+            radial+=(individual+Mathf.Sin(age*.77f+Unit(key+59)*Tau)*.66f)*spacing;
             if(withdrawal>0)
             {
-                float spread=withdrawal-.9f*(1-Mathf.Exp(-withdrawal/.9f));
-                radial+=spread*(distant?5.4f:5.9f);
+                float spread=WithdrawalSpread(withdrawal);
+                radial+=spread*5.9f;
                 height+=Mathf.Min(10,spread*.8f);
             }
             angle+=scatter/Mathf.Max(radial,12);

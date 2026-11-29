@@ -37,6 +37,7 @@ namespace Raid
         private Vector3 _origin;
         private float _elapsed, _clock;
         private Renderer[] _renderers;
+        private CatchFishModel catchModel;
         private GameObject _model;
         private Collider[] _colliders;
         private MaterialPropertyBlock _tint, _flashBlock;
@@ -125,20 +126,22 @@ namespace Raid
                 foreach (var hull in _colliders) hull.enabled=false;
                 _model=CatchFishModel.Create(transform,SpeciesId);
                 normalFishScale=_model.transform.localScale;
-                tailSurface=_model.GetComponent<CatchFishModel>().Tail;
+                catchModel=_model.GetComponent<CatchFishModel>();
+                tailSurface=catchModel.Tail;
                 _renderers=_model.GetComponentsInChildren<Renderer>();
-                _colliders=new Collider[] { SurfaceCollider(_model.transform),SurfaceCollider(tailSurface) };
+                _colliders=new Collider[] { SurfaceCollider(_model.transform,catchModel.RestBody),
+                    SurfaceCollider(tailSurface,tailSurface.GetComponent<MeshFilter>().sharedMesh) };
             }
             _tint = new MaterialPropertyBlock();
             _snapshot.OnChange += OnSnapshotChanged;
             if (tuning != null) _snapshot.UpdateSettings(new SyncTypeSettings(Mathf.Max(0.02f, tuning.snapshotInterval)));
         }
 
-        private MeshCollider SurfaceCollider(Transform part)
+        private MeshCollider SurfaceCollider(Transform part,Mesh restMesh)
         {
             part.gameObject.layer=gameObject.layer;
             var surface=part.gameObject.AddComponent<MeshCollider>();
-            surface.sharedMesh=part.GetComponent<MeshFilter>().sharedMesh;
+            surface.sharedMesh=restMesh;
             surface.enabled=false;
             return surface;
         }
@@ -387,7 +390,7 @@ namespace Raid
             PresentFx(visual,visible && !visual.Reserved);
             if(_model!=null)
             {
-                if(_model.TryGetComponent<CatchFishModel>(out var specimen) && specimen.CargoId!=CargoId)specimen.CargoId=CargoId;
+                if(catchModel!=null && catchModel.CargoId!=CargoId)catchModel.CargoId=CargoId;
                 var scale=normalFishScale*Mathf.Lerp(1,.36f,visual.VacuumDraw);
                 _model.transform.localScale=Vector3.Lerp(_model.transform.localScale,scale,1-Mathf.Exp(-Time.deltaTime*18));
             }
@@ -418,6 +421,11 @@ namespace Raid
             amount = Mathf.Clamp01(amount);
             if (Mathf.Abs(amount - appliedFlash) < .004f) return;
             appliedFlash = amount;
+            if(catchModel!=null && catchModel.UsesGpuSpine)
+            {
+                catchModel.SetSkinFlash(amount);
+                return;
+            }
             _flashBlock ??= new MaterialPropertyBlock();
             _tint.SetFloat(FlashId, amount);
             _flashBlock.SetFloat(FlashId, amount);
@@ -430,6 +438,11 @@ namespace Raid
 
         public void SetTint(Color color)
         {
+            if(catchModel!=null && catchModel.UsesGpuSpine)
+            {
+                catchModel.SetSkinTint(color,Mode==FishMode.Roam?.10f:.5f);
+                return;
+            }
             foreach (var body in _renderers)
             {
                 if (_model != null)

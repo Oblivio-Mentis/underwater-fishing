@@ -34,6 +34,7 @@ namespace Raid
         readonly Dictionary<long,SalvageModel> salvage=new();
         readonly HashSet<long> confirmed=new();
         readonly List<long> removed=new();
+        readonly Dictionary<long,int> routeIndices=new();
         RaidWorld world;
         NereidVessel vessel;
         Factory.FactoryVisuals factory;
@@ -104,6 +105,13 @@ namespace Raid
             PresentSalvage(deliveryProgress);
             int unloadingCount=unloading?state.HoistFishCount(world.progression):0;
             var route=world.FishRoute;
+            routeIndices.Clear();
+            if(factory!=null && route.active && factory.IsPlaying)
+                for(int index=route.completed;index<route.total;index++)
+                {
+                    long id=world.ActiveRouteId(index);
+                    if(id!=0)routeIndices.TryAdd(id,index);
+                }
             float dt=Mathf.Min(Time.deltaTime,.04f);
             foreach(var entry in swimmers)
             {
@@ -352,33 +360,27 @@ namespace Raid
 
         bool FollowRoute(long id,Swimmer fish, FishRouteState route)
         {
-            if(factory==null || !route.active || !factory.IsPlaying)
+            if(!routeIndices.TryGetValue(id,out int index))
             {
                 if(fish.Routing){fish.Routing=false;fish.Arriving=true;}
                 return false;
             }
-            for(int index=route.completed;index<route.total;index++)
+            float age=factory.Elapsed-FishFlow.LaunchAt(index);
+            if(age<0)return false;
+            age=Mathf.Min(Factory.FactoryVisuals.FishSeconds,age);
+            if(!fish.Routing)
             {
-                if(world.ActiveRouteId(index)!=id)continue;
-                float age=factory.Elapsed-FishFlow.LaunchAt(index);
-                if(age<0)return false;
-                age=Mathf.Min(Factory.FactoryVisuals.FishSeconds,age);
-                if(!fish.Routing)
-                {
-                    fish.Routing=true;fish.Arriving=false;
-                    fish.ExitStart=factory.transform.InverseTransformPoint(fish.Model.position);
-                    fish.ExitRotation=fish.Model.rotation;
-                }
-                var pose=factory.SampleTransfer(index,age,fish.ExitStart,route.feeding);
-                var rotation=factory.transform.rotation*pose.Rotation;
-                float caught=Mathf.SmoothStep(0,1,age/.42f);
-                fish.Model.SetPositionAndRotation(factory.transform.TransformPoint(pose.Position),
-                    Quaternion.Slerp(fish.ExitRotation,rotation,caught));
-                fish.Model.localScale=Vector3.one*(fish.Size/Mathf.Max(.01f,reservoir.lossyScale.x)*pose.Scale);
-                return true;
+                fish.Routing=true;fish.Arriving=false;
+                fish.ExitStart=factory.transform.InverseTransformPoint(fish.Model.position);
+                fish.ExitRotation=fish.Model.rotation;
             }
-            if(fish.Routing){fish.Routing=false;fish.Arriving=true;}
-            return false;
+            var pose=factory.SampleTransfer(index,age,fish.ExitStart,route.feeding);
+            var rotation=factory.transform.rotation*pose.Rotation;
+            float caught=Mathf.SmoothStep(0,1,age/.42f);
+            fish.Model.SetPositionAndRotation(factory.transform.TransformPoint(pose.Position),
+                Quaternion.Slerp(fish.ExitRotation,rotation,caught));
+            fish.Model.localScale=Vector3.one*(fish.Size/Mathf.Max(.01f,reservoir.lossyScale.x)*pose.Scale);
+            return true;
         }
 
         Vector3 TankPoint(Swimmer fish,float time)

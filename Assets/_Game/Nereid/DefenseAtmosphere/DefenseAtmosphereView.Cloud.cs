@@ -17,22 +17,28 @@ namespace Raid.Nereid
             public Mesh mesh;
             public MeshRenderer renderer;
             public Vector4[] points, headings, motion;
-            public MaterialPropertyBlock[] properties;
+            public MaterialPropertyBlock properties;
+            public CloudSwimmer[] swimmers;
         }
 
         readonly CloudBatch[] cloud=new CloudBatch[SpeciesCount];
-        Material glowHaze;
+        Material eyeGlow, glowHaze;
+        int cloudSeed;
+        bool cloudSeedReady;
         public int CloudCount {get;private set;}
 
         void BindCloud(DefenseAtmosphereSettings profile)
         {
             if(!material)return;
+            eyeGlow=new Material(material){name="Swarm · distant eyes"};
+            eyeGlow.SetFloat(EyePass,1);
             glowHaze=new Material(material){name="Swarm · luminous eye haze",renderQueue=(int)RenderQueue.Transparent-20};
+            glowHaze.SetFloat(EyePass,2);
             glowHaze.SetInt("_SrcBlend",(int)BlendMode.One);
             glowHaze.SetInt("_DstBlend",(int)BlendMode.One);
             glowHaze.SetInt("_ZWrite",0);
             int total=Mathf.Clamp(profile.cloudCount,0,CloudCapacity*SpeciesCount);
-            var coats=new[]{material,material,glowHaze};
+            var coats=new[]{material,eyeGlow,glowHaze};
             for(int species=0;species<SpeciesCount;species++)
             {
                 int count=(total+SpeciesCount-1-species)/SpeciesCount;
@@ -51,7 +57,9 @@ namespace Raid.Nereid
                 cloud[species]=new CloudBatch{
                     count=count,mesh=combined,renderer=renderer,points=new Vector4[CloudCapacity],
                     headings=new Vector4[CloudCapacity],motion=new Vector4[CloudCapacity],
-                    properties=new[]{new MaterialPropertyBlock(),new MaterialPropertyBlock(),new MaterialPropertyBlock()}};
+                    swimmers=new CloudSwimmer[count],properties=new MaterialPropertyBlock()};
+                cloud[species].properties.SetFloat(CloudBatchId,1);
+                cloud[species].properties.SetVector(Billow,new Vector4(SwimBeat[species],FinFlex[species],0,0));
                 CloudCount+=count;
             }
         }
@@ -125,40 +133,112 @@ namespace Raid.Nereid
             float fade=arrival*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.6f,8f,retreat)));
             if(fade<.015f){HideCloud();return;}
             float range=profile.cloudDrawingDistance*profile.cloudDistanceScale;
+            bool reseed=!cloudSeedReady || cloudSeed!=raidSeed;
+            var path=new CloudPath(anchor,approachEnd,approachSeconds,retreat,profile);
             for(int kind=0;kind<cloud.Length;kind++)
             {
                 var batch=cloud[kind];
                 if(batch==null)continue;
                 for(int i=0;i<batch.count;i++)
                 {
-                    int slot=i*SpeciesCount+kind;
-                    var pose=SampleShoal(raidSeed,slot+SlotCapacity,approach,approachSeconds,anchor,approachStart,
-                        approachEnd,retreat,true,profile);
+                    int slot=i*SpeciesCount+kind+SlotCapacity;
+                    if(reseed)batch.swimmers[i]=new CloudSwimmer(raidSeed,slot);
+                    var pose=batch.swimmers[i].Sample(in path,approach,profile.cloudOrbitSpeed);
                     var position=pose.Position;
                     var heading=pose.Forward;
                     batch.points[i]=new Vector4(position.x,position.y,position.z,pose.Scale);
                     batch.headings[i]=new Vector4(heading.x,heading.y,heading.z,pose.Bank*Mathf.Deg2Rad);
-                    var swimming=SampleStroke(raidSeed,slot+SlotCapacity,pose,age,approach);
-                    float emerge=phase==1?SwimmerEmergence(raidSeed,slot+SlotCapacity,((slot+SlotCapacity)/SpeciesCount)%PodCount,warningReveal):1;
+                    var swimming=SampleStroke(raidSeed,slot,pose,age,approach);
+                    float emerge=phase==1?SwimmerEmergence(raidSeed,slot,(slot/SpeciesCount)%PodCount,warningReveal):1;
                     // Pack a fractional emergence value alongside the integral species index.
                     swimming.z+=emerge*.80f;
                     batch.motion[i]=swimming;
                 }
-                for(int pass=0;pass<batch.properties.Length;pass++)
-                {
-                    var block=batch.properties[pass];
-                    block.SetFloat(CloudBatchId,1);
-                    block.SetFloat(EyePass,pass);
-                    block.SetFloat(Fade,fade);
-                    block.SetFloat(Range,range);
-                    block.SetFloat(Glow,profile.eyeGlow);
-                    block.SetVector(Billow,new Vector4(SwimBeat[kind],FinFlex[kind],0,0));
-                    block.SetVectorArray(CloudPointsId,batch.points);
-                    block.SetVectorArray(CloudHeadingsId,batch.headings);
-                    block.SetVectorArray(CloudMotionId,batch.motion);
-                    batch.renderer.SetPropertyBlock(block,pass);
-                }
+                var block=batch.properties;
+                block.SetFloat(Fade,fade);
+                block.SetFloat(Range,range);
+                block.SetFloat(Glow,profile.eyeGlow);
+                block.SetVectorArray(CloudPointsId,batch.points);
+                block.SetVectorArray(CloudHeadingsId,batch.headings);
+                block.SetVectorArray(CloudMotionId,batch.motion);
+                batch.renderer.SetPropertyBlock(block);
                 batch.renderer.enabled=true;
+            }
+            cloudSeed=raidSeed;
+            cloudSeedReady=true;
+        }
+
+        readonly struct CloudPath
+        {
+            internal const float Step=.10f;
+            internal readonly Vector3 center, axis, cross;
+            internal readonly float closing, radius, level, height, speed, sizeVariation;
+            internal readonly float retreat, nextRetreat;
+
+            internal CloudPath(Vector3 center,Vector3 end,float closing,float withdrawal,DefenseAtmosphereSettings profile)
+            {
+                this.center=center;
+                this.closing=closing;
+                axis=Vector3.ProjectOnPlane(end-center,Vector3.up).normalized;
+                if(axis.sqrMagnitude<.5f)axis=Vector3.forward;
+                cross=Vector3.Cross(Vector3.up,axis);
+                radius=profile.cloudRadius*profile.cloudDistanceScale;
+                level=end.y-center.y;
+                height=profile.cloudHeight;
+                speed=profile.swimSpeed;
+                sizeVariation=profile.sizeVariation;
+                retreat=WithdrawalSpread(withdrawal);
+                nextRetreat=withdrawal>0?WithdrawalSpread(withdrawal+Step):0;
+            }
+        }
+
+        // A bank's deterministic offsets are constant across both velocity samples and every rendered frame.
+        readonly struct CloudSwimmer
+        {
+            readonly int kind;
+            readonly float tier, angle, speed, phase, offset, radius, sway, scatter, depth, size;
+
+            internal CloudSwimmer(int seed,int slot)
+            {
+                int pod=(slot/SpeciesCount)%PodCount;
+                uint key=SlotKey(seed,slot), podKey=SlotKey(seed,pod+607);
+                kind=slot%SpeciesCount;
+                tier=PodTiers[pod];
+                angle=(PodBearings[pod]+(Unit(podKey+7)-.5f)*24)*Mathf.Deg2Rad;
+                speed=(pod==2 || pod==5 || pod==7?-1:1)*Mathf.Lerp(.72f,1.22f,Unit(podKey+37));
+                phase=Unit(podKey+31)*Tau;
+                offset=PhaseOffset(key,true,false);
+                radius=(Unit(key+19)-.5f)*12;
+                sway=Unit(key+59)*Tau;
+                scatter=(Unit(key+23)-.5f)*22;
+                depth=(Unit(key+29)-.5f)*10;
+                size=Unit(key+17);
+            }
+
+            internal OrbitPose Sample(in CloudPath path,float age,float orbitSpeed)
+            {
+                float clock=age+offset;
+                float turn=speed*path.speed*(orbitSpeed*.55f);
+                var position=Position(in path,clock,path.retreat,turn);
+                var next=Position(in path,clock+CloudPath.Step,path.nextRetreat,turn);
+                var velocity=(next-position)/CloudPath.Step;
+                var outward=Vector3.ProjectOnPlane(position,Vector3.up).normalized;
+                float bank=Mathf.Clamp(Vector3.Cross(outward,velocity).y*1.9f,-18,18);
+                float scale=Mathf.Lerp(1-path.sizeVariation,1+path.sizeVariation,size);
+                return new OrbitPose(path.center+position,velocity,scale,bank,kind);
+            }
+
+            Vector3 Position(in CloudPath path,float age,float spread,float turn)
+            {
+                // Several deep bands leave water between the groups for the searchlights.
+                float clock=Mathf.Max(0,age+path.closing+WarningDrift);
+                float radial=path.radius*(1.02f+tier*.33f)+11+6*Mathf.Sin(clock*.19f+phase)+
+                    2.3f*Mathf.Sin(clock*.43f+phase)+Mathf.SmoothStep(20,0,Mathf.InverseLerp(-path.closing-WarningDrift,3,age));
+                radial+=radius+Mathf.Sin(age*.77f+sway)*2.4f;
+                radial+=spread*5.4f;
+                float bearing=angle+(turn*clock+.085f*Mathf.Sin(clock*.24f+phase))+scatter/Mathf.Max(radial,12);
+                float elevation=path.level-7+path.height*tier+3.9f*Mathf.Sin(clock*.13f+phase)+Mathf.Min(10,spread*.8f);
+                return (path.axis*Mathf.Cos(bearing)+path.cross*Mathf.Sin(bearing))*radial+Vector3.up*(elevation+depth);
             }
         }
 
@@ -170,6 +250,7 @@ namespace Raid.Nereid
         void DisposeCloud()
         {
             foreach(var batch in cloud)if(batch?.mesh)Destroy(batch.mesh);
+            if(eyeGlow)Destroy(eyeGlow);
             if(glowHaze)Destroy(glowHaze);
         }
 

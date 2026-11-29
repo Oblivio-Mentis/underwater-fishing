@@ -8,7 +8,7 @@ namespace Raid
     {
         private sealed class Shape
         {
-            public Mesh body, tail;
+            public Mesh body, tail, deformBody;
             public Vector3[] restVertices;
             public Material[] colors, wildColors, catchColors;
         }
@@ -23,10 +23,18 @@ namespace Raid
         private Vector3 lastHeading, lastAnchorForBend;
         private bool hasHeading;
         private const float HeadZ = .52f, TailZ = -.47f;
+        private static readonly int SpineId = Shader.PropertyToID("_Spine");
+        private static readonly int SkinFlashId = Shader.PropertyToID("_FishFlash");
+        private static readonly int StripeTintId = Shader.PropertyToID("_StripeTint");
+        private MeshRenderer spineRenderer, tailRenderer;
+        private MaterialPropertyBlock skinProperties;
+        private bool skinDirty;
+        internal bool UsesGpuSpine => spineRenderer != null;
 
         private static readonly Dictionary<string, Shape> Shapes = new();
         private Transform tail;
         public Transform Tail => tail;
+        internal Mesh RestBody => shape.body;
         public long CargoId { get; internal set; }
         private float phase, strokeWeight, speedWeight, hitRecoil;
         private int seenHook;
@@ -47,10 +55,27 @@ namespace Raid
             var live=parent==null?null:parent.GetComponent<FishActor>();
             var finish=live!=null?shape.wildColors: cargoId>0?shape.catchColors:null;
             finish ??= shape.colors;
-            var body = MakePart(species, parent, shape.body, finish);
+            bool gpuSpine=finish==shape.wildColors || finish==shape.catchColors;
+            if(gpuSpine && !shape.deformBody)
+            {
+                shape.deformBody=Instantiate(shape.body);
+                shape.deformBody.name=shape.body.name+" / shader spine";
+                shape.deformBody.hideFlags=HideFlags.DontSave;
+                // Enclose the full lateral wave, turn bend and fin motion for renderer culling.
+                var bounds=shape.body.bounds;
+                bounds.Expand(new Vector3(1.24f,.40f,0));
+                shape.deformBody.bounds=bounds;
+            }
+            var body = MakePart(species, parent, gpuSpine?shape.deformBody:shape.body, finish);
             var model = body.AddComponent<CatchFishModel>();
             model.shape = shape;
             model.tail = MakePart("Caudal fin", body.transform, shape.tail, finish).transform;
+            if(gpuSpine)
+            {
+                model.spineRenderer=body.GetComponent<MeshRenderer>();
+                model.tailRenderer=model.tail.GetComponent<MeshRenderer>();
+                model.skinProperties=new MaterialPropertyBlock();
+            }
             model.tail.localPosition = Vector3.back * .43f;
             model.CargoId = cargoId;
             model.phase = cargoId>0?(cargoId%8191)/8191f*Mathf.PI*2:Random.value * 6.28f;
@@ -101,25 +126,55 @@ namespace Raid
             return Mathf.Sin(phase-along*3.1f)*amplitude*envelope;
         }
 
+        internal void SetSkinFlash(float amount)
+        {
+            skinProperties.SetFloat(SkinFlashId,amount);
+            skinDirty=true;
+        }
+
+        internal void SetSkinTint(Color color,float blend)
+        {
+            var stripe=Color.Lerp(shape.wildColors[1].GetColor("_BaseColor"),color,blend);
+            stripe.a=1;
+            skinProperties.SetColor(StripeTintId,stripe);
+            skinDirty=true;
+        }
+
         private void DeformSpine()
         {
             if (shape == null || shape.body == null) return;
-            if (spineMesh == null)
+            if(UsesGpuSpine)
             {
-                var filter = GetComponent<MeshFilter>();
-                shape.restVertices ??= shape.body.vertices;
-                spineMesh = Instantiate(shape.body);
-                spineMesh.name = shape.body.name + " / spine";
-                spineMesh.hideFlags = HideFlags.DontSave;
-                spineMesh.MarkDynamic();
-                spineWork = new Vector3[shape.restVertices.Length];
-                filter.sharedMesh = spineMesh;
+                // The GPU poses a shared mesh; the CPU evaluates the same curve for
+                // the hinged fin and the point where a harpoon is embedded.
+                if(skinDirty)
+                {
+                    skinProperties.SetVector(SpineId,Vector4.zero);
+                    tailRenderer.SetPropertyBlock(skinProperties);
+                    skinDirty=false;
+                }
+                skinProperties.SetVector(SpineId,new Vector4(wavePhase,waveAmplitude,bendCurve,ray?1:0));
+                spineRenderer.SetPropertyBlock(skinProperties);
             }
-            var rest = shape.restVertices;
-            for (int i = 0; i < rest.Length; i++) spineWork[i] = Displace(rest[i]);
-            spineMesh.vertices = spineWork;
-            spineMesh.RecalculateNormals();
-            spineMesh.RecalculateBounds();
+            else
+            {
+                if (spineMesh == null)
+                {
+                    var filter = GetComponent<MeshFilter>();
+                    shape.restVertices ??= shape.body.vertices;
+                    spineMesh = Instantiate(shape.body);
+                    spineMesh.name = shape.body.name + " / spine";
+                    spineMesh.hideFlags = HideFlags.DontSave;
+                    spineMesh.MarkDynamic();
+                    spineWork = new Vector3[shape.restVertices.Length];
+                    filter.sharedMesh = spineMesh;
+                }
+                var rest = shape.restVertices;
+                for (int i = 0; i < rest.Length; i++) spineWork[i] = Displace(rest[i]);
+                spineMesh.vertices = spineWork;
+                spineMesh.RecalculateNormals();
+                spineMesh.RecalculateBounds();
+            }
             // The hinged caudal fin sits on the displaced spine end and follows its slope.
             Vector3 root = Displace(Vector3.back * .43f), ahead = Displace(Vector3.back * .33f);
             tail.localPosition = root;
@@ -255,13 +310,15 @@ namespace Raid
                 for(int i=0;i<wild.Length;i++)
                 {
                     var lit=colors[i];
-                    var waterSkin=new Material(wetShader){name=species+" / wet scales "+i,hideFlags=HideFlags.DontSave};
+                    var waterSkin=new Material(wetShader){name=species+" / wet scales "+i,
+                        hideFlags=HideFlags.DontSave,enableInstancing=SystemInfo.supportsInstancing};
                     var albedo=lit.GetColor("_BaseColor");
                     waterSkin.SetColor("_BaseColor",albedo);
                     waterSkin.SetColor("_RimColor",Color.Lerp(albedo,new Color(.60f,.81f,.81f),.56f));
                     waterSkin.SetColor("_EmissionColor",lit.GetColor("_EmissionColor"));
                     waterSkin.SetFloat("_Smoothness",lit.GetFloat("_Smoothness"));
                     waterSkin.SetFloat("_PatternStrength",i<3?(ray?.78f:.36f):0);
+                    if(i==1)waterSkin.SetFloat("_LateralStripe",1);
                     wild[i]=waterSkin;
                     loaded[i]=new Material(waterSkin){name=species+" / transported scales "+i,hideFlags=HideFlags.DontSave};
                     loaded[i].SetFloat("_CargoLighting",1);

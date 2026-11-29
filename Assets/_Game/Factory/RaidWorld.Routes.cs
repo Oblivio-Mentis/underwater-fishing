@@ -17,8 +17,11 @@ namespace Raid
         public bool IsInFishPipe(long id)
         {
             var route=FishRoute;
-            int index=routeIds.IndexOf(id);
-            return route.active && index>=route.completed && index<FishFlow.EnteredPipe(route.elapsed,routeIds.Count);
+            if(!route.active)return false;
+            int entered=FishFlow.EnteredPipe(route.elapsed,routeIds.Count);
+            for(int index=route.completed;index<entered;index++)
+                if(routeIds[index]==id)return true;
+            return false;
         }
         public bool HasFishDispatch => FishRoute.active || View!=null && View.tank.Exists(item=>item.dispatchCommitted);
         void ResetFishRoute() { routeIds.Clear();fishRoute.Value=default;nextRoutePublish=0;routeElapsed=0; }
