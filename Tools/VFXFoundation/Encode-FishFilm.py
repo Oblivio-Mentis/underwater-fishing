@@ -49,4 +49,3 @@ if __name__=="__main__":
     parser.add_argument("--end",type=float)
     args=parser.parse_args()
     print(json.dumps(encode(args.movie,args.output,args.ffmpeg,args.begin,args.end)))
-

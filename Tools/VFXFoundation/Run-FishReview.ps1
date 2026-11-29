@@ -59,4 +59,3 @@ try{
 }finally{
     foreach($g in $late,$guest,$hostGame){if($g -and !$g.HasExited){$g.Kill();$g.WaitForExit()}}
 }
-
