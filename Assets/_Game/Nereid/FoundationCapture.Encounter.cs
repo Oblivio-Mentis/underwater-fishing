@@ -22,24 +22,36 @@ namespace Raid.Nereid
             Vector3 shoal=NereidDecorativeShoals.ShallowShoal;
             var sector=new Vector3(19,-6,-27);
             // Set starting positions before recording. After the first frame only normal diver controls and AI advance.
+            Vector3 fisher=default, observer=default;
             yield return Until(()=>{
-                subject=FindObjectsByType<FishActor>().Where(f=>f.depthTier==1 && f.InHabitat && f.Mode==FishMode.Roam &&
-                        !f.RequiresPartner && Vector3.Distance(threats.AnglerPosition,f.transform.position)>=17)
-                    .OrderBy(f=>Mathf.Abs(Vector3.Distance(threats.AnglerPosition,f.transform.position)-23f)+
-                        .05f*Vector3.Distance(f.transform.position,sector)).FirstOrDefault();
-                return subject;
-            },45,"No free-swimming small fish outside the active survey radius");
-            Vector3 outward=Vector3.ProjectOnPlane(subject.transform.position-threats.AnglerPosition,Vector3.up).normalized;
-            if(outward.sqrMagnitude<.2f)outward=Vector3.forward;
-            float radial=Vector3.ProjectOnPlane(subject.transform.position-threats.AnglerPosition,Vector3.up).magnitude;
-            var fisher=subject.transform.position+outward*Mathf.Max(4.3f,29f-radial);
-            var observer=fisher+outward*2.3f+Vector3.Cross(Vector3.up,outward)*4f;
-            if(MarineSpawn.Floor(1,fisher,out var bed))fisher.y=Mathf.Max(fisher.y,bed.point.y+1.2f);
-            if(MarineSpawn.Floor(1,observer,out bed))observer.y=Mathf.Max(observer.y,bed.point.y+1.2f);
+                foreach(var fish in FindObjectsByType<FishActor>().Where(f=>f.depthTier==1 && f.InHabitat &&
+                    f.Mode==FishMode.Roam && !f.RequiresPartner).OrderBy(f=>Mathf.Abs(Vector3.Distance(
+                        threats.AnglerPosition,f.transform.position)-22f)+.05f*Vector3.Distance(f.transform.position,sector)))
+                {
+                    if(!Stations(fish,threats.AnglerPosition,out fisher,out observer))continue;
+                    subject=fish;return true;
+                }
+                return false;
+            },50,"No calm, unobstructed fishing lane found for both divers");
             peer.Teleport(fisher-Vector3.up*EyeHeight);
-            yield return PeerLook(subject.transform.position);
             yield return AtMark(observer-Vector3.up*EyeHeight,subject.transform.position);
-            yield return Until(()=>threats.AnglerStage.ToString()=="Watching" && Vector3.Distance(threats.AnglerPosition,host.transform.position)>20,18,"Starting station is already in an encounter");
+            // Obtain the line through the peer's ordinary RPC; never set a fish pose or alter its movement.
+            var pairTool=peer.GetComponent<HarpoonTool>();
+            float castUntil=Time.unscaledTime+10;
+            while(!pairTool.HookedFish && Time.unscaledTime<castUntil && subject.Mode==FishMode.Roam)
+            {
+                yield return PeerLook(subject.transform.position);
+                if(Vector3.Distance(peer.transform.position,subject.transform.position)>5)
+                    yield return Remote(new UiQaProbe.Request{action="fish_reel",value="follow",point=subject.transform.position});
+                if(ClearFish(peer.transform.position+Vector3.up*EyeHeight,subject))
+                    yield return Guard(Remote(new UiQaProbe.Request{action="fire"}),e=>Debug.Log("[Foundation] "+e.Message));
+                yield return new WaitForSecondsRealtime(.3f);
+            }
+            if(pairTool.HookedFish!=subject)throw new InvalidOperationException("Opening fisher did not attach a real line in time");
+            if(!body.gameObject.activeInHierarchy || (threats.AnglerStage.ToString()!="Watching" && threats.AnglerStage.ToString()!="Investigate"))
+                throw new InvalidOperationException("Fishing lane was already in close contact at the start");
+            host.LookAtConsole(subject.transform.position);
+            yield return null;
             report.phase="Continuous wild fishing encounter";Write();
             var frames=Path.Combine(folder,"frames");
             var listener=eye.GetComponentInChildren<AudioListener>();
@@ -54,7 +66,7 @@ namespace Raid.Nereid
             bool started=false,departed=false;
             float began=Time.unscaledTime, nextPeerAim=began+3, departureAt=0, departureRange=0, firstGlimpse=-10, lastCoverSearch=0;
             Vector3? cover=null;
-            if((threats.AnglerStage.ToString()=="Watching" || threats.AnglerStage.ToString()=="Recovery") &&
+            if((threats.AnglerStage.ToString()=="Watching" || threats.AnglerStage.ToString()=="Investigate") &&
                 Vector3.Distance(eye.transform.position,threats.AnglerPosition)>12)Shot("H01");
             double lastLog=-1;
             using(var log=new StreamWriter(Path.Combine(folder,"encounter.tsv")))
@@ -111,9 +123,9 @@ namespace Raid.Nereid
                     bool peerVisible=OnScreen(peer.transform.position) && ClearRays(peer.transform.position)>0;
                     if(body.gameObject.activeInHierarchy && visible && clear>0)
                     {
-                        if(distance>=12 && !ids.Contains("H03")){Shot("H03");firstGlimpse=elapsed;}
-                        if(clear<5 && distance>=5)Shot("H04");
-                        if(distance>=19)Shot("H05");
+                        if(elapsed>4 && distance>=12 && distance<=22 && !ids.Contains("H03")){Shot("H03");firstGlimpse=elapsed;}
+                        if(elapsed>6 && clear<5 && distance>=5)Shot("H04");
+                        if(elapsed>5 && distance>=19 && stage!="Watching")Shot("H05");
                         if((stage=="Survey" || stage=="Circle") && elapsed-firstGlimpse>1.8f)Shot("H06");
                         if(peerTool.HookedFish && peerVisible &&
                             (stage=="Investigate" || stage=="Circle" || stage=="Display" || stage=="Pursuit"))Shot("H07");
@@ -150,6 +162,33 @@ namespace Raid.Nereid
                     predatorViewport=eye.WorldToViewportPoint(body.position),quarryViewport=eye.WorldToViewportPoint(subject.transform.position),
                     peerViewport=eye.WorldToViewportPoint(peer.transform.position+Vector3.up*EyeHeight),lines=peer.GetComponent<HarpoonTool>().HookedFish?1:0});
             }
+        }
+        bool Stations(FishActor fish,Vector3 predator,out Vector3 fisher,out Vector3 observer)
+        {
+            fisher=observer=default;
+            Vector3 away=Vector3.ProjectOnPlane(fish.transform.position-predator,Vector3.up).normalized;
+            if(away.sqrMagnitude<.1f || Vector3.Distance(fish.transform.position,predator)>42)return false;
+            foreach(float yaw in new[]{0f,35f,-35f,70f,-70f})
+            {
+                Vector3 axis=Quaternion.AngleAxis(yaw,Vector3.up)*away;
+                fisher=fish.transform.position+axis*3.3f+Vector3.up*.15f;
+                if(Vector3.Distance(fisher,predator)<24 || !StationClear(fisher) || !ClearFish(fisher,fish))continue;
+                foreach(float side in new[]{3f,-3f})
+                {
+                    observer=fisher+axis*3.5f+Vector3.Cross(Vector3.up,axis)*side+Vector3.up*.45f;
+                    if(Vector3.Distance(observer,predator)<26 || !StationClear(observer) || !ClearFish(observer,fish))continue;
+                    if(!Physics.Linecast(observer,fisher,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return true;
+                }
+            }
+            return false;
+        }
+        static bool StationClear(Vector3 eyePos)=>MarineSpawn.InOpenWater(1,eyePos,.45f) &&
+            MarineSpawn.InOpenWater(1,eyePos-Vector3.up*.5f,.34f);
+        bool ClearFish(Vector3 origin,FishActor fish)
+        {
+            Vector3 offset=fish.transform.position-origin;
+            return Physics.Raycast(origin,offset,out var hit,offset.magnitude+1f,host.GetComponent<HarpoonTool>().tuning.hitMask,
+                QueryTriggerInteraction.Ignore) && hit.collider.GetComponentInParent<FishActor>()==fish;
         }
         void Pan(Vector3 target)
         {
