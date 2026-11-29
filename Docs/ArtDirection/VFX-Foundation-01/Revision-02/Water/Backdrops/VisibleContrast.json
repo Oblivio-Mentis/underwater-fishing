@@ -1,0 +1,132 @@
+[
+  {
+    "station": "Sand",
+    "shot": "distance",
+    "delta8pixels": 1335,
+    "delta24pixels": 865,
+    "deltaP90": 59,
+    "cropPixels": [
+      678,
+      381,
+      472,
+      210
+    ]
+  },
+  {
+    "station": "Sand",
+    "shot": "detail",
+    "delta8pixels": 46221,
+    "delta24pixels": 35311,
+    "deltaP90": 120,
+    "cropPixels": [
+      798,
+      308,
+      472,
+      210
+    ]
+  },
+  {
+    "station": "Rock",
+    "shot": "distance",
+    "delta8pixels": 1315,
+    "delta24pixels": 1018,
+    "deltaP90": 155,
+    "cropPixels": [
+      692,
+      359,
+      472,
+      210
+    ]
+  },
+  {
+    "station": "Rock",
+    "shot": "detail",
+    "delta8pixels": 18034,
+    "delta24pixels": 14216,
+    "deltaP90": 158,
+    "cropPixels": [
+      688,
+      277,
+      472,
+      210
+    ]
+  },
+  {
+    "station": "OpenWater",
+    "shot": "distance",
+    "delta8pixels": 476,
+    "delta24pixels": 77,
+    "deltaP90": 27,
+    "cropPixels": [
+      674,
+      398,
+      472,
+      210
+    ]
+  },
+  {
+    "station": "OpenWater",
+    "shot": "detail",
+    "delta8pixels": 17807,
+    "delta24pixels": 13446,
+    "deltaP90": 173,
+    "cropPixels": [
+      700,
+      238,
+      472,
+      210
+    ]
+  },
+  {
+    "station": "Kelp",
+    "shot": "distance",
+    "delta8pixels": 1653,
+    "delta24pixels": 1305,
+    "deltaP90": 139,
+    "cropPixels": [
+      679,
+      396,
+      472,
+      210
+    ]
+  },
+  {
+    "station": "Kelp",
+    "shot": "detail",
+    "delta8pixels": 13555,
+    "delta24pixels": 10901,
+    "deltaP90": 152,
+    "cropPixels": [
+      683,
+      289,
+      472,
+      210
+    ]
+  },
+  {
+    "station": "Hull",
+    "shot": "distance",
+    "delta8pixels": 3222,
+    "delta24pixels": 2254,
+    "deltaP90": 147,
+    "cropPixels": [
+      712,
+      385,
+      472,
+      210
+    ]
+  },
+  {
+    "station": "Hull",
+    "shot": "detail",
+    "delta8pixels": 22952,
+    "delta24pixels": 17594,
+    "deltaP90": 160,
+    "cropPixels": [
+      738,
+      234,
+      472,
+      210
+    ]
+  }
+]
