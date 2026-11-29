@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3d59a643461a5821bb56780f4f92b33c, type: 3}
   m_Name: Water FX library
   m_EditorClassIdentifier: Assembly-CSharp::Raid.Vfx.WaterFxLibrary
-  frameBudget: 96
+  frameBudget: 144
+  fishingFrameReserve: 48
   current: {x: 0.14, y: 0, z: 0.06}
   styles:
   - name: Micro bubbles
@@ -20,9 +21,10 @@ MonoBehaviour:
     family: 0
     material: {fileID: 2100000, guid: 9f929fa05eb0587d88e260ed53ec89f8, type: 2}
     mesh: {fileID: 4300000, guid: cc584b777270534dae7ce58ed6700177, type: 2}
-    tint: {r: 0.63, g: 0.82, b: 0.84, a: 0.6}
+    tint: {r: 0.77, g: 0.91, b: 0.94, a: 0.87}
     needsWater: 1
     count: 2
+    fishingCapacityReserve: 22
     capacity: 58
     visibleDistance: 17
     size: {x: 0.015, y: 0.039}
@@ -42,9 +44,10 @@ MonoBehaviour:
     family: 0
     material: {fileID: 2100000, guid: 9f929fa05eb0587d88e260ed53ec89f8, type: 2}
     mesh: {fileID: 4300000, guid: cc584b777270534dae7ce58ed6700177, type: 2}
-    tint: {r: 0.66, g: 0.85, b: 0.88, a: 0.64}
+    tint: {r: 0.80, g: 0.92, b: 0.96, a: 0.90}
     needsWater: 1
     count: 7
+    fishingCapacityReserve: 48
     capacity: 92
     visibleDistance: 30
     size: {x: 0.026, y: 0.084}
@@ -64,9 +67,10 @@ MonoBehaviour:
     family: 0
     material: {fileID: 2100000, guid: 9f929fa05eb0587d88e260ed53ec89f8, type: 2}
     mesh: {fileID: 4300000, guid: cc584b777270534dae7ce58ed6700177, type: 2}
-    tint: {r: 0.65, g: 0.84, b: 0.86, a: 0.62}
+    tint: {r: 0.75, g: 0.89, b: 0.92, a: 0.84}
     needsWater: 1
     count: 3
+    fishingCapacityReserve: 0
     capacity: 100
     visibleDistance: 24
     size: {x: 0.018, y: 0.06}
@@ -86,9 +90,10 @@ MonoBehaviour:
     family: 0
     material: {fileID: 2100000, guid: 9f929fa05eb0587d88e260ed53ec89f8, type: 2}
     mesh: {fileID: 4300000, guid: cc584b777270534dae7ce58ed6700177, type: 2}
-    tint: {r: 0.51, g: 0.74, b: 0.78, a: 0.64}
+    tint: {r: 0.71, g: 0.87, b: 0.9, a: 0.87}
     needsWater: 1
     count: 4
+    fishingCapacityReserve: 16
     capacity: 38
     visibleDistance: 42
     size: {x: 0.105, y: 0.32}
@@ -107,14 +112,19 @@ MonoBehaviour:
     kind: 4
     family: 1
     material: {fileID: 2100000, guid: 782581b045f4579b837f4dce93dd0009, type: 2}
-    mesh: {fileID: 0}
-    tint: {r: 0.5, g: 0.72, b: 0.71, a: 0.39}
+    mesh: {fileID: 4300000, guid: bc21f38a0e1b4ff790e8173f60c51463, type: 2}
+    fishingForms:
+    - {fileID: 4300000, guid: 1d70873885154098a5af94746790b3e7, type: 2}
+    - {fileID: 4300000, guid: bc21f38a0e1b4ff790e8173f60c51463, type: 2}
+    - {fileID: 4300000, guid: 56d5cef479804a988c02ef952dfe4622, type: 2}
+    tint: {r: 0.43, g: 0.76, b: 0.81, a: 0.73}
     needsWater: 1
     count: 3
+    fishingCapacityReserve: 24
     capacity: 68
     visibleDistance: 25
-    size: {x: 0.13, y: 0.36}
-    lifetime: {x: 0.23, y: 0.59}
+    size: {x: 0.31, y: 0.66}
+    lifetime: {x: 0.34, y: 0.65}
     speed: {x: 0.42, y: 1.34}
     spread: 0.44
     inheritance: 0.32
@@ -124,19 +134,20 @@ MonoBehaviour:
     fadeIn: 0.08
     fadeOut: 0.56
     curl: 0.13
-    axes: {x: 1, y: 0.55, z: 1}
+    axes: {x: 1.20, y: 1.0, z: 1.10}
   - name: Directed jet
     kind: 5
     family: 1
     material: {fileID: 2100000, guid: 782581b045f4579b837f4dce93dd0009, type: 2}
-    mesh: {fileID: 0}
-    tint: {r: 0.42, g: 0.67, b: 0.71, a: 0.5}
+    mesh: {fileID: 4300000, guid: 47b9e65016604becabda2852dc612a2c, type: 2}
+    tint: {r: 0.43, g: 0.76, b: 0.81, a: 0.69}
     needsWater: 1
     count: 5
+    fishingCapacityReserve: 16
     capacity: 76
     visibleDistance: 38
-    size: {x: 0.16, y: 0.55}
-    lifetime: {x: 0.28, y: 0.83}
+    size: {x: 0.36, y: 0.72}
+    lifetime: {x: 0.36, y: 0.76}
     speed: {x: 1.35, y: 3.1}
     spread: 0.29
     inheritance: 0.34
@@ -146,7 +157,7 @@ MonoBehaviour:
     fadeIn: 0.08
     fadeOut: 0.56
     curl: 0.13
-    axes: {x: 1, y: 0.59, z: 1}
+    axes: {x: 0.85, y: 0.85, z: 1.45}
   - name: Seabed fines
     kind: 6
     family: 2
@@ -155,6 +166,7 @@ MonoBehaviour:
     tint: {r: 0.51, g: 0.46, b: 0.32, a: 0.44}
     needsWater: 1
     count: 6
+    fishingCapacityReserve: 10
     capacity: 84
     visibleDistance: 26
     size: {x: 0.12, y: 0.35}
@@ -177,6 +189,7 @@ MonoBehaviour:
     tint: {r: 0.28, g: 0.78, b: 0.78, a: 0.73}
     needsWater: 0
     count: 4
+    fishingCapacityReserve: 0
     capacity: 64
     visibleDistance: 41
     size: {x: 0.13, y: 0.42}
@@ -199,6 +212,7 @@ MonoBehaviour:
     tint: {r: 0.86, g: 0.6, b: 0.28, a: 0.75}
     needsWater: 0
     count: 5
+    fishingCapacityReserve: 0
     capacity: 48
     visibleDistance: 28
     size: {x: 0.033, y: 0.12}
@@ -221,6 +235,7 @@ MonoBehaviour:
     tint: {r: 0.15, g: 0.13, b: 0.23, a: 0.64}
     needsWater: 1
     count: 6
+    fishingCapacityReserve: 0
     capacity: 72
     visibleDistance: 32
     size: {x: 0.18, y: 0.47}
@@ -243,6 +258,7 @@ MonoBehaviour:
     tint: {r: 0.56, g: 0.74, b: 0.72, a: 0.57}
     needsWater: 1
     count: 3
+    fishingCapacityReserve: 10
     capacity: 65
     visibleDistance: 32
     size: {x: 0.12, y: 0.37}
@@ -265,6 +281,7 @@ MonoBehaviour:
     tint: {r: 0.66, g: 0.81, b: 0.69, a: 0.56}
     needsWater: 0
     count: 3
+    fishingCapacityReserve: 14
     capacity: 45
     visibleDistance: 22
     size: {x: 0.085, y: 0.27}

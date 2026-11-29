@@ -27,7 +27,10 @@ Material:
     m_Ints: []
     m_Floats:
     - _Shape: 0
-    - _SoftDistance: 0.065
+    - _SoftDistance: .025
+    - _Cull: 2
+    - _RimStrength: 1.16
+    - _GlintStrength: 1.12
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1
