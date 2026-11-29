@@ -79,14 +79,14 @@ namespace Raid
         static Census Count()
         {
             var result=new Census();
-            foreach(var p in FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None))
+            foreach(var p in FindObjectsByType<ParticleSystem>())
             {
                 result.systems++;if(p.isEmitting)result.emitting++;result.particles+=p.particleCount;
             }
-            result.trails=FindObjectsByType<TrailRenderer>(FindObjectsSortMode.None).Length;
+            result.trails=FindObjectsByType<TrailRenderer>().Length;
             result.materials=Resources.FindObjectsOfTypeAll<Material>().Length;
             result.meshes=Resources.FindObjectsOfTypeAll<Mesh>().Length;
-            result.sceneObjects=FindObjectsByType<Transform>(FindObjectsSortMode.None).Length;
+            result.sceneObjects=FindObjectsByType<Transform>().Length;
             return result;
         }
 

@@ -20,9 +20,9 @@ namespace Raid
         {
             if(Time.unscaledTime<nextScan)return;
             nextScan=Time.unscaledTime+.12f;
-            foreach(var particles in FindObjectsByType<ParticleSystemRenderer>(FindObjectsSortMode.None))
+            foreach(var particles in FindObjectsByType<ParticleSystemRenderer>())
                 particles.forceRenderingOff=true;
-            foreach(var wake in FindObjectsByType<TrailRenderer>(FindObjectsSortMode.None))
+            foreach(var wake in FindObjectsByType<TrailRenderer>())
                 wake.forceRenderingOff=true;
         }
     }

@@ -704,6 +704,7 @@ namespace Raid
                 peakEyeOffset=Mathf.Max(peakEyeOffset,Vector3.Distance(camera.transform.position,host.FishingAnchor));
                 yield return frame;
             }
+            if(vfxFilm && !rangeBreak)Plate("F13");
             Require(host.HookedFish==null && fish.HookCount==0,"The fish must detach before the camera sweep.");
             if (rangeBreak) Check("The normal server range check detached the fish before the independent camera measurement.");
             else Check($"Held reel detached the line in {Time.unscaledTime-started:F2} s; peak tension {peakTension:F3}.");
@@ -805,7 +806,7 @@ namespace Raid
             return true;
         }
 
-        private IEnumerator Reel(FishActor fish)
+        private IEnumerator Reel(FishActor fish,bool finishOnWeakness=false)
         {
             bool pulling = true;
             float deadline = Time.unscaledTime + (fish.RequiresPartner ? 130 : 65);
@@ -817,6 +818,12 @@ namespace Raid
                 host.CatchIdInSlot(2) != capturedId && host.CatchIdInSlot(3) != capturedId && host.CatchIdInSlot(4) != capturedId)
             {
                 var phase = fish.Behaviour;
+                if(finishOnWeakness && (phase==FishBehaviour.Weakened || fish.Mode==FishMode.Tired))
+                {
+                    host.QaHoldOwned(false,0);Send("fish_reel",0);
+                    host.Motor.LookAtConsole(fish.transform.position);
+                    Plate("F11");yield return Pause(.45f);yield break;
+                }
                 if (phase != FishBehaviour.None && (currentFight.Count == 0 || currentFight[currentFight.Count-1] != phase)) currentFight.Add(phase);
                 if (Time.unscaledTime >= nextPeerSample)
                 {

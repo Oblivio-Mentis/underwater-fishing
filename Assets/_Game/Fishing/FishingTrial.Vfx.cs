@@ -7,6 +7,8 @@ using System.Linq;
 using Raid.Nereid;
 using Raid.UI;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace Raid
 {
@@ -79,23 +81,55 @@ namespace Raid
             }while(Time.unscaledTime<end);
         }
 
-        static readonly Vector3 GalleryWater=new(38,-10,-42);
+        static readonly Vector3 GalleryWater=new(38,-8.8f,-42);
+
+        IEnumerator NaturalLight()
+        {
+            var lamp=vfxEye.transform.Find("Diver helmet inspection light")?.GetComponent<Light>();
+            if(!lamp || !lamp.enabled || host.Motor.IsInside)yield break;
+            var device=Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+            InputSystem.QueueStateEvent(device,new KeyboardState(Key.L));yield return null;
+            InputSystem.QueueStateEvent(device,new KeyboardState());yield return null;
+        }
+
+        Vector3 ClearCamera(Vector3 target,float radius)
+        {
+            foreach(float pitch in new[]{.11f,.29f,-.10f})
+            foreach(float bearing in new[]{-90f,45f,90f,0f,135f,-45f,180f,-135f})
+            {
+                Vector3 side=(Quaternion.Euler(0,bearing,0)*Vector3.forward+Vector3.up*pitch).normalized;
+                Vector3 eye=target+side*radius;
+                if(Physics.CheckSphere(eye,.42f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                if(!Physics.Raycast(eye,-side,radius-.65f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                    return eye;
+            }
+            throw new InvalidOperationException("No unobstructed observation point at "+target);
+        }
+
         IEnumerator VfxCruise()
         {
             for(int i=0;i<ordinaryKinds.Length;i++)
             {
                 var fish=vfxSubject=Fish(ordinaryKinds[i]);
-                var point=GalleryWater;
-                var facing=Quaternion.LookRotation(new Vector3(.91f,.02f,.4f));
-                fish.StageFishingReplay(810100+i,point);
-                fish.SetArtMark(point,facing);
-                host.Motor.Teleport(point+new Vector3(.5f,-.54f,-3.65f));
+                var point=GalleryWater+Vector3.up*.5f;
+                var facing=Quaternion.LookRotation(new Vector3(.17f,.03f,.98f));
+                fish.StageFishingReplay(810100+i,point);fish.SetArtMark(point,facing);
+                host.Motor.Teleport(ClearCamera(point,6.4f)-Vector3.up*.6f);
                 host.Motor.LookAtConsole(point);
-                yield return Watch(.85f);
+                yield return Watch(.85f);yield return NaturalLight();
                 Segment("Cruise-"+ordinaryKinds[i]);
-                yield return Watch(.40f);
-                Plate("F0"+(i+1));
-                yield return Watch(3.4f);
+                float until=Time.unscaledTime+5;
+                while(fish.Behaviour is not (FishBehaviour.Cruise or FishBehaviour.Hover or FishBehaviour.Forage)
+                    && Time.unscaledTime<until)yield return Watch(.15f);
+                if(fish.Behaviour is FishBehaviour.Cruise or FishBehaviour.Hover or FishBehaviour.Forage)Plate("F0"+(i+1));
+                yield return Watch(2.3f);
+                // A separate closer look lets an artist inspect the real body. The settled distance remains unmodified above.
+                if(vfxFilm)
+                {
+                    var eye=ClearCamera(fish.transform.position,2.05f);
+                    host.Motor.Teleport(eye-Vector3.up*.6f);yield return Watch(.16f);
+                    Plate("F0"+(i+1)+"-detail");yield return Watch(1.3f);
+                }
             }
         }
 
@@ -111,7 +145,8 @@ namespace Raid
                 fish.SetArtMark(p,Quaternion.LookRotation(new Vector3(1,.05f,(idx%2==0?1:-1)*.3f)));
                 idx++;
             }
-            host.Motor.Teleport(center+new Vector3(.0f,-.15f,-(blast?10.5f:6.5f)));host.Motor.LookAtConsole(center);
+            host.Motor.Teleport(ClearCamera(center,blast?10.5f:6.5f)-Vector3.up*.6f);host.Motor.LookAtConsole(center);
+            yield return NaturalLight();
             yield return Watch(.9f,false);Segment(blast?"Blast":"School");
             if(!blast){yield return Watch(7,false);Plate("School");yield break;}
             int before=world.DroppedCount;
@@ -130,25 +165,50 @@ namespace Raid
             string kind=ordinaryKinds.Contains(scenario)?scenario:scenario=="Bottom"?"Needlefish":"Bristlefish";
             var fish=vfxSubject=Fish(kind);
             // Clear lane used by the two-owner fishing regression. For the bottom case the production terrain ray sets height.
-            var pos=HandoffWater+Vector3.forward*3;
+            var pos=GalleryWater+Vector3.up*3.5f;
             if(scenario=="Bottom")
             {
                 pos=GalleryWater;
                 Require(Physics.Raycast(pos+Vector3.up,Vector3.down,out var ground,45,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore),"No ground under fish.");
                 pos=ground.point+Vector3.up*.85f;
             }
-            fish.StageFishingReplay(2401027,pos);
-            host.Motor.Teleport(pos+new Vector3(0,-.6f,-3.8f));host.Motor.LookAtConsole(pos);
+            Vector3 front=Vector3.forward;
             helper.Motor.Teleport(pos+new Vector3(4,-.55f,-1.8f));
-            yield return Pause(.20f);
-            Physics.SyncTransforms();
-            if(!Physics.Raycast(vfxEye.transform.position,host.Motor.AimDirection,out var hit,host.tuning.maxRange,host.tuning.hitMask,QueryTriggerInteraction.Ignore)
-                || hit.collider.GetComponentInParent<FishActor>()!=fish)
-                yield return SightWildCatch(fish,false);
-            Plate("Aim-"+kind);
-            Require(host.QaFireOwned(),"Harpoon input rejected.");
-            yield return null;Plate("F05");
-            yield return Wait(()=>host.HookedFish==fish,4,"Live shot missed "+kind);
+            fish.StageFishingReplay(2401027,pos);
+            host.Motor.Teleport(pos-front*3.8f-Vector3.up*.6f);
+            host.Motor.LookAtConsole(pos);
+            yield return Pause(.05f);yield return NaturalLight();
+            float deadline=Time.unscaledTime+4.5f,nextShot=0,nextPose=0;
+            while(host.HookedFish!=fish && Time.unscaledTime<deadline)
+            {
+                if(Time.unscaledTime>=nextPose)
+                {
+                    fish.SetArtMark(pos,Quaternion.Euler(0,61,0));nextPose=Time.unscaledTime+.22f;
+                    Physics.SyncTransforms();
+                }
+                var surface=fish.ImpactSurface(false)?.GetComponent<MeshCollider>();
+                if(surface && surface.enabled)
+                {
+                    var origin=vfxEye.transform.position;var bounds=surface.bounds;
+                    foreach(float u in new[]{0f,.32f,-.32f,.68f,-.68f})
+                    {
+                        var contact=bounds.center+Vector3.Scale(bounds.extents,new Vector3(u,.10f,u));
+                        if(!Physics.Raycast(origin,contact-origin,out var hit,host.tuning.maxRange,host.tuning.hitMask,QueryTriggerInteraction.Ignore)
+                            ||hit.collider.GetComponentInParent<FishActor>()!=fish)continue;
+                        host.Motor.LookAtConsole(hit.point);break;
+                    }
+                    Vector3 muzzle=host.FishingAnchor;
+                    if(Time.unscaledTime>=nextShot && Physics.Raycast(muzzle,host.Motor.AimDirection,out var aim,
+                        host.tuning.maxRange,host.tuning.hitMask,QueryTriggerInteraction.Ignore)
+                        && aim.collider.GetComponentInParent<FishActor>()==fish)
+                    {
+                        Plate("Aim-"+kind);
+                        if(host.QaFireOwned()){nextShot=Time.unscaledTime+host.tuning.fireCooldown+.15f;Plate("F05");}
+                    }
+                }
+                yield return null;
+            }
+            Require(host.HookedFish==fish,"No confirmed first-hit shot on "+kind+" at "+pos);
             Plate("F06");
             Segment(scenario=="Coop"?"Heavy-opening":scenario=="Bottom"?"Bottom":fish.RequiresPartner?"Heavy":"Ordinary");
             yield return Watch(.31f);
@@ -170,8 +230,8 @@ namespace Raid
                 yield return Watch(4);
                 if(vfxTiming){vfxTiming.EndSegment();yield break;}
                 StageCooperativePull(fish);remoteReeling=true;
-                yield return Reel(fish);remoteReeling=false;Send("fish_reel",0);
-                Plate("F12");yield break;
+                yield return Reel(fish,true);remoteReeling=false;Send("fish_reel",0);
+                if(fish.Mode==FishMode.Captured)Plate("F12");yield break;
             }
             if(fish.RequiresPartner && scenario!="Sailray"){yield return Watch(7);yield break;}
             if(fish.RequiresPartner)
@@ -195,7 +255,10 @@ namespace Raid
                 host.SelectSlot(2);yield return Pause(.14f);
                 Require(host.QaPrimaryOwned(),"Catch pocket rejected LMB at cage.");
                 yield return Wait(()=>world.Team.cargo.Any(c=>c.id==id) && world.Team.cargo.Count>count,4,"Pocket catch failed to enter cage.");
-                yield return Pause(.5f);Plate("F18");yield return Pause(2);
+                // Stay on the water side of the mesh after the real LMB deposit and frame the remaining swimmer.
+                var outside=control.Frame.TransformPoint(new Vector3(2.3f,.28f,-2.15f));
+                host.Motor.Teleport(outside);host.Motor.LookAtConsole(control.Frame.position);
+                yield return Pause(.25f);Plate("F18");yield return Pause(2);
             }
         }
 
@@ -205,8 +268,21 @@ namespace Raid
                 Require(world.Team.Deposit(new CatchItem(811010+i,2,0,1,1,1,species:ordinaryKinds[i%4])),"Tank fixture rejected catch.");
             yield return Wait(()=>world.View.tank.Count>=8,5,"Replicated catch stock did not reach tank.");
             var vessel=NereidVessel.Active.transform;
-            host.Motor.Teleport(vessel.TransformPoint(new Vector3(2.7f,.58f,-4.95f)));
-            host.Motor.LookAtConsole(vessel.TransformPoint(new Vector3(0,1.7f,-3.0f)));
+            var field=vessel.GetComponentInChildren<DefenseFieldView>(true);
+            Transform stock=null;
+            yield return Wait(()=>
+            {
+                var shoal=GameObject.Find("Aquarium ? delivered catches");
+                stock=shoal?shoal.transform:null;
+                return stock && stock.childCount>=4;
+            },8,"Live reservoir swimmers missing.");
+            Vector3 center=Vector3.zero;
+            foreach(Transform child in stock)center+=child.position;
+            center/=stock.childCount;
+            Vector3 eye=field?field.ContactWorld(center+vessel.right*100,3.0f):center+vessel.right*7;
+            host.Motor.Teleport(eye-Vector3.up*.6f);
+            host.Motor.LookAtConsole(center);
+            yield return Pause(.20f);yield return NaturalLight();
             Segment("Reservoir");yield return Watch(3,false);Plate("F19");yield return Watch(4,false);
         }
 

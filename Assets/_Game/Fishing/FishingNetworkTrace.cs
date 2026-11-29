@@ -46,7 +46,7 @@ namespace Raid
             if(Time.unscaledTime>=scanAt)
             {
                 scanAt=Time.unscaledTime+.6f;
-                fish=FindObjectsByType<FishActor>(FindObjectsSortMode.None);
+                fish=FindObjectsByType<FishActor>();
             }
             foreach(var actor in fish)
             {
