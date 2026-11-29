@@ -160,7 +160,7 @@ namespace Raid.Nereid
                 Physics.SyncTransforms();
                 // Let the presentation consume the replicated pose before exposing the frame.
                 yield return new WaitForSecondsRealtime(.25f);
-                if(!VisibleFish(subject))throw new InvalidOperationException("Foreground blocks the marked "+species);
+                if(!AimAtFish(subject))throw new InvalidOperationException("No first-hit ray to the marked "+species);
                 if(mark.prop!="medium")
                 {
                     yield return Hook(subject);
@@ -213,20 +213,35 @@ namespace Raid.Nereid
             yield return Until(()=>Helmet().enabled==enabledState,2,"L input did not toggle helmet lamp");
             yield return new WaitForSecondsRealtime(.45f);
         }
-        bool VisibleFish(FishActor fish)
+        bool AimAtFish(FishActor fish)
         {
-            var axis=fish.transform.position-eye.transform.position;
-            return Physics.Raycast(eye.transform.position,axis,out var hit,axis.magnitude+2,
-                host.GetComponent<HarpoonTool>().tuning.hitMask,QueryTriggerInteraction.Ignore) && hit.collider.GetComponentInParent<FishActor>()==fish;
+            var surface=fish.ImpactSurface(false).GetComponent<MeshCollider>();
+            if(!surface || !surface.enabled)return false;
+            var bounds=surface.bounds;
+            var origin=eye.transform.position;
+            var mask=host.GetComponent<HarpoonTool>().tuning.hitMask;
+            foreach(float along in new[]{0f,.36f,-.36f,.68f,-.68f})
+            foreach(float height in new[]{0f,.33f,-.33f})
+            {
+                var target=bounds.center+new Vector3(bounds.extents.x*along,bounds.extents.y*height,bounds.extents.z*along);
+                var axis=target-origin;
+                if(!Physics.Raycast(origin,axis,out var hit,axis.magnitude+2,mask,QueryTriggerInteraction.Ignore) ||
+                    hit.collider.GetComponentInParent<FishActor>()!=fish)continue;
+                host.LookAtConsole(hit.point);
+                return true;
+            }
+            return false;
         }
         IEnumerator Hook(FishActor fish)
         {
             var gun=host.GetComponent<HarpoonTool>(); double end=Time.realtimeSinceStartupAsDouble+5;
             while(Time.realtimeSinceStartupAsDouble<end && !gun.HookedFish && fish.Mode==FishMode.Roam)
             {
-                host.LookAtConsole(fish.transform.position);
-                yield return null;
-                if(VisibleFish(fish))gun.QaFireOwned();
+                if(AimAtFish(fish))
+                {
+                    yield return null;
+                    gun.QaFireOwned();
+                }
                 yield return new WaitForSecondsRealtime(.12f);
             }
             yield return Until(()=>gun.HookedFish==fish,2,"Ordinary harpoon did not attach");
