@@ -67,18 +67,14 @@ namespace Raid.Editor
                     float age=Mathf.Clamp(style.lifetime.x*.42f,.14f,.42f);
                     float gain=style.kind==WaterFxKind.MicroBubbles?1.8f:1.25f;
                     int steps=Mathf.RoundToInt(age*60);
-                    // Prime the native preview simulator before the photographed pulse. Some Unity
-                    // versions restart the PS on its first Simulate call and discard pre-start particles.
-                    WaterFx.EmitPreview(sceneRoot.scene,style.kind,Vector3.zero,heading,.01f,Vector3.zero,1);
-                    WaterFx.StepPreview(sceneRoot.scene,.001f);
+                    WaterFx.EmitPreview(sceneRoot.scene,style.kind,Vector3.zero,heading,gain,Vector3.zero,1);
                     ParticleSystem pool=null;
                     foreach(var gameObject in sceneRoot.scene.GetRootGameObjects())
                         foreach(var candidate in gameObject.GetComponentsInChildren<ParticleSystem>(true))
                             if(candidate.name==style.name)pool=candidate;
                     if(!pool)throw new InvalidOperationException("No native particle system for "+style.kind);
                     int probe=pool.particleCount;
-                    pool.Clear(false);
-                    WaterFx.EmitPreview(sceneRoot.scene,style.kind,Vector3.zero,heading,gain,Vector3.zero,1);
+                    if(probe==0)throw new InvalidOperationException("First preview emission produced no particles for "+style.kind);
                     for(int i=0;i<steps;i++)WaterFx.StepPreview(sceneRoot.scene,1f/60);
                     var particles=new ParticleSystem.Particle[style.capacity];
                     int live=pool.GetParticles(particles);

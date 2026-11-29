@@ -29,3 +29,5 @@
 **RAID → VFX → Capture Creature Showcase** сохраняет PNG и JSON в `Temp/CreatureVFX`. Для пакетного запуска с D3D11 используйте метод `Raid.Editor.CreatureShowcaseCapture.Record`, аргумент `-raidVfxCapture` с каталогом назначения и `-raidVfxFrames` для двухсекундных серий по 24 кадра/с. Добавьте `-noaudio`. Проверка гарпуна внутри записи повторяет реальные попадания по треугольникам в шестнадцати последовательных позах каждого вида.
 
 **RAID → VFX → Capture authoring windows** сохраняет нативные окна Inspector и Showcase. Для этого нужен открытый графический Unity Editor с доступным рабочим столом. Готовые демонстрационные записи и снимки приведены в [галерее существ](CreatureGallery.md).
+
+[Двенадцать вариантов общей библиотеки с параметрами и снимками](WaterLibrary.md)
