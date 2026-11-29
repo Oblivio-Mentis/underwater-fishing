@@ -49,11 +49,14 @@ namespace Raid.Nereid
             if (!listener || !listener.enabled)throw new InvalidOperationException("No active diver listener.");
             var mix=listener.gameObject.AddComponent<FoundationListenerCapture>();
             mix.Begin(105);
+            // Render the owner's real HUD in the same camera stack for the take. Overlay
+            // canvases ordinarily render after the offscreen camera recorder has finished.
+            using var filmedHud=new FilmedHud(eye);
             var recorder=FishingRecorder.Begin(Path.Combine(folder,"frames"),105,15,true);
             var ids=new HashSet<string>();
             int startBite=director.BiteSequence, lastBite=startBite, shots=0;
             float began=Time.unscaledTime, nextSample=0, nextShot=0, lastContact=-100, nextPull=0;
-            bool hooked=gun.HookedFish && gun.HookedFish.HookCount>0, retreated=false, helped=false;
+            bool hooked=gun.HookedFish && gun.HookedFish.HookCount>0, retreated=false, helped=false, sidestepped=false, movedOn=false;
             float duration=scenario=="attack"?48:scenario=="cover"?38:fishing?32:30;
             using (var log=new StreamWriter(Path.Combine(folder,"wild.tsv")){AutoFlush=true})
             {
@@ -81,9 +84,19 @@ namespace Raid.Nereid
                     }
                     if (hasLine && t>=nextPull)
                     {
-                        bool pull=!gun.HookedFish.Surging && !gun.HookedFish.SurgeWarning && gun.HookedFish.Tension<.77f;
+                        bool pull=t>2.2f && t%2.4f<1.8f && !gun.HookedFish.Surging && !gun.HookedFish.SurgeWarning && gun.HookedFish.Tension<.77f;
                         gun.QaHoldOwned(false,pull?.62f:0);
                         nextPull=t+.42f;
+                    }
+                    if(fishing && !crew && !sidestepped && t>4)
+                    {
+                        sidestepped=true;
+                        host.QaMoveOwned(new Vector2(-.48f,.32f),1.65f);
+                    }
+                    if(fishing && !movedOn && hooked && !hasLine && t>9)
+                    {
+                        movedOn=true;
+                        host.QaMoveOwned(new Vector2(.1f,.66f),2.5f);
                     }
                     if(crew && hasLine && !helped)
                     {
@@ -137,6 +150,40 @@ namespace Raid.Nereid
                 throw new InvalidOperationException("This take did not prove a damaging contact.");
         }
 
+        sealed class FilmedHud : IDisposable
+        {
+            readonly (Canvas canvas,Camera camera,float distance,Vector3 position,Quaternion rotation,Vector3 scale)[] overlays;
+
+            public FilmedHud(Camera owner)
+            {
+                overlays=UnityEngine.Object.FindObjectsByType<Canvas>()
+                    .Where(c=>c.isActiveAndEnabled && c.isRootCanvas && c.renderMode==RenderMode.ScreenSpaceOverlay)
+                    .Select(c=>(c,c.worldCamera,c.planeDistance,c.transform.localPosition,c.transform.localRotation,c.transform.localScale))
+                    .ToArray();
+                foreach(var saved in overlays)
+                {
+                    saved.canvas.renderMode=RenderMode.ScreenSpaceCamera;
+                    saved.canvas.worldCamera=owner;
+                    saved.canvas.planeDistance=owner.nearClipPlane+.02f;
+                }
+                Canvas.ForceUpdateCanvases();
+            }
+
+            public void Dispose()
+            {
+                foreach(var saved in overlays)
+                {
+                    if(!saved.canvas)continue;
+                    saved.canvas.planeDistance=saved.distance;
+                    saved.canvas.worldCamera=saved.camera;
+                    saved.canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+                    saved.canvas.transform.SetLocalPositionAndRotation(saved.position,saved.rotation);
+                    saved.canvas.transform.localScale=saved.scale;
+                }
+                Canvas.ForceUpdateCanvases();
+            }
+        }
+
         IEnumerator PrepareWildCast(Vector3 grounds, Vector3 landmark, bool crew)
         {
             var gun=host.GetComponent<HarpoonTool>();
@@ -145,7 +192,7 @@ namespace Raid.Nereid
             {
                 var fishes=FindObjectsByType<FishActor>().Where(f=>f.depthTier==1 && f.InHabitat && f.Mode==FishMode.Roam &&
                     (crew || !f.RequiresPartner)).OrderBy(f=> Vector3.Distance(f.transform.position,grounds) +
-                       (crew && !f.RequiresPartner ? 5 : 0)).Take(12);
+                       (crew && !f.RequiresPartner ? 17 : 0)).Take(12);
                 foreach(var target in fishes)
                 {
                     var fish=target.transform.position;
