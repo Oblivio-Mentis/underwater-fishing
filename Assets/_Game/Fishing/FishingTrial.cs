@@ -30,6 +30,7 @@ namespace Raid
 
         private void LateUpdate()
         {
+            if (vfxSubject) VfxFightPlate(vfxSubject);
             if (fishToFollow && host && host.HookedFish == fishToFollow)
             {
                 var target = fishToFollow.transform.position;
@@ -180,6 +181,8 @@ namespace Raid
             yield return Wait(() => host.ActiveSlot == 0, 3, "Host harpoon could not be equipped.");
 
             var arguments = Environment.GetCommandLineArgs();
+            var vfxScenario=VfxArg("-raid-vfx-case");
+            if(vfxScenario!=null){yield return VfxReview(vfxScenario);yield break;}
             int replay = Array.IndexOf(arguments, "-raid-heavy-replay");
             if (replay >= 0 && replay + 1 < arguments.Length)
             {
@@ -618,6 +621,7 @@ namespace Raid
                 3, "Remote owner's E grip did not attach to the active fisherman.");
             // Measure the same live line at the same instant. Different time windows can compare a slack line to a taut one.
             yield return Wait(()=>fish.GripTugSamples>samples,6,"No active, tensioned line sampled the helper's grip.");
+            if(vfxFilm){Plate("F15"); Send("capture",0,"F15-peer.png");yield return Pause(.55f);}
             float unassisted=fish.GripBaselineSpeed, assisted=fish.GripTargetSpeed;
             Send("fish_grip",0);
             yield return Wait(() => helper.AssistTarget == null && !host.IsAssisted, 3, "E grip did not detach.");
