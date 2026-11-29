@@ -1,0 +1,65 @@
+{
+  "contactOffsetRequested": 0.07945329999999906,
+  "crop": [
+    412,
+    291,
+    1312,
+    786
+  ],
+  "ocean": {
+    "file": "fhd-001.png",
+    "w": 1920,
+    "h": 1080,
+    "t": 11.1338333,
+    "frame": 937,
+    "index": 274,
+    "mae": 0.00433,
+    "unrelatedMin": 0.03791
+  },
+  "candidate": {
+    "t": 11.0034987,
+    "frame": 945,
+    "event": {
+      "realtime": "10.920592",
+      "frame": "935",
+      "object": "11",
+      "species": "Bristlefish",
+      "event": "art.contact",
+      "hookSeq": "1",
+      "tugSeq": "0",
+      "mode": "Hooked",
+      "behaviour": "HookShock",
+      "count": "0",
+      "x": "37.561",
+      "y": "-8.295",
+      "z": "-41.608",
+      "viewX": "0.43505",
+      "viewY": "0.48720",
+      "viewDepth": "2.4132"
+    },
+    "delta": 0.08290670000000055
+  },
+  "firstWet": {
+    "t": 10.1080939,
+    "frame": 1216,
+    "event": {
+      "realtime": "10.033129",
+      "frame": "1207",
+      "object": "11",
+      "species": "Bristlefish",
+      "event": "art.contact",
+      "hookSeq": "1",
+      "tugSeq": "0",
+      "mode": "Hooked",
+      "behaviour": "HookShock",
+      "count": "0",
+      "x": "37.590",
+      "y": "-8.276",
+      "z": "-41.622",
+      "viewX": "0.43836",
+      "viewY": "0.49384",
+      "viewDepth": "2.4397"
+    },
+    "delta": 0.07496489999999945
+  }
+}

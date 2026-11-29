@@ -1,0 +1,124 @@
+{
+  "host": {
+    "event": {
+      "realtime": "10.896336",
+      "frame": "1213",
+      "object": "11",
+      "species": "Bristlefish",
+      "event": "art.contact",
+      "hookSeq": "2",
+      "tugSeq": "0",
+      "mode": "Struggling",
+      "behaviour": "HookShock",
+      "count": "0",
+      "x": "38.093",
+      "y": "-8.472",
+      "z": "-40.931",
+      "viewX": "0.46201",
+      "viewY": "0.46048",
+      "viewDepth": "2.8915"
+    },
+    "frame": 1243,
+    "PTS": 11.1474419,
+    "eye": {
+      "index": "280",
+      "realtime": "11.1474419",
+      "gameFrame": "1243",
+      "x": "35.3970",
+      "y": "-8.0155",
+      "z": "-41.9277",
+      "dx": "0.95617",
+      "dy": "-0.09766",
+      "dz": "0.27605",
+      "fov": "70.576"
+    },
+    "clip": {
+      "frames": 141,
+      "start": 10.5527268,
+      "end": 12.8863981,
+      "duration": 2.33367,
+      "meanFPS": 59.991,
+      "medianFPS": 59.792,
+      "p99GapMs": 24.654,
+      "maxGapMs": 26.351,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    }
+  },
+  "peer": {
+    "event": {
+      "realtime": "3.614920",
+      "frame": "735",
+      "object": "11",
+      "species": "Bristlefish",
+      "event": "art.contact",
+      "hookSeq": "2",
+      "tugSeq": "0",
+      "mode": "Struggling",
+      "behaviour": "HookShock",
+      "count": "0",
+      "x": "38.095",
+      "y": "-8.340",
+      "z": "-41.758",
+      "viewX": "0.53204",
+      "viewY": "0.49591",
+      "viewDepth": "2.2772"
+    },
+    "frame": 847,
+    "PTS": 3.863787,
+    "eye": {
+      "index": "141",
+      "realtime": "3.8637870",
+      "gameFrame": "847",
+      "x": "35.8578",
+      "y": "-8.3233",
+      "z": "-42.4162",
+      "dx": "0.89786",
+      "dy": "-0.00894",
+      "dz": "0.44020",
+      "fov": "90.632"
+    },
+    "clip": {
+      "frames": 142,
+      "start": 3.2657514,
+      "end": 5.6135994,
+      "duration": 2.34785,
+      "meanFPS": 60.055,
+      "medianFPS": 59.85,
+      "p99GapMs": 19.124,
+      "maxGapMs": 20.648,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    }
+  },
+  "previousHost": {
+    "source": {
+      "file": "fhd-007.png",
+      "w": 1920,
+      "h": 1080,
+      "t": 10.5778277,
+      "frame": 1073,
+      "index": 235,
+      "mae": 0.00405,
+      "unrelatedMin": 0.03477
+    },
+    "event": {
+      "realtime": "10.343142",
+      "frame": "1052",
+      "object": "11",
+      "species": "Bristlefish",
+      "event": "art.contact",
+      "hookSeq": "2",
+      "tugSeq": "0",
+      "mode": "Struggling",
+      "behaviour": "HookShock",
+      "count": "0",
+      "x": "37.988",
+      "y": "-8.479",
+      "z": "-41.034",
+      "viewX": "0.47071",
+      "viewY": "0.45333",
+      "viewDepth": "2.7416"
+    }
+  }
+}

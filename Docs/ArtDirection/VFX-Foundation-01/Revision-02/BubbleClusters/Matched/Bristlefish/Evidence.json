@@ -1,0 +1,147 @@
+{
+  "source": "luminous-scenes/match/Bristlefish",
+  "species": "Bristlefish",
+  "frame": 958,
+  "eventTime": 11.109465,
+  "phase": "HookShock",
+  "hookSeq": 1,
+  "tugSeq": 0,
+  "subjectID": "11",
+  "elapsedFromContact": 0.1889,
+  "imageSize": [
+    1920,
+    1080
+  ],
+  "visibleBodyLengthPx": 664.55,
+  "absoluteCameraSide": 0.969,
+  "cameraAtBirth": {
+    "index": "269",
+    "realtime": "11.1032678",
+    "gameFrame": "957",
+    "x": "35.1671",
+    "y": "-7.9878",
+    "z": "-42.0000",
+    "dx": "0.99421",
+    "dy": "-0.10750",
+    "dz": "-0.00001",
+    "fov": "70.734"
+  },
+  "frames": {
+    "before": {
+      "index": 262,
+      "gameFrame": 943,
+      "t": 10.9875901,
+      "eventOffset": -0.1219
+    },
+    "peak": {
+      "index": 274,
+      "gameFrame": 968,
+      "t": 11.1954014,
+      "eventOffset": 0.0859
+    },
+    "after": {
+      "index": 290,
+      "gameFrame": 999,
+      "t": 11.4547774,
+      "eventOffset": 0.3453
+    }
+  },
+  "birthsInIndexedFrame": [
+    {
+      "group": "port-flank",
+      "births": 1,
+      "pointViewport": [
+        0.62916,
+        0.53182,
+        2.33962
+      ],
+      "mouthToTail": 0.8359,
+      "lateralMeters": 0.0469
+    },
+    {
+      "group": "starboard-flank",
+      "births": 1,
+      "pointViewport": [
+        0.65488,
+        0.48936,
+        2.42137
+      ],
+      "mouthToTail": 0.8396,
+      "lateralMeters": 0.1313
+    },
+    {
+      "group": "tail-shed",
+      "births": 1,
+      "pointViewport": [
+        0.68732,
+        0.50092,
+        2.07561
+      ],
+      "mouthToTail": 0.9574,
+      "lateralMeters": -0.0311
+    }
+  ],
+  "allAdmittedGroups": {
+    "port-flank": {
+      "observations": 75,
+      "nativeBirths": 75,
+      "medianMouthToTail": 0.6343,
+      "range": [
+        0.4006,
+        0.8949
+      ],
+      "cameraLateralMedian": 0.033
+    },
+    "starboard-flank": {
+      "observations": 30,
+      "nativeBirths": 30,
+      "medianMouthToTail": 0.6916,
+      "range": [
+        0.5283,
+        0.8396
+      ],
+      "cameraLateralMedian": 0.006749999999999999
+    },
+    "tail-shed": {
+      "observations": 15,
+      "nativeBirths": 15,
+      "medianMouthToTail": 0.9573,
+      "range": [
+        0.9539,
+        0.9601
+      ],
+      "cameraLateralMedian": 0.1285
+    }
+  },
+  "comparisonNativeProbe": {
+    "file": "fhd-003.png",
+    "w": 1920,
+    "h": 1080,
+    "t": 11.3344542,
+    "frame": 954,
+    "index": 283,
+    "mae": 0.0042,
+    "unrelatedMin": 0.05383,
+    "source": "cluster-before/Bristlefish",
+    "offsetFromContact": 0.2801,
+    "candidateOffsetFromContact": 0.2748
+  },
+  "detailCrop": [
+    449,
+    194,
+    1569,
+    821
+  ],
+  "film": {
+    "frames": 145,
+    "start": 10.4274262,
+    "end": 12.8582278,
+    "duration": 2.4308,
+    "meanFPS": 59.24,
+    "medianFPS": 59.905,
+    "p99GapMs": 28.652,
+    "maxGapMs": 31.89,
+    "gapsOver50ms": 0,
+    "poolDropsInWholeSession": 0
+  }
+}
