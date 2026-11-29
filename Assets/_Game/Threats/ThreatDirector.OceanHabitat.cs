@@ -92,6 +92,31 @@ namespace Raid
             return false;
         }
 
+        bool TrySquidRecovery(Vector3 start,Vector3 facing,Vector3 home,float scale,out Vector3 goal)
+        {
+            var bank=Quaternion.LookRotation(facing);
+            var horizontal=Vector3.ProjectOnPlane(facing,Vector3.up).normalized;
+            if(horizontal.sqrMagnitude<.1f)horizontal=Vector3.forward;
+            float best=float.NegativeInfinity;
+            goal=start;
+            for(int i=0;i<18;i++)
+            {
+                float turn=((i%9+1)/2)*(i%2==0?-43:43);
+                var direction=Quaternion.AngleAxis(turn,Vector3.up)*horizontal;
+                var leg=direction*(i<9?2.1f:4.6f)+Vector3.up*(i<9?2f:1.1f);
+                var candidate=start+leg;
+                if(!MarineSpawn.WithinExpedition(candidate,scale) ||
+                    !OutsideAttackEntry(DefenseSpecies.Abductor,candidate,facing,scale) ||
+                    !SquidScenery.PredatorFits(DefenseSpecies.Abductor,candidate,bank,scale,leg))continue;
+                float score=Vector3.Dot(horizontal,direction)*.45f-
+                    Mathf.Max(0,Vector3.Distance(candidate,home)-6)*.55f+leg.y*.38f;
+                if(score<=best)continue;
+                best=score;
+                goal=candidate;
+            }
+            return best>float.NegativeInfinity;
+        }
+
         bool HiddenOceanArrival(Vector3 point)
         {
             foreach(var diver in DiverMotor.ServerDivers)
@@ -141,7 +166,7 @@ namespace Raid
                 float score=cover*3-Mathf.Abs(distance-(squid?39:30))*.13f+(float)oceanRandom.NextDouble()*2;
                 if(score<=best || roaming && !OpenRoamingSite(kind,point,scale))continue;
                 var heading=OceanSpawnHeading(point);
-                bool clear=squid?SquidSpawnClear(point,heading,scale):
+                bool clear=squid?SquidSpawnClear(point,heading,scale) && TrySquidRecovery(point,heading,point,scale,out _):
                     SquidScenery.PredatorFits(kind,point,Quaternion.LookRotation(heading),scale) &&
                     SquidScenery.HasEntrance(point,reef.max.y+1f);
                 if(!clear)continue;
@@ -159,6 +184,7 @@ namespace Raid
             if(heading.sqrMagnitude<.1f)heading=Vector3.forward;
             var explored=Vector3.ProjectOnPlane(a.patrolHeading,Vector3.up).normalized;
             bool blocked=a.patrolStall>.65f;
+            if(blocked && squid && TrySquidRecovery(start,a.data.forward,a.exit,a.data.scale,out point))return true;
             float best=float.NegativeInfinity;
             point=start;
             float offset=(float)oceanRandom.NextDouble()*30;
@@ -199,7 +225,7 @@ namespace Raid
             bool roaming=RovesOcean(kind);
             float arrival=roaming?2.2f:kind==DefenseSpecies.Abductor?1.1f:.66f;
             bool arrived=(a.patrolPoint-a.data.position).sqrMagnitude<arrival*arrival;
-            a.patrolStall=!arrived && a.data.velocity.sqrMagnitude<.20f?a.patrolStall+dt:0;
+            a.patrolStall=a.data.velocity.sqrMagnitude<.20f?a.patrolStall+dt:0;
             if(a.patrolStall>.65f)a.patrolUntil=DefenseClock;
             if(DefenseClock>=a.nextPatrolPick && (arrived || DefenseClock>=a.patrolUntil))
             {
