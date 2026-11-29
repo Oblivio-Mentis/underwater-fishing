@@ -184,6 +184,7 @@ namespace Raid
             _presentation?.Unbind();
             lastVisualActive = false;
             PresentWake(default,false,true);
+            fxInitialized=false;fxVisible=false;
             foreach (var body in _renderers) body.enabled = false;
         }
 
@@ -395,8 +396,6 @@ namespace Raid
             foreach (var body in _renderers) body.enabled = visible;
             if (!IsServerInitialized) foreach (var fishCollider in _colliders) fishCollider.enabled = collidable;
         }
-
-        private void OnDestroy() { DisposeWake(); DisposeFx(); }
 
         private void OnSnapshotChanged(FishSnapshot previous, FishSnapshot next, bool asServer)
         {

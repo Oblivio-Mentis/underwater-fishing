@@ -35,13 +35,14 @@ namespace Raid.Vfx
         uint randomState=0x697efa23;
         bool preview;
 
+        public static bool PresentationEnabled => !suppressed;
         public static WaterFxLibrary Library => catalog ? catalog : catalog=Resources.Load<WaterFxLibrary>("Water FX library");
 
-        public static void Emit(WaterFxKind kind,Vector3 position,Vector3 direction,float intensity=1,Vector3 inheritedVelocity=default,float scale=1)
+        public static void Emit(WaterFxKind kind,Vector3 position,Vector3 direction,float intensity=1,Vector3 inheritedVelocity=default,float scale=1,float sourceRadius=0,bool disc=false)
         {
             if(suppressed || !Application.isPlaying || SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null || intensity<=0 || scale<=0)return;
             if(!runtime)runtime=Create(SceneManager.GetActiveScene(),false);
-            if(runtime)runtime.Spawn(kind,position,direction,intensity,inheritedVelocity,scale);
+            if(runtime)runtime.Spawn(kind,position,direction,intensity,inheritedVelocity,scale,sourceRadius,disc);
         }
 
         public static bool Ground(Vector3 point,Vector3 impulse,float intensity=1,float reach=1.2f)
@@ -114,7 +115,7 @@ namespace Raid.Vfx
             return (randomState>>8)*(1f/16777216f);
         }
         float Between(Vector2 range)=>Mathf.Lerp(range.x,range.y,Random01());
-        void Spawn(WaterFxKind kind,Vector3 position,Vector3 direction,float strength,Vector3 inherited,float scale)
+        void Spawn(WaterFxKind kind,Vector3 position,Vector3 direction,float strength,Vector3 inherited,float scale,float sourceRadius=0,bool disc=false)
         {
             if(!styles.TryGetValue(kind,out var style) || !preview && style.needsWater && !WaterAt(position))return;
             float lod=1f;
@@ -137,12 +138,14 @@ namespace Raid.Vfx
             {
                 var diffuse=new Vector3(Random01()-.5f,Random01()-.5f,Random01()-.5f);
                 var push=(axis+diffuse*style.spread*2).normalized;
+                Vector3 patch=Vector3.ProjectOnPlane(diffuse,axis)*Mathf.Max(0,sourceRadius)*1.65f;
+                if(disc)push=(axis*.3f+Vector3.ProjectOnPlane(push,axis)).normalized;
                 float size=Between(style.size)*scale;
                 float value=.83f+Random01()*.17f;
                 var tint=style.tint;
                 tint.r*=value;tint.g*=value;tint.b*=value;tint.a*=.76f+Random01()*.24f;
                 var emit=new ParticleSystem.EmitParams{
-                    position=position+diffuse*Mathf.Min(.14f*scale,size*.65f),
+                    position=position+patch+diffuse*Mathf.Min(.035f*scale,size*.30f),
                     velocity=push*Between(style.speed)*Mathf.Sqrt(Mathf.Clamp(strength,.22f,3))+Vector3.ClampMagnitude(inherited,12)*style.inheritance,
                     startSize3D=style.axes*size,startLifetime=Between(style.lifetime),
                     rotation3D=style.mesh?new Vector3(Random01()*26,Random01()*360,Random01()*28):new Vector3(0,0,Random01()*360),
