@@ -97,7 +97,8 @@ namespace Raid
                 "Lanternfish" when depthTier > 1 => (0,1),
                 _ => (0,0)
             };
-            return new CatchItem(id,biomass,chitin,offering,cargoSize,depthTier,scrap,electronics,SpeciesId);
+            return new CatchItem(id,biomass,chitin,offering,cargoSize,depthTier,scrap,electronics,SpeciesId)
+                {dead=RaidWorld.Instance && RaidWorld.Instance.IsBlastCatch(id)};
         }
         public bool IsStowed => _snapshot.Value.Stowed;
         public bool IsHeldByLocalPlayer => Mode == FishMode.Captured && IsClientInitialized

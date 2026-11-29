@@ -53,6 +53,22 @@ namespace Raid
             return false;
         }
 
+        public bool TryEmission(CreaturePart part,out CreatureAnchorSample sample,out CreatureBinding settings,int occurrence=0)
+        {
+            EnsureBound();
+            settings=null;
+            sample=default;
+            if (!profile) return false;
+            for (int i=0;i<profile.anchors.Length;i++)
+            {
+                var binding=profile.anchors[i];
+                if (binding.part!=part || occurrence--!=0) continue;
+                settings=binding;
+                return binding.enabled && TrySampleIndex(i,out sample);
+            }
+            return false;
+        }
+
         public void OverrideAnchor(CreaturePart part,Transform anchor)
         {
             EnsureBound();

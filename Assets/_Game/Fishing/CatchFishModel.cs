@@ -57,6 +57,7 @@ namespace Raid
             model.phase = cargoId>0?(cargoId%8191)/8191f*Mathf.PI*2:Random.value * 6.28f;
             model.actor = live;
             model.ray = species == "Sailray";
+            if (cargoId>0 && RaidWorld.Instance && RaidWorld.Instance.IsBlastCatch(cargoId)) model.SetDead();
             model.presentation=CreatureVfxRig.GetOrBind(body.transform,species).Profile;
             return body;
         }
