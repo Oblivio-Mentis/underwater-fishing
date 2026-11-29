@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$Player,
     [Parameter(Mandatory)][string]$Output,
-    [ValidateSet('Cruise','School','Needlefish','Lanternfish','Bristlefish','Sailray','Bottom','Coop','Rescue','Break','Reservoir','Blast','Defense')][string]$Scenario,
+    [ValidateSet('Cruise','School','Needlefish','Lanternfish','Bristlefish','Sailray','Bottom','Coop','Rescue','Break','Reservoir','Blast','Defense','LateJoin','Soak')][string]$Scenario,
     [ValidateSet('capture','profile')][string]$Mode='capture',
     [int]$Port=25131,[int]$Width=1920,[int]$Height=1080,[int]$TargetFps=-1,
     [switch]$Film,[switch]$PeerFilm,[switch]$Clean
@@ -21,10 +21,15 @@ function Launch([string[]]$options){
 function Snapshot([string]$path){try{Get-Content -LiteralPath $path -Raw -Encoding utf8 -ErrorAction Stop|ConvertFrom-Json}catch{$null}}
 $hostGame=$null
 $guest=$null
+$late=$null
 try{
     $flags=@('-raid-host','-raid-ui-probe',"$run/host",'-raid-save',"$run/host/team.json",'-logFile',"$run/host/player.log",'-raid-profile','137923b3-3adf-4f24-8c1c-43dc48ee1198',
         '-raid-fishing-peer',"$run/peer",'-raid-fishing-report',"$run/results/fishing.json",'-raid-vfx-case',$Scenario,'-raid-vfx-mode',$Mode,'-raid-vfx-fps',"$TargetFps")
     if($Mode -eq 'capture'){$flags+=@('-raid-vfx-trace',"$run/host/events.tsv")}
+    if($Scenario -eq 'LateJoin'){
+        [void][IO.Directory]::CreateDirectory("$run/late")
+        $flags+=@('-raid-vfx-late-dir',"$run/late")
+    }
     if($Film){$flags+=@('-raid-vfx-film','on')}
     $hostGame=Launch $flags
     $limit=(Get-Date).AddSeconds(90)
@@ -41,11 +46,15 @@ try{
     do{
         Start-Sleep -Milliseconds 300
         $state=Snapshot "$run/results/fishing.json"
+        if($Scenario -eq 'LateJoin' -and !$late -and $state.phase -eq 'LateJoinHolding'){
+            $late=Launch @('-batchmode','-raid-client','-raid-ui-probe',"$run/late",'-raid-vfx-trace',"$run/late/events.tsv",
+                '-raid-save',"$run/late/team.json",'-logFile',"$run/late/player.log",'-raid-profile','7eb60ae6-244f-41b9-884b-d83fe29a3f99')
+        }
         if($state -and $state.status -eq 'passed'){Write-Output "$Scenario $Mode passed: $run";return}
         if($state -and $state.status -eq 'failed'){throw "$($state.phase) / $($state.error)"}
         if($guest.HasExited -or $hostGame.HasExited -or (Get-Date) -gt $limit){throw "Trial stopped at $($state.phase). $run"}
     }while($true)
 }finally{
-    foreach($g in $guest,$hostGame){if($g -and !$g.HasExited){$g.Kill();$g.WaitForExit()}}
+    foreach($g in $late,$guest,$hostGame){if($g -and !$g.HasExited){$g.Kill();$g.WaitForExit()}}
 }
 

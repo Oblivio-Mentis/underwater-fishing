@@ -17,7 +17,7 @@ namespace Raid
         readonly HashSet<string> vfxStills = new();
         FishingFrameTrial vfxTiming;
         Camera vfxEye;
-        string vfxFolder,vfxScenario;
+        string vfxFolder,vfxScenario,vfxPrefix="";
         FishActor vfxSubject;
         bool vfxFilm, vfxClean;
         readonly string[] ordinaryKinds={"Needlefish","Lanternfish","Bristlefish","Sailray"};
@@ -50,6 +50,8 @@ namespace Raid
                 case "Blast": yield return VfxSchool(true); break;
                 case "Reservoir": yield return VfxReservoir(); break;
                 case "Defense": yield return VfxDefense(); break;
+                case "Soak": yield return VfxSoak(); break;
+                case "LateJoin": yield return VfxFight(scenario);break;
                 case "Coop":case "Rescue":case "Break":case "Bottom":case "Needlefish":case "Lanternfish":case "Bristlefish":case "Sailray":
                     yield return VfxFight(scenario);break;
                 default:throw new ArgumentException(scenario);
@@ -60,8 +62,8 @@ namespace Raid
 
         void Segment(string label)
         {
-            Phase(label);
-            if(vfxTiming)vfxTiming.BeginSegment(label);
+            Phase(vfxPrefix+label);
+            if(vfxTiming)vfxTiming.BeginSegment(vfxPrefix+label);
         }
 
         void Plate(string id)
@@ -231,6 +233,7 @@ namespace Raid
             Segment(scenario=="Coop"?"Heavy-opening":scenario=="Bottom"?"Bottom":fish.RequiresPartner?"Heavy":"Ordinary");
             yield return Watch(.31f);
             VfxFightPlate(fish);
+            if(scenario=="LateJoin"){yield return VfxLateJoin(fish);yield break;}
             if(scenario=="Break"){yield return VerifyViewAfterLineBreak(fish);Plate("F13");yield break;}
             if(scenario=="Rescue")
             {
@@ -277,6 +280,56 @@ namespace Raid
                 host.Motor.Teleport(outside);host.Motor.LookAtConsole(control.Frame.position);
                 yield return Pause(.25f);Plate("F18");yield return Pause(2);
             }
+        }
+
+        IEnumerator VfxLateJoin(FishActor fish)
+        {
+            Segment("LateJoinHolding");
+            DiverMotor visitor=null;
+            yield return Wait(()=>
+            {
+                visitor=DiverMotor.ServerDivers.FirstOrDefault(d=>d && d!=host.Motor && d!=helper.Motor && d.IsServerInitialized);
+                return visitor!=null;
+            },40,"Third independent owner did not enter.");
+            Require(host.HookedFish==fish && fish.HookCount==1,"First hook expired before live join.");
+            int first=fish.HookSequence;
+            var observe=ClearCamera(fish.transform.position,3.1f);
+            visitor.Teleport(observe-Vector3.up*.6f);
+            Vector3 aim=Quaternion.LookRotation(fish.transform.position-observe).eulerAngles;
+            var joinFolder=VfxArg("-raid-vfx-late-dir");
+            var id=Guid.NewGuid().ToString("N");
+            File.WriteAllText(Path.Combine(joinFolder,"request.json"),JsonUtility.ToJson(new UiQaProbe.Request{
+                id=id,action="view",number=aim.y,number2=Mathf.DeltaAngle(0,aim.x)}));
+            yield return Wait(()=>
+            {
+                try {return JsonUtility.FromJson<UiQaProbe.Snapshot>(File.ReadAllText(Path.Combine(joinFolder,"state.json")))?.request==id;}
+                catch(IOException){return false;}catch(ArgumentException){return false;}
+            },8,"Late observer view was not acknowledged.");
+            yield return Pause(1.15f);
+            Require(fish.HookSequence==first && fish.HookCount==1,"Unexpected hook before the second shot.");
+            Check($"Joined owner {visitor.OwnerId} observed object {fish.ObjectId}, cargo {fish.CargoId}, preexisting hook sequence {first}.");
+            Segment("LateJoinSecondHook");
+            yield return HookPeer(fish);
+            yield return Wait(()=>fish.HookCount==2 && fish.HookSequence==first+1,6,"New helper hook did not increment exactly once.");
+            yield return Pause(1.35f);
+            Check($"The same observer witnessed a new real secondary hook, sequence {fish.HookSequence}; both owners remain attached.");
+        }
+
+        IEnumerator VfxSoak()
+        {
+            for(int round=1;round<=3;round++)
+            {
+                vfxPrefix="Cycle"+round+"-";
+                yield return VfxFight("Bristlefish");
+                var fish=vfxSubject;
+                Require(host.HookedFish==fish && host.QaReleaseOwned(),"Owned cycle release refused.");
+                yield return Wait(()=>host.HookedFish==null && fish.HookCount==0,5,"Cycle left a hook attached.");
+                // The normal escape/recovery path makes the same actor available again.
+                yield return Wait(()=>fish.Mode==FishMode.Roam,24,"Ordinary escaped fish did not recover.");
+                Segment("Settled");yield return Watch(3.5f,false);
+                Check($"Cycle {round} ended with zero hooks, actor {fish.ObjectId} returned to Roam.");
+            }
+            vfxPrefix="";
         }
 
         IEnumerator VfxReservoir()
