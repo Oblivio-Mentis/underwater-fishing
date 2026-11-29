@@ -54,7 +54,7 @@ namespace Raid.Nereid
             int startBite=director.BiteSequence, lastBite=startBite, shots=0;
             float began=Time.unscaledTime, nextSample=0, nextShot=0, lastContact=-100, nextPull=0;
             float startHealth=host.Health, peerStartHealth=peer.Health;
-            bool hooked=false, retreated=false, helped=false;
+            bool hooked=gun.HookedFish && gun.HookedFish.HookCount>0, retreated=false, helped=false;
             float duration=scenario=="attack"?48:scenario=="cover"?38:fishing?32:30;
             using (var log=new StreamWriter(Path.Combine(folder,"wild.tsv")){AutoFlush=true})
             {
@@ -120,7 +120,7 @@ namespace Raid.Nereid
                     yield return null;
                     void Plate(string id)
                     {
-                        if(!ids.Add(id))return;
+                        if(t<.24f || !ids.Add(id))return;
                         UiQaProbe.CapturePeerCamera(Path.Combine(folder,id+".png"),1920,true);
                         report.views.Add(new View{id=id,owner=host.OwnerId,peer=peer.OwnerId,eye=eye.transform.position,forward=eye.transform.forward,
                             fov=eye.fieldOfView,specimen="Stalker",encounterStage=stage.ToString(),quarry=subject?subject.SpeciesId:"",
@@ -141,7 +141,7 @@ namespace Raid.Nereid
         IEnumerator PrepareWildCast(Vector3 grounds, Vector3 landmark, bool crew)
         {
             var gun=host.GetComponent<HarpoonTool>();
-            float timeout=Time.unscaledTime+24;
+            float timeout=Time.unscaledTime+32, nextShot=0;
             while(Time.unscaledTime<timeout)
             {
                 var fishes=FindObjectsByType<FishActor>().Where(f=>f.depthTier==1 && f.InHabitat && f.Mode==FishMode.Roam &&
@@ -167,19 +167,31 @@ namespace Raid.Nereid
                             yield return PeerLook(spot+axis*1.6f);
                         }
                         yield return null;
-                        float alignUntil=Time.unscaledTime+1.35f;
-                        while(Time.unscaledTime<alignUntil && target.Mode==FishMode.Roam)
+                        float alignUntil=Time.unscaledTime+1.55f;
+                        while(Time.unscaledTime<alignUntil)
                         {
-                            AimAtFish(target);
-                            if(HarpoonTool.AimCast(gun.tuning,host.transform.position+Vector3.up*EyeHeight,host.AimDirection,out var ray)
-                                && ray.collider.GetComponentInParent<FishActor>()==target)yield break;
+                            // Record the actual struggle from its first confirmed hook. In an unfocused
+                            // standalone player a submitted shot can still miss a freely moving fish
+                            // on the next network tick. Only the authoritative line starts the take.
+                            if(gun.HookedFish && gun.HookedFish.HookCount>0)
+                            {
+                                subject=gun.HookedFish;
+                                yield break;
+                            }
+                            if(target.Mode==FishMode.Roam && Time.unscaledTime>=nextShot && AimAtFish(target))
+                            {
+                                Physics.SyncTransforms();
+                                if(HarpoonTool.AimCast(gun.tuning,host.transform.position+Vector3.up*EyeHeight,host.AimDirection,out var ray)
+                                    && ray.collider.GetComponentInParent<FishActor>()==target && gun.QaFireOwned())
+                                    nextShot=Time.unscaledTime+gun.tuning.fireCooldown+.02f;
+                            }
                             yield return null;
                         }
                     }
                 }
                 yield return null;
             }
-            throw new InvalidOperationException("No natural first-hit harpoon ray from a fishing station.");
+            throw new InvalidOperationException("No confirmed owner harpoon line from an unobstructed natural fishing station.");
         }
     }
 }
