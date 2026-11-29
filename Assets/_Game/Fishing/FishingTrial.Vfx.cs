@@ -192,7 +192,8 @@ namespace Raid
             Vector3 front=Vector3.forward;
             helper.Motor.Teleport(pos+new Vector3(4,-.55f,-1.8f));
             fish.StageFishingReplay(2401027,pos);
-            host.Motor.Teleport(pos-front*3.8f-Vector3.up*.6f);
+            Vector3 station=scenario=="Bottom"?ClearCamera(pos,3.6f):pos-front*3.8f;
+            host.Motor.Teleport(station-Vector3.up*.6f);
             host.Motor.LookAtConsole(pos);
             yield return Pause(.05f);yield return NaturalLight();
             float deadline=Time.unscaledTime+4.5f,nextShot=0,nextPose=0;
@@ -318,6 +319,8 @@ namespace Raid
         void VfxFightPlate(FishActor fish)
         {
             if(!vfxFilm || fish!=vfxSubject)return;
+            if(host.HookedFish==fish && vfxScenario is not ("Break" or "Rescue"))
+                host.Motor.LookAtConsole(fish.transform.position);
             bool struggling=fish.Mode==FishMode.Struggling &&
                 fish.Behaviour is FishBehaviour.Lateral or FishBehaviour.Surge or FishBehaviour.Flee or FishBehaviour.LastEscape;
             if(struggling)
