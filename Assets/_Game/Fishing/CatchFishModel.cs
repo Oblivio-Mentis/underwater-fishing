@@ -38,7 +38,8 @@ namespace Raid
         private Shape shape;
         private Mesh spineMesh;
         private Vector3[] spineWork;
-        private float wavePhase, waveAmplitude, bendCurve, yawRate, tailSlope, strokeClock;
+        private float wavePhase, waveAmplitude, bendCurve, yawRate, strokeClock;
+        private Quaternion tailFrame=Quaternion.identity;
         private bool clockStarted;
         private Vector3 lastHeading, lastAnchorForBend;
         private bool hasHeading;
@@ -167,7 +168,10 @@ namespace Raid
             // The hinged caudal fin sits on the displaced spine end and follows its slope.
             Vector3 root = Displace(Vector3.back * .43f), ahead = Displace(Vector3.back * .33f);
             tail.localPosition = root;
-            tailSlope = Mathf.Atan2(ahead.x - root.x, ahead.z - root.z) * Mathf.Rad2Deg;
+            // The caudal wrist pitches and rolls on hard strokes; its crease stays normal to the
+            // deformed cross section. FishModel.Tail carries both the visible fin and its collider.
+            var up=Displace(Vector3.back*.43f+Vector3.up*.025f)-root;
+            tailFrame=Quaternion.LookRotation((ahead-root).normalized,up.normalized);
         }
 
         private void LateUpdate()

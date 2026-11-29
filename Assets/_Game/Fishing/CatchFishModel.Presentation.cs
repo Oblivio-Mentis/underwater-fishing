@@ -106,7 +106,7 @@ namespace Raid
             DeformSpine();
             float lag=presentation?presentation.tailLag:.9f;
             float flick=Mathf.Sin(beatPhase-lag)*envelope*(presentation?presentation.tailAmplitude:1);
-            tail.localRotation=Quaternion.Euler(ray?flick*12:0,tailSlope+flick*(ray?8:21)+caudalFlick*strokeBlend,0);
+            tail.localRotation=tailFrame*Quaternion.Euler(ray?flick*12:0,flick*(ray?8:21)+caudalFlick*strokeBlend,0);
         }
 
         // Both visual anchors and mesh vertices pass through this same mapping.

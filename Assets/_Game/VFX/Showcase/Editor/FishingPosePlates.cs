@@ -10,7 +10,7 @@ namespace Raid.Editor
     {
         [Serializable] class Pose { public string label,phase; public float seconds,amplitude,speed; }
         [Serializable] class Species { public string species;public float phraseSeconds,pairMaxError,fightCurvature,strokeBladeLift,tailLag,firstExtreme,firstAt,secondExtreme,secondAt,peakLimbSpeed,peakSpeedAt;public int pairSamples;public Pose[] poses; }
-        [Serializable] class Audit { public string profile,sourceRevision,unity;public int fps; public Species[] species; }
+        [Serializable] class Audit { public string profile,sourceRevision,unity,singleBarbSurfaceTrial;public int fps; public Species[] species; }
         struct Motion { public float value,velocity; }
         static readonly (string name,float yaw,float pitch)[] Angles={("side",88,3),("front",180,2),("top",178,86),("quarter",133,23)};
 
@@ -85,6 +85,7 @@ namespace Raid.Editor
             int revisionArg=Array.IndexOf(args,"-raidPoseRevision");
             bool film=Array.IndexOf(args,"-raidPoseFilm")>=0;
             Directory.CreateDirectory(output);
+            string surfaceTrial=HarpoonSurfaceTrial.Geometry();
             var rows=new List<Species>();
             using(var stage=new CreatureStage(0))
             {
@@ -124,7 +125,7 @@ namespace Raid.Editor
                 }
             }
             File.WriteAllText(Path.Combine(output,"PoseAudit.json"),JsonUtility.ToJson(new Audit{fps=60,
-                profile="poseScale="+Raid.Vfx.FishingArt.Active.poseScale,unity=Application.unityVersion,
+                profile="poseScale="+Raid.Vfx.FishingArt.Active.poseScale,unity=Application.unityVersion,singleBarbSurfaceTrial=surfaceTrial,
                 sourceRevision=revisionArg>=0 && revisionArg+1<args.Length?args[revisionArg+1]:"working tree",species=rows.ToArray()},true));
             Debug.Log("FISH_POSE_PLATES_OK 4 species x 4 fixed views x 7 selected poses, "+(4*13*90*2)+" paired harpoon measurements.");
         }
