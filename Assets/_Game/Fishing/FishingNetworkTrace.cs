@@ -15,7 +15,8 @@ namespace Raid
         FishActor[] fish=Array.Empty<FishActor>();
         float scanAt;
         StreamWriter stream;
-        EventInfo emission;
+        EventInfo emission,pulse;
+        Action<string,Vector3> pulseHandler;
         Delegate listener;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -26,10 +27,13 @@ namespace Raid
             string path=Path.GetFullPath(args[index+1]);
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var probe=new GameObject("Local fish network trace").AddComponent<FishingNetworkTrace>();
-            probe.stream=new StreamWriter(path){AutoFlush=true};
-            probe.stream.WriteLine("realtime\tframe\tobject\tspecies\tevent\thookSeq\ttugSeq\tmode\tbehaviour\tcount\tx\ty\tz");
+            probe.stream=new StreamWriter(path){AutoFlush=Array.IndexOf(args,"-raid-review-record")<0};
+            probe.stream.WriteLine("realtime\tframe\tobject\tspecies\tevent\thookSeq\ttugSeq\tmode\tbehaviour\tcount\tx\ty\tz\tviewX\tviewY\tviewDepth");
             // Keep the exact same QA assembly on the baseline, before the shared emitter exists.
             Type library=typeof(FishActor).Assembly.GetType("Raid.Vfx.WaterFx");
+            probe.pulse=typeof(FishActor).Assembly.GetType("Raid.Vfx.FishingArt")?.GetEvent("Pulsed",BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static);
+            probe.pulseHandler=(kind,point)=>probe.Emit("art."+kind,point,0);
+            probe.pulse?.AddEventHandler(null,probe.pulseHandler);
             probe.emission=library?.GetEvent("Emitted",BindingFlags.Static|BindingFlags.Public);
             if(probe.emission!=null)
             {
@@ -45,7 +49,7 @@ namespace Raid
             if(stream==null)return;
             if(Time.unscaledTime>=scanAt)
             {
-                scanAt=Time.unscaledTime+.6f;
+                scanAt=Time.unscaledTime+.6f;stream.Flush();
                 fish=FindObjectsByType<FishActor>();
             }
             foreach(var actor in fish)
@@ -75,14 +79,16 @@ namespace Raid
 
         void Write(FishActor actor,string label,int count,Vector3 p)
         {
-            stream.WriteLine(string.Format(CultureInfo.InvariantCulture,"{0:F4}\t{1}\t{2}\t{3}\t{4}\t{5}\t{6}\t{7}\t{8}\t{9}\t{10:F3}\t{11:F3}\t{12:F3}",
+            var projected=Camera.main?Camera.main.WorldToViewportPoint(p):Vector3.zero;
+            stream.WriteLine(string.Format(CultureInfo.InvariantCulture,"{0:F6}\t{1}\t{2}\t{3}\t{4}\t{5}\t{6}\t{7}\t{8}\t{9}\t{10:F3}\t{11:F3}\t{12:F3}\t{13:F5}\t{14:F5}\t{15:F4}",
                 Time.realtimeSinceStartupAsDouble,Time.frameCount,actor?actor.ObjectId:-1,actor?actor.SpeciesId:"",
                 label,actor?actor.HookSequence:0,actor?actor.TugSequence:0,actor?actor.Mode.ToString():"",
-                actor?actor.Behaviour.ToString():"",count,p.x,p.y,p.z));
+                actor?actor.Behaviour.ToString():"",count,p.x,p.y,p.z,projected.x,projected.y,projected.z));
         }
 
         void OnDestroy()
         {
+            if(pulse!=null && pulseHandler!=null)pulse.RemoveEventHandler(null,pulseHandler);
             if(emission!=null && listener!=null)emission.RemoveEventHandler(null,listener);
             stream?.Dispose();
         }

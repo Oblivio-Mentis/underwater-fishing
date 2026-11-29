@@ -856,7 +856,7 @@ namespace Raid
                     Require(host.GetComponentInChildren<AudioSource>() == null, "Reeling created an audio source.");
                     Check("Coordinated pull changed the server state without creating a reel audio source.");
                 }
-                if (remoteReeling && fish.Coordinated && Vector3.Distance(host.transform.position,fish.transform.position)<6
+                if (!FishingReviewRecorder.Enabled && remoteReeling && fish.Coordinated && Vector3.Distance(host.transform.position,fish.transform.position)<6
                     && !File.Exists(Path.Combine(Path.GetDirectoryName(reportPath),"catch-two-harpoons.png")))
                 {
                     bool hostAttached=host.AttachedContact.Resolve(out _,out var hostPoint,out _,out _);
@@ -951,6 +951,7 @@ namespace Raid
         private void Write() => File.WriteAllText(reportPath,JsonUtility.ToJson(result,true));
         private IEnumerator Shot(string filename)
         {
+            if(FishingReviewRecorder.Enabled)yield break;
             string path = Path.Combine(Path.GetDirectoryName(reportPath), filename);
             DateTime previous = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
             yield return null;

@@ -37,7 +37,7 @@ namespace Raid
             if(int.TryParse(VfxArg("-raid-vfx-fps"),out int targetFps))
             { QualitySettings.vSyncCount=0;Application.targetFrameRate=targetFps; }
             if(!vfxFilm){vfxTiming=gameObject.AddComponent<FishingFrameTrial>();vfxTiming.Open(vfxFolder);}
-            if(vfxFilm)UiRoot.Instance.Settings.fov=65;
+            if(vfxFilm)UiRoot.Instance.Settings.fov=FishingReviewRecorder.Enabled?60:65;
             if(vfxFilm && VfxArg("-raid-vfx-film")=="on")
                 FishingRecorder.Begin(Path.Combine(vfxFolder,"movie"),220,30,true);
             Check($"Owned camera {Screen.width}x{Screen.height}; API {SystemInfo.graphicsDeviceType}; " +
@@ -69,7 +69,7 @@ namespace Raid
         void Plate(string id)
         {
             if(!vfxFilm || !vfxStills.Add(id))return;
-            UiQaProbe.CapturePeerCamera(Path.Combine(vfxFolder,id+".png"),1920,true);
+            if(!FishingReviewRecorder.Enabled)UiQaProbe.CapturePeerCamera(Path.Combine(vfxFolder,id+".png"),1920,true);
             var subject=vfxSubject;
             string state=subject?subject.Mode+"/"+subject.Behaviour:"";
             File.AppendAllText(Path.Combine(vfxFolder,"stills.tsv"),FormattableString.Invariant(
@@ -199,12 +199,12 @@ namespace Raid
             host.Motor.Teleport(station-Vector3.up*.6f);
             host.Motor.LookAtConsole(pos);
             yield return Pause(.05f);yield return NaturalLight();
-            float deadline=Time.unscaledTime+6f,nextShot=0,nextPose=0;
+            float deadline=Time.unscaledTime+7f,nextShot=FishingReviewRecorder.Enabled?Time.unscaledTime+.85f:0,nextPose=0;
             while(host.HookedFish!=fish && Time.unscaledTime<deadline)
             {
                 if(Time.unscaledTime>=nextPose)
                 {
-                    fish.SetArtMark(pos,Quaternion.Euler(0,61,0));nextPose=Time.unscaledTime+.22f;
+                    fish.SetArtMark(pos,Quaternion.Euler(0,FishingReviewRecorder.Enabled?9:61,0));nextPose=Time.unscaledTime+.22f;
                     Physics.SyncTransforms();
                 }
                 var surface=fish.ImpactSurface(false)?.GetComponent<MeshCollider>();
@@ -236,7 +236,7 @@ namespace Raid
             yield return Watch(.31f);
             VfxFightPlate(fish);
             if(scenario=="LateJoin"){yield return VfxLateJoin(fish);yield break;}
-            if(scenario=="Break"){yield return VerifyViewAfterLineBreak(fish);Plate("F13");yield break;}
+            if(scenario=="Break"){if(FishingReviewRecorder.Enabled)host.Motor.QaMoveOwned(Vector2.down,12);yield return VerifyViewAfterLineBreak(fish);Plate("F13");yield break;}
             if(scenario=="Rescue")
             {
                 yield return VerifyGripAndFriendTether(fish);
@@ -248,13 +248,14 @@ namespace Raid
                 yield return Wait(()=>fish.HookCount==2 && helper.HookedFish==fish,4,"Second owner missed.");
                 Segment("Cooperative");
                 yield return Watch(.45f);
-                Plate("F14");Send("capture",0,"F14-peer.png");
+                Plate("F14");if(!FishingReviewRecorder.Enabled)Send("capture",0,"F14-peer.png");
                 yield return Watch(4);
                 if(vfxTiming){vfxTiming.EndSegment();yield break;}
                 StageCooperativePull(fish);remoteReeling=true;
                 yield return Reel(fish,true);remoteReeling=false;Send("fish_reel",0);
                 if(fish.Mode==FishMode.Captured)Plate("F12");yield break;
             }
+            if(FishingReviewRecorder.Enabled && !fish.RequiresPartner)yield return Watch(3.1f);
             if(fish.RequiresPartner && scenario!="Sailray"){yield return Watch(7);yield break;}
             if(fish.RequiresPartner)
             {
