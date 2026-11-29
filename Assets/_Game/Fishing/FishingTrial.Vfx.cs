@@ -198,7 +198,10 @@ namespace Raid
             }
             helper.Motor.Teleport(pos+new Vector3(4,-.55f,-1.8f));
             fish.StageFishingReplay(2401027,pos);
-            Vector3 station=ClearCamera(pos,scenario=="Bottom"?2.9f:2.85f);
+            float distance=scenario=="Bottom"?2.9f:2.85f;
+            if(float.TryParse(VfxArg("-raid-review-distance"),System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture,out float framing))distance=Mathf.Clamp(framing,1.25f,6f);
+            Vector3 station=ClearCamera(pos,distance);
             host.Motor.Teleport(station-Vector3.up*.6f);
             host.Motor.LookAtConsole(pos);
             yield return Pause(.05f);yield return NaturalLight();

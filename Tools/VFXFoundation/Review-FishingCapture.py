@@ -95,7 +95,7 @@ class Capture:
         if len(selected)<2:raise ValueError("Empty frame interval")
         first,last=selected[0],selected[-1];clock=Fraction(1,60000)
         with av.open(str(self.file)) as inp, av.open(str(output),'w',options={'movflags':'faststart'}) as dst:
-            encoder=dst.add_stream('libx264',rate=60);encoder.width=1280;encoder.height=720;encoder.pix_fmt='yuv420p'
+            encoder=dst.add_stream('libx264',rate=60);encoder.width=inp.streams.video[0].width;encoder.height=inp.streams.video[0].height;encoder.pix_fmt='yuv420p'
             encoder.time_base=clock;encoder.codec_context.time_base=clock;encoder.codec_context.thread_count=3
             encoder.options={'preset':'veryfast','crf':'18','bf':'0'}
             for i,frame in enumerate(inp.decode(video=0)):

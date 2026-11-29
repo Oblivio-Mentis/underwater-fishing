@@ -27,7 +27,8 @@ namespace Raid
             internal float fov;
         }
 
-        const int Width=1280,Height=720,Pool=14;
+        const int Pool=14;
+        int width,height;
         public static bool Enabled { get; private set; }
         readonly ConcurrentQueue<byte[]> free=new();
         readonly BlockingCollection<Frame> encode=new();
@@ -104,7 +105,7 @@ namespace Raid
                 if(!encode.IsAddingCompleted)encode.CompleteAdding();
                 if(writer!=null && writer.IsAlive)return;
                 File.WriteAllText(Path.Combine(folder,"capture-end.tsv"),
-                    $"accepted\t{accepted}\ndroppedAtPool\t{dropped}\nreadbackErrors\t{readbackErrors}\nworkerError\t{workerError}\n");
+                    $"width\t{width}\nheight\t{height}\naccepted\t{accepted}\ndroppedAtPool\t{dropped}\nreadbackErrors\t{readbackErrors}\nworkerError\t{workerError}\n");
                 closed=true;
                 if(target){target.Release();Destroy(target);}
                 return;
@@ -119,9 +120,12 @@ namespace Raid
             if(!target)
             {
                 if(!File.Exists(executable))throw new FileNotFoundException("Review encoder",executable);
-                target=new RenderTexture(Width,Height,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
+                width=Screen.width & ~1;
+                height=Screen.height & ~1;
+                if(width<2 || height<2)throw new InvalidOperationException("No drawable game surface");
+                target=new RenderTexture(width,height,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
                 target.Create();peerRender.destination=target;
-                for(int i=0;i<Pool;i++)free.Enqueue(new byte[Width*Height*4]);
+                for(int i=0;i<Pool;i++)free.Enqueue(new byte[width*height*4]);
                 writer=new Thread(Encode){IsBackground=true,Name="Fishing review H.264"};
                 writer.Start();
             }
@@ -140,7 +144,7 @@ namespace Raid
             Process ffmpeg=null;
             try
             {
-                var info=new ProcessStartInfo(executable,"-hide_banner -loglevel error -nostdin -y -f rawvideo -pix_fmt rgba -s 1280x720 -r 60 -i pipe:0 -an -vf vflip -c:v libx264 -preset ultrafast -crf 14 -bf 0 -threads 3 -g 60 -pix_fmt yuv420p -movflags +faststart "+Quote(Path.Combine(folder,"samples.mp4")))
+                var info=new ProcessStartInfo(executable,"-hide_banner -loglevel error -nostdin -y -f rawvideo -pix_fmt rgba -s "+width+"x"+height+" -r 60 -i pipe:0 -an -vf vflip -c:v libx264 -preset ultrafast -crf 14 -bf 0 -threads 3 -g 60 -pix_fmt yuv420p -movflags +faststart "+Quote(Path.Combine(folder,"samples.mp4")))
                     {UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardError=true};
                 ffmpeg=new Process{StartInfo=info};
                 ffmpeg.ErrorDataReceived+=(sender,line)=>{if(!string.IsNullOrEmpty(line.Data))workerError=line.Data;};
