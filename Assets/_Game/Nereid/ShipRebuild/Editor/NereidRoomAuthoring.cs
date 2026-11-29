@@ -193,12 +193,12 @@ namespace Raid.Nereid.Editor
                 AssetDatabase.CreateAsset(m,path);return m;
             }
             hull=Make("Atlantic blue pressure steel",new(0.155f,0.235f,0.255f),0.49f,0.34f,coat:true);
-            dark=Make("Graphite forged frames",new(0.13f,0.15f,0.155f),0.49f,0.31f,coat:true);
-            enamel=Make("Petrol marine enamel",new(0.205f,0.265f,0.265f),0.39f,0.34f,coat:true);
-            ceramic=Make("Ivory ceramic panels",new(0.375f,0.39f,0.365f),0.23f,0.37f,coat:true);
+            dark=Make("Graphite forged frames",new(.18f,.21f,.23f),.20f,.28f,coat:true);
+            enamel=Make("Petrol marine enamel",new(.25f,.34f,.35f),.10f,.38f,coat:true);
+            ceramic=Make("Ivory ceramic panels",new(.67f,.65f,.57f),.045f,.39f,coat:true);
             deck=Make("Matte graphite deck",new(.25f,.29f,.32f),.19f,.28f,coat:true,floor:true);
-            steel=Make("Machined titanium",new(0.365f,0.385f,0.39f),0.72f,0.42f);
-            ochre=Make("Rescue ochre",new(0.64f,0.375f,0.14f),0.3f,0.33f,coat:true);
+            steel=Make("Machined titanium",new(.48f,.53f,.54f),.52f,.43f);
+            ochre=Make("Rescue ochre",new(.80f,.51f,.20f),.075f,.32f,coat:true);
             warm=Make("Amber work light",new(0.97f,0.72f,0.445f),0.02f,0.44f,1.56f);
             cyan=Make("Reservoir teal light",new(0.43f,0.68f,0.69f),0.015f,0.42f,1.18f);
             alarm=Make("Containment signal",new(0.78f,0.24f,0.13f),0.08f,0.33f,1.46f);

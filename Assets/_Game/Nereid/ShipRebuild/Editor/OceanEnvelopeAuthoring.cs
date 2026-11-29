@@ -60,28 +60,31 @@ namespace Raid.Nereid.Editor
         }
         static void Palette(bool update=false)
         {
-            Material Finish(string label,Color color,float metal,float gloss,float glow=0)
+            Material Finish(string label,Color color,float metal,float gloss,float glow=0,bool marine=false)
             {
                 string path=Folder+"/Materials/"+label+".mat";
                 var m=AssetDatabase.LoadAssetAtPath<Material>(path);
                 if(m&&!update)return m;
                 bool create=!m;
-                if(create)m=new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                var shader = marine ? Resources.Load<Shader>("NereidHullCoating") : Shader.Find("Universal Render Pipeline/Lit");
+                if(create)m=new Material(shader);
+                else m.shader=shader;
                 m.name=label;m.SetColor("_BaseColor",color);m.SetFloat("_Metallic",metal);m.SetFloat("_Smoothness",gloss);
-                foreach(string map in new[]{"_BaseMap","_MainTex","_BumpMap","_MetallicGlossMap"})m.SetTexture(map,null);
+                foreach(string map in new[]{"_BaseMap","_MainTex","_BumpMap","_MetallicGlossMap"})if(m.HasProperty(map))m.SetTexture(map,null);
                 m.DisableKeyword("_NORMALMAP");m.DisableKeyword("_METALLICSPECGLOSSMAP");
-                m.SetColor("_EmissionColor",color.linear*glow);
+                if(m.HasProperty("_EmissionColor"))m.SetColor("_EmissionColor",color.linear*glow);
+                if(marine)m.SetFloat("_Marine",1);
                 if(glow>0){m.EnableKeyword("_EMISSION");m.globalIlluminationFlags=MaterialGlobalIlluminationFlags.BakedEmissive;}
                 else {m.DisableKeyword("_EMISSION");m.globalIlluminationFlags=MaterialGlobalIlluminationFlags.EmissiveIsBlack;}
                 if(create)AssetDatabase.CreateAsset(m,path);else EditorUtility.SetDirty(m);
                 return m;
             }
-            pearl=Finish("Oxidised pressure plate",new(.40f,.46f,.46f),.18f,.25f);
-            slate=Finish("Heat-treated hull steel",new(.255f,.325f,.35f),.16f,.23f);
-            carbon=Finish("Keel bituminous coat",new(.16f,.205f,.225f),.075f,.20f);
-            teal=Finish("Weathered petrol enamel",new(.26f,.33f,.31f),.14f,.25f);
-            titanium=Finish("Brushed clamp steel",new(.51f,.53f,.495f),.26f,.30f);
-            orange=Finish("Faded safety ochre",new(.55f,.345f,.16f),.12f,.21f);
+            pearl=Finish("Oxidised pressure plate",new(.59f,.60f,.55f),.12f,.28f,marine:true);
+            slate=Finish("Heat-treated hull steel",new(.32f,.40f,.43f),.27f,.33f,marine:true);
+            carbon=Finish("Keel bituminous coat",new(.19f,.24f,.26f),.04f,.19f);
+            teal=Finish("Weathered petrol enamel",new(.25f,.39f,.40f),.08f,.37f,marine:true);
+            titanium=Finish("Brushed clamp steel",new(.55f,.59f,.58f),.46f,.40f);
+            orange=Finish("Faded safety ochre",new(.77f,.49f,.20f),.08f,.31f);
             black=Finish("Recessed acoustic rubber",new(.11f,.135f,.14f),.02f,.19f);
             amber=Finish("Amber flood lens",new(.98f,.63f,.30f),.10f,.34f,1.50f);
             Finish("Smoked service lens",new(.19f,.28f,.275f),.12f,.33f);

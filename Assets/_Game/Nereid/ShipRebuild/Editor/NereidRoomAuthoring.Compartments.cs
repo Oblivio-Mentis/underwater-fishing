@@ -152,15 +152,17 @@ namespace Raid.Nereid.Editor
             var s=Part("Bow graft restraint",new(0,2,7.94f));
             foreach(int d in new[]{-1,1})
             {
-                s.Slab(enamel,new(d*4.26f,2.20f,8.14f),new(3.42f,4.40f,.25f));
+                s.Slab(ceramic,new(d*4.26f,2.20f,8.14f),new(3.42f,4.40f,.25f));
                 s.Box(dark,new(d*2.63f,1.49f,8.02f),new(.64f,2.96f,.64f));
                 for(int i=0;i<4;i++)s.Box(ochre,new(d*2.63f,.52f+i*.57f,7.70f),new(.62f,.097f,.18f));
-                LightStrip(s,new(d*2.84f,3.49f,6.96f),.75f,alarm,new Color(1,.32f,.17f),26);
+                // Warm maintenance key on port, softer neutral fill on the starboard inspection cover.
+                LightStrip(s,new(d*2.84f,3.49f,6.96f),.75f,warm,
+                    d<0?new Color(1,.76f,.52f):new Color(1,.87f,.70f),d<0?40:24);
                 s.Tube(rubber,new(d*3.13f,.31f,7.98f),new(d*3.13f,3.64f,7.98f),.13f,-1,16);
             }
             s.Slab(dark,new(0,4.09f,8.14f),new(5.30f,1.19f,.28f));
             s.Slab(dark,new(0,4.68f,6.36f),new(11.90f,.20f,3.73f));
-            s.Box(alarm,new(0,3.60f,7.95f),new(1.13f,.11f,.14f));
+            s.Box(warm,new(0,3.60f,7.95f),new(1.13f,.11f,.14f));
             CrossFrame("Containment arch",4.56f,5.83f,4.51f,alarm);
             BuildContainmentPressureJacket(room);
         }

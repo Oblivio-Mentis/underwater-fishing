@@ -3,16 +3,17 @@ Shader "RAID/Faceted Expedition Equipment"
     Properties
     {
         [MainColor] _BaseColor("Tint", Color) = (1,1,1,1)
-        _Rubber("Seal rubber",Color)=(.14,.17,.18,1)
-        _Fabric("Suit fabric",Color)=(.24,.29,.31,1)
-        _Steel("Pressure steel",Color)=(.40,.45,.47,1)
-        _LightSteel("Light alloy",Color)=(.62,.65,.65,1)
-        _Safety("Safety ochre",Color)=(.84,.55,.20,1)
+        _Rubber("Seal rubber",Color)=(.22,.25,.26,1)
+        _Fabric("Suit fabric",Color)=(.30,.37,.38,1)
+        _Steel("Pressure steel",Color)=(.47,.53,.54,1)
+        _LightSteel("Light alloy",Color)=(.77,.75,.68,1)
+        _Safety("Safety ochre",Color)=(.85,.56,.22,1)
         _Bronze("Oxide bronze",Color)=(.47,.31,.19,1)
         _Visor("Visor blue",Color)=(.20,.34,.39,1)
         _FacetWeight("Flat face lighting", Range(0,1)) = .88
         _Metallic("Metallic", Range(0,1)) = .17
         _Smoothness("Smoothness", Range(0,1)) = .26
+        _NearBounce("Near-camera diffuse fill", Range(0,1)) = .57
         [HideInInspector] _Cull("Cull", Float) = 2
         [HideInInspector] _ZWrite("ZWrite", Float) = 1
     }
@@ -38,7 +39,7 @@ Shader "RAID/Faceted Expedition Equipment"
             CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor;
             half4 _Rubber, _Fabric, _Steel, _LightSteel, _Safety, _Bronze, _Visor;
-            half _FacetWeight, _Metallic, _Smoothness;
+            half _FacetWeight, _Metallic, _Smoothness, _NearBounce;
             CBUFFER_END
 
             struct Vertex { float3 position:POSITION; float3 normal:NORMAL; half4 paint:COLOR; };
@@ -50,19 +51,21 @@ Shader "RAID/Faceted Expedition Equipment"
                 half3 pigment:TEXCOORD2;
                 half fog:TEXCOORD3;
                 half3 vertexLight:TEXCOORD4;
+                half2 finish:TEXCOORD5;
             };
-            half3 PartColour(half encoded)
+            half3 PartColour(int paint, out half2 finish)
             {
-                int paint=(int)round(encoded*(255./32.));
+                // Facet paint is assigned per connected part by ExpeditionPartPaint on import.
+                // Finish encodes metallic multiplier and smoothness offset from the asset's controls.
                 switch(paint)
                 {
-                    case 0:return _Rubber.rgb;
-                    case 1:return _Fabric.rgb;
-                    case 2:return _Steel.rgb;
-                    case 3:return _LightSteel.rgb;
-                    case 4:return _Safety.rgb;
-                    case 5:return _Bronze.rgb;
-                    default:return _Visor.rgb;
+                    case 0: finish=half2(.03,-.13); return _Rubber.rgb;
+                    case 1: finish=half2(0,-.19); return _Fabric.rgb;
+                    case 2: finish=half2(2.1,.13); return _Steel.rgb;
+                    case 3: finish=half2(1.6,.17); return _LightSteel.rgb;
+                    case 4: finish=half2(.23,.02); return _Safety.rgb;
+                    case 5: finish=half2(1.9,.06); return _Bronze.rgb;
+                    default: finish=half2(.15,.37); return _Visor.rgb;
                 }
             }
             Interpolants Vert(Vertex v)
@@ -71,7 +74,8 @@ Shader "RAID/Faceted Expedition Equipment"
                 o.world=TransformObjectToWorld(v.position);
                 o.normal=TransformObjectToWorldNormal(v.normal);
                 o.clip=TransformWorldToHClip(o.world);
-                o.pigment=PartColour(v.paint.r);
+                int paint=(int)round(v.paint.r*(255./32.));
+                o.pigment=PartColour(paint, o.finish);
                 o.fog=ComputeFogFactor(o.clip.z);
                 o.vertexLight=VertexLighting(o.world,o.normal);
                 return o;
@@ -82,8 +86,8 @@ Shader "RAID/Faceted Expedition Equipment"
                 half3 n=SafeNormalize(lerp(i.normal,face,_FacetWeight));
                 SurfaceData surface=(SurfaceData)0;
                 surface.albedo=i.pigment*_BaseColor.rgb;
-                surface.metallic=_Metallic;
-                surface.smoothness=_Smoothness;
+                surface.metallic=saturate(_Metallic*i.finish.x);
+                surface.smoothness=saturate(_Smoothness+i.finish.y);
                 surface.normalTS=half3(0,0,1);
                 surface.occlusion=1;
                 surface.alpha=1;
@@ -94,10 +98,19 @@ Shader "RAID/Faceted Expedition Equipment"
                 light.viewDirectionWS=SafeNormalize(GetWorldSpaceViewDir(i.world));
                 light.shadowCoord=TransformWorldToShadowCoord(i.world);
                 light.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.clip);
-                light.bakedGI=SampleSH(n);
+                // Near the helmet the probe often samples black. Water above and light
+                // reflected off the suit give the foreground a broad, directional fill.
+                half wrap=saturate(.5+.5*dot(n,half3(-.38,.86,-.34)));
+                half close=1.-smoothstep(.85,2.8,distance(i.world,GetCameraPositionWS()));
+                half3 indirect=lerp(half3(.14,.15,.15),half3(.62,.76,.80),wrap);
+                light.bakedGI=max(SampleSH(n),indirect*(.15+_NearBounce*close));
                 light.vertexLighting=i.vertexLight;
                 light.shadowMask=half4(1,1,1,1);
-                return half4(MixFog(UniversalFragmentPBR(light,surface).rgb,i.fog),1);
+                half3 lit=UniversalFragmentPBR(light,surface).rgb;
+                half peak=max(lit.r,max(lit.g,lit.b));
+                half excess=max(peak-.72,0);
+                lit*=min(1.,(.72+excess/(1.+excess*.88))/max(peak,.001));
+                return half4(MixFog(lit,i.fog),1);
             }
             ENDHLSL
         }

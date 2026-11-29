@@ -27,9 +27,9 @@ Material:
     m_Floats:
     - _DeckTread: 0
     - _Marine: 0
-    - _Metallic: 0.39
-    - _Smoothness: 0.34
+    - _Metallic: 0.1
+    - _Smoothness: 0.38
     m_Colors:
-    - _BaseColor: {r: 0.205, g: 0.265, b: 0.265, a: 1}
+    - _BaseColor: {r: 0.25, g: 0.34, b: 0.35, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

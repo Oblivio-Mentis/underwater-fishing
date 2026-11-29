@@ -568,10 +568,10 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 75da4110a87d0c24ea87672c7d444734, type: 2}
+  - {fileID: 2100000, guid: c4416849ac991804ab0442bbc546ac75, type: 2}
   - {fileID: 2100000, guid: a428c1cdf3599bb4fbf7dc0fcbd4d220, type: 2}
   - {fileID: 2100000, guid: 93fad1123d7b1f0409e48fde353a9d0d, type: 2}
-  - {fileID: 2100000, guid: 795ed43f51ab2064c994fa8cb33d90af, type: 2}
+  - {fileID: 2100000, guid: 44cd83b5fab22824eba0516cceb8d9d1, type: 2}
   - {fileID: 2100000, guid: de618d10b50b5ed4e8368ae6b392a8d8, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -1085,8 +1085,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 1, g: 0.32, b: 0.17, a: 1}
-  m_Intensity: 26
+  m_Color: {r: 1, g: 0.87, b: 0.70, a: 1}
+  m_Intensity: 24
   m_Range: 8.6
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1454,8 +1454,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 1, g: 0.32, b: 0.17, a: 1}
-  m_Intensity: 26
+  m_Color: {r: 1, g: 0.76, b: 0.52, a: 1}
+  m_Intensity: 40
   m_Range: 8.6
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
