@@ -21,6 +21,9 @@ MonoBehaviour:
   banking: 0.74
   transitionSeconds: 0.11
   hitResponse: 1.16
+  strokePhraseSeconds: 0.98
+  fightCurvature: 1.02
+  strokeBladeLift: 0.55
   anchors:
   - part: 1
     bone:

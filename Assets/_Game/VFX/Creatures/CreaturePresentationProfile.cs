@@ -38,6 +38,13 @@ namespace Raid
         [Range(.1f,2)] public float tailLag = .9f, finAction = 1, banking = 1;
         [Range(.03f,.8f)] public float transitionSeconds = .18f;
         [Range(0,2)] public float hitResponse = 1;
+        [Header("Fishing silhouette")]
+        [Tooltip("Length of the repeating load, hold, kick and recovery phrase.")]
+        [Range(.45f,2.8f)] public float strokePhraseSeconds=1.16f;
+        [Tooltip("Bend of the spine following its arc length, during resistance.")]
+        [Range(.3f,1.4f)] public float fightCurvature=1;
+        [Tooltip("Lift of independent pectorals or wings during a power stroke.")]
+        [Range(.2f,1.5f)] public float strokeBladeLift=1;
         public CreatureBinding[] anchors = Array.Empty<CreatureBinding>();
 
         public static CreaturePresentationProfile Load(string id)

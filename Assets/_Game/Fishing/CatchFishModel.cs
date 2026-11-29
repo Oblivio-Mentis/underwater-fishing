@@ -78,6 +78,8 @@ namespace Raid
             model.phase = wildAppearance?0:cargoId>0?(cargoId%8191)/8191f*Mathf.PI*2:Random.value * 6.28f;
             model.actor = live;
             model.ray = species == "Sailray";
+            model.strokeType=species switch {"Needlefish"=>StrokeType.Needle,"Bristlefish"=>StrokeType.Bristle,
+                "Sailray"=>StrokeType.Sail,_=>StrokeType.Lantern};
             if (cargoId>0 && RaidWorld.Instance && RaidWorld.Instance.IsBlastCatch(cargoId)) model.SetDead();
             model.presentation=CreatureVfxRig.GetOrBind(body.transform,species).Profile;
             return body;
@@ -102,6 +104,7 @@ namespace Raid
 
         public Vector3 Displace(Vector3 local)
         {
+            var rest=local;
             float t = Mathf.Clamp01((HeadZ - local.z) / (HeadZ - TailZ));
             float wave = SwimWave(wavePhase,t,waveAmplitude);
             float t2=t*t;
@@ -115,7 +118,7 @@ namespace Raid
                     + Mathf.Sin(wavePhase*.5f+Mathf.Sign(local.x))*.015f*gesture)*span*span;
                 local.z += waveAmplitude*.39f*span*Mathf.Cos(wavePhase-span*2.7f);
                 local.x += wave * .25f + bend * .6f;
-                return local;
+                return StrokePosition(rest,local,t);
             }
             local.x += wave + bend;
             // Pectoral fins flap up and down out of phase with the tail beat.
@@ -126,7 +129,7 @@ namespace Raid
                 local.y+=(.061f*gesture*paddle + .045f*(finSpread-.5f))*fin;
                 local.z+=.043f*gesture*Mathf.Cos(wavePhase*.82f)*fin;
             }
-            return local;
+            return StrokePosition(rest,local,t);
         }
 
         public static float SwimWave(float phase,float along,float amplitude)
@@ -363,9 +366,9 @@ namespace Raid
                 {
                     Vector3 front = new(sign*.14f,.005f,.36f), peak = new(sign*.39f,.075f,.02f);
                     Vector3 tip = new(sign*.91f,-.01f,-.24f), heel = new(sign*.2f,-.03f,-.36f);
-                    body.Fin(front, peak, tip, 1);
-                    body.Fin(front, tip, heel, 0);
-                    body.Fin(heel, tip, new Vector3(sign*.46f,-.04f,-.41f), 3);
+                    body.Wing(front, peak, tip, 1);
+                    body.Wing(front, tip, heel, 0);
+                    body.Wing(heel, tip, new Vector3(sign*.46f,-.04f,-.41f), 3);
                     for (int spot = 0; spot < 4; spot++)
                         body.Gem(new Vector3(sign*(.28f+spot*.065f), .055f-spot*.008f, -.08f-spot*.037f), .018f, 4);
                 }
@@ -434,6 +437,20 @@ namespace Raid
 
             public void Fin(Vector3 a,Vector3 b,Vector3 c,int color)
             {Triangle(a,b,c,color); Triangle(c,b,a,color);}
+
+            // Splitting each existing planar triangle preserves the exact rest silhouette and provides
+            // intermediate joints across a wing. Both its visual skin and the rest collider use these faces.
+            public void Wing(Vector3 a,Vector3 b,Vector3 c,int color)
+            {
+                const int strips=4;
+                Vector3 Point(int i,int j)=>a+(b-a)*(i/(float)strips)+(c-a)*(j/(float)strips);
+                for(int i=0;i<strips;i++)for(int j=0;i+j<strips;j++)
+                {
+                    var start=Point(i,j);var next=Point(i+1,j);var up=Point(i,j+1);
+                    Fin(start,next,up,color);
+                    if(i+j+1<strips)Fin(next,Point(i+1,j+1),up,color);
+                }
+            }
 
             public void Gem(Vector3 p,float radius,int color)
             {

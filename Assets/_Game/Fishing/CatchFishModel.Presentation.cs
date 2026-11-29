@@ -102,10 +102,11 @@ namespace Raid
             headPitch=Mathf.Lerp(headPitch,pitch,blend);
             bodyRoll=Mathf.Lerp(bodyRoll,roll*(presentation?presentation.banking:1),blend);
             gesture=passive?0:Mathf.Lerp(gesture,(.32f+.68f*spread)*(1-.52f*brace),blend);
+            ScoreStroke(state,age,seed,tension,blend,passive);
             DeformSpine();
             float lag=presentation?presentation.tailLag:.9f;
             float flick=Mathf.Sin(beatPhase-lag)*envelope*(presentation?presentation.tailAmplitude:1);
-            tail.localRotation=Quaternion.Euler(ray?flick*12:0,tailSlope+flick*(ray?8:21),0);
+            tail.localRotation=Quaternion.Euler(ray?flick*12:0,tailSlope+flick*(ray?8:21)+caudalFlick*strokeBlend,0);
         }
 
         // Both visual anchors and mesh vertices pass through this same mapping.
