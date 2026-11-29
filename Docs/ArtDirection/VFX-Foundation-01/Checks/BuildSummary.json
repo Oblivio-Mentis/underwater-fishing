@@ -1,0 +1,37 @@
+{
+  "runtimeCommit": "96dcf9fda47c9c4c464dcd2e63b470c087d602b9",
+  "referenceQACommit": "37ec222aa98bde19ece86f183d33ef1410881d08",
+  "referenceArt": "eee376fc",
+  "builds": {
+    "Windows x64": {
+      "result": "Succeeded",
+      "errors": 0,
+      "buildReportWarnings": 1,
+      "buildReportBytes": 195740221,
+      "unity": "6000.5.6f1",
+      "missingScriptOrShaderErrorsInLog": false
+    },
+    "Windows QA": {
+      "result": "Succeeded",
+      "errors": 0,
+      "buildReportWarnings": 3,
+      "buildReportBytes": 266029102,
+      "unity": "6000.5.6f1",
+      "missingScriptOrShaderErrorsInLog": false
+    },
+    "Reference Windows QA": {
+      "result": "Succeeded",
+      "errors": 0,
+      "buildReportWarnings": 3,
+      "buildReportBytes": 265964402,
+      "unity": "6000.5.6f1",
+      "missingScriptOrShaderErrorsInLog": false
+    }
+  },
+  "newAssetMeta": {
+    "assets": 47,
+    "withoutMeta": [],
+    "directSerializedGUIDs": 29,
+    "unresolvedOrAmbiguous": []
+  }
+}

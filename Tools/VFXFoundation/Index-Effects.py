@@ -146,6 +146,8 @@ def main():
                 "Crabs":historical+"Current/fish/crabs-digging.png",
                 "UI":historical+"README.md"
             }[group]
+        if group=="Inventions" and family=="BubbleStream" and "DeviceWaterPorts" in resources:
+            evidence="DefenseEvidence.md" if "генератор" in event or "сопла кольца" in event else evidence
         rows.append((uid,group,label,event,site,relative(p),line,family,rsrc,controls,status,art,cost,evidence,"Репозиторий RAID; прежние зависимости и их исходные лицензии сохранены"))
         md.append((uid,group,label,event,relative(p),line,status))
     save("VFX-Catalog.csv",["ID","Category","Name","Game event and purpose","Owner or entry","Source","Line","Effect family","Assets / materials / shader / mesh","Artist controls","Status","Review and reuse","Performance scope","Representative evidence","Provenance"],rows)
@@ -155,7 +157,7 @@ def main():
         for uid,g,label,event,p,l,status in md:
             if g==group:text.append(f"| {uid} | **{label}.** {event} | [{Path(p).name}](../../../{p.replace(' ','%20')}#L{l}) | {status} |")
         text.append("")
-    (OUT/"VFX-Catalog.md").write_text("\n".join(text)+"\n",encoding="utf8")
+    (OUT/"VFX-Catalog.md").write_text("\n".join(text).rstrip()+"\n",encoding="utf8")
     print(len(rows),"semantic entries,",len(shader_files),"shaders,",len(serial),"serialized components,",len(calls),"source matches")
 
 if __name__=="__main__":main()

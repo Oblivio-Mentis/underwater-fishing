@@ -276,13 +276,10 @@ Assets/_Game/Systems/FisheryEffects.cs,75,player,WaterFx,"WaterFx.Emit(WaterFxKi
 Assets/_Game/Systems/FisheryEffects.cs,76,player,WaterFx,"WaterFx.Ground(at,Vector3.up,1f,art.bedReach);"
 Assets/_Game/Systems/FisheryEffects.cs,83,player,Light,internal Light lightSource;
 Assets/_Game/Systems/FisheryTrial.Bow.cs,103,QA / preview,MaterialPropertyBlock,var discharge=new MaterialPropertyBlock();
-Assets/_Game/Systems/IndustryFeed.cs,8,player,LineRenderer,"readonly Dictionary<int,LineRenderer> rigLines=new();"
-Assets/_Game/Systems/IndustryFeed.cs,9,player,ParticleSystem,"readonly Dictionary<int,ParticleSystem> bubbleWalls=new();"
-Assets/_Game/Systems/IndustryFeed.cs,74,player,LineRenderer,line=go.AddComponent<LineRenderer>();line.positionCount=linePoints.Length;
-Assets/_Game/Systems/IndustryFeed.cs,123,player,ParticleSystem,bubbles=go.AddComponent<ParticleSystem>();
-Assets/_Game/Systems/IndustryFeed.cs,128,player,ParticleSystem,"main.startSize=new ParticleSystem.MinMaxCurve(.045f,.14f);"
-Assets/_Game/Systems/IndustryFeed.cs,129,player,ParticleSystem,"main.startLifetime=new ParticleSystem.MinMaxCurve(1.4f,2.7f);"
-Assets/_Game/Systems/IndustryFeed.cs,135,player,ParticleSystemRenderer,var renderer=bubbles.GetComponent<ParticleSystemRenderer>();
+Assets/_Game/Systems/IndustryFeed.cs,9,player,LineRenderer,"readonly Dictionary<int,LineRenderer> rigLines=new();"
+Assets/_Game/Systems/IndustryFeed.cs,84,player,LineRenderer,line=go.AddComponent<LineRenderer>();line.positionCount=linePoints.Length;
+Assets/_Game/Systems/IndustryFeed.cs,130,player,WaterFx,if(span.sqrMagnitude<.10f || !WaterFx.PresentationEnabled)return;
+Assets/_Game/Systems/IndustryFeed.cs,147,player,WaterFx,"WaterFx.Emit(WaterFxKind.BubbleStream,source,direction,.64f*ports.intensity,"
 Assets/_Game/Systems/InventionVendorDisplay.cs,28,player,LineRenderer,[SerializeField] internal LineRenderer frame;
 Assets/_Game/Systems/RaidWorld.BlastFish.cs,139,player,MaterialPropertyBlock,MaterialPropertyBlock outlineParameters;
 Assets/_Game/Systems/RaidWorld.BlastFish.cs,146,player,MaterialPropertyBlock,var ink=new MaterialPropertyBlock();
@@ -326,8 +323,8 @@ Assets/_Game/Threats/DefenseWaterAudit.cs,50,QA / preview,WaterFx,"Row(""emissio
 Assets/_Game/Threats/DefenseWaterAudit.cs,68,QA / preview,WaterFx,bool submerged=WaterFx.WaterAt(diver.transform.position+Vector3.up*.6f);
 Assets/_Game/Threats/DefenseWaterAudit.cs,99,QA / preview,WaterFx,WaterFx.Emitted-=Emitted;
 Assets/_Game/Threats/ExpeditionDefenseTrial.cs,781,QA / preview,CameraImpulse,player.CameraImpulse.BeginBackgroundQa(30);
-Assets/_Game/Threats/ExpeditionDefenseTrial.Devices.cs,55,QA / preview,WaterFx,WaterFx.Emitted+=Observe;
-Assets/_Game/Threats/ExpeditionDefenseTrial.Devices.cs,74,QA / preview,WaterFx,finally{ports.intensity=intensity;WaterFx.Emitted-=Observe;}
+Assets/_Game/Threats/ExpeditionDefenseTrial.Devices.cs,58,QA / preview,WaterFx,WaterFx.Emitted+=Observe;
+Assets/_Game/Threats/ExpeditionDefenseTrial.Devices.cs,85,QA / preview,WaterFx,finally{ports.intensity=intensity;WaterFx.Emitted-=Observe;}
 Assets/_Game/Threats/ExpeditionDefenseTrial.Film.cs,32,QA / preview,CameraImpulse,host.CameraImpulse.BeginBackgroundQa(60);
 Assets/_Game/Threats/ExpeditionDefenseTrial.Surfaces.cs,34,QA / preview,WaterFx,WaterFx.Emitted+=Transit;
 Assets/_Game/Threats/ExpeditionDefenseTrial.Surfaces.cs,35,QA / preview,WaterFx,"try { await Shoot(stand,contact,""01-field-crossing""); } finally {WaterFx.Emitted-=Transit;}"
@@ -372,14 +369,12 @@ Assets/_Game/VFX/Showcase/Editor/CreatureStage.cs,136,editor,WaterFx,"WaterFx.St
 Assets/_Game/VFX/Showcase/Editor/CreatureStage.cs,184,editor,WaterFx,"WaterFx.EmitPreview(root.scene,kind,pos,dir,gain,velocity,radius);"
 Assets/_Game/VFX/Showcase/Editor/CreatureStage.cs,241,editor,WaterFx,WaterFx.ClearPreview(root.scene);
 Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,58,editor,WaterFx,WaterFx.ClearPreview(sceneRoot.scene);
-Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,72,editor,WaterFx,"WaterFx.EmitPreview(sceneRoot.scene,style.kind,Vector3.zero,heading,.01f,Vector3.zero,1);"
-Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,73,editor,WaterFx,"WaterFx.StepPreview(sceneRoot.scene,.001f);"
-Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,74,editor,ParticleSystem,ParticleSystem pool=null;
-Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,76,editor,ParticleSystem,foreach(var candidate in gameObject.GetComponentsInChildren<ParticleSystem>(true))
-Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,81,editor,WaterFx,"WaterFx.EmitPreview(sceneRoot.scene,style.kind,Vector3.zero,heading,gain,Vector3.zero,1);"
-Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,82,editor,WaterFx,"for(int i=0;i<steps;i++)WaterFx.StepPreview(sceneRoot.scene,1f/60);"
-Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,83,editor,ParticleSystem,var particles=new ParticleSystem.Particle[style.capacity];
-Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,126,editor,WaterFx,finally{WaterFx.ClearPreview(sceneRoot.scene);view.Cleanup();}
+Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,70,editor,WaterFx,"WaterFx.EmitPreview(sceneRoot.scene,style.kind,Vector3.zero,heading,gain,Vector3.zero,1);"
+Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,71,editor,ParticleSystem,ParticleSystem pool=null;
+Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,73,editor,ParticleSystem,foreach(var candidate in gameObject.GetComponentsInChildren<ParticleSystem>(true))
+Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,78,editor,WaterFx,"for(int i=0;i<steps;i++)WaterFx.StepPreview(sceneRoot.scene,1f/60);"
+Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,79,editor,ParticleSystem,var particles=new ParticleSystem.Particle[style.capacity];
+Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,122,editor,WaterFx,finally{WaterFx.ClearPreview(sceneRoot.scene);view.Cleanup();}
 Assets/_Game/VFX/Water/WaterFx.cs,10,player,WaterFx,public sealed class WaterFx : MonoBehaviour
 Assets/_Game/VFX/Water/WaterFx.cs,12,player,WaterFx,"static readonly Dictionary<Scene,WaterFx> previews=new();"
 Assets/_Game/VFX/Water/WaterFx.cs,13,player,WaterFx,static WaterFx runtime;

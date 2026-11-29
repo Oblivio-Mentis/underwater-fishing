@@ -1,10 +1,10 @@
 # Каталог VFX
 
-104 событий и семейств. Полный CSV содержит источники, реализации, привязанные ресурсы и настройки. Обозначение existing означает инвентаризацию прежнего эффекта. Статус reworked относится к изменённому представлению конкретного события. Ссылки на галереи представляют группы. Для устройств WaterLibrary показывает импульс из общей библиотеки. Архивные кадры Гоши, крабов и интерфейса показывают контекст события в предыдущем билде. Индивидуальная съёмка текущей версии указана в карте сценариев.
+105 событий и семейств. Полный CSV содержит источники, реализации, привязанные ресурсы и настройки. Обозначение existing означает инвентаризацию прежнего эффекта. Статус reworked относится к изменённому представлению конкретного события. Ссылки на галереи представляют группы. Для устройств WaterLibrary показывает импульс из общей библиотеки. Архивные кадры Гоши, крабов и интерфейса показывают контекст события в предыдущем билде. Индивидуальная съёмка текущей версии указана в карте сценариев.
 
 [Каталог CSV](VFX-Catalog.csv) · [Шейдеры и прямые потребители](ShaderInventory.csv) · [Сериализованные компоненты](SerializedVFX.csv) · [Вызовы и деформации в исходниках](RuntimeVFX.csv)
 
-Предыдущий аудит насчитывал 64 шейдерных файла и 201 текстовое совпадение. В этом срезе в Assets найдено 65 шейдеров, включаемых файлов и графов, 137 сериализованных записей и 409 совпадений в коде игры и её инструментов. Поиск шире и включает шейдерные блоки параметров, источники света, деформацию, камеры и инстансинг. Запись компонента в префабе или ссылка в коде сама по себе не подтверждает его воспроизведение.
+Предыдущий аудит насчитывал 64 шейдерных файла и 201 текстовое совпадение. В этом срезе в Assets найдено 65 шейдеров, включаемых файлов и графов, 137 сериализованных записей и 404 совпадений в коде игры и её инструментов. Поиск шире и включает шейдерные блоки параметров, источники света, деформацию, камеры и инстансинг. Запись компонента в префабе или ссылка в коде сама по себе не подтверждает его воспроизведение.
 
 ## Water
 
@@ -176,14 +176,15 @@
 | INVENTIONS-05 | **Рыбная ловушка.** Локальное возмущение при изменении наполнения | [TechRigShell.Water.cs](../../../Assets/_Game/VFX/Inventions/TechRigShell.Water.cs#L14) | reworked |
 | INVENTIONS-06 | **Акустический манок.** Поочерёдный импульс из двух излучателей работающего манка | [TechRigShell.Water.cs](../../../Assets/_Game/VFX/Inventions/TechRigShell.Water.cs#L14) | reworked |
 | INVENTIONS-07 | **Пузырьковый загон.** Четыре выпускных сопла кольца, пузырьки всплывают самостоятельно | [TechRigShell.Water.cs](../../../Assets/_Game/VFX/Inventions/TechRigShell.Water.cs#L14) | reworked |
-| INVENTIONS-08 | **Рыбная ферма.** Заселение и сбор сопровождаются локальной реакцией воды | [TechRigShell.Water.cs](../../../Assets/_Game/VFX/Inventions/TechRigShell.Water.cs#L14) | reworked |
-| INVENTIONS-09 | **Ловушка на монстров.** Закрывающийся механизм, движение улова и импульс захлопывания | [TechRigShell.cs](../../../Assets/_Game/Systems/TechRigShell.cs#L305) | reworked |
-| INVENTIONS-10 | **Переносная лебёдка.** Трос к цели и воздух от нагруженного барабана | [RigFishingLines.cs](../../../Assets/_Game/Systems/RigFishingLines.cs#L22) | reworked |
-| INVENTIONS-11 | **Магнитный сборщик.** Импульс от концов полюсов во время притягивания | [TechRigShell.Water.cs](../../../Assets/_Game/VFX/Inventions/TechRigShell.Water.cs#L14) | reworked |
-| INVENTIONS-12 | **Кислородная станция.** Клапаны выпускают воздух при уменьшении запаса | [TechRigShell.Water.cs](../../../Assets/_Game/VFX/Inventions/TechRigShell.Water.cs#L14) | reworked |
-| INVENTIONS-13 | **Подводный робот.** Вода отделяется у двух двигателей при движении | [TechRigShell.Water.cs](../../../Assets/_Game/VFX/Inventions/TechRigShell.Water.cs#L14) | reworked |
-| INVENTIONS-14 | **Пневмопочта.** Смена transit запускает направленный импульс из трубы | [TechRigShell.Water.cs](../../../Assets/_Game/VFX/Inventions/TechRigShell.Water.cs#L14) | reworked |
-| INVENTIONS-15 | **Установка и подтверждение.** Призрак на разрешённой поверхности | [RaidWorld.InventionPlacement.cs](../../../Assets/_Game/Systems/RaidWorld.InventionPlacement.cs#L1) | existing |
+| INVENTIONS-08 | **Завеса между генераторами.** Подтверждённая рабочая пара выпускает отдельные всплывающие порции вдоль промежутка между корпусами | [IndustryFeed.cs](../../../Assets/_Game/Systems/IndustryFeed.cs#L127) | reworked |
+| INVENTIONS-09 | **Рыбная ферма.** Заселение и сбор сопровождаются локальной реакцией воды | [TechRigShell.Water.cs](../../../Assets/_Game/VFX/Inventions/TechRigShell.Water.cs#L14) | reworked |
+| INVENTIONS-10 | **Ловушка на монстров.** Закрывающийся механизм, движение улова и импульс захлопывания | [TechRigShell.cs](../../../Assets/_Game/Systems/TechRigShell.cs#L305) | reworked |
+| INVENTIONS-11 | **Переносная лебёдка.** Трос к цели и воздух от нагруженного барабана | [RigFishingLines.cs](../../../Assets/_Game/Systems/RigFishingLines.cs#L22) | reworked |
+| INVENTIONS-12 | **Магнитный сборщик.** Импульс от концов полюсов во время притягивания | [TechRigShell.Water.cs](../../../Assets/_Game/VFX/Inventions/TechRigShell.Water.cs#L14) | reworked |
+| INVENTIONS-13 | **Кислородная станция.** Клапаны выпускают воздух при уменьшении запаса | [TechRigShell.Water.cs](../../../Assets/_Game/VFX/Inventions/TechRigShell.Water.cs#L14) | reworked |
+| INVENTIONS-14 | **Подводный робот.** Вода отделяется у двух двигателей при движении | [TechRigShell.Water.cs](../../../Assets/_Game/VFX/Inventions/TechRigShell.Water.cs#L14) | reworked |
+| INVENTIONS-15 | **Пневмопочта.** Смена transit запускает направленный импульс из трубы | [TechRigShell.Water.cs](../../../Assets/_Game/VFX/Inventions/TechRigShell.Water.cs#L14) | reworked |
+| INVENTIONS-16 | **Установка и подтверждение.** Призрак на разрешённой поверхности | [RaidWorld.InventionPlacement.cs](../../../Assets/_Game/Systems/RaidWorld.InventionPlacement.cs#L1) | existing |
 
 ## Gosha
 
@@ -209,4 +210,3 @@
 | UI-04 | **Рейд и захват.** Сигналы команде при атаке и пленении | [HudDefenseSignals.cs](../../../Assets/_Game/UI/Overhaul/Hud/HudDefenseSignals.cs#L36) | existing |
 | UI-05 | **Переработка и награда.** Поступление материала отражается после транзакции | [ProcessingReceiptHud.cs](../../../Assets/_Game/UI/Overhaul/Hud/ProcessingReceiptHud.cs#L97) | existing |
 | UI-06 | **Покупка навыка и отклик монитора.** Отметки и переход состояния под центральным прицелом | [SkillBoardPaint.cs](../../../Assets/_Game/UI/Overhaul/Terminal/SkillBoardPaint.cs#L1) | existing |
-

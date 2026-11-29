@@ -84,6 +84,7 @@ Inventions|Невод|RigFishingLines:Present|DeviceWaterPorts|Jet|reworked|Ув
 Inventions|Рыбная ловушка|TechRigShell.Water:PresentWaterAtPorts|DeviceWaterPorts|Impact|reworked|Локальное возмущение при изменении наполнения
 Inventions|Акустический манок|TechRigShell.Water:PresentWaterAtPorts|DeviceWaterPorts|TailWash|reworked|Поочерёдный импульс из двух излучателей работающего манка
 Inventions|Пузырьковый загон|TechRigShell.Water:PresentWaterAtPorts|DeviceWaterPorts|BubbleStream|reworked|Четыре выпускных сопла кольца, пузырьки всплывают самостоятельно
+Inventions|Завеса между генераторами|IndustryFeed:DrawBubbleCurtain|DeviceWaterPorts;Water FX library|BubbleStream|reworked|Подтверждённая рабочая пара выпускает отдельные всплывающие порции вдоль промежутка между корпусами
 Inventions|Рыбная ферма|TechRigShell.Water:PresentWaterAtPorts|DeviceWaterPorts;WetCargoShoal.cs|Feedback|reworked|Заселение и сбор сопровождаются локальной реакцией воды
 Inventions|Ловушка на монстров|TechRigShell:Display|DeviceWaterPorts|Mechanical|reworked|Закрывающийся механизм, движение улова и импульс захлопывания
 Inventions|Переносная лебёдка|RigFishingLines:Present|DeviceWaterPorts|MicroBubbles|reworked|Трос к цели и воздух от нагруженного барабана
