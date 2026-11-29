@@ -134,7 +134,7 @@ namespace Raid
                 ?null:inventionStack.kind;
             var caught=ball||cuddling||salvage!=null||heldKind!=null?null:displayedHeavy?equipment.CarriedFish:equipment.FishInSlot(displaySlot);
             long nextId=caught==null?0:displayedHeavy?equipment.HeldCargoId:equipment.CatchIdInSlot(displaySlot);
-            UpdateFish(caught?displayedHeavy?caught.SpeciesId:equipment.CatchSpeciesInSlot(displaySlot):null,nextId);
+            UpdateFish(caught?displayedHeavy?caught.SpeciesId:equipment.CatchSpeciesInSlot(displaySlot):null,nextId,equipment.CatchIsDead(displaySlot,displayedHeavy));
             stride.Advance(actor,Time.deltaTime);
             float freedom=(1f-aim)*(1f-push);
             float breath=Mathf.Sin(Time.time*1.7f)*Mathf.Lerp(.0024f,.00035f,aim);
@@ -329,7 +329,7 @@ namespace Raid
             salvageModel.localScale=Vector3.one*scale;
         }
 
-        void UpdateFish(string next,long id)
+        void UpdateFish(string next,long id,bool dead=false)
         {
             if(next==species && id==catchId)return;
             species=next;catchId=id;
@@ -338,6 +338,7 @@ namespace Raid
             {
                 if(DefenseCreatureAssets.ReadKey(species,out var kind))fish=DefenseCreatureAssets.Model(kind,fishAnchor);
                 if(!fish)fish=CatchFishModel.Create(fishAnchor,species,catchId);
+                if(dead && fish.TryGetComponent<CatchFishModel>(out var skin))skin.SetDead();
             }
         }
 

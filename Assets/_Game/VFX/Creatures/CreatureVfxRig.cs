@@ -125,6 +125,29 @@ namespace Raid
             return bones[index];
         }
 
+#if UNITY_EDITOR
+        SquidTongueView previewTongue;
+        Transform previewTip;
+        public void PreviewTongue(bool extending,float seconds)
+        {
+            if(!profile || profile.species!="Abductor")return;
+            if(!previewTongue)
+            {
+                if(!extending)return;
+                previewTongue=SquidTongueView.Attach(transform);
+                if(!previewTongue)return;
+                previewTip=new GameObject("Tongue contact preview").transform;
+                previewTip.SetParent(transform,false);
+                OverrideAnchor(CreaturePart.TongueTip,previewTip);
+            }
+            if(!TrySample(CreaturePart.TongueRoot,out var root))return;
+            float travel=extending?Mathf.Sin(Mathf.Clamp01(Mathf.Repeat(seconds,1.55f)/1.28f)*Mathf.PI):0;
+            var direction=(transform.forward+transform.right*.19f+transform.up*.05f).normalized;
+            previewTip.SetPositionAndRotation(root.position+direction*(travel*1.68f),Quaternion.LookRotation(direction));
+            previewTongue.Present(root.position,previewTip.position,null,0,seconds*5,false);
+        }
+#endif
+
         public void PreviewPose(FishBehaviour phase,float seconds,bool dead=false)
         {
             EnsureBound();

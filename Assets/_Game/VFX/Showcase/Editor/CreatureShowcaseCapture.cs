@@ -44,7 +44,7 @@ namespace Raid.Editor
                     var species=CreatureStage.Species[sp];
                     stage.phase=sp==3?FishBehaviour.Surge:FishBehaviour.Lateral;
                     stage.attack=species switch {"Rammer"=>AttackerPose.Strike,"Thief"=>AttackerPose.Snatch,
-                        "Remora"=>AttackerPose.Latch,"Abductor"=>AttackerPose.Retreat,_=>AttackerPose.Snatch};
+                        "Remora"=>AttackerPose.Latch,"Abductor"=>AttackerPose.Tongue,_=>AttackerPose.Snatch};
                     stage.ground=false;stage.wet=true;stage.sharpTurn=false;stage.dead=false;
                     stage.effects=false;stage.Reset();
                     for(int f=0;f<16;f++)stage.Step(1/24f);

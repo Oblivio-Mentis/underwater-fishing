@@ -27,6 +27,7 @@ namespace Raid.Editor
         internal AttackerPose attack=AttackerPose.Approach;
         int species,beat;
         Bounds bounds;
+        float fitDistance;
         internal Camera Camera=>preview.camera;
         internal CreatureStage(int selection)
         {
@@ -50,6 +51,7 @@ namespace Raid.Editor
         internal void Select(int index)
         {
             if(model)UnityEngine.Object.DestroyImmediate(model);
+            root.transform.rotation=Quaternion.identity;
             species=index;
             var id=Species[species];
             model=IsFish?CatchFishModel.Create(root.transform,id,0,true):DefenseCreatureAssets.Model((DefenseSpecies)Enum.Parse(typeof(DefenseSpecies),id),root.transform);
@@ -66,9 +68,36 @@ namespace Raid.Editor
                 }
                 bodyScale=joints[0]?joints[0].localScale:Vector3.one;
             }
-            var renderers=model.GetComponentsInChildren<Renderer>();
-            bounds=renderers[0].bounds;
-            foreach(var renderer in renderers)bounds.Encapsulate(renderer.bounds);
+            yaw=species==3?139:species==8?118:69;
+            pitch=species==3?41:species==8?21:IsFish?11:15;
+            // Imported creature bounds include generous attack envelopes. Frame the actual surface.
+            var vertices=new System.Collections.Generic.List<Vector3>();
+            foreach(var filter in model.GetComponentsInChildren<MeshFilter>())
+            {
+                var mesh=filter.sharedMesh;
+                if(!mesh || !mesh.isReadable)continue;
+                foreach(var v in mesh.vertices)vertices.Add(filter.transform.TransformPoint(v));
+            }
+            if(vertices.Count==0)
+            {
+                foreach(var renderer in model.GetComponentsInChildren<Renderer>())
+                {
+                    var b=renderer.bounds;
+                    for(int i=0;i<8;i++)vertices.Add(b.center+Vector3.Scale(b.extents,new Vector3(
+                        (i&1)==0?1:-1,(i&2)==0?1:-1,(i&4)==0?1:-1)));
+                }
+            }
+            bounds=new Bounds(vertices[0],Vector3.zero);
+            foreach(var vertex in vertices)bounds.Encapsulate(vertex);
+            var view=Quaternion.Inverse(Quaternion.Euler(pitch,yaw,0));
+            float aperture=Mathf.Tan(preview.camera.fieldOfView*Mathf.Deg2Rad*.5f);
+            fitDistance=.3f;
+            foreach(var vertex in vertices)
+            {
+                var q=view*(vertex-bounds.center);
+                float fit=Mathf.Max(Mathf.Abs(q.x)/1.72f,Mathf.Abs(q.y))/(aperture*.76f);
+                fitDistance=Mathf.Max(fitDistance,fit-q.z+.06f);
+            }
             float span=Mathf.Max(.5f,bounds.extents.magnitude);
             floor.transform.localScale=new Vector3(span*13,.045f,span*13);
             floor.transform.localPosition=new Vector3(0,bounds.min.y-span*.14f-.025f,0);
@@ -175,6 +204,7 @@ namespace Raid.Editor
             if(joints[3])joints[3].localRotation=bind[3]*motion.left;
             if(joints[4])joints[4].localRotation=bind[4]*motion.right;
             if(joints[5])joints[5].localRotation=bind[5]*motion.jaw;
+            Rig.PreviewTongue(!dead && attack==AttackerPose.Tongue,Clock);
         }
 
         void Lighting()
@@ -191,7 +221,7 @@ namespace Raid.Editor
             preview.lights[1].color=wet?new Color(.49f,.85f,.89f):new Color(.87f,.82f,.73f);
             preview.lights[1].transform.rotation=Quaternion.Euler(42,124,0);
             var centre=bounds.center;
-            float length=Mathf.Max(.6f,bounds.extents.magnitude)*3.35f*zoom;
+            float length=fitDistance*zoom;
             var rotation=Quaternion.Euler(pitch,yaw,0);
             c.transform.SetPositionAndRotation(centre-rotation*Vector3.forward*length,rotation);
         }

@@ -42,7 +42,7 @@ namespace Raid
         {
             public NetworkObject species;
             public long id;
-            public bool ball;
+            public bool ball, dead;
             public byte defenseSpecies;
             public TechSlot invention;
         }
@@ -131,6 +131,7 @@ namespace Raid
             return kind>0?DefenseCreatureAssets.Key((DefenseSpecies)(kind-1)):FishInSlot(slot)?.SpeciesId;
         }
         public FishActor FishInSlot(int slot) { var species = Pocket(slot).species; return species != null ? species.GetComponent<FishActor>() : null; }
+        public bool CatchIsDead(int slot,bool heavy) => heavy ? _liftedHeavy.Value.dead : Pocket(slot).dead;
         public long CatchIdInSlot(int slot) => Pocket(slot).id;
         public bool HasBallInSlot(int slot) => Pocket(slot).ball;
         bool PocketOccupied(int slot)

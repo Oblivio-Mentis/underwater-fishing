@@ -191,6 +191,10 @@ namespace Raid
         }
 #endif
 
-        void OnDestroy(){if(mesh)Destroy(mesh);}
+        void OnDestroy()
+        {
+            if(!mesh)return;
+            if(Application.isPlaying)Destroy(mesh); else DestroyImmediate(mesh);
+        }
     }
 }
