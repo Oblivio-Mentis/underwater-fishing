@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Raid.Vfx
 {
-    public enum WaterFxKind { MicroBubbles, BubbleBurst, BubbleStream, LargeBubbles, TailWash, Jet, Silt, Energy, Mechanical, Ink, Impact, Feedback }
+    public enum WaterFxKind { MicroBubbles, BubbleBurst, BubbleStream, LargeBubbles, TailWash, Jet, Silt, Energy, Mechanical, Ink, Impact, Feedback, FlankBubbleCluster }
 
     public enum FishingWaterForm { Profile, Crescent, Ribbon, Fan }
 

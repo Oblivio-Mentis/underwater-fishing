@@ -296,3 +296,26 @@ MonoBehaviour:
     fadeOut: 0.56
     curl: 0.07
     axes: {x: 1, y: 0.74, z: 1}
+  - name: Flank bubble clusters
+    kind: 12
+    family: 0
+    material: {fileID: 2100000, guid: 290c8374e3964dde9c965be1d70313b9, type: 2}
+    mesh: {fileID: 4300000, guid: dedda38afd40467e926c1eaa1fb6ea4c, type: 2}
+    tint: {r: 0.80, g: 0.92, b: 0.96, a: 0.90}
+    needsWater: 1
+    count: 1
+    fishingCapacityReserve: 40
+    capacity: 92
+    visibleDistance: 30
+    size: {x: 0.13, y: 0.225}
+    lifetime: {x: 0.36, y: 0.73}
+    speed: {x: 0.10, y: 0.35}
+    spread: 0.21
+    inheritance: 0.70
+    drag: 1.45
+    rise: 0.23
+    current: 1
+    fadeIn: 0.055
+    fadeOut: 0.48
+    curl: 0.045
+    axes: {x: 1, y: 1, z: 1}

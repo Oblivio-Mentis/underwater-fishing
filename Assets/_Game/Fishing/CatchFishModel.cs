@@ -9,7 +9,7 @@ namespace Raid
         private sealed class Shape
         {
             public Mesh body, tail;
-            public Vector3[] restVertices;
+            public Vector3[] restVertices, bodyRings;
             public int[] firstVertexAtPosition;
 
             public void PrepareSpine()
@@ -101,6 +101,19 @@ namespace Raid
             part.AddComponent<MeshFilter>().sharedMesh = mesh;
             part.AddComponent<MeshRenderer>().sharedMaterials = materials;
             return part;
+        }
+
+        // The same scaled rings built the actual fish silhouette. Follow their deformed skin
+        // around the aft body, including on a thin needlefish or a flattened sailray.
+        internal Vector3 RearSurface(float along, float angle, float clearance)
+        {
+            float z=Mathf.Lerp(.13f,-.46f,Mathf.Clamp01(along));
+            var rings=shape.bodyRings;
+            int i=1;
+            while (i<rings.Length-1 && rings[i].x<z) ++i;
+            Vector3 ring=Vector3.Lerp(rings[i-1],rings[i],Mathf.InverseLerp(rings[i-1].x,rings[i].x,z));
+            ring.y+=clearance; ring.z+=clearance;
+            return transform.TransformPoint(Displace(Point(ring,angle)));
         }
 
         public Vector3 Displace(Vector3 local)
@@ -418,7 +431,7 @@ namespace Raid
                 tail.Fin(tip,notch,seam,1);
                 tail.Fin(notch,baseEdge,seam,3);
             }
-            return new Shape {body=body.Mesh(species), tail=tail.Mesh(species + " tail"), colors=colors,wildColors=wild,catchColors=loaded};
+            return new Shape {bodyRings=rings,body=body.Mesh(species), tail=tail.Mesh(species + " tail"), colors=colors,wildColors=wild,catchColors=loaded};
         }
 
         private static Vector3 Point(Vector3 ring, float angle) =>

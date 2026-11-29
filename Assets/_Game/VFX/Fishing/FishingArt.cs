@@ -50,6 +50,10 @@ namespace Raid.Vfx
             [Min(.01f)] public float strokeThreshold = .22f;
             [Min(.05f)] public float wakeSize = 1f;
             [Min(.05f)] public float bubbleSize = 1f;
+            [Tooltip("Size of the groups of small membranes wrapping the rear flanks.")]
+            [Min(0)] public float flankClusterScale = 1;
+            [Tooltip("Seconds for the groups to travel from mid-flank to the caudal fin.")]
+            [Range(.12f,.65f)] public float flankTransit = .34f;
         }
 
         [Tooltip("Shared URP material that refracts the opaque scene inside moving volumes of water.")]
@@ -121,7 +125,14 @@ namespace Raid.Vfx
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public static event Action<string, Vector3> Pulsed;
+        public static event Action<FishActor,string,Vector3,int> ClusterBorn;
 #endif
+        internal static void MarkCluster(FishActor actor,string flank,Vector3 point,int count)
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (count>0) ClusterBorn?.Invoke(actor,flank,point,count);
+#endif
+        }
         internal static void Mark(string cue, Vector3 point)
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

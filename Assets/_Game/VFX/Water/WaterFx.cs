@@ -46,9 +46,15 @@ namespace Raid.Vfx
 
         public static void Emit(WaterFxKind kind,Vector3 position,Vector3 direction,float intensity=1,Vector3 inheritedVelocity=default,float scale=1,float sourceRadius=0,bool disc=false,FishingWaterStyle fishing=default)
         {
-            if(suppressed || !Application.isPlaying || SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null || intensity<=0 || scale<=0)return;
+            EmitLive(kind,position,direction,intensity,inheritedVelocity,scale,sourceRadius,disc,fishing);
+        }
+
+        internal static int EmitLive(WaterFxKind kind,Vector3 position,Vector3 direction,float intensity,
+            Vector3 inheritedVelocity,float scale,float sourceRadius,bool disc,FishingWaterStyle fishing)
+        {
+            if(suppressed || !Application.isPlaying || SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null || intensity<=0 || scale<=0)return 0;
             if(!runtime)runtime=Create(SceneManager.GetActiveScene(),false);
-            if(runtime)runtime.Spawn(kind,position,direction,intensity,inheritedVelocity,scale,sourceRadius,disc,fishing);
+            return runtime ? runtime.Spawn(kind,position,direction,intensity,inheritedVelocity,scale,sourceRadius,disc,fishing) : 0;
         }
 
         public static bool Ground(Vector3 point,Vector3 impulse,float intensity=1,float reach=1.2f,FishingWaterStyle fishing=default)
@@ -128,27 +134,27 @@ namespace Raid.Vfx
             return (randomState>>8)*(1f/16777216f);
         }
         float Between(Vector2 range)=>Mathf.Lerp(range.x,range.y,Random01());
-        void Spawn(WaterFxKind kind,Vector3 position,Vector3 direction,float strength,Vector3 inherited,float scale,float sourceRadius=0,bool disc=false,FishingWaterStyle fishing=default)
+        int Spawn(WaterFxKind kind,Vector3 position,Vector3 direction,float strength,Vector3 inherited,float scale,float sourceRadius=0,bool disc=false,FishingWaterStyle fishing=default)
         {
-            if(!styles.TryGetValue(kind,out var style) || !preview && style.needsWater && !WaterAt(position))return;
+            if(!styles.TryGetValue(kind,out var style) || !preview && style.needsWater && !WaterAt(position))return 0;
             float lod=1f;
             if(!preview)
             {
                 if(!viewer || !viewer.isActiveAndEnabled)viewer=Camera.main;
-                if(!viewer)return;
+                if(!viewer)return 0;
                 float distance=Vector3.Distance(position,viewer.transform.position);
-                if(distance>=style.visibleDistance)return;
+                if(distance>=style.visibleDistance)return 0;
                 lod=Mathf.Lerp(1,.24f,Mathf.InverseLerp(style.visibleDistance*.37f,style.visibleDistance,distance));
             }
             if(lastFrame!=Time.frameCount)ResetFrameBudget();
             int available=remaining-(fishing.priority?0:fishingReserve);
             int requested=Mathf.Max(1,Mathf.RoundToInt((fishing.count>0?fishing.count:style.count)*strength*lod));
             int count=Mathf.Min(available,requested);
-            if(count<=0)return;
+            if(count<=0)return 0;
             if(!pools.TryGetValue(kind,out var pool))pools[kind]=pool=Make(style);
             int familyLimit=style.capacity+(fishing.priority?style.fishingCapacityReserve:0);
             count=Mathf.Min(count,Mathf.Max(0,familyLimit-pool.particleCount));
-            if(count==0)return;
+            if(count==0)return 0;
             if(fishing.priority)fishingReserve=Mathf.Max(0,fishingReserve-count);
             remaining-=count;
 
@@ -188,6 +194,7 @@ namespace Raid.Vfx
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if(count>0 && !preview)Emitted?.Invoke(kind,position,count);
 #endif
+            return count;
         }
 
         ParticleSystem Make(WaterFxLibrary.Style style)

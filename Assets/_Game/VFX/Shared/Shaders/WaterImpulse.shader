@@ -4,6 +4,7 @@ Shader "RAID/VFX/Water Impulse"
     {
         _Shape("Optical shape", Float)=0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Visible sides", Float)=2
+        _PackedAir("Release grouped bubbles", Range(0,1))=0
         _RimStrength("Membrane rim", Range(.3,1.5))=1
         _GlintStrength("Wet highlight", Range(0,1.5))=1
         _SoftDistance("Intersection fade distance", Range(.01,1))=.14
@@ -24,7 +25,7 @@ Shader "RAID/VFX/Water Impulse"
             #include "Assets/_Game/Nereid/Resources/NereidDiveLamp.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
-                half _Shape, _SoftDistance, _RimStrength, _GlintStrength;
+                half _Shape, _SoftDistance, _RimStrength, _GlintStrength, _PackedAir;
             CBUFFER_END
             struct In {float4 pos:POSITION; float3 normal:NORMAL; float4 color:COLOR; float4 data:TEXCOORD0; float3 center:TEXCOORD1;};
             struct Out {float4 pos:SV_POSITION; float3 world:TEXCOORD0; half3 normal:TEXCOORD1; half4 color:COLOR; float2 uv:TEXCOORD2; half fog:TEXCOORD3; float depth:TEXCOORD4; half2 lifeSeed:TEXCOORD5;};
@@ -37,6 +38,13 @@ Shader "RAID/VFX/Water Impulse"
                 if(_Shape<1.5)
                 {
                     float radius=min(distance(o.world,v.center),.55);
+                    if (_PackedAir>.5)
+                    {
+                        float bead=v.data.x, a=6.283*(bead+o.lifeSeed.y);
+                        float open=smoothstep(.18,.96,o.lifeSeed.x);
+                        o.world+=(o.world-v.center)*open*.45;
+                        o.world+=float3(cos(a),.42+bead,sin(a))*open*(.012+.029*bead);
+                    }
                     float phase=o.lifeSeed.x*7.8+o.lifeSeed.y*6.283;
                     float oscillation=sin(phase+dot(o.normal,float3(2.2,-1.7,1.4)));
                     o.world+=o.normal*radius*oscillation*(_Shape<.5?.031:.052);
