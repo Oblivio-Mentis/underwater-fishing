@@ -10,14 +10,14 @@ using UnityEngine.InputSystem.LowLevel;
 namespace Raid.Vfx
 {
     // A controlled material inspection against the live First Horizon art. Positions only the local QA diver.
-    static class WaterBubbleStudy
+    static partial class WaterBubbleStudy
     {
         [Serializable] class Station { public string name; public Vector3 feet,look; public bool lampOff; }
         [Serializable] class Route { public Station[] stations; }
         [Serializable] class Plate
         {
             public string station,shot;
-            public Vector3 eye,forward,source;
+            public Vector3 eye,forward,source,push;
             public int burst,large;
             public float distance,age;
             public bool helmet;
@@ -32,6 +32,8 @@ namespace Raid.Vfx
             int index=Array.IndexOf(args,"-raid-water-study");
             bool refraction=false;
             if(index<0){index=Array.IndexOf(args,"-raid-wake-study");refraction=true;}
+            bool flow=false;
+            if(index<0){index=Array.IndexOf(args,"-raid-flow-study");flow=true;}
             if(index<0 || index+2>=args.Length)return;
             string output=Path.GetFullPath(args[index+1]);
             Directory.CreateDirectory(output);
@@ -66,6 +68,7 @@ namespace Raid.Vfx
                         await Awaitable.WaitForSecondsAsync(.4f);
                         if(lamp.enabled==mark.lampOff)throw new InvalidOperationException("The owned lamp did not toggle at "+mark.name);
                     }
+                    if(flow){await Flow(mark,camera,output,study,LampEnabled());continue;}
                     if(refraction){await Wake(mark);continue;}
                     await Shoot(mark,"distance",3.2f);
                     await Awaitable.WaitForSecondsAsync(2.45f);
@@ -91,8 +94,11 @@ namespace Raid.Vfx
                     if(pool)foreach(var renderer in pool.GetComponentsInChildren<ParticleSystemRenderer>())
                         if(renderer.enabled){renderer.enabled=false;hidden.Add(renderer);}
                     bool previous=FishingWake.VisibleForStudy;
+                    bool previousFlow=FishingWake.FlowForStudy,previousOptics=FishingWake.RefractionForStudy;
                     try
                     {
+                        FishingWake.FlowForStudy=false;
+                        FishingWake.RefractionForStudy=true;
                         FishingWake.VisibleForStudy=false;
                         UiQaProbe.CapturePeerCamera(stem+"-off.png",1920,false);
                         // Warm-up render and in-frame control expose any variation caused by two camera submissions.
@@ -102,7 +108,12 @@ namespace Raid.Vfx
                         study.plates.Add(new Plate{station=mark.name,shot="refraction only",eye=eye.position,forward=eye.forward,
                             source=source,distance=Vector3.Distance(source,eye.position),age=(float)(Time.timeAsDouble-birth),frame=Time.frameCount,helmet=LampEnabled()});
                     }
-                    finally{FishingWake.VisibleForStudy=previous;foreach(var renderer in hidden)renderer.enabled=true;}
+                    finally
+                    {
+                        FishingWake.VisibleForStudy=previous;
+                        FishingWake.FlowForStudy=previousFlow;FishingWake.RefractionForStudy=previousOptics;
+                        foreach(var renderer in hidden)renderer.enabled=true;
+                    }
                 }
 
                 async Awaitable Shoot(Station mark,string shot,float distance)
@@ -147,7 +158,7 @@ namespace Raid.Vfx
                 }
             }
             catch(Exception ex){study.status="failed";study.error=ex.ToString();}
-            File.WriteAllText(Path.Combine(output,refraction?"wake-study.json":"bubble-study.json"),JsonUtility.ToJson(study,true));
+            File.WriteAllText(Path.Combine(output,flow?"flow-study.json":refraction?"wake-study.json":"bubble-study.json"),JsonUtility.ToJson(study,true));
             Debug.Log("[WaterBubbleStudy] "+study.status+" "+study.error);
             if(!Application.isEditor)Application.Quit(study.status=="passed"?0:1);
         }
