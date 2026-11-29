@@ -26,6 +26,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Smoothness: 0.7
+    - _FlankBounce: 0.43
     - _PatternStrength: 0.64
     - _FinSpan: 0.91
     - _CrownHeight: 0.125

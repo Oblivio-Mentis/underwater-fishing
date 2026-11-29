@@ -11,6 +11,7 @@ Shader "RAID/Nereid Wet Fauna"
         _FinLight("Fin margin in transmitted light",Color)=(.94,.56,.38,1)
         _Smoothness("Wet coat strength",Range(0,1))=.67
         _PatternStrength("Scale plate variation",Range(0,1))=.52
+        _FlankBounce("Water bounce on flank and belly",Range(0,1))=.46
         _FinSpan("Pectoral tip distance",Float)=.40
         _CrownHeight("Dorsal tip height",Float)=.30
         [HideInInspector] _SkinRole("Pigment region",Float)=0
@@ -36,7 +37,7 @@ Shader "RAID/Nereid Wet Fauna"
             CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor,_RimColor,_FinLight,_EmissionColor;
             half4 _Dorsal,_Stripe,_Belly,_Fin,_Lens;
-            half _Smoothness,_PatternStrength,_CargoLighting,_Flash,_SkinRole,_FinSpan,_CrownHeight;
+            half _Smoothness,_PatternStrength,_CargoLighting,_Flash,_SkinRole,_FinSpan,_CrownHeight,_FlankBounce;
             CBUFFER_END
             float3 _NereidReefClarity;
             struct A {float4 pos:POSITION; float3 normal:NORMAL; float3 rest:TEXCOORD1;};
@@ -76,7 +77,19 @@ Shader "RAID/Nereid Wet Fauna"
                 half incidence=dot(n,key.direction);
                 half wrap=saturate((incidence+.28)/1.28);
                 half3 sky=max(half3(.055,.077,.093),SampleSH(n))*(1-.63*depth);
-                half3 body=pigment*(sky+flux*(wrap*.74))+_EmissionColor.rgb;
+                // Reflected light from the water column reveals the lateral line in the reef's
+                // shadow. Only the low flank and belly catch this bounce. Its soft upper margin
+                // also reads from above when the narrow physical stripe rolls out of view.
+                half stripe=1-saturate(abs(_SkinRole-1));
+                half belly=1-saturate(abs(_SkinRole-2));
+                half side=abs(i.rest.x)/max(.004,abs(i.rest.x)+abs(i.rest.y));
+                half upperBand=smoothstep(.46,.78,side)*(1-saturate(_SkinRole));
+                half orient=.76+.24*saturate(n.y*.65+abs(n.x)*.23+.45);
+                half3 reflected=half3(.78,.95,1.06)*_FlankBounce*(1-.46*depth)*orient;
+                half3 bandPigment=lerp(pigment,_Stripe.rgb,.35);
+                half3 bounce=reflected*(stripe*(bandPigment+_RimColor.rgb*.047)+
+                    belly*(pigment*.81+_RimColor.rgb*.025)+upperBand*(_Stripe.rgb*.29+_RimColor.rgb*.035));
+                half3 body=pigment*(sky+flux*(wrap*.74))+bounce+_EmissionColor.rgb;
                 body+=FaunaLitCoat(n,v,key.direction,flux,_RimColor.rgb,_FinLight.rgb,polish,tip);
                 body+=FaunaLampLight(i.world,n,v,pigment,_RimColor.rgb,_FinLight.rgb,polish,tip)*_NereidTurbidity;
                 half flankFlash=(.2+.8*shoulder)*(.4+.6*plate);
