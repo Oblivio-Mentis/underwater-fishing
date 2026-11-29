@@ -179,6 +179,14 @@ namespace Raid
             host.SelectSlot(0);
             yield return Wait(() => host.ActiveSlot == 0, 3, "Host harpoon could not be equipped.");
 
+            var arguments = Environment.GetCommandLineArgs();
+            int replay = Array.IndexOf(arguments, "-raid-heavy-replay");
+            if (replay >= 0 && replay + 1 < arguments.Length)
+            {
+                yield return HeavyReplay(arguments[replay + 1]);
+                yield break;
+            }
+
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-raid-tug-only") >= 0)
             {
                 yield return RefillOnDeck();
@@ -676,6 +684,7 @@ namespace Raid
                 yield return frame;
             }
             Require(host.HookedFish==null && fish.HookCount==0,"The fish must detach before the camera sweep.");
+            Check($"Held reel detached the line within 18 s; peak tension {peakTension:F3}.");
             host.QaHoldOwned(false,0);
             Vector3 anchor=host.FishingAnchor;
             Vector3 startDirection=camera.transform.forward;

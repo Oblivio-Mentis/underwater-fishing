@@ -1,9 +1,10 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('Fishing', 'Tug', 'Gosha', 'Water', 'Skills')][string] $Case,
+    [Parameter(Mandatory)][ValidateSet('Fishing', 'HeavyReplay', 'Tug', 'Gosha', 'Water', 'Skills')][string] $Case,
     [Parameter(Mandatory)][string] $Player,
     [Parameter(Mandatory)][string] $OutputDirectory,
     [int] $Port = 18149,
     [string] $ExistingTeamSave,
+    [ValidateSet('Tow', 'Hooks', 'Rescue', 'Break', 'Land')][string] $HeavyCase,
     [switch] $RecordSkills
 )
 $ErrorActionPreference = 'Stop'
@@ -33,6 +34,11 @@ switch ($Case) {
     'Fishing' {
         $report = "$results/fishing.json"
         $hostArgs += @('-batchmode', '-raid-fishing-peer', $peerDir, '-raid-fishing-report', $report)
+    }
+    'HeavyReplay' {
+        if (!$HeavyCase) { throw 'HeavyReplay requires -HeavyCase' }
+        $report = "$results/fishing.json"
+        $hostArgs += @('-batchmode', '-raid-heavy-replay', $HeavyCase, '-raid-fishing-peer', $peerDir, '-raid-fishing-report', $report)
     }
     'Tug' {
         $report = "$results/fishing.json"
