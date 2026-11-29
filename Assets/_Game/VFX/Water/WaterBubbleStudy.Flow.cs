@@ -34,16 +34,23 @@ namespace Raid.Vfx
                 FishingWake.VisibleForStudy=true;FishingWake.FlowForStudy=true;FishingWake.RefractionForStudy=true;
                 FishingWake.Emit(source,push,eye.forward,.65f,1.05f,.14f,.85f,true);
                 double birth=Time.timeAsDouble;
-                int last=0;
-                foreach(int step in StrokeFrames)
+                string film=Path.Combine(folder,"film");
+                Directory.CreateDirectory(film);
+                int key=0;
+                for(int step=0;step<=StrokeFrames[StrokeFrames.Length-1];step++)
                 {
-                    for(;last<step;last++)await Awaitable.NextFrameAsync();
+                    if(step>0)await Awaitable.NextFrameAsync();
                     // Read after FishingWake has uploaded this step's world-space centres and ages.
                     await Awaitable.EndOfFrameAsync();
+                    string sourceFrame=Path.Combine(film,step.ToString("D2")+".png");
+                    Capture(sourceFrame,960,true,true,true);
+                    if(step!=StrokeFrames[key])continue;
+                    key++;
                     string stem=Path.Combine(folder,"stroke-"+step.ToString("D2")+"-");
                     Capture(stem+"off.png",960,false,false,false);
                     Capture(stem+"flow.png",960,true,true,false);
-                    Capture(stem+"full.png",960,true,true,true);
+                    File.Copy(sourceFrame,stem+"full.png",true);
+                    FishingWake.RefractionForStudy=true;
                     if(step==12)
                     {
                         string atPeak=Path.Combine(folder,"peak-");
