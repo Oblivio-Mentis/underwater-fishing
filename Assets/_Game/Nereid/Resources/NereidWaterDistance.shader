@@ -38,7 +38,13 @@ Shader "RAID/Nereid Water Distance"
                 sky+=half3(.034,.135,.126)*pow(toward,8)*(.68+.32*shimmer);
                 // The same column the object fog resolves to; the surface shimmer belongs to Depth I only.
                 half shallow=1-NereidDeepWater(_NereidReefClarity.x);
-                half3 surfaceGlow=half3(.007,.024,.032)*pow(toward,6)*(.85+.15*shimmer)*shallow;
+                // Project two surface swells into the upward cone; the horizon is smooth
+                // and the dominant lamp direction is stable while the surface refracts it.
+                float2 surface=dir.xz/max(.27,dir.y+.07);
+                float t=_Time.y*.12;
+                float fold=sin(surface.x*9+surface.y*5+t+.61*sin(surface.y*7-t*.47));
+                float lens=smoothstep(-.30,.84,fold)*(.57+.43*sin(surface.y*8-surface.x*4-t*.68));
+                half3 surfaceGlow=half3(.025,.068,.048)*pow(toward,4)*(.44+.56*lens)*upper*shallow;
                 half3 column=lerp(sky,WaterColumnColor(dir,_NereidReefClarity.x)+surfaceGlow,_NereidTurbidity);
                 return half4(lerp(column,half3(.003,.009,.017),saturate(_RaidConcealment)),1);
             }

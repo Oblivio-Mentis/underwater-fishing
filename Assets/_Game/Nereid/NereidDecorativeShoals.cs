@@ -76,7 +76,7 @@ namespace Raid.Nereid
             slate.SetColor("_Belly",new Color(.343f,.46f,.5f));
             slate.SetColor("_Fin",new Color(.174f,.28f,.32f));
             // Keep clear of the cargo cage and arch footing, and above the rift ledges.
-            schools=new[]
+            var routes=new System.Collections.Generic.List<School>
             {
                 new School(1,silverMesh,silver,ShallowShoal,new Vector3(4f,.42f,2.8f),.39f,1.2f,38,30,.31f),
                 new School(1,slateMesh,slate,new Vector3(47,-2.7f,-55),new Vector3(4.1f,.52f,2.7f),-.31f,3.8f,39,19,.28f),
@@ -90,6 +90,18 @@ namespace Raid.Nereid
                 new School(2,slateMesh,slate,new Vector3(-25,-18.3f,-34),new Vector3(3.2f,.74f,3.4f),.32f,2.1f,23,20,.33f),
                 new School(2,silverMesh,silver,new Vector3(16,-17.7f,30),new Vector3(2.8f,.92f,3.4f),-.24f,4.7f,23,22,.32f),
             };
+            var tuning=Resources.Load<NereidWaterTuning>("NereidWaterTuning");
+            if(tuning && tuning.passingSchools!=null)
+            {
+                foreach(var route in tuning.passingSchools)
+                {
+                    if(Mathf.Abs(route.angularSpeed)<.001f || route.pathRadii.sqrMagnitude<.01f) continue;
+                    routes.Add(new School(1,slateMesh,slate,route.centre,route.pathRadii,
+                        route.angularSpeed,Mathf.Repeat(route.centre.x,6.28f),64,
+                        Mathf.Clamp(route.fish,2,MaxSchoolSize),Mathf.Max(.01f,route.length)));
+                }
+            }
+            schools=routes.ToArray();
         }
 
         static Mesh LoadMesh(string name)
@@ -124,7 +136,8 @@ namespace Raid.Nereid
                 if(school.tier!=world.CurrentDepth || school.mesh==null || school.mesh.subMeshCount!=1 ||
                     (eye-school.center).sqrMagnitude>school.visibleRange*school.visibleRange)continue;
 
-                float angle=still?Mathf.PI*.5f:time*school.speed+school.phase;
+                float travel=time*school.speed+school.phase;
+                float angle=still?Mathf.PI*.5f:travel+.14f*Mathf.Sin(travel*1.6f+school.phase);
                 Vector3 center=school.OnPath(angle);
                 Vector3 heading=(school.OnPath(angle+school.speed*.045f)-center).normalized;
                 var formation=Quaternion.LookRotation(heading);

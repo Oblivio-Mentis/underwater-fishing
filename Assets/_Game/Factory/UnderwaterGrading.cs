@@ -52,13 +52,13 @@ namespace Raid
         {
             label="Depth I — reef shelf",
             sky=new(.23f,.36f,.38f),equator=new(.13f,.24f,.27f),ground=new(.07f,.13f,.16f),
-            tintTop=new(.026f,.129f,.161f),tintBottom=new(.016f,.073f,.126f),
-            fogTop=.034f,fogBottom=.047f,
+            tintTop=new(.036f,.148f,.167f),tintBottom=new(.016f,.086f,.122f),
+            fogTop=.031f,fogBottom=.043f,
             exposureTop=.10f,exposureBottom=-.04f,
             saturationTop=-3f,saturationBottom=-8f,
             contrastTop=8f,contrastBottom=11f,
             vignette=.105f,oceanFill=.30f,bloom=.14f,bloomThreshold=1.22f,
-            clarityTop=new(.00105f,1.23f,.64f,0),clarityBottom=new(.00188f,1.19f,.70f,0)
+            clarityTop=new(.00090f,1.23f,.64f,0),clarityBottom=new(.00155f,1.19f,.70f,0)
         };
         public State abyss=new()
         {

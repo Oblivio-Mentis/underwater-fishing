@@ -23,16 +23,16 @@ Shader "RAID/Suspended water fines"
             {
                 float t = _Time.y;
                 float phase = dot(v.seed,float3(13.2,29.3,17.7));
-                float3 drift = float3(.046+.053*sin(phase),-.031+.043*cos(phase),.033*cos(phase*2.9));
+                float3 drift = float3(.032+.031*sin(phase),-.018+.024*cos(phase),.022*cos(phase*2.9));
                 drift+=_DeepWater*float3(.026,-.015,.017);
                 float3 origin = TransformObjectToWorld(float3(0,0,0));
                 float extent = max(1.,v.size.y);
                 // Wrap a world-stationary field around the moving mask; specks do not follow camera turns.
-                float3 q = frac(v.seed+(drift*t+.13*sin(t*.54+v.seed*31)-origin)/extent+.5)-.5;
+                float3 q = frac(v.seed+(drift*t+.10*sin(t*.29+v.seed*31)-origin)/extent+.5)-.5;
                 float3 p = origin+q*extent;
                 float dist = distance(GetCameraPositionWS(),p);
                 float weight = 1-smoothstep(.38,.5,max(max(abs(q.x),abs(q.y)),abs(q.z)));
-                weight *= smoothstep(.28,.75,dist)*(1-smoothstep(14.,24.,dist))*step(p.y,_Waterline)*step(v.seed.z,_Density);
+                weight *= smoothstep(.28,.75,dist)*(1-smoothstep(14.,24.,dist))*step(p.y,_Waterline)*smoothstep(-.035,.035,_Density-v.seed.z);
                 // Open-water fines sit back (x.8); inside the helmet and hull cones they read x1.5 brighter.
                 float3 light = lerp(float3(.126,.186,.179),float3(.077,.127,.143),_DeepWater);
                 light+=NereidBeam(p)*lerp(float3(.345,.42,.285),float3(.36,.585,.72),_DeepWater);
@@ -46,7 +46,7 @@ Shader "RAID/Suspended water fines"
                 }
                 float3 view = TransformWorldToView(p);
                 // Keep distant lit debris subpixel with a faint, anti-aliased footprint.
-                float radius = max(v.size.x,dist/_ScreenParams.y*.78);
+                float radius = max(v.size.x*lerp(.68,.91,v.seed.x),dist/_ScreenParams.y*.62);
                 float angle=phase*.72+t*.21;
                 float2 flake=v.corner*float2(1,lerp(.50,1.1,v.seed.y));
                 float2 turn=float2(cos(angle),sin(angle));

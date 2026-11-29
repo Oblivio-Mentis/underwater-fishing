@@ -11,7 +11,8 @@ Shader "RAID/Nereid Light Columns"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             float _NereidTurbidity;
 
             struct Input { float3 pos:POSITION; float3 norm:NORMAL; float4 column:COLOR; };
@@ -52,12 +53,20 @@ Shader "RAID/Nereid Light Columns"
                 if (all(abs(i.widthAndDensity-1)<.0001))
                     density=pow(abs(dot(normalize(i.normal),eye/range)),3);
                 float2 water=i.world.xz-float2(-.49,-.21)*i.world.y/.84;
-                float wave=sin(dot(water,float2(.63,.27))+_Time.y*.16+.65*sin(water.y*.37-_Time.y*.11));
-                float heightFade=smoothstep(-19,-9,i.world.y)*(1-smoothstep(11,24,i.world.y));
-                float distanceFade=smoothstep(1.8,7,range)*(1-smoothstep(28,75,range));
-                float murk=lerp(1,.70*(1-smoothstep(13,35,range)),_NereidTurbidity);
-                float alpha=density*i.widthAndDensity.y*heightFade*distanceFade*murk*lerp(.046,.124,wave*.5+.5);
-                return half4(.56,.75,.62,alpha);
+                float3 ray=-eye/range;
+                float alignment=dot(ray,i.axis);
+                float tAlong=dot(i.anchor-GetCameraPositionWS(),ray-i.axis*alignment)/max(.035,1.-alignment*alignment);
+                float3 samplePos=GetCameraPositionWS()+ray*clamp(tAlong,0,range);
+                half visibility=GetMainLight(TransformWorldToShadowCoord(samplePos)).shadowAttenuation;
+                float t=_Time.y*.115;
+                float swell=sin(dot(water,float2(.38,.21))+t+.72*sin(water.y*.24-t*.64));
+                float second=sin(water.y*.57-water.x*.11+t*.51);
+                float heightFade=smoothstep(-22,-7,samplePos.y)*(1.-smoothstep(12,23,samplePos.y));
+                float distanceFade=smoothstep(1.8,7,range)*(1.-smoothstep(31,70,range));
+                float murk=lerp(1.,.69+.18*smoothstep(8,32,range),_NereidTurbidity);
+                float alpha=density*density*i.widthAndDensity.y*heightFade*distanceFade*murk;
+                alpha*=lerp(.024,.12,smoothstep(-1.1,.9,swell+.38*second))*lerp(.08,1.,visibility);
+                return half4(.63,.82,.69,alpha);
             }
             ENDHLSL
         }
