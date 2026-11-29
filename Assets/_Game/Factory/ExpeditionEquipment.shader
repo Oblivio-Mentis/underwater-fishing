@@ -4,7 +4,8 @@ Shader "RAID/Faceted Expedition Equipment"
     {
         [MainColor] _BaseColor("Tint", Color) = (1,1,1,1)
         _Rubber("Seal rubber",Color)=(.22,.25,.26,1)
-        _Fabric("Suit fabric",Color)=(.30,.37,.38,1)
+        _Fabric("Suit fabric / tool casing",Color)=(.30,.37,.38,1)
+        _Casing("Moulded casing in fabric paint slot", Range(0,1)) = 0
         _Steel("Pressure steel",Color)=(.47,.53,.54,1)
         _LightSteel("Light alloy",Color)=(.77,.75,.68,1)
         _Safety("Safety ochre",Color)=(.85,.56,.22,1)
@@ -39,7 +40,7 @@ Shader "RAID/Faceted Expedition Equipment"
             CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor;
             half4 _Rubber, _Fabric, _Steel, _LightSteel, _Safety, _Bronze, _Visor;
-            half _FacetWeight, _Metallic, _Smoothness, _NearBounce;
+            half _FacetWeight, _Metallic, _Smoothness, _NearBounce, _Casing;
             CBUFFER_END
 
             struct Vertex { float3 position:POSITION; float3 normal:NORMAL; half4 paint:COLOR; };
@@ -60,7 +61,7 @@ Shader "RAID/Faceted Expedition Equipment"
                 switch(paint)
                 {
                     case 0: finish=half2(.03,-.13); return _Rubber.rgb;
-                    case 1: finish=half2(0,-.19); return _Fabric.rgb;
+                    case 1: finish=half2(.04*_Casing,lerp(-.19,.045,_Casing)); return _Fabric.rgb;
                     case 2: finish=half2(2.1,.13); return _Steel.rgb;
                     case 3: finish=half2(1.6,.17); return _LightSteel.rgb;
                     case 4: finish=half2(.23,.02); return _Safety.rgb;
