@@ -1,0 +1,8 @@
+﻿container,hierarchy,type,script
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/Контур выбранного товара [46],UnityEngine.LineRenderer,
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID010 Visuals [52]/Hoist cable [5],UnityEngine.LineRenderer,
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID010 Visuals [52]/Underwater grading [8],UnityEngine.Rendering.Volume,Packages/com.unity.render-pipelines.core/Runtime/Volume/Volume.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/Контур выбранного товара [46],UnityEngine.LineRenderer,
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/RAID010 Visuals [57]/Hoist cable [5],UnityEngine.LineRenderer,
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/RAID010 Visuals [57]/Underwater grading [8],UnityEngine.Rendering.Volume,Packages/com.unity.render-pipelines.core/Runtime/Volume/Volume.cs
+Assets/Scenes/SampleScene.unity,/Global Volume [2],UnityEngine.Rendering.Volume,Packages/com.unity.render-pipelines.core/Runtime/Volume/Volume.cs

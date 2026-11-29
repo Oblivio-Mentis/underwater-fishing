@@ -1,0 +1,404 @@
+﻿path,module,context,namespace,declared types (lexical),lines,markers
+Assets/FishNet/Plugins/FishySteamworks/Core/BidirectionalDictionary.cs,FishNet,Runtime / mixed,FishySteamworks,class BidirectionalDictionary,92,
+Assets/FishNet/Plugins/FishySteamworks/Core/ClientHostSocket.cs,FishNet,Runtime / mixed,FishySteamworks.Client,class ClientHostSocket,130,
+Assets/FishNet/Plugins/FishySteamworks/Core/ClientSocket.cs,FishNet,Runtime / mixed,FishySteamworks.Client,class ClientSocket,227,
+Assets/FishNet/Plugins/FishySteamworks/Core/CommonSocket.cs,FishNet,Runtime / mixed,FishySteamworks,class CommonSocket,207,
+Assets/FishNet/Plugins/FishySteamworks/Core/LocalPacket.cs,FishNet,Runtime / mixed,FishySteamworks,struct LocalPacket,21,
+Assets/FishNet/Plugins/FishySteamworks/Core/ServerSocket.cs,FishNet,Runtime / mixed,FishySteamworks.Server,class ServerSocket; struct ConnectionChange,559,
+Assets/FishNet/Plugins/FishySteamworks/FishySteamworks.cs,FishNet,Runtime / mixed,FishySteamworks,class FishySteamworks,552,
+Assets/TutorialInfo/Scripts/Editor/ReadmeEditor.cs,TutorialInfo,Editor,,class ReadmeEditor,242,InitializeOnLoad
+Assets/TutorialInfo/Scripts/Readme.cs,TutorialInfo,Runtime / mixed,,class Readme; class Section,16,ScriptableObject
+Assets/_Game/Data/PredatorProfile.cs,Data,Runtime / mixed,Raid,class PredatorProfile,73,CreateAssetMenu; ScriptableObject
+Assets/_Game/Editor/ExpeditionDataEditor.cs,Editor,Editor,Raid.Editor,class ExpeditionDataEditor; record as; record as,160,
+Assets/_Game/Editor/ExpeditionEditor.cs,Editor,Editor,Raid.Editor,class ExpeditionEditor; class ExpeditionSpawnGizmos; class HabitatSceneEditor,357,InitializeOnLoad; ScriptableObject
+Assets/_Game/Editor/ExpeditionPartPaint.cs,Editor,Editor,Raid.Editor,class ExpeditionPartPaint,114,
+Assets/_Game/Editor/ExpeditionSceneAuthoring.cs,Editor,Editor,Raid.Editor,class ExpeditionSceneAuthoring,285,ScriptableObject
+Assets/_Game/Editor/IndustrialFisheryReview.cs,Editor,Editor,Raid.Editor,class IndustrialFisheryReview,89,
+Assets/_Game/Editor/PlayableAuthoring.cs,Editor,Editor,Raid.Editor,class PlayableAuthoring,99,ScriptableObject
+Assets/_Game/Editor/Raid014Validation.cs,Editor,Editor,Raid.Editor,class Raid014Validation; class Request; class Response,482,SyncVar; InitializeOnLoad
+Assets/_Game/Editor/RaidProjectBuilder.cs,Editor,Editor,Raid.Editor,class RaidProjectBuilder,129,ScriptableObject
+Assets/_Game/Editor/TripoPredatorAuthoring.cs,Editor,Editor,Raid.Editor,class TripoPredatorAuthoring; class Geometry; class Specimen,214,
+Assets/_Game/ExpeditionEditorAccess.cs,ExpeditionEditorAccess.cs,Runtime / mixed,,,3,
+Assets/_Game/Factory/DiveHands.cs,Factory,Runtime / mixed,Raid,class DiveHands; class Arm,346,
+Assets/_Game/Factory/DiveOutfit.cs,Factory,Runtime / mixed,Raid,class DiveOutfit,15,
+Assets/_Game/Factory/DiverAvatarRig.cs,Factory,Runtime / mixed,Raid,class DiverAvatarRig; enum Action; class Motion; class Chain,153,MonoBehaviour
+Assets/_Game/Factory/DiverStride.cs,Factory,Runtime / mixed,Raid,class DiverStride,105,
+Assets/_Game/Factory/DiverSuitVisual.Blast.cs,Factory,Runtime / mixed,Raid,class DiverSuitVisual; class BlastLimb,132,
+Assets/_Game/Factory/DiverSuitVisual.cs,Factory,Runtime / mixed,Raid,class DiverSuitVisual; class Limb,321,MonoBehaviour
+Assets/_Game/Factory/FactoryVisuals.RouteMotion.cs,Factory,Runtime / mixed,Raid.Factory,class FactoryVisuals; struct TransferPose,169,
+Assets/_Game/Factory/FactoryVisuals.TransferEffects.cs,Factory,Runtime / mixed,Raid.Factory,class FactoryVisuals; class PipeEffects,176,
+Assets/_Game/Factory/FactoryVisuals.cs,Factory,Runtime / mixed,Raid.Factory,class FactoryVisuals,192,MonoBehaviour
+Assets/_Game/Factory/FishRoutePresentation.cs,Factory,Runtime / mixed,Raid.Factory,class FishRoutePresentation,30,MonoBehaviour
+Assets/_Game/Factory/FishRouteState.cs,Factory,Runtime / mixed,Raid,struct FishRouteState,13,
+Assets/_Game/Factory/GoshaBallGrip.cs,Factory,Runtime / mixed,Raid,class GoshaBallGrip,48,
+Assets/_Game/Factory/HarpoonArt/Editor/ExpeditionHarpoonMeshBaker.cs,Factory,Editor,Raid.Editor,class ExpeditionHarpoonMeshBaker,92,
+Assets/_Game/Factory/HarpoonPresentation.cs,Factory,Runtime / mixed,Raid,class HarpoonPresentation; class MeshData,425,MonoBehaviour
+Assets/_Game/Factory/HarpoonShotFx.cs,Factory,Runtime / mixed,Raid,class HarpoonShotFx; enum CablePhase,309,MonoBehaviour
+Assets/_Game/Factory/HarpoonVisualRig.cs,Factory,Runtime / mixed,Raid,class HarpoonVisualRig,14,MonoBehaviour
+Assets/_Game/Factory/HeldInvention.cs,Factory,Runtime / mixed,Raid,class HeldInvention,48,
+Assets/_Game/Factory/ProcessorDriveVisual.cs,Factory,Runtime / mixed,Raid.Factory,class ProcessorDriveVisual; struct Outlet,89,MonoBehaviour
+Assets/_Game/Factory/RaidWorld.Routes.cs,Factory,Runtime / mixed,Raid,class RaidWorld,207,ServerRpc; ObserversRpc; SyncVar; SyncList
+Assets/_Game/Factory/ShipConsole.cs,Factory,Runtime / mixed,Raid,enum ShipConsoleKind; class ShipConsole,97,MonoBehaviour
+Assets/_Game/Factory/ThreatPresentation.cs,Factory,Runtime / mixed,Raid,class ThreatPresentation; class Visual; class MeshData,286,MonoBehaviour
+Assets/_Game/Factory/UnderwaterGrading.cs,Factory,Runtime / mixed,Raid,class UnderwaterGrading; class State,94,CreateAssetMenu; ScriptableObject
+Assets/_Game/Factory/UnderwaterLook.Ocean.cs,Factory,Runtime / mixed,Raid,class UnderwaterLook,246,
+Assets/_Game/Factory/UnderwaterLook.cs,Factory,Runtime / mixed,Raid,class UnderwaterLook,114,MonoBehaviour
+Assets/_Game/Fishing/CatchFishModel.cs,Fishing,Runtime / mixed,Raid,class CatchFishModel; class Shape; class Geometry,409,MonoBehaviour
+Assets/_Game/Fishing/Editor/FishSpeciesAuthoring.cs,Fishing,Editor,Raid.Editor,class FishSpeciesAuthoring,27,
+Assets/_Game/Fishing/Editor/FishingAuthoring.cs,Fishing,Editor,Raid.Editor,class FishingAssets; class FishingAuthoring,174,ScriptableObject
+Assets/_Game/Fishing/FeelLab.cs,Fishing,Runtime / mixed,Raid,class FeelLab; class Status,263,MonoBehaviour
+Assets/_Game/Fishing/FishActor.Fx.cs,Fishing,Runtime / mixed,Raid,class FishActor,274,
+Assets/_Game/Fishing/FishActor.Gosha.cs,Fishing,Runtime / mixed,Raid,class FishActor,138,
+Assets/_Game/Fishing/FishActor.Inventions.cs,Fishing,Runtime / mixed,Raid,class FishActor,96,
+Assets/_Game/Fishing/FishActor.Lines.cs,Fishing,Runtime / mixed,Raid,class FishActor; class HookLine; class CrewHooks,423,
+Assets/_Game/Fishing/FishActor.Reef.cs,Fishing,Runtime / mixed,Raid,class FishActor,555,
+Assets/_Game/Fishing/FishActor.Wake.cs,Fishing,Runtime / mixed,Raid,class FishActor,82,
+Assets/_Game/Fishing/FishActor.cs,Fishing,Runtime / mixed,Raid,class FishActor; struct FishSnapshot,451,SyncVar; NetworkBehaviour
+Assets/_Game/Fishing/FishFsmProfile.cs,Fishing,Runtime / mixed,Raid,enum FishMode; class FishContext; class FishFsmState; class FishRoamState; class FishHookedState; class FishStrugglingState; class FishTiredState; class FishCapturedState; class FishTransportedState; class FishEscapedState; class FishFsmProfile,67,CreateAssetMenu
+Assets/_Game/Fishing/FishHabitat.cs,Fishing,Runtime / mixed,Raid,enum FishHabitatRole; class FishHabitat; class Zone,64,CreateAssetMenu; ScriptableObject
+Assets/_Game/Fishing/FishSpeciesProfile.cs,Fishing,Runtime / mixed,Raid,class FishSpeciesProfile,102,CreateAssetMenu; ScriptableObject
+Assets/_Game/Fishing/FishTintCue.cs,Fishing,Runtime / mixed,Raid,class FishTintCue,16,
+Assets/_Game/Fishing/FishingFeel.cs,Fishing,Runtime / mixed,Raid,class FishingFeel,176,MonoBehaviour
+Assets/_Game/Fishing/FishingRecorder.cs,Fishing,Runtime / mixed,Raid,class FishingRecorder,94,RuntimeInitializeOnLoadMethod; InitializeOnLoad; MonoBehaviour
+Assets/_Game/Fishing/FishingTrial.Ball.cs,Fishing,Test / QA,Raid,class FishingTrial; class RaidWorld,188,
+Assets/_Game/Fishing/FishingTrial.DropTransfers.cs,Fishing,Test / QA,Raid,class FishingTrial; record salvage,137,
+Assets/_Game/Fishing/FishingTrial.Reservoir.cs,Fishing,Test / QA,Raid,class FishingTrial,158,
+Assets/_Game/Fishing/FishingTrial.cs,Fishing,Test / QA,Raid,class FishingTrial; class Result,927,RuntimeInitializeOnLoadMethod; InitializeOnLoad; MonoBehaviour
+Assets/_Game/Fishing/FishingTuning.cs,Fishing,Runtime / mixed,Raid,class FishingTuning,65,CreateAssetMenu; ScriptableObject
+Assets/_Game/Fishing/FriendTetherTuning.cs,Fishing,Runtime / mixed,Raid,class FriendTetherTuning,18,CreateAssetMenu; ScriptableObject
+Assets/_Game/Fishing/HarpoonContact.cs,Fishing,Runtime / mixed,Raid,struct HarpoonContact,58,
+Assets/_Game/Fishing/HarpoonSurfaceTrial.cs,Fishing,Test / QA,Raid,class HarpoonSurfaceTrial,89,
+Assets/_Game/Fishing/HarpoonTool.Defense.cs,Fishing,Runtime / mixed,Raid,struct FishingFightView; class HarpoonTool,99,SyncVar
+Assets/_Game/Fishing/HarpoonTool.Drops.cs,Fishing,Runtime / mixed,Raid,enum DroppedKind; class HarpoonTool,344,ServerRpc; TargetRpc; SyncVar
+Assets/_Game/Fishing/HarpoonTool.EquipmentCargo.cs,Fishing,Runtime / mixed,Raid,class HarpoonTool,42,
+Assets/_Game/Fishing/HarpoonTool.Inventions.cs,Fishing,Runtime / mixed,Raid,class HarpoonTool,144,
+Assets/_Game/Fishing/HarpoonTool.cs,Fishing,Runtime / mixed,Raid,class HarpoonTool; struct PocketItem; struct LineReadout,771,ServerRpc; ObserversRpc; SyncVar; SyncList; ScriptableObject; NetworkBehaviour
+Assets/_Game/Fishing/MarineSpawn.cs,Fishing,Runtime / mixed,Raid,class MarineSpawn,45,
+Assets/_Game/Fishing/ReefHabitats.cs,Fishing,Runtime / mixed,Raid,class ReefHabitats; class Route,60,
+Assets/_Game/Fishing/TechCrewTrial.Dispenser.cs,Fishing,Test / QA,Raid,class TechCrewTrial,232,
+Assets/_Game/Fishing/TechCrewTrial.Fleet.cs,Fishing,Test / QA,Raid,class TechCrewTrial; class Fleet,165,
+Assets/_Game/Fishing/TechCrewTrial.Parcels.cs,Fishing,Test / QA,Raid,class TechCrewTrial; class RaidWorld,214,
+Assets/_Game/Fishing/TechCrewTrial.cs,Fishing,Test / QA,Raid,class TechCrewTrial; class Report,262,RuntimeInitializeOnLoadMethod; InitializeOnLoad; MonoBehaviour
+Assets/_Game/Fishing/WetCargoShoal.cs,Fishing,Runtime / mixed,Raid,class WetCargoShoal; class Swimmer; class SalvageModel,467,MonoBehaviour
+Assets/_Game/Fishing/WetPredatorRagdoll.cs,Fishing,Runtime / mixed,Raid,class WetPredatorRagdoll; class Joint,147,
+Assets/_Game/Nereid/AirlockPad.cs,Nereid,Runtime / mixed,Raid.Nereid,class AirlockPad,26,MonoBehaviour
+Assets/_Game/Nereid/AirlockWaterVfx.cs,Nereid,Runtime / mixed,Raid.Nereid,class AirlockWaterVfx,162,MonoBehaviour
+Assets/_Game/Nereid/ArtPassTrial.cs,Nereid,Test / QA,Raid.Nereid; Raid,class ArtPassTrial; class Marks; class Mark; class Sample; class Result; class RaidWorld; class FishActor,373,RuntimeInitializeOnLoadMethod; InitializeOnLoad; MonoBehaviour
+Assets/_Game/Nereid/CageReceivingHopper.cs,Nereid,Runtime / mixed,Raid.Nereid,class CageReceivingHopper,168,MonoBehaviour
+Assets/_Game/Nereid/CargoBasket.cs,Nereid,Runtime / mixed,Raid.Nereid,class CargoBasket,316,MonoBehaviour
+Assets/_Game/Nereid/CargoDispatch.cs,Nereid,Runtime / mixed,Raid,class CargoDispatch,89,MonoBehaviour
+Assets/_Game/Nereid/CargoLandingSilt.cs,Nereid,Runtime / mixed,Raid.Nereid,class CargoLandingSilt,162,MonoBehaviour
+Assets/_Game/Nereid/CargoPresentationTrial.cs,Nereid,Test / QA,Raid,class CargoPresentationTrial; class Report,306,RuntimeInitializeOnLoadMethod; InitializeOnLoad; MonoBehaviour
+Assets/_Game/Nereid/CrabHaulVisual.cs,Nereid,Runtime / mixed,Raid.Nereid,class CrabHaulVisual; class Crab,151,MonoBehaviour
+Assets/_Game/Nereid/DefenseAtmosphere/DefenseAtmosphereSettings.cs,Nereid,Runtime / mixed,Raid.Nereid,class DefenseAtmosphereSettings,35,CreateAssetMenu; ScriptableObject
+Assets/_Game/Nereid/DefenseAtmosphere/DefenseAtmosphereView.Cloud.cs,Nereid,Runtime / mixed,Raid.Nereid,class DefenseAtmosphereView; class CloudBatch,182,
+Assets/_Game/Nereid/DefenseAtmosphere/DefenseAtmosphereView.Currents.cs,Nereid,Runtime / mixed,Raid.Nereid,class DefenseAtmosphereView,123,
+Assets/_Game/Nereid/DefenseAtmosphere/DefenseAtmosphereView.cs,Nereid,Runtime / mixed,Raid.Nereid,class DefenseAtmosphereView; struct OrbitPose,426,MonoBehaviour; ScriptableObject
+Assets/_Game/Nereid/DefenseShield/DefenseFieldView.cs,Nereid,Runtime / mixed,Raid.Nereid,class DefenseFieldView; struct RaiderContact,367,MonoBehaviour
+Assets/_Game/Nereid/DefenseShield/Editor/DefenseFieldAuthoring.HullFit.cs,Nereid,Editor,Raid.Nereid.Editor,class DefenseFieldAuthoring,372,
+Assets/_Game/Nereid/DefenseShield/Editor/DefenseFieldAuthoring.cs,Nereid,Editor,Raid.Nereid.Editor,class DefenseFieldAuthoring; class PlateMesh,388,
+Assets/_Game/Nereid/DefenseShield/NereidDefenseLighting.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidDefenseLighting,143,MonoBehaviour
+Assets/_Game/Nereid/Editor/GoshaReceiverAuthoring.cs,Nereid,Editor,Raid.Nereid.Editor,class GoshaReceiverAuthoring,130,
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidAuthoring,501,
+Assets/_Game/Nereid/Editor/NereidCreaturePoses.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidCreaturePoses,89,
+Assets/_Game/Nereid/Editor/NereidDispatchAuthoring.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidDispatchAuthoring,205,
+Assets/_Game/Nereid/Editor/NereidEncounterChecks.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidEncounterChecks; class Until; class SavedDiver,349,SyncVar
+Assets/_Game/Nereid/Editor/NereidEquipmentAuthoring.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidEquipmentAuthoring,393,
+Assets/_Game/Nereid/Editor/NereidHoistSwitchAuthoring.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidHoistSwitchAuthoring,81,
+Assets/_Game/Nereid/Editor/NereidMapAuthoring.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidMapAuthoring,119,
+Assets/_Game/Nereid/Editor/NereidModularChecks.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidModularChecks,180,
+Assets/_Game/Nereid/Editor/NereidOperationsAuthoring.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidOperationsAuthoring,317,
+Assets/_Game/Nereid/ExpeditionLayout.cs,Nereid,Runtime / mixed,Raid.Nereid,class ExpeditionLayout; class Depth,74,MonoBehaviour
+Assets/_Game/Nereid/FacetedFlowMesh.cs,Nereid,Runtime / mixed,Raid.Nereid,class FacetedFlowMesh,85,
+Assets/_Game/Nereid/FlowFragments.cs,Nereid,Runtime / mixed,Raid.Nereid,class FlowFragments,75,
+Assets/_Game/Nereid/GoshaBallBody.cs,Nereid,Runtime / mixed,Raid.Nereid,class GoshaBallBody,84,MonoBehaviour
+Assets/_Game/Nereid/GoshaCrewTrial.cs,Nereid,Test / QA,Raid.Nereid,class GoshaCrewTrial; class Result,347,RuntimeInitializeOnLoadMethod; InitializeOnLoad; MonoBehaviour
+Assets/_Game/Nereid/GoshaDeck.cs,Nereid,Runtime / mixed,Raid.Nereid,class GoshaDeck,190,
+Assets/_Game/Nereid/GoshaDenArt.cs,Nereid,Runtime / mixed,Raid.Nereid,class GoshaDenLayout; class GoshaDenArt,216,
+Assets/_Game/Nereid/GoshaGripTrial.cs,Nereid,Test / QA,Raid.Nereid,class GoshaGripTrial,75,
+Assets/_Game/Nereid/GoshaHuntTrial.cs,Nereid,Test / QA,Raid,class GoshaHuntTrial; class Report,248,RuntimeInitializeOnLoadMethod; InitializeOnLoad; MonoBehaviour
+Assets/_Game/Nereid/GoshaModel.cs,Nereid,Runtime / mixed,Raid.Nereid,class GoshaModel,20,MonoBehaviour
+Assets/_Game/Nereid/GoshaReceiver.cs,Nereid,Runtime / mixed,Raid.Nereid,class GoshaReceiver,115,MonoBehaviour
+Assets/_Game/Nereid/GoshaSwimRoute.cs,Nereid,Runtime / mixed,Raid.Nereid,class GoshaSwimRoute,90,
+Assets/_Game/Nereid/GoshaView.Den.cs,Nereid,Runtime / mixed,Raid.Nereid,class GoshaView,110,
+Assets/_Game/Nereid/GoshaView.Work.cs,Nereid,Runtime / mixed,Raid.Nereid,class GoshaView,224,
+Assets/_Game/Nereid/GoshaView.cs,Nereid,Runtime / mixed,Raid.Nereid,class GoshaView,285,MonoBehaviour
+Assets/_Game/Nereid/KrakenFlameFx.cs,Nereid,Runtime / mixed,Raid.Nereid,class KrakenFlameFx,82,MonoBehaviour
+Assets/_Game/Nereid/KrakenGullet.cs,Nereid,Runtime / mixed,Raid.Nereid,class KrakenGullet,49,
+Assets/_Game/Nereid/NereidAim.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidAim,105,MonoBehaviour
+Assets/_Game/Nereid/NereidAirlock.Fairing.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidAirlock,154,
+Assets/_Game/Nereid/NereidAirlock.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidAirlock,349,MonoBehaviour
+Assets/_Game/Nereid/NereidCreatureMotion.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidCreatureMotion,72,MonoBehaviour
+Assets/_Game/Nereid/NereidDeckExtension.Fairing.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidDeckExtension; struct Collar,92,
+Assets/_Game/Nereid/NereidDeckExtension.Finishes.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidDeckExtension,214,
+Assets/_Game/Nereid/NereidDeckExtension.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidDeckExtension; class PanelBatch; class Surface,523,MonoBehaviour
+Assets/_Game/Nereid/NereidDeckNavigation.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidDeckNavigation,27,MonoBehaviour
+Assets/_Game/Nereid/NereidDecorativeShoals.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidDecorativeShoals; struct Member; class School,162,MonoBehaviour
+Assets/_Game/Nereid/NereidDispatchButton.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidDispatchButton,76,MonoBehaviour
+Assets/_Game/Nereid/NereidFairing.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidFairing,48,
+Assets/_Game/Nereid/NereidFauna.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidFauna; class FlexibleBody,430,MonoBehaviour
+Assets/_Game/Nereid/NereidFeedingCameraImpulse.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidFeedingCameraImpulse,205,MonoBehaviour
+Assets/_Game/Nereid/NereidFeedingReaction.Fire.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidFeedingReaction,73,
+Assets/_Game/Nereid/NereidFeedingReaction.Lips.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidFeedingReaction; class AnchoredLip,65,
+Assets/_Game/Nereid/NereidFeedingReaction.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidFeedingReaction; struct OrganicPart,406,MonoBehaviour
+Assets/_Game/Nereid/NereidHullLighting.Exterior.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidHullLighting,118,
+Assets/_Game/Nereid/NereidHullLighting.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidHullLighting,330,MonoBehaviour
+Assets/_Game/Nereid/NereidInstrument.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidInstrument,91,MonoBehaviour
+Assets/_Game/Nereid/NereidReef.Authoring.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidReef,298,MonoBehaviour
+Assets/_Game/Nereid/NereidReef.DepthArt.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidReef; class RockForm,341,
+Assets/_Game/Nereid/NereidReef.Expedition.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidReef; class ReefProp,382,
+Assets/_Game/Nereid/NereidReef.Flanks.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidReef,201,
+Assets/_Game/Nereid/NereidReef.Routes.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidReef; struct Needle,363,
+Assets/_Game/Nereid/NereidReef.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidReef,36,MonoBehaviour
+Assets/_Game/Nereid/NereidSalvage.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidSalvage,103,
+Assets/_Game/Nereid/NereidServiceFittings.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidServiceFittings; class Bay,267,MonoBehaviour
+Assets/_Game/Nereid/NereidShipScreens.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidShipScreens,43,MonoBehaviour
+Assets/_Game/Nereid/NereidSurfaceFinish.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidSurfaceFinish; enum Surface,88,
+Assets/_Game/Nereid/NereidTransitFilm.cs,Nereid,Runtime / mixed,Raid.Nereid; Raid,class NereidTransitFilm; class RaidWorld,113,
+Assets/_Game/Nereid/NereidVessel.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidVessel,160,MonoBehaviour
+Assets/_Game/Nereid/NereidVfx.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidVfx,76,MonoBehaviour
+Assets/_Game/Nereid/NereidWaterLife.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidWaterLife,242,MonoBehaviour
+Assets/_Game/Nereid/NereidWaterTuning.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidWaterTuning,25,CreateAssetMenu; ScriptableObject
+Assets/_Game/Nereid/PressureTransferFlow.cs,Nereid,Runtime / mixed,Raid.Nereid,class PressureTransferFlow,145,MonoBehaviour
+Assets/_Game/Nereid/ReefGeometry.cs,Nereid,Runtime / mixed,Raid.Nereid,class ReefGeometry,58,
+Assets/_Game/Nereid/ShipRebuild/Editor/BridgeTrunkAuthoring.cs,Nereid,Editor,Raid.Nereid.Editor,class BridgeTrunkAuthoring,142,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidEquipmentDisplayAuthoring.Workshop.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidEquipmentDisplayAuthoring,237,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidEquipmentDisplayAuthoring.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidEquipmentDisplayAuthoring; class Finishes,263,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidPressureDoorAuthoring.Frames.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidPressureDoorAuthoring,257,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidPressureDoorAuthoring.Transitions.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidPressureDoorAuthoring,164,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidPressureDoorAuthoring.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidPressureDoorAuthoring,121,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.CabinFit.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidRoomAuthoring,168,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.Compartments.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidRoomAuthoring,181,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.ContainmentSeal.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidRoomAuthoring,105,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.Fairings.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidRoomAuthoring,125,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.FloorEquipment.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidRoomAuthoring,220,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.Hull.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidRoomAuthoring; struct Frame,144,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.IndustrialFit.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidRoomAuthoring,109,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.Interior.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidRoomAuthoring,196,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.ObservationFit.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidRoomAuthoring,111,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.PressureHardware.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidRoomAuthoring,71,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.Processor.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidRoomAuthoring,153,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.ProcessorGeometry.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidRoomAuthoring,180,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.WetServices.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidRoomAuthoring,76,
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidRoomAuthoring,210,
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.Appendages.cs,Nereid,Editor,Raid.Nereid.Editor,class OceanEnvelopeAuthoring,152,
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.Industrial.cs,Nereid,Editor,Raid.Nereid.Editor,class OceanEnvelopeAuthoring,146,
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.Outfitting.cs,Nereid,Editor,Raid.Nereid.Editor,class OceanEnvelopeAuthoring,102,
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.SidePlating.cs,Nereid,Editor,Raid.Nereid.Editor,class OceanEnvelopeAuthoring,65,
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.StockBay.cs,Nereid,Editor,Raid.Nereid.Editor,class OceanEnvelopeAuthoring,64,
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.Wheelhouse.cs,Nereid,Editor,Raid.Nereid.Editor,class OceanEnvelopeAuthoring,102,
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.cs,Nereid,Editor,Raid.Nereid.Editor,class OceanEnvelopeAuthoring,204,
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeMesh.cs,Nereid,Editor,Raid.Nereid.Editor,class OceanEnvelopeMesh,101,
+Assets/_Game/Nereid/ShipRebuild/Editor/SceneDoorPreview.cs,Nereid,Editor,Raid.Nereid.Editor,class SceneDoorPreview,90,InitializeOnLoad
+Assets/_Game/Nereid/ShipRebuild/Editor/ShipSectionMesh.cs,Nereid,Editor,Raid.Nereid.Editor,class ShipSectionMesh,191,
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/CargoRailEditor.cs,Nereid,Editor,Raid.Nereid.Editor,class CargoRailEditor,255,
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/CargoRenderedInspection.cs,Nereid,Editor,Raid.Nereid.Editor,class CargoRenderedInspection,58,ExecuteAlways
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/DeckPenetrations.cs,Nereid,Editor,Raid.Nereid.Editor,class DeckPenetrations,102,
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidRoomAuthoring.Davit.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidRoomAuthoring,173,
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidRoomAuthoring.DavitLights.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidRoomAuthoring,78,
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidRoomAuthoring.DavitMechanism.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidRoomAuthoring,182,
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidTransitAuthoring.cs,Nereid,Editor,Raid.Nereid.Editor,class NereidTransitAuthoring,270,
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/PipeFabrication.cs,Nereid,Editor,Raid.Nereid.Editor,class PipeFabrication; struct Vertex,467,
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/PipeRouteEditor.cs,Nereid,Editor,Raid.Nereid.Editor,class PipeRouteEditor,194,
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/PressureGateAuthoring.cs,Nereid,Editor,Raid.Nereid.Editor,class PressureGateAuthoring,74,
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/TransitClearanceChecks.cs,Nereid,Editor,Raid.Nereid.Editor,class TransitClearanceChecks,98,
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/TransitFitAuthoring.cs,Nereid,Editor,Raid.Nereid.Editor,class TransitFitAuthoring,98,
+Assets/_Game/Nereid/ShipRebuild/Editor/WatchRoomAuthoring.Bridge.cs,Nereid,Editor,Raid.Nereid.Editor,class WatchRoomAuthoring,100,
+Assets/_Game/Nereid/ShipRebuild/Editor/WatchRoomAuthoring.Observation.cs,Nereid,Editor,Raid.Nereid.Editor,class WatchRoomAuthoring,83,
+Assets/_Game/Nereid/ShipRebuild/Editor/WatchRoomAuthoring.cs,Nereid,Editor,Raid.Nereid.Editor,class WatchRoomAuthoring,138,
+Assets/_Game/Nereid/ShipRebuild/NereidPassageDoor.cs,Nereid,Runtime / mixed,Raid.Nereid,enum PassageId; struct PassageMotion; class NereidPassageDoor,87,MonoBehaviour
+Assets/_Game/Nereid/ShipRebuild/NereidPressureDoors.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidPressureDoors,47,MonoBehaviour
+Assets/_Game/Nereid/ShipRebuild/NereidShipLayout.cs,Nereid,Runtime / mixed,Raid.Nereid,enum NereidRoomRole; class NereidShipLayout; struct StationSocket; struct PressureVolume,55,MonoBehaviour
+Assets/_Game/Nereid/ShipRebuild/Transit/CargoMeshClearance.cs,Nereid,Runtime / mixed,Raid.Nereid,class CargoMeshClearance; struct Triangle; class Node; class TriangleIndex; struct Surface,245,
+Assets/_Game/Nereid/ShipRebuild/Transit/CargoReceiverTrial.Crane.cs,Nereid,Test / QA,Raid.Nereid,class CargoReceiverTrial,100,
+Assets/_Game/Nereid/ShipRebuild/Transit/CargoReceiverTrial.Inputs.cs,Nereid,Test / QA,Raid.Nereid,class CargoReceiverTrial,82,
+Assets/_Game/Nereid/ShipRebuild/Transit/CargoReceiverTrial.cs,Nereid,Test / QA,Raid.Nereid,class CargoReceiverTrial,226,RuntimeInitializeOnLoadMethod; InitializeOnLoad; MonoBehaviour
+Assets/_Game/Nereid/ShipRebuild/Transit/NereidCargoDavit.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidCargoDavit; struct Cylinder,150,MonoBehaviour
+Assets/_Game/Nereid/ShipRebuild/Transit/NereidCargoRail.cs,Nereid,Runtime / mixed,Raid.Nereid,struct RailStop; class NereidCargoRail,164,ExecuteAlways; MonoBehaviour
+Assets/_Game/Nereid/ShipRebuild/Transit/NereidPipeRoute.cs,Nereid,Runtime / mixed,Raid.Nereid,enum PipeLine; enum PipeCircuit; enum PipeSection; struct PipeKnot; class NereidPipeRoute,257,ExecuteAlways; MonoBehaviour
+Assets/_Game/Nereid/ShipRebuild/Transit/NereidTransitClearance.cs,Nereid,Runtime / mixed,Raid.Nereid,class NereidTransitClearance,26,MonoBehaviour
+Assets/_Game/Nereid/ShipRebuild/Transit/PipeInteriorWater.cs,Nereid,Runtime / mixed,Raid.Nereid,struct PipeSpill; class PipeInteriorWater,200,
+Assets/_Game/Nereid/ShipRebuild/Transit/PipeSkin.cs,Nereid,Runtime / mixed,Raid.Nereid,class PipeSkin,226,
+Assets/_Game/Nereid/ShipRebuild/Transit/PipeSocket.cs,Nereid,Runtime / mixed,Raid.Nereid,enum PipePort; class PipeSocket,26,MonoBehaviour
+Assets/_Game/Nereid/SkillTreeStation.cs,Nereid,Runtime / mixed,Raid.Nereid,class SkillTreeStation,65,RuntimeInitializeOnLoadMethod; InitializeOnLoad; MonoBehaviour
+Assets/_Game/Nereid/WaterLifeTrial.cs,Nereid,Test / QA,Raid.Nereid,class WaterLifeTrial; class Sample; class Report,310,RuntimeInitializeOnLoadMethod; InitializeOnLoad; MonoBehaviour
+Assets/_Game/Nereid/WaterlineLens.cs,Nereid,Runtime / mixed,Raid,class WaterlineLens,109,MonoBehaviour
+Assets/_Game/Network/LobbyAuthenticator.cs,Network,Runtime / mixed,Raid,class LobbyAuthenticator,17,
+Assets/_Game/Network/RaidSession.cs,Network,Runtime / mixed,Raid,class RaidSession,183,MonoBehaviour
+Assets/_Game/Network/SteamLobby.cs,Network,Runtime / mixed,Raid,class SteamLobby,244,MonoBehaviour
+Assets/_Game/Player/DiverMotor.CheatGrants.cs,Player,Runtime / mixed,Raid,class DiverMotor,31,ServerRpc; TargetRpc
+Assets/_Game/Player/DiverMotor.CheatMovement.cs,Player,Runtime / mixed,Raid,class DiverMotor,134,ServerRpc
+Assets/_Game/Player/DiverMotor.Defense.cs,Player,Runtime / mixed,Raid,class DiverMotor,88,SyncVar
+Assets/_Game/Player/DiverMotor.Life.cs,Player,Runtime / mixed,Raid,class DiverMotor,230,ServerRpc; ObserversRpc; SyncVar
+Assets/_Game/Player/DiverMotor.Scan.cs,Player,Runtime / mixed,Raid,class DiverMotor,94,ServerRpc; TargetRpc
+Assets/_Game/Player/DiverMotor.Skills.cs,Player,Runtime / mixed,Raid,class DiverMotor,66,ServerRpc
+Assets/_Game/Player/DiverMotor.StationAir.cs,Player,Runtime / mixed,Raid,class DiverMotor,17,
+Assets/_Game/Player/DiverMotor.cs,Player,Runtime / mixed,Raid,class DiverMotor; struct DiverState,512,ServerRpc; SyncVar; ScriptableObject; NetworkBehaviour
+Assets/_Game/Player/DiverTuning.cs,Player,Runtime / mixed,Raid,class DiverTuning,29,CreateAssetMenu; ScriptableObject
+Assets/_Game/Player/HypoxiaLens.cs,Player,Runtime / mixed,Raid,class HypoxiaLens,57,MonoBehaviour
+Assets/_Game/Player/RescueTool.cs,Player,Runtime / mixed,Raid,class RescueTool,97,ServerRpc; SyncVar; NetworkBehaviour
+Assets/_Game/Progression/AirlockCycle.cs,Progression,Runtime / mixed,Raid,enum AirlockPhase; struct DepartureAir; struct AirlockSnapshot,78,
+Assets/_Game/Progression/FishFightBrain.cs,Progression,Runtime / mixed,Raid,enum FishBehaviour; struct FishFightInput; class FishFightBrain,171,
+Assets/_Game/Progression/FishFightProfile.cs,Progression,Runtime / mixed,Raid,struct FloatRange; class FishFightProfile,79,CreateAssetMenu; ScriptableObject
+Assets/_Game/Progression/FishFlow.cs,Progression,Runtime / mixed,Raid,class FishFlow,26,
+Assets/_Game/Progression/FishRouteQuote.cs,Progression,Runtime / mixed,Raid,class FishRouteQuote,46,
+Assets/_Game/Progression/FishingLine.cs,Progression,Runtime / mixed,Raid,class FishingHooks; class FishingLine,46,
+Assets/_Game/Progression/GoshaHuntBrain.cs,Progression,Runtime / mixed,Raid,enum GoshaHuntPhase; class GoshaHuntBrain,151,
+Assets/_Game/Progression/GoshaHuntTuning.cs,Progression,Runtime / mixed,Raid,class GoshaHuntTuning; struct GoshaHuntStats,103,CreateAssetMenu; ScriptableObject
+Assets/_Game/Progression/IndustryManifest.cs,Progression,Runtime / mixed,Raid,class IndustryManifest,44,
+Assets/_Game/Progression/ProgressionTuning.cs,Progression,Runtime / mixed,Raid,enum HoistPhase; enum FeedingOutcome; struct MaterialCost; class ProgressionTuning,55,CreateAssetMenu; ScriptableObject
+Assets/_Game/Progression/SkillCatalog.cs,Progression,Runtime / mixed,Raid,enum SkillUnit; struct SkillRequirement; struct SkillRankTuning; class SkillLineTuning; class SkillCatalog,51,CreateAssetMenu; ScriptableObject
+Assets/_Game/Progression/SkillLine.cs,Progression,Runtime / mixed,Raid,enum SkillLine,15,
+Assets/_Game/Progression/SkillTreeDefinition.cs,Progression,Runtime / mixed,Raid,enum SkillId; class SkillBranch; class SkillNode; class SkillTreeDefinition; class Catalog,251,
+Assets/_Game/Progression/TeamProgress.CheatGrants.cs,Progression,Runtime / mixed,Raid,class TeamProgress,96,
+Assets/_Game/Progression/TeamProgress.Defense.cs,Progression,Runtime / mixed,Raid,class DefenseRecord; class TeamProgress,54,
+Assets/_Game/Progression/TeamProgress.GoshaDen.cs,Progression,Runtime / mixed,Raid,enum GoshaJunkKind; class TeamProgress,20,
+Assets/_Game/Progression/TeamProgress.RigTransactions.cs,Progression,Runtime / mixed,Raid,class TeamProgress,94,
+Assets/_Game/Progression/TeamProgress.Skills.cs,Progression,Runtime / mixed,Raid,class PlayerProgress; class TeamProgress,183,
+Assets/_Game/Progression/TeamProgress.TechInventory.cs,Progression,Runtime / mixed,Raid,struct TechSlot; class TeamProgress,205,
+Assets/_Game/Progression/TeamProgress.Technology.cs,Progression,Runtime / mixed,Raid,class TechPurchase; class TeamProgress,101,
+Assets/_Game/Progression/TeamProgress.cs,Progression,Runtime / mixed,Raid,enum CatchDestination; class CatchItem; struct HungerReport; class TeamProgress,316,
+Assets/_Game/Progression/TeamSave.cs,Progression,Runtime / mixed,Raid,class TeamSave; class Envelope; class LegacyTeamV6; class LegacyPlayerV6; class as,101,
+Assets/_Game/Progression/TechCatalog.cs,Progression,Runtime / mixed,Raid,class TechUpgrade; class TechItem; class TechCatalog; class Document; class Gates; class Recipe; class Gate,140,
+Assets/_Game/Progression/TechRig.cs,Progression,Runtime / mixed,Raid,class TechRig; class TeamProgress,129,
+Assets/_Game/Systems/ActiveFisheryTuning.cs,Systems,Runtime / mixed,Raid,class CageSpecies; class ActiveFisheryTuning,32,
+Assets/_Game/Systems/ExpeditionEquipmentArt.cs,Systems,Runtime / mixed,Raid,class ExpeditionEquipmentArt; class Model,32,RuntimeInitializeOnLoadMethod; InitializeOnLoad; CreateAssetMenu; ScriptableObject
+Assets/_Game/Systems/FisheryEffects.cs,Systems,Runtime / mixed,Raid,class FisheryEffects; class ChargeFuseGlow; class ChargeBurstFlash,165,MonoBehaviour
+Assets/_Game/Systems/FisheryTrial.Bow.cs,Systems,Test / QA,Raid,class FisheryTrial; class RaidWorld,187,
+Assets/_Game/Systems/FisheryTrial.GoshaDen.cs,Systems,Test / QA,Raid,class FisheryTrial; class RaidWorld,112,
+Assets/_Game/Systems/FisheryTrial.Logistics.cs,Systems,Test / QA,Raid,class FisheryTrial; class RaidWorld,120,
+Assets/_Game/Systems/FisheryTrial.cs,Systems,Test / QA,Raid,class FisheryTrial; class Report; class RaidWorld; class ThreatDirector; class HarpoonTool,525,RuntimeInitializeOnLoadMethod; InitializeOnLoad; MonoBehaviour
+Assets/_Game/Systems/IndustryCalibration.cs,Systems,Runtime / mixed,Raid,class IndustryCalibration,15,
+Assets/_Game/Systems/IndustryFeed.cs,Systems,Runtime / mixed,Raid,class IndustryFeed,173,MonoBehaviour
+Assets/_Game/Systems/InventionVendorDisplay.cs,Systems,Runtime / mixed,Raid,class InventionVendorDisplay; class Slot,157,MonoBehaviour
+Assets/_Game/Systems/LootActor.cs,Systems,Runtime / mixed,Raid,class LootActor,281,SyncVar; NetworkBehaviour
+Assets/_Game/Systems/RaidWorld.Airlock.cs,Systems,Runtime / mixed,Raid,class RaidWorld,44,ServerRpc; SyncVar
+Assets/_Game/Systems/RaidWorld.BallHarpoon.cs,Systems,Runtime / mixed,Raid,class RaidWorld,141,
+Assets/_Game/Systems/RaidWorld.BlastFish.cs,Systems,Runtime / mixed,Raid,class RaidWorld; struct LooseFishMotion; class DroppedItemView,247,
+Assets/_Game/Systems/RaidWorld.CheatGrants.cs,Systems,Runtime / mixed,Raid,class RaidWorld,43,
+Assets/_Game/Systems/RaidWorld.CheatPanelTrial.cs,Systems,Test / QA,Raid,class RaidWorld; class CheatUiReport,447,RuntimeInitializeOnLoadMethod; InitializeOnLoad
+Assets/_Game/Systems/RaidWorld.CrabHauls.cs,Systems,Runtime / mixed,Raid,struct CrabHaul; class RaidWorld,215,SyncList
+Assets/_Game/Systems/RaidWorld.Defense.cs,Systems,Runtime / mixed,Raid,class RaidWorld; class DefenseCreatureAssets,138,
+Assets/_Game/Systems/RaidWorld.DroppedItems.cs,Systems,Runtime / mixed,Raid,struct DroppedItem; class RaidWorld; class DroppedItemView,282,SyncList; MonoBehaviour
+Assets/_Game/Systems/RaidWorld.EquipmentCatch.cs,Systems,Runtime / mixed,Raid,class DiverMotor; class RaidWorld,82,ServerRpc
+Assets/_Game/Systems/RaidWorld.Gosha.cs,Systems,Runtime / mixed,Raid,enum GoshaMode; enum GoshaBallMode; enum GoshaAction; struct GoshaSnapshot; enum GoshaTask; class RaidWorld,469,ServerRpc; SyncVar
+Assets/_Game/Systems/RaidWorld.GoshaDen.cs,Systems,Runtime / mixed,Raid,enum GoshaJunkLocation; struct GoshaJunk; class RaidWorld,188,SyncList
+Assets/_Game/Systems/RaidWorld.GoshaHatch.cs,Systems,Runtime / mixed,Raid,class RaidWorld,70,
+Assets/_Game/Systems/RaidWorld.GoshaMeeting.cs,Systems,Runtime / mixed,Raid,class RaidWorld; enum MeetingStage,201,
+Assets/_Game/Systems/RaidWorld.GoshaOrders.cs,Systems,Runtime / mixed,Raid,enum GoshaOrder; enum GoshaWork; class GoshaCatch; class RaidWorld; enum DeliverMode; enum PetZone,789,ServerRpc; TargetRpc
+Assets/_Game/Systems/RaidWorld.HandThrownCharge.cs,Systems,Runtime / mixed,Raid,enum ChargeThrowAction; class DiverMotor; class RaidWorld,203,ServerRpc; ObserversRpc
+Assets/_Game/Systems/RaidWorld.IndustrialTrial.cs,Systems,Test / QA,Raid,class RaidWorld; class IndustrialReport,301,RuntimeInitializeOnLoadMethod; InitializeOnLoad
+Assets/_Game/Systems/RaidWorld.InventionInventoryTrial.cs,Systems,Test / QA,Raid,class RaidWorld; class RackReport; class HarpoonTool,660,RuntimeInitializeOnLoadMethod; InitializeOnLoad
+Assets/_Game/Systems/RaidWorld.InventionPlacement.cs,Systems,Runtime / mixed,Raid,class DiverMotor; class RaidWorld,144,ServerRpc
+Assets/_Game/Systems/RaidWorld.InventionRack.cs,Systems,Runtime / mixed,Raid,class DiverMotor; class RaidWorld,206,ServerRpc
+Assets/_Game/Systems/RaidWorld.Inventions.Active.cs,Systems,Runtime / mixed,Raid,class RaidWorld; class DiverMotor; struct BlastPoseState,250,ObserversRpc; SyncVar
+Assets/_Game/Systems/RaidWorld.Inventions.Cage.cs,Systems,Runtime / mixed,Raid,class RaidWorld,176,
+Assets/_Game/Systems/RaidWorld.Inventions.Industry.cs,Systems,Runtime / mixed,Raid,class RaidWorld,393,
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,Systems,Runtime / mixed,Raid,class RaidWorld; class VacuumIntakeFlow,133,MonoBehaviour
+Assets/_Game/Systems/RaidWorld.Inventions.Nets.cs,Systems,Runtime / mixed,Raid,class RaidWorld; class SeineSweep,124,
+Assets/_Game/Systems/RaidWorld.Inventions.Presentation.cs,Systems,Runtime / mixed,Raid,class RaidWorld,93,
+Assets/_Game/Systems/RaidWorld.Inventions.Robot.cs,Systems,Runtime / mixed,Raid,class RaidWorld,190,ServerRpc
+Assets/_Game/Systems/RaidWorld.Inventions.Towing.cs,Systems,Runtime / mixed,Raid,class RaidWorld,98,ServerRpc
+Assets/_Game/Systems/RaidWorld.Inventions.cs,Systems,Runtime / mixed,Raid,class DiverMotor; class RaidWorld,204,ServerRpc
+Assets/_Game/Systems/RaidWorld.KrakenCharge.cs,Systems,Runtime / mixed,Raid,struct KrakenBreathState; class RaidWorld,155,SyncVar
+Assets/_Game/Systems/RaidWorld.Passages.cs,Systems,Runtime / mixed,Raid,class RaidWorld,21,SyncVar
+Assets/_Game/Systems/RaidWorld.Skills.cs,Systems,Runtime / mixed,Raid,class RaidWorld,179,ServerRpc; TargetRpc
+Assets/_Game/Systems/RaidWorld.TrapNetwork.cs,Systems,Runtime / mixed,Raid,class DiverMotor; class RaidWorld; class DispatchBackup,79,ServerRpc
+Assets/_Game/Systems/RaidWorld.VendingInput.cs,Systems,Runtime / mixed,Raid,enum VendorAction; class RaidWorld,40,
+Assets/_Game/Systems/RaidWorld.VendingParcels.cs,Systems,Runtime / mixed,Raid,struct RackParcel; class RaidWorld; class RackOrder; class RackParcelView,340,ObserversRpc; SyncList
+Assets/_Game/Systems/RaidWorld.cs,Systems,Runtime / mixed,Raid,enum WorldAction; class RaidWorld,483,ServerRpc; ObserversRpc; TargetRpc; SyncVar; NetworkBehaviour
+Assets/_Game/Systems/RigFishingLines.cs,Systems,Runtime / mixed,Raid,class DiverMotor; class RigFishingLines,84,MonoBehaviour
+Assets/_Game/Systems/RubbleTrap.cs,Systems,Runtime / mixed,Raid,class RubbleTrap,18,MonoBehaviour
+Assets/_Game/Systems/TechRigShell.CageHandset.cs,Systems,Runtime / mixed,Raid,class TechRigShell,59,
+Assets/_Game/Systems/TechRigShell.CatchMeter.cs,Systems,Runtime / mixed,Raid,class TechRigShell,97,
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,Systems,Runtime / mixed,Raid,class TechRigShell,210,
+Assets/_Game/Systems/TechRigShell.Vacuum.cs,Systems,Runtime / mixed,Raid,class TechRigShell,92,
+Assets/_Game/Systems/TechRigShell.cs,Systems,Runtime / mixed,Raid,class TechRigShell; class Press,379,MonoBehaviour
+Assets/_Game/Systems/WaterPressureFx.cs,Systems,Runtime / mixed,Raid,class WaterPressureFx,133,MonoBehaviour
+Assets/_Game/Systems/WorldTuning.cs,Systems,Runtime / mixed,Raid,class WorldTuning,43,CreateAssetMenu; ScriptableObject
+Assets/_Game/Tests/EditMode/AirlockCycleTests.cs,Tests,Test / QA,Raid.Tests,class AirlockCycleTests,60,
+Assets/_Game/Tests/EditMode/CheatGrantTests.cs,Tests,Test / QA,Raid.Tests,class CheatGrantTests,112,ScriptableObject
+Assets/_Game/Tests/EditMode/CrewProgressTests.cs,Tests,Test / QA,Raid.Tests,class CrewProgressTests,175,ScriptableObject
+Assets/_Game/Tests/EditMode/FishFightBrainTests.cs,Tests,Test / QA,Raid.Tests,class FishFightBrainTests,114,ScriptableObject
+Assets/_Game/Tests/EditMode/FishFlowStopTests.cs,Tests,Test / QA,Raid.Tests,class FishFlowStopTests,28,
+Assets/_Game/Tests/EditMode/FishRouteQuoteTests.cs,Tests,Test / QA,Raid.Tests,class FishRouteQuoteTests,43,
+Assets/_Game/Tests/EditMode/FishingLineTests.cs,Tests,Test / QA,Raid.Tests,class FishingLineTests; class LineOwner; class Hooks,80,
+Assets/_Game/Tests/EditMode/GoshaHuntTests.cs,Tests,Test / QA,Raid.Tests,class GoshaHuntTests; class TestFish; class GoshaSectorCatalogTests,203,ScriptableObject
+Assets/_Game/Tests/EditMode/IndustrialHarvestTests.cs,Tests,Test / QA,Raid.Tests,class IndustrialHarvestTests,54,ScriptableObject
+Assets/_Game/Tests/EditMode/RadialCatalogTests.cs,Tests,Test / QA,Raid.Tests,class RadialCatalogTests,69,
+Assets/_Game/Tests/EditMode/RigTransactionTests.cs,Tests,Test / QA,Raid.Tests,class RigTransactionTests; class Envelope,121,ScriptableObject
+Assets/_Game/Tests/EditMode/TeamProgressTests.cs,Tests,Test / QA,Raid.Tests,class TeamProgressTests,352,ScriptableObject
+Assets/_Game/Tests/EditMode/TechInventoryTests.cs,Tests,Test / QA,Raid.Tests,class TechInventoryTests; class Envelope,322,
+Assets/_Game/Tests/EditMode/TechStageGateTests.cs,Tests,Test / QA,Raid.Tests,class TechStageGateTests,30,
+Assets/_Game/Tests/EditMode/Technology/TechnologyTests.cs,Tests,Test / QA,Raid.Tests,class TechnologyTests; class SaveEnvelope,276,
+Assets/_Game/Threats/DefenseSignal.cs,Threats,Runtime / mixed,Raid,class DefenseSignal; struct Surface,103,MonoBehaviour
+Assets/_Game/Threats/DefenseTuning.cs,Threats,Runtime / mixed,Raid,enum DefensePhase; enum FieldCondition; enum DefenseSpecies; enum AttackerPose; enum DefenseUrgency; class DefenseTuning; class Species,86,CreateAssetMenu; ScriptableObject
+Assets/_Game/Threats/ExpeditionDefenseTrial.Film.cs,Threats,Test / QA,Raid,class ExpeditionDefenseTrial; class RaidWorld,124,
+Assets/_Game/Threats/ExpeditionDefenseTrial.cs,Threats,Test / QA,Raid,class ExpeditionDefenseTrial; class Report,853,RuntimeInitializeOnLoadMethod; InitializeOnLoad
+Assets/_Game/Threats/RemoraStretch.cs,Threats,Runtime / mixed,Raid,struct RemoraStretch,37,
+Assets/_Game/Threats/SquidTongueView.cs,Threats,Runtime / mixed,Raid,class SquidTongueView,190,MonoBehaviour
+Assets/_Game/Threats/ThreatDirector.Angler.cs,Threats,Runtime / mixed,Raid,class ThreatDirector,399,ScriptableObject
+Assets/_Game/Threats/ThreatDirector.Cages.cs,Threats,Runtime / mixed,Raid,class ThreatDirector,110,
+Assets/_Game/Threats/ThreatDirector.Defense.cs,Threats,Runtime / mixed,Raid,class ThreatDirector; struct DefenseSnapshot; struct AttackerSnapshot; struct InkCloud,581,SyncVar; SyncList; ScriptableObject
+Assets/_Game/Threats/ThreatDirector.DefenseAttacks.cs,Threats,Runtime / mixed,Raid,class ThreatDirector; class DefenseHook; class DefenseAttacker,835,
+Assets/_Game/Threats/ThreatDirector.DefenseDiagnostics.cs,Threats,Runtime / mixed,Raid,class ThreatDirector,244,
+Assets/_Game/Threats/ThreatDirector.DefenseEscape.cs,Threats,Runtime / mixed,Raid,class ThreatDirector,109,
+Assets/_Game/Threats/ThreatDirector.DefenseFeel.cs,Threats,Runtime / mixed,Raid,class ThreatDirector,122,
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,Threats,Runtime / mixed,Raid,class ThreatDirector,94,
+Assets/_Game/Threats/ThreatDirector.DefenseHooks.cs,Threats,Runtime / mixed,Raid,class ThreatDirector,289,
+Assets/_Game/Threats/ThreatDirector.DefenseTongue.cs,Threats,Runtime / mixed,Raid,class ThreatDirector,106,
+Assets/_Game/Threats/ThreatDirector.DefenseView.cs,Threats,Runtime / mixed,Raid,class ThreatDirector; class VisibleAttacker; class InkView,647,
+Assets/_Game/Threats/ThreatDirector.Reef.cs,Threats,Runtime / mixed,Raid,class ThreatDirector; enum HuntStage; struct ReefSnapshot,370,SyncVar
+Assets/_Game/Threats/ThreatDirector.cs,Threats,Runtime / mixed,Raid,class ThreatDirector; struct ThreatSnapshot,326,SyncVar; ScriptableObject; NetworkBehaviour
+Assets/_Game/Threats/ThreatTuning.cs,Threats,Runtime / mixed,Raid,class ThreatTuning,41,CreateAssetMenu; ScriptableObject
+Assets/_Game/UI/Overhaul/CheatPanel.cs,UI,Runtime / mixed,Raid.UI,class CheatPanel; class ItemRow; class ModeSwitch,371,
+Assets/_Game/UI/Overhaul/Editor/FactoryAuthoring.cs,UI,Editor,Raid.UI.Editor,class FactoryAuthoring; interface scene; interface black,574,
+Assets/_Game/UI/Overhaul/Editor/PrototypeAuthoring.cs,UI,Editor,Raid.UI.Editor,class PrototypeAuthoring,69,
+Assets/_Game/UI/Overhaul/Editor/UiAuthoring.cs,UI,Editor,Raid.UI.Editor,class UiAuthoring; interface scene,43,
+Assets/_Game/UI/Overhaul/Editor/UiCapture.cs,UI,Editor,Raid.UI.Editor,class UiCapture,60,
+Assets/_Game/UI/Overhaul/Editor/UiPlayCompileGuard.cs,UI,Editor,Raid.UI.Editor,class UiPlayCompileGuard,19,InitializeOnLoad
+Assets/_Game/UI/Overhaul/Hud/AimReticle.cs,UI,Runtime / mixed,Raid.UI,class AimReticle,114,
+Assets/_Game/UI/Overhaul/Hud/DiveInstruments.cs,UI,Runtime / mixed,Raid.UI,class DiveInstruments; enum Mark,342,
+Assets/_Game/UI/Overhaul/Hud/FishingPullEdges.cs,UI,Runtime / mixed,Raid.UI,class FishingPullEdges,46,
+Assets/_Game/UI/Overhaul/Hud/HudDefenseSignals.cs,UI,Runtime / mixed,Raid.UI,class HudDefenseSignals; class Marker,91,
+Assets/_Game/UI/Overhaul/Hud/HudEdgePanel.cs,UI,Runtime / mixed,Raid.UI,struct HudBinding; struct HudHint; class HudSafeArea; class HudEdgePanel,133,
+Assets/_Game/UI/Overhaul/Hud/HudInputGlyph.cs,UI,Runtime / mixed,Raid.UI,class HudInputGlyph; enum Control,84,
+Assets/_Game/UI/Overhaul/Hud/HudView.cs,UI,Runtime / mixed,Raid.UI,class HudView,176,
+Assets/_Game/UI/Overhaul/Hud/HudWarningEdges.cs,UI,Runtime / mixed,Raid.UI,class HudWarningEdges,41,
+Assets/_Game/UI/Overhaul/Hud/HudWarnings.cs,UI,Runtime / mixed,Raid.UI,class HudWarnings; enum Signal,149,
+Assets/_Game/UI/Overhaul/Hud/LineTensionArc.cs,UI,Runtime / mixed,Raid.UI,class LineTensionArc,83,
+Assets/_Game/UI/Overhaul/Hud/ProcessingReceiptHud.cs,UI,Runtime / mixed,Raid.UI,class ProcessingReceiptHud,130,
+Assets/_Game/UI/Overhaul/Hud/ReelReadout.cs,UI,Runtime / mixed,Raid.UI,class ReelReadout,152,
+Assets/_Game/UI/Overhaul/Hud/UiText.ContextActions.cs,UI,Runtime / mixed,Raid.UI,class UiText,292,
+Assets/_Game/UI/Overhaul/Hud/UiText.Hud.cs,UI,Runtime / mixed,Raid.UI,class UiText,72,
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,UI,Runtime / mixed,Raid.UI,class MenuView; class CrewRow; class SettingRow,354,
+Assets/_Game/UI/Overhaul/Menu/UiText.Menu.cs,UI,Runtime / mixed,Raid.UI,class UiText,89,
+Assets/_Game/UI/Overhaul/ReticleBoardInput.cs,UI,Runtime / mixed,Raid.UI,class ReticleBoardInput,121,
+Assets/_Game/UI/Overhaul/Terminal/CargoView.cs,UI,Runtime / mixed,Raid.UI,class CargoView,91,
+Assets/_Game/UI/Overhaul/Terminal/MaterialStrip.cs,UI,Runtime / mixed,Raid.UI,class MaterialStrip,91,
+Assets/_Game/UI/Overhaul/Terminal/Raid019SkillTrial.cs,UI,Test / QA,Raid.UI,class Raid019SkillTrial; class Report; class FrameSample,452,RuntimeInitializeOnLoadMethod; InitializeOnLoad; MonoBehaviour
+Assets/_Game/UI/Overhaul/Terminal/SkillBoardPaint.cs,UI,Runtime / mixed,Raid.UI,class SkillBoardMesh; class SkillSectorGraphic; class SkillSectorButton; enum SkillNodeState; class SkillNodeBadge; class SkillWires; struct Link; enum SkillMaterial; class SkillMaterialGlyph,326,
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.Technology.cs,UI,Runtime / mixed,Raid.UI,class SkillTreeView; class RecipePicture; class RecipeEdge,418,
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.cs,UI,Runtime / mixed,Raid.UI,class SkillTreeView; class Sector; class Card; class SkillPurchaseButton; class SkillGraphPan,885,MonoBehaviour
+Assets/_Game/UI/Overhaul/Terminal/TerminalParts.cs,UI,Runtime / mixed,Raid.UI,class TerminalParts,61,
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.Routing.cs,UI,Runtime / mixed,Raid.UI,class TerminalView,153,
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.cs,UI,Runtime / mixed,Raid.UI,class TerminalView,289,
+Assets/_Game/UI/Overhaul/Terminal/UiText.Terminal.cs,UI,Runtime / mixed,Raid.UI,class UiText,115,
+Assets/_Game/UI/Overhaul/UiButtonFeedback.cs,UI,Runtime / mixed,Raid.UI,class UiButtonFeedback,26,MonoBehaviour
+Assets/_Game/UI/Overhaul/UiContext.cs,UI,Runtime / mixed,Raid.UI,enum UiInteraction; class UiContext,82,SyncVar
+Assets/_Game/UI/Overhaul/UiKit.cs,UI,Runtime / mixed,Raid.UI,class UiKit,104,
+Assets/_Game/UI/Overhaul/UiQaProbe.cs,UI,Runtime / mixed,Raid.UI,class UiQaProbe; class Request; class Snapshot; class MarineReadout; class DiverMovementReadout; class DropReadout; class Control; class BackgroundAimMouse,550,RuntimeInitializeOnLoadMethod; InitializeOnLoad; MonoBehaviour
+Assets/_Game/UI/Overhaul/UiRoot.cs,UI,Runtime / mixed,Raid.UI,class UiRoot,721,RuntimeInitializeOnLoadMethod; InitializeOnLoad; MonoBehaviour
+Assets/_Game/UI/Overhaul/UiText.Root.cs,UI,Runtime / mixed,Raid.UI,class UiText,18,
+Assets/_Game/UI/Overhaul/UiText.cs,UI,Runtime / mixed,Raid.UI,class UiText,32,
+Assets/_Game/UI/Overhaul/UiTheme.cs,UI,Runtime / mixed,Raid.UI,class UiPalette; class UiTheme; class UiInputGate; enum UiPage; interface IUiController; class UiSettings,79,
+Assets/_Game/UI/RaidStatusHud.cs,UI,Runtime / mixed,Raid,class RaidStatusHud,42,MonoBehaviour
+Assets/_Game/VisualSlice/Editor/DepthOneVisual.cs,VisualSlice,Editor,Raid.VisualSlice.Editor,class DepthOneVisual,191,
+Assets/_Game/VisualSlice/Editor/ParasiteVisual.cs,VisualSlice,Editor,Raid.VisualSlice.Editor,class ParasiteVisual,174,
+Assets/_Game/VisualSlice/Editor/ShipVisual.cs,VisualSlice,Editor,Raid.VisualSlice.Editor,class ShipVisual,134,
+Assets/_Game/VisualSlice/Editor/VisualKit.cs,VisualSlice,Editor,Raid.VisualSlice.Editor,class VisualKit,102,
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,VisualSlice,Editor,Raid.VisualSlice.Editor,class VisualSliceAuthoring,107,ScriptableObject
+Assets/_Game/VisualSlice/Runtime/FishVisualMotion.cs,VisualSlice,Runtime / mixed,Raid.VisualSlice,class FishVisualMotion,17,MonoBehaviour
+Assets/_Game/VisualSlice/Runtime/KelpSway.cs,VisualSlice,Runtime / mixed,Raid.VisualSlice,class KelpSway,33,MonoBehaviour
+Assets/_Game/VisualSlice/Runtime/ParasiteMotion.cs,VisualSlice,Runtime / mixed,Raid.VisualSlice,class ParasiteMotion,53,MonoBehaviour
+Assets/_Game/VisualSlice/Runtime/SlicePresentation.cs,VisualSlice,Runtime / mixed,Raid.VisualSlice,class SlicePresentation,69,MonoBehaviour

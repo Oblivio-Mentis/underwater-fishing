@@ -1,0 +1,730 @@
+﻿path,line,creation or resource reference
+Assets/_Game/Editor/ExpeditionSceneAuthoring.cs,42,"var group=new GameObject(""Редактирование экспедиции"");"
+Assets/_Game/Editor/ExpeditionSceneAuthoring.cs,45,var layout=group.AddComponent<ExpeditionLayout>();
+Assets/_Game/Editor/ExpeditionSceneAuthoring.cs,98,"var shader=Resources.Load<Shader>(""RaidPipeWater"");"
+Assets/_Game/Editor/ExpeditionSceneAuthoring.cs,111,"var throat=Resources.Load<Shader>(""RaidKrakenGullet"");"
+Assets/_Game/Editor/ExpeditionSceneAuthoring.cs,125,var collider=layout.dispenser.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Editor/ExpeditionSceneAuthoring.cs,152,"var root=new GameObject(""Gosha"");"
+Assets/_Game/Editor/ExpeditionSceneAuthoring.cs,154,var view=root.AddComponent<GoshaView>();
+Assets/_Game/Editor/ExpeditionSceneAuthoring.cs,162,"filter.sharedMesh=Asset($""Gosha rig {++index:00} {filter.name}"",Object.Instantiate(filter.sharedMesh));"
+Assets/_Game/Editor/ExpeditionSceneAuthoring.cs,218,var marker=new GameObject(name);
+Assets/_Game/Editor/ExpeditionSceneAuthoring.cs,243,"if(filter.sharedMesh && !filter.GetComponent<TMP_Text>())filter.sharedMesh=Asset(""Vendor ""+(++meshIndex)+"" ""+filter.name,Object.Instantiate(filter.sharedMesh));"
+Assets/_Game/Editor/ExpeditionSceneAuthoring.cs,271,"clone.mainTexture=Asset(""Equipment paint detail"",Object.Instantiate(texture));"
+Assets/_Game/Editor/IndustrialFisheryReview.cs,45,var go=new GameObject(kinds[i]);preview.AddSingleGO(go);
+Assets/_Game/Editor/IndustrialFisheryReview.cs,46,var shell=go.AddComponent<TechRigShell>();shell.Build(kinds[i]);
+Assets/_Game/Editor/PlayableAuthoring.cs,20,if(prefab.GetComponent<RescueTool>()==null) prefab.AddComponent<RescueTool>();
+Assets/_Game/Editor/PlayableAuthoring.cs,23,"var go=new GameObject(""Game rules""); go.AddComponent<NetworkObject>();"
+Assets/_Game/Editor/PlayableAuthoring.cs,24,var world=go.AddComponent<RaidWorld>(); var threats=go.AddComponent<ThreatDirector>();
+Assets/_Game/Editor/PlayableAuthoring.cs,25,go.AddComponent<RaidStatusHud>();
+Assets/_Game/Editor/PlayableAuthoring.cs,31,if(authenticator==null) authenticator=session.gameObject.AddComponent<LobbyAuthenticator>();
+Assets/_Game/Editor/PlayableAuthoring.cs,34,if(server==null) server=session.gameObject.AddComponent<FishNet.Managing.Server.ServerManager>();
+Assets/_Game/Editor/PlayableAuthoring.cs,56,loot.AddComponent<NetworkObject>(); var actor=loot.AddComponent<LootActor>(); actor.tier=tier;
+Assets/_Game/Editor/PlayableAuthoring.cs,59,"var rubble=new GameObject(""Rubble rescue gym""); rubble.transform.position=new Vector3(-8,-4,20);"
+Assets/_Game/Editor/PlayableAuthoring.cs,60,"var trigger=rubble.AddComponent<BoxCollider>(); trigger.isTrigger=true; trigger.size=new Vector3(4,3,4);"
+Assets/_Game/Editor/PlayableAuthoring.cs,61,rubble.AddComponent<Rigidbody>().isKinematic=true; rubble.AddComponent<RubbleTrap>();
+Assets/_Game/Editor/Raid014Validation.cs,209,t.tuning = UnityEngine.Object.Instantiate(t.tuning);
+Assets/_Game/Editor/RaidProjectBuilder.cs,49,"var light = new GameObject(""Directional Light"").AddComponent<Light>();"
+Assets/_Game/Editor/RaidProjectBuilder.cs,54,"var lamp=new GameObject(""Interior lamp"").AddComponent<Light>();"
+Assets/_Game/Editor/RaidProjectBuilder.cs,62,"var camera=new GameObject(""Menu Camera"",typeof(Camera)).GetComponent<Camera>();"
+Assets/_Game/Editor/RaidProjectBuilder.cs,68,"var diver=new GameObject(""Diver"");"
+Assets/_Game/Editor/RaidProjectBuilder.cs,70,var controller=diver.AddComponent<CharacterController>(); controller.height=1.8f; controller.radius=.35f;
+Assets/_Game/Editor/RaidProjectBuilder.cs,71,diver.AddComponent<NetworkObject>();
+Assets/_Game/Editor/RaidProjectBuilder.cs,72,var motor=diver.AddComponent<DiverMotor>(); motor.tuning=tuning;
+Assets/_Game/Editor/RaidProjectBuilder.cs,85,"var net=new GameObject(""RAID Network""); net.SetActive(false);"
+Assets/_Game/Editor/RaidProjectBuilder.cs,86,var local=net.AddComponent<Tugboat>(); local.SetPort(7770); local.SetMaximumClients(5);
+Assets/_Game/Editor/RaidProjectBuilder.cs,87,var steam=net.AddComponent<FishySteamworks.FishySteamworks>();
+Assets/_Game/Editor/RaidProjectBuilder.cs,90,var mp=net.AddComponent<Multipass>();
+Assets/_Game/Editor/RaidProjectBuilder.cs,94,net.AddComponent<TransportManager>().Transport=mp;
+Assets/_Game/Editor/RaidProjectBuilder.cs,95,var manager=net.AddComponent<NetworkManager>(); manager.SpawnablePrefabs=objects;
+Assets/_Game/Editor/RaidProjectBuilder.cs,96,var spawner=net.AddComponent<PlayerSpawner>(); spawner.SetPlayerPrefab(prefab.GetComponent<NetworkObject>());
+Assets/_Game/Editor/RaidProjectBuilder.cs,98,"for(int i=0;i<5;i++) { var spawn=new GameObject(""Spawn ""+i).transform; spawn.position=new Vector3((i-2)*1.5f,1.2f,1); spawner.Spawns[i]=spawn; }"
+Assets/_Game/Editor/RaidProjectBuilder.cs,99,var session=net.AddComponent<RaidSession>(); var lobby=net.AddComponent<SteamLobby>();
+Assets/_Game/Editor/RaidProjectBuilder.cs,125,var label=new GameObject(text).AddComponent<TextMesh>(); label.text=text;
+Assets/_Game/Editor/TripoPredatorAuthoring.cs,70,"var group=new GameObject(""Predator Review"");"
+Assets/_Game/Editor/TripoPredatorAuthoring.cs,86,var go=new GameObject(model.species);
+Assets/_Game/Editor/TripoPredatorAuthoring.cs,94,var joint=new GameObject(ModelNames[i]).transform;
+Assets/_Game/Editor/TripoPredatorAuthoring.cs,103,"var arm=new GameObject(""Arm ""+(i%4+1)).transform;"
+Assets/_Game/Editor/TripoPredatorAuthoring.cs,123,var skin=go.AddComponent<SkinnedMeshRenderer>();
+Assets/_Game/Editor/TripoPredatorAuthoring.cs,146,var go=new GameObject(name);
+Assets/_Game/Editor/TripoPredatorAuthoring.cs,149,go.AddComponent<MeshFilter>().sharedMesh=mesh;
+Assets/_Game/Editor/TripoPredatorAuthoring.cs,150,var renderer=go.AddComponent<MeshRenderer>();
+Assets/_Game/Factory/DiveHands.cs,37,"avatar=Object.Instantiate(template,root,false);"
+Assets/_Game/Factory/DiveOutfit.cs,9,var pivot = new GameObject(name).transform;
+Assets/_Game/Factory/DiverAvatarRig.cs,101,model.gameObject.AddComponent<Animator>();
+Assets/_Game/Factory/DiverSuitVisual.Blast.cs,53,"blastPhysics=new GameObject(""Diver · blast ragdoll"").transform;"
+Assets/_Game/Factory/DiverSuitVisual.Blast.cs,90,var joint=new GameObject(label);
+Assets/_Game/Factory/DiverSuitVisual.Blast.cs,93,var rigid=joint.AddComponent<Rigidbody>();
+Assets/_Game/Factory/DiverSuitVisual.Blast.cs,108,var joint=child.gameObject.AddComponent<ConfigurableJoint>();
+Assets/_Game/Factory/DiverSuitVisual.cs,46,"avatar=Instantiate(diver.crewAppearance,body,false);"
+Assets/_Game/Factory/DiverSuitVisual.cs,108,"var cable=DiveOutfit.Pivot(body,""Observed harpoon cable"",Vector3.zero).gameObject.AddComponent<HarpoonShotFx>();"
+Assets/_Game/Factory/FactoryVisuals.cs,55,"travelling[i]=Instantiate(fishTemplate,transform);travelling[i].name=""Batch fish ""+i;travelling[i].gameObject.SetActive(false);"
+Assets/_Game/Factory/FactoryVisuals.cs,56,"stock[i]=Instantiate(fishTemplate,transform);stock[i].name=""Reservoir fish ""+i;stock[i].gameObject.SetActive(false);"
+Assets/_Game/Factory/FactoryVisuals.cs,59,"var shell=FindAnyObjectByType<Nereid.NereidVessel>()!=null?Resources.Load<Material>(""NereidBubbles""):null;"
+Assets/_Game/Factory/FactoryVisuals.cs,62,"var bubble=new GameObject(""Tank circulation bubble ""+i,typeof(MeshFilter),typeof(MeshRenderer));"
+Assets/_Game/Factory/HarpoonPresentation.cs,49,"var prefab=Resources.Load<GameObject>(""ExpeditionHarpoon"");"
+Assets/_Game/Factory/HarpoonPresentation.cs,63,member.gameObject.AddComponent<DiverSuitVisual>().Initialize(this);
+Assets/_Game/Factory/HarpoonPresentation.cs,205,"model=new GameObject(ModelName).transform;model.SetParent(view.transform,false);model.localPosition=owner.firstPersonAppearance.harpoonHip;"
+Assets/_Game/Factory/HarpoonPresentation.cs,208,"var rig=Instantiate(weaponAppearance,model,false);"
+Assets/_Game/Factory/HarpoonPresentation.cs,227,"loadedBolt=new GameObject(""Loaded spear and barbed head"").transform;loadedBolt.SetParent(model,false);"
+Assets/_Game/Factory/HarpoonPresentation.cs,246,"reel=new GameObject(""Cable reel and crank"").transform;reel.SetParent(model,false);reel.localPosition=new Vector3(-.096f,-.012f,-.054f);"
+Assets/_Game/Factory/HarpoonPresentation.cs,274,"slide=new GameObject(""Spring-loaded receiver slide"").transform;slide.SetParent(model,false);"
+Assets/_Game/Factory/HarpoonPresentation.cs,276,"var muzzle=new GameObject(""Harpoon muzzle anchor"").transform;muzzle.SetParent(model,false);muzzle.localPosition=new Vector3(0,.025f,.34f);"
+Assets/_Game/Factory/HarpoonPresentation.cs,282,"var fx=new GameObject(""Owned harpoon shot presentation"");fx.transform.SetParent(view.transform,false);shotFx=fx.AddComponent<HarpoonShotFx>();"
+Assets/_Game/Factory/HarpoonPresentation.cs,293,"var rig=Instantiate(weaponAppearance,worldGun,false);"
+Assets/_Game/Factory/HarpoonPresentation.cs,325,part.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+Assets/_Game/Factory/HarpoonPresentation.cs,326,part.gameObject.AddComponent<MeshRenderer>().sharedMaterial=batch.Key;
+Assets/_Game/Factory/HarpoonPresentation.cs,349,"var part=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));part.hideFlags=HideFlags.DontSave;"
+Assets/_Game/Factory/HarpoonShotFx.cs,67,"flightBolt=Instantiate(template,transform,false);flightBolt.name=""Accepted-shot flying bolt"";flightBolt.gameObject.SetActive(false);"
+Assets/_Game/Factory/HarpoonShotFx.cs,68,"var go=new GameObject(""Braided harpoon cable"");go.transform.SetParent(transform,false);cable=go.AddComponent<LineRenderer>();"
+Assets/_Game/Factory/ThreatPresentation.cs,19,"var shader=Resources.Load<Shader>(""NereidFishSkin"");"
+Assets/_Game/Factory/ThreatPresentation.cs,94,"var root=new GameObject(raider?""Prototype raider silhouette"":""Prototype predator silhouette"").transform;"
+Assets/_Game/Factory/ThreatPresentation.cs,173,filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+Assets/_Game/Factory/ThreatPresentation.cs,180,"{var node=new GameObject(name).transform;node.gameObject.hideFlags=HideFlags.DontSave;node.SetParent(parent,false);node.localPosition=position;return node;}"
+Assets/_Game/Factory/ThreatPresentation.cs,185,"var part=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));part.hideFlags=HideFlags.DontSave;part.transform.SetParent(parent,false);"
+Assets/_Game/Factory/UnderwaterGrading.cs,88,"cached=Resources.Load<UnderwaterGrading>(""UnderwaterGrading"");"
+Assets/_Game/Factory/UnderwaterLook.Ocean.cs,62,"var node=new GameObject(""Diver helmet inspection light"");"
+Assets/_Game/Factory/UnderwaterLook.Ocean.cs,67,diveLamp=node.AddComponent<Light>();
+Assets/_Game/Factory/UnderwaterLook.cs,26,original=volume.sharedProfile;profile=Instantiate(original);volume.sharedProfile=profile;
+Assets/_Game/Factory/UnderwaterLook.cs,64,"var go=new GameObject(""Local exhaust microbubbles"");go.transform.SetParent(parent,false);go.transform.localPosition=new Vector3(.35f,-.45f,.8f);"
+Assets/_Game/Factory/UnderwaterLook.cs,65,"bubbles=go.AddComponent<ParticleSystem>();bubbles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);"
+Assets/_Game/Factory/UnderwaterLook.cs,79,"var source=Resources.Load<Material>(""NereidBubbles"");"
+Assets/_Game/Fishing/CatchFishModel.cs,51,var model = body.AddComponent<CatchFishModel>();
+Assets/_Game/Fishing/CatchFishModel.cs,72,var part = new GameObject(label);
+Assets/_Game/Fishing/CatchFishModel.cs,74,part.AddComponent<MeshFilter>().sharedMesh = mesh;
+Assets/_Game/Fishing/CatchFishModel.cs,75,part.AddComponent<MeshRenderer>().sharedMaterials = materials;
+Assets/_Game/Fishing/CatchFishModel.cs,111,spineMesh = Instantiate(shape.body);
+Assets/_Game/Fishing/CatchFishModel.cs,250,"var wetShader=Resources.Load<Shader>(""NereidFishSkin"");"
+Assets/_Game/Fishing/Editor/FishingAuthoring.cs,76,if (fish.GetComponent<NetworkObject>() == null) fish.AddComponent<NetworkObject>();
+Assets/_Game/Fishing/Editor/FishingAuthoring.cs,77,if (fish.GetComponent<Collider>() == null) fish.AddComponent<SphereCollider>();
+Assets/_Game/Fishing/Editor/FishingAuthoring.cs,79,if (actor == null) actor = fish.AddComponent<FishActor>();
+Assets/_Game/Fishing/Editor/FishingAuthoring.cs,92,if (tool == null) tool = player.AddComponent<HarpoonTool>();
+Assets/_Game/Fishing/FeelLab.cs,26,"var lab = new GameObject(""Feel lab"").AddComponent<FeelLab>();"
+Assets/_Game/Fishing/FishActor.Fx.cs,139,var go = new GameObject(name);
+Assets/_Game/Fishing/FishActor.Fx.cs,141,var ps = go.AddComponent<ParticleSystem>();
+Assets/_Game/Fishing/FishActor.Fx.cs,176,"var bubbleSource = Resources.Load<Material>(""NereidBubbles"");"
+Assets/_Game/Fishing/FishActor.Fx.cs,177,"var siltShader = Resources.Load<Shader>(""NereidSilt"");"
+Assets/_Game/Fishing/FishActor.Fx.cs,246,"var silt = new GameObject(""Bottom silt"");"
+Assets/_Game/Fishing/FishActor.Fx.cs,248,siltCloud = silt.AddComponent<ParticleSystem>();
+Assets/_Game/Fishing/FishActor.Wake.cs,49,"var shader = Resources.Load<Shader>(""NereidFishWake"");"
+Assets/_Game/Fishing/FishActor.Wake.cs,55,"var emitter = new GameObject(""Fish wake"");"
+Assets/_Game/Fishing/FishActor.Wake.cs,57,var trail = emitter.AddComponent<TrailRenderer>();
+Assets/_Game/Fishing/FishActor.cs,140,var surface=part.gameObject.AddComponent<MeshCollider>();
+Assets/_Game/Fishing/FishActor.cs,166,if (_presentation == null) _presentation = gameObject.AddComponent<FsmPresentationDriver>();
+Assets/_Game/Fishing/FishingRecorder.cs,39,"if (Active == null) Active = new GameObject(""RAID-018 owned camera recorder"").AddComponent<FishingRecorder>();"
+Assets/_Game/Fishing/FishingTrial.Ball.cs,25,"var partition=new GameObject(""Temporary solid test partition"");"
+Assets/_Game/Fishing/FishingTrial.Ball.cs,28,"partition.AddComponent<BoxCollider>().size=new Vector3(.9f,1,.2f);"
+Assets/_Game/Fishing/FishingTrial.cs,52,"var trial = new GameObject(""Two-peer fishing verification"").AddComponent<FishingTrial>();"
+Assets/_Game/Fishing/FishingTrial.cs,64,"var trial = new GameObject(""Two-peer fishing verification"").AddComponent<FishingTrial>();"
+Assets/_Game/Fishing/HarpoonSurfaceTrial.cs,12,"var fixture=new GameObject(""Transient harpoon surface verification"") {hideFlags=HideFlags.HideAndDontSave};"
+Assets/_Game/Fishing/HarpoonSurfaceTrial.cs,83,var collider=part.gameObject.AddComponent<MeshCollider>();
+Assets/_Game/Fishing/HarpoonTool.cs,251,"var rope = new GameObject(""Harpoon line"");"
+Assets/_Game/Fishing/HarpoonTool.cs,253,_line = rope.AddComponent<LineRenderer>();
+Assets/_Game/Fishing/TechCrewTrial.cs,54,"var trial=new GameObject(""Technology network crew trial"").AddComponent<TechCrewTrial>();"
+Assets/_Game/Fishing/WetCargoShoal.cs,63,if(shoal==null)shoal=basket.gameObject.AddComponent<WetCargoShoal>();
+Assets/_Game/Fishing/WetCargoShoal.cs,77,"reservoir=new GameObject(""Aquarium · delivered catches"").transform;"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,22,"var go = new GameObject(""Pressure lock water VFX"");"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,24,var vfx = go.AddComponent<AirlockWaterVfx>();
+Assets/_Game/Nereid/AirlockWaterVfx.cs,34,"var template = Resources.Load<Material>(""LockSpray"");"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,60,var go = new GameObject(name);
+Assets/_Game/Nereid/AirlockWaterVfx.cs,63,var ps = go.AddComponent<ParticleSystem>();
+Assets/_Game/Nereid/ArtPassTrial.cs,62,"var driver=new GameObject(""RAID-016 art comparison"").AddComponent<ArtPassTrial>();"
+Assets/_Game/Nereid/CageReceivingHopper.cs,26,"var node=new GameObject(""Cage receiving lock"").transform;"
+Assets/_Game/Nereid/CageReceivingHopper.cs,29,var result=node.gameObject.AddComponent<CageReceivingHopper>();
+Assets/_Game/Nereid/CageReceivingHopper.cs,143,node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+Assets/_Game/Nereid/CageReceivingHopper.cs,144,var renderer=node.gameObject.AddComponent<MeshRenderer>();
+Assets/_Game/Nereid/CageReceivingHopper.cs,151,"var p=new GameObject(name).transform;p.SetParent(parent,false);p.localPosition=at;return p;"
+Assets/_Game/Nereid/CageReceivingHopper.cs,157,p.gameObject.AddComponent<MeshFilter>().sharedMesh=cube;
+Assets/_Game/Nereid/CageReceivingHopper.cs,158,var r=p.gameObject.AddComponent<MeshRenderer>();r.sharedMaterial=material;return r;
+Assets/_Game/Nereid/CargoBasket.cs,56,var result=basket.gameObject.AddComponent<CargoBasket>();
+Assets/_Game/Nereid/CargoBasket.cs,64,var component=parent.gameObject.AddComponent<CargoBasket>();
+Assets/_Game/Nereid/CargoBasket.cs,85,"var instrumentShader=Resources.Load<Shader>(""CargoInstrument"");"
+Assets/_Game/Nereid/CargoBasket.cs,124,touching.Add(hatch.gameObject.AddComponent<BoxCollider>());
+Assets/_Game/Nereid/CargoBasket.cs,134,dispatch=button.gameObject.AddComponent<CargoDispatch>();
+Assets/_Game/Nereid/CargoBasket.cs,136,button.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Nereid/CargoBasket.cs,156,"var lamp=Pivot(transform,""Cage work lights"",new Vector3(0,Rim-.26f,-End+.3f)).gameObject.AddComponent<Light>();"
+Assets/_Game/Nereid/CargoBasket.cs,195,var label=new GameObject(name).AddComponent<TextMeshPro>();
+Assets/_Game/Nereid/CargoBasket.cs,219,var stop=skin.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Nereid/CargoBasket.cs,243,var pivot=new GameObject(name).transform;
+Assets/_Game/Nereid/CargoBasket.cs,251,part.localScale=size;part.gameObject.AddComponent<MeshFilter>().sharedMesh=cube;
+Assets/_Game/Nereid/CargoBasket.cs,252,var mesh=part.gameObject.AddComponent<MeshRenderer>();
+Assets/_Game/Nereid/CargoLandingSilt.cs,103,"var shader=Resources.Load<Shader>(""NereidLandingSand"");"
+Assets/_Game/Nereid/CargoLandingSilt.cs,107,"var child=new GameObject(""Touchdown sediment"");"
+Assets/_Game/Nereid/CargoLandingSilt.cs,109,cloud=child.AddComponent<ParticleSystem>();
+Assets/_Game/Nereid/CargoLandingSilt.cs,128,"var fineShader=Resources.Load<Shader>(""NereidSilt"");"
+Assets/_Game/Nereid/CargoLandingSilt.cs,132,"fines=Instantiate(cloud,transform,false);fines.name=""Touchdown suspended fines"";"
+Assets/_Game/Nereid/CargoPresentationTrial.cs,35,"var go=new GameObject(""Cage QA"").AddComponent<CargoPresentationTrial>();"
+Assets/_Game/Nereid/CargoPresentationTrial.cs,270,"if(!driver)driver=new GameObject(""Physical cargo input trial"").AddComponent<UiQaProbe>();"
+Assets/_Game/Nereid/CrabHaulVisual.cs,35,var tr=new GameObject(name).transform;
+Assets/_Game/Nereid/CrabHaulVisual.cs,45,piece.gameObject.AddComponent<MeshFilter>().sharedMesh=sphere;
+Assets/_Game/Nereid/CrabHaulVisual.cs,46,piece.gameObject.AddComponent<MeshRenderer>().sharedMaterial=material;
+Assets/_Game/Nereid/CrabHaulVisual.cs,96,silt=dust.gameObject.AddComponent<ParticleSystem>();
+Assets/_Game/Nereid/DefenseAtmosphere/DefenseAtmosphereView.Cloud.cs,42,"var node=new GameObject(""Distant raid bank · ""+ModelNames[species],typeof(MeshFilter),typeof(MeshRenderer));"
+Assets/_Game/Nereid/DefenseAtmosphere/DefenseAtmosphereView.Currents.cs,59,"var shader=Resources.Load<Shader>(""DefenseAtmosphere/SuspendedCurrent"");"
+Assets/_Game/Nereid/DefenseAtmosphere/DefenseAtmosphereView.Currents.cs,66,"var node=new GameObject(""Water displaced by shoal"",typeof(MeshFilter),typeof(MeshRenderer));"
+Assets/_Game/Nereid/DefenseAtmosphere/DefenseAtmosphereView.cs,49,"if (!stock) stock = Resources.Load<DefenseAtmosphereSettings>(""DefenseAtmosphere/Atmosphere settings"");"
+Assets/_Game/Nereid/DefenseAtmosphere/DefenseAtmosphereView.cs,299,"var model = Resources.Load<GameObject>(""DefenseCreatures/Impostors/"" + ModelNames[i]);"
+Assets/_Game/Nereid/DefenseAtmosphere/DefenseAtmosphereView.cs,313,"var node=new GameObject(""Incoming silhouette ""+(i+1),typeof(MeshFilter),typeof(MeshRenderer));"
+Assets/_Game/Nereid/DefenseShield/Editor/DefenseFieldAuthoring.HullFit.cs,43,var controller=group.gameObject.AddComponent<NereidDefenseLighting>();
+Assets/_Game/Nereid/DefenseShield/Editor/DefenseFieldAuthoring.HullFit.cs,47,"var beamMaterial=Asset(""Defense beam in water"",new Material(Resources.Load<Shader>(""NereidWorkBeam"")));"
+Assets/_Game/Nereid/DefenseShield/Editor/DefenseFieldAuthoring.HullFit.cs,59,var lamp=controller.searchlights[index]=mount.gameObject.AddComponent<Light>();
+Assets/_Game/Nereid/DefenseShield/Editor/DefenseFieldAuthoring.HullFit.cs,72,var lamp=controller.alarmLights[i]=node.gameObject.AddComponent<Light>();
+Assets/_Game/Nereid/DefenseShield/Editor/DefenseFieldAuthoring.HullFit.cs,305,"var camera = new GameObject(""Temporary hull fit camera"").AddComponent<Camera>();"
+Assets/_Game/Nereid/DefenseShield/Editor/DefenseFieldAuthoring.cs,33,"var housingMaterial = new Material(Resources.Load<Shader>(""NereidReef""))"
+Assets/_Game/Nereid/DefenseShield/Editor/DefenseFieldAuthoring.cs,42,"var root = new GameObject(""Containment field"");"
+Assets/_Game/Nereid/DefenseShield/Editor/DefenseFieldAuthoring.cs,45,var view = root.AddComponent<DefenseFieldView>();
+Assets/_Game/Nereid/DefenseShield/Editor/DefenseFieldAuthoring.cs,93,var stand = Object.Instantiate(prefab);
+Assets/_Game/Nereid/DefenseShield/Editor/DefenseFieldAuthoring.cs,162,var child = new GameObject(name).transform;
+Assets/_Game/Nereid/DefenseShield/Editor/DefenseFieldAuthoring.cs,171,child.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+Assets/_Game/Nereid/DefenseShield/Editor/DefenseFieldAuthoring.cs,172,var renderer = child.gameObject.AddComponent<MeshRenderer>();
+Assets/_Game/Nereid/Editor/GoshaReceiverAuthoring.cs,43,"var endSocket = new GameObject(""GoshaInlet coupling"").transform;"
+Assets/_Game/Nereid/Editor/GoshaReceiverAuthoring.cs,46,var endPort = endSocket.gameObject.AddComponent<PipeSocket>();
+Assets/_Game/Nereid/Editor/GoshaReceiverAuthoring.cs,49,var startPort = pipeStart.gameObject.GetComponent<PipeSocket>() ?? pipeStart.gameObject.AddComponent<PipeSocket>();
+Assets/_Game/Nereid/Editor/GoshaReceiverAuthoring.cs,86,"var root = new GameObject(""GoshaReceiver"");"
+Assets/_Game/Nereid/Editor/GoshaReceiverAuthoring.cs,89,var receiver = root.AddComponent<GoshaReceiver>();
+Assets/_Game/Nereid/Editor/GoshaReceiverAuthoring.cs,95,"var hinge = new GameObject(""Flap hinge"").transform; hinge.SetParent(root.transform, false); hinge.localPosition = new Vector3(0, .33f, .2f);"
+Assets/_Game/Nereid/Editor/GoshaReceiverAuthoring.cs,104,"var mouth = new GameObject(""Mouth"").transform; mouth.SetParent(root.transform, false); mouth.localPosition = new Vector3(0, 0, .95f);"
+Assets/_Game/Nereid/Editor/GoshaReceiverAuthoring.cs,105,"var pipeStart = new GameObject(""Pipe start"").transform; pipeStart.SetParent(root.transform, false); pipeStart.localPosition = new Vector3(0, 0, -.62f);"
+Assets/_Game/Nereid/Editor/GoshaReceiverAuthoring.cs,106,"var dry = new GameObject(""Dry slot"").transform; dry.SetParent(root.transform, false); dry.localPosition = new Vector3(0, -.5f, .75f);"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,40,"root=new GameObject(""NEREID Rebuilt Vessel"").transform;"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,44,var vessel=root.gameObject.AddComponent<NereidVessel>();
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,45,root.gameObject.AddComponent<NereidVfx>();
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,46,root.gameObject.AddComponent<NereidFeedingReaction>();
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,47,root.gameObject.AddComponent<NereidAim>();
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,92,{var collider=renderer.gameObject.AddComponent<MeshCollider>();collider.sharedMesh=renderer.GetComponent<MeshFilter>().sharedMesh;}
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,127,"if(renderer.name.Contains(""CreatureSkin"")||renderer.name.Contains(""CreatureDark""))renderer.gameObject.AddComponent<MeshCollider>().sharedMesh=renderer.GetComponent<MeshFilter>().sharedMesh;"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,129,var motion=go.AddComponent<NereidCreatureMotion>();motion.eyes=eyes.Distinct().ToArray();
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,136,"if(tuning==null){tuning=Object.Instantiate(world.tuning);tuning.name=""NereidWorld"";AssetDatabase.CreateAsset(tuning,tuningPath);}"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,158,"if(threatTuning==null){threatTuning=Object.Instantiate(threats.tuning);AssetDatabase.CreateAsset(threatTuning,threatPath);}"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,172,"var lamp=new GameObject(""Caged luminaire downlight"");lamp.transform.SetParent(root,false);lamp.transform.localPosition=new Vector3(side*3.89f,3.53f,z);lamp.transform.localRotation=Quaternion.Euler(90,0,0);"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,173,"var spot=lamp.AddComponent<Light>();spot.type=LightType.Spot;spot.color=new Color(1,.76f,.49f);spot.intensity=z<0?77:66;spot.range=7.8f;spot.spotAngle=105;spot.innerSpotAngle=65;spot.shadows=z==-1.97f?LightShadows.Soft:LightShadows.None;spot.shadowBias=.025f;spot.shadowNormalBias=.15f;"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,190,"var waterLight=new GameObject(""Daylight above the bow"");"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,194,var blueShaft=waterLight.AddComponent<Light>();
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,207,"var fixture=new GameObject(""Exterior graft inspection beam"");fixture.transform.SetParent(root,false);fixture.transform.localPosition=position+rotation*Vector3.forward*.15f;fixture.transform.localRotation=rotation;"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,208,"var beam=fixture.AddComponent<Light>();beam.type=LightType.Spot;beam.color=new Color(.48f,.74f,.88f);beam.intensity=1000;beam.range=18;beam.spotAngle=85;beam.innerSpotAngle=50;beam.shadows=LightShadows.Soft;"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,210,"var go=new GameObject(""Interior reflection / refresh once"");go.transform.SetParent(root,false);go.transform.localPosition=new Vector3(3,1.5f,-1);"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,211,var reflection=go.AddComponent<ReflectionProbe>();reflection.mode=ReflectionProbeMode.Realtime;reflection.refreshMode=ReflectionProbeRefreshMode.OnAwake;
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,272,var owner=vessel.GetComponent<NereidShipScreens>();if(owner==null)owner=vessel.gameObject.AddComponent<NereidShipScreens>();
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,278,"var go=new GameObject(""Live idle instrument"");go.transform.SetParent(station.screenAnchor,false);go.transform.localPosition=new Vector3(0,0,-.012f);"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,279,"var text=go.AddComponent<TMPro.TextMeshPro>();text.font=AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>(""Assets/_Game/UI/Overhaul/Fonts/PTSans-SDF.asset"");"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,435,"var go=new GameObject(""Cylindrical tank collision"");go.transform.SetParent(root,false);go.transform.localPosition=new Vector3(0,0,-3);"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,436,"var wall=go.AddComponent<MeshCollider>();wall.sharedMesh=SaveMesh(""PressureTankCollision"",mesh);wall.convex=true;"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,454,"int side=i%2==0?-1:1;var go=new GameObject(""Nearby reef spire ""+i);go.transform.SetParent(root,false);"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,456,"go.AddComponent<MeshFilter>().sharedMesh=rock;go.AddComponent<MeshRenderer>().sharedMaterial=rockMaterial!=null?rockMaterial:mats[""Nereid_Dark""];go.AddComponent<MeshCollider>().sharedMesh=rock;"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,490,"{var go=new GameObject(name);go.transform.SetParent(root,false);go.transform.localPosition=p;go.AddComponent<BoxCollider>().size=size;}"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,498,"var go=new GameObject(name);go.transform.SetParent(root,false);go.transform.localPosition=p;var l=go.AddComponent<Light>();l.type=LightType.Point;l.color=color;l.intensity=intensity;l.range=range;l.shadows=shadows?LightShadows.Soft:LightShadows.None;l.shadowBias=.025f;l.shadowNormalBias=.18f;"
+Assets/_Game/Nereid/Editor/NereidDispatchAuthoring.cs,44,"var root=new GameObject(""Aquarium dispatch post"");"
+Assets/_Game/Nereid/Editor/NereidDispatchAuthoring.cs,51,foot.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Nereid/Editor/NereidDispatchAuthoring.cs,56,column.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Nereid/Editor/NereidDispatchAuthoring.cs,62,back.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Nereid/Editor/NereidDispatchAuthoring.cs,66,"var lamp=Pivot(head,""Valve face lighting"",new Vector3(0,.32f,-.57f)).gameObject.AddComponent<Light>();"
+Assets/_Game/Nereid/Editor/NereidDispatchAuthoring.cs,77,var station=chassis.gameObject.AddComponent<ShipConsole>();
+Assets/_Game/Nereid/Editor/NereidDispatchAuthoring.cs,103,icon.AddComponent<MeshFilter>().sharedMesh=Icon(feed);
+Assets/_Game/Nereid/Editor/NereidDispatchAuthoring.cs,104,icon.AddComponent<MeshRenderer>().sharedMaterial=ink;
+Assets/_Game/Nereid/Editor/NereidDispatchAuthoring.cs,110,var collider=face.gameObject.AddComponent<MeshCollider>();
+Assets/_Game/Nereid/Editor/NereidDispatchAuthoring.cs,112,var button=station.gameObject.AddComponent<NereidDispatchButton>();
+Assets/_Game/Nereid/Editor/NereidDispatchAuthoring.cs,136,var part=new GameObject(name).transform;
+Assets/_Game/Nereid/Editor/NereidEquipmentAuthoring.cs,249,var label=go.gameObject.AddComponent<TextMeshPro>();
+Assets/_Game/Nereid/Editor/NereidEquipmentAuthoring.cs,257,"{var t=new GameObject(name).transform;t.SetParent(parent,false);t.localPosition=position;return t;}"
+Assets/_Game/Nereid/Editor/NereidEquipmentAuthoring.cs,259,"{var t=Group(name,parent,position);t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=material;return t;}"
+Assets/_Game/Nereid/Editor/NereidHoistSwitchAuthoring.cs,41,foot.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Nereid/Editor/NereidHoistSwitchAuthoring.cs,43,column.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Nereid/Editor/NereidHoistSwitchAuthoring.cs,63,guard.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Nereid/Editor/NereidHoistSwitchAuthoring.cs,69,var collider = strike.gameObject.AddComponent<MeshCollider>();
+Assets/_Game/Nereid/Editor/NereidHoistSwitchAuthoring.cs,71,var button = station.gameObject.AddComponent<NereidDispatchButton>();
+Assets/_Game/Nereid/Editor/NereidMapAuthoring.cs,59,"var root=new GameObject(""NEREID fishing grounds"");"
+Assets/_Game/Nereid/Editor/NereidMapAuthoring.cs,60,var reef=root.AddComponent<NereidReef>();
+Assets/_Game/Nereid/Editor/NereidOperationsAuthoring.cs,49,"var weapon = Resources.Load<GameObject>(""ExpeditionHarpoon"");"
+Assets/_Game/Nereid/Editor/NereidOperationsAuthoring.cs,180,"var rig = Child(layout.transform,""Expedition navigation"",Vector3.zero).gameObject.AddComponent<NereidDeckNavigation>();"
+Assets/_Game/Nereid/Editor/NereidOperationsAuthoring.cs,240,var child = new GameObject(name).transform;
+Assets/_Game/Nereid/Editor/NereidOperationsAuthoring.cs,260,"var go = new GameObject(kind + "" · NEREID"");"
+Assets/_Game/Nereid/Editor/NereidOperationsAuthoring.cs,261,var station = go.AddComponent<ShipConsole>();
+Assets/_Game/Nereid/Editor/NereidOperationsAuthoring.cs,274,var face = station.screenAnchor.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Nereid/Editor/NereidOperationsAuthoring.cs,276,var instrument = go.AddComponent<NereidInstrument>();
+Assets/_Game/Nereid/Editor/NereidOperationsAuthoring.cs,278,"var text = Child(station.screenAnchor,""Live readout"",Vector3.back*.022f).gameObject.AddComponent<TextMeshPro>();"
+Assets/_Game/Nereid/Editor/NereidOperationsAuthoring.cs,302,pedestal.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Nereid/FacetedFlowMesh.cs,18,"var node=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));"
+Assets/_Game/Nereid/FacetedFlowMesh.cs,23,"var shader=Resources.Load<Shader>(""RaidFacetedFlow"");"
+Assets/_Game/Nereid/FlowFragments.cs,14,var node=new GameObject(name);
+Assets/_Game/Nereid/FlowFragments.cs,16,system=node.AddComponent<ParticleSystem>();
+Assets/_Game/Nereid/FlowFragments.cs,53,"var shader=Resources.Load<Shader>(""RaidFacetedFlow"");"
+Assets/_Game/Nereid/GoshaBallBody.cs,42,sphere=gameObject.AddComponent<SphereCollider>();sphere.radius=.145f;
+Assets/_Game/Nereid/GoshaBallBody.cs,45,body=gameObject.AddComponent<Rigidbody>();body.mass=.24f;body.linearDamping=.37f;body.angularDamping=.42f;
+Assets/_Game/Nereid/GoshaCrewTrial.cs,31,"var driver=new GameObject(""Gosha LAN trial"").AddComponent<GoshaCrewTrial>();"
+Assets/_Game/Nereid/GoshaHuntTrial.cs,54,"var go = new GameObject(""RAID-024 Gosha hunt trial"");"
+Assets/_Game/Nereid/GoshaHuntTrial.cs,56,go.AddComponent<GoshaHuntTrial>();
+Assets/_Game/Nereid/GoshaReceiver.cs,45,"var housing=new GameObject(""Гоша · обходной шлюз"");"
+Assets/_Game/Nereid/GoshaReceiver.cs,51,service=housing.AddComponent<NereidPipeRoute>();
+Assets/_Game/Nereid/GoshaReceiver.cs,65,"var endpoint=new GameObject(""Service coupling"").transform;"
+Assets/_Game/Nereid/GoshaReceiver.cs,67,var port=endpoint.gameObject.AddComponent<PipeSocket>();
+Assets/_Game/Nereid/GoshaView.Den.cs,42,shelterParts[stage].gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+Assets/_Game/Nereid/GoshaView.Den.cs,43,shelterParts[stage].gameObject.AddComponent<MeshRenderer>().sharedMaterial=shell;
+Assets/_Game/Nereid/GoshaView.Den.cs,105,node.gameObject.AddComponent<MeshFilter>().sharedMesh=JunkMesh(kind);
+Assets/_Game/Nereid/GoshaView.Den.cs,106,node.gameObject.AddComponent<MeshRenderer>().sharedMaterial=shell;
+Assets/_Game/Nereid/GoshaView.Work.cs,88,bag.gameObject.AddComponent<MeshFilter>().sharedMesh = bagMesh;
+Assets/_Game/Nereid/GoshaView.Work.cs,89,bag.gameObject.AddComponent<MeshRenderer>().sharedMaterial = shell;
+Assets/_Game/Nereid/GoshaView.Work.cs,110,net.gameObject.AddComponent<MeshFilter>().sharedMesh = netMesh;
+Assets/_Game/Nereid/GoshaView.Work.cs,111,net.gameObject.AddComponent<MeshRenderer>().sharedMaterial = shell;
+Assets/_Game/Nereid/GoshaView.Work.cs,118,"var bubbleSource = Resources.Load<Material>(""NereidBubbles"");"
+Assets/_Game/Nereid/GoshaView.Work.cs,119,"var siltShader = Resources.Load<Shader>(""NereidSilt"");"
+Assets/_Game/Nereid/GoshaView.Work.cs,183,var go = new GameObject(label);
+Assets/_Game/Nereid/GoshaView.Work.cs,185,var ps = go.AddComponent<ParticleSystem>();
+Assets/_Game/Nereid/GoshaView.cs,33,"{var o=new GameObject(label).transform;o.SetParent(parent,false);o.localPosition=offset;return o;}"
+Assets/_Game/Nereid/GoshaView.cs,37,node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+Assets/_Game/Nereid/GoshaView.cs,38,node.gameObject.AddComponent<MeshRenderer>().sharedMaterial=shell;
+Assets/_Game/Nereid/GoshaView.cs,46,"model=Instantiate(model,transform,false);"
+Assets/_Game/Nereid/GoshaView.cs,64,"shell=new Material(Resources.Load<Shader>(""NereidReef"")){name=""Gosha lacquer and woven ball""};"
+Assets/_Game/Nereid/GoshaView.cs,120,var model=gameObject.AddComponent<GoshaModel>();
+Assets/_Game/Nereid/GoshaView.cs,263,handBall.gameObject.AddComponent<MeshFilter>().sharedMesh=ball.GetComponent<MeshFilter>().sharedMesh;
+Assets/_Game/Nereid/GoshaView.cs,264,handBall.gameObject.AddComponent<MeshRenderer>().sharedMaterial=shell;
+Assets/_Game/Nereid/KrakenFlameFx.cs,20,"var node=new GameObject(""Firelight on the hull"",typeof(Light));"
+Assets/_Game/Nereid/NereidAirlock.Fairing.cs,14,"var hub=new GameObject(""Flared sea lock / docking collar"").transform;"
+Assets/_Game/Nereid/NereidAirlock.Fairing.cs,63,"var skinShader=Resources.Load<Shader>(""NereidHullCoating"");"
+Assets/_Game/Nereid/NereidAirlock.Fairing.cs,145,var obj=new GameObject(label);
+Assets/_Game/Nereid/NereidAirlock.Fairing.cs,149,obj.AddComponent<MeshFilter>().sharedMesh=mesh;
+Assets/_Game/Nereid/NereidAirlock.Fairing.cs,150,var renderer=obj.AddComponent<MeshRenderer>();
+Assets/_Game/Nereid/NereidAirlock.cs,34,if(doors) return doors.gameObject.AddComponent<NereidAirlock>();
+Assets/_Game/Nereid/NereidAirlock.cs,35,"var go=new GameObject(""Stern pressure lock"");"
+Assets/_Game/Nereid/NereidAirlock.cs,38,return go.AddComponent<NereidAirlock>();
+Assets/_Game/Nereid/NereidAirlock.cs,155,"var lum=new GameObject(""Amber chamber fill"");lum.transform.SetParent(transform,false);lum.transform.localPosition=new Vector3(4.3f,3.25f,0);"
+Assets/_Game/Nereid/NereidAirlock.cs,156,chamberKey=lum.AddComponent<Light>();chamberKey.type=LightType.Point;chamberKey.color=DryKey;chamberKey.intensity=8;chamberKey.range=8;chamberKey.shadows=LightShadows.None;
+Assets/_Game/Nereid/NereidAirlock.cs,157,"var wallLight=new GameObject(""Cool reflected lock light"").transform;"
+Assets/_Game/Nereid/NereidAirlock.cs,160,chamberFill=wallLight.gameObject.AddComponent<Light>();chamberFill.type=LightType.Point;
+Assets/_Game/Nereid/NereidAirlock.cs,194,"var leaf=new GameObject(outer?""Ocean door leaf"":""Cabin door leaf"").transform;leaf.SetParent(transform,false);"
+Assets/_Game/Nereid/NereidAirlock.cs,196,"var col=leaf.gameObject.AddComponent<BoxCollider>();col.size=new Vector3(.245f,3.22f,HalfDoor);"
+Assets/_Game/Nereid/NereidAirlock.cs,237,"var assembly=new GameObject(""Bevelled pressure armour"");"
+Assets/_Game/Nereid/NereidAirlock.cs,240,assembly.AddComponent<MeshFilter>().sharedMesh=pressurePlate;
+Assets/_Game/Nereid/NereidAirlock.cs,241,assembly.AddComponent<MeshRenderer>().sharedMaterial=trim;
+Assets/_Game/Nereid/NereidAirlock.cs,254,var pad=face.gameObject.AddComponent<AirlockPad>();pad.Id=id;pad.Sea=sea;pads[id]=pad;
+Assets/_Game/Nereid/NereidAirlock.cs,263,"var waterShader=Resources.Load<Shader>(""PressureLockWater"");"
+Assets/_Game/Nereid/NereidAirlock.cs,330,"var go=new GameObject(name);go.transform.SetParent(transform,false);go.transform.localPosition=at;go.transform.localRotation=Quaternion.LookRotation(-normal,Vector3.up);"
+Assets/_Game/Nereid/NereidAirlock.cs,331,"var text=go.AddComponent<TextMeshPro>();text.rectTransform.sizeDelta=new Vector2(width,height);"
+Assets/_Game/Nereid/NereidCreatureMotion.cs,23,"var go=new GameObject(""Breathing surface"");"
+Assets/_Game/Nereid/NereidCreatureMotion.cs,25,var animated=go.AddComponent<SkinnedMeshRenderer>();
+Assets/_Game/Nereid/NereidDeckExtension.Finishes.cs,195,frame.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+Assets/_Game/Nereid/NereidDeckExtension.Finishes.cs,196,frame.gameObject.AddComponent<MeshRenderer>().sharedMaterial=material;
+Assets/_Game/Nereid/NereidDeckExtension.Finishes.cs,203,var light=fixture.gameObject.AddComponent<Light>();
+Assets/_Game/Nereid/NereidDeckExtension.cs,34,var ground = vessel.gameObject.AddComponent<NereidDeckExtension>();
+Assets/_Game/Nereid/NereidDeckExtension.cs,38,"var expansion=Node(vessel.transform,""NEREID / machinery deck and bridge"",Vector3.zero).gameObject.AddComponent<NereidDeckExtension>();"
+Assets/_Game/Nereid/NereidDeckExtension.cs,105,"coating=Finish(Resources.Load<Shader>(""NereidHullCoating"")??lit,""NEREID / saddle plate"",new Color(.23f,.36f,.38f),.21f,.39f);"
+Assets/_Game/Nereid/NereidDeckExtension.cs,324,face=anchor.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Nereid/NereidDeckExtension.cs,361,var asset=Resources.Load<GameObject>(path+id);
+Assets/_Game/Nereid/NereidDeckExtension.cs,364,"var copy=Instantiate(asset,seat);"
+Assets/_Game/Nereid/NereidDeckExtension.cs,388,var light=lamp.gameObject.AddComponent<Light>();
+Assets/_Game/Nereid/NereidDeckExtension.cs,435,var item=new GameObject(label).transform;
+Assets/_Game/Nereid/NereidDeckExtension.cs,445,node.gameObject.AddComponent<BoxCollider>().size=size;
+Assets/_Game/Nereid/NereidDeckExtension.cs,515,part.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+Assets/_Game/Nereid/NereidDeckExtension.cs,516,var renderer=part.gameObject.AddComponent<MeshRenderer>();
+Assets/_Game/Nereid/NereidDecorativeShoals.cs,65,"var source=Resources.Load<Material>(""NereidShoal"");"
+Assets/_Game/Nereid/NereidDecorativeShoals.cs,97,var prefab=Resources.Load<GameObject>(name);
+Assets/_Game/Nereid/NereidFauna.cs,36,var material=new Material(Resources.Load<Shader>(shader)){name=name};owned.Add(material);return material;
+Assets/_Game/Nereid/NereidFauna.cs,41,"var node=new GameObject(name).transform;node.SetParent(parent,false);node.localPosition=offset;return node;"
+Assets/_Game/Nereid/NereidFauna.cs,47,piece.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+Assets/_Game/Nereid/NereidFauna.cs,48,piece.gameObject.AddComponent<MeshRenderer>().sharedMaterial=material;
+Assets/_Game/Nereid/NereidFauna.cs,157,silt=warning.gameObject.AddComponent<ParticleSystem>();
+Assets/_Game/Nereid/NereidFauna.cs,173,shadow.gameObject.AddComponent<MeshFilter>().sharedMesh=patch;
+Assets/_Game/Nereid/NereidFauna.cs,174,var shade=shadow.gameObject.AddComponent<MeshRenderer>();shade.sharedMaterial=mud;shade.shadowCastingMode=ShadowCastingMode.Off;
+Assets/_Game/Nereid/NereidFauna.cs,259,lureLight=lure.gameObject.AddComponent<Light>();
+Assets/_Game/Nereid/NereidFauna.cs,398,"var node=owner.Node(parent,label,Vector3.zero);node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;"
+Assets/_Game/Nereid/NereidFauna.cs,399,node.gameObject.AddComponent<MeshRenderer>().sharedMaterial=material;
+Assets/_Game/Nereid/NereidFeedingCameraImpulse.cs,72,"var shader=Resources.Load<Shader>(""RaidBlastRefraction"");"
+Assets/_Game/Nereid/NereidFeedingReaction.Fire.cs,54,"var effect=new GameObject(""Kraken fire breath"");"
+Assets/_Game/Nereid/NereidFeedingReaction.Fire.cs,56,fire=effect.AddComponent<KrakenFlameFx>();
+Assets/_Game/Nereid/NereidFeedingReaction.Lips.cs,24,deforming=Instantiate(original);
+Assets/_Game/Nereid/NereidFeedingReaction.cs,101,"var materialShader=Resources.Load<Shader>(""RaidKrakenGullet"");"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,107,animatedThroat=layout && layout.gulletMesh?Instantiate(layout.gulletMesh):KrakenGullet.Build();
+Assets/_Game/Nereid/NereidFeedingReaction.cs,109,else animatedThroat=Instantiate(originalThroat);
+Assets/_Game/Nereid/NereidFeedingReaction.cs,115,"var source=Resources.Load<Material>(""NereidBubbles"");"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,129,"var go=new GameObject(""Broken expelled foam ring ""+i);go.transform.SetParent(transform,false);var line=go.AddComponent<LineRenderer>();"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,136,"var flash=new GameObject(""Actual burp warm reflected light"");flash.transform.SetParent(mouth,false);flash.transform.localPosition=new Vector3(0,0,-.6f);"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,137,"pressureLight=flash.AddComponent<Light>();pressureLight.type=LightType.Point;pressureLight.color=new Color(1,.79f,.51f);pressureLight.range=12;pressureLight.intensity=0;pressureLight.shadows=LightShadows.None;"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,291,"var go=new GameObject(name);go.transform.SetParent(transform,false);var scale=transform.lossyScale;"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,293,"var ps=go.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);"
+Assets/_Game/Nereid/NereidHullLighting.Exterior.cs,66,var text=stencil.gameObject.AddComponent<TextMeshPro>();
+Assets/_Game/Nereid/NereidHullLighting.Exterior.cs,94,var lamp=optic.gameObject.AddComponent<Light>();
+Assets/_Game/Nereid/NereidHullLighting.cs,65,"var shader=Resources.Load<Shader>(""NereidWorkBeam"");"
+Assets/_Game/Nereid/NereidHullLighting.cs,80,volume.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+Assets/_Game/Nereid/NereidHullLighting.cs,81,var renderer=waterBeams[i]=volume.gameObject.AddComponent<MeshRenderer>();
+Assets/_Game/Nereid/NereidHullLighting.cs,95,"var shader=Resources.Load<Shader>(""NereidHullCoating"");"
+Assets/_Game/Nereid/NereidHullLighting.cs,172,var light=optic.gameObject.AddComponent<Light>();
+Assets/_Game/Nereid/NereidHullLighting.cs,238,"var node=new GameObject(label).transform;node.SetParent(parent,false);node.localPosition=local;"
+Assets/_Game/Nereid/NereidHullLighting.cs,254,node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+Assets/_Game/Nereid/NereidHullLighting.cs,255,var renderer=node.gameObject.AddComponent<MeshRenderer>();
+Assets/_Game/Nereid/NereidReef.Authoring.cs,19,"var reefShader=Resources.Load<Shader>(""NereidReef"");"
+Assets/_Game/Nereid/NereidReef.Authoring.cs,20,"var shaftShader=Resources.Load<Shader>(""NereidLightColumns"");"
+Assets/_Game/Nereid/NereidReef.Authoring.cs,41,"gameObject.AddComponent<NereidWaterLife>().Build(shallowBed,deepBed);"
+Assets/_Game/Nereid/NereidReef.Authoring.cs,55,var region=new GameObject(label);
+Assets/_Game/Nereid/NereidReef.Authoring.cs,234,"var shader=Resources.Load<Shader>(""NereidWaterDistance"");"
+Assets/_Game/Nereid/NereidReef.Authoring.cs,284,var piece=new GameObject(label);
+Assets/_Game/Nereid/NereidReef.Authoring.cs,288,piece.AddComponent<MeshFilter>().sharedMesh=mesh;
+Assets/_Game/Nereid/NereidReef.Authoring.cs,289,var renderer=piece.AddComponent<MeshRenderer>();
+Assets/_Game/Nereid/NereidReef.Authoring.cs,292,if(solid)piece.AddComponent<MeshCollider>().sharedMesh=mesh;
+Assets/_Game/Nereid/NereidReef.DepthArt.cs,27,"var source=Resources.Load<TextAsset>(""ReefRockForms/""+RockNames[i]);"
+Assets/_Game/Nereid/NereidReef.Expedition.cs,51,"var preset=Resources.Load<GameObject>(""ExpeditionAssets/ReodesuxzLocal/""+name);"
+Assets/_Game/Nereid/NereidServiceFittings.cs,27,var artist = group.gameObject.AddComponent<NereidServiceFittings>();
+Assets/_Game/Nereid/NereidServiceFittings.cs,145,"if (atlas != null) material.SetTexture(""_BaseMap"", Resources.Load<Texture2D>(Folder + ""Textures/"" + atlas));"
+Assets/_Game/Nereid/NereidServiceFittings.cs,171,"model = Resources.Load<GameObject>(Folder + ""Models/"" + name);"
+Assets/_Game/Nereid/NereidServiceFittings.cs,179,var group = new GameObject(name).transform;
+Assets/_Game/Nereid/NereidServiceFittings.cs,259,group.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+Assets/_Game/Nereid/NereidServiceFittings.cs,260,var renderer = group.gameObject.AddComponent<MeshRenderer>();
+Assets/_Game/Nereid/NereidSurfaceFinish.cs,17,"if (coating == null) coating = Resources.Load<Shader>(""NereidHullCoating"");"
+Assets/_Game/Nereid/NereidTransitFilm.cs,21,"var camera = new GameObject(""Transit inspection camera"").AddComponent<Camera>();"
+Assets/_Game/Nereid/NereidVessel.cs,46,gameObject.AddComponent<NereidHullLighting>();
+Assets/_Game/Nereid/NereidVfx.cs,17,gameObject.AddComponent<NereidDecorativeShoals>();
+Assets/_Game/Nereid/NereidVfx.cs,19,"var source=Resources.Load<Material>(""NereidBubbles"");if(source==null||factory==null){enabled=false;return;}"
+Assets/_Game/Nereid/NereidVfx.cs,53,"var go=new GameObject(name);go.transform.SetParent(transform,false);go.transform.localPosition=point;"
+Assets/_Game/Nereid/NereidVfx.cs,54,"var ps=go.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);"
+Assets/_Game/Nereid/NereidWaterLife.cs,46,"tuning = Resources.Load<NereidWaterTuning>(""NereidWaterTuning"");"
+Assets/_Game/Nereid/NereidWaterLife.cs,52,"shallowBeds=new GameObject(""Laminaria beds"").transform;"
+Assets/_Game/Nereid/NereidWaterLife.cs,54,"deepBeds=new GameObject(""Rift holdfasts"").transform;"
+Assets/_Game/Nereid/NereidWaterLife.cs,69,var shader = Resources.Load<Shader>(resource);
+Assets/_Game/Nereid/NereidWaterLife.cs,77,var node = new GameObject(label);
+Assets/_Game/Nereid/NereidWaterLife.cs,80,node.AddComponent<MeshFilter>().sharedMesh = mesh;
+Assets/_Game/Nereid/NereidWaterLife.cs,81,var renderer = node.AddComponent<MeshRenderer>();
+Assets/_Game/Nereid/PressureTransferFlow.cs,30,"var go=new GameObject(""Pressure transfer | jet and intake wake"");"
+Assets/_Game/Nereid/PressureTransferFlow.cs,32,var effect=go.AddComponent<PressureTransferFlow>();
+Assets/_Game/Nereid/PressureTransferFlow.cs,52,"var shader=Resources.Load<Shader>(""PressurePumpFlow"");"
+Assets/_Game/Nereid/PressureTransferFlow.cs,94,gameObject.AddComponent<MeshFilter>().sharedMesh=flowMesh;
+Assets/_Game/Nereid/PressureTransferFlow.cs,95,ribbons=gameObject.AddComponent<MeshRenderer>();ribbons.sharedMaterial=flowMaterial;
+Assets/_Game/Nereid/ShipRebuild/Editor/BridgeTrunkAuthoring.cs,38,"var host = new GameObject(""Bridge companionway lining"");"
+Assets/_Game/Nereid/ShipRebuild/Editor/BridgeTrunkAuthoring.cs,121,var solid=casing.node.gameObject.AddComponent<MeshCollider>();
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidEquipmentDisplayAuthoring.cs,104,var t = new GameObject(name).transform;
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidPressureDoorAuthoring.Frames.cs,33,"var item=new GameObject(label).transform;item.SetParent(parent,false);return item;"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidPressureDoorAuthoring.Frames.cs,124,var drive=door.gameObject.AddComponent<NereidPassageDoor>();
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidPressureDoorAuthoring.Frames.cs,134,var seal=leaf.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidPressureDoorAuthoring.Transitions.cs,29,var solid=casting.node.gameObject.AddComponent<MeshCollider>();
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidPressureDoorAuthoring.cs,22,"var assembly=new GameObject(""PressureDoors"");"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidPressureDoorAuthoring.cs,25,var rig=assembly.AddComponent<NereidPressureDoors>();
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidPressureDoorAuthoring.cs,42,"mat=new Material(Resources.Load<Shader>(""PressureLockWater""));"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidPressureDoorAuthoring.cs,92,var col=leaf.node.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidPressureDoorAuthoring.cs,114,var col=panel.node.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidPressureDoorAuthoring.cs,116,var pad=panel.node.gameObject.AddComponent<AirlockPad>();
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.CabinFit.cs,34,"var assembly=new GameObject(module.id+"" fittings"");"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.Compartments.cs,17,"var seat=new GameObject(name).transform;seat.SetParent(room,false);seat.localPosition=at-origin;"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.ContainmentSeal.cs,30,var jacket = new GameObject(BioLiner).transform;
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.ContainmentSeal.cs,102,gland.node.gameObject.AddComponent<MeshCollider>().sharedMesh = gland.node.GetComponent<MeshFilter>().sharedMesh;
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.Fairings.cs,26,"room=new GameObject(group).transform;room.SetParent(prefab.transform,false);"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.FloorEquipment.cs,21,var root=new GameObject(label);
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.Processor.cs,34,"var assembly=new GameObject(""Nereid separation press"");"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.Processor.cs,38,var drive=assembly.AddComponent<ProcessorDriveVisual>();
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.ProcessorGeometry.cs,171,"var gate=new GameObject(names[i]+"" gate"").transform;"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.ProcessorGeometry.cs,172,"var bin=new GameObject(names[i]+"" bin"").transform;"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,59,"var assembly=new GameObject(""NEREID_Rebuilt"");"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,62,var layout=assembly.AddComponent<NereidShipLayout>();
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,70,roomId=module.id;origin=module.at;room=new GameObject(roomId).transform;parts.Clear();
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,76,"var anchor=new GameObject(socket.role+"" socket"").transform;"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,103,"var passage=new GameObject(""Companionway dry volume"").transform;"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,174,"var coating=Resources.Load<Shader>(""NereidHullCoating"");"
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.Industrial.cs,24,"var generated=new GameObject(""Refit source"");"
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.Industrial.cs,137,"var light=new GameObject(""Recessed amber wash"").AddComponent<Light>();light.transform.SetParent(lamps.node,false);"
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.Outfitting.cs,28,"var light=new GameObject(""Downward work beam"").AddComponent<Light>();"
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.SidePlating.cs,17,"var generated = new GameObject(""Side fairing authoring"");"
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.StockBay.cs,44,"var scratch = new GameObject(""Temporary bathysphere authoring source"");"
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.cs,25,"var sculpt=new GameObject(""NereidOceanEnvelope"");"
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeMesh.cs,24,"node=new GameObject(name).transform;node.SetParent(parent,false);node.localPosition=pivot;"
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeMesh.cs,96,node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeMesh.cs,97,node.gameObject.AddComponent<MeshRenderer>().sharedMaterials=materials.ToArray();
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeMesh.cs,98,if(solid)node.gameObject.AddComponent<MeshCollider>().sharedMesh=mesh;
+Assets/_Game/Nereid/ShipRebuild/Editor/ShipSectionMesh.cs,23,node = new GameObject(name).transform;
+Assets/_Game/Nereid/ShipRebuild/Editor/ShipSectionMesh.cs,131,"host=new GameObject(""Inclined collision"").transform;"
+Assets/_Game/Nereid/ShipRebuild/Editor/ShipSectionMesh.cs,134,var collider=host.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Nereid/ShipRebuild/Editor/ShipSectionMesh.cs,145,var lamp=new GameObject(name).AddComponent<Light>();
+Assets/_Game/Nereid/ShipRebuild/Editor/ShipSectionMesh.cs,169,node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+Assets/_Game/Nereid/ShipRebuild/Editor/ShipSectionMesh.cs,170,var renderer=node.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterial=atlas;
+Assets/_Game/Nereid/ShipRebuild/Editor/ShipSectionMesh.cs,187,node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+Assets/_Game/Nereid/ShipRebuild/Editor/ShipSectionMesh.cs,188,node.gameObject.AddComponent<MeshRenderer>().sharedMaterials=finishes.ToArray();
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/DeckPenetrations.cs,37,"var lands=new GameObject(""Pressure sleeve lands"").transform;lands.SetParent(plate,false);"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/DeckPenetrations.cs,74,"var part=lands.gameObject.AddComponent<BoxCollider>();part.center=mid;part.size=new Vector3(x1-x0,box.size.y,z1-z0);"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidRoomAuthoring.Davit.cs,16,"var joint=new GameObject(label).transform;joint.SetParent(parent,false);joint.localPosition=at;return joint;"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidRoomAuthoring.Davit.cs,33,"var root=new GameObject(""Articulated recovery crane"");"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidRoomAuthoring.Davit.cs,37,var drive=root.AddComponent<NereidCargoDavit>();
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidRoomAuthoring.DavitMechanism.cs,107,"var light=Joint(""Suspended load flood"",pendant.node,pod-Vector3.up*.30f).gameObject.AddComponent<Light>();"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidRoomAuthoring.DavitMechanism.cs,124,var body=drive.gameObject.AddComponent<Rigidbody>();
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidRoomAuthoring.DavitMechanism.cs,126,var post=drive.gameObject.AddComponent<CapsuleCollider>();
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidRoomAuthoring.DavitMechanism.cs,130,var beam=arm.gameObject.AddComponent<CapsuleCollider>();beam.direction=2;
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidRoomAuthoring.DavitMechanism.cs,134,var crown=drive.head.gameObject.AddComponent<SphereCollider>();crown.radius=.32f;
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidTransitAuthoring.cs,50,var rail=rig.gameObject.AddComponent<NereidCargoRail>();
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidTransitAuthoring.cs,53,"passage.gameObject.AddComponent<NereidTransitClearance>().walkway=new Bounds(new Vector3(0,.55f,0),new Vector3(1.55f,1.10f,7.4f));"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidTransitAuthoring.cs,114,"var template=new GameObject(""Recovery Cage"");"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidTransitAuthoring.cs,138,"var temp=new GameObject(""Roof recovery lock"");"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidTransitAuthoring.cs,147,"Box(door,""Laminated shutter"",Vector3.zero,new Vector3(2.39f,.19f,4.8f),steel).gameObject.AddComponent<BoxCollider>();"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidTransitAuthoring.cs,155,throat.gameObject.AddComponent<MeshFilter>().sharedMesh=funnel;
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidTransitAuthoring.cs,156,throat.gameObject.AddComponent<MeshRenderer>().sharedMaterial=steel;
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidTransitAuthoring.cs,195,"var template=new GameObject(""Pressure line"",typeof(NereidPipeRoute));"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidTransitAuthoring.cs,225,"var s=t.gameObject.AddComponent<PipeSocket>();s.port=kind;s.fitting=fitting;s.connectionVolume=new Bounds(t.localPosition,volume); return s;"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidTransitAuthoring.cs,242,"asset=new Material(Resources.Load<Shader>(""CargoInstrument"")){name=name};"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidTransitAuthoring.cs,255,"var child=new GameObject(name).transform;child.SetParent(parent,false);child.localPosition=at;return child;"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/PipeFabrication.cs,236,owner=new GameObject(tag).transform;
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/PipeFabrication.cs,246,owner.gameObject.AddComponent<MeshFilter>();
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/PipeFabrication.cs,247,"owner.gameObject.AddComponent<MeshRenderer>().sharedMaterials=new[]{route.metal,route.enamel};"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/PipeFabrication.cs,248,owner.gameObject.AddComponent<MeshCollider>();
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/PipeFabrication.cs,345,var solid=owner.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/PipeFabrication.cs,405,var shell=new GameObject(housing).transform;
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/PipeFabrication.cs,412,var frame=new GameObject(yoke).transform;
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/PressureGateAuthoring.cs,17,"var go=new GameObject(""Pressure isolation gate"");"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/PressureGateAuthoring.cs,23,"var leaf=new GameObject(side<0?""Port vane"":""Starboard vane"");"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/PressureGateAuthoring.cs,26,leaf.AddComponent<MeshFilter>().sharedMesh=mesh;leaf.AddComponent<MeshRenderer>().sharedMaterial=pipe.metal;
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/TransitFitAuthoring.cs,76,if(panel && !panel.TryGetComponent<BoxCollider>(out _)) panel.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/Nereid/ShipRebuild/Editor/WatchRoomAuthoring.cs,54,var host=new GameObject(label);
+Assets/_Game/Nereid/ShipRebuild/Transit/CargoReceiverTrial.cs,43,"var trial=new GameObject(""Recovery observation"").AddComponent<CargoReceiverTrial>();"
+Assets/_Game/Nereid/ShipRebuild/Transit/CargoReceiverTrial.cs,174,"var original=motor.GetComponentInChildren<Camera>();view=new GameObject(""Observer at receiver"").AddComponent<Camera>();"
+Assets/_Game/Nereid/ShipRebuild/Transit/NereidPipeRoute.cs,164,wallCollider=gameObject.AddComponent<MeshCollider>();
+Assets/_Game/Nereid/ShipRebuild/Transit/PipeInteriorWater.cs,60,"var node=new GameObject(""Continuous pipe flow"",typeof(MeshFilter),typeof(MeshRenderer));"
+Assets/_Game/Nereid/ShipRebuild/Transit/PipeInteriorWater.cs,69,"var shader=Resources.Load<Shader>(""RaidPipeWater"");"
+Assets/_Game/Nereid/SkillTreeStation.cs,26,"var station=new GameObject(""SkillTreeConsole"");"
+Assets/_Game/Nereid/SkillTreeStation.cs,34,var view=station.AddComponent<SkillTreeStation>();
+Assets/_Game/Nereid/SkillTreeStation.cs,35,view.console=station.AddComponent<ShipConsole>();
+Assets/_Game/Nereid/SkillTreeStation.cs,47,idle=sign.gameObject.AddComponent<TextMeshPro>();
+Assets/_Game/Nereid/WaterLifeTrial.cs,75,"var go=new GameObject(""RAID-014 water and kelp capture"");"
+Assets/_Game/Nereid/WaterLifeTrial.cs,76,var fixture=go.AddComponent<WaterLifeTrial>();
+Assets/_Game/Nereid/WaterlineLens.cs,22,if (lens == null) lens = camera.gameObject.AddComponent<WaterlineLens>();
+Assets/_Game/Nereid/WaterlineLens.cs,29,"var shader = Resources.Load<Shader>(""WaterlineLens"");"
+Assets/_Game/Player/DiverMotor.Life.cs,80,"var body=new GameObject(""Inert diver ""+OwnerId);"
+Assets/_Game/Player/DiverMotor.Life.cs,82,var capsule=body.AddComponent<CapsuleCollider>();
+Assets/_Game/Player/DiverMotor.Life.cs,86,deathBody=body.AddComponent<Rigidbody>();
+Assets/_Game/Player/DiverMotor.Life.cs,199,"var canvas=new GameObject(""Death exposure"",typeof(Canvas)).GetComponent<Canvas>();"
+Assets/_Game/Player/DiverMotor.Life.cs,203,"deathShade=new GameObject(""Dim"",typeof(RectTransform),typeof(Image)).GetComponent<Image>();"
+Assets/_Game/Player/DiverMotor.cs,150,"var view = new GameObject(""Diver Camera"", typeof(Camera));"
+Assets/_Game/Player/DiverMotor.cs,160,if (!FindAnyObjectByType<AudioListener>()) view.AddComponent<AudioListener>();
+Assets/_Game/Player/DiverMotor.cs,161,if(Nereid.NereidVessel.Active!=null)view.AddComponent<HypoxiaLens>().Bind(this);
+Assets/_Game/Player/DiverMotor.cs,162,CameraImpulse=view.AddComponent<Nereid.NereidFeedingCameraImpulse>();
+Assets/_Game/Player/DiverMotor.cs,163,view.AddComponent<FishingFeel>().Bind(this);
+Assets/_Game/Player/HypoxiaLens.cs,37,"var go=new GameObject(""Peripheral hypoxia"",typeof(Canvas));go.transform.SetParent(transform,false);"
+Assets/_Game/Player/HypoxiaLens.cs,39,"mask=new GameObject(""Peripheral vision"",typeof(RectTransform),typeof(RawImage)).GetComponent<RawImage>();"
+Assets/_Game/Progression/SkillTreeDefinition.cs,162,"var asset = Resources.Load<SkillCatalog>(""RadialProgressionCatalog"");"
+Assets/_Game/Progression/TechCatalog.cs,66,"var catalog=Resources.Load<TextAsset>(""Technology/catalog"");"
+Assets/_Game/Progression/TechCatalog.cs,67,"var settings=Resources.Load<TextAsset>(""Technology/stages"");"
+Assets/_Game/Systems/ActiveFisheryTuning.cs,30,"Resources.Load<TextAsset>(""IndustrialFishery/active"").text);"
+Assets/_Game/Systems/ExpeditionEquipmentArt.cs,19,"internal static ExpeditionEquipmentArt Current=>current?current:current=Resources.Load<ExpeditionEquipmentArt>(""ExpeditionEquipment"");"
+Assets/_Game/Systems/FisheryEffects.cs,17,var glow=shell.gameObject.AddComponent<ChargeFuseGlow>();
+Assets/_Game/Systems/FisheryEffects.cs,18,"var wick=new GameObject(""Горящий фитиль"");"
+Assets/_Game/Systems/FisheryEffects.cs,21,var ps=wick.AddComponent<ParticleSystem>();
+Assets/_Game/Systems/FisheryEffects.cs,33,glow.lightSource=wick.AddComponent<Light>();
+Assets/_Game/Systems/FisheryEffects.cs,69,"var go=new GameObject(cue==1?""Fishery · cavitation bloom"":""Cage · displaced water"");"
+Assets/_Game/Systems/FisheryEffects.cs,71,var ps=go.AddComponent<ParticleSystem>();
+Assets/_Game/Systems/FisheryEffects.cs,83,"if(!bubbles)bubbles=Resources.Load<Material>(""NereidBubbles"");"
+Assets/_Game/Systems/FisheryEffects.cs,94,var flash=go.AddComponent<ChargeBurstFlash>();
+Assets/_Game/Systems/FisheryEffects.cs,95,flash.source=go.AddComponent<Light>();
+Assets/_Game/Systems/FisheryEffects.cs,105,"var go=new GameObject(""Динамит · выброс ила и искр"");"
+Assets/_Game/Systems/FisheryEffects.cs,107,var ps=go.AddComponent<ParticleSystem>();
+Assets/_Game/Systems/FisheryTrial.Bow.cs,32,"var camera=new GameObject(""RAID bow QA camera"").AddComponent<Camera>();"
+Assets/_Game/Systems/FisheryTrial.GoshaDen.cs,39,"var camera=new GameObject(""Den inspection camera"").AddComponent<Camera>();"
+Assets/_Game/Systems/FisheryTrial.cs,51,"var test=new GameObject(""RAID-020 active fishery trial"").AddComponent<FisheryTrial>();"
+Assets/_Game/Systems/FisheryTrial.cs,322,"var observer=new GameObject(""Underwater fishery trial camera"").AddComponent<Camera>();"
+Assets/_Game/Systems/IndustryCalibration.cs,13,"internal static IndustryCalibration Settings => loaded ??= JsonUtility.FromJson<IndustryCalibration>(Resources.Load<TextAsset>(""TechIndustry/calibration"").text);"
+Assets/_Game/Systems/IndustryFeed.cs,27,"var go=new GameObject(""ROV / nose camera"");go.transform.SetParent(transform);"
+Assets/_Game/Systems/IndustryFeed.cs,28,feedCamera=go.AddComponent<Camera>();
+Assets/_Game/Systems/IndustryFeed.cs,73,"var go=new GameObject(""Field line ""+rig.serial);go.transform.SetParent(transform);"
+Assets/_Game/Systems/IndustryFeed.cs,74,line=go.AddComponent<LineRenderer>();line.positionCount=linePoints.Length;
+Assets/_Game/Systems/IndustryFeed.cs,121,"var go=new GameObject(""Rising bubble curtain"");"
+Assets/_Game/Systems/IndustryFeed.cs,123,bubbles=go.AddComponent<ParticleSystem>();
+Assets/_Game/Systems/IndustryFeed.cs,136,"if(!bubbleMaterial)bubbleMaterial=Resources.Load<Material>(""NereidBubbles"");"
+Assets/_Game/Systems/LootActor.cs,245,var copy=new GameObject(label).transform;
+Assets/_Game/Systems/LootActor.cs,247,copy.gameObject.AddComponent<MeshFilter>().sharedMesh=model.sharedMesh;
+Assets/_Game/Systems/LootActor.cs,248,copy.gameObject.AddComponent<MeshRenderer>().sharedMaterials=body.sharedMaterials;
+Assets/_Game/Systems/RaidWorld.BlastFish.cs,160,"var shader=Resources.Load<Shader>(""RaidFishOutline"");"
+Assets/_Game/Systems/RaidWorld.BlastFish.cs,195,"var part=new GameObject(""Proximity outline"");"
+Assets/_Game/Systems/RaidWorld.BlastFish.cs,197,part.AddComponent<MeshFilter>().sharedMesh=mesh;
+Assets/_Game/Systems/RaidWorld.BlastFish.cs,198,var draw=part.AddComponent<MeshRenderer>();
+Assets/_Game/Systems/RaidWorld.CheatPanelTrial.cs,369,"var barrier=new GameObject(""QA collision bulkhead"");"
+Assets/_Game/Systems/RaidWorld.CheatPanelTrial.cs,373,"barrier.AddComponent<BoxCollider>().size=new Vector3(8,8,.4f);"
+Assets/_Game/Systems/RaidWorld.CrabHauls.cs,100,"var backing=new GameObject(""Rock backing · crab fissure"");"
+Assets/_Game/Systems/RaidWorld.CrabHauls.cs,103,"backing.AddComponent<BoxCollider>().size=new Vector3(.72f,.38f,.62f);"
+Assets/_Game/Systems/RaidWorld.CrabHauls.cs,192,"var graphic=new GameObject(""Reef crabs · ""+haul.FishId);"
+Assets/_Game/Systems/RaidWorld.CrabHauls.cs,194,group=graphic.AddComponent<CrabHaulVisual>();
+Assets/_Game/Systems/RaidWorld.Defense.cs,127,"var model=Resources.Load<GameObject>(""DefensePredators/""+kind);"
+Assets/_Game/Systems/RaidWorld.Defense.cs,128,"if(!model)model=Resources.Load<GameObject>(""DefenseCreatures/""+kind);"
+Assets/_Game/Systems/RaidWorld.Defense.cs,129,"return model?UnityEngine.Object.Instantiate(model,parent,false):null;"
+Assets/_Game/Systems/RaidWorld.Defense.cs,134,"var model=Resources.Load<GameObject>(head?""DefensePredators/RemoraInkHead"":""DefensePredators/RemoraInkTail"");"
+Assets/_Game/Systems/RaidWorld.Defense.cs,135,"return model?UnityEngine.Object.Instantiate(model,parent,false):null;"
+Assets/_Game/Systems/RaidWorld.DroppedItems.cs,223,"model=new GameObject(""Dropped ""+item.kind).AddComponent<DroppedItemView>();"
+Assets/_Game/Systems/RaidWorld.Gosha.cs,71,"var go=new GameObject(""Gosha's ball (server physics)"");go.transform.SetParent(transform,true);"
+Assets/_Game/Systems/RaidWorld.Gosha.cs,72,ballBody=go.AddComponent<GoshaBallBody>();ballBody.Initialize(this);
+Assets/_Game/Systems/RaidWorld.Gosha.cs,100,"if(goshaView==null){var go=new GameObject(""Гоша и мяч"");go.transform.SetParent(transform,true);goshaView=go.AddComponent<GoshaView>();}"
+Assets/_Game/Systems/RaidWorld.InventionPlacement.cs,119,"var shader=Resources.Load<Shader>(""RaidPlacement"");"
+Assets/_Game/Systems/RaidWorld.InventionPlacement.cs,121,"placementProjection=new GameObject(""Equipment placement projection"");"
+Assets/_Game/Systems/RaidWorld.InventionPlacement.cs,125,projectionShape=placementProjection.AddComponent<MeshFilter>();
+Assets/_Game/Systems/RaidWorld.InventionPlacement.cs,126,projectionRenderer=placementProjection.AddComponent<MeshRenderer>();
+Assets/_Game/Systems/RaidWorld.InventionRack.cs,50,"var go=new GameObject(""NEREID · Раздатчик снаряжения"");"
+Assets/_Game/Systems/RaidWorld.InventionRack.cs,55,rackContact=go.AddComponent<BoxCollider>();
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,22,"var go=new GameObject(""NEREID • industrial telemetry"");"
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,24,industrialDisplay=go.AddComponent<IndustryFeed>();
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,63,"var child=new GameObject(""Vacuum intake current"");"
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,66,flow=child.AddComponent<VacuumIntakeFlow>();
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,84,"var froth=new GameObject(""Пузырьки в потоке"");"
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,87,current=froth.AddComponent<ParticleSystem>();
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,114,"if(!bubbles)bubbles=Resources.Load<Material>(""NereidBubbles"");"
+Assets/_Game/Systems/RaidWorld.Inventions.Presentation.cs,47,"var go=new GameObject(""Снаряжение ""+r.kind+"" №""+r.serial);go.transform.SetParent(transform,false);"
+Assets/_Game/Systems/RaidWorld.Inventions.Presentation.cs,48,rigShells[r.serial]=shell=go.AddComponent<TechRigShell>();shell.Build(r.kind);
+Assets/_Game/Systems/RaidWorld.VendingParcels.cs,288,"var go=new GameObject(""Выдача · ""+parcel.kind+"" №""+parcel.serial);"
+Assets/_Game/Systems/RigFishingLines.cs,30,if (!lines) lines=model.AddComponent<RigFishingLines>();
+Assets/_Game/Systems/RigFishingLines.cs,36,"var go=new GameObject(label);go.transform.SetParent(transform,false);"
+Assets/_Game/Systems/RigFishingLines.cs,37,var rope=go.AddComponent<LineRenderer>();
+Assets/_Game/Systems/TechRigShell.CageHandset.cs,47,"var handle=new GameObject(""Пульт клеточного спуска"");"
+Assets/_Game/Systems/TechRigShell.CageHandset.cs,49,handle.AddComponent<MeshFilter>().sharedMesh=cageHandsetMesh;
+Assets/_Game/Systems/TechRigShell.CageHandset.cs,50,var renderer=handle.AddComponent<MeshRenderer>();renderer.sharedMaterials=palette;renderer.shadowCastingMode=ShadowCastingMode.Off;
+Assets/_Game/Systems/TechRigShell.CatchMeter.cs,63,"var meter=new GameObject(""Улов · шкала"");"
+Assets/_Game/Systems/TechRigShell.CatchMeter.cs,69,meter.AddComponent<MeshFilter>().sharedMesh=vacuum?vacuumMeterMesh:meterMesh;
+Assets/_Game/Systems/TechRigShell.CatchMeter.cs,70,var casing=meter.AddComponent<MeshRenderer>();
+Assets/_Game/Systems/TechRigShell.CatchMeter.cs,77,"var indicator=new GameObject(""Catch segment ""+(cell+1));"
+Assets/_Game/Systems/TechRigShell.CatchMeter.cs,81,indicator.AddComponent<MeshFilter>().sharedMesh=segmentMesh;
+Assets/_Game/Systems/TechRigShell.CatchMeter.cs,82,bar[cell]=indicator.AddComponent<MeshRenderer>();
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,41,"var item=new GameObject(""Образец · ""+kind);item.transform.SetParent(target.transform,false);"
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,44,item.AddComponent<MeshFilter>().sharedMesh=sample;
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,45,var renderer=item.AddComponent<MeshRenderer>();
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,52,"var go=new GameObject(text);go.transform.SetParent(parent,false);"
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,54,var label=go.AddComponent<TextMeshPro>();if(UI.UiRoot.Instance && UI.UiRoot.Instance.font)label.font=UI.UiRoot.Instance.font;
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,140,housing.AddComponent<MeshFilter>().sharedMesh=dispenserMesh;housing.AddComponent<MeshRenderer>().sharedMaterials=palette;
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,141,"var glass=new GameObject(""Стекло витрины"");glass.transform.SetParent(housing.transform,false);"
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,150,glass.AddComponent<MeshFilter>().sharedMesh=windowMesh;
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,151,var glazing=glass.AddComponent<MeshRenderer>();glazing.sharedMaterial=displayGlass;glazing.shadowCastingMode=ShadowCastingMode.Off;glazing.receiveShadows=false;
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,152,"var flapGo=new GameObject(""Заслонка выдачи"");flapGo.transform.SetParent(housing.transform,false);"
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,154,flapGo.AddComponent<MeshFilter>().sharedMesh=trayMesh;flapGo.AddComponent<MeshRenderer>().sharedMaterials=palette;
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,155,var display=housing.AddComponent<InventionVendorDisplay>();display.flap=flapGo.transform;
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,156,"var strip=new GameObject(""Освещение витрины"");strip.transform.SetParent(housing.transform,false);"
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,158,var light=strip.AddComponent<Light>();light.type=LightType.Point;light.range=1.18f;light.intensity=1.45f;
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,160,display.audioCue=housing.AddComponent<AudioSource>();display.audioCue.spatialBlend=1;display.audioCue.minDistance=1.2f;display.audioCue.maxDistance=12;display.audioCue.playOnAwake=false;
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,188,"var anchor=new GameObject(item.title);anchor.transform.SetParent(housing.transform,false);"
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,198,"var selection=new GameObject(""Контур выбранного товара"");selection.transform.SetParent(housing.transform,false);"
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,199,var frame=selection.AddComponent<LineRenderer>();
+Assets/_Game/Systems/TechRigShell.cs,306,"var child=new GameObject(new[]{""Корпус"",""Привод"",""Маяк"",""Хищник""}[i]);child.transform.SetParent(transform,false);"
+Assets/_Game/Systems/TechRigShell.cs,307,child.AddComponent<MeshFilter>().sharedMesh=meshes[i];child.AddComponent<MeshRenderer>().sharedMaterials=palette;
+Assets/_Game/Systems/TechRigShell.cs,316,sound=gameObject.AddComponent<AudioSource>();sound.spatialBlend=1;sound.minDistance=2;sound.maxDistance=18;sound.playOnAwake=false;
+Assets/_Game/Systems/WaterPressureFx.cs,57,"var shader=Resources.Load<Shader>(""RaidWaterPressure"");"
+Assets/_Game/Systems/WaterPressureFx.cs,61,"var go=new GameObject(name);go.transform.SetParent(parent,false);"
+Assets/_Game/Systems/WaterPressureFx.cs,62,go.AddComponent<MeshFilter>().sharedMesh=mesh;
+Assets/_Game/Systems/WaterPressureFx.cs,63,var draw=go.AddComponent<MeshRenderer>();
+Assets/_Game/Systems/WaterPressureFx.cs,98,"var go=new GameObject(""Динамит · фронт давления"");"
+Assets/_Game/Systems/WaterPressureFx.cs,100,var fx=go.AddComponent<WaterPressureFx>();
+Assets/_Game/Threats/DefenseSignal.cs,24,"var shader=Resources.Load<Shader>(""RaidFishOutline"");"
+Assets/_Game/Threats/DefenseSignal.cs,31,var signal=model.gameObject.AddComponent<DefenseSignal>();
+Assets/_Game/Threats/DefenseSignal.cs,58,"var node=new GameObject(""Defense silhouette"");"
+Assets/_Game/Threats/DefenseSignal.cs,60,var baked=node.AddComponent<SkinnedMeshRenderer>();
+Assets/_Game/Threats/ExpeditionDefenseTrial.cs,248,"report.Check(!Resources.Load<AudioClip>(""DefenseAtmosphere/Audio/HullRoar"") &&"
+Assets/_Game/Threats/ExpeditionDefenseTrial.cs,249,"!Resources.Load<AudioClip>(""DefenseAtmosphere/Audio/RingPressure"") &&"
+Assets/_Game/Threats/ExpeditionDefenseTrial.cs,250,"!Resources.Load<AudioClip>(""KrakenFireBelch"") && !Resources.Load<AudioClip>(""KrakenRageRoar""),"
+Assets/_Game/Threats/ExpeditionDefenseTrial.cs,516,"Resources.LoadAll<AudioClip>(""FishingAudio"").Length==0,""The real harpoon shot loads no fishing audio and creates no emitter."");"
+Assets/_Game/Threats/SquidTongueView.cs,22,"var shader=Resources.Load<Shader>(""ExpeditionSquidTongue"");"
+Assets/_Game/Threats/SquidTongueView.cs,26,"var part=new GameObject(""Squid tongue"",typeof(MeshFilter),typeof(MeshRenderer));"
+Assets/_Game/Threats/SquidTongueView.cs,28,var view=part.AddComponent<SquidTongueView>();
+Assets/_Game/Threats/ThreatDirector.Defense.cs,98,"if(!defenseTuning)defenseTuning=Resources.Load<DefenseTuning>(""ExpeditionDefense"");"
+Assets/_Game/Threats/ThreatDirector.DefenseAttacks.cs,55,"var go=new GameObject(""Defense target"");"
+Assets/_Game/Threats/ThreatDirector.DefenseAttacks.cs,59,var hit=go.AddComponent<CapsuleCollider>();
+Assets/_Game/Threats/ThreatDirector.DefenseAttacks.cs,66,var fins=go.AddComponent<CapsuleCollider>();
+Assets/_Game/Threats/ThreatDirector.DefenseFeel.cs,60,"var material=Resources.Load<Material>(""ExpeditionPressureSilt"");"
+Assets/_Game/Threats/ThreatDirector.DefenseFeel.cs,62,"var node=new GameObject(""Field impact suspended sediment"");"
+Assets/_Game/Threats/ThreatDirector.DefenseFeel.cs,64,pressureSilt=node.AddComponent<ParticleSystem>();
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,28,"var shader=Resources.Load<Shader>(""NereidFishWake"");"
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,35,"var node=new GameObject(""Raider pressure trail"");"
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,37,var trail=view.wake[i]=node.AddComponent<TrailRenderer>();
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,64,"var material=Resources.Load<Material>(""NereidBubbles"");"
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,66,"var node=new GameObject(""Raider burst bubbles"");"
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,68,view.thrust=node.AddComponent<ParticleSystem>();
+Assets/_Game/Threats/ThreatDirector.DefenseHooks.cs,22,"if(!predatorFightProfile)predatorFightProfile=Resources.Load<FishFightProfile>(""ExpeditionDefenseFight"");"
+Assets/_Game/Threats/ThreatDirector.DefenseView.cs,69,"var source=Resources.Load<GameObject>(""DefenseShield/Field"");"
+Assets/_Game/Threats/ThreatDirector.DefenseView.cs,73,"var installed=Instantiate(source,anchor,false);"
+Assets/_Game/Threats/ThreatDirector.DefenseView.cs,270,"var art=Resources.Load<GameObject>(""DefenseAtmosphere/Atmosphere"");"
+Assets/_Game/Threats/ThreatDirector.DefenseView.cs,272,"atmosphere=Instantiate(art,transform,false).GetComponent<DefenseAtmosphereView>();"
+Assets/_Game/Threats/ThreatDirector.DefenseView.cs,554,"var shader=Resources.Load<Shader>(""ExpeditionInk"");"
+Assets/_Game/Threats/ThreatDirector.DefenseView.cs,559,"var cloudRoot=new GameObject(""Remora ink plume"");"
+Assets/_Game/Threats/ThreatDirector.Reef.cs,359,"var group=new GameObject(""Fishing-ground encounters"");"
+Assets/_Game/Threats/ThreatDirector.Reef.cs,361,reefView=group.AddComponent<NereidFauna>();reefView.Build(predatorView);
+Assets/_Game/Threats/ThreatDirector.cs,89,if (primitiveHitbox == null) primitiveHitbox = waveView.gameObject.AddComponent<MeshCollider>();
+Assets/_Game/UI/Overhaul/CheatPanel.cs,59,var edge = surface.gameObject.AddComponent<Outline>();
+Assets/_Game/UI/Overhaul/CheatPanel.cs,147,var button = image.gameObject.AddComponent<Button>();
+Assets/_Game/UI/Overhaul/CheatPanel.cs,172,page.gameObject.AddComponent<RectMask2D>();
+Assets/_Game/UI/Overhaul/CheatPanel.cs,175,var scroll = page.gameObject.AddComponent<ScrollRect>();
+Assets/_Game/UI/Overhaul/Editor/FactoryAuthoring.cs,33,var root=new GameObject(RootName).transform;
+Assets/_Game/UI/Overhaul/Editor/FactoryAuthoring.cs,34,var runtime=root.gameObject.AddComponent<Raid.Factory.FactoryVisuals>();
+Assets/_Game/UI/Overhaul/Editor/FactoryAuthoring.cs,503,"var go=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));go.transform.SetParent(parent,false);go.GetComponent<MeshFilter>().sharedMesh=MeshAsset(name,mesh);go.GetComponent<Renderer>().sharedMaterial=material;return go;"
+Assets/_Game/UI/Overhaul/Editor/FactoryAuthoring.cs,511,"{var go=new GameObject(name);go.transform.SetParent(parent,false);go.transform.localPosition=position;return go.transform;}"
+Assets/_Game/UI/Overhaul/Editor/FactoryAuthoring.cs,521,"var go=Group(""Label ""+text,parent,position);go.localRotation=rotation;var label=go.gameObject.AddComponent<TextMeshPro>();label.font=font;label.text=text;label.alignment=TextAlignmentOptions.Center;"
+Assets/_Game/UI/Overhaul/Editor/FactoryAuthoring.cs,526,"{var light=Group(name,parent,position).gameObject.AddComponent<Light>();light.type=LightType.Point;light.color=color;light.intensity=intensity;light.range=range;light.shadows=LightShadows.None;}"
+Assets/_Game/UI/Overhaul/Editor/PrototypeAuthoring.cs,21,if(factory!=null && factory.GetComponent<Raid.Factory.FishRoutePresentation>()==null)factory.gameObject.AddComponent<Raid.Factory.FishRoutePresentation>();
+Assets/_Game/UI/Overhaul/Editor/PrototypeAuthoring.cs,24,var weapon=factory.GetComponent<HarpoonPresentation>();if(weapon==null)weapon=factory.gameObject.AddComponent<HarpoonPresentation>();
+Assets/_Game/UI/Overhaul/Editor/PrototypeAuthoring.cs,30,var creature=factory.GetComponent<ThreatPresentation>();if(creature==null)creature=factory.gameObject.AddComponent<ThreatPresentation>();
+Assets/_Game/UI/Overhaul/Editor/PrototypeAuthoring.cs,42,var station=go.GetComponent<ShipConsole>();if(station==null)station=go.AddComponent<ShipConsole>();
+Assets/_Game/UI/Overhaul/Editor/PrototypeAuthoring.cs,46,var screenHit=station.screenAnchor.gameObject.AddComponent<BoxCollider>();
+Assets/_Game/UI/Overhaul/Editor/PrototypeAuthoring.cs,52,"var collider=go.AddComponent<BoxCollider>();collider.center=new Vector3(0,1.1f,0);collider.size=new Vector3(.75f,1.5f,.65f);"
+Assets/_Game/UI/Overhaul/Editor/PrototypeAuthoring.cs,60,"var root=new GameObject(""ReservoirConsole"");root.transform.SetParent(factory.transform,false);"
+Assets/_Game/UI/Overhaul/Editor/PrototypeAuthoring.cs,62,var station=root.AddComponent<ShipConsole>();station.screenScale=.001f;
+Assets/_Game/UI/Overhaul/Editor/PrototypeAuthoring.cs,66,"var anchor=new GameObject(""ScreenAnchor"").transform;anchor.SetParent(root.transform,false);anchor.localPosition=new Vector3(0,1.22f,-.08f);"
+Assets/_Game/UI/Overhaul/Editor/UiAuthoring.cs,32,"var root=Object.FindAnyObjectByType<UiRoot>();if(root==null)root=new GameObject(""RAID011 UI Root"",typeof(RectTransform)).AddComponent<UiRoot>();"
+Assets/_Game/UI/Overhaul/Hud/DiveInstruments.cs,280,"if(!inventionAtlas)inventionAtlas=Resources.Load<Texture2D>(""NereidInventionIcons"");"
+Assets/_Game/UI/Overhaul/Hud/DiveInstruments.cs,296,"var instruments=Resources.Load<Texture2D>(""DiveInstruments"");"
+Assets/_Game/UI/Overhaul/Hud/DiveInstruments.cs,297,"var equipment=Resources.Load<Texture2D>(""NereidEquipmentIcons"");"
+Assets/_Game/UI/Overhaul/Hud/DiveInstruments.cs,339,"var shadow=t.gameObject.AddComponent<Shadow>();shadow.effectColor=new Color(0,0,0,.8f);shadow.effectDistance=new Vector2(1,-2);return t;"
+Assets/_Game/UI/Overhaul/Hud/HudEdgePanel.cs,64,var shadow=symbol.gameObject.AddComponent<Shadow>();
+Assets/_Game/UI/Overhaul/Hud/HudEdgePanel.cs,71,"AtTop(key,0,0,32,31);keys[i]=key.gameObject.AddComponent<HudInputGlyph>();keys[i].Initialize();"
+Assets/_Game/UI/Overhaul/Hud/HudView.cs,39,var group=Root.gameObject.AddComponent<CanvasGroup>();group.interactable=false;group.blocksRaycasts=false;
+Assets/_Game/UI/Overhaul/Hud/HudView.cs,43,pullEdges = edgeArea.gameObject.AddComponent<FishingPullEdges>();
+Assets/_Game/UI/Overhaul/Hud/HudView.cs,61,reticle=reticleRoot.gameObject.AddComponent<AimReticle>();reticle.Initialize(app);
+Assets/_Game/UI/Overhaul/Hud/HudWarnings.cs,29,UiKit.Fill(frame);edges=frame.gameObject.AddComponent<HudWarningEdges>();edges.raycastTarget=false;edges.enabled=false;
+Assets/_Game/UI/Overhaul/Hud/ProcessingReceiptHud.cs,26,"canvas=new GameObject(""Team wallet receipt"",typeof(Canvas),typeof(CanvasScaler));"
+Assets/_Game/UI/Overhaul/Hud/ProcessingReceiptHud.cs,39,fade=frame.gameObject.AddComponent<CanvasGroup>();
+Assets/_Game/UI/Overhaul/Hud/ReelReadout.cs,25,arc = gauge.gameObject.AddComponent<LineTensionArc>();
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,317,var slider = sliderRoot.gameObject.AddComponent<Slider>(); slider.direction = Slider.Direction.LeftToRight; slider.minValue = min; slider.maxValue = max; slider.wholeNumbers = wholeNumbers;
+Assets/_Game/UI/Overhaul/Terminal/Raid019SkillTrial.cs,49,"var trial=new GameObject(""RAID019 radial progression validation"").AddComponent<Raid019SkillTrial>();"
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.Technology.cs,83,"var face=slice.gameObject.AddComponent<SkillSectorGraphic>();face.Bind(i,Cyan,count);"
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.Technology.cs,84,var key=slice.gameObject.AddComponent<SkillSectorButton>();key.Face=face;key.targetGraphic=face;key.transition=Selectable.Transition.None;
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.Technology.cs,133,"var texture=Resources.Load<Texture2D>(""Technology/Icons/""+item.id);"
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.Technology.cs,147,"var stages=Resources.Load<TextAsset>(""Technology/stages"");"
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.cs,87,overview.gameObject.AddComponent<RectMask2D>();
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.cs,88,overviewGroup=overview.gameObject.AddComponent<CanvasGroup>();
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.cs,91,"sectorAtlas=Resources.Load<Texture2D>(""NereidProgression/Sectors"");"
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.cs,96,detailGroup=detail.gameObject.AddComponent<CanvasGroup>();
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.cs,110,graphArea.gameObject.AddComponent<RectMask2D>();
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.cs,111,graphArea.gameObject.AddComponent<SkillGraphPan>().View=this;
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.cs,123,wires=ink.gameObject.AddComponent<SkillWires>();
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.cs,183,var face=container.gameObject.AddComponent<SkillSectorGraphic>();
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.cs,185,var click=container.gameObject.AddComponent<SkillSectorButton>();
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.cs,225,var face=rect.gameObject.AddComponent<SkillNodeBadge>();
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.cs,226,var button=rect.gameObject.AddComponent<SkillPurchaseButton>();
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.cs,247,var face=rect.gameObject.AddComponent<SkillNodeBadge>();
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.cs,795,var mark=shape.gameObject.AddComponent<SkillMaterialGlyph>();
+Assets/_Game/UI/Overhaul/UiKit.cs,13,"var go=new GameObject(name,typeof(RectTransform));go.transform.SetParent(parent,false);return (RectTransform)go.transform;"
+Assets/_Game/UI/Overhaul/UiKit.cs,25,"var r=Node(parent,name);var image=r.gameObject.AddComponent<Image>();image.color=color;image.raycastTarget=raycast;return image;"
+Assets/_Game/UI/Overhaul/UiKit.cs,43,"var r=Node(parent,name);var label=r.gameObject.AddComponent<TextMeshProUGUI>();label.font=Font;label.text=value;label.fontSize=size;"
+Assets/_Game/UI/Overhaul/UiKit.cs,50,var e=component.GetComponent<LayoutElement>();if(e==null)e=component.gameObject.AddComponent<LayoutElement>();
+Assets/_Game/UI/Overhaul/UiKit.cs,55,"var r=Node(parent,name);var layout=r.gameObject.AddComponent<VerticalLayoutGroup>();layout.padding=new RectOffset(padding,padding,padding,padding);"
+Assets/_Game/UI/Overhaul/UiKit.cs,60,"var r=Node(parent,name);var layout=r.gameObject.AddComponent<HorizontalLayoutGroup>();layout.padding=new RectOffset(padding,padding,padding,padding);"
+Assets/_Game/UI/Overhaul/UiKit.cs,65,"var image=Panel(parent,name,primary?UiTheme.Cyan:UiTheme.Panel,true);Tile(image);var button=image.gameObject.AddComponent<Button>();button.targetGraphic=image;"
+Assets/_Game/UI/Overhaul/UiKit.cs,68,"var edge=image.gameObject.AddComponent<Outline>();edge.effectColor=UiTheme.Edge;edge.effectDistance=new Vector2(1,-1);"
+Assets/_Game/UI/Overhaul/UiKit.cs,70,image.gameObject.AddComponent<UiButtonFeedback>().primary=primary;
+Assets/_Game/UI/Overhaul/UiKit.cs,76,"var r=Node(parent,name);var scroll=r.gameObject.AddComponent<ScrollRect>();scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;scroll.scrollSensitivity=36;"
+Assets/_Game/UI/Overhaul/UiKit.cs,77,"var viewport=Panel(r,""Viewport"",new Color(0,0,0,.08f),true);Fill(viewport.rectTransform);viewport.rectTransform.offsetMax=new Vector2(-16,0);viewport.gameObject.AddComponent<RectMask2D>();scroll.viewport=viewport.rectTransform;"
+Assets/_Game/UI/Overhaul/UiKit.cs,79,var fit=content.gameObject.AddComponent<ContentSizeFitter>();fit.verticalFit=ContentSizeFitter.FitMode.PreferredSize;scroll.content=content;
+Assets/_Game/UI/Overhaul/UiKit.cs,82,var bar=track.gameObject.AddComponent<Scrollbar>();bar.direction=Scrollbar.Direction.BottomToTop;bar.handleRect=handle.rectTransform;bar.targetGraphic=handle;
+Assets/_Game/UI/Overhaul/UiKit.cs,95,"var image=Panel(parent,name,UiTheme.Panel,true);Size(image,58,flexibleWidth:1);var input=image.gameObject.AddComponent<TMP_InputField>();"
+Assets/_Game/UI/Overhaul/UiKit.cs,96,"var viewport=Node(image.transform,""Viewport"");Fill(viewport,12);viewport.gameObject.AddComponent<RectMask2D>();input.textViewport=viewport;"
+Assets/_Game/UI/Overhaul/UiQaProbe.cs,107,qaInputSettings=Instantiate(originalInputSettings);
+Assets/_Game/UI/Overhaul/UiQaProbe.cs,180,"var go=new GameObject(""RAID011 explicit local QA probe"");var probe=go.AddComponent<UiQaProbe>();probe.directory=Path.GetFullPath(args[index+1]);Directory.CreateDirectory(probe.directory);"
+Assets/_Game/UI/Overhaul/UiRoot.cs,106,gameObject.AddComponent<UnderwaterLook>();
+Assets/_Game/UI/Overhaul/UiRoot.cs,107,canvas=gameObject.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=100;
+Assets/_Game/UI/Overhaul/UiRoot.cs,108,scaler=gameObject.AddComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+Assets/_Game/UI/Overhaul/UiRoot.cs,109,scaler.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;gameObject.AddComponent<GraphicRaycaster>();canvasRect=(RectTransform)transform;
+Assets/_Game/UI/Overhaul/UiRoot.cs,111,"EventSystem events=systems.Length>0?systems[0]:new GameObject(""RAID011 EventSystem"",typeof(EventSystem),typeof(InputSystemUIInputModule)).GetComponent<EventSystem>();"
+Assets/_Game/UI/Overhaul/UiRoot.cs,114,inputModule=events.GetComponent<InputSystemUIInputModule>();if(inputModule==null)inputModule=events.gameObject.AddComponent<InputSystemUIInputModule>();
+Assets/_Game/UI/Overhaul/UiRoot.cs,117,"hudOverlay=new GameObject(""Expedition HUD"",typeof(Canvas),typeof(CanvasScaler));"
+Assets/_Game/UI/Overhaul/UiRoot.cs,129,"modalGroups=new[]{menu.Root.gameObject.AddComponent<CanvasGroup>(),terminal.Root.gameObject.AddComponent<CanvasGroup>(),cargo.Root.gameObject.AddComponent<CanvasGroup>(),skills.Root.gameObject.AddComponent<CanvasGroup>()};"
+Assets/_Game/UI/RaidStatusHud.cs,16,"var root=new GameObject(""RAID HUD"",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));"
+Assets/_Game/UI/RaidStatusHud.cs,20,"var button=new GameObject(""Reservoir terminal"",typeof(RectTransform),typeof(Image),typeof(Button));"
+Assets/_Game/UI/RaidStatusHud.cs,25,"var label=new GameObject(""Label"",typeof(RectTransform),typeof(Text));label.transform.SetParent(button.transform,false);"
+Assets/_Game/UI/RaidStatusHud.cs,31,"var events=new GameObject(""UI Event System"",typeof(EventSystem),typeof(InputSystemUIInputModule));"
+Assets/_Game/VisualSlice/Editor/DepthOneVisual.cs,151,var sway=patch.gameObject.AddComponent<KelpSway>();sway.blades=blades;sway.phase=phase;sway.amplitudeDegrees=4;sway.frequency=.32f;
+Assets/_Game/VisualSlice/Editor/ParasiteVisual.cs,83,var animation=root.gameObject.AddComponent<ParasiteMotion>();
+Assets/_Game/VisualSlice/Editor/ShipVisual.cs,56,"var light=spot.gameObject.AddComponent<Light>();light.type=LightType.Spot;light.color=new Color(.72f,.89f,1);light.intensity=45;light.range=30;light.spotAngle=65;light.shadows=LightShadows.None;"
+Assets/_Game/VisualSlice/Editor/VisualKit.cs,43,"{var go=new GameObject(name);go.transform.SetParent(parent,false);go.transform.localPosition=position;return go.transform;}"
+Assets/_Game/VisualSlice/Editor/VisualKit.cs,56,"var go=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));go.transform.SetParent(parent,false);"
+Assets/_Game/VisualSlice/Editor/VisualKit.cs,85,"var text=Group(words,parent,position).gameObject.AddComponent<TextMesh>();text.text=words;text.fontSize=64;text.characterSize=size;"
+Assets/_Game/VisualSlice/Editor/VisualKit.cs,99,"var light=Group(name,parent,position).gameObject.AddComponent<Light>();light.type=LightType.Point;light.color=color;light.intensity=intensity;light.range=range;light.shadows=LightShadows.None;return light;"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,21,"var root=new GameObject(""RAID010 Visuals"").transform;"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,34,"var presentation=root.gameObject.AddComponent<SlicePresentation>();presentation.cargo=GameObject.Find(""Cargo container"").transform;"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,40,"var visual=new GameObject(""Stock fish ""+i);visual.transform.SetParent(stock,false);visual.transform.localScale=new Vector3(.45f,.22f,.65f);"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,41,"visual.AddComponent<MeshFilter>().sharedMesh=AssetDatabase.LoadAssetAtPath<Mesh>(VisualKit.AssetsPath+""/Meshes/Lanternfish_body.asset"");"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,42,"visual.AddComponent<MeshRenderer>().sharedMaterial=VisualKit.Mat(""Trim"");visual.SetActive(false);presentation.tankFish[i]=visual.transform;"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,49,"var cable=VisualKit.Group(""Hoist cable"",root).gameObject.AddComponent<LineRenderer>();cable.positionCount=2;cable.startWidth=cable.endWidth=.035f;cable.sharedMaterial=VisualKit.Mat(""Navy"");presentation.hoistCable=cable;"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,55,"var fill=VisualKit.Group(""Ocean reflected fill"",root).gameObject.AddComponent<Light>();fill.type=LightType.Directional;fill.color=new Color(.5f,.75f,.82f);fill.intensity=1.5f;fill.transform.rotation=Quaternion.Euler(25,145,0);"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,65,"var volume=VisualKit.Group(""Underwater grading"",root).gameObject.AddComponent<Volume>();volume.isGlobal=true;volume.sharedProfile=profile;"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,88,var motion=fins.gameObject.AddComponent<FishVisualMotion>();motion.tail=tail;motion.actor=fish;
+Assets/_Game/VisualSlice/Runtime/SlicePresentation.cs,26,if(data==null)data=camera.gameObject.AddComponent<UniversalAdditionalCameraData>();
+Assets/_Game/VisualSlice/Runtime/SlicePresentation.cs,55,"gun=new GameObject(""Harpoon / presentation only"").transform;gun.SetParent(diverCamera.transform,false);"

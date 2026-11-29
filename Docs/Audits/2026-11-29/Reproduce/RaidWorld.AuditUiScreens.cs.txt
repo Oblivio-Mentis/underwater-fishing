@@ -1,0 +1,108 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Raid.UI;
+using Raid.Nereid;
+namespace Raid
+{
+    public sealed partial class RaidWorld
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static async void CaptureAuditPages()
+        {
+            var args=Environment.GetCommandLineArgs();
+            int index=Array.IndexOf(args,"-raid-audit-ui");
+            if(index<0 || index+1>=args.Length)return;
+            string folder=args[index+1];
+            Directory.CreateDirectory(folder);
+            const BindingFlags member=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
+            try
+            {
+                float expires=Time.realtimeSinceStartup+45;
+                while(!Instance || !UiRoot.Instance || !UiRoot.Instance.Context.Player || !UiRoot.Instance.Context.Connected)
+                {
+                    if(Time.realtimeSinceStartup>expires)throw new TimeoutException("Owner did not spawn.");
+                    await Awaitable.NextFrameAsync();
+                }
+                var app=UiRoot.Instance;
+                var host=app.Context.Player;
+                static string Quote(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
+                static string Node(Transform t)=> (t.parent?Node(t.parent):"")+"/"+t.name+" ["+t.GetSiblingIndex()+"]";
+                using(var writer=new StreamWriter(Path.Combine(folder,"runtime-start-objects.csv"),false,new System.Text.UTF8Encoding(true)))
+                {
+                    writer.WriteLine("scene,hierarchy,active,component types");
+                    foreach(var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include).OrderBy(t=>Node(t)))
+                        if(t.gameObject.scene.IsValid())
+                            writer.WriteLine(string.Join(",",Quote(t.gameObject.scene.name),Quote(Node(t)),
+                                t.gameObject.activeInHierarchy,Quote(string.Join("; ",t.GetComponents<Component>().Select(c=>c?c.GetType().FullName:"Missing")))));
+                }
+                void Shot(string name) => UiQaProbe.CapturePeerCamera(Path.Combine(folder,name+".png"));
+                async Awaitable Screen(UiPage page,string name)
+                {
+                    app.ShowPage(page); await Awaitable.EndOfFrameAsync(); Shot(name);
+                }
+                await Screen(UiPage.Pause,"pause");
+                await Screen(UiPage.Crew,"crew");
+                await Screen(UiPage.Settings,"settings-in-session");
+                app.ShowPage(UiPage.Pause);
+                app.Confirm(UiText.MenuDisconnect,"Возврат в главное меню",()=>{});
+                await Awaitable.EndOfFrameAsync(); Shot("disconnect-confirmation");
+                typeof(UiRoot).GetMethod("CancelConfirmation",member).Invoke(app,null);
+                app.ShowPage(UiPage.Cargo); Shot("cargo-legacy-inspection");
+                app.ShowPage(UiPage.None);
+                var station=ShipConsole.Stations.First(s=>s.kind==ShipConsoleKind.SkillTree);
+                var face=station.screenAnchor;
+                host.Teleport(face.position-face.forward*1.7f-Vector3.up*.60f);
+                await Awaitable.NextFrameAsync();
+                host.LookAtConsole(face.position);
+                await Awaitable.WaitForSecondsAsync(.60f);
+                app.UseConsole(station);
+                await Awaitable.WaitForSecondsAsync(.36f);
+                Shot("skills-overview");
+                var skills=typeof(UiRoot).GetField("skills",member).GetValue(app);
+                var change=skills.GetType().GetMethod("ChangeBranch",member);
+                var category=skills.GetType().GetMethod("ShowTechnologyIndex",member);
+                var finish=skills.GetType().GetMethod("CompleteTransition",member);
+                for(int i=0;i<SkillTreeDefinition.BranchCount;i++)
+                {
+                    change.Invoke(skills,new object[]{i});
+                    finish.Invoke(skills,null);
+                    await Awaitable.WaitForSecondsAsync(.18f);
+                    Shot($"skills-{i:D2}");
+                }
+                var technology=skills.GetType().GetMethod("OpenTechnology",member);
+                change.Invoke(skills,new object[]{-1});
+                finish.Invoke(skills,null);
+                technology.Invoke(skills,null);
+                await Awaitable.WaitForSecondsAsync(.42f);
+                Shot("technology-index");
+                for(int i=0;i<4;i++)
+                {
+                    category.Invoke(skills,new object[]{i});
+                    await Awaitable.WaitForSecondsAsync(.32f);
+                    Shot($"technology-category-{i}");
+                    foreach(var item in TechCatalog.Items.Where(t=>t.category==i))
+                    {
+                        var button=app.GetComponentsInChildren<UnityEngine.UI.Button>().FirstOrDefault(b=>b.name=="TechItem-"+item.id);
+                        if(!button)continue;
+                        button.onClick.Invoke();
+                        finish.Invoke(skills,null);
+                        await Awaitable.WaitForSecondsAsync(.19f);
+                        Shot("technology-item-"+item.id);
+                        change.Invoke(skills,new object[]{-1});
+                        finish.Invoke(skills,null);
+                        category.Invoke(skills,new object[]{i});
+                    }
+                }
+                File.WriteAllText(Path.Combine(folder,"status.txt"),"passed");
+            }
+            catch(Exception e){File.WriteAllText(Path.Combine(folder,"status.txt"),e.ToString());}
+            Application.Quit();
+        }
+    }
+}
+#endif

@@ -1,0 +1,39 @@
+﻿container,hierarchy,name,activeSelf,activeInHierarchy,tag,layer,localPosition,localRotation,localScale,prefabSource,components
+Assets/_Game/Scenes/Foundation.unity,/Deck [0],Deck,True,True,Untagged,Default,0 -0.3 0,0 0 0,12 0.5 16,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Roof [1],Roof,True,True,Untagged,Default,0 4.4 0,0 0 0,12 0.5 16,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Port wall [2],Port wall,True,True,Untagged,Default,-6 2 0,0 0 0,0.3 4.5 16,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Starboard wall [3],Starboard wall,True,True,Untagged,Default,6 2 0,0 0 0,0.3 4.5 16,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Aft bulkhead [4],Aft bulkhead,True,True,Untagged,Default,0 2 -8,0 0 0,12 4.5 0.3,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Front left [5],Front left,True,True,Untagged,Default,-4 2 8,0 0 0,4 4.5 0.3,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Front right [6],Front right,True,True,Untagged,Default,4 2 8,0 0 0,4 4.5 0.3,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Airlock lintel [7],Airlock lintel,True,True,Untagged,Default,0 3.7 8,0 0 0,4 1 0.3,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Central catch reservoir [8],Central catch reservoir,True,True,Untagged,Default,0 0.6 -3,0 0 0,3 1.3 3,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/RESERVOIR [9],RESERVOIR,True,True,Untagged,Default,-1.4 1.6 -4.6,0 0 0,1 1 1,,UnityEngine.Transform; UnityEngine.MeshRenderer; UnityEngine.TextMesh
+Assets/_Game/Scenes/Foundation.unity,/AIRLOCK / DIVE [10],AIRLOCK / DIVE,True,True,Untagged,Default,-1.6 3.1 7.7,0 0 0,1 1 1,,UnityEngine.Transform; UnityEngine.MeshRenderer; UnityEngine.TextMesh
+Assets/_Game/Scenes/Foundation.unity,/Outside platform [11],Outside platform,True,True,Untagged,Default,0 -0.5 13,0 0 0,10 0.5 10,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Cargo container [12],Cargo container,True,True,Untagged,Default,4 0.4 13,0 0 0,2 1.4 2,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/CARGO / WINCH [13],CARGO / WINCH,True,True,Untagged,Default,2.8 1.4 11.8,0 0 0,1 1 1,,UnityEngine.Transform; UnityEngine.MeshRenderer; UnityEngine.TextMesh
+Assets/_Game/Scenes/Foundation.unity,/Seabed [14],Seabed,True,True,Untagged,Default,0 -18 15,0 0 0,100 1 100,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Rock 0 [15],Rock 0,True,True,Untagged,Default,-21 -15 18,0 0 0,5 5 6,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Rock 1 [16],Rock 1,True,True,Untagged,Default,-7 -15 18,0 0 0,5 7 6,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Rock 2 [17],Rock 2,True,True,Untagged,Default,7 -15 18,0 0 0,5 9 6,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Rock 3 [18],Rock 3,True,True,Untagged,Default,21 -15 18,0 0 0,5 5 6,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Rock 4 [19],Rock 4,True,True,Untagged,Default,-21 -15 30,0 0 0,5 7 6,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Rock 5 [20],Rock 5,True,True,Untagged,Default,-7 -15 30,0 0 0,5 9 6,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Rock 6 [21],Rock 6,True,True,Untagged,Default,7 -15 30,0 0 0,5 5 6,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Rock 7 [22],Rock 7,True,True,Untagged,Default,21 -15 30,0 0 0,5 7 6,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Rock 8 [23],Rock 8,True,True,Untagged,Default,-21 -15 42,0 0 0,5 9 6,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Rock 9 [24],Rock 9,True,True,Untagged,Default,-7 -15 42,0 0 0,5 5 6,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Rock 10 [25],Rock 10,True,True,Untagged,Default,7 -15 42,0 0 0,5 7 6,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Rock 11 [26],Rock 11,True,True,Untagged,Default,21 -15 42,0 0 0,5 9 6,,UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.BoxCollider; UnityEngine.MeshRenderer
+Assets/_Game/Scenes/Foundation.unity,/Directional Light [27],Directional Light,True,True,Untagged,Default,0 0 0,40.0000076 330 0,1 1 1,,UnityEngine.Transform; UnityEngine.Light
+Assets/_Game/Scenes/Foundation.unity,/Interior lamp [28],Interior lamp,True,True,Untagged,Default,0 3 -5,0 0 0,1 1 1,,UnityEngine.Transform; UnityEngine.Light
+Assets/_Game/Scenes/Foundation.unity,/Interior lamp [29],Interior lamp,True,True,Untagged,Default,0 3 0,0 0 0,1 1 1,,UnityEngine.Transform; UnityEngine.Light
+Assets/_Game/Scenes/Foundation.unity,/Interior lamp [30],Interior lamp,True,True,Untagged,Default,0 3 5,0 0 0,1 1 1,,UnityEngine.Transform; UnityEngine.Light
+Assets/_Game/Scenes/Foundation.unity,/Menu Camera [31],Menu Camera,True,True,Untagged,Default,4 3 -6,10.5197334 338.198578 2.17092278E-07,1 1 1,,UnityEngine.Transform; UnityEngine.Camera
+Assets/_Game/Scenes/Foundation.unity,/RAID Network [32],RAID Network,True,True,Untagged,Default,0 0 0,0 0 0,1 1 1,,UnityEngine.Transform; FishNet.Transporting.Tugboat.Tugboat; FishySteamworks.FishySteamworks; FishNet.Transporting.Multipass.Multipass; FishNet.Managing.Transporting.TransportManager; FishNet.Managing.NetworkManager; FishNet.Component.Spawning.PlayerSpawner; Raid.RaidSession; Raid.SteamLobby
+Assets/_Game/Scenes/Foundation.unity,/Spawn 0 [33],Spawn 0,True,True,Untagged,Default,-3 1.2 1,0 0 0,1 1 1,,UnityEngine.Transform
+Assets/_Game/Scenes/Foundation.unity,/Spawn 1 [34],Spawn 1,True,True,Untagged,Default,-1.5 1.2 1,0 0 0,1 1 1,,UnityEngine.Transform
+Assets/_Game/Scenes/Foundation.unity,/Spawn 2 [35],Spawn 2,True,True,Untagged,Default,0 1.2 1,0 0 0,1 1 1,,UnityEngine.Transform
+Assets/_Game/Scenes/Foundation.unity,/Spawn 3 [36],Spawn 3,True,True,Untagged,Default,1.5 1.2 1,0 0 0,1 1 1,,UnityEngine.Transform
+Assets/_Game/Scenes/Foundation.unity,/Spawn 4 [37],Spawn 4,True,True,Untagged,Default,3 1.2 1,0 0 0,1 1 1,,UnityEngine.Transform

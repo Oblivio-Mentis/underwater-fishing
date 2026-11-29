@@ -1,0 +1,202 @@
+﻿path,line,type,reference
+Assets/_Game/Factory/HarpoonShotFx.cs,56,LineRenderer,"LineRenderer cable,legacy;"
+Assets/_Game/Factory/HarpoonShotFx.cs,68,LineRenderer,"var go=new GameObject(""Braided harpoon cable"");go.transform.SetParent(transform,false);cable=go.AddComponent<LineRenderer>();"
+Assets/_Game/Factory/HarpoonShotFx.cs,93,LineRenderer,foreach(var line in tool.GetComponentsInChildren<LineRenderer>(true))
+Assets/_Game/Factory/UnderwaterLook.Ocean.cs,203,Bloom,if(profile.TryGet<Bloom>(out var bloom))
+Assets/_Game/Factory/UnderwaterLook.Ocean.cs,208,Vignette,if(profile.TryGet<Vignette>(out var vignette))
+Assets/_Game/Factory/UnderwaterLook.cs,13,Volume,Volume volume;
+Assets/_Game/Factory/UnderwaterLook.cs,17,ParticleSystem,ParticleSystem bubbles;
+Assets/_Game/Factory/UnderwaterLook.cs,23,Volume,volume=Object.FindAnyObjectByType<Volume>();
+Assets/_Game/Factory/UnderwaterLook.cs,27,Bloom,Bloom bloom;if(!profile.TryGet(out bloom))bloom=profile.Add<Bloom>();
+Assets/_Game/Factory/UnderwaterLook.cs,31,Vignette,Vignette vignette;if(!profile.TryGet(out vignette))vignette=profile.Add<Vignette>();
+Assets/_Game/Factory/UnderwaterLook.cs,65,ParticleSystem,"bubbles=go.AddComponent<ParticleSystem>();bubbles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);"
+Assets/_Game/Factory/UnderwaterLook.cs,66,ParticleSystem,"var main=bubbles.main;main.startLifetime=new ParticleSystem.MinMaxCurve(1.15f,1.78f);"
+Assets/_Game/Factory/UnderwaterLook.cs,67,ParticleSystem,"main.startSpeed=.29f;main.startSize=new ParticleSystem.MinMaxCurve(.012f,.041f);"
+Assets/_Game/Factory/UnderwaterLook.cs,69,ParticleSystem,"main.startColor=new ParticleSystem.MinMaxGradient(new Color(.63f,.78f,.8f,.34f),new Color(.82f,.92f,.95f,.66f));"
+Assets/_Game/Fishing/FishActor.Fx.cs,11,ParticleSystem,"ParticleSystem sheath, tailSpray, flankSweep, siltCloud, churn;"
+Assets/_Game/Fishing/FishActor.Fx.cs,137,ParticleSystem,"ParticleSystem MakeFx(string name, Material material, Mesh mesh, Transform parent, bool worldSpace)"
+Assets/_Game/Fishing/FishActor.Fx.cs,141,ParticleSystem,var ps = go.AddComponent<ParticleSystem>();
+Assets/_Game/Fishing/FishActor.Fx.cs,156,ParticleSystem,"static void Fade(ParticleSystem ps, float peakAt, float hold)"
+Assets/_Game/Fishing/FishActor.Fx.cs,165,ParticleSystem,"static void SetBubbleRise(ParticleSystem particles,float min,float max)"
+Assets/_Game/Fishing/FishActor.Fx.cs,169,ParticleSystem,"velocity.x=velocity.z=new ParticleSystem.MinMaxCurve(0f,0f);"
+Assets/_Game/Fishing/FishActor.Fx.cs,170,ParticleSystem,"velocity.y=new ParticleSystem.MinMaxCurve(min,max);"
+Assets/_Game/Fishing/FishActor.Fx.cs,191,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.72f, .9f, .92f, .45f), new Color(.96f, 1f, 1f, .75f));"
+Assets/_Game/Fishing/FishActor.Fx.cs,192,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.008f, .03f);"
+Assets/_Game/Fishing/FishActor.Fx.cs,193,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(.5f, 1.3f);"
+Assets/_Game/Fishing/FishActor.Fx.cs,194,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(.1f, .45f);"
+Assets/_Game/Fishing/FishActor.Fx.cs,206,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.86f, .97f, .98f, .6f), new Color(1f, 1f, 1f, .9f));"
+Assets/_Game/Fishing/FishActor.Fx.cs,207,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.008f, .04f);"
+Assets/_Game/Fishing/FishActor.Fx.cs,208,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(.3f, .85f);"
+Assets/_Game/Fishing/FishActor.Fx.cs,209,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(1.4f, 3.8f);"
+Assets/_Game/Fishing/FishActor.Fx.cs,220,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.6f, .78f, .8f, .35f), new Color(.8f, .9f, .92f, .6f));"
+Assets/_Game/Fishing/FishActor.Fx.cs,221,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.01f, .03f);"
+Assets/_Game/Fishing/FishActor.Fx.cs,222,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(.4f, .9f);"
+Assets/_Game/Fishing/FishActor.Fx.cs,223,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(.2f, .7f);"
+Assets/_Game/Fishing/FishActor.Fx.cs,234,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.8f, .92f, .94f, .28f), new Color(.97f, 1f, 1f, .5f));"
+Assets/_Game/Fishing/FishActor.Fx.cs,235,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.06f, .22f);"
+Assets/_Game/Fishing/FishActor.Fx.cs,236,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(.35f, .9f);"
+Assets/_Game/Fishing/FishActor.Fx.cs,237,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(.25f, 1.0f);"
+Assets/_Game/Fishing/FishActor.Fx.cs,240,ParticleSystem,"var grow = churn.sizeOverLifetime; grow.enabled = true; grow.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, .45f), new Keyframe(.25f, 1f), new Keyframe(1, 1.35f)));"
+Assets/_Game/Fishing/FishActor.Fx.cs,248,ParticleSystem,siltCloud = silt.AddComponent<ParticleSystem>();
+Assets/_Game/Fishing/FishActor.Fx.cs,251,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.27f, .31f, .23f, .5f), new Color(.46f, .43f, .31f, .32f));"
+Assets/_Game/Fishing/FishActor.Fx.cs,252,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 2.1f);"
+Assets/_Game/Fishing/FishActor.Fx.cs,253,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(.25f, .9f);"
+Assets/_Game/Fishing/FishActor.Fx.cs,254,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.3f, .9f);"
+Assets/_Game/Fishing/FishActor.Wake.cs,10,TrailRenderer,TrailRenderer[] wakeTrails;
+Assets/_Game/Fishing/FishActor.Wake.cs,52,TrailRenderer,wakeTrails = new TrailRenderer[2];
+Assets/_Game/Fishing/FishActor.Wake.cs,57,TrailRenderer,var trail = emitter.AddComponent<TrailRenderer>();
+Assets/_Game/Fishing/HarpoonTool.cs,28,LineRenderer,private LineRenderer _line;
+Assets/_Game/Fishing/HarpoonTool.cs,253,LineRenderer,_line = rope.AddComponent<LineRenderer>();
+Assets/_Game/Nereid/AirlockWaterVfx.cs,14,ParticleSystem,"ParticleSystem jet, spray, vortex, mist;"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,15,ParticleSystem,"ParticleSystem.EmissionModule jetEmission, sprayEmission, vortexEmission, mistEmission;"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,58,ParticleSystem,"ParticleSystem Make(string name, Vector3 at)"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,63,ParticleSystem,var ps = go.AddComponent<ParticleSystem>();
+Assets/_Game/Nereid/AirlockWaterVfx.cs,84,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(.35f, .8f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,85,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(1.4f, 2.6f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,86,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.012f, .034f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,87,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.66f, .86f, .88f, .75f), new Color(.86f, .97f, .98f, .9f));"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,91,ParticleSystem,"var velocity = jet.velocityOverLifetime; velocity.enabled = true; velocity.y = new ParticleSystem.MinMaxCurve(-4.2f, -2.4f); velocity.space = ParticleSystemSimulationSpace.Local;"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,92,ParticleSystem,"var drag = jet.forceOverLifetime; drag.enabled = true; drag.space = ParticleSystemSimulationSpace.Local; drag.y = new ParticleSystem.MinMaxCurve(0, 0);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,98,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(.3f, .7f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,99,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(.5f, 1.4f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,100,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.018f, .05f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,101,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.72f, .9f, .91f, .55f), new Color(.94f, .99f, .99f, .8f));"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,105,ParticleSystem,"velocity.y = new ParticleSystem.MinMaxCurve(.2f, 1.2f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,111,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(.28f, .55f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,112,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(.7f, 1.5f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,113,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.012f, .028f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,114,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.6f, .82f, .85f, .5f), new Color(.9f, .98f, .99f, .75f));"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,118,ParticleSystem,"velocity.orbitalY = new ParticleSystem.MinMaxCurve(2.8f, 4.4f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,119,ParticleSystem,"velocity.y = new ParticleSystem.MinMaxCurve(-.5f, -.1f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,125,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 3.2f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,126,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(.06f, .28f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,127,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.5f, 1.5f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,128,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.55f, .7f, .72f, .05f), new Color(.7f, .84f, .85f, .12f));"
+Assets/_Game/Nereid/CargoLandingSilt.cs,15,ParticleSystem,"ParticleSystem cloud,fines;"
+Assets/_Game/Nereid/CargoLandingSilt.cs,82,ParticleSystem,var particle=new ParticleSystem.EmitParams
+Assets/_Game/Nereid/CargoLandingSilt.cs,109,ParticleSystem,cloud=child.AddComponent<ParticleSystem>();
+Assets/_Game/Nereid/CargoLandingSilt.cs,122,ParticleSystem,"grow.size=new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,.42f),new Keyframe(.32f,1.1f),new Keyframe(1,1.8f)));"
+Assets/_Game/Nereid/CargoLandingSilt.cs,124,ParticleSystem,"velocity.speedModifier=new ParticleSystem.MinMaxCurve(1,AnimationCurve.Linear(0,1,1,.22f));"
+Assets/_Game/Nereid/CrabHaulVisual.cs,17,ParticleSystem,ParticleSystem silt;
+Assets/_Game/Nereid/CrabHaulVisual.cs,96,ParticleSystem,silt=dust.gameObject.AddComponent<ParticleSystem>();
+Assets/_Game/Nereid/CrabHaulVisual.cs,99,ParticleSystem,"main.loop=false;main.duration=1.2f;main.startLifetime=new ParticleSystem.MinMaxCurve(.55f,1.25f);"
+Assets/_Game/Nereid/CrabHaulVisual.cs,100,ParticleSystem,"main.startSpeed=new ParticleSystem.MinMaxCurve(.2f,1.1f);"
+Assets/_Game/Nereid/CrabHaulVisual.cs,101,ParticleSystem,"main.startSize=new ParticleSystem.MinMaxCurve(.025f,.092f);"
+Assets/_Game/Nereid/CrabHaulVisual.cs,105,ParticleSystem,"emission.SetBursts(new[]{new ParticleSystem.Burst(0,26),new ParticleSystem.Burst(.43f,16)});"
+Assets/_Game/Nereid/FlowFragments.cs,8,ParticleSystem,readonly ParticleSystem system;
+Assets/_Game/Nereid/FlowFragments.cs,16,ParticleSystem,system=node.AddComponent<ParticleSystem>();
+Assets/_Game/Nereid/FlowFragments.cs,24,ParticleSystem,"main.startRotation=new ParticleSystem.MinMaxCurve(0,6.283f);"
+Assets/_Game/Nereid/FlowFragments.cs,28,ParticleSystem,"rotation.enabled=true;rotation.z=new ParticleSystem.MinMaxCurve(-4.6f,5.2f);"
+Assets/_Game/Nereid/FlowFragments.cs,31,ParticleSystem,"scale.size=new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,1),new Keyframe(.65f,.95f),new Keyframe(1,0)));"
+Assets/_Game/Nereid/FlowFragments.cs,62,ParticleSystem,var p=new ParticleSystem.EmitParams
+Assets/_Game/Nereid/GoshaView.Work.cs,10,ParticleSystem,"ParticleSystem trail, lungeTrail, sweep, silt, grab;"
+Assets/_Game/Nereid/GoshaView.Work.cs,129,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.72f, .9f, .92f, .4f), new Color(.96f, 1f, 1f, .7f));"
+Assets/_Game/Nereid/GoshaView.Work.cs,130,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.01f, .035f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,131,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(.6f, 1.4f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,132,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(.1f, .4f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,139,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.86f, .97f, 1f, .7f), Color.white);"
+Assets/_Game/Nereid/GoshaView.Work.cs,140,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.015f, .06f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,141,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(.45f, 1.1f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,142,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 3.2f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,150,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.6f, .8f, .82f, .35f), new Color(.85f, .95f, .96f, .6f));"
+Assets/_Game/Nereid/GoshaView.Work.cs,151,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.01f, .03f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,152,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(.4f, .9f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,153,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(.3f, .9f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,160,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.9f, 1f, 1f, .7f), Color.white);"
+Assets/_Game/Nereid/GoshaView.Work.cs,161,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.015f, .05f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,162,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(.4f, 1f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,163,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(.8f, 2.2f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,170,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.27f, .31f, .23f, .5f), new Color(.46f, .43f, .31f, .32f));"
+Assets/_Game/Nereid/GoshaView.Work.cs,171,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(1f, 2f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,172,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(.2f, .8f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,173,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.25f, .8f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,181,ParticleSystem,"ParticleSystem Make(string label, Material material, Mesh mesh, Transform parent)"
+Assets/_Game/Nereid/GoshaView.Work.cs,185,ParticleSystem,var ps = go.AddComponent<ParticleSystem>();
+Assets/_Game/Nereid/GoshaView.Work.cs,198,ParticleSystem,"static void Rise(ParticleSystem ps, float min, float max)"
+Assets/_Game/Nereid/GoshaView.Work.cs,202,ParticleSystem,"velocity.x = velocity.z = new ParticleSystem.MinMaxCurve(0f, 0f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,203,ParticleSystem,"velocity.y = new ParticleSystem.MinMaxCurve(min, max);"
+Assets/_Game/Nereid/GoshaView.Work.cs,207,ParticleSystem,static void Fade(ParticleSystem ps)
+Assets/_Game/Nereid/NereidFauna.cs,21,ParticleSystem,ParticleSystem silt;
+Assets/_Game/Nereid/NereidFauna.cs,157,ParticleSystem,silt=warning.gameObject.AddComponent<ParticleSystem>();
+Assets/_Game/Nereid/NereidFauna.cs,159,ParticleSystem,"var main=silt.main;main.playOnAwake=false;main.loop=true;main.startColor=new ParticleSystem.MinMaxGradient(new Color(.27f,.31f,.23f,.66f),new Color(.49f,.45f,.31f,.39f));"
+Assets/_Game/Nereid/NereidFauna.cs,160,ParticleSystem,"main.startLifetime=new ParticleSystem.MinMaxCurve(1.1f,1.8f);main.startSpeed=new ParticleSystem.MinMaxCurve(.45f,1.4f);main.startSize=new ParticleSystem.MinMaxCurve(.65f,1.5f);main.maxParticles=75;main.simulationSpace=ParticleSystemSimulationSpace.World;"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,47,ParticleSystem,"ParticleSystem mist,drops,bubbles;"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,48,LineRenderer,readonly LineRenderer[] foam=new LineRenderer[2];
+Assets/_Game/Nereid/NereidFeedingReaction.cs,129,LineRenderer,"var go=new GameObject(""Broken expelled foam ring ""+i);go.transform.SetParent(transform,false);var line=go.AddComponent<LineRenderer>();"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,198,ParticleSystem,float a=i*Mathf.PI*2/7+(float)(SwallowedFishObserved%7);var emit=new ParticleSystem.EmitParams();
+Assets/_Game/Nereid/NereidFeedingReaction.cs,215,ParticleSystem,"{var main=ps.main;float low=ps==mist?.58f:ps==drops?.13f:.12f,high=ps==mist?1.25f:ps==drops?.24f:.32f;main.startSize=new ParticleSystem.MinMaxCurve(low*visualGain,high*visualGain);}"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,287,ParticleSystem,"static void SetRate(ParticleSystem ps,float rate){if(ps!=null){var emission=ps.emission;emission.rateOverTime=rate;}}"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,289,ParticleSystem,"ParticleSystem Emitter(string name,Color tint,float minSize,float maxSize,float minSpeed,float maxSpeed,float minLife,float maxLife,float gravity,bool vapour=false)"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,293,ParticleSystem,"var ps=go.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,295,ParticleSystem,"main.startColor=new ParticleSystem.MinMaxGradient(new Color(tint.r*.78f,tint.g*.83f,tint.b*.88f,tint.a*.7f),tint);main.startSize=new ParticleSystem.MinMaxCurve(minSize,maxSize);main.startSpeed=new ParticleSystem.MinMaxCurve(minSpeed,maxSpeed);"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,296,ParticleSystem,"main.startLifetime=new ParticleSystem.MinMaxCurve(minLife,maxLife);main.gravityModifier=gravity;"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,302,ParticleSystem,"var size=ps.sizeOverLifetime;size.enabled=true;size.size=new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,vapour?.65f:.8f),new Keyframe(.4f,1),new Keyframe(1,vapour?1.55f:.45f)));"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,309,ParticleSystem,"main.startRotation=new ParticleSystem.MinMaxCurve(-Mathf.PI,Mathf.PI);"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,314,ParticleSystem,"{renderer.sharedMaterial=dropMaterial;renderer.renderMode=ParticleSystemRenderMode.Billboard;renderer.alignment=ParticleSystemRenderSpace.View;main.startRotation=new ParticleSystem.MinMaxCurve(-.65f,.65f);}"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,363,ParticleSystem,void PlaceEmitter(ParticleSystem ps)
+Assets/_Game/Nereid/NereidVessel.cs,19,LineRenderer,public LineRenderer hoistCable;
+Assets/_Game/Nereid/NereidVfx.cs,9,ParticleSystem,"ParticleSystem outlet,mouth,receiver;"
+Assets/_Game/Nereid/NereidVfx.cs,51,ParticleSystem,"ParticleSystem MakeParticles(string name,Vector3 point,Color color,float size,float speed)"
+Assets/_Game/Nereid/NereidVfx.cs,54,ParticleSystem,"var ps=go.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);"
+Assets/_Game/Nereid/NereidVfx.cs,55,ParticleSystem,"var main=ps.main;main.startColor=color;main.startSize=new ParticleSystem.MinMaxCurve(size*.35f,size);main.startLifetime=new ParticleSystem.MinMaxCurve(.3f,.9f);"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,92,Volume,"void Volume(string id,Vector3 a,Vector3 b)"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,97,Volume,"Volume(""ObservationHall"",new(-5.94f,-.025f,-8.06f),new(5.94f,4.6f,4.50f));"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,98,Volume,"Volume(""BioContainment"",new(-5.94f,-.025f,4.49f),new(5.94f,4.59f,8.15f));"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,99,Volume,"Volume(""AftTransfer"",new(-5.94f,-.025f,-16.15f),new(5.94f,3.65f,-8.04f));"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,100,Volume,"Volume(""EquipmentRoom"",new(-4.25f,-.025f,-24.86f),new(4.25f,3.45f,-16.1f));"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,101,Volume,"Volume(""NavigationBridge"",new(-4.34f,4.82f,-30.52f),new(4.34f,7.12f,-24.74f));"
+Assets/_Game/Nereid/ShipRebuild/Transit/NereidCargoDavit.cs,51,LineRenderer,"public void PresentCycle(Vector3 plumb, Vector3 cableEye, LineRenderer wire, HoistPhase phase, float progress)"
+Assets/_Game/Nereid/ShipRebuild/Transit/NereidCargoDavit.cs,108,LineRenderer,"public void Present(Vector3 target,Vector3 cableEye,LineRenderer wire)"
+Assets/_Game/Systems/FisheryEffects.cs,21,ParticleSystem,var ps=wick.AddComponent<ParticleSystem>();
+Assets/_Game/Systems/FisheryEffects.cs,24,ParticleSystem,"main.startSize=new ParticleSystem.MinMaxCurve(.012f,.03f);"
+Assets/_Game/Systems/FisheryEffects.cs,25,ParticleSystem,"main.startLifetime=new ParticleSystem.MinMaxCurve(.09f,.22f);"
+Assets/_Game/Systems/FisheryEffects.cs,26,ParticleSystem,"main.startSpeed=new ParticleSystem.MinMaxCurve(.25f,1f);"
+Assets/_Game/Systems/FisheryEffects.cs,27,ParticleSystem,"main.startColor=new ParticleSystem.MinMaxGradient(new Color(1,.35f,.06f),new Color(1,.95f,.54f));"
+Assets/_Game/Systems/FisheryEffects.cs,71,ParticleSystem,var ps=go.AddComponent<ParticleSystem>();
+Assets/_Game/Systems/FisheryEffects.cs,74,ParticleSystem,"main.startSize=new ParticleSystem.MinMaxCurve(.04f,cue==1?.52f:.17f);"
+Assets/_Game/Systems/FisheryEffects.cs,75,ParticleSystem,"main.startSpeed=new ParticleSystem.MinMaxCurve(.6f,cue==1?8f:1.4f);"
+Assets/_Game/Systems/FisheryEffects.cs,76,ParticleSystem,"main.startLifetime=new ParticleSystem.MinMaxCurve(.5f,cue==1?2.6f:1.1f);"
+Assets/_Game/Systems/FisheryEffects.cs,77,ParticleSystem,"main.startColor=new ParticleSystem.MinMaxGradient(new Color(.46f,.66f,.61f,.7f),new Color(.85f,.97f,.95f,.85f));"
+Assets/_Game/Systems/FisheryEffects.cs,107,ParticleSystem,var ps=go.AddComponent<ParticleSystem>();
+Assets/_Game/Systems/FisheryEffects.cs,111,ParticleSystem,"main.startLifetime=new ParticleSystem.MinMaxCurve(.22f,1.15f);"
+Assets/_Game/Systems/FisheryEffects.cs,112,ParticleSystem,"main.startSpeed=new ParticleSystem.MinMaxCurve(2.5f,13f);"
+Assets/_Game/Systems/FisheryEffects.cs,113,ParticleSystem,"main.startSize=new ParticleSystem.MinMaxCurve(.026f,.38f);"
+Assets/_Game/Systems/FisheryEffects.cs,114,ParticleSystem,"main.startColor=new ParticleSystem.MinMaxGradient(new Color(.26f,.21f,.14f,.5f),new Color(1,.63f,.24f,.9f));"
+Assets/_Game/Systems/IndustryFeed.cs,8,LineRenderer,"readonly Dictionary<int,LineRenderer> rigLines=new();"
+Assets/_Game/Systems/IndustryFeed.cs,9,ParticleSystem,"readonly Dictionary<int,ParticleSystem> bubbleWalls=new();"
+Assets/_Game/Systems/IndustryFeed.cs,74,LineRenderer,line=go.AddComponent<LineRenderer>();line.positionCount=linePoints.Length;
+Assets/_Game/Systems/IndustryFeed.cs,123,ParticleSystem,bubbles=go.AddComponent<ParticleSystem>();
+Assets/_Game/Systems/IndustryFeed.cs,128,ParticleSystem,"main.startSize=new ParticleSystem.MinMaxCurve(.045f,.14f);"
+Assets/_Game/Systems/IndustryFeed.cs,129,ParticleSystem,"main.startLifetime=new ParticleSystem.MinMaxCurve(1.4f,2.7f);"
+Assets/_Game/Systems/InventionVendorDisplay.cs,28,LineRenderer,[SerializeField] internal LineRenderer frame;
+Assets/_Game/Systems/RaidWorld.InventionInventoryTrial.cs,138,LineRenderer,rack.GetComponentsInChildren<LineRenderer>().Any(line=>line.enabled && line.positionCount==4 &&
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,74,ParticleSystem,ParticleSystem current;
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,87,ParticleSystem,current=froth.AddComponent<ParticleSystem>();
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,94,ParticleSystem,"main.startSize=new ParticleSystem.MinMaxCurve(.022f,.055f);"
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,106,ParticleSystem,"velocity.radial=new ParticleSystem.MinMaxCurve(-shape.radius/main.startLifetime.constant,acceleration);"
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,107,ParticleSystem,"velocity.orbitalZ=new ParticleSystem.MinMaxCurve(1,AnimationCurve.EaseInOut(0,.29f,1,1.4f));"
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,110,ParticleSystem,"size.size=new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,.52f),"
+Assets/_Game/Systems/RigFishingLines.cs,19,LineRenderer,LineRenderer[] ropes;
+Assets/_Game/Systems/RigFishingLines.cs,34,LineRenderer,"LineRenderer Cord(string label, float width, Color color, int count)"
+Assets/_Game/Systems/RigFishingLines.cs,37,LineRenderer,var rope=go.AddComponent<LineRenderer>();
+Assets/_Game/Systems/RigFishingLines.cs,53,LineRenderer,ropes=new LineRenderer[2*Rows+2];
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,199,LineRenderer,var frame=selection.AddComponent<LineRenderer>();
+Assets/_Game/Threats/ThreatDirector.DefenseFeel.cs,11,ParticleSystem,ParticleSystem pressureSilt;
+Assets/_Game/Threats/ThreatDirector.DefenseFeel.cs,64,ParticleSystem,pressureSilt=node.AddComponent<ParticleSystem>();
+Assets/_Game/Threats/ThreatDirector.DefenseFeel.cs,77,ParticleSystem,color.color=new ParticleSystem.MinMaxGradient(new Gradient{
+Assets/_Game/Threats/ThreatDirector.DefenseFeel.cs,102,ParticleSystem,pressureSilt.Emit(new ParticleSystem.EmitParams{
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,32,TrailRenderer,view.wake=new TrailRenderer[2];
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,37,TrailRenderer,var trail=view.wake[i]=node.AddComponent<TrailRenderer>();
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,68,ParticleSystem,view.thrust=node.AddComponent<ParticleSystem>();
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,73,ParticleSystem,"main.startLifetime=new ParticleSystem.MinMaxCurve(.31f,.91f);"
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,74,ParticleSystem,"main.startSize=new ParticleSystem.MinMaxCurve(.028f,.094f);"
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,75,ParticleSystem,"main.startSpeed=new ParticleSystem.MinMaxCurve(1.8f,3.9f);"
+Assets/_Game/Threats/ThreatDirector.DefenseView.cs,16,TrailRenderer,public TrailRenderer[] wake;
+Assets/_Game/Threats/ThreatDirector.DefenseView.cs,17,ParticleSystem,public ParticleSystem thrust;
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,49,LineRenderer,"var cable=VisualKit.Group(""Hoist cable"",root).gameObject.AddComponent<LineRenderer>();cable.positionCount=2;cable.startWidth=cable.endWidth=.035f;cable.sharedMaterial=VisualKit.Mat(""Navy"");presentation.hoistCable=cable;"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,60,Bloom,"var bloom=profile.Add<Bloom>();bloom.intensity.Override(.25f);bloom.threshold.Override(1.3f);AssetDatabase.AddObjectToAsset(bloom,profile);"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,62,Vignette,"var vignette=profile.Add<Vignette>();vignette.intensity.Override(.13f);AssetDatabase.AddObjectToAsset(vignette,profile);"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,65,Volume,"var volume=VisualKit.Group(""Underwater grading"",root).gameObject.AddComponent<Volume>();volume.isGlobal=true;volume.sharedProfile=profile;"
+Assets/_Game/VisualSlice/Runtime/SlicePresentation.cs,10,LineRenderer,public LineRenderer hoistCable;
+Assets/_Game/VisualSlice/Runtime/SlicePresentation.cs,13,LineRenderer,private LineRenderer harpoonRope;
+Assets/_Game/VisualSlice/Runtime/SlicePresentation.cs,54,LineRenderer,if(tool!=null)harpoonRope=tool.GetComponentInChildren<LineRenderer>();

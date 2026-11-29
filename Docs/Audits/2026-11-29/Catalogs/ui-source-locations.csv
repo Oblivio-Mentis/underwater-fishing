@@ -1,0 +1,176 @@
+﻿path,line,UI declaration or routing
+Assets/_Game/UI/Overhaul/CheatPanel.cs,69,"resourcesTab = Tab(""CheatResourcesTab"",""Ресурсы"",Margin,tabWidth,() => SelectTab(false));"
+Assets/_Game/UI/Overhaul/CheatPanel.cs,70,"fishTab = Tab(""CheatFishTab"",""Рыба"",Margin+tabWidth+4,tabWidth,() => SelectTab(true));"
+Assets/_Game/UI/Overhaul/CheatPanel.cs,88,"amount = UiKit.Input(surface,""CheatAmountField"",""1"",""0"");"
+Assets/_Game/UI/Overhaul/CheatPanel.cs,132,"var text = UiKit.Label(parent,name,value,size,color);"
+Assets/_Game/UI/Overhaul/CheatPanel.cs,232,void SelectTab(bool fishTabSelected)
+Assets/_Game/UI/Overhaul/Hud/DiveInstruments.cs,337,"var t=UiKit.Label(parent,name,"""",size,Ivory);UiKit.Place(t.rectTransform,Vector2.up,Vector2.up,new Vector2(x,y),new Vector2(w,h));t.alignment=alignment;"
+Assets/_Game/UI/Overhaul/Hud/HudDefenseSignals.cs,27,"var caption=UiKit.Label(card.transform,""Contact distance"","""",16,new Color(1,.44f,.40f));"
+Assets/_Game/UI/Overhaul/Hud/HudEdgePanel.cs,72,"labels[i]=UiKit.Label(rows[i],i==0?""Context Action"":""Secondary action"","""",20);"
+Assets/_Game/UI/Overhaul/Hud/HudEdgePanel.cs,77,"note=UiKit.Label(root,""Context Reason"","""",17,UiTheme.Muted);"
+Assets/_Game/UI/Overhaul/Hud/HudInputGlyph.cs,28,"legend=UiKit.Label(transform,""Key"",string.Empty,18,Ink);"
+Assets/_Game/UI/Overhaul/Hud/HudView.cs,67,"scanMarker=UiKit.Label(Root,""Detected signal"","""",20,UiTheme.Cyan);"
+Assets/_Game/UI/Overhaul/Hud/HudView.cs,173,"{var text=UiKit.Label(parent,name,value,size,color);UiKit.Size(text,Mathf.Max(height,Mathf.Ceil(size*1.3f)+1));return text;}"
+Assets/_Game/UI/Overhaul/Hud/HudWarnings.cs,35,"title=UiKit.Label(card,""Alert Title"","""",21);title.fontStyle=FontStyles.Bold;"
+Assets/_Game/UI/Overhaul/Hud/HudWarnings.cs,37,"detail=UiKit.Label(card,""Alert Detail"","""",17,UiTheme.Text);detail.alignment=TextAlignmentOptions.MidlineLeft;"
+Assets/_Game/UI/Overhaul/Hud/ProcessingReceiptHud.cs,46,"title=UiKit.Label(content,""Source"","""",21,UiTheme.Cyan);"
+Assets/_Game/UI/Overhaul/Hud/ProcessingReceiptHud.cs,54,"UiKit.Size(UiKit.Label(row,""Resource"",MaterialStrip.Label(i),18,MaterialStrip.Tint(i)),30,131);"
+Assets/_Game/UI/Overhaul/Hud/ProcessingReceiptHud.cs,55,"counts[i]=UiKit.Label(row,""Previous and current balance"","""",19);"
+Assets/_Game/UI/Overhaul/Hud/ProcessingReceiptHud.cs,57,"additions[i]=UiKit.Label(row,""Credit amount"","""",19,UiTheme.Green);"
+Assets/_Game/UI/Overhaul/Hud/ReelReadout.cs,58,"var label = UiKit.Label(parent, name, """", size);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,51,"var micro = UiKit.Label(surface, ""Service"", UiText.MenuService, 18, UiTheme.Cyan);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,53,"title = UiKit.Label(surface, ""Title"", UiText.MenuMainTitle, 40);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,55,"subtitle = UiKit.Label(surface, ""Subtitle"", """", 21, UiTheme.Muted);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,65,"footer = UiKit.Label(surface, ""Footer"", """", 19, UiTheme.Muted);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,68,"back = UiKit.Button(surface, ""Back"", UiText.MenuBack, () => app.ClosePanel());"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,70,Open(UiPage.Main);
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,76,bool landing = page == UiPage.Main;
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,82,"UiPage.Crew=>DiveInstruments.Mark.Helmet,UiPage.Connection=>DiveInstruments.Mark.Compass,"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,83,"UiPage.Settings=>DiveInstruments.Mark.Spear,UiPage.Pause=>DiveInstruments.Mark.Helmet,"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,86,back.gameObject.SetActive(value != UiPage.Main);
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,87,"if (value == UiPage.Main) { UiKit.Set(title, UiText.MenuBrand); UiKit.Set(subtitle, UiText.MenuMainSubtitle); }"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,88,"else if (value == UiPage.Connection) { UiKit.Set(title, UiText.MenuConnectionTitle); UiKit.Set(subtitle, UiText.MenuConnectionSubtitle); RenderConnectionTabs(); }"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,89,"else if (value == UiPage.Crew) { UiKit.Set(title, UiText.MenuCrewTitle); UiKit.Set(subtitle, UiText.MenuCrewSubtitle); }"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,90,"else if (value == UiPage.Pause) { UiKit.Set(title, UiText.MenuPauseTitle); UiKit.Set(subtitle, UiText.MenuPauseSubtitle); }"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,91,else if (value == UiPage.Settings)
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,96,"UiKit.Set(footer, value == UiPage.Main ? UiText.MenuBuild : UiText.MenuFooterOnline);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,110,if (page == UiPage.Connection)
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,127,if (page == UiPage.Crew)
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,147,if (page == UiPage.Settings)
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,162,"var label = UiKit.Label(parent, name, text, size, color); UiKit.Size(label, height); return label;"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,167,"Page(UiPage.Main, false, out var actions);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,168,"solo=UiKit.Button(actions,""SoloDive"",""Играть одному"",()=>StartConnection(s=>s.HostLocal()),true,82);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,170,"UiKit.Button(multiplayer, ""CreateSession"", UiText.MenuCreate, () => { createIntent = true; localTest = false; app.ShowPage(UiPage.Connection); });"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,171,"UiKit.Button(multiplayer, ""JoinSession"", UiText.MenuJoin, () => { createIntent = false; localTest = false; app.ShowPage(UiPage.Connection); });"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,173,"UiKit.Button(utility, ""MainSettings"", UiText.MenuSettings, () => app.ShowPage(UiPage.Settings));"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,174,"UiKit.Button(utility, ""MainQuit"", UiText.MenuQuit, RequestQuit);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,180,"Page(UiPage.Connection, false, out var content);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,182,"createIntentButton = UiKit.Button(intent, ""CreateIntent"", UiText.MenuCreateIntent, () => { createIntent = true; RenderConnectionTabs(); }, height: 48);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,183,"joinIntentButton = UiKit.Button(intent, ""JoinIntent"", UiText.MenuJoinIntent, () => { createIntent = false; RenderConnectionTabs(); }, height: 48);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,185,"steamTab = UiKit.Button(transport, ""SteamTab"", UiText.MenuSteamTab, () => { localTest = false; RenderConnectionTabs(); }, height: 48);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,186,"localTab = UiKit.Button(transport, ""LocalTestTab"", UiText.MenuLocalTab, () => { localTest = true; RenderConnectionTabs(); }, height: 48);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,195,"steamEnable = UiKit.Button(steamSection, ""InitializeSteam"", UiText.MenuSteamEnable, () => { app.Context.Session?.lobby?.Enable(); Refresh(); }, height: 46);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,198,"steamCreate = UiKit.Button(steamCreateSection, ""SteamCreateLobby"", UiText.MenuSteamCreate, () => StartConnection(s => s.lobby.Create()), true);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,201,"lobbyInput = UiKit.Input(steamJoinSection, ""LobbyIdInput"", """", UiText.MenuSteamIdPlaceholder);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,204,"steamJoin = UiKit.Button(steamJoinSection, ""SteamJoinLobby"", UiText.MenuSteamJoin, () => StartConnection(s => s.lobby.Join(lobbyInput.text.Trim())), true);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,210,"addressInput = UiKit.Input(localSection, ""AddressInput"", ""127.0.0.1"", UiText.MenuAddressPlaceholder);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,212,"localHost = UiKit.Button(localSection, ""LocalHost"", UiText.MenuLocalHost, () => StartConnection(s => s.HostLocal()), true);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,213,"localJoin = UiKit.Button(localSection, ""LocalJoin"", UiText.MenuLocalJoin, () => StartConnection(s => { s.Address = addressInput.text; s.JoinLocal(); }), true);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,217,"connectionStatus = UiKit.Label(statusContent, ""ConnectionStatus"", UiText.MenuConnectionMissing, 21);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,218,"cancel = UiKit.Button(statusColumn, ""CancelConnection"", UiText.MenuConnectionCancel, () => { app.Context.Session?.Disconnect(); Refresh(); });"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,247,"Page(UiPage.Crew, true, out var content);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,249,"crewCount = UiKit.Label(summary, ""Count"", UiText.MenuCount(0), 24, UiTheme.Cyan); UiKit.Size(crewCount, flexibleWidth: 1);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,250,"crewRole = UiKit.Label(summary, ""Role"", """", 22, UiTheme.Muted); UiKit.Size(crewRole, width: 350);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,257,"var name = UiKit.Label(layout, ""Name"", UiText.MenuCrewEmpty, 25); UiKit.Size(name, flexibleWidth: 1);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,258,"var identity = UiKit.Label(layout, ""Identity"", """", 19, UiTheme.Muted); UiKit.Size(identity, width: 170);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,259,"var state = UiKit.Label(layout, ""State"", UiText.MenuCrewWaiting, 20, UiTheme.Muted); UiKit.Size(state, width: 245);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,264,"copyLobby = UiKit.Button(actions, ""CopyLobbyId"", UiText.MenuCopyLobby, () =>"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,270,"invite = UiKit.Button(actions, ""SteamInvite"", UiText.MenuInvite, () => app.Context.Session?.lobby?.Invite());"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,275,"Page(UiPage.Pause, false, out var content);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,278,"UiKit.Button(content, ""PauseResume"", UiText.MenuResume, () => app.ShowPage(UiPage.None), true, 64);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,279,"UiKit.Button(content, ""PauseSettings"", UiText.MenuSettings, () => app.ShowPage(UiPage.Settings), height: 60);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,280,"UiKit.Button(content, ""PauseCrew"", UiText.MenuCrew, () => app.ShowPage(UiPage.Crew), height: 60);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,281,"UiKit.Button(content, ""Disconnect"", UiText.MenuDisconnect, RequestDisconnect, height: 60);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,282,"UiKit.Button(content, ""PauseQuit"", UiText.MenuQuit, RequestQuit, height: 60);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,287,"Page(UiPage.Settings, true, out var content);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,300,"UiKit.Button(content, ""RestoreDefaults"", UiText.MenuRestore, () =>"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,314,"var label = UiKit.Label(heading, ""Label"", caption, 21, UiTheme.Muted); UiKit.Size(label, flexibleWidth: 1);"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,315,"var valueText = UiKit.Label(heading, ""Value"", format(read()), 23, UiTheme.Text); UiKit.Size(valueText, width: 120); valueText.alignment = TextAlignmentOptions.Right;"
+Assets/_Game/UI/Overhaul/Menu/MenuView.cs,337,app.Context.Session?.Disconnect(); app.ShowPage(UiPage.Main);
+Assets/_Game/UI/Overhaul/Terminal/CargoView.cs,33,"var text=UiKit.Label(steps[i].transform,""Label"",UiText.Phase((HoistPhase)i),21);UiKit.Fill(text.rectTransform,6);text.alignment=TextAlignmentOptions.Center;"
+Assets/_Game/UI/Overhaul/Terminal/CargoView.cs,40,"load=UiKit.Button(loadColumn,""LoadCargo"",UiText.LoadCargoAction,()=>TerminalParts.Execute(app,LoadReason,WorldAction.LoadCargo),true,52);"
+Assets/_Game/UI/Overhaul/Terminal/CargoView.cs,43,"hoist=UiKit.Button(hoistColumn,""StartHoist"",UiText.StartHoistAction,()=>TerminalParts.Execute(app,HoistReason,WorldAction.Hoist),true,52);"
+Assets/_Game/UI/Overhaul/Terminal/MaterialStrip.cs,39,"var label=UiKit.Label(card.transform,""Resource name"",Labels[i].ToUpperInvariant(),16,Tints[i]);"
+Assets/_Game/UI/Overhaul/Terminal/MaterialStrip.cs,42,"amounts[i]=UiKit.Label(card.transform,""Balance"",""—"",28);"
+Assets/_Game/UI/Overhaul/Terminal/MaterialStrip.cs,48,"amounts[i]=UiKit.Label(card.transform,""Amount"","""",17,Tints[i]);"
+Assets/_Game/UI/Overhaul/Terminal/Raid019SkillTrial.cs,252,"Check(""Aiming opens the physical dial"",Ui.QaPointAtMonitor() && Ui.Page==UiPage.SkillTree);"
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.Technology.cs,94,"var name=UiKit.Label(slice,""Direction"",item==null?Categories[i]:item.title,22,Ink);"
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.Technology.cs,97,"var counter=UiKit.Label(slice,""Исследовано"",string.Empty,18,Cyan);"
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.cs,843,"var label=UiKit.Label(parent,name,value,font,color);"
+Assets/_Game/UI/Overhaul/Terminal/SkillTreeView.cs,864,"var button=UiKit.Button(parent,name,caption,()=>command(),false,h);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalParts.cs,21,"var eyebrow=UiKit.Label(titles,""Kicker"",kicker,17,UiTheme.Cyan);UiKit.Size(eyebrow,22);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalParts.cs,22,"var label=UiKit.Label(titles,""Title"",title,33);UiKit.Size(label,40);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalParts.cs,24,"var close=UiKit.Button(heading,""Close"",UiText.CloseTerminal,app.ClosePanel,false,52);UiKit.Size(close,52,116);close.GetComponent<LayoutElement>().flexibleWidth=0;"
+Assets/_Game/UI/Overhaul/Terminal/TerminalParts.cs,35,"var label=UiKit.Label(parent,name,value,size,color);UiKit.Size(label,height);return label;"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.Routing.cs,19,"UiKit.Button(row,""ToggleStockView"",individualFish?""По видам"":""По одной"",()=>"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.Routing.cs,25,"var label=UiKit.Label(row,""Routing source"",""Из группы"",20,UiTheme.Muted);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.Routing.cs,29,"filters[(int)source]=UiKit.Button(row,""Stock_""+source,RouteLabel(source),()=>routingSource=source,false,46);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.Routing.cs,44,"var count=UiKit.Label(bulk,""Unassigned count"","""",21,UiTheme.Cyan);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.Routing.cs,49,"UiKit.Button(bulk,""All_""+destination,title,()=>app.AssignFish(CatchDestination.Hold,destination,Available(destination)),false,44);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.Routing.cs,71,"UiKit.Size(UiKit.Label(header,""Name"",UiText.ItemName(sample),26),43,flexibleWidth:1);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.Routing.cs,72,"var status=UiKit.Label(header,""Stock by destination"","""",21,UiTheme.Muted);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.Routing.cs,81,"var button=UiKit.Button(actions,id,title,action,false,43);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.Routing.cs,87,"var amountText=UiKit.Label(actions,""Quantity"","""",22,UiTheme.Cyan);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.Routing.cs,96,"return UiKit.Button(actions,""Batch_""+destination,title,()=>"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.cs,40,"dispatchSummary=UiKit.Label(dispatchRow,""Selection summary"","""",21);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.cs,42,"sendFish=UiKit.Button(dispatchRow,""SendFish"",""Отправить выбранную рыбу"",SendSelection,true,52);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.cs,50,"tabs.Add(key,UiKit.Button(row,""Tab_""+key,label,()=>SelectTab(key),false,50));"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.cs,52,public void SelectTab(string key)
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.cs,170,"UiKit.Size(UiKit.Label(title,""Title"",UiText.ItemName(item),25),35,flexibleWidth:1);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.cs,171,"var food=UiKit.Label(title,""Saturation"","""",21,UiTheme.Amber);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.cs,176,"var process=UiKit.Button(row,""Process_""+id,""На переработку"",()=>app.Send(WorldAction.Process,id),false,44);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.cs,177,"var feed=UiKit.Button(row,""Feed_""+id,""В пасть"",()=>app.Send(WorldAction.Feed,id),false,44);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.cs,178,"var hold=UiKit.Button(row,""Hold_""+id,""Оставить"",()=>app.Send(WorldAction.HoldFish,id),false,44);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.cs,179,"var status=UiKit.Label(row,""Destination"","""",18,UiTheme.Cyan);"
+Assets/_Game/UI/Overhaul/Terminal/TerminalView.cs,227,"var button=UiKit.Button(body,""Dive_""+depth,UiText.StartExpedition,()=>ConfirmDepth(depth),true,52);"
+Assets/_Game/UI/Overhaul/UiQaProbe.cs,213,"if(diver==null || !diver.IsOwner || UiRoot.Instance.Page!=UiPage.None)throw new InvalidOperationException(""Local HUD required"");"
+Assets/_Game/UI/Overhaul/UiQaProbe.cs,222,if(diver==null || !diver.IsOwner || (root.Page!=UiPage.None && root.Page!=UiPage.Terminal && root.Page!=UiPage.SkillTree))
+Assets/_Game/UI/Overhaul/UiQaProbe.cs,229,if(button==null || (root.Page!=UiPage.Terminal && root.Page!=UiPage.SkillTree))
+Assets/_Game/UI/Overhaul/UiQaProbe.cs,442,"skillTreeNodes=root.Page==UiPage.SkillTree?root.GetComponentsInChildren<SkillPurchaseButton>().Length:0,depthTier=world==null?0:world.CurrentDepth,worldMessage=world==null?"""":world.Message,travel=world==null?0:world.TravelRemaining,"
+Assets/_Game/UI/Overhaul/UiRoot.cs,20,public UiPage Page {get;private set;}=UiPage.Main;
+Assets/_Game/UI/Overhaul/UiRoot.cs,63,UiPage settingsBack=UiPage.Main;
+Assets/_Game/UI/Overhaul/UiRoot.cs,64,UiPage crewBack=UiPage.Pause;
+Assets/_Game/UI/Overhaul/UiRoot.cs,132,"toastText=UiKit.Label(toastPanel.transform,""Message"","""",20);UiKit.Fill(toastText.rectTransform,4);toastText.alignment=TextAlignmentOptions.Center;"
+Assets/_Game/UI/Overhaul/UiRoot.cs,134,"pendingText=UiKit.Label(transform,""Server acknowledgement"","""",20,UiTheme.Cyan);UiKit.Place(pendingText.rectTransform,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,22),new Vector2(750,34));pendingText.alignment=TextAlignmentOptions.Center;"
+Assets/_Game/UI/Overhaul/UiRoot.cs,135,ApplySettings();ShowPage(UiPage.Main);
+Assets/_Game/UI/Overhaul/UiRoot.cs,142,"UiKit.Size(UiKit.Label(column,""Title"","""",30),48);UiKit.Size(UiKit.Label(column,""Description"","""",23),138);"
+Assets/_Game/UI/Overhaul/UiRoot.cs,145,"cancelConfirmationButton=UiKit.Button(row,""Confirm cancel"",UiText.Cancel,CancelConfirmation).gameObject;"
+Assets/_Game/UI/Overhaul/UiRoot.cs,146,"UiKit.Button(row,""Confirm accept"",UiText.Confirm,()=>{var action=confirmAction;CancelConfirmation();action?.Invoke();},true);"
+Assets/_Game/UI/Overhaul/UiRoot.cs,160,void CancelConfirmation() { confirmAction=null;confirmation.gameObject.SetActive(false);foreach(var group in modalGroups)group.interactable=true;if(Page==UiPage.None)Context.SelectedConsole=null;UiInputGate.ResumeAt=Time.unscaledTime+.15f;SetCursor(); }
+Assets/_Game/UI/Overhaul/UiRoot.cs,163,if (value != UiPage.None && CheatsOpen) CloseCheats();
+Assets/_Game/UI/Overhaul/UiRoot.cs,164,if(value==UiPage.Settings && Page!=UiPage.Settings)settingsBack=Page;
+Assets/_Game/UI/Overhaul/UiRoot.cs,165,if(value==UiPage.Crew && Page!=UiPage.Crew)crewBack=Page==UiPage.None?UiPage.Pause:Page;
+Assets/_Game/UI/Overhaul/UiRoot.cs,166,if(!Context.Connected && value==UiPage.None)value=UiPage.Main;
+Assets/_Game/UI/Overhaul/UiRoot.cs,167,if(value!=UiPage.None)CancelBallGesture();
+Assets/_Game/UI/Overhaul/UiRoot.cs,170,if(value!=UiPage.Terminal && value!=UiPage.SkillTree)Context.SelectedConsole=null;
+Assets/_Game/UI/Overhaul/UiRoot.cs,171,if(value!=UiPage.SkillTree && value!=UiPage.None)ClearSkillStation();
+Assets/_Game/UI/Overhaul/UiRoot.cs,175,"new Vector2(0,value==UiPage.None?-270:0),new Vector2(value==UiPage.None?760:1080,38));"
+Assets/_Game/UI/Overhaul/UiRoot.cs,176,bool menuPage=value==UiPage.Main||value==UiPage.Connection||value==UiPage.Crew||value==UiPage.Pause||value==UiPage.Settings;
+Assets/_Game/UI/Overhaul/UiRoot.cs,178,terminal.Root.gameObject.SetActive(value==UiPage.Terminal);cargo.Root.gameObject.SetActive(value==UiPage.Cargo);skills.Root.gameObject.SetActive(value==UiPage.SkillTree);
+Assets/_Game/UI/Overhaul/UiRoot.cs,179,shade.gameObject.SetActive(value!=UiPage.None&&!computerSurface);
+Assets/_Game/UI/Overhaul/UiRoot.cs,180,hud.Root.gameObject.SetActive(Context.Connected && (value==UiPage.None || computerSurface));
+Assets/_Game/UI/Overhaul/UiRoot.cs,181,if(!computerSurface && !(wasMonitor && value==UiPage.None))UiInputGate.ResumeAt=Time.unscaledTime+.15f;
+Assets/_Game/UI/Overhaul/UiRoot.cs,183,if(Context.Connected && value==UiPage.Terminal)terminal.Refresh();if(Context.Connected&&value==UiPage.Cargo)cargo.Refresh();
+Assets/_Game/UI/Overhaul/UiRoot.cs,184,if(value==UiPage.SkillTree)skills.Refresh();
+Assets/_Game/UI/Overhaul/UiRoot.cs,190,computerSurface=(page==UiPage.Terminal || page==UiPage.SkillTree) && station!=null && station.screenAnchor!=null;
+Assets/_Game/UI/Overhaul/UiRoot.cs,211,if(Page==UiPage.SkillTree)ClearSkillStation();
+Assets/_Game/UI/Overhaul/UiRoot.cs,212,ShowPage(Page==UiPage.Settings?settingsBack:Page==UiPage.Crew?crewBack:Context.Connected?UiPage.None:UiPage.Main);
+Assets/_Game/UI/Overhaul/UiRoot.cs,231,UiInputGate.Modal=(!computerSurface && Page!=UiPage.None) || confirmation.gameObject.activeSelf || overlay;
+Assets/_Game/UI/Overhaul/UiRoot.cs,239,if(overlay!=overlayBefore){overlayBefore=overlay;if(Context.Connected && Page==UiPage.None)ShowPage(UiPage.Pause);SetCursor();}
+Assets/_Game/UI/Overhaul/UiRoot.cs,244,Context.Connected && Context.World != null && !Context.Player.IsHelpless && (Page == UiPage.None || computerSurface) &&
+Assets/_Game/UI/Overhaul/UiRoot.cs,261,else if(Page==UiPage.SkillTree && skills.Back())boardInput.Clear();
+Assets/_Game/UI/Overhaul/UiRoot.cs,262,else if(Page==UiPage.None)ShowPage(UiPage.Pause);
+Assets/_Game/UI/Overhaul/UiRoot.cs,267,bool skillPurchase=Page==UiPage.SkillTree && mouse!=null && mouse.rightButton.wasPressedThisFrame;
+Assets/_Game/UI/Overhaul/UiRoot.cs,303,if(interact && !consumed && !UiInputGate.Blocked && Context.Connected && Page==UiPage.None &&
+Assets/_Game/UI/Overhaul/UiRoot.cs,314,if(confirmation.gameObject.activeSelf)CancelConfirmation();ShowPage(connected?UiPage.None:UiPage.Main);
+Assets/_Game/UI/Overhaul/UiRoot.cs,321,if(Page!=UiPage.None)ShowPage(UiPage.None);
+Assets/_Game/UI/Overhaul/UiRoot.cs,328,if(((Page==UiPage.Terminal || Page==UiPage.SkillTree) && !Context.NearTerminal)||(Page==UiPage.Cargo && !Context.NearCargo))ShowPage(UiPage.None);
+Assets/_Game/UI/Overhaul/UiRoot.cs,330,"if(pulled&&!wasPulled&&Page!=UiPage.None)Toast(""Напарник тянет вас к себе. R — отцепиться"");"
+Assets/_Game/UI/Overhaul/UiRoot.cs,332,hud.Refresh();if(Page==UiPage.Terminal)terminal.Refresh();else if(Page==UiPage.Cargo)cargo.Refresh();else if(Page==UiPage.SkillTree)skills.Refresh();
+Assets/_Game/UI/Overhaul/UiRoot.cs,407,if(Page!=UiPage.None || UiInputGate.Modal || Time.unscaledTime<UiInputGate.ResumeAt || world==null || !world.GoshaBallInHands(Context.Player) ||
+Assets/_Game/UI/Overhaul/UiRoot.cs,437,if(!Context.Connected || player==null || player.IsDead || overlayBefore || (Page!=UiPage.None&&!computerSurface))
+Assets/_Game/UI/Overhaul/UiRoot.cs,448,ShowPage(UiPage.None);
+Assets/_Game/UI/Overhaul/UiRoot.cs,453,if(!allowed || Page!=UiPage.None)tool.CancelInventionGesture();
+Assets/_Game/UI/Overhaul/UiRoot.cs,461,"if(Page==UiPage.None && !WindingBall && Context.World?.PointAtVendingMachine(player,clicked && allowed)==true)"
+Assets/_Game/UI/Overhaul/UiRoot.cs,466,if(Page!=UiPage.None || WindingBall)Context.World?.ClearVendingAim();
+Assets/_Game/UI/Overhaul/UiRoot.cs,479,"if(Page==UiPage.None && CargoDispatch.Aimed(player,cam)!=null)"
+Assets/_Game/UI/Overhaul/UiRoot.cs,487,if(Page==UiPage.None && tool)
+Assets/_Game/UI/Overhaul/UiRoot.cs,501,if(clicked && allowed && Page==UiPage.None && tool && tool.ConsumeCargoPrimaryInput())
+Assets/_Game/UI/Overhaul/UiRoot.cs,506,if(Page==UiPage.None && allowed && station==null && aimedPad==null &&
+Assets/_Game/UI/Overhaul/UiRoot.cs,512,if(Page==UiPage.None && allowed && station==null && aimedPad==null && tool &&
+Assets/_Game/UI/Overhaul/UiRoot.cs,564,ShowPage(UiPage.Cargo);break;
+Assets/_Game/UI/Overhaul/UiRoot.cs,585,ShowPage(UiPage.SkillTree);
+Assets/_Game/UI/Overhaul/UiRoot.cs,599,"terminal.SelectTab(station?.kind==ShipConsoleKind.Depths?""depths"":""catch"");"
+Assets/_Game/UI/Overhaul/UiRoot.cs,600,ShowPage(UiPage.Terminal);
+Assets/_Game/UI/Overhaul/UiRoot.cs,688,var fish = Page == UiPage.None && Context.Player != null && !Context.Player.IsHelpless && !computerSurface
+Assets/_Game/UI/Overhaul/UiRoot.cs,710,if(!focused && Context.Connected && (Page==UiPage.None||computerSurface)){if(confirmAction!=null)CancelConfirmation();ShowPage(UiPage.Pause);Toast(UiText.FocusPause);}

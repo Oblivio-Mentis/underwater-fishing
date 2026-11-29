@@ -1,0 +1,154 @@
+﻿container,hierarchy,type,script
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/Название товара [3],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/Назначение изобретения [4],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/Состояние выдачи [5],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/ВЫДАЧА [6],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/ГОТОВ [7],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/1 [8],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/2 [9],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/3 [10],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/4 [11],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/5 [12],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/6 [13],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/7 [14],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/8 [15],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/9 [16],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/× [17],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/0 [18],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/• [19],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/A1 − [21],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/A2 − [23],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/A3 − [25],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/A4 − [27],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/B1 − [29],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/B2 − [31],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/B3 − [33],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/B4 − [35],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/C1 − [37],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/C2 − [39],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/C3 − [41],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/C4 − [43],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,/Technology Dispenser [0]/D1 − [45],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Cargo/RecoveryCage.prefab,/RecoveryCage [0]/Physical dispatch console [35]/Dispatch push rod [3]/Physical cargo dispatch button [0],Raid.CargoDispatch,Assets/_Game/Nereid/CargoDispatch.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Cargo/RecoveryCage.prefab,/RecoveryCage [0]/Physical dispatch console [35]/Capacity readout [29],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Cargo/RecoveryCage.prefab,/RecoveryCage [0]/Physical dispatch console [35]/Button engraving [30],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/NEREID_Rebuilt.prefab,/NEREID_Rebuilt [0]/ObservationHall [1]/Aquarium dispatch post [23]/Paired valve head [8]/Processor pipe control [5],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/NEREID_Rebuilt.prefab,/NEREID_Rebuilt [0]/ObservationHall [1]/Aquarium dispatch post [23]/Paired valve head [8]/Food pipe control [6],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/ObservationHall.prefab,/ObservationHall [0]/Aquarium dispatch post [23]/Paired valve head [8]/Processor pipe control [5],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/ObservationHall.prefab,/ObservationHall [0]/Aquarium dispatch post [23]/Paired valve head [8]/Food pipe control [6],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/Aquarium dispatch post.prefab,/Aquarium dispatch post [0]/Paired valve head [8]/Processor pipe control [5],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/Aquarium dispatch post.prefab,/Aquarium dispatch post [0]/Paired valve head [8]/Food pipe control [6],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/CargoControl.prefab,/CargoControl [0],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/Depths.prefab,/Depths [0],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/Depths.prefab,/Depths [0]/Articulated display carrier [3]/Display plane [0]/Live readout [0],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/Feed.prefab,/Feed [0]/Display plane [0]/Live readout [0],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/Process.prefab,/Process [0]/Display plane [0]/Live readout [0],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/Reservoir.prefab,/Reservoir [0],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/Reservoir.prefab,/Reservoir [0]/Articulated display carrier [3]/Display plane [0]/Live readout [0],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/SkillTree.prefab,/SkillTree [0],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/SkillTree.prefab,/SkillTree [0]/Articulated display carrier [3]/Display plane [0]/Live readout [0],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/FirstPlayable.unity,/RESERVOIR [9],UnityEngine.TextMesh,
+Assets/_Game/Scenes/FirstPlayable.unity,/AIRLOCK / DIVE [10],UnityEngine.TextMesh,
+Assets/_Game/Scenes/FirstPlayable.unity,/CARGO / WINCH [13],UnityEngine.TextMesh,
+Assets/_Game/Scenes/Foundation.unity,/RESERVOIR [9],UnityEngine.TextMesh,
+Assets/_Game/Scenes/Foundation.unity,/AIRLOCK / DIVE [10],UnityEngine.TextMesh,
+Assets/_Game/Scenes/Foundation.unity,/CARGO / WINCH [13],UnityEngine.TextMesh,
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RESERVOIR [9],UnityEngine.TextMesh,
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/AIRLOCK / DIVE [10],UnityEngine.TextMesh,
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Cargo container [12]/RAID010 cargo basket [0]/CARGO / 01 [33],UnityEngine.TextMesh,
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Cargo container [12]/RecoveryCage [1]/Physical dispatch console [35]/Dispatch push rod [3]/Physical cargo dispatch button [0],Raid.CargoDispatch,Assets/_Game/Nereid/CargoDispatch.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Cargo container [12]/RecoveryCage [1]/Physical dispatch console [35]/Capacity readout [29],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Cargo container [12]/RecoveryCage [1]/Physical dispatch console [35]/Button engraving [30],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/CARGO / WINCH [13],UnityEngine.TextMesh,
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID010 Visuals [52]/RV NEREID / pressure hull [0]/NEREID  /  07 [19],UnityEngine.TextMesh,
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID010 Visuals [52]/RV NEREID / pressure hull [0]/NEREID  /  07 [24],UnityEngine.TextMesh,
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID010 Visuals [52]/Main research compartment [1]/DIVE LOCK  /  01 [118],UnityEngine.TextMesh,
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,"/RAID010 Visuals [52]/Main research compartment [1]/ENGINEERING
+SEALED DECK [120]",UnityEngine.TextMesh,
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID010 Visuals [52]/Main research compartment [1]/Central aquarium [121]/CATCH RESERVOIR [14],UnityEngine.TextMesh,
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID010 Visuals [52]/Main research compartment [1]/Central aquarium [121]/CATCH RESERVOIR [15],UnityEngine.TextMesh,
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,"/RAID010 Visuals [52]/Main research compartment [1]/Crew terminal [122]/CREW SYSTEMS
+DEPTH / CATCH / UPGRADES
+[ E ] [3]",UnityEngine.TextMesh,
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID010 Visuals [52]/Main research compartment [1]/NEREID  //  MARINE RESEARCH [123],UnityEngine.TextMesh,
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID010 Visuals [52]/DepthOneEnvironment [2]/Survey wreck / salvage landmark [2]/SURVEY  /  01 [19],UnityEngine.TextMesh,
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/Large industrial catch reservoir [0]/Label ОБЩИЙ УЛОВ [10],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/Large industrial catch reservoir [0]/Label ОБЩИЙ УЛОВ [15],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/01 Process pipeline [2]/Label 01 / ПЕРЕРАБОТКА [2],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/02 Feeding pipeline [4]/Label 02 / КОРМЛЕНИЕ [2],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/Label ПАСТЬ / ПИЩЕВОЙ ТРАКТ [6],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/FishRoute_Process [7],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,"/RAID011 Physical factory [54]/FishRoute_Process [7]/Label 01 / ПЕРЕРАБОТКА
+МАТЕРИАЛЫ [4]",TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/FishRoute_Process [7]/NEREID equipment refinement [7]/Route function / ПЕРЕРАБОТКА [1],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/FishRoute_Process [7]/NEREID equipment refinement [7]/Route function / ЛКМ · ПУСК/СТОП [2],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/FishRoute_Feed [8],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,"/RAID011 Physical factory [54]/FishRoute_Feed [8]/Label 02 / КОРМЛЕНИЕ
+КОРМ [4]",TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/FishRoute_Feed [8]/NEREID equipment refinement [7]/Route function / КОРМЛЕНИЕ [1],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/FishRoute_Feed [8]/NEREID equipment refinement [7]/Route function / ЛКМ · ПУСК/СТОП [2],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/UpgradeConsole [9],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/UpgradeConsole [9]/ScreenAnchor [3]/Live idle instrument [0],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/UpgradeConsole [9]/Label УЛУЧШЕНИЯ [4],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/DepthConsole [10],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/DepthConsole [10]/ScreenAnchor [3]/Live idle instrument [0],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/DepthConsole [10]/Label ГЛУБИНЫ [4],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/Rear wet airlock and service ramp [11]/Label КОРМОВОЙ ШЛЮЗ / ВЫХОД [5],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/Rear wet airlock and service ramp [11]/Label ВЫХОД В ВОДУ [31],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/ReservoirConsole [16],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/RAID011 Physical factory [54]/ReservoirConsole [16]/ScreenAnchor [1]/Live idle instrument [0],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/ObservationHall [1]/Reservoir socket [20]/Reservoir [20],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/ObservationHall [1]/Reservoir socket [20]/Reservoir [20]/Articulated display carrier [3]/Display plane [0]/Live readout [0],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/ObservationHall [1]/Aquarium dispatch post [23]/Paired valve head [8]/Processor pipe control [5],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/ObservationHall [1]/Aquarium dispatch post [23]/Paired valve head [8]/Food pipe control [6],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/AftTransfer [3]/Cargo socket [11]/CargoControl [6],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/SkillTree [8],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/SkillTree [8]/Articulated display carrier [3]/Display plane [0]/Live readout [0],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/Название товара [3],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/Назначение изобретения [4],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/Состояние выдачи [5],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/ВЫДАЧА [6],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/ГОТОВ [7],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/1 [8],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/2 [9],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/3 [10],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/4 [11],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/5 [12],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/6 [13],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/7 [14],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/8 [15],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/9 [16],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/× [17],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/0 [18],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/• [19],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/A1 − [21],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/A2 − [23],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/A3 − [25],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/A4 − [27],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/B1 − [29],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/B2 − [31],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/B3 − [33],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/B4 − [35],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/C1 − [37],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/C2 − [39],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/C3 − [41],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/C4 − [43],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/EquipmentRoom [4]/Equipment socket [10]/Раздатчик технологий [9]/D1 − [45],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/NavigationBridge [5]/Command socket [9]/Depths [3],Raid.ShipConsole,Assets/_Game/Factory/ShipConsole.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/NEREID_Rebuilt [215]/NavigationBridge [5]/Command socket [9]/Depths [3]/Articulated display carrier [3]/Display plane [0]/Live readout [0],TMPro.TextMeshPro,Packages/com.unity.ugui/Runtime/TMP/TextMeshPro.cs
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/RESERVOIR [9],UnityEngine.TextMesh,
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/AIRLOCK / DIVE [10],UnityEngine.TextMesh,
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/Cargo container [12]/RAID010 cargo basket [0]/CARGO / 01 [33],UnityEngine.TextMesh,
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/CARGO / WINCH [13],UnityEngine.TextMesh,
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/RAID010 Visuals [57]/RV NEREID / pressure hull [0]/NEREID  /  07 [19],UnityEngine.TextMesh,
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/RAID010 Visuals [57]/RV NEREID / pressure hull [0]/NEREID  /  07 [24],UnityEngine.TextMesh,
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/RAID010 Visuals [57]/Main research compartment [1]/DIVE LOCK  /  01 [118],UnityEngine.TextMesh,
+Assets/_Game/Scenes/VisualVerticalSlice.unity,"/RAID010 Visuals [57]/Main research compartment [1]/ENGINEERING
+SEALED DECK [120]",UnityEngine.TextMesh,
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/RAID010 Visuals [57]/Main research compartment [1]/Central aquarium [121]/CATCH RESERVOIR [14],UnityEngine.TextMesh,
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/RAID010 Visuals [57]/Main research compartment [1]/Central aquarium [121]/CATCH RESERVOIR [15],UnityEngine.TextMesh,
+Assets/_Game/Scenes/VisualVerticalSlice.unity,"/RAID010 Visuals [57]/Main research compartment [1]/Crew terminal [122]/CREW SYSTEMS
+DEPTH / CATCH / UPGRADES
+[ E ] [3]",UnityEngine.TextMesh,
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/RAID010 Visuals [57]/Main research compartment [1]/NEREID  //  MARINE RESEARCH [123],UnityEngine.TextMesh,
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/RAID010 Visuals [57]/DepthOneEnvironment [2]/Survey wreck / salvage landmark [2]/SURVEY  /  01 [19],UnityEngine.TextMesh,

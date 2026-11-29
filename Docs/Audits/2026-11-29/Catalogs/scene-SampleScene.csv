@@ -1,0 +1,4 @@
+﻿container,hierarchy,name,activeSelf,activeInHierarchy,tag,layer,localPosition,localRotation,localScale,prefabSource,components
+Assets/Scenes/SampleScene.unity,/Main Camera [0],Main Camera,True,True,MainCamera,Default,0 1 -10,0 0 0,1 1 1,,UnityEngine.Transform; UnityEngine.Camera; UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
+Assets/Scenes/SampleScene.unity,/Directional Light [1],Directional Light,True,True,Untagged,Default,0 3 0,50 330 0,1 1 1,,UnityEngine.Transform; UnityEngine.Light; UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+Assets/Scenes/SampleScene.unity,/Global Volume [2],Global Volume,True,True,Untagged,Default,0 0 0,0 0 0,1 1 1,,UnityEngine.Transform; UnityEngine.Rendering.Volume

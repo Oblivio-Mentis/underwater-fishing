@@ -1,0 +1,71 @@
+﻿container,hierarchy,type,script
+Assets/_Game/Data/ExpeditionModels/Gosha.prefab,/Gosha [0],Raid.Nereid.GoshaModel,Assets/_Game/Nereid/GoshaModel.cs
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Cargo/GoshaReceiver.prefab,/GoshaReceiver [0],Raid.Nereid.GoshaReceiver,Assets/_Game/Nereid/GoshaReceiver.cs
+Assets/_Game/Scenes/FirstPlayable.unity,/Game rules [38],Raid.ThreatDirector,Assets/_Game/Threats/ThreatDirector.cs
+Assets/_Game/Scenes/FirstPlayable.unity,/Depth 1 Lanternfish [39],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/FirstPlayable.unity,/Depth 1 Bristlefish [40],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/FirstPlayable.unity,/Depth 1 Lanternfish [41],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/FirstPlayable.unity,/Depth 1 Bristlefish [42],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/FirstPlayable.unity,/Depth 2 Lanternfish [43],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/FirstPlayable.unity,/Depth 2 Bristlefish [44],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/FirstPlayable.unity,/Depth 2 Lanternfish [45],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/FirstPlayable.unity,/Depth 2 Bristlefish [46],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Game rules [33],Raid.ThreatDirector,Assets/_Game/Threats/ThreatDirector.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Depth 1 Lanternfish [34],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Depth 1 Bristlefish [35],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Depth 1 Needlefish [36],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Depth 1 Sailray [37],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Depth 2 Lanternfish [38],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Depth 2 Bristlefish [39],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Depth 2 Needlefish [40],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Depth 2 Sailray [41],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/NEREID Rebuilt Vessel [55]/Gosha receiver [217],Raid.Nereid.GoshaReceiver,Assets/_Game/Nereid/GoshaReceiver.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Lanternfish 02 [0],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Lanternfish 03 [1],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Lanternfish 04 [2],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Lanternfish 05 [3],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Lanternfish 06 [4],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Lanternfish 07 [5],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Lanternfish 08 [6],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Sailray 02 [7],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Sailray 03 [8],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Bristlefish 02 [9],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Bristlefish 03 [10],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Bristlefish 04 [11],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Needlefish 02 [12],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Needlefish 03 [13],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Needlefish 04 [14],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Needlefish 05 [15],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Needlefish 06 [16],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Needlefish 07 [17],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Needlefish 08 [18],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 1 [0]/Needlefish 09 [19],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Lanternfish 02 [0],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Lanternfish 03 [1],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Lanternfish 04 [2],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Lanternfish 05 [3],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Lanternfish 06 [4],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Lanternfish 07 [5],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Lanternfish 08 [6],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Needlefish 02 [7],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Needlefish 03 [8],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Needlefish 04 [9],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Needlefish 05 [10],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Needlefish 06 [11],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Needlefish 07 [12],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Needlefish 08 [13],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Needlefish 09 [14],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Sailray 02 [15],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Sailray 03 [16],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Bristlefish 02 [17],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Bristlefish 03 [18],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/InterfaceVerticalSlice.unity,/Expedition fish schools [57]/Depth 2 [1]/Bristlefish 04 [19],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/Game rules [38],Raid.ThreatDirector,Assets/_Game/Threats/ThreatDirector.cs
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/Depth 1 Lanternfish [39],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/Depth 1 Bristlefish [40],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/Depth 1 Lanternfish [41],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/Depth 1 Bristlefish [42],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/Depth 2 Lanternfish [43],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/Depth 2 Bristlefish [44],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/Depth 2 Lanternfish [45],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs
+Assets/_Game/Scenes/VisualVerticalSlice.unity,/Depth 2 Bristlefish [46],Raid.FishActor,Assets/_Game/Fishing/FishActor.cs

@@ -1,0 +1,70 @@
+﻿prefab,root,role by root components,root components,object count
+Assets/_Game/Data/ExpeditionModels/Gosha.prefab,Gosha,"Функция спутника, сервиса или представления Гоши.",UnityEngine.Transform; Raid.Nereid.GoshaModel,14
+Assets/_Game/Data/ExpeditionModels/Technology Dispenser.prefab,Technology Dispenser,Звуковой эмиттер.,UnityEngine.Transform; UnityEngine.BoxCollider; UnityEngine.MeshFilter; UnityEngine.MeshRenderer; Raid.InventionVendorDisplay; UnityEngine.AudioSource,61
+Assets/_Game/Factory/Diver/CrewDiver.prefab,CrewDiver,Игровое поведение задают перечисленные скрипты RAID.,UnityEngine.Transform; Raid.DiverAvatarRig,69
+Assets/_Game/Factory/Diver/FirstPersonDiver.prefab,FirstPersonDiver,Игровое поведение задают перечисленные скрипты RAID.,UnityEngine.Transform; Raid.DiverAvatarRig,70
+Assets/_Game/Factory/Resources/ExpeditionHarpoon.prefab,ExpeditionHarpoon,Игровое поведение задают перечисленные скрипты RAID.,UnityEngine.Transform; Raid.HarpoonVisualRig,7
+Assets/_Game/Maps/Needle Rift/Needle Rift.prefab,Needle Rift,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,27
+Assets/_Game/Maps/Pale Shoals/Pale Shoals.prefab,Pale Shoals,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,39
+Assets/_Game/Nereid/DefenseAtmosphere/Resources/DefenseAtmosphere/Atmosphere.prefab,Atmosphere,Игровое поведение задают перечисленные скрипты RAID.,UnityEngine.Transform; Raid.Nereid.DefenseAtmosphereView,1
+Assets/_Game/Nereid/DefenseShield/Resources/DefenseShield/Field.prefab,Field,"Защитная мембрана. Представляет контакт, пробой и восстановление.",UnityEngine.Transform; Raid.Nereid.DefenseFieldView,56
+Assets/_Game/Nereid/ShipRebuild/OceanEnvelope/NereidOceanEnvelope.prefab,NereidOceanEnvelope,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,48
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Cargo/Deck recovery crane/Articulated recovery crane.prefab,Articulated recovery crane,"Физическая поверхность, блокировка или триггер; режим у компонента коллизии.",UnityEngine.Transform; Raid.Nereid.NereidCargoDavit; UnityEngine.Rigidbody; UnityEngine.CapsuleCollider,37
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Cargo/GoshaReceiver.prefab,GoshaReceiver,"Функция спутника, сервиса или представления Гоши.",UnityEngine.Transform; Raid.Nereid.GoshaReceiver,12
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Cargo/RecoveryCage.prefab,RecoveryCage,"Механизм приёма груза, подъёма или разгрузки.",UnityEngine.Transform; Raid.Nereid.CargoBasket; Raid.Nereid.CargoLandingSilt,187
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Cargo/RoofReceiver.prefab,RoofReceiver,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,15
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Hull/PressureHull.prefab,PressureHull,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,74
+Assets/_Game/Nereid/ShipRebuild/Prefabs/NEREID_Rebuilt.prefab,NEREID_Rebuilt,"Корень корабля, параметры помещений или навигация по палубе.",UnityEngine.Transform; Raid.Nereid.NereidShipLayout,857
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Plumbing/OutletIsolationGate.prefab,OutletIsolationGate,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,5
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Plumbing/PressureLine.prefab,PressureLine,"Перенос рыбы, вода или оборудование переработки.",UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.MeshRenderer; Raid.Nereid.NereidPipeRoute,1
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Processor/Nereid separation press.prefab,Nereid separation press,"Перенос рыбы, вода или оборудование переработки.",UnityEngine.Transform; Raid.Factory.ProcessorDriveVisual,27
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/AftTransfer.prefab,AftTransfer,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,47
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/AirlockCollar.prefab,AirlockCollar,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,46
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Aquarium.prefab,Aquarium,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,63
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/BioContainment.prefab,BioContainment,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,33
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Bridge companionway lining.prefab,Bridge companionway lining,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,6
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/AftTransfer fittings.prefab,AftTransfer fittings,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,12
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/AirlockCollar fittings.prefab,AirlockCollar fittings,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,7
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/BioContainment fittings.prefab,BioContainment fittings,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,9
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/CompanionBerth fittings.prefab,CompanionBerth fittings,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,9
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/EquipmentRoom fittings.prefab,EquipmentRoom fittings,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,9
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/NavigationBridge fittings.prefab,NavigationBridge fittings,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,6
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/ObservationHall fittings.prefab,ObservationHall fittings,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,7
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/Workstations/AftTransfer workstations.prefab,AftTransfer workstations,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,8
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/Workstations/AirlockCollar workstations.prefab,AirlockCollar workstations,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,3
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/Workstations/BioContainment workstations.prefab,BioContainment workstations,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,5
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/Workstations/CompanionBerth workstations.prefab,CompanionBerth workstations,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,5
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Cabin systems/Workstations/EquipmentRoom workstations.prefab,EquipmentRoom workstations,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,5
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/CompanionBerth.prefab,CompanionBerth,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,19
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Dive watch/NavigationBridge dive watch.prefab,NavigationBridge dive watch,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,19
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/Dive watch/ObservationHall dive watch.prefab,ObservationHall dive watch,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,9
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/EquipmentRoom.prefab,EquipmentRoom,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,408
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/NavigationBridge.prefab,NavigationBridge,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,49
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/ObservationHall.prefab,ObservationHall,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,116
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Rooms/PressureDoors.prefab,PressureDoors,Игровое поведение задают перечисленные скрипты RAID.,UnityEngine.Transform; Raid.Nereid.NereidPressureDoors,36
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/Aquarium dispatch post.prefab,Aquarium dispatch post,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,53
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/CargoControl.prefab,CargoControl,Интерактивный пульт или поверхность интерфейса корабля.,UnityEngine.Transform; Raid.ShipConsole; Raid.Nereid.NereidDispatchButton,23
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/Depths.prefab,Depths,Интерактивный пульт или поверхность интерфейса корабля.,UnityEngine.Transform; Raid.ShipConsole; Raid.Nereid.NereidInstrument,45
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/Feed.prefab,Feed,Игровое поведение задают перечисленные скрипты RAID.,UnityEngine.Transform; Raid.Nereid.NereidInstrument,15
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/Process.prefab,Process,Игровое поведение задают перечисленные скрипты RAID.,UnityEngine.Transform; Raid.Nereid.NereidInstrument,15
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/Reservoir.prefab,Reservoir,Интерактивный пульт или поверхность интерфейса корабля.,UnityEngine.Transform; Raid.ShipConsole; Raid.Nereid.NereidInstrument,59
+Assets/_Game/Nereid/ShipRebuild/Prefabs/Stations/SkillTree.prefab,SkillTree,Интерактивный пульт или поверхность интерфейса корабля.,UnityEngine.Transform; Raid.ShipConsole; Raid.Nereid.NereidInstrument,45
+Assets/_Game/Prefabs/Diver.prefab,Diver,Игровое поведение задают перечисленные скрипты RAID.,UnityEngine.Transform; UnityEngine.CharacterController; FishNet.Object.NetworkObject; Raid.DiverMotor; Raid.HarpoonTool; Raid.RescueTool,3
+Assets/_Game/Threats/DefenseCreatures/Resources/DefenseCreatures/Abductor.prefab,Abductor,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,8
+Assets/_Game/Threats/DefenseCreatures/Resources/DefenseCreatures/Impostors/Abductor.prefab,Abductor,"Видимая геометрия или поверхность, определяется мешем и материалом.",UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.MeshRenderer,1
+Assets/_Game/Threats/DefenseCreatures/Resources/DefenseCreatures/Impostors/Rammer.prefab,Rammer,"Видимая геометрия или поверхность, определяется мешем и материалом.",UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.MeshRenderer,1
+Assets/_Game/Threats/DefenseCreatures/Resources/DefenseCreatures/Impostors/Remora.prefab,Remora,"Видимая геометрия или поверхность, определяется мешем и материалом.",UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.MeshRenderer,1
+Assets/_Game/Threats/DefenseCreatures/Resources/DefenseCreatures/Impostors/Stalker.prefab,Stalker,"Видимая геометрия или поверхность, определяется мешем и материалом.",UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.MeshRenderer,1
+Assets/_Game/Threats/DefenseCreatures/Resources/DefenseCreatures/Impostors/Thief.prefab,Thief,"Видимая геометрия или поверхность, определяется мешем и материалом.",UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.MeshRenderer,1
+Assets/_Game/Threats/DefenseCreatures/Resources/DefenseCreatures/Rammer.prefab,Rammer,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,8
+Assets/_Game/Threats/DefenseCreatures/Resources/DefenseCreatures/Remora.prefab,Remora,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,8
+Assets/_Game/Threats/DefenseCreatures/Resources/DefenseCreatures/Stalker.prefab,Stalker,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,8
+Assets/_Game/Threats/DefenseCreatures/Resources/DefenseCreatures/Thief.prefab,Thief,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,8
+Assets/_Game/Threats/DefenseCreatures/Resources/DefensePredators/Abductor.prefab,Abductor,"Видимая геометрия или поверхность, определяется мешем и материалом.",UnityEngine.Transform; UnityEngine.SkinnedMeshRenderer,16
+Assets/_Game/Threats/DefenseCreatures/Resources/DefensePredators/Rammer.prefab,Rammer,"Видимая геометрия или поверхность, определяется мешем и материалом.",UnityEngine.Transform; UnityEngine.SkinnedMeshRenderer,8
+Assets/_Game/Threats/DefenseCreatures/Resources/DefensePredators/Remora.prefab,Remora,"Видимая геометрия или поверхность, определяется мешем и материалом.",UnityEngine.Transform; UnityEngine.SkinnedMeshRenderer,8
+Assets/_Game/Threats/DefenseCreatures/Resources/DefensePredators/RemoraInkHead.prefab,RemoraInkHead,"Видимая геометрия или поверхность, определяется мешем и материалом.",UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.MeshRenderer,1
+Assets/_Game/Threats/DefenseCreatures/Resources/DefensePredators/RemoraInkTail.prefab,RemoraInkTail,"Видимая геометрия или поверхность, определяется мешем и материалом.",UnityEngine.Transform; UnityEngine.MeshFilter; UnityEngine.MeshRenderer,1
+Assets/_Game/Threats/DefenseCreatures/Resources/DefensePredators/Stalker.prefab,Stalker,"Видимая геометрия или поверхность, определяется мешем и материалом.",UnityEngine.Transform; UnityEngine.SkinnedMeshRenderer,8
+Assets/_Game/Threats/DefenseCreatures/Resources/DefensePredators/Thief.prefab,Thief,"Видимая геометрия или поверхность, определяется мешем и материалом.",UnityEngine.Transform; UnityEngine.SkinnedMeshRenderer,8
+Assets/_Game/Threats/DefenseCreatures/Review/Predator Review.prefab,Predator Review,"Трансформационный узел, опорная точка или иерархический контейнер.",UnityEngine.Transform,49

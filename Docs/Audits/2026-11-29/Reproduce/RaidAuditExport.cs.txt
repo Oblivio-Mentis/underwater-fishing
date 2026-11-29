@@ -1,0 +1,110 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+internal static class RaidAuditExport
+{
+    static string Esc(object value) => "\"" + (value?.ToString() ?? "").Replace("\"", "\"\"") + "\"";
+    static void Row(StreamWriter file, params object[] fields) => file.WriteLine(string.Join(",", fields.Select(Esc)));
+    static string Number(float value) => value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+    static string V(Vector3 value) => string.Join(" ",new[]{Number(value.x),Number(value.y),Number(value.z)});
+    static string Source(GameObject game) => PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(game);
+    static string AssetObject(UnityEngine.Object value) => value ? value.name + " | " + AssetDatabase.GetAssetPath(value) : "";
+    static void Walk(GameObject game, string path, string parent, StreamWriter objects, StreamWriter components, StreamWriter fields)
+    {
+        Transform tr=game.transform;
+        string location=parent+"/"+game.name+" ["+tr.GetSiblingIndex()+"]";
+        var attached=game.GetComponents<Component>();
+        Row(objects,path,location,game.name,game.activeSelf,game.activeInHierarchy,game.tag,LayerMask.LayerToName(game.layer),
+            V(tr.localPosition),V(tr.localEulerAngles),V(tr.localScale),Source(game),
+            string.Join("; ",attached.Select(x=>x?x.GetType().FullName:"MISSING_SCRIPT")));
+        for(int i=0;i<attached.Length;i++)
+        {
+            var comp=attached[i];
+            var type=comp?comp.GetType().FullName:"MISSING_SCRIPT";
+            var script=comp is MonoBehaviour mono?AssetDatabase.GetAssetPath(MonoScript.FromMonoBehaviour(mono)):"";
+            Row(components,path,location,i,type,script,comp is Behaviour b?(object)b.enabled:null);
+            if(!(comp is MonoBehaviour) && !(comp is ParticleSystem) && !(comp is Canvas)
+                && !type.Contains("Light") && !type.Contains("Collider") && !type.Contains("AudioSource") && !type.Contains("VisualEffect"))continue;
+            using(var serialized=new SerializedObject(comp))
+            {
+                var prop=serialized.GetIterator();
+                bool descend=true;
+                while(prop.NextVisible(descend))
+                {
+                    descend=false;
+                    string value;
+                    switch(prop.propertyType)
+                    {
+                        case SerializedPropertyType.String:
+                            if(prop.propertyPath.IndexOf("token",StringComparison.OrdinalIgnoreCase)>=0 ||
+                                prop.propertyPath.IndexOf("password",StringComparison.OrdinalIgnoreCase)>=0 ||
+                                prop.propertyPath.IndexOf("apikey",StringComparison.OrdinalIgnoreCase)>=0)continue;
+                            value=prop.stringValue;break;
+                        case SerializedPropertyType.Integer: value=prop.longValue.ToString();break;
+                        case SerializedPropertyType.Float: value=Number(prop.floatValue);break;
+                        case SerializedPropertyType.Boolean: value=prop.boolValue.ToString();break;
+                        case SerializedPropertyType.ObjectReference: value=AssetObject(prop.objectReferenceValue);break;
+                        case SerializedPropertyType.Enum:
+                            var names=prop.enumNames; var e=prop.enumValueIndex;
+                            value=e>=0&&e<names.Length?names[e]:e.ToString();break;
+                        case SerializedPropertyType.Vector3: value=V(prop.vector3Value);break;
+                        default:
+                            if(prop.isArray){value="Array["+prop.arraySize+"]";break;}
+                            continue;
+                    }
+                    if(!string.IsNullOrWhiteSpace(value))Row(fields,path,location,type,prop.propertyPath,value);
+                }
+            }
+        }
+        for(int i=0;i<tr.childCount;i++)Walk(tr.GetChild(i).gameObject,path,location,objects,components,fields);
+    }
+    public static void Run()
+    {
+        var args=Environment.GetCommandLineArgs();
+        var dir=args[Array.IndexOf(args,"-raid-audit-out")+1];
+        Directory.CreateDirectory(dir);
+        var unicode=new UTF8Encoding(true);
+        using var objects=new StreamWriter(Path.Combine(dir,"objects.csv"),false,unicode);
+        using var components=new StreamWriter(Path.Combine(dir,"components.csv"),false,unicode);
+        using var fields=new StreamWriter(Path.Combine(dir,"component-fields.csv"),false,unicode);
+        using var assets=new StreamWriter(Path.Combine(dir,"unity-assets.csv"),false,unicode);
+        using var subassets=new StreamWriter(Path.Combine(dir,"subassets.csv"),false,unicode);
+        using var summary=new StreamWriter(Path.Combine(dir,"scene-summary.csv"),false,unicode);
+        var buildScenes=EditorBuildSettings.scenes.Where(s=>s.enabled).Select(s=>s.path).ToHashSet();
+        Row(objects,"container","hierarchy","name","activeSelf","activeInHierarchy","tag","layer","localPosition","localRotation","localScale","prefabSource","components");
+        Row(components,"container","hierarchy","componentIndex","type","script","enabled");
+        Row(fields,"container","hierarchy","component","property","value");
+        Row(assets,"path","guid","importedType","directDependencies");
+        Row(subassets,"path","fileId","name","type");
+        Row(summary,"scene","enabledInBuild","roots","objects");
+        foreach(var path in AssetDatabase.GetAllAssetPaths().Where(p=>p.StartsWith("Assets/")&&!AssetDatabase.IsValidFolder(p)).OrderBy(p=>p))
+        {
+            var type=AssetDatabase.GetMainAssetTypeAtPath(path);
+            Row(assets,path,AssetDatabase.AssetPathToGUID(path),type?.FullName,string.Join("; ",AssetDatabase.GetDependencies(path,false).Where(p=>p!=path)));
+            if(type==typeof(SceneAsset))
+            {
+                var scene=EditorSceneManager.OpenScene(path,OpenSceneMode.Single);
+                int count=0;
+                foreach(var root in scene.GetRootGameObjects()){Walk(root,path,"",objects,components,fields); count+=root.GetComponentsInChildren<Transform>(true).Length;}
+                Row(summary,path,buildScenes.Contains(path),scene.rootCount,count);
+            }
+            else if(path.EndsWith(".prefab",StringComparison.OrdinalIgnoreCase))
+            {
+                var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if(root)Walk(root,path,"",objects,components,fields);
+            }
+            if(path.StartsWith("Assets/_Game/") && !path.EndsWith(".unity") && !path.EndsWith(".cs"))
+                foreach(var item in AssetDatabase.LoadAllAssetsAtPath(path))
+                    if(item && AssetDatabase.TryGetGUIDAndLocalFileIdentifier(item,out string _,out long id))
+                        Row(subassets,path,id,item.name,item.GetType().FullName);
+        }
+        Debug.Log("RAID_AUDIT_EXPORT_DONE");
+    }
+}
