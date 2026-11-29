@@ -265,6 +265,13 @@ namespace Raid
             Plate("F12");
             if(!fish.RequiresPartner)
             {
+                long landed=host.CatchIdInSlot(2);
+                Require(landed>0 && landed==fish.CargoId && host.SelectSlot(2),"Landed fish is missing from its real inventory slot.");
+                yield return Wait(()=>vfxEye.GetComponentsInChildren<CatchFishModel>().Any(model=>model.CargoId==landed),3,"Held catch identity is missing.");
+                host.Motor.Teleport(ClearCamera(GalleryWater,3.5f)-Vector3.up*.6f);
+                host.Motor.LookAtConsole(GalleryWater+Vector3.up*1.3f);
+                yield return Pause(.65f);
+                Plate("F12-in-hands");yield return Pause(.6f);
                 var control=world.container.GetComponentInChildren<CargoDispatch>();
                 foreach(var offset in new[]{new Vector3(2.14f,-.18f,-.4f),new Vector3(2.14f,-.18f,-.92f),new Vector3(1.12f,-.30f,-.35f)})
                 {
@@ -374,7 +381,20 @@ namespace Raid
                 float settle=Time.unscaledTime+.75f;
                 while(Time.unscaledTime<settle){host.Motor.LookAtConsole((first.position+other.position)*.5f);yield return null;}
             }
-            Plate("F19");yield return Watch(4,false);
+            Plate("F19");
+            if(vfxFilm)
+            {
+                var subject=shoal.ModelFor(811011);var mesh=subject.GetComponentInChildren<Renderer>();
+                Require(mesh,"Selected lanternfish has no visible tank mesh.");
+                var focus=mesh.bounds.center;
+                float radius=Mathf.Clamp(mesh.bounds.extents.magnitude*2.3f,1,2.1f);
+                host.Motor.Teleport(ClearCamera(focus,radius)-Vector3.up*.6f);
+                float settle=Time.unscaledTime+.33f;
+                while(Time.unscaledTime<settle){host.Motor.LookAtConsole(mesh.bounds.center);yield return null;}
+                Plate("F19-stock-811011");
+                Check("Close reservoir frame follows the live renderer of stocked Lanternfish cargo 811011.");
+            }
+            yield return Watch(4,false);
         }
 
         IEnumerator VfxDefense()
