@@ -288,7 +288,9 @@ namespace Raid
                 else if (!line.Working || !line.Tool.Reeling) line.Spool.Slip(line.Distance);
                 bool taut = line.BlockedTime == 0 && line.Tension < 1 && line.Spool.Loaded(line.Distance, tuning.slackAllowance);
                 bool strained = soloTow ? taut : line.Working || (state.SurgeWarning && line.Spool.Loaded(line.Distance, tuning.slackAllowance));
-                float tensionScale = soloTow ? tuning.soloHeavyTensionMultiplier : 1f;
+                // A freely paying line cushions a solo tow. Holding the reel against the
+                // same fish puts the normal load on the line even without a partner.
+                float tensionScale = soloTow && !line.Tool.Reeling ? tuning.soloHeavyTensionMultiplier : 1f;
                 if (strained)
                     line.Tension += tuning.tensionRise * resistance * power * dt * tensionScale * (1+.20f*line.TurnLoad*(1-tip)) /
                         (lineStrength*(line.Paired ? 1 + tuning.assistBonus : 1));

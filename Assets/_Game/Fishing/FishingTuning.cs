@@ -29,6 +29,7 @@ namespace Raid
         [Min(.1f)] public float soloHeavyTugSpeed = 2.4f;
         [Min(.1f)] public float soloHeavyTugAcceleration = 3.5f;
         [Min(.1f)] public float soloHeavyEscapeSpeedMultiplier = 1f;
+        [Tooltip("Tension multiplier while a single diver lets the heavy fish tow them with the reel released.")]
         [Range(.05f, 1f)] public float soloHeavyTensionMultiplier = .35f;
         [Range(0f, 1f)] public float soloHeavyFeedback = .82f;
         [Range(.1f, 1f)] public float gripTugMultiplier = .55f;
