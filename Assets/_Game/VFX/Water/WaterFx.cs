@@ -12,6 +12,7 @@ namespace Raid.Vfx
         static readonly Dictionary<Scene,WaterFx> previews=new();
         static WaterFx runtime;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public static event System.Action<WaterFxKind,Vector3,int> Emitted;
         static readonly bool suppressed=EffectsSuppressed();
         static bool EffectsSuppressed()
         {
@@ -152,6 +153,9 @@ namespace Raid.Vfx
                     startColor=tint,randomSeed=(uint)(Random01()*16777214)+1};
                 pool.Emit(emit,1);
             }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if(count>0 && !preview)Emitted?.Invoke(kind,position,count);
+#endif
         }
 
         ParticleSystem Make(WaterFxLibrary.Style style)
