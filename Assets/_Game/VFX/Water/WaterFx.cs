@@ -9,7 +9,7 @@ namespace Raid.Vfx
     // contacts or local anatomical motion; detached particles live independently of their source.
     public sealed class WaterFx : MonoBehaviour
     {
-        static readonly Dictionary<int,WaterFx> previews=new();
+        static readonly Dictionary<Scene,WaterFx> previews=new();
         static WaterFx runtime;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         static readonly bool suppressed=EffectsSuppressed();
@@ -77,21 +77,21 @@ namespace Raid.Vfx
         public static void EmitPreview(Scene scene,WaterFxKind kind,Vector3 position,Vector3 direction,float intensity=1,Vector3 inheritedVelocity=default,float scale=1)
         {
             if(!scene.IsValid() || !scene.isLoaded || intensity<=0 || scale<=0)return;
-            if(!previews.TryGetValue(scene.handle,out var fx) || !fx)
-                previews[scene.handle]=fx=Create(scene,true);
+            if(!previews.TryGetValue(scene,out var fx) || !fx)
+                previews[scene]=fx=Create(scene,true);
             if(fx)fx.Spawn(kind,position,direction,intensity,inheritedVelocity,scale);
         }
 
         public static void StepPreview(Scene scene,float dt)
         {
-            if(!scene.IsValid() || !previews.TryGetValue(scene.handle,out var fx) || !fx || dt<=0)return;
+            if(!scene.IsValid() || !previews.TryGetValue(scene,out var fx) || !fx || dt<=0)return;
             fx.remaining=Library.frameBudget;
             foreach(var system in fx.pools.Values)system.Simulate(Mathf.Min(dt,.12f),false,false,false);
         }
 
         public static void ClearPreview(Scene scene)
         {
-            if(!scene.IsValid() || !previews.Remove(scene.handle,out var fx) || !fx)return;
+            if(!scene.IsValid() || !previews.Remove(scene,out var fx) || !fx)return;
             if(Application.isPlaying)Destroy(fx.gameObject);
             else DestroyImmediate(fx.gameObject);
         }
