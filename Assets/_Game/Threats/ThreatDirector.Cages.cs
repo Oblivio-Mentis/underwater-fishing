@@ -14,7 +14,7 @@ namespace Raid
             Vector3 position;
             switch (species.id)
             {
-                case "ReefAngler":
+                case "Defense.Stalker":
                     if (state.Value.PredatorHealth <= 0) return false;
                     position = state.Value.PredatorPosition;
                     break;
@@ -30,7 +30,7 @@ namespace Raid
         internal bool TakeCageAnimal(CageSpecies species, Vector3 centre, float radius)
         {
             if (!CageAnimalNear(species, centre, radius)) return false;
-            if (species.id == "ReefAngler")
+            if (species.id == "Defense.Stalker")
             {
                 var main = state.Value;
                 main.PredatorHealth = 0;
@@ -54,7 +54,7 @@ namespace Raid
         internal void ReleaseCageAnimal(string id, Vector3 point)
         {
             if (!IsServerInitialized || !reefState.Value.Active || !PredatorClear(point,point+Vector3.up*.1f,0)) return;
-            if (id == "ReefAngler" && state.Value.PredatorHealth <= 0)
+            if (id == "Defense.Stalker" && state.Value.PredatorHealth <= 0)
             {
                 var main = state.Value;
                 main.PredatorPosition = point;

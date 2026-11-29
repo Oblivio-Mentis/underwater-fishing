@@ -7,6 +7,7 @@ namespace Raid
     {
         PredatorProfile profile;
         AudioSource bed, regulator, wash, animal;
+        AudioLowPassFilter animalFilter;
         Transform emitter;
         ThreatDirector.HuntStage previous;
         int lastBite;
@@ -18,10 +19,13 @@ namespace Raid
             profile = settings;
             bed = Source(transform, settings.waterBed, true, false);
             regulator = Source(transform, settings.regulator, true, false);
-            emitter = new GameObject("Reef angler sound position").transform;
+            emitter = new GameObject("Reef stalker sound position").transform;
             emitter.SetParent(transform, false);
             wash = Source(emitter, settings.bodyWash, true, true);
             animal = Source(emitter, null, false, true);
+            animalFilter = emitter.gameObject.AddComponent<AudioLowPassFilter>();
+            animalFilter.lowpassResonanceQ = .74f;
+            animal.spread = 122;
         }
 
         static AudioSource Source(Transform parent, AudioClip clip, bool loop, bool spatial)
@@ -55,21 +59,26 @@ namespace Raid
             RunLoop(bed, mix * Mathf.Lerp(.8f, .48f, presence));
             RunLoop(regulator, mix * Mathf.Lerp(.66f, .94f, presence));
             regulator.pitch = 1 + .12f * presence;
-            RunLoop(wash, audible ? mix * Mathf.Lerp(.22f, 1.3f, presence) : 0);
+            // A flank only pushes audible water for part of a stroke; silence between strokes
+            // leaves the diver listening to their regulator. A remote patrol has no locator loop.
+            float stroke = Mathf.SmoothStep(0,1,Mathf.Clamp01((Mathf.Sin(Time.time*1.32f)+.19f)*1.4f));
+            float washLevel = audible && distance < 16 ? mix * near * (.10f + stroke * .50f) : 0;
+            RunLoop(wash, Mathf.MoveTowards(wash.volume,washLevel,Time.deltaTime*.82f));
+            animalFilter.cutoffFrequency = Mathf.Lerp(510,2600,near * near);
             animal.volume = mix;
 
             if (hasSnapshot && audible)
             {
                 if (state.BiteSequence != lastBite && profile.jawImpact)
-                    animal.PlayOneShot(profile.jawImpact);
+                    animal.PlayOneShot(profile.jawImpact, .87f);
                 else if (state.AnglerStage == ThreatDirector.HuntStage.Pursuit && previous != state.AnglerStage && profile.rushingWater)
                     animal.PlayOneShot(profile.rushingWater);
                 else if (Time.time >= callAt && distance > 6 && !active && profile.farCall)
                 {
                     // An occasional low call also occurs on undisturbed patrol and retreat.
                     // It carries through water as a broad source, never as an alert.
-                    animal.PlayOneShot(profile.farCall, .7f);
-                    callAt = Time.time + 14 + Mathf.Repeat(startedAt + displayedPosition.x, 8);
+                    animal.PlayOneShot(profile.farCall, .63f);
+                    callAt = Time.time + 19 + Mathf.Repeat(startedAt + displayedPosition.z, 13);
                 }
             }
             if (!hasSnapshot)

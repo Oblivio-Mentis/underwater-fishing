@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Raid
 {
-    // Hunt cycle numbers for the reef angler (Фонарник). Territory offsets are relative to ThreatTuning.predatorSpawn.
+    // Hunt cycle numbers for the reef stalker (Сталкер). Territory offsets are relative to ThreatTuning.predatorSpawn.
     [CreateAssetMenu(menuName = "RAID/Predator profile")]
     public sealed class PredatorProfile : ScriptableObject
     {
@@ -10,7 +10,7 @@ namespace Raid
         public Vector3[] territoryOffsets = { Vector3.zero, new(6, -1.2f, -6), new(-2, .4f, -8), new(4, -2, 3) };
         [Min(1f)] public float territoryRadius = 7f;
         [Min(.1f)] public float territoryHeight = 2.2f;
-        [Min(.1f)] public float bodyRadius = .53f;
+        [Min(.1f)] public float bodyRadius = .76f;
         [Min(1f)] public float leashDistance = 30f;
         [Min(0f)] public float respawnMinDistance = 11f;
         [Min(0f)] public float respawnClearView = 46f;
@@ -36,6 +36,9 @@ namespace Raid
 
         [Header("Distant observation")]
         [Min(6)] public float surveyDistance = 20f;
+        [Tooltip("Seconds spent swimming in cover before crossing back into the fishing lane.")]
+        public Vector2 coverSeconds = new(3.2f, 4.6f);
+        [Min(1)] public float surveySpeed = 2.2f;
         public Vector2 surveySeconds = new(5, 9);
         [Range(0, 1)] public float surveyInterest = .62f;
         [Range(0, 1)] public float surveyFishingInterest = .86f;

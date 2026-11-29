@@ -10,7 +10,7 @@ namespace Raid.Nereid
         public sealed class Depth
         {
             public bool anglerEnabled=true, raiderEnabled=true, clamEnabled=true, eelEnabled=true, krakenEnabled=true;
-            [Tooltip("Centres of arrival and patrol zones for the angler.")]
+            [Tooltip("Centres of arrival and patrol zones for the reef Stalker.")]
             public Transform[] anglerTerritories;
             [Tooltip("Centre of raider arrival. The entrance still needs an open swim path.")]
             public Transform raiderArrival;

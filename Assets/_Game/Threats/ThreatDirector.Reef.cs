@@ -360,7 +360,7 @@ namespace Raid
             {
                 var group=new GameObject("Fishing-ground encounters");
                 group.transform.SetParent(transform,true);
-                reefView=group.AddComponent<NereidFauna>();reefView.Build(predatorView);
+                reefView=group.AddComponent<NereidFauna>();reefView.Build();
                 if (P.waterBed)
                 {
                     reefAudio = group.AddComponent<ReefEncounterAudio>();

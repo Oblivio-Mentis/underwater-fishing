@@ -6,7 +6,7 @@ namespace Raid
     public enum CatchDestination : byte { Hold, Process, Feed }
 
     [Serializable]
-    public sealed class CatchItem
+    public sealed class CatchItem : UnityEngine.ISerializationCallbackReceiver
     {
         public long id;
         public string species;
@@ -16,6 +16,11 @@ namespace Raid
         public bool salvage;
         public int biomass, chitin, offering, cargoSize, depthTier, scrap, electronics;
         public bool IsSalvage => salvage;
+        void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize() { }
+        void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()
+        {
+            if (species == "ReefAngler") species = "Defense.Stalker";
+        }
         internal MaterialCost SalvageYield => new(0,0,scrap,electronics);
         public static CatchItem Salvage(long id,int tier,int scrap,int electronics) =>
             new CatchItem(id,0,0,0,1,tier,scrap,electronics){salvage=true};

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Raid
 {
-    // Фонарник: the reef angler. Server-only hunt cycle; every number comes from PredatorProfile.
+    // Сталкер: the reef stalker. Server-only hunt cycle; every number comes from PredatorProfile.
     // Patrol → (sight | struggle noise → Investigate) → Circle → Display → Pursuit → Overshoot → Circle again or Recovery.
     public sealed partial class ThreatDirector
     {
@@ -17,7 +17,9 @@ namespace Raid
         float noiseUntil, noiseCooldownUntil;
         int circleDirection = 1, territoryIndex, anglerHits, anglerBites, anglerPasses;
         bool anglerBit, firstAnglerArrival;
-        Vector3 surveyGoal, lastSeenDiver;
+        public enum ReefPass : byte { Open, Crossing, IntoCover, InCover, Emerging, Overhead }
+        Vector3 surveyGoal, lastSeenDiver, shadowPoint, farRim, shadowDrift;
+        float hiddenFor, routeUntil;
         float surveyFor, nextScatter, departureUntil;
 
         PredatorProfile P => anglerProfile;
@@ -115,7 +117,7 @@ namespace Raid
             {
                 nextScatter = Time.time + .85f;
                 float radius = main.AnglerStage == HuntStage.Pursuit ? 4.5f : 2.8f;
-                FishActor.ScatterFromDefense(main.PredatorPosition, radius, 1.15f, depthTier);
+                FishActor.ScatterFromDefense(main.PredatorPosition + main.AnglerHeading * (radius * .45f), radius, 1.15f, depthTier);
             }
             switch (main.AnglerStage)
             {
@@ -182,17 +184,87 @@ namespace Raid
             if (radial.sqrMagnitude < .01f) radial = Vector3.forward;
             Vector3 side = Vector3.Cross(Vector3.up, radial) * circleDirection;
             surveyFor = Rand(P.surveySeconds.x, P.surveySeconds.y);
-            // Cross the diver's sightline obliquely. Select a piece of open water behind
-            // real terrain when one exists, with a clear-water traverse as the fallback.
-            surveyGoal = main.PredatorPosition + side * 7;
-            for (int i = 0; i < 5; i++)
+            main.Passage = ReefPass.Open;
+            routeUntil = Time.time + 24;
+            if (FindReefCrossing(centre + Vector3.up * .35f, main.PredatorPosition, radial, side))
+                main.Passage = ReefPass.Crossing;
+            else
             {
-                Vector3 water = centre + radial * Rand(8, 13) + side * Rand(5, 10) + Vector3.up * Rand(-2.4f, 1.4f);
-                if (!MarineSpawn.InOpenWater(depthTier, water, P.bodyRadius)) continue;
-                surveyGoal = water;
-                if (!PredatorClear(water, centre, 0)) break;
+                // In open water she banks across the fishing lane or rises over the diver.
+                // Cover is never imitated by hiding the renderer.
+                surveyGoal = centre + radial * Rand(6, 10) + side * Rand(6, 11);
+                var high = centre + side * Rand(2, 4) + Vector3.up * Rand(3.6f, 5);
+                if (anglerRandom.Next(3) == 0 && SurveyLegClear(main.PredatorPosition,high))
+                {
+                    surveyGoal = high;
+                    main.Passage = ReefPass.Overhead;
+                    surveyFor = Mathf.Max(surveyFor, Vector3.Distance(main.PredatorPosition, high) / P.surveySpeed);
+                }
             }
             main.AnglerStage = HuntStage.Survey;
+        }
+
+        bool SurveyLegClear(Vector3 start, Vector3 finish) =>
+            !BeyondLeash(finish) && MarineSpawn.InOpenWater(depthTier, finish, P.bodyRadius + .1f) &&
+            PredatorClear(start, finish, P.bodyRadius);
+
+        // Sample the solid reef in the diver's line of sight. A usable route needs *two* visible
+        // shoulders with open swimming legs to the same concealed point on the far side.
+        bool FindReefCrossing(Vector3 eye, Vector3 from, Vector3 radial, Vector3 side)
+        {
+            for (int bearing = 0; bearing < 13; bearing++)
+            {
+                int step = (bearing + 1) / 2;
+                float angle = step * 14f * (bearing % 2 == 0 ? -circleDirection : circleDirection);
+                var flat = Quaternion.AngleAxis(angle,Vector3.up) * radial;
+                for (int layer = 0; layer < 3; layer++)
+                {
+                    var ray = (flat + Vector3.up * (.08f - layer * .25f)).normalized;
+                    if (!Physics.Raycast(eye,ray,out var hit,P.surveyDistance + 3,obstacleMask,QueryTriggerInteraction.Ignore) ||
+                        hit.distance < 3 || hit.normal.y > .86f || !hit.collider.GetComponentInParent<Nereid.NereidReef>()) continue;
+                    var tangent = Vector3.Cross(Vector3.up,flat);
+                    if (Vector3.Dot(tangent,side) < 0) tangent = -tangent;
+                    for (float behind = 3.2f; behind < 10; behind += 2.8f)
+                    {
+                        // Stay level behind the rock when looking down from above the lip.
+                        var shade = hit.point + flat * behind;
+                        if (!MarineSpawn.InOpenWater(depthTier,shade,P.bodyRadius+.15f) ||
+                            PredatorClear(eye,shade+Vector3.up*.55f,0) ||
+                            PredatorClear(eye,shade+tangent*.95f,0) || PredatorClear(eye,shade-tangent*.95f,0)) continue;
+                        Vector3 near = default, far = default;
+                        bool nearFound = false, farFound = false;
+                        for (float width = 3; width <= 11; width += 2)
+                        {
+                            TryRim(shade+tangent*width, ref near,ref nearFound);
+                            TryRim(shade-tangent*width, ref far,ref farFound);
+                            if (nearFound && farFound) break;
+                        }
+                        if (!nearFound || !farFound) continue;
+                        if (Vector3.SqrMagnitude(far-from) < Vector3.SqrMagnitude(near-from)) (near,far) = (far,near);
+                        if (!SurveyLegClear(from,near))
+                        {
+                            if (!SurveyLegClear(from,far)) continue;
+                            (near,far) = (far,near);
+                        }
+                        surveyGoal = near;
+                        shadowPoint = shade;
+                        farRim = far;
+                        var drift = shade + (far-shade).normalized * 1.45f;
+                        shadowDrift = SurveyLegClear(shade,drift) && !PredatorClear(eye,drift,0) ? drift : shade;
+                        hiddenFor = Rand(P.coverSeconds.x, P.coverSeconds.y);
+                        routeUntil = Time.time + hiddenFor + 6 + (Vector3.Distance(from,near) +
+                            Vector3.Distance(near,shade) + Vector3.Distance(shade,far)) / P.surveySpeed;
+                        return true;
+
+                        void TryRim(Vector3 water,ref Vector3 rim,ref bool found)
+                        {
+                            if (found || !PredatorClear(eye,water,0) || !SurveyLegClear(shade,water)) return;
+                            rim = water; found = true;
+                        }
+                    }
+                }
+            }
+            return false;
         }
 
         void FollowSurveyPoint(ref ThreatSnapshot main, float speed, float dt)
@@ -215,20 +287,41 @@ namespace Raid
             bool visible = ClearTo(main.PredatorPosition, anglerTarget);
             if (visible) { lastSeenDiver = centre; anglerBlind = 0; }
             else anglerBlind += dt;
-            if (distance > P.surveyDistance * AnglerScale * 1.25f || anglerBlind > P.losLossTimeout * 2.5f)
+            bool coveredRoute = main.Passage is ReefPass.Crossing or ReefPass.IntoCover or ReefPass.InCover or ReefPass.Emerging;
+            if (distance > P.surveyDistance * AnglerScale * 1.55f || Time.time > routeUntil ||
+                (!coveredRoute && anglerBlind > P.losLossTimeout * 2.5f))
             {
                 AnglerRecover(ref main, P.surveyCooldown);
                 return;
             }
-            if (visible && distance < P.senseDistance)
+            if (visible && distance < P.senseDistance && main.Passage != ReefPass.Overhead)
             {
                 BeginCircle(ref main, anglerTarget);
                 return;
             }
-
-            FollowSurveyPoint(ref main, P.patrolSpeed, dt);
-            surveyFor -= dt;
-            if (surveyFor > 0) return;
+            if (main.Passage == ReefPass.InCover)
+            {
+                FollowSurveyPoint(ref main,.48f,dt);
+                hiddenFor -= dt;
+                if (hiddenFor > 0) return;
+                surveyGoal = farRim; main.Passage = ReefPass.Emerging;
+            }
+            FollowSurveyPoint(ref main, P.surveySpeed, dt);
+            if (coveredRoute)
+            {
+                if ((surveyGoal-main.PredatorPosition).sqrMagnitude > .35f) return;
+                switch (main.Passage)
+                {
+                    case ReefPass.Crossing: surveyGoal=shadowPoint; main.Passage=ReefPass.IntoCover; return;
+                    case ReefPass.IntoCover: surveyGoal=shadowDrift; main.Passage=ReefPass.InCover; return;
+                    case ReefPass.Emerging: break;
+                }
+            }
+            else
+            {
+                surveyFor -= dt;
+                if (surveyFor > 0) return;
+            }
             bool noisy = anglerTarget.TryGetComponent<HarpoonTool>(out var tool) && tool.HookedFish != null;
             if (visible && anglerRandom.NextDouble() < (noisy ? P.surveyFishingInterest : P.surveyInterest))
                 BeginCircle(ref main, anglerTarget);
@@ -322,7 +415,8 @@ namespace Raid
             Vector3 to = from + main.AnglerHeading * travel;
             if (!anglerBit)
             {
-                var victim = SweptBite(from, main.AnglerHeading, travel);
+                var snout = from + main.AnglerHeading * .93f;
+                var victim = PredatorClear(from,snout,0) ? SweptBite(snout, main.AnglerHeading, travel) : null;
                 if (victim != null) Bite(ref main, victim);
             }
             if (!PredatorClear(from, to, P.bodyRadius))
@@ -380,7 +474,7 @@ namespace Raid
             main.BiteSequence++;
             main.BiteVictim = victim.OwnerId;
             main.BiteDirection = main.AnglerHeading;
-            main.Message = "Фонарник укусил водолаза и ушёл в разворот.";
+            main.Message = "Сталкер укусил водолаза и ушёл в разворот.";
         }
 
         void TickOvershoot(ref ThreatSnapshot main, float dt)
@@ -397,7 +491,7 @@ namespace Raid
             if (anglerBites >= P.bitesToAggressionReset)
             {
                 AnglerRecover(ref main, P.satiatedCooldown);
-                main.Message = "Фонарник насытился и ушёл в глубину.";
+                main.Message = "Сталкер насытился и ушёл в глубину.";
             }
             else if (anglerPasses >= P.passesPerHunt || !CanPursue(anglerTarget)) AnglerRecover(ref main, P.lostInterestCooldown);
             else BeginCircle(ref main, anglerTarget);
@@ -410,7 +504,7 @@ namespace Raid
             anglerHits++;
             if (anglerHits < P.hitsToDisengage) return;
             AnglerRecover(ref main, P.disengageCooldown);
-            main.Message = "Фонарник отпрянул от гарпунов.";
+            main.Message = "Сталкер отпрянул от гарпунов.";
         }
 
         void AnglerRecover(ref ThreatSnapshot main, float seconds)
@@ -477,8 +571,11 @@ namespace Raid
                 var centre = TerritoryCentre(i);
                 var point = centre + MarineSpawn.Scatter(anglerRandom, P.territoryRadius) +
                             Vector3.up * Rand(-P.territoryHeight, P.territoryHeight);
+                var facing = (centre - point).normalized;
                 if (!MarineSpawn.InOpenWater(depthTier, point, P.bodyRadius + .15f) ||
                     !ReefHabitats.CanArrive(point, P.respawnMinDistance, P.respawnClearView) ||
+                    !ReefHabitats.CanArrive(point+facing*1.2f,P.respawnMinDistance,P.respawnClearView) ||
+                    !ReefHabitats.CanArrive(point-facing*1.65f,P.respawnMinDistance,P.respawnClearView) ||
                     !MarineSpawn.ClearLeg(point, centre, P.bodyRadius, 2.5f)) continue;
                 main.PredatorPosition = point;
                 main.PredatorHealth = tuning.predatorHealth * Strength;

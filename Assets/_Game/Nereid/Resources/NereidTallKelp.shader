@@ -15,7 +15,7 @@ Shader "RAID/Tall laminaria"
             #include "NereidWaterColumn.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float _BendRadius, _BendMetres;
-                float4 _KelpSwimmers[5];
+                float4 _KelpSwimmers[5], _KelpHunter, _KelpHunterForward;
             CBUFFER_END
             float3 _NereidReefClarity;
             struct Input {float3 pos:POSITION; float3 normal:NORMAL; float3 midrib:TEXCOORD1; half4 color:COLOR;};
@@ -44,6 +44,13 @@ Shader "RAID/Tall laminaria"
                     float2 normal=offset.xz+float2(.0007,.0003);
                     push+=normal*rsqrt(max(dot(normal,normal),.000001))*bend*_KelpSwimmers[i].w;
                 }
+                // The longer caudal wake brushes past after the head. The root remains planted.
+                float3 fromHunter=center-_KelpHunter.xyz;
+                float along=clamp(dot(fromHunter,_KelpHunterForward.xyz),-2.8,1.05);
+                float3 offBody=fromHunter-_KelpHunterForward.xyz*along;
+                float wake=(1-smoothstep(.3,2.35,length(offBody)))*_KelpHunter.w;
+                float2 flank=offBody.xz+float2(.0004,-.0003);
+                push+=flank*rsqrt(max(dot(flank,flank),.000001))*wake*(1.32+.13*sin(_Time.y*3.1+along));
                 p.xz+=push*_BendMetres*smoothstep(0,.43,h)/max(1.,length(push));
                 Vary o; o.clip=TransformWorldToHClip(p); o.pos=p;
                 // Olive laminaria from the palette: the top light is cool, so the blade loses the acid yellow.

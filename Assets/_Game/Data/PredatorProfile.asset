@@ -19,7 +19,7 @@ MonoBehaviour:
   - {x: 4, y: -2, z: 3}
   territoryRadius: 7
   territoryHeight: 2.2
-  bodyRadius: 0.53
+  bodyRadius: 0.76
   leashDistance: 30
   respawnMinDistance: 11
   respawnClearView: 46
@@ -39,6 +39,8 @@ MonoBehaviour:
   noiseCooldown: 8
   losLossTimeout: 1.4
   surveyDistance: 20
+  coverSeconds: {x: 3.2, y: 4.6}
+  surveySpeed: 2.2
   surveySeconds: {x: 5, y: 9}
   surveyInterest: 0.62
   surveyFishingInterest: 0.86

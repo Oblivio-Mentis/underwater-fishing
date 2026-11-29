@@ -223,6 +223,15 @@ namespace Raid.Nereid
             }
             for (int i=n; i<swimmers.Length; i++) swimmers[i] = Vector4.zero;
             kelp.SetVectorArray("_KelpSwimmers",swimmers);
+            var hunter = ThreatDirector.Instance;
+            Vector4 body = Vector4.zero;
+            if (hunter && hunter.AnglerPresent)
+            {
+                var position = hunter.ReefHunterDisplayPosition;
+                body = new Vector4(position.x,position.y,position.z,1);
+                kelp.SetVector("_KelpHunterForward",hunter.ReefHunterHeading);
+            }
+            kelp.SetVector("_KelpHunter",body);
         }
 
         void OnDisable()

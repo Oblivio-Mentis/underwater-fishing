@@ -120,11 +120,11 @@ namespace Raid.Nereid.Editor
             // The previous exercise made real struggle noise. Start a fresh sandbox expedition
             // so that its pending hunt (or its cooldown) cannot determine this test's opening.
             Stage(1);
-            yield return Wait("Wild angler enters the shallow reef on patrol",
+            yield return Wait("Wild stalker enters the shallow reef on patrol",
                 ()=>threats.AnglerPresent && !threats.Reef.Deep && threats.AnglerStage==ThreatDirector.HuntStage.Watching,10);
             int bites=threats.BiteSequence;
             Place(AnglerWater(12f));
-            yield return Wait("Angler surveys a distant diver without raising the fight overlay",()=>
+            yield return Wait("Stalker surveys a distant diver without raising the fight overlay",()=>
                 threats.AnglerStage==ThreatDirector.HuntStage.Survey && threats.NearbyDanger(diver.transform.position, engagedAnglerOnly:true)==0 &&
                 UnderwaterLook.Instance.WaterBlend>.95f && RenderSettings.fogDensity>.03f && RenderSettings.fogDensity<.05f);
             float shelfFog=RenderSettings.fogDensity;
@@ -133,17 +133,17 @@ namespace Raid.Nereid.Editor
             yield return Wait("Shelter ends observation before a charge",
                 ()=>diver.IsInside && threats.AnglerStage==ThreatDirector.HuntStage.Recovery && threats.BiteSequence==bites);
             Vector3 retreatFrom=threats.AnglerPosition;
-            yield return Wait("Living angler swims away during recovery",
+            yield return Wait("Living stalker swims away during recovery",
                 ()=>threats.AnglerPresent && threats.AnglerStage==ThreatDirector.HuntStage.Recovery &&
                     (threats.AnglerPosition-retreatFrom).sqrMagnitude>.6f*.6f,6);
             yield return Wait("Return to patrol without biting the sheltered target",
                 ()=>threats.AnglerStage==ThreatDirector.HuntStage.Watching && threats.BiteSequence==bites,threats.anglerProfile.surveyCooldown+2);
             float health=diver.Oxygen;
             Place(AnglerWater(3.6f));
-            yield return Wait("Angler notices the diver and starts circling",()=>threats.AnglerStage==ThreatDirector.HuntStage.Circle);
-            yield return Wait("Angler gives a display before contact",()=>threats.AnglerStage==ThreatDirector.HuntStage.Display,8);
-            yield return Wait("Angler charges after its warning",()=>threats.AnglerStage==ThreatDirector.HuntStage.Pursuit);
-            yield return Wait("Swept bite removes oxygen exactly once",()=>diver.Oxygen<=health-10 && threats.BiteSequence==bites+1 && threats.Message.Contains("Фонарник"));
+            yield return Wait("Stalker notices the diver and starts circling",()=>threats.AnglerStage==ThreatDirector.HuntStage.Circle);
+            yield return Wait("Stalker gives a display before contact",()=>threats.AnglerStage==ThreatDirector.HuntStage.Display,8);
+            yield return Wait("Stalker charges after its warning",()=>threats.AnglerStage==ThreatDirector.HuntStage.Pursuit);
+            yield return Wait("Swept bite removes oxygen exactly once",()=>diver.Oxygen<=health-10 && threats.BiteSequence==bites+1 && threats.Message.Contains("Сталкер"));
             yield return Wait("Angler overshoots past the diver after the bite",()=>threats.AnglerStage==ThreatDirector.HuntStage.Overshoot);
             Place(new Vector3(1,1.1f,1));
             yield return Wait("Angler loses its prey in shelter and withdraws",()=>threats.AnglerStage==ThreatDirector.HuntStage.Recovery,6);

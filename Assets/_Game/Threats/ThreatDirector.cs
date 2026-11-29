@@ -22,6 +22,7 @@ namespace Raid
         {
             public Vector3 PredatorPosition, WavePosition,AnglerHeading;
             public HuntStage AnglerStage;
+            public ReefPass Passage;
             public float PredatorHealth, WaveHealth;
             public bool WaveActive, WaveAwaitingEntry;
             public Vector3 WaveHeading;
@@ -33,6 +34,7 @@ namespace Raid
         }
         private readonly SyncVar<ThreatSnapshot> state = new();
         private Transform predatorView, waveView;
+        Nereid.ReefStalkerView stalkerView;
         private bool ownsTuning, throughAirlock;
         private int depthTier = 1, stockAttacks;
         private int factoryWaypoint;
@@ -52,6 +54,9 @@ namespace Raid
         public string Message => state.Value.Message ?? "";
         public HuntStage AnglerStage=>state.Value.AnglerStage;
         public Vector3 AnglerPosition=>state.Value.PredatorPosition;
+        public ReefPass ReefPassage => state.Value.AnglerStage == HuntStage.Survey ? state.Value.Passage : ReefPass.Open;
+        public Vector3 ReefHunterHeading=>state.Value.AnglerHeading;
+        public Vector3 ReefHunterDisplayPosition=>predatorView.position;
 
         private void Awake()
         {
@@ -269,7 +274,8 @@ namespace Raid
             direction.Normalize();
             bool waveHit = next.WaveActive && !next.WaveAwaitingEntry && firstHit.collider != null && firstHit.distance <= tuning.strikeRange &&
                 firstHit.collider.transform.IsChildOf(waveView);
-            bool predatorHit = next.PredatorHealth > 0f && Hits(origin, direction, next.PredatorPosition);
+            bool predatorHit = next.PredatorHealth > 0f && (Nereid.NereidVessel.Active
+                ? HitsStalker(origin,direction,next.PredatorPosition,next.AnglerHeading) : Hits(origin,direction,next.PredatorPosition));
             if (!waveHit && !predatorHit) return StrikeReef(origin,direction);
             power = Mathf.Clamp(power, 0f, tuning.maximumStrikePower);
             if (waveHit)
@@ -289,6 +295,25 @@ namespace Raid
             return true;
         }
 
+        // Overlapping sections follow the actual skinned profile (nose +1.28 m, tail -1.76 m).
+        // Test the first point on the shot, so rock covering the torso also covers its hit volume.
+        bool HitsStalker(Vector3 origin, Vector3 aim, Vector3 centre, Vector3 forward)
+        {
+            return OnBody(.49f,.68f) || OnBody(-.35f,.59f) || OnBody(-1.02f,.36f) || OnBody(-1.47f,.23f);
+
+            bool OnBody(float offset,float radius)
+            {
+                Vector3 to = centre + forward * offset - origin;
+                float along = Vector3.Dot(to,aim);
+                float squared = radius * radius - (to - aim * along).sqrMagnitude;
+                if (squared < 0) return false;
+                float half = Mathf.Sqrt(squared);
+                float distance = Mathf.Max(0,along-half);
+                return along+half >= 0 && distance <= tuning.strikeRange &&
+                    PredatorClear(origin,origin + aim * distance,0);
+            }
+        }
+
         private bool Hits(Vector3 origin, Vector3 direction, Vector3 target)
         {
             float along = Vector3.Dot(target - origin, direction);
@@ -302,10 +327,14 @@ namespace Raid
             ThreatSnapshot snapshot = state.Value;
             bool nereid=Nereid.NereidVessel.Active!=null;
             if(nereid)ShowReef();
+            if(!stalkerView && snapshot.PredatorHealth > 0)
+                stalkerView=Nereid.ReefStalkerView.Attach(predatorView);
             Show(predatorView,snapshot.PredatorPosition,snapshot.PredatorHealth > 0f && (!nereid || reefState.Value.Active),!nereid);
             if (nereid && snapshot.AnglerHeading.sqrMagnitude > .01f)
                 predatorView.rotation = Quaternion.RotateTowards(predatorView.rotation,Quaternion.LookRotation(snapshot.AnglerHeading),
                     Time.deltaTime * (snapshot.AnglerStage == HuntStage.Pursuit ? 240 : 120));
+            if (stalkerView && predatorView.gameObject.activeSelf)
+                stalkerView.Swim(snapshot.AnglerStage,snapshot.BiteSequence);
             if (nereid && reefAudio && reefAudio.isActiveAndEnabled)
                 reefAudio.Present(snapshot, predatorView.position, !WaveActive);
             if (!IsServerInitialized) PlaceRaider(snapshot, true);

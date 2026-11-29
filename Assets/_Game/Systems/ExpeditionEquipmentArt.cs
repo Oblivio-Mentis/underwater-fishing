@@ -9,8 +9,8 @@ namespace Raid
         public sealed class Model
         {
             public string id;
-            public Mesh body, movablePart, signal, captive, eelCaptive;
-            internal Mesh[] Parts()=>new[]{body,movablePart,signal,captive,eelCaptive};
+            public Mesh body, movablePart, signal, eelCaptive;
+            internal Mesh[] Parts()=>new[]{body,movablePart,signal,eelCaptive};
         }
 
         public Material[] materials;

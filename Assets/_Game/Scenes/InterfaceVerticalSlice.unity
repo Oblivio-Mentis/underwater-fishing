@@ -26082,7 +26082,7 @@ GameObject:
   m_Component:
   - component: {fileID: 430756104}
   m_Layer: 0
-  m_Name: "\u0423\u0434\u0438\u043B\u044C\u0449\u0438\u043A \xB7 \u0437\u043E\u043D\u0430
+  m_Name: "\u0421\u0442\u0430\u043B\u043A\u0435\u0440 \xB7 \u0437\u043E\u043D\u0430
     1"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27649,7 +27649,7 @@ GameObject:
   m_Component:
   - component: {fileID: 459664090}
   m_Layer: 0
-  m_Name: "\u0423\u0434\u0438\u043B\u044C\u0449\u0438\u043A \xB7 \u0437\u043E\u043D\u0430
+  m_Name: "\u0421\u0442\u0430\u043B\u043A\u0435\u0440 \xB7 \u0437\u043E\u043D\u0430
     1"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27665,7 +27665,7 @@ Transform:
   m_GameObject: {fileID: 459664089}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 28, y: -5, z: -29}
+  m_LocalPosition: {x: 37, y: -7, z: -42}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

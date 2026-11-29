@@ -295,9 +295,9 @@ namespace Raid
             world.threats.StageFisheryTrialAngler(local);
             Check(Use(cage,host) && Use(cage,trigger),"crew arms and closes the next cage");
             world.TrialTickFishery(cage,TechCatalog.Find("cage").interval+.01f);
-            Check(cage.mode=="captured" && cage.contents.Count==1 && cage.contents[0].species=="ReefAngler" &&
+            Check(cage.mode=="captured" && cage.contents.Count==1 && cage.contents[0].species=="Defense.Stalker" &&
                 !world.IsCageBait(host) && !world.threats.CageAnimalNear(ActiveFisheryTuning.Get.monsters[0],local,5),
-                "timed closure transfers the living angler from the predator director into one cage");
+                "timed closure transfers the living Stalker from the predator director into one cage");
             report.monsterCatch=cage.contents[0].id;
             host.Teleport(ground+new Vector3(2,.8f,-2.4f));
             if(peer)peer.Teleport(ground+Vector3.right*2.3f);
