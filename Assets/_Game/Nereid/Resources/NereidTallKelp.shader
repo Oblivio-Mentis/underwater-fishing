@@ -1,5 +1,11 @@
 Shader "RAID/Tall laminaria"
 {
+    Properties
+    {
+        _FrondSway("Current displacement (m)", Range(0,.65)) = .29
+        _CurrentRate("Current speed", Range(.15,2)) = .78
+        _TipFlutter("Ripple along blade edges (m)", Range(0,.16)) = .054
+    }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
@@ -14,11 +20,11 @@ Shader "RAID/Tall laminaria"
             #include "NereidDiveLamp.hlsl"
             #include "NereidWaterColumn.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float _BendRadius, _BendMetres;
+                float _BendRadius, _BendMetres, _FrondSway, _CurrentRate, _TipFlutter;
                 float4 _KelpSwimmers[5], _KelpHunter, _KelpHunterForward;
             CBUFFER_END
             float3 _NereidReefClarity;
-            struct Input {float3 pos:POSITION; float3 normal:NORMAL; float3 midrib:TEXCOORD1; half4 color:COLOR;};
+            struct Input {float3 pos:POSITION; float3 normal:NORMAL; float2 rhythm:TEXCOORD0; float3 midrib:TEXCOORD1; half4 color:COLOR;};
             struct Vary {float4 clip:SV_POSITION; float3 pos:TEXCOORD0; half3 color:COLOR;};
             Vary vert(Input v)
             {
@@ -26,13 +32,18 @@ Shader "RAID/Tall laminaria"
                 float h=v.color.a;
                 float3 center = TransformObjectToWorld(v.midrib);
                 float phase=dot(center.xz,float2(.35,.24))+center.y*.54;
-                float t=_Time.y*.79;
+                // Authored blades keep a rate and flexibility for their entire length.
+                // Older banks with an empty UV0 retain the ambient current.
+                float2 rhythm=v.rhythm.x>.01?v.rhythm:float2(1,1);
+                float time=_Time.y*_CurrentRate;
+                float t=time*rhythm.x;
                 float seaState=saturate((_NereidReefClarity.x-.00136)*171);
-                float frond=smoothstep(0,.65,h);
-                float swell=sin(t*.60+dot(center.xz,float2(.16,.09)));
-                float flutter=sin(phase*1.7-t*1.23)*h*h;
-                float2 current=(float2(.29,.11)*swell+float2(.085,-.10)*sin(t+phase)
-                    +float2(.047,.035)*flutter)*frond*(1+seaState*.34);
+                float frond=smoothstep(0,.72,h);
+                float swell=sin(time*.57+dot(center.xz,float2(.13,.081)));
+                float recoil=sin(t*.86+phase*.67-h*2.25);
+                float flutter=sin(phase*1.6-t*1.32+h*3.8)*h*h;
+                float2 current=(_FrondSway*(float2(.92,.39)*swell+float2(.38,-.29)*recoil)
+                    +_TipFlutter*float2(.74,.67)*flutter)*rhythm.y*frond*(1+seaState*.32);
                 p.xz+=current; center.xz+=current;
                 float2 push=0;
                 [unroll] for(int i=0;i<5;i++)
