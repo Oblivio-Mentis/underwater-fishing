@@ -60,6 +60,15 @@ namespace Raid.Vfx
         public Material wakeMaterial;
         internal static Material WakeMaterial => Settings ? Settings.wakeMaterial : null;
 
+        [Tooltip("Braided rope seen on a confirmed catch. Both divers see the same owner's colour.")]
+        public Material loadedCable;
+        public Color amberCable=new Color(.93f,.54f,.13f);
+        public Color brassCable=new Color(.93f,.79f,.42f);
+        [Range(0,22)] public float cooperativeFraming=16f;
+        internal static float CooperativeFraming => Settings ? Settings.cooperativeFraming : 0;
+        internal static Material CableMaterial => Settings ? Settings.loadedCable : null;
+        internal static Color CableColor(int owner) => (owner&1)==0 ? Settings.amberCable : Settings.brassCable;
+
         [Tooltip("Used by every viewer unless the launch option -raid-fishing-art A, B or C is specified.")]
         public Variant selected = Variant.B;
         public Look natural = new Look(), expressive = new Look(), heightened = new Look();

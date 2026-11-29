@@ -55,6 +55,7 @@ namespace Raid
         HarpoonContact inFlightContact;
         Quaternion flightRotation;
         LineRenderer cable,legacy;
+        Material ordinaryCable;
         MaterialPropertyBlock surface;
         static Texture2D braid;
         static int braidUsers;
@@ -97,6 +98,7 @@ namespace Raid
             var existing=sourceMaterial?sourceMaterial.mainTexture:null;
             surface.SetTexture(BaseMap,existing?existing:braid);
             surface.SetFloat("_Smoothness",.24f);
+            ordinaryCable=sourceMaterial;
             cable.sharedMaterial=sourceMaterial;cable.generateLightingData=true;
             cable.SetPropertyBlock(surface);cable.enabled=false;
             BindSource(source);
@@ -423,7 +425,13 @@ namespace Raid
             float width=cableWidth*Mathf.Lerp(1.3f,1f,shownLoad);
             cable.startWidth=cable.endWidth=width;
             float loadColor=Mathf.Clamp01(shownLoad*.7f+pull*.3f);
-            surface.SetColor(BaseColor,Color.Lerp(new Color(.42f,.40f,.30f),new Color(.70f,.68f,.52f),loadColor));
+            var artCable=fighting ? FishingArt.CableMaterial : null;
+            var material=artCable ? artCable : ordinaryCable;
+            if (cable.sharedMaterial!=material) cable.sharedMaterial=material;
+            Color shade=artCable ? FishingArt.CableColor(tool.OwnerId)*Mathf.Lerp(.73f,1f,loadColor) :
+                Color.Lerp(new Color(.42f,.40f,.30f),new Color(.70f,.68f,.52f),loadColor);
+            shade.a=1;
+            surface.SetColor(BaseColor,shade);
         }
 
         void Clear()
