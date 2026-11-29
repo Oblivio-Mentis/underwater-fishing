@@ -1,6 +1,8 @@
 # RAID · VFX & Fish Feel Foundation 01
 
-**[Revision 02 · рыбалка и объёмное преломление воды](Revision-02/README.md)**
+**[Revision 02 · пузырьки вокруг тела, движение воды и свет на рифе](Revision-02/README.md)**
+
+[Посмотреть гребок щетинника в игре](Revision-02/BubbleClusters/Close/Bristlefish/Game.mp4) · [Сравнить окраску иглорыбы](Revision-02/BubbleClusters/Material/Needlefish/Review.jpg) · [Сравнить подводное освещение](../VisualFoundation-01/ReefLighting/README.md)
 
 Материалы первой ревизии приведены ниже.
 
