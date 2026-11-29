@@ -37,7 +37,7 @@ namespace Raid
             if(int.TryParse(VfxArg("-raid-vfx-fps"),out int targetFps))
             { QualitySettings.vSyncCount=0;Application.targetFrameRate=targetFps; }
             if(!vfxFilm){vfxTiming=gameObject.AddComponent<FishingFrameTrial>();vfxTiming.Open(vfxFolder);}
-            if(vfxFilm && scenario=="Cruise")UiRoot.Instance.Settings.fov=65;
+            if(vfxFilm)UiRoot.Instance.Settings.fov=65;
             if(vfxFilm && VfxArg("-raid-vfx-film")=="on")
                 FishingRecorder.Begin(Path.Combine(vfxFolder,"movie"),220,30,true);
             Check($"Owned camera {Screen.width}x{Screen.height}; API {SystemInfo.graphicsDeviceType}; " +
@@ -90,7 +90,9 @@ namespace Raid
         IEnumerator NaturalLight()
         {
             var lamp=vfxEye.transform.Find("Diver helmet inspection light")?.GetComponent<Light>();
-            if(!lamp || !lamp.enabled || host.Motor.IsInside)yield break;
+            if(!lamp || host.Motor.IsInside)yield break;
+            yield return Pause(.38f);
+            if(!lamp.enabled)yield break;
             var device=Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
             InputSystem.QueueStateEvent(device,new KeyboardState(Key.L));yield return null;
             InputSystem.QueueStateEvent(device,new KeyboardState());yield return null;
@@ -184,21 +186,20 @@ namespace Raid
             string kind=ordinaryKinds.Contains(scenario)?scenario:scenario=="Bottom"?"Needlefish":"Bristlefish";
             var fish=vfxSubject=Fish(kind);
             // Clear lane used by the two-owner fishing regression. For the bottom case the production terrain ray sets height.
-            var pos=GalleryWater+Vector3.up*3.5f;
+            var pos=GalleryWater+Vector3.up*.5f;
             if(scenario=="Bottom")
             {
                 pos=GalleryWater;
                 Require(Physics.Raycast(pos+Vector3.up,Vector3.down,out var ground,45,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore),"No ground under fish.");
                 pos=ground.point+Vector3.up*.85f;
             }
-            Vector3 front=Vector3.forward;
             helper.Motor.Teleport(pos+new Vector3(4,-.55f,-1.8f));
             fish.StageFishingReplay(2401027,pos);
-            Vector3 station=scenario=="Bottom"?ClearCamera(pos,3.6f):pos-front*3.8f;
+            Vector3 station=ClearCamera(pos,scenario=="Bottom"?2.9f:2.85f);
             host.Motor.Teleport(station-Vector3.up*.6f);
             host.Motor.LookAtConsole(pos);
             yield return Pause(.05f);yield return NaturalLight();
-            float deadline=Time.unscaledTime+4.5f,nextShot=0,nextPose=0;
+            float deadline=Time.unscaledTime+6f,nextShot=0,nextPose=0;
             while(host.HookedFish!=fish && Time.unscaledTime<deadline)
             {
                 if(Time.unscaledTime>=nextPose)
@@ -220,7 +221,8 @@ namespace Raid
                     Vector3 muzzle=host.FishingAnchor;
                     if(Time.unscaledTime>=nextShot && Physics.Raycast(muzzle,host.Motor.AimDirection,out var aim,
                         host.tuning.maxRange,host.tuning.hitMask,QueryTriggerInteraction.Ignore)
-                        && aim.collider.GetComponentInParent<FishActor>()==fish)
+                        && aim.collider.GetComponentInParent<FishActor>()==fish
+                        && Vector3.Angle(vfxEye.transform.forward,host.Motor.AimDirection)<3.5f)
                     {
                         Plate("Aim-"+kind);
                         if(host.QaFireOwned()){nextShot=Time.unscaledTime+host.tuning.fireCooldown+.15f;Plate("F05");}
@@ -276,9 +278,15 @@ namespace Raid
                 Require(host.QaPrimaryOwned(),"Catch pocket rejected LMB at cage.");
                 yield return Wait(()=>world.Team.cargo.Any(c=>c.id==id) && world.Team.cargo.Count>count,4,"Pocket catch failed to enter cage.");
                 // Stay on the water side of the mesh after the real LMB deposit and frame the remaining swimmer.
-                var outside=control.Frame.TransformPoint(new Vector3(2.3f,.28f,-2.15f));
-                host.Motor.Teleport(outside);host.Motor.LookAtConsole(control.Frame.position);
-                yield return Pause(.25f);Plate("F18");yield return Pause(2);
+                var cargo=world.container.GetComponentInChildren<WetCargoShoal>(true);
+                yield return Wait(()=>cargo && cargo.ModelFor(id),4,"Deposited fish has no visible cage model.");
+                var animal=cargo.ModelFor(id);
+                var outside=world.container.position+new Vector3(3.45f,.07f,.13f);
+                host.Motor.Teleport(outside);host.Motor.LookAtConsole(animal.position);
+                yield return Pause(.32f);yield return NaturalLight();
+                float settle=Time.unscaledTime+.5f;
+                while(Time.unscaledTime<settle){host.Motor.LookAtConsole(animal.position);yield return null;}
+                Plate("F18");yield return Pause(2);
             }
         }
 
@@ -354,7 +362,19 @@ namespace Raid
             host.Motor.Teleport(eye-Vector3.up*.6f);
             host.Motor.LookAtConsole(center);
             yield return Pause(.20f);yield return NaturalLight();
-            Segment("Reservoir");yield return Watch(3,false);Plate("F19");yield return Watch(4,false);
+            Segment("Reservoir");yield return Watch(3,false);
+            if(vfxFilm)
+            {
+                Plate("F19-context");
+                // Follow two identified stock models from the water under the contact field.
+                var first=shoal.ModelFor(811010);var other=shoal.ModelFor(811011);
+                var pair=(first.position+other.position)*.5f;
+                host.Motor.Teleport(ClearCamera(pair,2.8f)-Vector3.up*.6f);
+                yield return NaturalLight();
+                float settle=Time.unscaledTime+.75f;
+                while(Time.unscaledTime<settle){host.Motor.LookAtConsole((first.position+other.position)*.5f);yield return null;}
+            }
+            Plate("F19");yield return Watch(4,false);
         }
 
         IEnumerator VfxDefense()

@@ -854,7 +854,7 @@ namespace Raid
                     cooperationConfirmed = true;
                     Require(!fish.SoloTow && fish.HookCount >= 2, "Coordinated pull retained the solo tow state.");
                     Require(host.GetComponentInChildren<AudioSource>() == null, "Reeling created an audio source.");
-                    Check("Coordinated pull changed the server state and started the reel audio loop.");
+                    Check("Coordinated pull changed the server state without creating a reel audio source.");
                 }
                 if (remoteReeling && fish.Coordinated && Vector3.Distance(host.transform.position,fish.transform.position)<6
                     && !File.Exists(Path.Combine(Path.GetDirectoryName(reportPath),"catch-two-harpoons.png")))
