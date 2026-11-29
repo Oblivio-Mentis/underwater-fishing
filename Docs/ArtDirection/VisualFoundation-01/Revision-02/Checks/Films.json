@@ -1,0 +1,454 @@
+{
+  "Passage": {
+    "take": "unarmed1",
+    "gameFrames": 533,
+    "lastFrameSeconds": 36.439,
+    "audioSeconds": 36.437,
+    "camera": "owned first-person camera, D3D11",
+    "aim": "reef landmarks independent of predator position",
+    "videoSha256": "6a0cb88ee917f60d5c8f37c21ac7a52c8817c958cd63de1c45a5b1bc48114972",
+    "keyframes": [
+      {
+        "image": "Passage-1.jpg",
+        "frame": 25,
+        "seconds": 1.970754
+      },
+      {
+        "image": "Passage-2.jpg",
+        "frame": 138,
+        "seconds": 9.668617
+      },
+      {
+        "image": "Passage-3.jpg",
+        "frame": 240,
+        "seconds": 16.583299
+      },
+      {
+        "image": "Passage-4.jpg",
+        "frame": 370,
+        "seconds": 25.467763
+      },
+      {
+        "image": "Passage-reappeared.jpg",
+        "frame": 371,
+        "seconds": 25.53552
+      }
+    ],
+    "observedStages": [
+      "0.00 Survey",
+      "17.08 Circle",
+      "29.43 Display",
+      "29.44 Recovery",
+      "32.46 Watching",
+      "32.66 Survey"
+    ],
+    "bitesDuringRecording": 0,
+    "maxContinuousSecondsWithFiveBlockedRaysInViewport": 9.432
+  },
+  "Charge": {
+    "take": "observe1",
+    "gameFrames": 326,
+    "lastFrameSeconds": 22.383,
+    "audioSeconds": 22.4,
+    "camera": "owned first-person camera, D3D11",
+    "aim": "reef landmarks independent of predator position",
+    "videoSha256": "f764bd15b51f3fcf8cf723e8e7cdc9d5a63f303a342881a3cab5897b35e53b0b",
+    "keyframes": [
+      {
+        "image": "Charge-1.jpg",
+        "frame": 27,
+        "seconds": 2.093315
+      },
+      {
+        "image": "Charge-2.jpg",
+        "frame": 98,
+        "seconds": 6.917786
+      },
+      {
+        "image": "Charge-3.jpg",
+        "frame": 115,
+        "seconds": 8.0671
+      },
+      {
+        "image": "Charge-4.jpg",
+        "frame": 212,
+        "seconds": 14.67903
+      }
+    ],
+    "observedStages": [
+      "0.00 Survey",
+      "5.28 Circle",
+      "6.25 Display",
+      "7.56 Pursuit",
+      "8.38 Overshoot",
+      "8.87 Circle",
+      "12.79 Display",
+      "13.92 Pursuit",
+      "14.91 Overshoot",
+      "15.41 Recovery"
+    ],
+    "bitesDuringRecording": 2,
+    "maxContinuousSecondsWithFiveBlockedRaysInViewport": 0
+  },
+  "Explore": {
+    "take": "tour-submit",
+    "gameFrames": 530,
+    "lastFrameSeconds": 36.003,
+    "audioSeconds": 35.989,
+    "camera": "owned first-person camera, D3D11",
+    "aim": "reef landmarks independent of predator position",
+    "videoSha256": "406bf7e73b127273a4b2e64e567c2479c89889182bc4cf7f0217a2ec18c3914d",
+    "keyframes": [
+      {
+        "image": "Explore-1.jpg",
+        "frame": 60,
+        "seconds": 4.231681
+      },
+      {
+        "image": "Explore-2.jpg",
+        "frame": 176,
+        "seconds": 12.084446
+      },
+      {
+        "image": "Explore-3.jpg",
+        "frame": 299,
+        "seconds": 20.417809
+      },
+      {
+        "image": "Explore-4.jpg",
+        "frame": 426,
+        "seconds": 29.008212
+      }
+    ],
+    "tour": [
+      {
+        "id": "R12",
+        "error": "",
+        "specimen": "",
+        "encounterStage": "",
+        "quarry": "",
+        "owner": 0,
+        "peer": 0,
+        "samples": 0,
+        "lines": 0,
+        "eye": {
+          "x": 35.099998474121094,
+          "y": -11.299999237060547,
+          "z": -31.5
+        },
+        "forward": {
+          "x": 0.3836771845817566,
+          "y": 0.02780248410999775,
+          "z": -0.923048734664917
+        },
+        "predatorViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "quarryViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "peerViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "fov": 0.0,
+        "medianMs": 0.0,
+        "p95Ms": 0.0,
+        "inside": false,
+        "helmet": false
+      },
+      {
+        "id": "R02",
+        "error": "",
+        "specimen": "",
+        "encounterStage": "",
+        "quarry": "",
+        "owner": 0,
+        "peer": 0,
+        "samples": 0,
+        "lines": 0,
+        "eye": {
+          "x": 39.19368362426758,
+          "y": -12.720257759094238,
+          "z": -40.27218246459961
+        },
+        "forward": {
+          "x": -0.8368484973907471,
+          "y": -0.08050409704446793,
+          "z": 0.5414829850196838
+        },
+        "predatorViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "quarryViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "peerViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "fov": 0.0,
+        "medianMs": 0.0,
+        "p95Ms": 0.0,
+        "inside": false,
+        "helmet": false
+      },
+      {
+        "id": "R05",
+        "error": "",
+        "specimen": "",
+        "encounterStage": "",
+        "quarry": "",
+        "owner": 0,
+        "peer": 0,
+        "samples": 0,
+        "lines": 0,
+        "eye": {
+          "x": 37.45167922973633,
+          "y": -13.620279312133789,
+          "z": -38.99275207519531
+        },
+        "forward": {
+          "x": -0.797886073589325,
+          "y": -0.46586018800735474,
+          "z": -0.38256001472473145
+        },
+        "predatorViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "quarryViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "peerViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "fov": 0.0,
+        "medianMs": 0.0,
+        "p95Ms": 0.0,
+        "inside": false,
+        "helmet": false
+      },
+      {
+        "id": "R03",
+        "error": "",
+        "specimen": "",
+        "encounterStage": "",
+        "quarry": "",
+        "owner": 0,
+        "peer": 0,
+        "samples": 0,
+        "lines": 0,
+        "eye": {
+          "x": 35.514400482177734,
+          "y": -13.511444091796875,
+          "z": -37.889862060546875
+        },
+        "forward": {
+          "x": -0.7778300642967224,
+          "y": 0.12875482439994812,
+          "z": -0.6151443123817444
+        },
+        "predatorViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "quarryViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "peerViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "fov": 0.0,
+        "medianMs": 0.0,
+        "p95Ms": 0.0,
+        "inside": false,
+        "helmet": false
+      },
+      {
+        "id": "R01",
+        "error": "",
+        "specimen": "",
+        "encounterStage": "",
+        "quarry": "",
+        "owner": 0,
+        "peer": 0,
+        "samples": 0,
+        "lines": 0,
+        "eye": {
+          "x": 35.103981018066406,
+          "y": -12.030889511108398,
+          "z": -34.30757522583008
+        },
+        "forward": {
+          "x": 0.4150829315185547,
+          "y": 0.22434328496456146,
+          "z": -0.8816893100738525
+        },
+        "predatorViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "quarryViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "peerViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "fov": 0.0,
+        "medianMs": 0.0,
+        "p95Ms": 0.0,
+        "inside": false,
+        "helmet": false
+      },
+      {
+        "id": "R04",
+        "error": "",
+        "specimen": "",
+        "encounterStage": "",
+        "quarry": "",
+        "owner": 0,
+        "peer": 0,
+        "samples": 0,
+        "lines": 0,
+        "eye": {
+          "x": 43.23407745361328,
+          "y": -13.946022033691406,
+          "z": -49.93549728393555
+        },
+        "forward": {
+          "x": -0.06149892136454582,
+          "y": -0.04896086826920509,
+          "z": -0.996905505657196
+        },
+        "predatorViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "quarryViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "peerViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "fov": 0.0,
+        "medianMs": 0.0,
+        "p95Ms": 0.0,
+        "inside": false,
+        "helmet": false
+      },
+      {
+        "id": "R11",
+        "error": "",
+        "specimen": "",
+        "encounterStage": "",
+        "quarry": "",
+        "owner": 0,
+        "peer": 0,
+        "samples": 0,
+        "lines": 0,
+        "eye": {
+          "x": 43.866973876953125,
+          "y": -14.77963924407959,
+          "z": -52.8831901550293
+        },
+        "forward": {
+          "x": -0.53443843126297,
+          "y": -0.07412776350975037,
+          "z": -0.841950535774231
+        },
+        "predatorViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "quarryViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "peerViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "fov": 0.0,
+        "medianMs": 0.0,
+        "p95Ms": 0.0,
+        "inside": false,
+        "helmet": false
+      },
+      {
+        "id": "R07",
+        "error": "",
+        "specimen": "",
+        "encounterStage": "",
+        "quarry": "",
+        "owner": 0,
+        "peer": 0,
+        "samples": 0,
+        "lines": 0,
+        "eye": {
+          "x": 46.98662185668945,
+          "y": -6.393812656402588,
+          "z": -59.969608306884766
+        },
+        "forward": {
+          "x": -0.902550220489502,
+          "y": 0.17562533915042877,
+          "z": 0.3931398093700409
+        },
+        "predatorViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "quarryViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "peerViewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "fov": 0.0,
+        "medianMs": 0.0,
+        "p95Ms": 0.0,
+        "inside": false,
+        "helmet": false
+      }
+    ]
+  }
+}
