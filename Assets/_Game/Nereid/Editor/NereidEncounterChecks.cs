@@ -119,8 +119,8 @@ namespace Raid.Nereid.Editor
             yield return Wait("Dry deck restores authored visibility",()=>UnderwaterLook.Instance.WaterBlend<.015f && RenderSettings.fogDensity<.03f);
             yield return Wait("Depth one active",()=>threats.Reef.Active&&!threats.Reef.Deep);
             Place(AnglerWater(7.5f));
-            yield return Wait("Nearby passive angler watches the diver in murky water",()=>
-                threats.AnglerStage==ThreatDirector.HuntStage.Watching && threats.NearbyDanger(diver.transform.position)>.16f &&
+            yield return Wait("Angler surveys from outside its inner striking range",()=>
+                threats.AnglerStage==ThreatDirector.HuntStage.Survey && threats.NearbyDanger(diver.transform.position, engagedAnglerOnly:true)==0 &&
                 UnderwaterLook.Instance.WaterBlend>.95f && RenderSettings.fogDensity>.03f && RenderSettings.fogDensity<.05f);
             float shelfFog=RenderSettings.fogDensity;
             float shelfExtinction=Shader.GetGlobalVector("_NereidReefClarity").x;

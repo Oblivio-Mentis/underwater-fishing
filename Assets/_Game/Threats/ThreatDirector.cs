@@ -306,6 +306,8 @@ namespace Raid
             if (nereid && snapshot.AnglerHeading.sqrMagnitude > .01f)
                 predatorView.rotation = Quaternion.RotateTowards(predatorView.rotation,Quaternion.LookRotation(snapshot.AnglerHeading),
                     Time.deltaTime * (snapshot.AnglerStage == HuntStage.Pursuit ? 240 : 120));
+            if (nereid && reefAudio && reefAudio.isActiveAndEnabled)
+                reefAudio.Present(snapshot, predatorView.position, !WaveActive);
             if (!IsServerInitialized) PlaceRaider(snapshot, true);
             PresentDefense();
         }

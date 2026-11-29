@@ -13,7 +13,7 @@ namespace Raid
         [Min(.1f)] public float bodyRadius = .53f;
         [Min(1f)] public float leashDistance = 30f;
         [Min(0f)] public float respawnMinDistance = 11f;
-        [Min(0f)] public float respawnClearView = 20f;
+        [Min(0f)] public float respawnClearView = 46f;
         [Min(.1f)] public float respawnRetrySeconds = 2f;
         public int seed = 4471;
 
@@ -29,10 +29,21 @@ namespace Raid
         [Min(1f)] public float deepSpeedMultiplier = 1.14f;
         [Min(0f)] public float senseDelay = .3f;
         [Min(.1f)] public float sensePeriod = .18f;
-        [Min(0f)] public float noiseDistance = 14f;
+        [Min(0f)] public float noiseDistance = 25f;
         [Min(0f)] public float noiseMemory = 8f;
         [Min(0f)] public float noiseCooldown = 8f;
         [Min(.1f)] public float losLossTimeout = 1.4f;
+
+        [Header("Distant observation")]
+        [Min(6)] public float surveyDistance = 20f;
+        public Vector2 surveySeconds = new(5, 9);
+        [Range(0, 1)] public float surveyInterest = .62f;
+        [Range(0, 1)] public float surveyFishingInterest = .86f;
+        [Min(1)] public float surveyCooldown = 17f;
+
+        [Header("Reef soundscape")]
+        public AudioClip waterBed, regulator, farCall, bodyWash, rushingWater, jawImpact;
+        [Range(0, 1)] public float reefVolume = .62f;
 
         [Header("Investigate and circle")]
         [Min(.1f)] public float investigateSpeed = 2.4f;

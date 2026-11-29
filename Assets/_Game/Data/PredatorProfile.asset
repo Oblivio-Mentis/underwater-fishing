@@ -22,7 +22,7 @@ MonoBehaviour:
   bodyRadius: 0.53
   leashDistance: 30
   respawnMinDistance: 11
-  respawnClearView: 20
+  respawnClearView: 46
   respawnRetrySeconds: 2
   seed: 4471
   patrolSpeed: 1.5
@@ -34,10 +34,22 @@ MonoBehaviour:
   deepSpeedMultiplier: 1.14
   senseDelay: 0.3
   sensePeriod: 0.18
-  noiseDistance: 14
+  noiseDistance: 25
   noiseMemory: 8
   noiseCooldown: 8
   losLossTimeout: 1.4
+  surveyDistance: 20
+  surveySeconds: {x: 5, y: 9}
+  surveyInterest: 0.62
+  surveyFishingInterest: 0.86
+  surveyCooldown: 17
+  waterBed: {fileID: 8300000, guid: fccb7f96f1d444cab1d00d194c29f684, type: 3}
+  regulator: {fileID: 8300000, guid: 89164df8e6ed4c6ca81cc6b0da7380b0, type: 3}
+  farCall: {fileID: 8300000, guid: a8debc3a03784c729890cef318b976aa, type: 3}
+  bodyWash: {fileID: 8300000, guid: 58dc7f5b0131450eb65f3691a9a49199, type: 3}
+  rushingWater: {fileID: 8300000, guid: 98bd4e62212b459e856905cf635c7dcb, type: 3}
+  jawImpact: {fileID: 8300000, guid: 7b0d0061d80542e5b395f0340c73ab82, type: 3}
+  reefVolume: 0.62
   investigateSpeed: 2.4
   circleRadiusMin: 4
   circleRadiusMax: 8

@@ -17,9 +17,12 @@ namespace Raid
         float noiseUntil, noiseCooldownUntil;
         int circleDirection = 1, territoryIndex, anglerHits, anglerBites, anglerPasses;
         bool anglerBit, firstAnglerArrival;
+        Vector3 surveyGoal, lastSeenDiver;
+        float surveyFor, nextScatter, departureUntil;
 
         PredatorProfile P => anglerProfile;
         float AnglerScale => depthTier > 1 ? P.deepSpeedMultiplier : 1;
+        public bool AnglerPresent => reefState.Value.Active && state.Value.PredatorHealth > 0;
         public int BiteSequence => state.Value.BiteSequence;
         public int BiteVictim => state.Value.BiteVictim;
         public Vector3 BiteDirection => state.Value.BiteDirection;
@@ -38,7 +41,7 @@ namespace Raid
             firstAnglerArrival = true;
             anglerTarget = null;
             anglerClock = anglerSenseAt = anglerNoticed = anglerBlind = anglerGoalAt = 0;
-            noiseUntil = noiseCooldownUntil = 0;
+            noiseUntil = noiseCooldownUntil = nextScatter = departureUntil = 0;
             territoryIndex = anglerHits = anglerBites = anglerPasses = 0;
             anglerBit = false;
             anglerGoal = Vector3.zero;
@@ -106,14 +109,26 @@ namespace Raid
                 AnglerRecover(ref main, P.lostInterestCooldown);
                 return;
             }
+            // Use the same authoritative fright response as a near-miss with a harpoon.
+            // A passing flank disturbs only fish within a few body lengths.
+            if (Time.time >= nextScatter)
+            {
+                nextScatter = Time.time + .85f;
+                float radius = main.AnglerStage == HuntStage.Pursuit ? 4.5f : 2.8f;
+                FishActor.ScatterFromDefense(main.PredatorPosition, radius, 1.15f, depthTier);
+            }
             switch (main.AnglerStage)
             {
                 case HuntStage.Recovery:
-                    AnglerPatrolStep(ref main, P.recoverySpeed, dt, true);
+                    if (Time.time < departureUntil)
+                        FollowSurveyPoint(ref main, P.recoverySpeed, dt);
+                    else
+                        AnglerPatrolStep(ref main, P.recoverySpeed, dt, true);
                     predatorCooldown -= dt;
                     if (predatorCooldown <= 0) main.AnglerStage = HuntStage.Watching;
                     return;
                 case HuntStage.Watching: TickWatching(ref main, dt); return;
+                case HuntStage.Survey: TickSurvey(ref main, dt); return;
                 case HuntStage.Investigate: TickInvestigate(ref main, dt); return;
                 case HuntStage.Circle: TickCircle(ref main, dt); return;
                 case HuntStage.Display: TickDisplay(ref main, dt); return;
@@ -127,11 +142,11 @@ namespace Raid
             AnglerPatrolStep(ref main, P.patrolSpeed, dt, false);
             if (Time.time < anglerSenseAt) return;
             anglerSenseAt = Time.time + P.sensePeriod;
-            var seen = NearestVisible(main.PredatorPosition, P.senseDistance * AnglerScale);
+            var seen = NearestVisible(main.PredatorPosition, P.surveyDistance * AnglerScale);
             if (seen == null) { anglerNoticed = 0; return; }
             anglerNoticed += P.sensePeriod;
             if (anglerNoticed < P.senseDelay) return;
-            BeginCircle(ref main, seen);
+            BeginObservation(ref main, seen);
         }
 
         void TickInvestigate(ref ThreatSnapshot main, float dt)
@@ -142,16 +157,88 @@ namespace Raid
             if (Time.time >= anglerSenseAt)
             {
                 anglerSenseAt = Time.time + P.sensePeriod;
-                var seen = NearestVisible(main.PredatorPosition, P.senseDistance * AnglerScale);
-                if (seen != null) { BeginCircle(ref main, seen); return; }
+                var seen = NearestVisible(main.PredatorPosition, P.surveyDistance * AnglerScale);
+                if (seen != null) { BeginObservation(ref main, seen); return; }
             }
             bool arrived = (noisePoint - main.PredatorPosition).sqrMagnitude < P.bodyRadius * P.bodyRadius * 9;
             if (arrived || Time.time > noiseUntil) AnglerRecover(ref main, P.lostInterestCooldown);
         }
 
+        void BeginObservation(ref ThreatSnapshot main, DiverMotor target)
+        {
+            Vector3 centre = BodyPoint(target);
+            Vector3 offset = main.PredatorPosition - centre;
+            if (offset.sqrMagnitude <= P.senseDistance * P.senseDistance * AnglerScale * AnglerScale)
+            {
+                BeginCircle(ref main, target);
+                return;
+            }
+
+            anglerTarget = target;
+            anglerBlind = 0;
+            lastSeenDiver = centre;
+            circleDirection = anglerRandom.Next(2) == 0 ? -1 : 1;
+            Vector3 radial = Vector3.ProjectOnPlane(offset, Vector3.up).normalized;
+            if (radial.sqrMagnitude < .01f) radial = Vector3.forward;
+            Vector3 side = Vector3.Cross(Vector3.up, radial) * circleDirection;
+            surveyFor = Rand(P.surveySeconds.x, P.surveySeconds.y);
+            // Cross the diver's sightline obliquely. Select a piece of open water behind
+            // real terrain when one exists, with a clear-water traverse as the fallback.
+            surveyGoal = main.PredatorPosition + side * 7;
+            for (int i = 0; i < 5; i++)
+            {
+                Vector3 water = centre + radial * Rand(8, 13) + side * Rand(5, 10) + Vector3.up * Rand(-2.4f, 1.4f);
+                if (!MarineSpawn.InOpenWater(depthTier, water, P.bodyRadius)) continue;
+                surveyGoal = water;
+                if (!PredatorClear(water, centre, 0)) break;
+            }
+            main.AnglerStage = HuntStage.Survey;
+        }
+
+        void FollowSurveyPoint(ref ThreatSnapshot main, float speed, float dt)
+        {
+            Vector3 step = SwimToward(main.PredatorPosition, surveyGoal, speed * AnglerScale * dt, P.bodyRadius);
+            FaceTravel(ref main, step, dt);
+            main.PredatorPosition = step;
+        }
+
+        void TickSurvey(ref ThreatSnapshot main, float dt)
+        {
+            if (!CanPursue(anglerTarget))
+            {
+                AnglerRecover(ref main, P.surveyCooldown);
+                return;
+            }
+
+            Vector3 centre = BodyPoint(anglerTarget);
+            float distance = Vector3.Distance(centre, main.PredatorPosition);
+            bool visible = ClearTo(main.PredatorPosition, anglerTarget);
+            if (visible) { lastSeenDiver = centre; anglerBlind = 0; }
+            else anglerBlind += dt;
+            if (distance > P.surveyDistance * AnglerScale * 1.25f || anglerBlind > P.losLossTimeout * 2.5f)
+            {
+                AnglerRecover(ref main, P.surveyCooldown);
+                return;
+            }
+            if (visible && distance < P.senseDistance)
+            {
+                BeginCircle(ref main, anglerTarget);
+                return;
+            }
+
+            FollowSurveyPoint(ref main, P.patrolSpeed, dt);
+            surveyFor -= dt;
+            if (surveyFor > 0) return;
+            bool noisy = anglerTarget.TryGetComponent<HarpoonTool>(out var tool) && tool.HookedFish != null;
+            if (visible && anglerRandom.NextDouble() < (noisy ? P.surveyFishingInterest : P.surveyInterest))
+                BeginCircle(ref main, anglerTarget);
+            else AnglerRecover(ref main, P.surveyCooldown);
+        }
+
         void BeginCircle(ref ThreatSnapshot main, DiverMotor target)
         {
             anglerTarget = target;
+            lastSeenDiver = BodyPoint(target);
             anglerBlind = 0;
             stalkRemaining = Rand(P.stalkSecondsMin, P.stalkSecondsMax);
             NewArc();
@@ -170,7 +257,7 @@ namespace Raid
         bool TrackTarget(ref ThreatSnapshot main, float dt)
         {
             if (!CanPursue(anglerTarget)) return false;
-            if (ClearTo(main.PredatorPosition, anglerTarget)) anglerBlind = 0;
+            if (ClearTo(main.PredatorPosition, anglerTarget)) { lastSeenDiver = BodyPoint(anglerTarget); anglerBlind = 0; }
             else anglerBlind += dt;
             return anglerBlind <= P.losLossTimeout;
         }
@@ -328,6 +415,16 @@ namespace Raid
 
         void AnglerRecover(ref ThreatSnapshot main, float seconds)
         {
+            departureUntil = 0;
+            if (anglerTarget)
+            {
+                Vector3 away = Vector3.ProjectOnPlane(main.PredatorPosition - lastSeenDiver, Vector3.up).normalized;
+                if (away.sqrMagnitude < .01f) away = main.AnglerHeading;
+                Vector3 side = Vector3.Cross(Vector3.up, away) * circleDirection;
+                surveyGoal = main.PredatorPosition + away * 11 + side * 4 + Vector3.down * 1.2f;
+                departureUntil = Time.time + Mathf.Min(seconds, 5.5f);
+            }
+            anglerGoalAt = 0;
             main.AnglerStage = HuntStage.Recovery;
             anglerTarget = null;
             anglerHits = anglerBites = anglerPasses = 0;

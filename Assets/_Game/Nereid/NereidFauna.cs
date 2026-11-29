@@ -14,7 +14,7 @@ namespace Raid.Nereid
         Material huntingLights;
         Light lureLight;
         Transform anglerBody;
-        float anglerCoil, anglerBank, anglerYaw; bool hasAnglerYaw;
+        float anglerCoil, anglerBank, anglerYaw, anglerStroke; bool hasAnglerYaw;
         FlexibleBody eelBody,strikingArm;
         Transform[] lureFish;
         float lureDisplay;
@@ -355,11 +355,17 @@ namespace Raid.Nereid
                 anglerBank = Mathf.Lerp(anglerBank, Mathf.Clamp(-yawRate * .22f, -32, 32), 1 - Mathf.Exp(-Time.deltaTime * 6));
                 anglerBody.localRotation = Quaternion.Euler(-14 * anglerCoil + (striking ? 6 : 0), 0, anglerBank);
                 if (lureLight != null) lureLight.intensity = lureDisplay * (3.2f + 1.4f * Mathf.Sin(t * 16)) + (striking ? 1.2f : 0);
-                float stroke = Mathf.Sin(t * (fast ? 11 : angler == ThreatDirector.HuntStage.Circle ? 6 : 4));
+                bool survey = angler == ThreatDirector.HuntStage.Survey;
+                // Carry tail phase across a change of gait. On a distant pass the tail
+                // delivers a short burst followed by a longer glide.
+                float beat = .5f + .5f * Mathf.Sin(t * 1.4f);
+                float cadence = fast ? 11 : survey ? Mathf.Lerp(1.4f, 5, beat * beat) : angler == ThreatDirector.HuntStage.Circle ? 6 : 4;
+                anglerStroke = Mathf.Repeat(anglerStroke + cadence * Time.deltaTime, Mathf.PI * 2);
+                float stroke = Mathf.Sin(anglerStroke) * (survey ? Mathf.Lerp(.25f, 1, beat) : 1);
                 anglerTail.localRotation = Quaternion.Euler(0,stroke * (fast ? 36 : 20),0);
                 anglerFinLeft.localRotation = Quaternion.Euler(0,0,stroke * 17);
                 anglerFinRight.localRotation = Quaternion.Euler(0,0,-stroke * 17);
-                huntingLights.SetFloat("_Glow",1.05f + lureDisplay * (2.7f + .48f * Mathf.Sin(t * 16)));
+                huntingLights.SetFloat("_Glow",.68f + .14f * Mathf.Sin(t * 1.3f) + lureDisplay * (2.7f + .48f * Mathf.Sin(t * 16)));
                 for(int i=0;i<lureFish.Length;i++)
                 {
                     float phase=t*1.22f+i*2.4f;
