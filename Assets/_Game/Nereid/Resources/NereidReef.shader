@@ -6,6 +6,7 @@ Shader "RAID/Nereid Reef"
         _Glow("Bioluminescence",Range(0,3))=0
         _Hide("Wet hide",Range(0,1))=0
         _BasaltLayers("Basalt layers",Range(0,1))=0
+        [HDR] _CoralTipLight("Fluorescence of violet coral tips",Color)=(0,0,0,1)
         _ReefRelief("Crown to crevice contrast", Range(0,1))=0
         _Sand("Current-washed sand",Float)=0
         _Rift("Abyssal strata",Float)=0
@@ -36,7 +37,7 @@ Shader "RAID/Nereid Reef"
             #include "Assets/_Game/Materials/FacetNormal.hlsl"
             #include "Assets/_Game/Threats/Resources/RemoraStretch.hlsl"
             CBUFFER_START(UnityPerMaterial)
-            float4 _Tint;
+            float4 _Tint, _CoralTipLight;
             float _Glow, _Hide, _BasaltLayers, _ReefRelief, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
             float4 _WreckDirection, _WreckLampOrigin;
             float4 _RemoraJaw, _RemoraForward, _RemoraPull;
@@ -71,7 +72,12 @@ Shader "RAID/Nereid Reef"
             {
                 Vary o;o.pos=StretchRemora(TransformObjectToWorld(v.pos),_RemoraJaw,_RemoraForward.xyz,_RemoraPull.xyz);
                 o.clip=TransformWorldToHClip(o.pos);
-                o.norm=TransformObjectToWorldNormal(v.norm);o.color=v.color;o.fog=ComputeFogFactor(o.clip.z);return o;
+                o.norm=TransformObjectToWorldNormal(v.norm);o.color=v.color;
+                // These fan meshes have an authored pigment gradient along each branch.
+                // Bright violet is confined to terminal buds. Fittings and other pigments stay dark.
+                o.color.a=smoothstep(.35,.443,v.color.b)*smoothstep(.03,.074,v.color.b-v.color.r)
+                    *smoothstep(.08,.15,v.color.b-v.color.g);
+                o.fog=ComputeFogFactor(o.clip.z);return o;
             }
             float2 jitter(float2 v)
             {
@@ -242,7 +248,7 @@ Shader "RAID/Nereid Reef"
                 float face=abs(dot(n,-view));
                 float rim=(1.-face)*(1.-face);
                 float wrapped=.32+.68*face;
-                half3 lit=rgb*_NereidReefClarity.y;
+                half3 lit=rgb*_NereidReefClarity.y+i.color.a*_CoralTipLight.rgb;
                 if(_Sand>.5)
                 {
                     // Sand under the key compresses towards .75 luminance; it never goes to white.
@@ -287,7 +293,7 @@ Shader "RAID/Nereid Reef"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Assets/_Game/Threats/Resources/RemoraStretch.hlsl"
             CBUFFER_START(UnityPerMaterial)
-            float4 _Tint;
+            float4 _Tint, _CoralTipLight;
             float _Glow, _Hide, _BasaltLayers, _ReefRelief, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
             float4 _WreckDirection, _WreckLampOrigin;
             float4 _RemoraJaw, _RemoraForward, _RemoraPull;

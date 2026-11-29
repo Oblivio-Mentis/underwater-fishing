@@ -35,6 +35,7 @@ Material:
     - _StoneArch: 0
     - _Wreck: 0
     m_Colors:
+    - _CoralTipLight: {r: 0.04, g: 0.56, b: 0.66, a: 1}
     - _Tint: {r: 0.77, g: 0.87, b: 0.9, a: 1}
     - _WreckDirection: {r: 0, g: 0, b: 1, a: 0}
     - _WreckLampOrigin: {r: 0, g: 0, b: 0, a: 0}
