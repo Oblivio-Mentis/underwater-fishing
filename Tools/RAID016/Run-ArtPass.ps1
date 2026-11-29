@@ -19,7 +19,7 @@ $save=[ordered]@{format='RAID.TeamProgress';payload=$payload;sha256=$checksum}
 [IO.File]::WriteAllText("$out/host.json",($save|ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
 }
 function Play([string[]]$parameters){
-    $args=@("-force-$Graphics",'-screen-fullscreen','0','-screen-width',"$Width",'-screen-height',"$Height",'-raid-local-port',"$Port",'-job-worker-count','3')+$parameters
+    $args=@('-noaudio',"-force-$Graphics",'-screen-fullscreen','0','-screen-width',"$Width",'-screen-height',"$Height",'-raid-local-port',"$Port",'-job-worker-count','3')+$parameters
     $quoted=($args|ForEach-Object{'"'+$_+'"'}) -join ' '
     Start-Process -FilePath $playerPath -ArgumentList $quoted -WorkingDirectory (Split-Path $playerPath) -WindowStyle Hidden -PassThru
 }

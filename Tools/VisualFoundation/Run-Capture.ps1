@@ -14,7 +14,7 @@ if(Test-Path -LiteralPath $Output){throw "Choose a fresh run directory: $Output"
 foreach($name in 'host','peer'){[void][IO.Directory]::CreateDirectory((Join-Path $Output $name))}
 $run=(Resolve-Path -LiteralPath $Output).Path
 function Launch([string[]]$options){
-    $options=@('-force-d3d11','-screen-fullscreen','0','-screen-width','1920','-screen-height','1080','-raid-local-port',"$Port",'-job-worker-count','3')+$options
+    $options=@('-noaudio','-force-d3d11','-screen-fullscreen','0','-screen-width','1920','-screen-height','1080','-raid-local-port',"$Port",'-job-worker-count','3')+$options
     Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList (($options|ForEach-Object{'"'+$_+'"'}) -join ' ') -WindowStyle Hidden -PassThru
 }
 $game=$null
