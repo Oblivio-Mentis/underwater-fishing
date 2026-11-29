@@ -147,7 +147,7 @@ namespace Raid.Nereid
             if(mark.prop=="fishing" || mark.prop=="medium" || mark.prop=="crew-fishing")
             {
                 bool heavy=mark.prop=="crew-fishing";
-                string species=heavy?"Bristlefish":mark.prop=="medium"?"Lanternfish":"Needlefish";
+                string species=heavy?"Bristlefish":mark.prop=="medium"?"Sailray":"Needlefish";
                 subject=FindObjectsByType<FishActor>().Where(f=>f.depthTier==1 && f.Mode==FishMode.Roam &&
                     f.SpeciesId==species && (!heavy || f.RequiresPartner))
                     .OrderBy(f=>(f.transform.position-look).sqrMagnitude).FirstOrDefault();
@@ -158,7 +158,8 @@ namespace Raid.Nereid
                 var flank=Vector3.Cross(Vector3.up,look-eye.transform.position);
                 subject.SetArtMark(look,Quaternion.LookRotation(flank,Vector3.up));
                 Physics.SyncTransforms();
-                yield return null;
+                // Let the presentation consume the replicated pose before exposing the frame.
+                yield return new WaitForSecondsRealtime(.25f);
                 if(!VisibleFish(subject))throw new InvalidOperationException("Foreground blocks the marked "+species);
                 if(mark.prop!="medium")
                 {
