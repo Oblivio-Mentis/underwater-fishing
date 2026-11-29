@@ -27,7 +27,7 @@ function Start-Player([string[]] $Options) {
 function Read-Snapshot($path) {
     try { Get-Content -Raw -Encoding UTF8 -LiteralPath $path -ErrorAction Stop | ConvertFrom-Json } catch { $null }
 }
-$common = @('-force-d3d11', '-screen-fullscreen', '0', '-raid-local-port', "$Port", '-job-worker-count', '3')
+$common = @('-noaudio','-force-d3d11', '-screen-fullscreen', '0', '-raid-local-port', "$Port", '-job-worker-count', '3')
 $hostArgs = $common + @('-raid-host', '-raid-ui-probe', $hostDir, '-raid-save', $save, '-logFile', "$hostDir/player.log",
     '-screen-width', '1280', '-screen-height', '720', '-raid-profile', '137923b3-3adf-4f24-8c1c-43dc48ee1198')
 switch ($Case) {

@@ -1,0 +1,407 @@
+{
+  "configuration": {
+    "platform": "Windows, ordinary PC quality, D3D11 swapchain, 1920x1080, uncapped, vSync=0, timeScale=1, mute, connected headless remote owner, identical camera/input driver for both players",
+    "gpu": "NVIDIA RTX 4070, 12 GB",
+    "cpu": "AMD Ryzen 7 7700X",
+    "presence": "No capture or tracing active during profile sessions. Stock ocean, then final on regular fish; final then ocean on heavy fish; ocean then final on two owners.",
+    "assemblies": {
+      "ocean": "603832b512d72a0fe0dd8a7326b4eb71f1455aab5783d65be1d22a9a6450dea8",
+      "Reef-Final-QA": "7f85494270a50d4d68bea08e74b30e3aa96f24e7b9dad2000622638fb82be917",
+      "Luminous-QA": "42e441165b4fe7659ca0c7727ccf4eb72863ed278dcdf7c7f90fd88fc564f609"
+    }
+  },
+  "sessions": {
+    "ocean/Needlefish": {
+      "status": "passed",
+      "path": "reef-profile/ocean/Needlefish/results",
+      "frames": 1421,
+      "stats": {
+        "cpuMs": {
+          "median": 1.7924,
+          "p95": 2.884,
+          "max": 10.4035,
+          "samples": 1421
+        },
+        "pipelineGpuMs": {
+          "median": 1.2186,
+          "p95": 1.8637,
+          "max": 3.1723,
+          "samples": 1166
+        },
+        "gcAllocatedBytes": {
+          "median": 4449.0,
+          "p95": 13051.0,
+          "max": 91997.0,
+          "samples": 1421
+        },
+        "gpuMs": {
+          "median": 1.2534,
+          "p95": 1.9261,
+          "max": 3.1887,
+          "samples": 1321
+        },
+        "elapsedMs": {
+          "median": 1.7927,
+          "p95": 2.882,
+          "max": 10.4025,
+          "samples": 1421
+        }
+      },
+      "start": {
+        "systems": 8,
+        "emitting": 7,
+        "particles": 10,
+        "trails": 0,
+        "materials": 310,
+        "meshes": 1054,
+        "sceneObjects": 2480
+      },
+      "end": {
+        "systems": 11,
+        "emitting": 7,
+        "particles": 43,
+        "trails": 0,
+        "materials": 310,
+        "meshes": 1057,
+        "sceneObjects": 2486
+      },
+      "rawSha256": "ad0bb68cece67b021c3be74f1ef457c60ecc7426ad2d81069b9f754ff848b751"
+    },
+    "ocean/Bristlefish": {
+      "status": "passed",
+      "path": "reef-profile/ocean/Bristlefish/results",
+      "frames": 3345,
+      "stats": {
+        "cpuMs": {
+          "median": 1.8455,
+          "p95": 2.9317,
+          "max": 14.697,
+          "samples": 3345
+        },
+        "pipelineGpuMs": {
+          "median": 1.1684,
+          "p95": 2.0091,
+          "max": 2.8805,
+          "samples": 2748
+        },
+        "gcAllocatedBytes": {
+          "median": 3648.0,
+          "p95": 15070.0,
+          "max": 89198.0,
+          "samples": 3345
+        },
+        "gpuMs": {
+          "median": 1.2175,
+          "p95": 2.0849,
+          "max": 3.0894,
+          "samples": 3157
+        },
+        "elapsedMs": {
+          "median": 1.8461,
+          "p95": 2.932,
+          "max": 14.6965,
+          "samples": 3345
+        }
+      },
+      "start": {
+        "systems": 8,
+        "emitting": 7,
+        "particles": 10,
+        "trails": 0,
+        "materials": 310,
+        "meshes": 1054,
+        "sceneObjects": 2481
+      },
+      "end": {
+        "systems": 11,
+        "emitting": 7,
+        "particles": 25,
+        "trails": 0,
+        "materials": 310,
+        "meshes": 1066,
+        "sceneObjects": 2482
+      },
+      "rawSha256": "96ae1650e95add9322be3e0d265decba704ead4cd393cda0e2dc0b989b1d4664"
+    },
+    "ocean/Coop": {
+      "status": "passed",
+      "path": "reef-profile/ocean/Coop/results",
+      "frames": 1725,
+      "stats": {
+        "cpuMs": {
+          "median": 2.0381,
+          "p95": 3.3566,
+          "max": 15.2613,
+          "samples": 1725
+        },
+        "pipelineGpuMs": {
+          "median": 1.1069,
+          "p95": 1.8299,
+          "max": 4.4309,
+          "samples": 1462
+        },
+        "gcAllocatedBytes": {
+          "median": 3648.0,
+          "p95": 16238.0,
+          "max": 90008.0,
+          "samples": 1725
+        },
+        "gpuMs": {
+          "median": 1.1366,
+          "p95": 1.9477,
+          "max": 4.4483,
+          "samples": 1629
+        },
+        "elapsedMs": {
+          "median": 2.0377,
+          "p95": 3.3562,
+          "max": 15.2595,
+          "samples": 1725
+        }
+      },
+      "start": {
+        "systems": 10,
+        "emitting": 7,
+        "particles": 47,
+        "trails": 0,
+        "materials": 310,
+        "meshes": 1057,
+        "sceneObjects": 2493
+      },
+      "end": {
+        "systems": 11,
+        "emitting": 7,
+        "particles": 26,
+        "trails": 0,
+        "materials": 310,
+        "meshes": 1065,
+        "sceneObjects": 2496
+      },
+      "rawSha256": "6edb855acdbd4a043a2c0ce18396a070d5f38c349e4288bb9950e69540ed78ec"
+    },
+    "Reef-Final-QA/Needlefish": {
+      "status": "passed",
+      "path": "reef-profile/Reef-Final-QA/Needlefish/results",
+      "frames": 5618,
+      "stats": {
+        "cpuMs": {
+          "median": 2.0311,
+          "p95": 3.4539,
+          "max": 15.191,
+          "samples": 5618
+        },
+        "pipelineGpuMs": {
+          "median": 1.0691,
+          "p95": 1.6333,
+          "max": 3.0781,
+          "samples": 4917
+        },
+        "gcAllocatedBytes": {
+          "median": 4501.0,
+          "p95": 17867.0,
+          "max": 89623.0,
+          "samples": 5618
+        },
+        "gpuMs": {
+          "median": 1.0998,
+          "p95": 1.8647,
+          "max": 3.0955,
+          "samples": 5298
+        },
+        "elapsedMs": {
+          "median": 2.0309,
+          "p95": 3.4533,
+          "max": 15.1886,
+          "samples": 5618
+        }
+      },
+      "start": {
+        "systems": 8,
+        "emitting": 7,
+        "particles": 7,
+        "trails": 0,
+        "materials": 296,
+        "meshes": 1056,
+        "sceneObjects": 2480
+      },
+      "end": {
+        "systems": 12,
+        "emitting": 7,
+        "particles": 2,
+        "trails": 0,
+        "materials": 296,
+        "meshes": 1068,
+        "sceneObjects": 2475
+      },
+      "rawSha256": "b2e7d1042c82e17b01c4f68be628b98106311ed7a889d5996758b162e9bd95d9"
+    },
+    "Reef-Final-QA/Bristlefish": {
+      "status": "passed",
+      "path": "reef-profile/Reef-Final-QA/Bristlefish/results",
+      "frames": 2994,
+      "stats": {
+        "cpuMs": {
+          "median": 2.0398,
+          "p95": 3.5414,
+          "max": 16.2214,
+          "samples": 2994
+        },
+        "pipelineGpuMs": {
+          "median": 1.1284,
+          "p95": 1.9139,
+          "max": 4.0581,
+          "samples": 2671
+        },
+        "gcAllocatedBytes": {
+          "median": 3648.0,
+          "p95": 15528.0,
+          "max": 90196.0,
+          "samples": 2994
+        },
+        "gpuMs": {
+          "median": 1.1622,
+          "p95": 2.0972,
+          "max": 4.0765,
+          "samples": 2854
+        },
+        "elapsedMs": {
+          "median": 2.0435,
+          "p95": 3.5561,
+          "max": 16.2218,
+          "samples": 2994
+        }
+      },
+      "start": {
+        "systems": 8,
+        "emitting": 7,
+        "particles": 4,
+        "trails": 0,
+        "materials": 296,
+        "meshes": 1054,
+        "sceneObjects": 2481
+      },
+      "end": {
+        "systems": 12,
+        "emitting": 7,
+        "particles": 22,
+        "trails": 0,
+        "materials": 296,
+        "meshes": 1066,
+        "sceneObjects": 2483
+      },
+      "rawSha256": "559eee48bc3953f269e168d0e6da860962f0139f3b80c09e27f8497900da17af"
+    },
+    "Reef-Final-QA/Coop": {
+      "status": "passed",
+      "path": "reef-profile/Reef-Final-QA/Coop/results",
+      "frames": 1406,
+      "stats": {
+        "cpuMs": {
+          "median": 2.4318,
+          "p95": 4.5634,
+          "max": 15.7766,
+          "samples": 1406
+        },
+        "pipelineGpuMs": {
+          "median": 1.2308,
+          "p95": 2.2282,
+          "max": 3.5738,
+          "samples": 1136
+        },
+        "gcAllocatedBytes": {
+          "median": 3648.0,
+          "p95": 14870.0,
+          "max": 89792.0,
+          "samples": 1406
+        },
+        "gpuMs": {
+          "median": 1.2928,
+          "p95": 2.3665,
+          "max": 3.5922,
+          "samples": 1304
+        },
+        "elapsedMs": {
+          "median": 2.4326,
+          "p95": 4.5675,
+          "max": 15.7736,
+          "samples": 1406
+        }
+      },
+      "start": {
+        "systems": 11,
+        "emitting": 7,
+        "particles": 54,
+        "trails": 0,
+        "materials": 296,
+        "meshes": 1058,
+        "sceneObjects": 2482
+      },
+      "end": {
+        "systems": 12,
+        "emitting": 7,
+        "particles": 23,
+        "trails": 0,
+        "materials": 296,
+        "meshes": 1061,
+        "sceneObjects": 2497
+      },
+      "rawSha256": "3fcad82d89cedb7a05fda5d1ecd2e05a5bf175e52023e0e0da1abcc634d34369"
+    },
+    "Luminous-QA/Bristlefish": {
+      "status": "passed",
+      "path": "reef-profile/Luminous-QA/Bristlefish/results",
+      "frames": 3911,
+      "stats": {
+        "cpuMs": {
+          "median": 1.5775,
+          "p95": 2.49,
+          "max": 14.7245,
+          "samples": 3911
+        },
+        "pipelineGpuMs": {
+          "median": 1.1366,
+          "p95": 1.6333,
+          "max": 3.0013,
+          "samples": 3309
+        },
+        "gcAllocatedBytes": {
+          "median": 3648.0,
+          "p95": 14532.0,
+          "max": 88782.0,
+          "samples": 3911
+        },
+        "gpuMs": {
+          "median": 1.1622,
+          "p95": 1.6609,
+          "max": 3.0198,
+          "samples": 3542
+        },
+        "elapsedMs": {
+          "median": 1.5774,
+          "p95": 2.4907,
+          "max": 14.723,
+          "samples": 3911
+        }
+      },
+      "start": {
+        "systems": 8,
+        "emitting": 7,
+        "particles": 6,
+        "trails": 0,
+        "materials": 296,
+        "meshes": 1055,
+        "sceneObjects": 2481
+      },
+      "end": {
+        "systems": 12,
+        "emitting": 7,
+        "particles": 25,
+        "trails": 0,
+        "materials": 296,
+        "meshes": 1066,
+        "sceneObjects": 2483
+      },
+      "rawSha256": "a9db17bf6dcc6b4e3f69358e4071a78101e45d8c75384429403a63f3aa8be30c"
+    }
+  }
+}

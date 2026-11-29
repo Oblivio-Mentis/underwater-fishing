@@ -188,6 +188,7 @@ namespace Raid
 
         void OnDropsChanged(SyncListOperation operation, int index, DroppedItem before, DroppedItem after, bool asServer)
         {
+            if (after.dead && !after.spoiled) RememberBlastCatch(after.id);
             dropsDirty = true;
         }
 
@@ -197,6 +198,7 @@ namespace Raid
             foreach (var view in dropViews.Values) if (view != null) Destroy(view.gameObject);
             dropViews.Clear();
             lastDropView=null;
+            if (!IsServerInitialized) blastCatches.Clear();
         }
 
         void PresentDrops()

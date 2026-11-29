@@ -815,6 +815,7 @@ namespace Raid
             if(inkClouds.Count>=4)inkClouds.RemoveAt(0);
             inkClouds.Add(new InkCloud{id=++inkSerial,at=DefenseClock,center=a.data.position,forward=a.data.forward});
             a.attached=false;
+            VentTornRemora(a.data.id,a.data.position,a.data.forward);
         }
 
         internal void BlastDefense(Vector3 origin,float radius,float damage)

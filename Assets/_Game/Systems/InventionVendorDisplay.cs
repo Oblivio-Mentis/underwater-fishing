@@ -35,8 +35,6 @@ namespace Raid
         {
             if(flap)flapRest=flap.localRotation;
             foreach(var slot in slots)Register(slot);
-            if(!sound && SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
-                sound=TechRigShell.VendorSound();
         }
 
         internal void AddSlot(string id,string code,Transform sample,TMP_Text label)

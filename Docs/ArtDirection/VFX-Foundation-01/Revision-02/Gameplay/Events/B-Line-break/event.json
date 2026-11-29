@@ -1,0 +1,100 @@
+{
+  "semantic": "plate.F13",
+  "occurrence": 0,
+  "source": "Break",
+  "role": "host",
+  "event": {
+    "event": "plate.F13",
+    "realtime": "17.5904",
+    "species": "Bristlefish",
+    "behaviour": "Struggling/Flee",
+    "hooks": "0",
+    "cargoId": "2401027",
+    "eye": "(31.534, -7.568, -40.574)",
+    "direction": "(0.994, -0.108, 0.000)"
+  },
+  "frames": [
+    {
+      "name": "before",
+      "index": 597,
+      "gameFrame": 1635,
+      "realtime": 17.4050114,
+      "offset": -0.185389,
+      "eye": [
+        "31.6769",
+        "-7.5804",
+        "-40.5686"
+      ],
+      "axis": [
+        "0.99404",
+        "-0.10900",
+        "-0.00179"
+      ],
+      "fov": "67.000"
+    },
+    {
+      "name": "peak",
+      "index": 609,
+      "gameFrame": 1659,
+      "realtime": 17.6052961,
+      "offset": 0.014896,
+      "eye": [
+        "31.4543",
+        "-7.5584",
+        "-40.5794"
+      ],
+      "axis": [
+        "0.99410",
+        "-0.10842",
+        "0.00177"
+      ],
+      "fov": "66.749"
+    },
+    {
+      "name": "after",
+      "index": 626,
+      "gameFrame": 1693,
+      "realtime": 17.8892186,
+      "offset": 0.298819,
+      "eye": [
+        "31.0192",
+        "-7.5090",
+        "-40.5744"
+      ],
+      "axis": [
+        "0.99405",
+        "-0.10893",
+        "0.00029"
+      ],
+      "fov": "61.598"
+    }
+  ],
+  "interval": {
+    "frames": 63,
+    "start": 17.20518,
+    "end": 18.2376164,
+    "duration": 1.03244,
+    "meanFPS": 60.052,
+    "medianFPS": 59.759,
+    "p99GapMs": 22.073,
+    "maxGapMs": 22.073,
+    "gapsOver50ms": 0,
+    "poolDropsInWholeSession": 0
+  },
+  "sourceRun": "take-ocean-repeat/B/Break",
+  "art": "B",
+  "sourceTime": "Time.realtimeSinceStartupAsDouble",
+  "recorder": "distinct Unity frames only",
+  "film": {
+    "frames": 102,
+    "start": 16.7540899,
+    "end": 18.4385539,
+    "duration": 1.68446,
+    "meanFPS": 59.96,
+    "medianFPS": 59.69,
+    "p99GapMs": 22.073,
+    "maxGapMs": 22.188,
+    "gapsOver50ms": 0,
+    "poolDropsInWholeSession": 0
+  }
+}

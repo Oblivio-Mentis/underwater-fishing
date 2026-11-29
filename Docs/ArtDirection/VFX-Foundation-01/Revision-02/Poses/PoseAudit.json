@@ -1,0 +1,273 @@
+{
+  "profile": "poseScale=1",
+  "sourceRevision": "8b56f561fe2b",
+  "unity": "6000.5.6f1",
+  "singleBarbSurfaceTrial": "PASS: 16 body/flank/nose/fin hits across 4 species, 256 moving poses. Maximum surface error 0,000002 m.",
+  "fps": 60,
+  "species": [
+    {
+      "species": "Needlefish",
+      "phraseSeconds": 0.9800000190734863,
+      "pairMaxError": 9.5367431640625e-07,
+      "fightCurvature": 1.0199999809265137,
+      "strokeBladeLift": 0.550000011920929,
+      "tailLag": 1.1799999475479126,
+      "firstExtreme": -0.7849778532981873,
+      "firstAt": 0.5249999761581421,
+      "secondExtreme": 0.7957766652107239,
+      "secondAt": 0.40833333134651184,
+      "peakLimbSpeed": 29.474346160888672,
+      "peakSpeedAt": 0.44999998807907104,
+      "pairSamples": 2340,
+      "poses": [
+        {
+          "label": "load",
+          "phase": "Lateral",
+          "seconds": 0.13333334028720856,
+          "amplitude": -0.1765550971031189,
+          "speed": 13.957419395446777
+        },
+        {
+          "label": "hold",
+          "phase": "Lateral",
+          "seconds": 0.19166666269302368,
+          "amplitude": -0.6946608424186707,
+          "speed": 14.896890640258789
+        },
+        {
+          "label": "release",
+          "phase": "Lateral",
+          "seconds": 0.3583333194255829,
+          "amplitude": 0.7789924144744873,
+          "speed": 15.695735931396484
+        },
+        {
+          "label": "recover",
+          "phase": "Lateral",
+          "seconds": 0.9750000238418579,
+          "amplitude": 0.042643509805202484,
+          "speed": 0.256176620721817
+        },
+        {
+          "label": "windup",
+          "phase": "SurgeWindup",
+          "seconds": 0.4300000071525574,
+          "amplitude": -0.6951624155044556,
+          "speed": 0.0
+        },
+        {
+          "label": "peak",
+          "phase": "Surge",
+          "seconds": 0.25,
+          "amplitude": 0.47899192571640015,
+          "speed": 0.0
+        },
+        {
+          "label": "weakened",
+          "phase": "Weakened",
+          "seconds": 0.27000001072883606,
+          "amplitude": -0.011844842694699764,
+          "speed": 0.0
+        }
+      ]
+    },
+    {
+      "species": "Lanternfish",
+      "phraseSeconds": 1.3700000047683716,
+      "pairMaxError": 9.5367431640625e-07,
+      "fightCurvature": 0.9399999976158142,
+      "strokeBladeLift": 1.159999966621399,
+      "tailLag": 0.9399999976158142,
+      "firstExtreme": -0.21347753703594208,
+      "firstAt": 0.6833333373069763,
+      "secondExtreme": 0.2013571411371231,
+      "secondAt": 0.24166665971279144,
+      "peakLimbSpeed": 7.805347919464111,
+      "peakSpeedAt": 0.6416666507720947,
+      "pairSamples": 2340,
+      "poses": [
+        {
+          "label": "load",
+          "phase": "Lateral",
+          "seconds": 0.10000000149011612,
+          "amplitude": 0.06863623857498169,
+          "speed": 2.575260639190674
+        },
+        {
+          "label": "hold",
+          "phase": "Lateral",
+          "seconds": 0.25833332538604736,
+          "amplitude": 0.1980912834405899,
+          "speed": 3.9665677547454834
+        },
+        {
+          "label": "release",
+          "phase": "Lateral",
+          "seconds": 0.6833333373069763,
+          "amplitude": -0.21347753703594208,
+          "speed": 6.6795125007629395
+        },
+        {
+          "label": "recover",
+          "phase": "Lateral",
+          "seconds": 1.3666666746139526,
+          "amplitude": 0.005616530776023865,
+          "speed": 0.6018943786621094
+        },
+        {
+          "label": "windup",
+          "phase": "SurgeWindup",
+          "seconds": 0.4300000071525574,
+          "amplitude": 0.18726050853729248,
+          "speed": 0.0
+        },
+        {
+          "label": "peak",
+          "phase": "Surge",
+          "seconds": 0.25,
+          "amplitude": -0.18224187195301056,
+          "speed": 0.0
+        },
+        {
+          "label": "weakened",
+          "phase": "Weakened",
+          "seconds": 0.27000001072883606,
+          "amplitude": -0.004773154854774475,
+          "speed": 0.0
+        }
+      ]
+    },
+    {
+      "species": "Bristlefish",
+      "phraseSeconds": 1.5800000429153442,
+      "pairMaxError": 1.3486991292666062e-06,
+      "fightCurvature": 1.0800000429153442,
+      "strokeBladeLift": 0.8399999737739563,
+      "tailLag": 1.2799999713897705,
+      "firstExtreme": -0.9926488399505615,
+      "firstAt": 0.7333333492279053,
+      "secondExtreme": 0.8687620759010315,
+      "secondAt": 1.2000000476837158,
+      "peakLimbSpeed": 12.4973726272583,
+      "peakSpeedAt": 1.0,
+      "pairSamples": 2340,
+      "poses": [
+        {
+          "label": "load",
+          "phase": "Lateral",
+          "seconds": 0.2083333283662796,
+          "amplitude": -0.32742661237716675,
+          "speed": 4.897155284881592
+        },
+        {
+          "label": "hold",
+          "phase": "Lateral",
+          "seconds": 0.7333333492279053,
+          "amplitude": -0.9926488399505615,
+          "speed": 1.8395416736602783
+        },
+        {
+          "label": "release",
+          "phase": "Lateral",
+          "seconds": 1.2000000476837158,
+          "amplitude": 0.8687620759010315,
+          "speed": 2.3209784030914307
+        },
+        {
+          "label": "recover",
+          "phase": "Lateral",
+          "seconds": 1.5499999523162842,
+          "amplitude": -0.022854937240481377,
+          "speed": 0.12303276360034943
+        },
+        {
+          "label": "windup",
+          "phase": "SurgeWindup",
+          "seconds": 0.4300000071525574,
+          "amplitude": -0.9559975862503052,
+          "speed": 0.0
+        },
+        {
+          "label": "peak",
+          "phase": "Surge",
+          "seconds": 0.25,
+          "amplitude": 0.5978081226348877,
+          "speed": 0.0
+        },
+        {
+          "label": "weakened",
+          "phase": "Weakened",
+          "seconds": 0.27000001072883606,
+          "amplitude": 0.011697681620717049,
+          "speed": 0.0
+        }
+      ]
+    },
+    {
+      "species": "Sailray",
+      "phraseSeconds": 1.6399999856948853,
+      "pairMaxError": 1.3486991292666062e-06,
+      "fightCurvature": 0.8500000238418579,
+      "strokeBladeLift": 1.0399999618530273,
+      "tailLag": 1.2200000286102295,
+      "firstExtreme": -0.8360933065414429,
+      "firstAt": 1.2166666984558105,
+      "secondExtreme": 1.0992757081985474,
+      "secondAt": 0.5,
+      "peakLimbSpeed": 4.189298152923584,
+      "peakSpeedAt": 0.30000001192092896,
+      "pairSamples": 2340,
+      "poses": [
+        {
+          "label": "load",
+          "phase": "Lateral",
+          "seconds": 0.24166665971279144,
+          "amplitude": 0.4048328101634979,
+          "speed": 3.8683695793151855
+        },
+        {
+          "label": "hold",
+          "phase": "Lateral",
+          "seconds": 0.5,
+          "amplitude": 1.0992757081985474,
+          "speed": 0.6586158275604248
+        },
+        {
+          "label": "release",
+          "phase": "Lateral",
+          "seconds": 1.2166666984558105,
+          "amplitude": -0.8360933065414429,
+          "speed": 0.7620384693145752
+        },
+        {
+          "label": "recover",
+          "phase": "Lateral",
+          "seconds": 1.6333333253860474,
+          "amplitude": -0.03630264103412628,
+          "speed": 1.2794010639190674
+        },
+        {
+          "label": "windup",
+          "phase": "SurgeWindup",
+          "seconds": 0.4300000071525574,
+          "amplitude": 1.15096116065979,
+          "speed": 0.0
+        },
+        {
+          "label": "peak",
+          "phase": "Surge",
+          "seconds": 0.25,
+          "amplitude": -0.7857138514518738,
+          "speed": 0.0
+        },
+        {
+          "label": "weakened",
+          "phase": "Weakened",
+          "seconds": 0.27000001072883606,
+          "amplitude": -0.003383469767868519,
+          "speed": 0.0
+        }
+      ]
+    }
+  ]
+}

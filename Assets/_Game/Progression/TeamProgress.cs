@@ -13,6 +13,7 @@ namespace Raid
         public string[] caughtBy;
         public CatchDestination destination;
         public bool dispatchCommitted;
+        public bool dead; // Presentation provenance. Existing saves deserialize live catches by default.
         public bool salvage;
         public int biomass, chitin, offering, cargoSize, depthTier, scrap, electronics;
         public bool IsSalvage => salvage;
@@ -37,7 +38,7 @@ namespace Raid
             return copy;
         }
         public CatchItem PublicCopy() => new CatchItem(id, biomass, chitin, offering, cargoSize, depthTier,scrap,electronics,species)
-            {destination=destination,dispatchCommitted=dispatchCommitted,salvage=salvage};
+            {destination=destination,dispatchCommitted=dispatchCommitted,salvage=salvage,dead=dead};
     }
 
     [Serializable]

@@ -1,0 +1,104 @@
+{
+  "A/Needle": {
+    "kind": "Иглорыба",
+    "art": "A",
+    "eye": [
+      "35.1671",
+      "-7.9879",
+      "-42.0000"
+    ],
+    "pointDepthMeters": 2.8029,
+    "actor": "14",
+    "sequence": "1",
+    "realTime": 9.73494,
+    "births": {
+      "Impact": 2,
+      "BubbleBurst": 7
+    }
+  },
+  "B/Needle": {
+    "kind": "Иглорыба",
+    "art": "B",
+    "eye": [
+      "35.1672",
+      "-7.9878",
+      "-42.0000"
+    ],
+    "pointDepthMeters": 2.7442,
+    "actor": "14",
+    "sequence": "1",
+    "realTime": 10.053029,
+    "births": {
+      "Impact": 2,
+      "BubbleBurst": 11
+    }
+  },
+  "C/Needle": {
+    "kind": "Иглорыба",
+    "art": "C",
+    "eye": [
+      "35.1671",
+      "-7.9878",
+      "-42.0000"
+    ],
+    "pointDepthMeters": 2.7379,
+    "actor": "14",
+    "sequence": "1",
+    "realTime": 9.943443,
+    "births": {
+      "Impact": 2,
+      "BubbleBurst": 15
+    }
+  },
+  "A/Bristle": {
+    "kind": "Щетинник",
+    "art": "A",
+    "eye": [
+      "35.1672",
+      "-7.9872",
+      "-42.0000"
+    ],
+    "pointDepthMeters": 2.4457,
+    "actor": "11",
+    "sequence": "1",
+    "realTime": 9.704533,
+    "births": {
+      "Impact": 2,
+      "BubbleBurst": 11
+    }
+  },
+  "B/Bristle": {
+    "kind": "Щетинник",
+    "art": "B",
+    "eye": [
+      "35.1672",
+      "-7.9871",
+      "-42.0000"
+    ],
+    "pointDepthMeters": 2.4257,
+    "actor": "11",
+    "sequence": "1",
+    "realTime": 9.882261,
+    "births": {
+      "Impact": 2,
+      "BubbleBurst": 17
+    }
+  },
+  "C/Bristle": {
+    "kind": "Щетинник",
+    "art": "C",
+    "eye": [
+      "35.1672",
+      "-7.9873",
+      "-42.0000"
+    ],
+    "pointDepthMeters": 2.4225,
+    "actor": "11",
+    "sequence": "1",
+    "realTime": 10.129635,
+    "births": {
+      "Impact": 2,
+      "BubbleBurst": 24
+    }
+  }
+}

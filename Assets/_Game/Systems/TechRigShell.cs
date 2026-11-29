@@ -86,8 +86,6 @@ namespace Raid
         GameObject captiveStalker;
         Transform captiveTail;
         string lastMode,model;
-        AudioSource sound;
-        static AudioClip click,chirp;
         MeshRenderer beacon;
         MaterialPropertyBlock beaconInk;
         int signal=-1;
@@ -302,19 +300,8 @@ namespace Raid
             }
             if(kind=="cage")drive.localPosition=new Vector3(0,.48f,-.65f);
             lamp.localPosition=BeaconOrigin(kind);
-            if(kind!="charge")
-            {
-                sound=gameObject.AddComponent<AudioSource>();sound.spatialBlend=1;sound.minDistance=2;sound.maxDistance=18;sound.playOnAwake=false;
-                if(!click)click=Tone("Защёлка",160,.08f);if(!chirp)chirp=Tone("Сигнал",740,.15f);
-            }
         }
-        static AudioClip Tone(string name,float hz,float seconds)
-        {
-            if(Application.isBatchMode || AudioSettings.outputSampleRate<=0)return null;
-            const int rate=16000;var samples=new float[(int)(seconds*rate)];
-            for(int i=0;i<samples.Length;i++){float t=i/(float)rate;samples[i]=.42f*Mathf.Exp(-6*t/seconds)*Mathf.Sin(2*Mathf.PI*hz*t*(1-.3f*t/seconds));}
-            var c=AudioClip.Create(name,samples.Length,1,rate,false);c.SetData(samples,0);return c;
-        }
+
         public void Display(TechRig rig,bool snap)
         {
             if(model!="charge" || rig.mode!="fuse")
@@ -322,11 +309,7 @@ namespace Raid
                 transform.position=snap?rig.position:Vector3.Lerp(transform.position,rig.position,1-Mathf.Exp(-Time.deltaTime*14));
                 transform.rotation=Quaternion.Euler(0,rig.yaw,model=="cage" && rig.contents.Count>0?Mathf.Sin(Time.time*7)*2:0);
             }
-            if(sound && rig.mode!=lastMode && lastMode!=null)
-            {
-                var cue=rig.mode is "armed" or "captured"?chirp:click;
-                if(cue)sound.PlayOneShot(cue);
-            }
+            PresentWaterAtPorts(rig,snap);
             lastMode=rig.mode;
             bool busy=rig.mode is not ("placed" or "carried" or "damaged");
             int light=rig.health<.36f?3:rig.mode is "armed" or "closing" or "fuse"?2:rig.contents.Count>0?1:0;

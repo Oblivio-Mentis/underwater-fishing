@@ -1,0 +1,18 @@
+{
+  "records": 20,
+  "continuousFilms": 17,
+  "meanFpsRange": [
+    58.853,
+    60.111
+  ],
+  "maximumIntervalMs": 41.978,
+  "droppedIntervalsAbove50Ms": 0,
+  "managedAssembliesSHA256": {
+    "reference": "2ce3aeee4d6585925e8f5145b516b6174597076d3fd5f9496bdda3673b34c1f5",
+    "review": "b84f668f14ab16de3b0dbd87c277ef3a431d61c3e18ac9882de4785bff1da6ca",
+    "ocean": "603832b512d72a0fe0dd8a7326b4eb71f1455aab5783d65be1d22a9a6450dea8",
+    "Ocean-QA": "603832b512d72a0fe0dd8a7326b4eb71f1455aab5783d65be1d22a9a6450dea8",
+    "Break-QA": "ff124c3f585092582c15fbfb28a31cf403d2a34da14acf88d334db86c9d6be0a"
+  },
+  "errors": []
+}

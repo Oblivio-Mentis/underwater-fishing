@@ -1,0 +1,44 @@
+{
+  "checks": [
+    "PASS: 16 body/flank/nose/fin hits across 4 species, 256 moving poses. Maximum surface error 0,000002 m.",
+    "PASS: 16 body/flank/nose/fin hits across 4 species, 256 moving poses. Maximum surface error 0,000002 m."
+  ],
+  "cleanRenders": [
+    {
+      "species": "Needlefish",
+      "silhouetteIoU": 1.0,
+      "rgbMeanAbsoluteError": [
+        7.578495726495727,
+        5.237459401709402,
+        3.4664529914529916
+      ]
+    },
+    {
+      "species": "Lanternfish",
+      "silhouetteIoU": 1.0,
+      "rgbMeanAbsoluteError": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "species": "Bristlefish",
+      "silhouetteIoU": 1.0,
+      "rgbMeanAbsoluteError": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "species": "Sailray",
+      "silhouetteIoU": 1.0,
+      "rgbMeanAbsoluteError": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

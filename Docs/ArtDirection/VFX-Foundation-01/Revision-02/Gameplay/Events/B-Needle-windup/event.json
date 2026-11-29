@@ -1,0 +1,97 @@
+{
+  "semantic": "art.windup",
+  "occurrence": 0,
+  "source": "Needlefish",
+  "role": "host",
+  "event": {
+    "realtime": "10.610893",
+    "frame": "1029",
+    "object": "14",
+    "species": "Needlefish",
+    "event": "art.windup",
+    "hookSeq": "1",
+    "tugSeq": "0",
+    "mode": "Struggling",
+    "behaviour": "SurgeWindup",
+    "count": "0",
+    "x": "38.295",
+    "y": "-8.327",
+    "z": "-41.686",
+    "viewX": "0.49944",
+    "viewY": "0.50003",
+    "viewDepth": "3.1619"
+  },
+  "frames": [
+    {
+      "name": "before",
+      "index": 235,
+      "gameFrame": 1007,
+      "realtime": 10.4283554,
+      "offset": -0.182538,
+      "eye": [
+        "35.1671",
+        "-7.9884",
+        "-42.0000"
+      ],
+      "axis": [
+        "0.99203",
+        "-0.10799",
+        "0.06493"
+      ],
+      "fov": "69.308"
+    },
+    {
+      "name": "peak",
+      "index": 253,
+      "gameFrame": 1043,
+      "realtime": 10.7285445,
+      "offset": 0.117651,
+      "eye": [
+        "35.1671",
+        "-7.9883",
+        "-41.9999"
+      ],
+      "axis": [
+        "0.98931",
+        "-0.10695",
+        "0.09911"
+      ],
+      "fov": "67.086"
+    },
+    {
+      "name": "after",
+      "index": 280,
+      "gameFrame": 1097,
+      "realtime": 11.1782469,
+      "offset": 0.567354,
+      "eye": [
+        "35.1672",
+        "-7.9889",
+        "-42.0006"
+      ],
+      "axis": [
+        "0.99229",
+        "-0.10673",
+        "0.06299"
+      ],
+      "fov": "66.999"
+    }
+  ],
+  "interval": {
+    "frames": 63,
+    "start": 10.21274,
+    "end": 11.2448732,
+    "duration": 1.03213,
+    "meanFPS": 60.07,
+    "medianFPS": 60.345,
+    "p99GapMs": 18.573,
+    "maxGapMs": 18.573,
+    "gapsOver50ms": 0,
+    "poolDropsInWholeSession": 0
+  },
+  "sourceRun": "take-ocean/B/Needlefish",
+  "art": "B",
+  "sourceTime": "Time.realtimeSinceStartupAsDouble",
+  "recorder": "distinct Unity frames only",
+  "sameFrameNearbyBirths": []
+}

@@ -1,0 +1,321 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d59a643461a5821bb56780f4f92b33c, type: 3}
+  m_Name: Water FX library
+  m_EditorClassIdentifier: Assembly-CSharp::Raid.Vfx.WaterFxLibrary
+  frameBudget: 144
+  fishingFrameReserve: 48
+  current: {x: 0.14, y: 0, z: 0.06}
+  styles:
+  - name: Micro bubbles
+    kind: 0
+    family: 0
+    material: {fileID: 2100000, guid: 9f929fa05eb0587d88e260ed53ec89f8, type: 2}
+    mesh: {fileID: 4300000, guid: cc584b777270534dae7ce58ed6700177, type: 2}
+    tint: {r: 0.77, g: 0.91, b: 0.94, a: 0.87}
+    needsWater: 1
+    count: 2
+    fishingCapacityReserve: 22
+    capacity: 58
+    visibleDistance: 17
+    size: {x: 0.015, y: 0.039}
+    lifetime: {x: 0.66, y: 1.45}
+    speed: {x: 0.14, y: 0.39}
+    spread: 0.52
+    inheritance: 0.15
+    drag: 1.6
+    rise: 0.42
+    current: 1
+    fadeIn: 0.08
+    fadeOut: 0.56
+    curl: 0.065
+    axes: {x: 1, y: 0.84, z: 1}
+  - name: Bubble burst
+    kind: 1
+    family: 0
+    material: {fileID: 2100000, guid: 9f929fa05eb0587d88e260ed53ec89f8, type: 2}
+    mesh: {fileID: 4300000, guid: cc584b777270534dae7ce58ed6700177, type: 2}
+    tint: {r: 0.80, g: 0.92, b: 0.96, a: 0.90}
+    needsWater: 1
+    count: 7
+    fishingCapacityReserve: 48
+    capacity: 92
+    visibleDistance: 30
+    size: {x: 0.026, y: 0.084}
+    lifetime: {x: 0.52, y: 1.42}
+    speed: {x: 0.35, y: 1.55}
+    spread: 0.82
+    inheritance: 0.33
+    drag: 1.9
+    rise: 0.52
+    current: 1
+    fadeIn: 0.08
+    fadeOut: 0.56
+    curl: 0.11
+    axes: {x: 1, y: 0.83, z: 1}
+  - name: Bubble stream
+    kind: 2
+    family: 0
+    material: {fileID: 2100000, guid: 9f929fa05eb0587d88e260ed53ec89f8, type: 2}
+    mesh: {fileID: 4300000, guid: cc584b777270534dae7ce58ed6700177, type: 2}
+    tint: {r: 0.75, g: 0.89, b: 0.92, a: 0.84}
+    needsWater: 1
+    count: 3
+    fishingCapacityReserve: 0
+    capacity: 100
+    visibleDistance: 24
+    size: {x: 0.018, y: 0.06}
+    lifetime: {x: 0.88, y: 1.88}
+    speed: {x: 0.15, y: 0.58}
+    spread: 0.4
+    inheritance: 0.18
+    drag: 1.45
+    rise: 0.63
+    current: 1
+    fadeIn: 0.08
+    fadeOut: 0.56
+    curl: 0.084
+    axes: {x: 1, y: 0.88, z: 1}
+  - name: Large vent bubbles
+    kind: 3
+    family: 0
+    material: {fileID: 2100000, guid: 9f929fa05eb0587d88e260ed53ec89f8, type: 2}
+    mesh: {fileID: 4300000, guid: cc584b777270534dae7ce58ed6700177, type: 2}
+    tint: {r: 0.71, g: 0.87, b: 0.9, a: 0.87}
+    needsWater: 1
+    count: 4
+    fishingCapacityReserve: 16
+    capacity: 38
+    visibleDistance: 42
+    size: {x: 0.105, y: 0.32}
+    lifetime: {x: 1.05, y: 2.35}
+    speed: {x: 0.5, y: 2.1}
+    spread: 0.85
+    inheritance: 0.28
+    drag: 2.1
+    rise: 0.95
+    current: 1
+    fadeIn: 0.08
+    fadeOut: 0.56
+    curl: 0.16
+    axes: {x: 1, y: 0.73, z: 1}
+  - name: Caudal shear
+    kind: 4
+    family: 1
+    material: {fileID: 2100000, guid: 782581b045f4579b837f4dce93dd0009, type: 2}
+    mesh: {fileID: 4300000, guid: bc21f38a0e1b4ff790e8173f60c51463, type: 2}
+    fishingForms:
+    - {fileID: 4300000, guid: 1d70873885154098a5af94746790b3e7, type: 2}
+    - {fileID: 4300000, guid: bc21f38a0e1b4ff790e8173f60c51463, type: 2}
+    - {fileID: 4300000, guid: 56d5cef479804a988c02ef952dfe4622, type: 2}
+    tint: {r: 0.43, g: 0.76, b: 0.81, a: 0.73}
+    needsWater: 1
+    count: 3
+    fishingCapacityReserve: 24
+    capacity: 68
+    visibleDistance: 25
+    size: {x: 0.31, y: 0.66}
+    lifetime: {x: 0.34, y: 0.65}
+    speed: {x: 0.42, y: 1.34}
+    spread: 0.44
+    inheritance: 0.32
+    drag: 2.25
+    rise: 0.08
+    current: 1
+    fadeIn: 0.08
+    fadeOut: 0.56
+    curl: 0.13
+    axes: {x: 1.20, y: 1.0, z: 1.10}
+  - name: Directed jet
+    kind: 5
+    family: 1
+    material: {fileID: 2100000, guid: 782581b045f4579b837f4dce93dd0009, type: 2}
+    mesh: {fileID: 4300000, guid: 47b9e65016604becabda2852dc612a2c, type: 2}
+    tint: {r: 0.43, g: 0.76, b: 0.81, a: 0.69}
+    needsWater: 1
+    count: 5
+    fishingCapacityReserve: 16
+    capacity: 76
+    visibleDistance: 38
+    size: {x: 0.36, y: 0.72}
+    lifetime: {x: 0.36, y: 0.76}
+    speed: {x: 1.35, y: 3.1}
+    spread: 0.29
+    inheritance: 0.34
+    drag: 1.8
+    rise: 0.1
+    current: 1
+    fadeIn: 0.08
+    fadeOut: 0.56
+    curl: 0.13
+    axes: {x: 0.85, y: 0.85, z: 1.45}
+  - name: Seabed fines
+    kind: 6
+    family: 2
+    material: {fileID: 2100000, guid: 90642e72b54e5b378d4a09e3e9f59004, type: 2}
+    mesh: {fileID: 0}
+    tint: {r: 0.51, g: 0.46, b: 0.32, a: 0.44}
+    needsWater: 1
+    count: 6
+    fishingCapacityReserve: 10
+    capacity: 84
+    visibleDistance: 26
+    size: {x: 0.12, y: 0.35}
+    lifetime: {x: 0.58, y: 1.34}
+    speed: {x: 0.11, y: 0.52}
+    spread: 0.89
+    inheritance: 0.15
+    drag: 1.65
+    rise: 0.036
+    current: 1
+    fadeIn: 0.08
+    fadeOut: 0.56
+    curl: 0.083
+    axes: {x: 1, y: 0.73, z: 1}
+  - name: Field contact arcs
+    kind: 7
+    family: 3
+    material: {fileID: 2100000, guid: a1b5f47961ee5a8fbfb25999147836b0, type: 2}
+    mesh: {fileID: 0}
+    tint: {r: 0.28, g: 0.78, b: 0.78, a: 0.73}
+    needsWater: 0
+    count: 4
+    fishingCapacityReserve: 0
+    capacity: 64
+    visibleDistance: 41
+    size: {x: 0.13, y: 0.42}
+    lifetime: {x: 0.16, y: 0.48}
+    speed: {x: 0.28, y: 0.73}
+    spread: 0.3
+    inheritance: 0.15
+    drag: 1.4
+    rise: 0.02
+    current: 0.3
+    fadeIn: 0.08
+    fadeOut: 0.56
+    curl: 0.04
+    axes: {x: 1, y: 0.75, z: 1}
+  - name: Mechanical flecks
+    kind: 8
+    family: 4
+    material: {fileID: 2100000, guid: aa4b0780ed6e51a78afa41b20962d50f, type: 2}
+    mesh: {fileID: 0}
+    tint: {r: 0.86, g: 0.6, b: 0.28, a: 0.75}
+    needsWater: 0
+    count: 5
+    fishingCapacityReserve: 0
+    capacity: 48
+    visibleDistance: 28
+    size: {x: 0.033, y: 0.12}
+    lifetime: {x: 0.17, y: 0.44}
+    speed: {x: 0.7, y: 2.04}
+    spread: 0.86
+    inheritance: 0.22
+    drag: 1.7
+    rise: -0.19
+    current: 0.3
+    fadeIn: 0.08
+    fadeOut: 0.56
+    curl: 0.06
+    axes: {x: 0.68, y: 1, z: 1}
+  - name: Organic ink
+    kind: 9
+    family: 5
+    material: {fileID: 2100000, guid: 63743b966ffb589f9775ec4fe9b29afb, type: 2}
+    mesh: {fileID: 0}
+    tint: {r: 0.15, g: 0.13, b: 0.23, a: 0.64}
+    needsWater: 1
+    count: 6
+    fishingCapacityReserve: 0
+    capacity: 72
+    visibleDistance: 32
+    size: {x: 0.18, y: 0.47}
+    lifetime: {x: 0.65, y: 1.65}
+    speed: {x: 0.32, y: 1.02}
+    spread: 0.7
+    inheritance: 0.43
+    drag: 1.65
+    rise: 0.09
+    current: 1
+    fadeIn: 0.08
+    fadeOut: 0.56
+    curl: 0.21
+    axes: {x: 1, y: 0.79, z: 1}
+  - name: Impact dimple
+    kind: 10
+    family: 6
+    material: {fileID: 2100000, guid: 2c38b64700ee5ffa92cec4a57e2d1d5c, type: 2}
+    mesh: {fileID: 0}
+    tint: {r: 0.56, g: 0.74, b: 0.72, a: 0.57}
+    needsWater: 1
+    count: 3
+    fishingCapacityReserve: 10
+    capacity: 65
+    visibleDistance: 32
+    size: {x: 0.12, y: 0.37}
+    lifetime: {x: 0.18, y: 0.5}
+    speed: {x: 0.4, y: 1.4}
+    spread: 0.55
+    inheritance: 0.25
+    drag: 2.2
+    rise: 0.06
+    current: 0.3
+    fadeIn: 0.08
+    fadeOut: 0.56
+    curl: 0.11
+    axes: {x: 1, y: 0.6, z: 1}
+  - name: Capture ripple
+    kind: 11
+    family: 7
+    material: {fileID: 2100000, guid: da0250e5db70578f87ad829062b0adf0, type: 2}
+    mesh: {fileID: 0}
+    tint: {r: 0.66, g: 0.81, b: 0.69, a: 0.56}
+    needsWater: 0
+    count: 3
+    fishingCapacityReserve: 14
+    capacity: 45
+    visibleDistance: 22
+    size: {x: 0.085, y: 0.27}
+    lifetime: {x: 0.23, y: 0.55}
+    speed: {x: 0.14, y: 0.53}
+    spread: 0.5
+    inheritance: 0.22
+    drag: 1.5
+    rise: 0.09
+    current: 0.3
+    fadeIn: 0.08
+    fadeOut: 0.56
+    curl: 0.07
+    axes: {x: 1, y: 0.74, z: 1}
+  - name: Flank bubble clusters
+    kind: 12
+    family: 0
+    material: {fileID: 2100000, guid: 290c8374e3964dde9c965be1d70313b9, type: 2}
+    mesh: {fileID: 4300000, guid: dedda38afd40467e926c1eaa1fb6ea4c, type: 2}
+    tint: {r: 0.80, g: 0.92, b: 0.96, a: 0.90}
+    needsWater: 1
+    count: 1
+    fishingCapacityReserve: 40
+    capacity: 92
+    visibleDistance: 30
+    size: {x: 0.13, y: 0.225}
+    lifetime: {x: 0.36, y: 0.73}
+    speed: {x: 0.10, y: 0.35}
+    spread: 0.21
+    inheritance: 0.70
+    drag: 1.45
+    rise: 0.23
+    current: 1
+    fadeIn: 0.055
+    fadeOut: 0.48
+    curl: 0.045
+    axes: {x: 1, y: 1, z: 1}

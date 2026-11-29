@@ -1,0 +1,302 @@
+{
+  "stills": 40,
+  "stages": [
+    "Before",
+    "After"
+  ],
+  "primarySize": [
+    1920,
+    1080
+  ],
+  "allPrimaryHashesAndPngDecodeVerified": true,
+  "galleryAndValidationLinksResolved": true,
+  "rawFrameArchiveCRCVerified": true,
+  "films": {
+    "Before-Cruise": {
+      "sha256": "bc4a38db9b133e737bb2e7d41e0c0b2157d949988e85e89597cb4619e979fb9a",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 5419540
+    },
+    "Before-Needlefish": {
+      "sha256": "7c5b9fcfdf8dd443d2114a18fc7c2d109786058413fdcd7ff36878c2610110d6",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 2115154
+    },
+    "Before-Bristlefish": {
+      "sha256": "bbdd3052884c3e8f63bd351e3adb2809c50f679e608d72500953e8fe7bbc8d7b",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 2332882
+    },
+    "Before-Blast": {
+      "sha256": "7d6695e614ffc5e0006ebc390454b3c8a06d272378984097229b00c47efb216f",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 1041260
+    },
+    "After-Bristlefish": {
+      "sha256": "fc5cef12933402733531456f0eac145bff2940bc9eed49fcc91673cf1c01a21b",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 1839800
+    },
+    "After-Needlefish": {
+      "sha256": "a367b42c27330d7a7913e2215c5b237b32975298dc9946c40b702dc9c3e09ae2",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 3604309
+    },
+    "After-Coop": {
+      "sha256": "770cada6a096859d04b19a3de94421bee8f0a9a645d02c8d9374db86bc7c9711",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 6582581
+    },
+    "After-Rescue": {
+      "sha256": "d07f91eeaf6389b1c33ca66127dce39ac3fcaf74cc887fceee7fefc3db691e1c",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 861215
+    },
+    "After-Bottom": {
+      "sha256": "3f2780ed5cc957022175b98195bf3ad7b10536373e9913ad9132080de6c191be",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 2733139
+    },
+    "After-Reservoir": {
+      "sha256": "7490569430bb27aa5fbc7297d40882a43ac58f1916193871b095edc9fe91feda",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 1491548
+    },
+    "Clean-Cruise": {
+      "sha256": "4497f9f35220d6cff3f91426696823c8aa35a625c193e5d2fce35f9c0e77907f",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 4685622
+    },
+    "Clean-Bristlefish": {
+      "sha256": "83ed92f482bdf0e5098efeaf96cd6bc516a739d4e8916abbc48fa8f60058dbf1",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 1868767
+    },
+    "Clean-Needlefish": {
+      "sha256": "2139360a02f5619cdcd392f9b94fa610c762770c1ed8aaf21dc2de89f0aebe6f",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 2154060
+    },
+    "Clean-Lanternfish": {
+      "sha256": "b53120f315f4b83baa9286e76cc844933f4c951fe268c065f27d9c1caf00cef8",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 2524466
+    },
+    "Clean-Sailray": {
+      "sha256": "d9a098d1097c4bab9cdb7999997cbe6a4b11e95b24d2792caccd7269b32b1480",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 4564341
+    },
+    "After-Coop-helper": {
+      "sha256": "51e1c93bd8760e512cc6eb68cdef33edb2f4786b72d5081fedf8f5952d1b01e1",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 5494012
+    },
+    "After-Rescue-helper": {
+      "sha256": "c4ae7bfd29680923c26112a584e5556dc37a6d76c3cdce040263e4f26374fd6e",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 891136
+    },
+    "After-Bottom-half-speed": {
+      "sha256": "89a5e93b2dc20a9497dcd072a7bc72c055b86476fe9637d8e2b92a9ef70f89bf",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 1798969
+    },
+    "Before-Coop": {
+      "sha256": "a712a028987d89038644219d1092175ce2ae7c7e83a35788bec0b81f59b182bf",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 5917327
+    },
+    "After-Cruise": {
+      "sha256": "121739e02e5dd8ceb1d4a114e94a9d79856dce655603b367b17b3ea23a5be2de",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 4882749
+    },
+    "After-Lanternfish": {
+      "sha256": "739206e2a3070adeee55e07e8c0c848cd9ef5dce122ced044e7b148b6966e043",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 3429181
+    },
+    "After-Sailray": {
+      "sha256": "9fe16ed66feec53d79c6a12bb7a258509912d21c339286cc5ff43443e4356f91",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 2256471
+    },
+    "After-Blast": {
+      "sha256": "f8639b7aad4b62e8fdc61d6f3f6179c58fddbc05feab737e1ef64f57d3a8a0d8",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 859970
+    },
+    "After-Break": {
+      "sha256": "203e4faf1abf64f706e023b96af2245d271c390e1874ee58a7a574be86b9968c",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 2733281
+    },
+    "After-Reservoir-stock": {
+      "sha256": "ee3fbe648ac20f50019595437a921b8e728835b039d1cf0c01505944286760ed",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 1660321
+    },
+    "After-Hand-and-cage": {
+      "sha256": "c233370d719a4141e3c2f37903f20002a8102c67bba3b834f6e89fb6b22a6268",
+      "decoded": true,
+      "audioStreams": 0,
+      "codec": "H.264",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 2052037
+    }
+  }
+}

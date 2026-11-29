@@ -79,12 +79,6 @@ namespace Raid
             item=null;
             return false;
         }
-        internal static AudioClip VendorSound()
-        {
-            if(!click)click=Tone("Выдача · привод",190,.12f);
-            return click;
-        }
-
         internal static InventionVendorDisplay BuildDispenser(GameObject housing)
         {
             Materials();
@@ -158,7 +152,6 @@ namespace Raid
             var light=strip.AddComponent<Light>();light.type=LightType.Point;light.range=1.18f;light.intensity=1.45f;
             light.color=new Color(.78f,.92f,1);light.shadows=LightShadows.None;
             display.audioCue=housing.AddComponent<AudioSource>();display.audioCue.spatialBlend=1;display.audioCue.minDistance=1.2f;display.audioCue.maxDistance=12;display.audioCue.playOnAwake=false;
-            display.sound=VendorSound();
             var tint=new Color(.70f,.98f,.92f);
             display.title=VendorLegend(housing.transform,InventionVendorDisplay.ReadyTitle,new(0,.913f,.124f),.63f,1.13f,tint);
             display.title.name="Название товара";

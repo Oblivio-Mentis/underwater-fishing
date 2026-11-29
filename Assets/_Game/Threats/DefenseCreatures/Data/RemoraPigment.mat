@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: RemoraPigment
-  m_Shader: {fileID: 4800000, guid: f723a9f5441f4abd9ef668ec7118f5ce, type: 3}
+  m_Shader: {fileID: 4800000, guid: 00c990c94fa6427699fa59918560c9f2, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -25,10 +25,11 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Glow: 0
-    - _Hide: 0.72
-    - _PigmentLightCap: 1.26
+    - _Finish: 0.83
     m_Colors:
     - _Tint: {r: 1, g: 1, b: 1, a: 1}
+    - _RimColor: {r: 0.6588, g: 0.7216, b: 0.8275, a: 1}
+    - _FinLight: {r: 0.7922, g: 0.4588, b: 0.5412, a: 1}
+    - _MembraneKey: {r: 0.62, g: 0.39, b: 1, a: 0.077}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -10,6 +10,7 @@ namespace Raid
         static readonly int Tint=Shader.PropertyToID("_Tint"),Phase=Shader.PropertyToID("_Phase"),Mode=Shader.PropertyToID("_Mode");
         MaterialPropertyBlock properties;
         MeshRenderer surface,ground,core;
+        Light flash;
         float age;
         float range;
 
@@ -103,11 +104,24 @@ namespace Raid
             if(!sphere)sphere=Shell("Spherical pressure front",false);
             if(!ring)ring=RingMesh();
             fx.surface=Surface(go.transform,"Объёмная ударная волна",sphere);
-            fx.ground=Surface(go.transform,"Кольцо давления",ring);
+
             fx.core=Surface(go.transform,"Вспышка",sphere);
-            if(fx.ground && Physics.Raycast(at+Vector3.up*.18f,Vector3.down,out var bottom,3f,
-                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
-                fx.ground.transform.position=bottom.point+Vector3.up*.14f;
+            var art=UnderwaterBlastLook.Active;
+            var world=RaidWorld.Instance;
+            if(world && MarineSpawn.Floor(world.CurrentDepth,at,out var bottom) &&
+                at.y>=bottom.point.y-.12f && at.y-bottom.point.y<=art.bedReach)
+            {
+                fx.ground=Surface(go.transform,"Кольцо давления",ring);
+                if(fx.ground)
+                {
+                    fx.ground.transform.position=bottom.point+bottom.normal*.07f;
+                    fx.ground.transform.rotation=Quaternion.FromToRotation(Vector3.up,bottom.normal);
+                }
+            }
+            fx.flash=go.AddComponent<Light>();
+            fx.flash.color=art.flashColor;
+            fx.flash.range=art.flashRange;
+            fx.flash.shadows=LightShadows.None;
             fx.Update();
             Destroy(go,1.2f);
         }
@@ -119,15 +133,17 @@ namespace Raid
             float radius=Mathf.Lerp(BlastOriginRadius,range,1-Mathf.Pow(1-phase,1.55f));
             if(surface)surface.transform.localScale=Vector3.one*radius;
             if(ground)ground.transform.localScale=Vector3.one*(radius*1.13f);
-            float coreAge=Mathf.Clamp01(age/.31f);
+            var art=UnderwaterBlastLook.Active;
+            float coreAge=Mathf.Clamp01(age/Mathf.Max(.02f,art.flashSeconds));
+            if(flash){flash.intensity=art.flashIntensity*(1-coreAge)*(1-coreAge);flash.enabled=coreAge<1;}
             if(core)
             {
                 core.transform.localScale=Vector3.one*Mathf.Lerp(.28f,2.15f,coreAge);
                 core.enabled=coreAge<1;
             }
-            Set(surface,properties,0,new Color(.70f,.95f,1.35f,.79f),phase);
+            Set(surface,properties,0,art.frontColor,phase);
             Set(ground,properties,1,new Color(.31f,.78f,1.1f,.64f),phase);
-            Set(core,properties,3,new Color(2.25f,1.14f,.52f,.94f),coreAge);
+            Set(core,properties,3,art.flashColor,coreAge);
         }
     }
 }

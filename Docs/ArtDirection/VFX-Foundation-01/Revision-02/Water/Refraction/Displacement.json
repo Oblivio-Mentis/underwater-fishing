@@ -1,0 +1,161 @@
+[
+  {
+    "station": "Rock",
+    "frame": 552,
+    "age": 0.17461000382900238,
+    "changedAboveControl": 25464,
+    "controlNoise6": 0,
+    "matchedEdges": 5,
+    "medianDisplacementPx": 12.65,
+    "maxDispPx": 19.21,
+    "match": [
+      {
+        "x": 1007,
+        "y": 399,
+        "dx": 2,
+        "dy": 5,
+        "residualRatio": 0.507
+      },
+      {
+        "x": 951,
+        "y": 423,
+        "dx": 12,
+        "dy": 4,
+        "residualRatio": 0.479
+      },
+      {
+        "x": 1103,
+        "y": 417,
+        "dx": -3,
+        "dy": 8,
+        "residualRatio": 0.215
+      },
+      {
+        "x": 949,
+        "y": 428,
+        "dx": 13,
+        "dy": 5,
+        "residualRatio": 0.508
+      },
+      {
+        "x": 1026,
+        "y": 513,
+        "dx": 15,
+        "dy": 12,
+        "residualRatio": 0.134
+      }
+    ],
+    "comparisonCrop": [
+      760,
+      352,
+      480,
+      240
+    ]
+  },
+  {
+    "station": "Kelp",
+    "frame": 760,
+    "age": 0.17031919956207275,
+    "changedAboveControl": 8181,
+    "controlNoise6": 1,
+    "matchedEdges": 5,
+    "medianDisplacementPx": 13.0,
+    "maxDispPx": 19.72,
+    "match": [
+      {
+        "x": 1007,
+        "y": 406,
+        "dx": 1,
+        "dy": 4,
+        "residualRatio": 0.556
+      },
+      {
+        "x": 1034,
+        "y": 426,
+        "dx": -2,
+        "dy": 12,
+        "residualRatio": 0.08
+      },
+      {
+        "x": 922,
+        "y": 439,
+        "dx": 12,
+        "dy": 5,
+        "residualRatio": 0.35
+      },
+      {
+        "x": 942,
+        "y": 445,
+        "dx": 17,
+        "dy": 10,
+        "residualRatio": 0.136
+      },
+      {
+        "x": 1073,
+        "y": 498,
+        "dx": 4,
+        "dy": 13,
+        "residualRatio": 0.31
+      }
+    ],
+    "comparisonCrop": [
+      801,
+      323,
+      480,
+      240
+    ]
+  },
+  {
+    "station": "Hull",
+    "frame": 1202,
+    "age": 0.17117859423160553,
+    "changedAboveControl": 17773,
+    "controlNoise6": 5,
+    "matchedEdges": 5,
+    "medianDisplacementPx": 12.08,
+    "maxDispPx": 20.22,
+    "match": [
+      {
+        "x": 877,
+        "y": 469,
+        "dx": -7,
+        "dy": 14,
+        "residualRatio": 0.312
+      },
+      {
+        "x": 907,
+        "y": 462,
+        "dx": 3,
+        "dy": 20,
+        "residualRatio": 0.11
+      },
+      {
+        "x": 1046,
+        "y": 508,
+        "dx": 5,
+        "dy": 11,
+        "residualRatio": 0.178
+      },
+      {
+        "x": 1053,
+        "y": 519,
+        "dx": 4,
+        "dy": 6,
+        "residualRatio": 0.276
+      },
+      {
+        "x": 1053,
+        "y": 520,
+        "dx": 4,
+        "dy": 6,
+        "residualRatio": 0.263
+      }
+    ],
+    "comparisonCrop": [
+      752,
+      366,
+      480,
+      240
+    ]
+  }
+]

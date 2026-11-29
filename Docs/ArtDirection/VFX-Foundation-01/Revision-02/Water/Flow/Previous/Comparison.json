@@ -1,0 +1,54 @@
+[
+  {
+    "station": "OpenWater",
+    "version": "previous",
+    "crop": [
+      763,
+      325,
+      1269,
+      617
+    ],
+    "contrast32": 0,
+    "fineContrast5": 0,
+    "peak": 26
+  },
+  {
+    "station": "OpenWater",
+    "version": "current",
+    "crop": [
+      763,
+      325,
+      1269,
+      617
+    ],
+    "contrast32": 5736,
+    "fineContrast5": 1141,
+    "peak": 104
+  },
+  {
+    "station": "Hull",
+    "version": "previous",
+    "crop": [
+      769,
+      330,
+      1275,
+      622
+    ],
+    "contrast32": 0,
+    "fineContrast5": 122,
+    "peak": 27
+  },
+  {
+    "station": "Hull",
+    "version": "current",
+    "crop": [
+      769,
+      330,
+      1275,
+      622
+    ],
+    "contrast32": 5887,
+    "fineContrast5": 1665,
+    "peak": 97
+  }
+]

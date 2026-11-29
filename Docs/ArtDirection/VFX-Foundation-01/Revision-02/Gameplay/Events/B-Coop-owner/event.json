@@ -1,0 +1,124 @@
+{
+  "semantic": "art.surge",
+  "occurrence": 0,
+  "source": "Coop",
+  "role": "host",
+  "event": {
+    "realtime": "13.215852",
+    "frame": "1394",
+    "object": "11",
+    "species": "Bristlefish",
+    "event": "art.surge",
+    "hookSeq": "2",
+    "tugSeq": "1",
+    "mode": "Struggling",
+    "behaviour": "Surge",
+    "count": "0",
+    "x": "42.723",
+    "y": "-8.982",
+    "z": "-38.740",
+    "viewX": "0.42466",
+    "viewY": "0.48296",
+    "viewDepth": "7.8488"
+  },
+  "frames": [
+    {
+      "name": "before",
+      "index": 378,
+      "gameFrame": 1376,
+      "realtime": 13.0669883,
+      "offset": -0.148864,
+      "eye": [
+        "35.4608",
+        "-8.0231",
+        "-41.9136"
+      ],
+      "axis": [
+        "0.96825",
+        "-0.09909",
+        "0.22951"
+      ],
+      "fov": "67.000"
+    },
+    {
+      "name": "peak",
+      "index": 395,
+      "gameFrame": 1410,
+      "realtime": 13.3519372,
+      "offset": 0.136085,
+      "eye": [
+        "35.6309",
+        "-8.0361",
+        "-41.8836"
+      ],
+      "axis": [
+        "0.97265",
+        "-0.08580",
+        "0.21586"
+      ],
+      "fov": "70.270"
+    },
+    {
+      "name": "after",
+      "index": 412,
+      "gameFrame": 1444,
+      "realtime": 13.6353855,
+      "offset": 0.419534,
+      "eye": [
+        "35.7667",
+        "-8.0531",
+        "-41.8397"
+      ],
+      "axis": [
+        "0.96846",
+        "-0.09952",
+        "0.22844"
+      ],
+      "fov": "68.998"
+    }
+  ],
+  "interval": {
+    "frames": 63,
+    "start": 12.8170067,
+    "end": 13.8518852,
+    "duration": 1.03488,
+    "meanFPS": 59.91,
+    "medianFPS": 60.048,
+    "p99GapMs": 21.423,
+    "maxGapMs": 21.423,
+    "gapsOver50ms": 0,
+    "poolDropsInWholeSession": 0
+  },
+  "sourceRun": "take-ocean/B/Coop",
+  "art": "B",
+  "sourceTime": "Time.realtimeSinceStartupAsDouble",
+  "recorder": "distinct Unity frames only",
+  "film": {
+    "frames": 198,
+    "start": 11.5704739,
+    "end": 14.8520129,
+    "duration": 3.28154,
+    "meanFPS": 60.033,
+    "medianFPS": 60.322,
+    "p99GapMs": 20.65,
+    "maxGapMs": 21.423,
+    "gapsOver50ms": 0,
+    "poolDropsInWholeSession": 0
+  },
+  "sameFrameNearbyBirths": [
+    {
+      "event": "BubbleBurst",
+      "count": "27",
+      "x": "42.765",
+      "y": "-8.990",
+      "z": "-38.728"
+    },
+    {
+      "event": "BubbleBurst",
+      "count": "13",
+      "x": "42.297",
+      "y": "-8.963",
+      "z": "-38.839"
+    }
+  ]
+}

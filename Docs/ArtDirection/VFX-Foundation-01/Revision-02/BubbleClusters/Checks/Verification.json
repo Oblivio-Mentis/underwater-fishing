@@ -1,0 +1,299 @@
+{
+  "mesh": {
+    "asset": "Flank bubble cluster.asset",
+    "sha256": "dd58debfe01f4ef4149f1a2a24e5d0d574e1ff0be77b7575e3a9fe2c35e7d5df",
+    "triangleCount": 606,
+    "vertexCount": 325,
+    "connectedShells": 11,
+    "verticesPerShell": [
+      23,
+      23,
+      23,
+      23,
+      23,
+      23,
+      23,
+      23,
+      47,
+      47,
+      47
+    ]
+  },
+  "baseline": {
+    "Needlefish": {
+      "nativeBubbleBurstBirthsOnStrokeOrSurgeFrames": 301,
+      "birthsWithin055mOfSignalledFin": 280,
+      "maxDistanceMetres": 0.27189
+    },
+    "Bristlefish": {
+      "nativeBubbleBurstBirthsOnStrokeOrSurgeFrames": 180,
+      "birthsWithin055mOfSignalledFin": 180,
+      "maxDistanceMetres": 0.04541
+    }
+  },
+  "clusterBirths": {
+    "Matched/Needlefish": {
+      "port-flank": {
+        "groups": 102,
+        "nativeBirths": 102,
+        "membranesAtBirth": 1122,
+        "medianFraction": 0.7127,
+        "range": [
+          0.532,
+          0.8742
+        ],
+        "fractionRearHalf": 1.0,
+        "medianLateralMeters": -0.0821
+      },
+      "starboard-flank": {
+        "groups": 93,
+        "nativeBirths": 93,
+        "membranesAtBirth": 1023,
+        "medianFraction": 0.7006,
+        "range": [
+          0.5498,
+          0.9096
+        ],
+        "fractionRearHalf": 1.0,
+        "medianLateralMeters": 0.0603
+      },
+      "tail-shed": {
+        "groups": 24,
+        "nativeBirths": 24,
+        "membranesAtBirth": 264,
+        "medianFraction": 0.9668,
+        "range": [
+          0.9558,
+          0.9785
+        ],
+        "fractionRearHalf": 1.0,
+        "medianLateralMeters": -0.0029
+      }
+    },
+    "Close/Needlefish": {
+      "port-flank": {
+        "groups": 89,
+        "nativeBirths": 89,
+        "membranesAtBirth": 979,
+        "medianFraction": 0.7011,
+        "range": [
+          0.5413,
+          0.8879
+        ],
+        "fractionRearHalf": 1.0,
+        "medianLateralMeters": -0.0839
+      },
+      "starboard-flank": {
+        "groups": 62,
+        "nativeBirths": 62,
+        "membranesAtBirth": 682,
+        "medianFraction": 0.7178,
+        "range": [
+          0.5441,
+          0.8798
+        ],
+        "fractionRearHalf": 1.0,
+        "medianLateralMeters": 0.0607
+      },
+      "tail-shed": {
+        "groups": 19,
+        "nativeBirths": 19,
+        "membranesAtBirth": 209,
+        "medianFraction": 0.9651,
+        "range": [
+          0.9549,
+          0.9787
+        ],
+        "fractionRearHalf": 1.0,
+        "medianLateralMeters": -0.0055
+      }
+    },
+    "Matched/Bristlefish": {
+      "port-flank": {
+        "groups": 75,
+        "nativeBirths": 75,
+        "membranesAtBirth": 825,
+        "medianFraction": 0.6343,
+        "range": [
+          0.4006,
+          0.8949
+        ],
+        "fractionRearHalf": 0.6267,
+        "medianLateralMeters": -0.3274
+      },
+      "starboard-flank": {
+        "groups": 30,
+        "nativeBirths": 30,
+        "membranesAtBirth": 330,
+        "medianFraction": 0.6916,
+        "range": [
+          0.5283,
+          0.8396
+        ],
+        "fractionRearHalf": 1.0,
+        "medianLateralMeters": 0.1113
+      },
+      "tail-shed": {
+        "groups": 15,
+        "nativeBirths": 15,
+        "membranesAtBirth": 165,
+        "medianFraction": 0.9573,
+        "range": [
+          0.9539,
+          0.9601
+        ],
+        "fractionRearHalf": 1.0,
+        "medianLateralMeters": -0.0351
+      }
+    },
+    "Close/Bristlefish": {
+      "port-flank": {
+        "groups": 76,
+        "nativeBirths": 76,
+        "membranesAtBirth": 836,
+        "medianFraction": 0.6378,
+        "range": [
+          0.4237,
+          0.8924
+        ],
+        "fractionRearHalf": 0.6184,
+        "medianLateralMeters": -0.3288
+      },
+      "starboard-flank": {
+        "groups": 34,
+        "nativeBirths": 34,
+        "membranesAtBirth": 374,
+        "medianFraction": 0.6683,
+        "range": [
+          0.489,
+          0.8225
+        ],
+        "fractionRearHalf": 0.9412,
+        "medianLateralMeters": 0.1139
+      },
+      "tail-shed": {
+        "groups": 15,
+        "nativeBirths": 15,
+        "membranesAtBirth": 165,
+        "medianFraction": 0.9576,
+        "range": [
+          0.9497,
+          0.9627
+        ],
+        "fractionRearHalf": 1.0,
+        "medianLateralMeters": -0.0341
+      }
+    }
+  },
+  "media": {
+    "Matched/Needlefish": {
+      "frames": 133,
+      "start": 10.4437105,
+      "end": 12.6437503,
+      "duration": 2.20004,
+      "meanFPS": 59.999,
+      "medianFPS": 59.702,
+      "p99GapMs": 19.837,
+      "maxGapMs": 27.905,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "Close/Needlefish": {
+      "frames": 156,
+      "start": 10.9007154,
+      "end": 13.5004477,
+      "duration": 2.59973,
+      "meanFPS": 59.622,
+      "medianFPS": 60.734,
+      "p99GapMs": 29.755,
+      "maxGapMs": 29.892,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "Matched/Bristlefish": {
+      "frames": 145,
+      "start": 10.4274262,
+      "end": 12.8582278,
+      "duration": 2.4308,
+      "meanFPS": 59.24,
+      "medianFPS": 59.905,
+      "p99GapMs": 28.652,
+      "maxGapMs": 31.89,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "Close/Bristlefish": {
+      "frames": 145,
+      "start": 9.7990363,
+      "end": 12.2281484,
+      "duration": 2.42911,
+      "meanFPS": 59.281,
+      "medianFPS": 60.281,
+      "p99GapMs": 24.185,
+      "maxGapMs": 47.598,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "Coop/host": {
+      "frames": 141,
+      "start": 10.5527268,
+      "end": 12.8863981,
+      "duration": 2.33367,
+      "meanFPS": 59.991,
+      "medianFPS": 59.792,
+      "p99GapMs": 24.654,
+      "maxGapMs": 26.351,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    },
+    "Coop/peer": {
+      "frames": 142,
+      "start": 3.2657514,
+      "end": 5.6135994,
+      "duration": 2.34785,
+      "meanFPS": 60.055,
+      "medianFPS": 59.85,
+      "p99GapMs": 19.124,
+      "maxGapMs": 20.648,
+      "gapsOver50ms": 0,
+      "poolDropsInWholeSession": 0
+    }
+  },
+  "buildAssemblies": {
+    "ocean": "603832b512d72a0fe0dd8a7326b4eb71f1455aab5783d65be1d22a9a6450dea8",
+    "Reef-Final-QA": "7f85494270a50d4d68bea08e74b30e3aa96f24e7b9dad2000622638fb82be917",
+    "Luminous-QA": "42e441165b4fe7659ca0c7727ccf4eb72863ed278dcdf7c7f90fd88fc564f609"
+  },
+  "files": [
+    {
+      "file": "Close/Bristlefish/Game.mp4",
+      "frames": 145,
+      "sha256": "3d054facb177de37e3316c8da97fe711bc1cc8e072630d765ce17935c81817ca"
+    },
+    {
+      "file": "Close/Needlefish/Game.mp4",
+      "frames": 156,
+      "sha256": "8aba79b6b8f5b715d9fe69b9e822e7056b4a23c6d5655c3367428a32f447bb5e"
+    },
+    {
+      "file": "Coop/host-game.mp4",
+      "frames": 141,
+      "sha256": "7bbc8e0c9292ed032a164cbbc9143caed04446e8604574df766a8b6914986f11"
+    },
+    {
+      "file": "Coop/peer-game.mp4",
+      "frames": 142,
+      "sha256": "f305260d9f8b07796430476e7a35f038508b521280fdfe0e404ce65c22e92b45"
+    },
+    {
+      "file": "Matched/Bristlefish/Game.mp4",
+      "frames": 145,
+      "sha256": "4d99902d4b242ae670b363ed48c25dc83a6a0a54ed3f6b456d945c77e48f5ba9"
+    },
+    {
+      "file": "Matched/Needlefish/Game.mp4",
+      "frames": 133,
+      "sha256": "6669fc4492031e2dd7c09a6cd0ad839f51e2b0b3988f80da9868249e00e6a36c"
+    }
+  ]
+}

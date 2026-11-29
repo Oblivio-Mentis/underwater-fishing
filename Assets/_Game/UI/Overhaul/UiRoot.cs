@@ -35,7 +35,8 @@ namespace Raid.UI
         public bool WindingBall => ballPressAt>=0;
         internal float ReleasedBallWind => Time.unscaledTime-ballReleasedAt<.32f ? releaseWind : 0f;
         public float LocalBallWind => WindingBall && Context.World!=null ? Mathf.Clamp01((Time.unscaledTime-ballPressAt)/Mathf.Max(.1f,Context.World.tuning.ballWindSeconds)) : 0;
-        float desiredFov=80, fightZoom, fishingPunch;
+        float desiredFov=80, fightZoom, fishingPunch, cooperativelyFramed;
+        FishActor previousFramedFish;
         /// <summary>Confirmed hook / tug / bite impulse on the owned camera. Decays back to the fight baseline.</summary>
         public void PushFishingPunch(float degrees)
         {
@@ -689,6 +690,18 @@ namespace Raid.UI
                     ? Context.Harpoon?.HookedFish : null;
                 bool fighting = fish != null && fish.HookCount > 0 && fish.Mode <= FishMode.Tired;
                 float target = fighting ? fish.tuning.fightFov + (fish.Surging ? fish.tuning.burstFov : 0) : 0;
+                // Once both owners have attached, give the shared quarry more screen space
+                // while it stays in the angler's sight. Looking aside immediately releases the composition.
+                if (fish!=previousFramedFish) { previousFramedFish=fish; cooperativelyFramed=0; }
+                bool together=fighting && fish.HookCount>=2;
+                cooperativelyFramed=Mathf.MoveTowards(cooperativelyFramed,together?1f:0f,Time.unscaledDeltaTime*(together?.72f:2.5f));
+                if (together && fishingPunch<2f)
+                {
+                    var toFish=fish.transform.position-viewCamera.transform.position;
+                    float centred=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.78f,.97f,Vector3.Dot(toFish.normalized,viewCamera.transform.forward)));
+                    float distance=Mathf.SmoothStep(0,1,Mathf.InverseLerp(3,7,toFish.magnitude));
+                    target-=Vfx.FishingArt.CooperativeFraming*centred*distance*cooperativelyFramed;
+                }
                 float attack = fishingPunch > fightZoom + .05f ? 26f : 6f;
                 fightZoom = Mathf.Lerp(fightZoom, target * Settings.fishingCamera, 1-Mathf.Exp(-Time.unscaledDeltaTime*attack));
                 // A fresh confirmed event snaps the view open, then settles into the steady fight offset.

@@ -1,0 +1,112 @@
+{
+  "semantic": "art.surge",
+  "occurrence": 0,
+  "source": "Coop",
+  "role": "host",
+  "event": {
+    "realtime": "13.001434",
+    "frame": "1190",
+    "object": "11",
+    "species": "Bristlefish",
+    "event": "art.surge",
+    "hookSeq": "2",
+    "tugSeq": "1",
+    "mode": "Struggling",
+    "behaviour": "Surge",
+    "count": "0",
+    "x": "42.094",
+    "y": "-8.869",
+    "z": "-39.018",
+    "viewX": "0.42470",
+    "viewY": "0.48596",
+    "viewDepth": "7.1562"
+  },
+  "frames": [
+    {
+      "name": "before",
+      "index": 384,
+      "gameFrame": 1173,
+      "realtime": 12.8603778,
+      "offset": -0.141056,
+      "eye": [
+        "35.4602",
+        "-8.0220",
+        "-41.9123"
+      ],
+      "axis": [
+        "0.96835",
+        "-0.09941",
+        "0.22893"
+      ],
+      "fov": "67.000"
+    },
+    {
+      "name": "peak",
+      "index": 400,
+      "gameFrame": 1205,
+      "realtime": 13.1264561,
+      "offset": 0.125022,
+      "eye": [
+        "35.6310",
+        "-8.0366",
+        "-41.8840"
+      ],
+      "axis": [
+        "0.97294",
+        "-0.08471",
+        "0.21497"
+      ],
+      "fov": "70.254"
+    },
+    {
+      "name": "after",
+      "index": 418,
+      "gameFrame": 1241,
+      "realtime": 13.4268122,
+      "offset": 0.425378,
+      "eye": [
+        "35.9252",
+        "-8.0708",
+        "-41.8024"
+      ],
+      "axis": [
+        "0.96849",
+        "-0.09909",
+        "0.22849"
+      ],
+      "fov": "68.979"
+    }
+  ],
+  "interval": {
+    "frames": 64,
+    "start": 12.6018214,
+    "end": 13.6443492,
+    "duration": 1.04253,
+    "meanFPS": 60.43,
+    "medianFPS": 60.199,
+    "p99GapMs": 27.586,
+    "maxGapMs": 27.586,
+    "gapsOver50ms": 0,
+    "poolDropsInWholeSession": 0
+  },
+  "sourceRun": "take-ocean/A/Coop",
+  "art": "A",
+  "sourceTime": "Time.realtimeSinceStartupAsDouble",
+  "recorder": "distinct Unity frames only",
+  "sameFrameNearbyBirths": [
+    {
+      "event": "BubbleBurst",
+      "count": "17",
+      "x": "42.127",
+      "y": "-8.876",
+      "z": "-38.987"
+    },
+    {
+      "event": "BubbleBurst",
+      "count": "8",
+      "x": "41.844",
+      "y": "-8.858",
+      "z": "-39.076"
+    }
+  ]
+}

@@ -1,5 +1,10 @@
 Shader "RAID/Nereid Light Columns"
 {
+    Properties
+    {
+        _ShaftColor("Suspended daylight (linear RGB)", Vector) = (.49,.82,.80,1)
+        _ShaftGain("Scattering gain", Range(0,2)) = 1.10
+    }
     SubShader
     {
         Tags {"RenderPipeline"="UniversalPipeline" "Queue"="Transparent" "RenderType"="Transparent"}
@@ -13,6 +18,10 @@ Shader "RAID/Nereid Light Columns"
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+            float4 _ShaftColor;
+            float _ShaftGain;
+            CBUFFER_END
             float _NereidTurbidity;
 
             struct Input { float3 pos:POSITION; float3 norm:NORMAL; float4 column:COLOR; };
@@ -66,7 +75,7 @@ Shader "RAID/Nereid Light Columns"
                 float murk=lerp(1.,.69+.18*smoothstep(8,32,range),_NereidTurbidity);
                 float alpha=density*density*i.widthAndDensity.y*heightFade*distanceFade*murk;
                 alpha*=lerp(.024,.12,smoothstep(-1.1,.9,swell+.38*second))*lerp(.08,1.,visibility);
-                return half4(.63,.82,.69,alpha);
+                return half4(_ShaftColor.rgb,alpha*_ShaftGain);
             }
             ENDHLSL
         }

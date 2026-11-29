@@ -1,0 +1,36 @@
+{
+  "origin": "rampless interior of a flat rock face",
+  "test": {
+    "station": "Rock",
+    "shot": "refraction only",
+    "eye": {
+      "x": 44.5,
+      "y": -12.399999618530273,
+      "z": -51.599998474121094
+    },
+    "forward": {
+      "x": -0.7584800720214844,
+      "y": -0.19245019555091858,
+      "z": -0.6226325631141663
+    },
+    "source": {
+      "x": 42.62022399902344,
+      "y": -12.747285842895508,
+      "z": -53.378562927246094
+    },
+    "burst": 0,
+    "large": 0,
+    "distance": 2.6110260486602783,
+    "age": 0.17148320376873016,
+    "helmet": false,
+    "frame": 675
+  },
+  "wholeFrameDelta6": 1,
+  "wholeFrameDelta2": 5337,
+  "nativeCrop": [
+    700,
+    330,
+    480,
+    240
+  ]
+}

@@ -47,7 +47,9 @@ namespace Raid
                 await Wait(()=>RaidWorld.Instance && RaidWorld.Instance.NetworkObject && RaidWorld.Instance.IsServerInitialized && RaidWorld.Instance.Team!=null &&
                     RaidWorld.Instance.TravelRemaining<=0 && DiverMotor.ServerDivers.Count==peers && UI.UiRoot.Instance &&
                     UI.UiRoot.Instance.Context.Player!=null,"LAN crew",90);
-                if(Array.IndexOf(args,"-raid-defense-film")>=0)await Film(report,folder,args);
+                if(Array.IndexOf(args,"-raid-water-devices")>=0)await DeviceOutlets(report,folder);
+                else if(Array.IndexOf(args,"-raid-defense-surfaces")>=0)await SurfaceShots(report,folder);
+                else if(Array.IndexOf(args,"-raid-defense-film")>=0)await Film(report,folder,args);
                 else if(Array.IndexOf(args,"-raid-defense-solo")>=0)await PlaySolo(report,folder);
                 else if(Array.IndexOf(args,"-raid-defense-combat")>=0)await PlayCombat(report,folder,peers);
                 else await Play(report,folder,peers);
@@ -501,6 +503,8 @@ namespace Raid
                 return state.pose==AttackerPose.Latch;
             },"remora attached",14);
             var remora=d.DefenseActorAt(0);
+            var waterAudit=DefenseWaterAudit.Active;
+            int initialInk=waterAudit?waterAudit.InkBursts:0;
             await Wait(()=>d.DefenseFixtureContact(remora.id,out _,out _),"remora jaw centered on a lit shield cell",3);
             d.DefenseFixtureContact(remora.id,out _,out var firstAnchor);
             var outward=(remora.position-firstAnchor).normalized;
@@ -549,6 +553,7 @@ namespace Raid
             report.Check(d.DefenseFixtureContact(remora.id,out float jawGap,out var pullAnchor) &&
                 (pullAnchor-firstAnchor).sqrMagnitude<.0001f,
                 $"The glowing contact stays pinned while reeling. Wet jaw clearance {jawGap:F3} m.");
+            if(waterAudit)report.Check(waterAudit.InkBursts==initialInk,"A hooked remora keeps its ink throughout authenticated jaw contact and stretching.");
             UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"07-remora-stretched.png"));
             float deadline=Time.realtimeSinceStartup+15;
             float peakTension=0;
@@ -567,6 +572,7 @@ namespace Raid
             report.Check(tool.ActiveSlot==0 && tool.HarpoonInHands,"Landing the remora fills a pocket without changing the owner's equipped slot.");
             long remoraCatch=tool.CatchIdInSlot(2);
             await Awaitable.WaitForSecondsAsync(.36f);
+            if(waterAudit)report.Check(waterAudit.InkBursts==initialInk+1,"Exactly one water ink burst follows the actual tear.");
             UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"07-remora-ink.png"));
             await LandHunter(folder,report,d,host,tool);
 

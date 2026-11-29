@@ -14,6 +14,7 @@ Shader "RAID/Faceted Expedition Equipment"
         _FacetWeight("Flat face lighting", Range(0,1)) = .88
         _Metallic("Metallic", Range(0,1)) = .17
         _Smoothness("Smoothness", Range(0,1)) = .26
+        _EdgeReflection("Wet alloy edge reflection",Range(0,1))=.42
         _NearBounce("Near-camera diffuse fill", Range(0,1)) = .57
         [HideInInspector] _Cull("Cull", Float) = 2
         [HideInInspector] _ZWrite("ZWrite", Float) = 1
@@ -40,7 +41,7 @@ Shader "RAID/Faceted Expedition Equipment"
             CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor;
             half4 _Rubber, _Fabric, _Steel, _LightSteel, _Safety, _Bronze, _Visor;
-            half _FacetWeight, _Metallic, _Smoothness, _NearBounce, _Casing;
+            half _FacetWeight, _Metallic, _Smoothness, _NearBounce, _Casing, _EdgeReflection;
             CBUFFER_END
 
             float4 _NereidLampOriginRange, _NereidLampForward, _NereidLampCone;
@@ -120,6 +121,15 @@ Shader "RAID/Faceted Expedition Equipment"
                 float irradiance=_NereidLampForward.w*cone/r2;
                 half3 bounce=light.bakedGI*surface.albedo;
                 lit=min(lit,bounce)+max(0.,lit-bounce)/(1.+irradiance*.55);
+                // Broad neoprene stays matte. The lamp and the overhead water pick out
+                // a small band on machined rails, wrist hardware and the edges of the spool.
+                Light key=GetMainLight();
+                half metal=saturate(i.finish.x-.6);
+                half3 eye=SafeNormalize(GetWorldSpaceViewDir(i.world));
+                half edge=pow(1-saturate(dot(n,eye)),3.);
+                half glint=pow(saturate(dot(n,SafeNormalize(eye+key.direction))),28.);
+                lit+=half3(.095,.16,.18)*_EdgeReflection*metal*(edge*.68+glint*1.35)*
+                    (.40+.60*saturate(key.color.g+cone));
                 half peak=max(lit.r,max(lit.g,lit.b));
                 // In the central cone of another diver's lamp irradiance can rise by
                 // orders of magnitude. Compress in pigment space so dark neoprene

@@ -1,0 +1,114 @@
+{
+  "method": "Development-only saturated-pool fixture, 2 connected owners; births observed by actual WaterFx.Emitted after admission. Native frame 848/849 in review player. Hook regression separately uses independently held fire RPCs on one moving server fish.",
+  "waterFunding": [
+    {
+      "gameFrame": "848",
+      "kind": "BubbleBurst",
+      "requested": "512",
+      "priority": "False",
+      "born": "92"
+    },
+    {
+      "gameFrame": "848",
+      "kind": "BubbleBurst",
+      "requested": "1",
+      "priority": "False",
+      "born": "0"
+    },
+    {
+      "gameFrame": "848",
+      "kind": "MicroBubbles",
+      "requested": "512",
+      "priority": "False",
+      "born": "4"
+    },
+    {
+      "gameFrame": "848",
+      "kind": "TailWash",
+      "requested": "1",
+      "priority": "False",
+      "born": "0"
+    },
+    {
+      "gameFrame": "848",
+      "kind": "BubbleBurst",
+      "requested": "30",
+      "priority": "True",
+      "born": "30"
+    },
+    {
+      "gameFrame": "848",
+      "kind": "TailWash",
+      "requested": "4",
+      "priority": "True",
+      "born": "4"
+    },
+    {
+      "gameFrame": "848",
+      "kind": "Feedback",
+      "requested": "2",
+      "priority": "True",
+      "born": "2"
+    },
+    {
+      "gameFrame": "849",
+      "kind": "BubbleBurst",
+      "requested": "1",
+      "priority": "False",
+      "born": "0"
+    },
+    {
+      "gameFrame": "849",
+      "kind": "BubbleBurst",
+      "requested": "8",
+      "priority": "True",
+      "born": "8"
+    }
+  ],
+  "BudgetStatus": {
+    "phase": "Connect host and independent client",
+    "status": "passed",
+    "error": "",
+    "host": 0,
+    "client": 1,
+    "checks": [
+      "Distinct connected owners 0 and 1",
+      "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+      "Owned camera 1280x720; API Direct3D11; quality PC; timeScale 1; target rate 90; capture True; renderer mute False.",
+      "After decorative pressure, accepted 30 contact bubbles, four directed wakes and two landing births; the next frame accepted eight priority residents in the already saturated BubbleBurst family."
+    ]
+  },
+  "heavy": {
+    "Hooks": {
+      "phase": "Fixed two-owner heavy fishing / Hooks",
+      "status": "passed",
+      "error": "",
+      "host": 0,
+      "client": 1,
+      "checks": [
+        "Distinct connected owners 0 and 1",
+        "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Fixed fixture: cargo/fight seed 2401027, fish (29.00, -5.00, 10.00), host eye (29.00, -5.00, 6.20), heading +Z, fixed delta 0,020 s.",
+        "Host hook 0/#1, remote measured hook 1/#1, host/peer frames 882/534, attached travel 4,680/2,752 m, worst tip drift 0,000002/0,000002 m, worst nock drift 0,000000/0,000000 m."
+      ]
+    },
+    "Land": {
+      "phase": "Fixed two-owner heavy fishing / Land",
+      "status": "passed",
+      "error": "",
+      "host": 0,
+      "client": 1,
+      "checks": [
+        "Distinct connected owners 0 and 1",
+        "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Fixed fixture: cargo/fight seed 2401027, fish (29.00, -5.00, 10.00), host eye (29.00, -5.00, 6.20), heading +Z, fixed delta 0,020 s.",
+        "Coordinated pull changed the server state without creating a reel audio source.",
+        "Simultaneous contacts are 0,247 m apart on the moving fish.",
+        "Bristlefish fight phases: Flee>HookShock>SurgeWindup>Surge>Lateral>SurgeWindup>Surge>Lateral>SurgeWindup>Surge>Weakened>SurgeWindup>Weakened",
+        "Cooperative landing delivered cargo 2401027 to owner 0; both lines released."
+      ]
+    }
+  }
+}

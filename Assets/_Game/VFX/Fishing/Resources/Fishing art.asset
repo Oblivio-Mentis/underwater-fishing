@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0996b28c30fb44a896079c18b3b57c52, type: 3}
+  m_Name: Fishing art
+  m_EditorClassIdentifier: Assembly-CSharp::Raid.Vfx.FishingArt
+  wakeMaterial: {fileID: 2100000, guid: 608519043fa3447d824331dfc9d33a54, type: 2}
+  loadedCable: {fileID: 2100000, guid: 75d72dedff8f418bbdc0f5c15ce0310a, type: 2}
+  amberCable: {r: 0.93, g: 0.69, b: 0.25, a: 1}
+  brassCable: {r: 0.89, g: 0.81, b: 0.54, a: 1}
+  cooperativeFraming: 16
+  selected: 1
+  natural:
+    currentVisibility: 0.52
+    deflection: 0.08
+    poseScale: 0.78
+    bubbleDensity: 0.64
+    bubbleSize: 0.85
+    duration: 0.79
+    travelSpeed: 0.84
+    contrast: 0.85
+    wakeLength: 0.7
+    wakeWidth: 0.7
+    wakeForm: 1
+  expressive:
+    currentVisibility: 0.98
+    deflection: 0.205
+    poseScale: 1
+    bubbleDensity: 1
+    bubbleSize: 1.1
+    duration: 1
+    travelSpeed: 1.04
+    contrast: 1.13
+    wakeLength: 1.16
+    wakeWidth: 1.19
+    wakeForm: 2
+  heightened:
+    currentVisibility: 1.28
+    deflection: 0.29
+    poseScale: 1.19
+    bubbleDensity: 1.4
+    bubbleSize: 1.22
+    duration: 1.22
+    travelSpeed: 1.14
+    contrast: 1.34
+    wakeLength: 1.45
+    wakeWidth: 1.32
+    wakeForm: 3
+  needlefish:
+    flankClusterScale: 1.05
+    flankTransit: .245
+    contactBubbles: 11
+    strokeBubbles: 7
+    surgeBubbles: 21
+    strokeInterval: 0.14
+    strokeThreshold: 0.21
+    wakeSize: 0.95
+    bubbleSize: 0.97
+  lanternfish:
+    flankClusterScale: 1.12
+    flankTransit: .32
+    contactBubbles: 13
+    strokeBubbles: 7
+    surgeBubbles: 23
+    strokeInterval: 0.26
+    strokeThreshold: 0.15
+    wakeSize: 1.02
+    bubbleSize: 1.03
+  bristlefish:
+    flankClusterScale: 1.62
+    flankTransit: .42
+    contactBubbles: 17
+    strokeBubbles: 12
+    surgeBubbles: 40
+    strokeInterval: 0.32
+    strokeThreshold: 0.23
+    wakeSize: 1.53
+    bubbleSize: 1.23
+  sailray:
+    flankClusterScale: 1.21
+    flankTransit: .365
+    contactBubbles: 15
+    strokeBubbles: 8
+    surgeBubbles: 34
+    strokeInterval: 0.24
+    strokeThreshold: 0.2
+    wakeSize: 1.32
+    bubbleSize: 1.08

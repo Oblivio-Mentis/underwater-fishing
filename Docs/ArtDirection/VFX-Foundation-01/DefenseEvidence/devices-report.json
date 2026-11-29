@@ -1,0 +1,23 @@
+{
+    "status": "passed",
+    "phase": "done",
+    "error": "",
+    "peers": 0,
+    "species": 0,
+    "phases": 0,
+    "hits": 0,
+    "losses": 0,
+    "recovered": 0,
+    "cagedPredator": 0,
+    "deliveredPredator": 0,
+    "minimumIntegrity": 100.0,
+    "assaultMeanFrameMs": 0.0,
+    "assaultP95FrameMs": 0.0,
+    "checks": [
+        "Found a wet bay outside the vessel.",
+        "Generator 1 reacted to normal paired/running state at (33.000, -2.300, -31.000); 4/4 sockets within 2 cm, 12 actual particles.",
+        "The active span between the housings produced 8 spatially verified local packets.",
+        "Artist intensity zero suppressed all host births while the powered apparatus continued working.",
+        "An inactive unit produced no outlet bursts during the observation interval."
+    ]
+}

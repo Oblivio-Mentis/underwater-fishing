@@ -15,6 +15,12 @@ namespace Raid
         float wrapLength;
         Vector3 gripCenter;
 
+        internal bool TryTip(out Vector3 point)
+        {
+            point=centers[Rings-1];
+            return draw && draw.enabled;
+        }
+
         internal static SquidTongueView Attach(Transform host)
         {
             if(!tissue)
@@ -185,6 +191,10 @@ namespace Raid
         }
 #endif
 
-        void OnDestroy(){if(mesh)Destroy(mesh);}
+        void OnDestroy()
+        {
+            if(!mesh)return;
+            if(Application.isPlaying)Destroy(mesh); else DestroyImmediate(mesh);
+        }
     }
 }

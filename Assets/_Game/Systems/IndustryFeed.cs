@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Raid.Vfx;
 using UnityEngine;
 
 namespace Raid
@@ -6,11 +7,10 @@ namespace Raid
     public sealed class IndustryFeed : MonoBehaviour
     {
         readonly Dictionary<int,LineRenderer> rigLines=new();
-        readonly Dictionary<int,ParticleSystem> bubbleWalls=new();
+        readonly Dictionary<int,float> nextCurtain=new();
         readonly HashSet<int> active=new();
         readonly List<int> stale=new();
-        Material lineMaterial, bubbleMaterial;
-        Mesh bubbleMesh;
+        Material lineMaterial;
         Camera feedCamera;
         RenderTexture output;
         TechRig pilot,cable;
@@ -44,6 +44,16 @@ namespace Raid
                 if(bubbles || rig.kind=="winch" || rig.kind=="robot")
                 {
                     var target=rig.targetSerial>0 ? view.rigs.Find(x=>x.serial==rig.targetSerial):null;
+                    if(bubbles)
+                    {
+                        if(target!=null && target.kind=="bubbles" && target.depth==depth &&
+                            (target.mode!="running" || target.targetSerial!=rig.serial || rig.serial<target.serial))
+                        {
+                            active.Add(rig.serial);
+                            DrawBubbleCurtain(rig.serial,rig.position,target.position);
+                        }
+                        continue;
+                    }
                     if(target!=null)end=target.position+Vector3.up*.25f;
                     else if(rig.kind=="winch" && rig.towDiver>=0 && RaidWorld.Instance.ClientManager.Objects.Spawned!=null)
                     {
@@ -96,57 +106,47 @@ namespace Raid
                     start=end-heading*.8f;
                     line.transform.GetChild(0).SetPositionAndRotation(end,Quaternion.FromToRotation(Vector3.up,heading));
                 }
-                line.startWidth=line.endWidth=bubbles?.18f:mail?.12f:.035f;
-                line.startColor=line.endColor=bubbles?new Color(.4f,.9f,1,.8f):mail?new Color(1,.69f,.18f):new Color(.8f,.6f,.22f);
+                line.startWidth=line.endWidth=mail?.12f:.035f;
+                line.startColor=line.endColor=mail?new Color(1,.69f,.18f):new Color(.8f,.6f,.22f);
                 for(int i=0;i<linePoints.Length;i++)
                 {
                     float t=(float)i/(linePoints.Length-1);
-                    float offset=bubbles ? .9f*Mathf.Repeat(t*5-Time.time*.95f,1) : -.16f*Mathf.Sin(Mathf.PI*t);
+                    float offset=-.16f*Mathf.Sin(Mathf.PI*t);
                     linePoints[i]=Vector3.Lerp(start,end,t)+Vector3.up*offset;
                 }
                 line.SetPositions(linePoints);
-                if(bubbles) DrawBubbleCurtain(rig.serial,line.transform,start,end);
             }
             stale.Clear();
             foreach(var pair in rigLines)if(!active.Contains(pair.Key))stale.Add(pair.Key);
-            foreach(int key in stale){Destroy(rigLines[key].gameObject);rigLines.Remove(key);bubbleWalls.Remove(key);}
+            foreach(int key in stale){Destroy(rigLines[key].gameObject);rigLines.Remove(key);}
+            stale.Clear();
+            foreach(var pair in nextCurtain)if(!active.Contains(pair.Key))stale.Add(pair.Key);
+            foreach(int key in stale)nextCurtain.Remove(key);
         }
 
-        void DrawBubbleCurtain(int serial,Transform parent,Vector3 start,Vector3 end)
+        void DrawBubbleCurtain(int serial,Vector3 start,Vector3 end)
         {
-            Vector3 span=end-start;
-            if(span.sqrMagnitude<.01f)return;
-            if(!bubbleWalls.TryGetValue(serial,out var bubbles))
+            var span=end-start;
+            if(span.sqrMagnitude<.10f || !WaterFx.PresentationEnabled)return;
+            if(nextCurtain.TryGetValue(serial,out float ready) && Time.time<ready)return;
+            var ports=DeviceWaterPorts.Find("bubbles");
+            if(ports==null)return;
+            float interval=Mathf.Max(.20f,ports.interval*2);
+            nextCurtain[serial]=Time.time+interval;
+            if(ports.intensity<=0)return;
+
+            // Leave the endpoints to their four authored nozzles. Individual bubbles rise across the gap.
+            int columns=Mathf.Clamp(Mathf.CeilToInt(span.magnitude/2.4f),2,5);
+            float beat=Time.time*.79f+serial*.53f;
+            var lateral=Vector3.Cross(span.normalized,Vector3.up);
+            for(int i=0;i<columns;i++)
             {
-                var go=new GameObject("Rising bubble curtain");
-                go.transform.SetParent(parent);
-                bubbles=go.AddComponent<ParticleSystem>();
-                bubbles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-                var main=bubbles.main;
-                main.simulationSpace=ParticleSystemSimulationSpace.World;
-                main.maxParticles=300;
-                main.startSize=new ParticleSystem.MinMaxCurve(.045f,.14f);
-                main.startLifetime=new ParticleSystem.MinMaxCurve(1.4f,2.7f);
-                main.startSpeed=0;
-                main.startColor=new Color(.48f,.89f,1,.65f);
-                var velocity=bubbles.velocityOverLifetime;velocity.enabled=true;
-                velocity.space=ParticleSystemSimulationSpace.World;velocity.y=1.35f;
-                var shape=bubbles.shape;shape.shapeType=ParticleSystemShapeType.Box;
-                var renderer=bubbles.GetComponent<ParticleSystemRenderer>();
-                if(!bubbleMaterial)bubbleMaterial=Resources.Load<Material>("NereidBubbles");
-                if(!bubbleMesh)
-                {
-                    var factory=FindAnyObjectByType<Factory.FactoryVisuals>();
-                    if(factory)bubbleMesh=factory.bubbleMesh;
-                }
-                if(bubbleMaterial)renderer.sharedMaterial=bubbleMaterial;
-                if(bubbleMesh){renderer.renderMode=ParticleSystemRenderMode.Mesh;renderer.mesh=bubbleMesh;}
-                bubbles.Play();
-                bubbleWalls.Add(serial,bubbles);
+                float sample=(i+.5f+.22f*Mathf.Sin(beat+i*2.4f))/columns;
+                var source=Vector3.Lerp(start,end,sample)+Vector3.up*.16f;
+                var direction=Vector3.up+lateral*(.11f*Mathf.Sin(beat*1.23f+i));
+                WaterFx.Emit(WaterFxKind.BubbleStream,source,direction,.64f*ports.intensity,
+                    Vector3.up*.7f,1.2f,.06f);
             }
-            bubbles.transform.SetPositionAndRotation((start+end)*.5f,Quaternion.FromToRotation(Vector3.right,span.normalized));
-            var box=bubbles.shape;box.scale=new Vector3(span.magnitude,.15f,.2f);
-            var spray=bubbles.emission;spray.rateOverTime=Mathf.Clamp(span.magnitude*5,12,95);
         }
 
         void OnGUI()

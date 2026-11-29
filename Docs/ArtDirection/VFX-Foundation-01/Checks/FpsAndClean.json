@@ -1,0 +1,267 @@
+{
+  "method": "Independent normal owner runs. Fixed FPS affects game cadence. Register successful local WaterFx.Emit calls and compare replicated hook confirmation. The dynamic fight can last different times; aggregate cosmetic births differ with duration and local visibility. -raid-vfx-effects off is only a development presentation gate.",
+  "withCap": {
+    "30": {
+      "hostTraceSha256": "3241985e9dff0f9c215746c43701488837198caf6f5d57e75949224c5c9a66e5",
+      "expectedFishNetworkId": "2",
+      "localBirthCallsAllSubjects": {
+        "TailWash": 455,
+        "MicroBubbles": 108,
+        "BubbleBurst": 1,
+        "Impact": 1
+      },
+      "realShot": [
+        [
+          "BubbleBurst",
+          10.1122,
+          4
+        ],
+        [
+          "Impact",
+          10.2138,
+          2
+        ]
+      ],
+      "replicatedFishModes": [
+        [
+          "Roam",
+          "HookShock"
+        ],
+        [
+          "Hooked",
+          "HookShock"
+        ],
+        [
+          "Struggling",
+          "HookShock"
+        ],
+        [
+          "Struggling",
+          "SurgeWindup"
+        ],
+        [
+          "Struggling",
+          "Surge"
+        ],
+        [
+          "Struggling",
+          "Lateral"
+        ],
+        [
+          "Transported",
+          "Carried"
+        ]
+      ],
+      "inputAndResult": [
+        "Owned camera 1920x1080; API Direct3D11; quality PC; timeScale 1; target rate 30; capture True; renderer mute False.",
+        "Lanternfish fight phases: HookShock>SurgeWindup>Surge>Lateral>SurgeWindup>Surge>Lateral"
+      ]
+    },
+    "60": {
+      "hostTraceSha256": "b6f6bcaba215f6b896ef8487cc5a7ce114988f9bc48a8eba6bebf1403737bec5",
+      "expectedFishNetworkId": "2",
+      "localBirthCallsAllSubjects": {
+        "TailWash": 209,
+        "MicroBubbles": 58,
+        "BubbleBurst": 1,
+        "Impact": 1,
+        "Feedback": 1
+      },
+      "realShot": [
+        [
+          "BubbleBurst",
+          11.0533,
+          4
+        ],
+        [
+          "Impact",
+          11.1538,
+          2
+        ]
+      ],
+      "replicatedFishModes": [
+        [
+          "Roam",
+          "HookShock"
+        ],
+        [
+          "Hooked",
+          "HookShock"
+        ],
+        [
+          "Struggling",
+          "HookShock"
+        ],
+        [
+          "Struggling",
+          "SurgeWindup"
+        ],
+        [
+          "Captured",
+          "Carried"
+        ],
+        [
+          "Transported",
+          "Carried"
+        ]
+      ],
+      "inputAndResult": [
+        "Owned camera 1920x1080; API Direct3D11; quality PC; timeScale 1; target rate 60; capture True; renderer mute False.",
+        "Lanternfish fight phases: HookShock>SurgeWindup"
+      ]
+    }
+  },
+  "clean": {
+    "Cruise": {
+      "hostTraceSha256": "43aca890cadec67679ef0e99a28628104e7e7216c97eae84805537266f84e2b3",
+      "expectedFishNetworkId": null,
+      "localBirthCallsAllSubjects": {},
+      "realShot": [],
+      "replicatedFishModes": [],
+      "inputAndResult": [
+        "Owned camera 1920x1080; API Direct3D11; quality PC; timeScale 1; target rate -1; capture True; renderer mute True."
+      ]
+    },
+    "Needlefish": {
+      "hostTraceSha256": "b23e6843c7093a678f1ba514ae5587da3aeff4735a3eb3756b53e159d11d91f9",
+      "expectedFishNetworkId": "14",
+      "localBirthCallsAllSubjects": {},
+      "realShot": [],
+      "replicatedFishModes": [
+        [
+          "Roam",
+          "HookShock"
+        ],
+        [
+          "Hooked",
+          "HookShock"
+        ],
+        [
+          "Struggling",
+          "HookShock"
+        ],
+        [
+          "Struggling",
+          "SurgeWindup"
+        ],
+        [
+          "Struggling",
+          "Surge"
+        ],
+        [
+          "Struggling",
+          "Lateral"
+        ],
+        [
+          "Captured",
+          "Carried"
+        ],
+        [
+          "Transported",
+          "Carried"
+        ],
+        [
+          "Roam",
+          "None"
+        ]
+      ],
+      "inputAndResult": [
+        "Owned camera 1920x1080; API Direct3D11; quality PC; timeScale 1; target rate -1; capture True; renderer mute True.",
+        "Needlefish fight phases: HookShock>SurgeWindup>Surge>Lateral"
+      ]
+    },
+    "Lanternfish": {
+      "hostTraceSha256": "6bbdfc297a599a246722aefdc48caeacec858d09626069571a7ab81b463f6b10",
+      "expectedFishNetworkId": "2",
+      "localBirthCallsAllSubjects": {},
+      "realShot": [],
+      "replicatedFishModes": [
+        [
+          "Roam",
+          "HookShock"
+        ],
+        [
+          "Hooked",
+          "HookShock"
+        ],
+        [
+          "Struggling",
+          "HookShock"
+        ],
+        [
+          "Struggling",
+          "SurgeWindup"
+        ],
+        [
+          "Struggling",
+          "Surge"
+        ],
+        [
+          "Struggling",
+          "Lateral"
+        ],
+        [
+          "Captured",
+          "Carried"
+        ],
+        [
+          "Transported",
+          "Carried"
+        ]
+      ],
+      "inputAndResult": [
+        "Owned camera 1920x1080; API Direct3D11; quality PC; timeScale 1; target rate 45; capture True; renderer mute True.",
+        "Lanternfish fight phases: HookShock>SurgeWindup>Surge>Lateral"
+      ]
+    },
+    "Bristlefish": {
+      "hostTraceSha256": "04997350631e29c40c17824fef8e349c94582f7123747cff7e7be33f9d114f40",
+      "expectedFishNetworkId": "11",
+      "localBirthCallsAllSubjects": {},
+      "realShot": [],
+      "replicatedFishModes": [
+        [
+          "Roam",
+          "HookShock"
+        ],
+        [
+          "Hooked",
+          "HookShock"
+        ],
+        [
+          "Struggling",
+          "Flee"
+        ]
+      ],
+      "inputAndResult": [
+        "Owned camera 1920x1080; API Direct3D11; quality PC; timeScale 1; target rate -1; capture True; renderer mute True."
+      ]
+    },
+    "Sailray": {
+      "hostTraceSha256": "f16b1326671d00b824e541ea606fa29e5bd09bea916d678c3a8660086e478323",
+      "expectedFishNetworkId": "0",
+      "localBirthCallsAllSubjects": {},
+      "realShot": [],
+      "replicatedFishModes": [
+        [
+          "Roam",
+          "HookShock"
+        ],
+        [
+          "Hooked",
+          "HookShock"
+        ],
+        [
+          "Struggling",
+          "Flee"
+        ]
+      ],
+      "inputAndResult": [
+        "Owned camera 1920x1080; API Direct3D11; quality PC; timeScale 1; target rate -1; capture True; renderer mute True.",
+        "Coordinated pull changed the server state without creating a reel audio source.",
+        "Simultaneous contacts are 1,087 m apart on the moving fish.",
+        "Sailray fight phases: Flee>HookShock>Lateral>SurgeWindup>Surge>Lateral>SurgeWindup"
+      ]
+    }
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "unity": "6000.5.6f1",
+  "assembly": "Raid.Progression.Tests",
+  "testedCommit": "53e58c34",
+  "results": {
+    "result": "Passed",
+    "total": "111",
+    "passed": "111",
+    "failed": "0",
+    "skipped": "0",
+    "inconclusive": "0",
+    "duration": "18,4331169"
+  },
+  "suites": [
+    {
+      "name": "AirlockCycleTests",
+      "result": "Passed",
+      "total": "3",
+      "passed": "3",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "duration": "0.078943"
+    },
+    {
+      "name": "CheatGrantTests",
+      "result": "Passed",
+      "total": "7",
+      "passed": "7",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "duration": "0.135469"
+    },
+    {
+      "name": "CrewProgressTests",
+      "result": "Passed",
+      "total": "8",
+      "passed": "8",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "duration": "0.121621"
+    },
+    {
+      "name": "FishFightBrainTests",
+      "result": "Passed",
+      "total": "6",
+      "passed": "6",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "duration": "0.016704"
+    },
+    {
+      "name": "FishFlowStopTests",
+      "result": "Passed",
+      "total": "13",
+      "passed": "13",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "duration": "0.005030"
+    },
+    {
+      "name": "FishingLineTests",
+      "result": "Passed",
+      "total": "7",
+      "passed": "7",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "duration": "17.598139"
+    },
+    {
+      "name": "FishRouteQuoteTests",
+      "result": "Passed",
+      "total": "4",
+      "passed": "4",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "duration": "0.005895"
+    },
+    {
+      "name": "GoshaHuntTests",
+      "result": "Passed",
+      "total": "5",
+      "passed": "5",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "duration": "0.027591"
+    },
+    {
+      "name": "GoshaSectorCatalogTests",
+      "result": "Passed",
+      "total": "4",
+      "passed": "4",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "duration": "0.006760"
+    },
+    {
+      "name": "IndustrialHarvestTests",
+      "result": "Passed",
+      "total": "2",
+      "passed": "2",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "duration": "0.003493"
+    },
+    {
+      "name": "RadialCatalogTests",
+      "result": "Passed",
+      "total": "3",
+      "passed": "3",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "duration": "0.010315"
+    },
+    {
+      "name": "RigTransactionTests",
+      "result": "Passed",
+      "total": "4",
+      "passed": "4",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "duration": "0.080350"
+    },
+    {
+      "name": "TeamProgressTests",
+      "result": "Passed",
+      "total": "24",
+      "passed": "24",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "duration": "0.153141"
+    },
+    {
+      "name": "TechInventoryTests",
+      "result": "Passed",
+      "total": "12",
+      "passed": "12",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "duration": "0.115747"
+    },
+    {
+      "name": "TechnologyTests",
+      "result": "Passed",
+      "total": "8",
+      "passed": "8",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "duration": "0.043052"
+    },
+    {
+      "name": "TechStageGateTests",
+      "result": "Passed",
+      "total": "1",
+      "passed": "1",
+      "failed": "0",
+      "skipped": "0",
+      "inconclusive": "0",
+      "duration": "0.001235"
+    }
+  ]
+}

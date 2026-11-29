@@ -1,0 +1,51 @@
+{
+  "trigger": {
+    "cue": "surge",
+    "eventTime": "13.002445",
+    "gameFrame": "1329",
+    "frameTime": "13.146492",
+    "species": "Bristlefish",
+    "object": "11",
+    "tugSequence": "1",
+    "world": "(42.4937, -8.9023, -38.8288)",
+    "viewport": "(0.4191, 0.4793, 7.3672)",
+    "camera": "(35.6720, -8.0398, -41.8727)"
+  },
+  "width": 1280,
+  "height": 720,
+  "lensCenter": [
+    536,
+    375
+  ],
+  "roi": [
+    336,
+    230,
+    737,
+    521
+  ],
+  "meanChannelMaxDeltaAll": 0.1429,
+  "absoluteChannelThreshold": 3,
+  "changedInside": 7628,
+  "changedOutside": 0,
+  "localCornerFlowPixel": {
+    "samples": 261,
+    "median": 0.0,
+    "p90": 0.12,
+    "max": 4.456
+  },
+  "matchingMovedCornerFlowPixel": {
+    "samples": 11,
+    "median": 0.69,
+    "p90": 4.144,
+    "max": 4.456
+  },
+  "backgroundControlFlowPixel": {
+    "samples": 1348,
+    "median": 0.0,
+    "p90": 0.0,
+    "max": 0.0
+  },
+  "method": "Full identical URP camera frame apart from the FishingWake renderer. Pixel metrics in 1280\u00d7720. 15px Lucas-Kanade features, bidirectional residual <0.45 px; selected moved features require >=0.4 px and >=2 colour-code difference. Exact mask includes moving geometry along visible rays, so numbers do not isolate individual terrain pixels.",
+  "fullVersusRefractedAdditionalPixels": 6180,
+  "fullVersusRefractedAdditionalPixelsInRoi": 6180
+}

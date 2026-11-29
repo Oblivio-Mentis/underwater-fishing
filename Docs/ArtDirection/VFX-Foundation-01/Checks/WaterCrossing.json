@@ -1,0 +1,103 @@
+{
+  "status": "complete",
+  "gpu": "NVIDIA GeForce RTX 4070",
+  "api": "Direct3D11",
+  "quality": "PC",
+  "pipeline": "PC_RPAsset",
+  "error": "",
+  "timing": "Completed offscreen URP camera stacks per real second, including a synchronous one-pixel GPU readback per frame. Screen overlay HUD excluded.",
+  "width": 1280,
+  "height": 720,
+  "depth": 1,
+  "msaa": 1,
+  "vsync": 0,
+  "targetFps": -1,
+  "scale": 1.0,
+  "nearestPassMetres": 0.007997512817382812,
+  "drySuppressed": true,
+  "wetVisible": true,
+  "wetChamberVisible": true,
+  "deepWaterVisible": false,
+  "chamberFill": 0.9720011949539185,
+  "drySeal": true,
+  "floodingSeal": true,
+  "wetSeal": true,
+  "drainingSeal": true,
+  "returnedDry": true,
+  "innerDoorWaitedForPeer": true,
+  "outerDoorWaitedForPeer": true,
+  "samples": [
+    {
+      "effects": false,
+      "frames": 874,
+      "seconds": 4.002192497253418,
+      "fps": 218.3802947998047,
+      "medianMs": 4.394999980926514,
+      "p95Ms": 6.263700008392334,
+      "eye": {
+        "x": 24.737340927124023,
+        "y": -14.381959915161133,
+        "z": -29.531599044799805
+      },
+      "angles": {
+        "x": 8.921311378479004,
+        "y": 17.622304916381836,
+        "z": -2.160571881404394e-07
+      }
+    },
+    {
+      "effects": true,
+      "frames": 778,
+      "seconds": 4.002624034881592,
+      "fps": 194.37249755859375,
+      "medianMs": 4.866000175476074,
+      "p95Ms": 7.424699783325195,
+      "eye": {
+        "x": 24.737340927124023,
+        "y": -14.381959915161133,
+        "z": -29.531599044799805
+      },
+      "angles": {
+        "x": 8.921311378479004,
+        "y": 17.622304916381836,
+        "z": -2.160571881404394e-07
+      }
+    },
+    {
+      "effects": true,
+      "frames": 924,
+      "seconds": 4.001347064971924,
+      "fps": 230.92222595214844,
+      "medianMs": 4.143199920654297,
+      "p95Ms": 5.751200199127197,
+      "eye": {
+        "x": 24.737340927124023,
+        "y": -14.381959915161133,
+        "z": -29.531599044799805
+      },
+      "angles": {
+        "x": 8.921311378479004,
+        "y": 17.622304916381836,
+        "z": -2.160571881404394e-07
+      }
+    },
+    {
+      "effects": false,
+      "frames": 890,
+      "seconds": 4.001115322113037,
+      "fps": 222.43797302246094,
+      "medianMs": 4.245100021362305,
+      "p95Ms": 6.165200233459473,
+      "eye": {
+        "x": 24.737340927124023,
+        "y": -14.381959915161133,
+        "z": -29.531599044799805
+      },
+      "angles": {
+        "x": 8.921311378479004,
+        "y": 17.622304916381836,
+        "z": -2.160571881404394e-07
+      }
+    }
+  ]
+}
