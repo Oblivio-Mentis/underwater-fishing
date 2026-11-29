@@ -12,7 +12,7 @@ namespace Raid.Nereid
             public readonly Transform[] Legs=new Transform[8], Claws=new Transform[2];
         }
 
-        static Material carapace,undershell,stone,sand;
+        static Material carapace,undershell,stone;
         static Mesh sphere;
         Crab[] crew;
         float lastDigAge=-1;
@@ -24,7 +24,6 @@ namespace Raid.Nereid
             carapace=new Material(shader){name="Reef crabs · rust carapace",color=new Color(.67f,.20f,.089f)};
             undershell=new Material(shader){name="Reef crabs · warm joint",color=new Color(.38f,.16f,.08f)};
             stone=new Material(shader){name="Reef fissure · rock",color=new Color(.19f,.225f,.23f)};
-            sand=new Material(shader){name="Reef fissure · silt",color=new Color(.55f,.46f,.31f)};
             var geometry=new ReefGeometry();
             geometry.Tube(new[]{Vector3.down*.49f,Vector3.down*.33f,Vector3.zero,Vector3.up*.33f,Vector3.up*.49f},
                 new[]{.095f,.375f,.50f,.375f,.095f},Color.white,10);
