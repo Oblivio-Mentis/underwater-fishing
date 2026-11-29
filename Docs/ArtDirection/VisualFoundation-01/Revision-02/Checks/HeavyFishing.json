@@ -1,0 +1,337 @@
+{
+  "player": "Windows x64 Development, Unity 6000.5.6f1, InterfaceVerticalSlice. Separate processes for the FishNet host and remote owner over loopback. No Kimi.",
+  "date": "2026-11-29",
+  "sources": {
+    "base": "6f590fd7cb0e34ab83d7175eb0fe143cdce5f97d",
+    "candidate": "b83d9dd2bcb48a8fc36a1fccb5d9c1c477ca4929",
+    "fixedRuntime": "139b2124265eddab47d47f2d6edd2158e74624de",
+    "fixtureCommits": [
+      "1dcaca32",
+      "cb76cf2f",
+      "59e765a8"
+    ]
+  },
+  "breakExperimentSource": {
+    "base": "56e9456e (harness applied to main)",
+    "candidate": "59e765a8 (harness only)",
+    "fixed": "011bd0e2 (same harness with runtime fix)"
+  },
+  "breakPlayerManagedAssemblySHA256": {
+    "base": "cdcf5b096bbce54dec514fd0f8bd28e3579476368a92b3f7ca0ee6a1627818d8",
+    "candidate": "cb8020f5a6d8c04e5c87fc22a8fa58363d87e9b4f5546da3e43bc0560aae7aa7",
+    "fixed": "a04b810992b3e478f4aeccf757622206344ddec58b002886907f439054d1c01d"
+  },
+  "reproduction": {
+    "build": "Unity.exe -batchmode -nographics -quit -projectPath <checkout> -executeMethod Raid.Editor.Raid014Validation.Build -raid-exe <player.exe> -raid-flavor qa -logFile <log>",
+    "run": "Tools/RAID014/Run-LanTrial.ps1 -Case HeavyReplay -HeavyCase <Tow|Hooks|Rescue|Break|Camera|Land> -Player <player.exe> -Port <free port> -OutputDirectory <new directory>",
+    "conditions": "Fresh team/profile data per case, deck O2 replenished, shallow expedition, unrelated reef threat director paused. Bristlefish at (29,-5,10), +Z heading, cargo/fight seed 2401027, first muzzle (29,-5,6.2); FixedUpdate 0.02s. Actors are positioned for setup, then ordinary owned input, impacts, fish fight, payouts, rescue and capture run. Wall-clock and network frame counts can differ."
+  },
+  "previousChecks": {
+    "source": "../../Additional/Fishing-checks.json",
+    "main-full": "The rescue measurement grew 3.333 to 4.407 m. The old multi-catch fixture keeps fishToFollow auto-swim enabled through rescue; its final state proves attachment but does not identify which displacement caused the growth. Current passive rescue tests the direction and the original separation inequality.",
+    "candidate-full": "Zero diver movement with 0.287 m fish advance. This run used a random habitat and approach; drift, slack or nearby collision cannot be distinguished from the stored report alone. Controlled clear-water replay checks the same 36 fixed ticks and original limits.",
+    "candidate-full-repeat": "Failed before the heavy-fish shot while searching for clear sight around a random spawn. Controlled replay requires an actual first-hit ray and two real harpoons.",
+    "candidate-isolated-tow": "Retained the fish for the full 18-s test. The original QA request asked for 20 s but a single QA hold expires after 15 s. The held-input reruns renew ordinary owned input every second."
+  },
+  "diagnosis": "The free-spool solo-tow multiplier (0.35) also scaled a held reel. At tensionRise 0.09 and Bristlefish power 1.5, straight-line rise was at most 0.04725 per second from initial 0.1; 18 seconds could add only 0.8505 even with no slack. The fix applies normal line load to a taut solo line while its owner reels; slack, passive towing, partner checks and two-hook landing retain their existing rules.",
+  "acceptance": {
+    "tow": "36 physics steps; yaw >90°, movement forward >0.18 m, backward <0.035 m, transverse <0.065 m; fish escape >0.12 m, one line, no win, no surge.",
+    "secondHarpoon": "Both owners attached to the same authoritative fish. On the host and independent client the tips and cable knots stayed within 0.001 m of their moving contacts.",
+    "grip": "Measured the same live tensioned line with the actual remote E assist, its target speed matched baseline × configured 0.55 within 0.001; no second hook or landing credit.",
+    "rescue": "Independent owner reels a confirmed teammate tether for 0.65 s. Separation must strictly decrease, R must release only rescue line.",
+    "heldReelBreak": "Overload with an ordinary sustained owned reel, no extra hooks; deadline 18 s. Independent HUD-probe samples are sparse, while the QA result records peak directly each rendered frame.",
+    "cameraAfterDetach": "Independent case forces overrange by positioning the diver beyond the 20 m spool. The normal server releases the line, then camera sweeps >110°, body drift <0.04 m, hooked / detached head offsets <0.09 / 0.06 m, HUD arc clears. On overload success the same checks also run after tension break.",
+    "cooperativeLanding": "Two real owners reel the seeded heavy fish. Coordinated state, exactly one carried catch of the original identity, zero hooks and zero remaining line lengths."
+  },
+  "runs": {
+    "base": {
+      "tow": {
+        "scenario": "Tow",
+        "status": "passed",
+        "observation": "Continuous solo tow without LMB: camera 115°; toward fish 0,983 m; away 0,000 m; sideways 0,000 m; fish escape 1,620 m."
+      },
+      "secondHarpoon": {
+        "scenario": "Hooks",
+        "status": "passed",
+        "observation": "Host hook 0/#1, remote measured hook 1/#1, host/peer frames 865/531, attached travel 3,800/2,374 m, worst tip drift 0,000002/0,000002 m, worst nock drift 0,000000/0,000000 m."
+      },
+      "grip": {
+        "scenario": "Rescue",
+        "status": "passed",
+        "observation": "E grip reduced a tensioned single line's tug target from 3,600 to 1,980 m/s without replacing the second hook."
+      },
+      "rescue": {
+        "scenario": "Rescue",
+        "status": "passed",
+        "observation": "Friend tether reduced separation from 3,489 to 2,999 m; R released only the rescue line."
+      },
+      "heldReelBreak": {
+        "scenario": "Break",
+        "status": "failed",
+        "observation": "System.InvalidOperationException: Held reel did not break or lose the line.",
+        "sampledPeakAtHudProbeCadence": 0.8233,
+        "hudTensionSamples": [
+          {
+            "elapsedSeconds": 0.0,
+            "tension": 0.1
+          },
+          {
+            "elapsedSeconds": 1.0,
+            "tension": 0.1331
+          },
+          {
+            "elapsedSeconds": 2.41,
+            "tension": 0.1892
+          },
+          {
+            "elapsedSeconds": 3.42,
+            "tension": 0.2255
+          },
+          {
+            "elapsedSeconds": 4.82,
+            "tension": 0.2807
+          },
+          {
+            "elapsedSeconds": 5.83,
+            "tension": 0.3289
+          },
+          {
+            "elapsedSeconds": 7.44,
+            "tension": 0.3826
+          },
+          {
+            "elapsedSeconds": 8.44,
+            "tension": 0.4299
+          },
+          {
+            "elapsedSeconds": 9.45,
+            "tension": 0.4671
+          },
+          {
+            "elapsedSeconds": 11.32,
+            "tension": 0.5441
+          },
+          {
+            "elapsedSeconds": 12.32,
+            "tension": 0.5804
+          },
+          {
+            "elapsedSeconds": 13.54,
+            "tension": 0.6271
+          },
+          {
+            "elapsedSeconds": 14.55,
+            "tension": 0.6643
+          },
+          {
+            "elapsedSeconds": 15.76,
+            "tension": 0.7101
+          },
+          {
+            "elapsedSeconds": 16.98,
+            "tension": 0.7568
+          },
+          {
+            "elapsedSeconds": 18.41,
+            "tension": 0.8139
+          },
+          {
+            "elapsedSeconds": 18.61,
+            "tension": 0.8233
+          }
+        ]
+      },
+      "cameraAfterDetach": {
+        "scenario": "Camera",
+        "status": "passed",
+        "observation": "line tension 0,12; eye offset while hooked 0,004 m; after detach 0,004 m; body drift 0,000 m; camera swept 135°."
+      },
+      "cooperativeLanding": {
+        "scenario": "Land",
+        "status": "passed",
+        "observation": "Cooperative landing delivered cargo 2401027 to owner 0; both lines released."
+      }
+    },
+    "candidate": {
+      "tow": {
+        "scenario": "Tow",
+        "status": "passed",
+        "observation": "Continuous solo tow without LMB: camera 115°; toward fish 0,983 m; away 0,000 m; sideways 0,000 m; fish escape 1,620 m."
+      },
+      "secondHarpoon": {
+        "scenario": "Hooks",
+        "status": "passed",
+        "observation": "Host hook 0/#1, remote measured hook 1/#1, host/peer frames 880/517, attached travel 3,697/2,302 m, worst tip drift 0,000002/0,000002 m, worst nock drift 0,000000/0,000000 m."
+      },
+      "grip": {
+        "scenario": "Rescue",
+        "status": "passed",
+        "observation": "E grip reduced a tensioned single line's tug target from 3,600 to 1,980 m/s without replacing the second hook."
+      },
+      "rescue": {
+        "scenario": "Rescue",
+        "status": "passed",
+        "observation": "Friend tether reduced separation from 3,489 to 2,999 m; R released only the rescue line."
+      },
+      "heldReelBreak": {
+        "scenario": "Break",
+        "status": "failed",
+        "observation": "System.InvalidOperationException: Held reel did not break or lose the line.",
+        "sampledPeakAtHudProbeCadence": 0.8239,
+        "hudTensionSamples": [
+          {
+            "elapsedSeconds": 0.0,
+            "tension": 0.1
+          },
+          {
+            "elapsedSeconds": 1.01,
+            "tension": 0.1387
+          },
+          {
+            "elapsedSeconds": 2.01,
+            "tension": 0.1751
+          },
+          {
+            "elapsedSeconds": 3.42,
+            "tension": 0.2312
+          },
+          {
+            "elapsedSeconds": 4.42,
+            "tension": 0.2675
+          },
+          {
+            "elapsedSeconds": 5.64,
+            "tension": 0.3252
+          },
+          {
+            "elapsedSeconds": 6.92,
+            "tension": 0.3737
+          },
+          {
+            "elapsedSeconds": 7.93,
+            "tension": 0.411
+          },
+          {
+            "elapsedSeconds": 8.94,
+            "tension": 0.4482
+          },
+          {
+            "elapsedSeconds": 10.15,
+            "tension": 0.494
+          },
+          {
+            "elapsedSeconds": 11.79,
+            "tension": 0.5605
+          },
+          {
+            "elapsedSeconds": 13.01,
+            "tension": 0.6072
+          },
+          {
+            "elapsedSeconds": 14.01,
+            "tension": 0.6545
+          },
+          {
+            "elapsedSeconds": 15.42,
+            "tension": 0.7106
+          },
+          {
+            "elapsedSeconds": 16.43,
+            "tension": 0.7469
+          },
+          {
+            "elapsedSeconds": 17.88,
+            "tension": 0.805
+          },
+          {
+            "elapsedSeconds": 18.49,
+            "tension": 0.8224
+          }
+        ]
+      },
+      "cameraAfterDetach": {
+        "scenario": "Camera",
+        "status": "passed",
+        "observation": "line tension 0,12; eye offset while hooked 0,003 m; after detach 0,004 m; body drift 0,000 m; camera swept 135°."
+      },
+      "cooperativeLanding": {
+        "scenario": "Land",
+        "status": "passed",
+        "observation": "Cooperative landing delivered cargo 2401027 to owner 0; both lines released."
+      }
+    },
+    "fixed": {
+      "tow": {
+        "scenario": "Tow",
+        "status": "passed",
+        "observation": "Continuous solo tow without LMB: camera 115°; toward fish 0,983 m; away 0,000 m; sideways 0,000 m; fish escape 1,620 m."
+      },
+      "secondHarpoon": {
+        "scenario": "Hooks",
+        "status": "passed",
+        "observation": "Host hook 0/#1, remote measured hook 1/#1, host/peer frames 826/513, attached travel 3,678/2,428 m, worst tip drift 0,000002/0,000002 m, worst nock drift 0,000000/0,000000 m."
+      },
+      "grip": {
+        "scenario": "Rescue",
+        "status": "passed",
+        "observation": "E grip reduced a tensioned single line's tug target from 3,600 to 1,980 m/s without replacing the second hook."
+      },
+      "rescue": {
+        "scenario": "Rescue",
+        "status": "passed",
+        "observation": "Friend tether reduced separation from 3,499 to 3,010 m; R released only the rescue line."
+      },
+      "heldReelBreak": {
+        "scenario": "Break",
+        "status": "passed",
+        "observation": "Held reel detached the line in 7,20 s; peak tension 1,000.",
+        "sampledPeakAtHudProbeCadence": 0.9772,
+        "hudTensionSamples": [
+          {
+            "elapsedSeconds": 0.0,
+            "tension": 0.1
+          },
+          {
+            "elapsedSeconds": 1.01,
+            "tension": 0.1848
+          },
+          {
+            "elapsedSeconds": 2.01,
+            "tension": 0.3098
+          },
+          {
+            "elapsedSeconds": 3.31,
+            "tension": 0.4699
+          },
+          {
+            "elapsedSeconds": 4.31,
+            "tension": 0.6076
+          },
+          {
+            "elapsedSeconds": 5.32,
+            "tension": 0.7299
+          },
+          {
+            "elapsedSeconds": 6.53,
+            "tension": 0.8792
+          },
+          {
+            "elapsedSeconds": 7.33,
+            "tension": 0.9772
+          }
+        ],
+        "postOverloadCamera": "line tension 1,00; eye offset while hooked 0,016 m; after detach 0,008 m; body drift 0,000 m; camera swept 135°."
+      },
+      "cameraAfterDetach": {
+        "scenario": "Camera",
+        "status": "passed",
+        "observation": "line tension 0,15; eye offset while hooked 0,003 m; after detach 0,005 m; body drift 0,000 m; camera swept 135°."
+      },
+      "cooperativeLanding": {
+        "scenario": "Land",
+        "status": "passed",
+        "observation": "Cooperative landing delivered cargo 2401027 to owner 0; both lines released."
+      }
+    }
+  }
+}
