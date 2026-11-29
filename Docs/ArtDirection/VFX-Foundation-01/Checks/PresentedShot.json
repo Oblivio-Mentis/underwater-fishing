@@ -1,0 +1,38 @@
+[
+  {
+    "file": "F05-emission.png",
+    "trigger": {
+      "realtime": "12.8276",
+      "frame": "801",
+      "object": "11",
+      "species": "Bristlefish",
+      "event": "BubbleBurst",
+      "hookSeq": "1",
+      "tugSeq": "0",
+      "mode": "Hooked",
+      "behaviour": "HookShock",
+      "count": "4",
+      "x": "36.002",
+      "y": "-8.215",
+      "z": "-42.141"
+    }
+  },
+  {
+    "file": "F06-contact.png",
+    "trigger": {
+      "realtime": "12.9857",
+      "frame": "806",
+      "object": "11",
+      "species": "Bristlefish",
+      "event": "Impact",
+      "hookSeq": "1",
+      "tugSeq": "0",
+      "mode": "Hooked",
+      "behaviour": "HookShock",
+      "count": "2",
+      "x": "37.579",
+      "y": "-8.250",
+      "z": "-42.160"
+    }
+  }
+]
