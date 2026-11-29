@@ -156,9 +156,9 @@ Shader "RAID/VFX/Fishing Displaced Water"
                 {
                     [unroll] for (int j=0;j<5;++j)
                     {
-                        float3 sample=WaterColumn(q+d*lerp(enter,leave,(j+.5)*.2),t,seed,flow.z);
-                        density+=sample;
-                        corePeak=max(corePeak,sample.z);
+                        float3 column=WaterColumn(q+d*lerp(enter,leave,(j+.5)*.2),t,seed,flow.z);
+                        density+=column;
+                        corePeak=max(corePeak,column.z);
                     }
                     density*=.20*saturate((leave-enter)*sqrt(aa)*.85)*gain;
                     corePeak*=gain;
