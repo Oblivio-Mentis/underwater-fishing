@@ -204,6 +204,7 @@ namespace Raid
                 if (skinDirty)
                 {
                     skinProperties.SetVector(SpineId, Vector4.zero);
+                    skinProperties.SetVector(FreeStrokeId, Vector4.zero);
                     tailRenderer.SetPropertyBlock(skinProperties);
                     skinDirty = false;
                 }
