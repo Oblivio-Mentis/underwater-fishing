@@ -91,17 +91,17 @@
     "sha256": "770cada6a096859d04b19a3de94421bee8f0a9a645d02c8d9374db86bc7c9711"
   },
   "After-Rescue": {
-    "frames": 80,
-    "durationSeconds": 3.086,
-    "medianSampleFPS": 29.62,
-    "maxFrameGapSeconds": 0.197,
-    "begin": 0.278116,
-    "end": 3.364364,
-    "source": "PrintB/Rescue/results",
+    "frames": 75,
+    "durationSeconds": 2.979,
+    "medianSampleFPS": 29.1,
+    "maxFrameGapSeconds": 0.194,
+    "begin": 0.309091,
+    "end": 3.288234,
+    "source": "ComparisonB/Rescue/results",
     "capture": "After",
     "scenario": "Rescue",
     "viewer": "angler",
-    "sha256": "64bbe7865a4841daa1fdc6482d4e4bdbbc387741104d14c031227416d7430c77"
+    "sha256": "d07f91eeaf6389b1c33ca66127dce39ac3fcaf74cc887fceee7fefc3db691e1c"
   },
   "After-Bottom": {
     "frames": 241,
@@ -169,17 +169,17 @@
     "sha256": "2139360a02f5619cdcd392f9b94fa610c762770c1ed8aaf21dc2de89f0aebe6f"
   },
   "Clean-Lanternfish": {
-    "frames": 164,
-    "durationSeconds": 6.155,
-    "medianSampleFPS": 29.08,
-    "maxFrameGapSeconds": 0.247,
-    "begin": 0.323832,
-    "end": 6.479276,
-    "source": "Clean/Lanternfish/results",
+    "frames": 253,
+    "durationSeconds": 11.8,
+    "medianSampleFPS": 22.42,
+    "maxFrameGapSeconds": 0.238,
+    "begin": 0.016324,
+    "end": 11.81619,
+    "source": "CleanFight3/Lanternfish/results",
     "capture": "Clean",
     "scenario": "Lanternfish",
     "viewer": "angler",
-    "sha256": "56863fe4b2a054eaea6a66f6fdce6abe03eb06d9558a92f6801fe477dae6f86d"
+    "sha256": "b53120f315f4b83baa9286e76cc844933f4c951fe268c065f27d9c1caf00cef8"
   },
   "Clean-Sailray": {
     "frames": 299,
@@ -254,17 +254,17 @@
     "sha256": "121739e02e5dd8ceb1d4a114e94a9d79856dce655603b367b17b3ea23a5be2de"
   },
   "After-Lanternfish": {
-    "frames": 171,
-    "durationSeconds": 6.115,
-    "medianSampleFPS": 29.71,
-    "maxFrameGapSeconds": 0.183,
-    "begin": 0.233665,
-    "end": 6.349064,
-    "source": "PrintB/Lanternfish/results",
+    "frames": 350,
+    "durationSeconds": 15.442,
+    "medianSampleFPS": 28.68,
+    "maxFrameGapSeconds": 0.285,
+    "begin": 0.032931,
+    "end": 15.47514,
+    "source": "CloseBFat/Lanternfish/results",
     "capture": "After",
     "scenario": "Lanternfish",
     "viewer": "angler",
-    "sha256": "dfba888fe297f278b14aba256932dfd949d846d191ded76e1aec95066d7e0282"
+    "sha256": "739206e2a3070adeee55e07e8c0c848cd9ef5dce122ced044e7b148b6966e043"
   },
   "After-Sailray": {
     "frames": 187,

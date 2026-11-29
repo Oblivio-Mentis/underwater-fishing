@@ -15,7 +15,7 @@
 | F09 | Подготовка рывка у дна | [PNG](Before/F09.png) | [PNG](After/F09.png) | [Борьба у грунта](Films/After-Bottom.mp4) |
 | F10 | Импульс тела и хвоста | [PNG](Before/F10.png) | [PNG](After/F10.png) | [Реальная скорость](Films/After-Bottom.mp4) · [×0,5](Films/After-Bottom-half-speed.mp4) |
 | F11 | Сопротивление ослабевает | [PNG](Before/F11.png) | [PNG](After/F11.png) | [Два гарпуна](Films/After-Coop.mp4) |
-| F12 | Пойманная иглорыба в выбранном слоте | [PNG](Before/F12.png) | [PNG](After/F12.png) | [Поимка, выбор слота и клетка](Films/After-Hand-and-cage.mp4) |
+| F12 | Пойманная иглорыба в выбранном слоте | [PNG](Before/F12.png) | [иглорыба](After/F12.png) · [фонарная рыба](After/F12-lanternfish.png) | [Поимка, выбор слота и клетка](Films/After-Hand-and-cage.mp4) |
 | F13 | Обрыв под нагрузкой | [PNG](Before/F13.png) | [PNG](After/F13.png) | [Обрыв и возврат камеры](Films/After-Break.mp4) |
 | F14 | Два игрока цепляют одного щетинника | [PNG](Before/F14.png) | [рыбак](After/F14.png) · [напарник](After/F14-other-eye.png) | [рыбак](Films/After-Coop.mp4) · [напарник](Films/After-Coop-helper.mp4) |
 | F15 | Страховка руками | [PNG](Before/F15.png) | [напарник](After/F15.png) · [рыбак](After/F15-other-eye.png) | [напарник](Films/After-Rescue-helper.mp4) · [рыбак](Films/After-Rescue.mp4) |
@@ -24,6 +24,8 @@
 | F18 | Передача живой рыбы в клетку штатной кнопкой | [PNG](Before/F18.png) | [PNG](After/F18.png) | [Передача улова](Films/After-Hand-and-cage.mp4) |
 | F19 | Живой улов в резервуаре | [PNG](Before/F19.png) | [рыба 811011](After/F19.png) · [крупный фрагмент](ReviewPreview/F19-stock-detail.jpg) · [общий план](After/F19-context.png) | [Изменение точки наблюдения](Films/After-Reservoir-stock.mp4) |
 | F20 | Взрыв и разлёт улова | [PNG](Before/F20.png) | [взрыв](After/F20.png) · [разлёт](After/F20-dispersal.png) | [исходная сборка](Films/Before-Blast.mp4) · [новая сборка](Films/After-Blast.mp4) |
+
+В F12 карман и модель в руках используют один CargoId. В штатном виде от первого лица тонкое тело иглорыбы частично закрывают перчатки. Дополнительная фотография показывает более широкий профиль фонарной рыбы. Для F19 сохранён исходный кадр с игровой камеры. Деталь воспроизводит прямоугольник 490 × 270 пикселей вокруг загруженной рыбы 811011.
 
 ### Сравнение движения
 
