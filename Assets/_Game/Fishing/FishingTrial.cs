@@ -678,10 +678,19 @@ namespace Raid
                 Physics.SyncTransforms();
             }
             bool recordedLoad = false;
-            float deadline=Time.unscaledTime+18, peakTension=0;
+            float started = Time.unscaledTime;
+            float nextHeartbeat = started + 1f;
+            float deadline=started+18, peakTension=0;
             while(host.HookedFish==fish)
             {
                 Require(Time.unscaledTime<deadline,"Held reel did not break or lose the line.");
+                // The development input guard expires holds after 15 s. Renew only the
+                // ordinary owner input, so a failing trial really reels for the full 18 s.
+                if (Time.unscaledTime >= nextHeartbeat)
+                {
+                    Require(host.QaHoldOwned(false, 3), "Held reel input could not be renewed.");
+                    nextHeartbeat = Time.unscaledTime + 1f;
+                }
                 peakTension=Mathf.Max(peakTension,host.LineTension);
                 if (!recordedLoad && host.LineTension >= .36f)
                 {
@@ -693,7 +702,7 @@ namespace Raid
             }
             Require(host.HookedFish==null && fish.HookCount==0,"The fish must detach before the camera sweep.");
             if (rangeBreak) Check("The normal server range check detached the fish before the independent camera measurement.");
-            else Check($"Held reel detached the line within 18 s; peak tension {peakTension:F3}.");
+            else Check($"Held reel detached the line in {Time.unscaledTime-started:F2} s; peak tension {peakTension:F3}.");
             host.QaHoldOwned(false,0);
             Vector3 anchor=host.FishingAnchor;
             Vector3 startDirection=camera.transform.forward;
