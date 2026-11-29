@@ -55,7 +55,8 @@ namespace Raid
                 var tool=root?.Context.Harpoon;
                 bool reeling=tool!=null && tool.Reeling && (tool.HookedFish!=null || tool.HasBallLine);
                 var emission=bubbles.emission;
-                emission.rateOverTime=wet && root?.Page==UI.UiPage.None?(reeling?7.5f:3.2f):0;
+                float exhale=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.18f,.86f,Mathf.Sin(breathPhase)));
+                emission.rateOverTime=wet && root?.Page==UI.UiPage.None?exhale*(reeling?11f:6.5f):0;
             }
         }
         void CreateBubbles(Transform parent)
@@ -64,7 +65,7 @@ namespace Raid
             var go=new GameObject("Local exhaust microbubbles");go.transform.SetParent(parent,false);go.transform.localPosition=new Vector3(.35f,-.45f,.8f);
             bubbles=go.AddComponent<ParticleSystem>();bubbles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
             var main=bubbles.main;main.startLifetime=new ParticleSystem.MinMaxCurve(1.15f,1.78f);
-            main.startSpeed=.29f;main.startSize=new ParticleSystem.MinMaxCurve(.012f,.041f);
+            main.startSpeed=.29f;main.startSize=new ParticleSystem.MinMaxCurve(.008f,.027f);
             main.maxParticles=24;main.simulationSpace=ParticleSystemSimulationSpace.World;
             main.startColor=new ParticleSystem.MinMaxGradient(new Color(.63f,.78f,.8f,.34f),new Color(.82f,.92f,.95f,.66f));
             var shape=bubbles.shape;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=13;shape.radius=.05f;

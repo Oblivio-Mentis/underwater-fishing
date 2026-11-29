@@ -15,9 +15,14 @@ half3 WaterColumnColor(float3 viewDirection,float extinction)
     half up=smoothstep(.05,.80,viewDirection.y)*shallow;
     half halo=pow(saturate(dot(viewDirection,normalize(float3(-.47,.86,-.20)))),9)*shallow;
     half3 tint=_NereidWaterTint.rgb;
-    half3 neutral=NereidLuminance(tint);
-    half3 grey=lerp(tint,neutral,.28);
-    return grey*(lerp(.56,1.,down)+up*.30+halo*.30);
+    half3 grey=lerp(tint,NereidLuminance(tint),.28);
+    half3 deep=grey*lerp(.56,1.,down);
+    // Keep the open blue horizon behind the greener sunlit shelf. Use the same
+    // directional light field for sky, terrain and swimming silhouettes.
+    half3 basin=tint*half3(.52,.65,.83);
+    half3 shelf=lerp(basin,tint,down)+tint*up*.27;
+    shelf+=half3(.040,.089,.061)*halo;
+    return lerp(deep,shelf,shallow);
 }
 // Legacy form for shaders that do not read the clarity vector: Depth I behaviour.
 half3 WaterColumnColor(float3 viewDirection){return WaterColumnColor(viewDirection,0);}

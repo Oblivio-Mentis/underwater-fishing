@@ -20,11 +20,12 @@ Shader "RAID/Nereid Light Columns"
             {
                 float thickness=abs(dot(normalize(i.norm),SafeNormalize(GetWorldSpaceViewDir(i.pos))));
                 float distanceToEye=distance(GetCameraPositionWS(),i.pos);
-                float current=sin(dot(i.pos.xz,float2(.91,.37))+i.pos.y*.25+_Time.y*.36);
+                float2 footprint=i.pos.xz+i.pos.y*float2(.24,-.11);
+                float tide=dot(footprint,float2(.78,.43))+_Time.y*.19;
+                float current=smoothstep(-.72,.70,sin(tide+.54*sin(footprint.y*.51-_Time.y*.13)));
                 float fade=smoothstep(-16.5,-8,i.pos.y)*(1-smoothstep(14,23,i.pos.y))*smoothstep(1.4,7,distanceToEye)*(1-smoothstep(30,85,distanceToEye));
-                float murk=lerp(1,.46*(1-smoothstep(9,25,distanceToEye)),_NereidTurbidity);
-                // Shelf-water shafts: a blue-grey column of scattered light, not a saturated teal blade.
-                return half4(.30,.60,.72,thickness*thickness*fade*murk*(.070+.016*current));
+                float murk=lerp(1,.78*(1-smoothstep(13,33,distanceToEye)),_NereidTurbidity);
+                return half4(.49,.73,.60,thickness*thickness*fade*murk*lerp(.027,.106,current));
             }
             ENDHLSL
         }

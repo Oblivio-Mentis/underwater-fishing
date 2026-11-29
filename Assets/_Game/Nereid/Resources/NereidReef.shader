@@ -134,7 +134,15 @@ Shader "RAID/Nereid Reef"
                     half crown=saturate(n.y*.65+.25);
                     base=lerp(half3(.075,.106,.117),half3(.145,.185,.170),crown);
                 }
-                if(_StoneArch>.5) base*=lerp(half3(.86,.90,.92),half3(1.02,1.04,.94),saturate(n.y));
+                if(_StoneArch>.5)
+                {
+                    // Chalk collects on exposed facets. Keep the cut-through dark
+                    // and warm the crown so the arch reads across the fishing lane.
+                    half crown=smoothstep(-.18,.8,n.y);
+                    base*=lerp(half3(.62,.88,.96),half3(1.32,1.26,.93),crown);
+                }
+                if(_Sand>.5 && rift<.5)
+                    base*=lerp(half3(.68,.89,.96),half3(1.25,1.20,.91),field);
                 if(_Wreck>.5) base=lerp(base*.76,half3(.16,.083,.048),.26);
                 half wet=saturate(dot(reflect(-normalize(half3(-.49,.84,-.21)),n),-view))*(1-rift);
                 half3 rgb=base*(light+litPool*.25*(1-rift)+_Glow);
@@ -143,8 +151,9 @@ Shader "RAID/Nereid Reef"
                 if(_Rift<.5)
                 {
                     // Caustics are a soft accent that fades out past working distance.
-                    half reach=1-smoothstep(9.,14.,d);
-                    rgb+=half3(.078,.175,.14)*.5*caustic(p,time)*shaft*litPool*reach;
+                    half reach=1-smoothstep(10.,22.,d);
+                    if(reach*shaft*litPool>.006)
+                        rgb+=half3(.126,.208,.143)*caustic(p,time)*shaft*litPool*reach;
                 }
                 else
                 {

@@ -29,8 +29,10 @@ Shader "RAID/Tall laminaria"
                 float t=_Time.y*.79;
                 float seaState=saturate((_NereidReefClarity.x-.00136)*171);
                 float frond=smoothstep(0,.65,h);
-                float2 current=(float2(.18*sin(t+phase),.12*sin(t*.74-phase))+
-                    float2(.16,.064)*sin(t*.54+dot(center.xz,float2(.31,.51))))*frond*(1+seaState*.34);
+                float swell=sin(t*.60+dot(center.xz,float2(.16,.09)));
+                float flutter=sin(phase*1.7-t*1.23)*h*h;
+                float2 current=(float2(.29,.11)*swell+float2(.085,-.10)*sin(t+phase)
+                    +float2(.047,.035)*flutter)*frond*(1+seaState*.34);
                 p.xz+=current; center.xz+=current;
                 float2 push=0;
                 [unroll] for(int i=0;i<5;i++)
@@ -45,7 +47,8 @@ Shader "RAID/Tall laminaria"
                 p.xz+=push*_BendMetres*smoothstep(0,.43,h)/max(1.,length(push));
                 Vary o; o.clip=TransformWorldToHClip(p); o.pos=p;
                 // Olive laminaria from the palette: the top light is cool, so the blade loses the acid yellow.
-                o.color=v.color.rgb*half3(.90,1.,1.06)*(.72+.34*abs(dot(v.normal,normalize(float3(.45,.78,-.4)))));
+                half3 tissue=lerp(half3(.65,.82,.76),half3(1.12,1.19,.86),smoothstep(.16,.9,h));
+                o.color=v.color.rgb*tissue*(.76+.38*abs(dot(v.normal,normalize(float3(.45,.78,-.4)))));
                 return o;
             }
             half4 frag(Vary i):SV_Target
