@@ -16,7 +16,9 @@ Shader "RAID/VFX/Fishing Displaced Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "Assets/_Game/Nereid/Resources/NereidDiveLamp.hlsl"
 
+            float _RaidHideFishingOptics, _RaidHideFishingCurrent;
             float4 _WakeCenter[20], _WakeAcross[20], _WakeUp[20], _WakeHeading[20], _WakeFlow[20];
             struct Attributes { float3 proxy:POSITION; float2 slot:TEXCOORD0; };
             struct Varyings { float4 positionCS:SV_POSITION; float3 positionWS:TEXCOORD0; nointerpolation uint slot:TEXCOORD1; };
@@ -28,13 +30,34 @@ Shader "RAID/VFX/Fishing Displaced Water"
                 o.slot=k;
                 o.positionWS=_WakeCenter[k].xyz+_WakeAcross[k].xyz*v.proxy.x+_WakeUp[k].xyz*v.proxy.y+_WakeHeading[k].xyz*v.proxy.z;
                 o.positionCS=TransformWorldToHClip(o.positionWS);
-                if (_WakeFlow[k].x<=0) o.positionCS=float4(-2,-2,0,1);
+                if (max(_WakeFlow[k].x,_WakeFlow[k].w)<=0) o.positionCS=float4(-2,-2,0,1);
                 return o;
             }
 
             float3 IntoVolume(float3 v,float4 x,float4 y,float4 z)
             {
                 return float3(dot(v,x.xyz)*x.w,dot(v,y.xyz)*y.w,dot(v,z.xyz)*z.w);
+            }
+
+            // Two uneven strands of entrained seawater curve through depth. Their cross-sections
+            // rotate as they travel, so crossing the wake from the side reveals a different volume.
+            float2 WaterColumn(float3 p,float age,float seed,float shape)
+            {
+                float along=p.z;
+                float turn=along*3.25-age*4.4+seed;
+                float2 coil=float2(cos(turn),sin(turn));
+                float2 drift=float2(.13*sin(along*3.2-age*3.9+seed),.13*sin(along*3.6+age*2.7+seed*.7));
+                float fan=shape>2.5 ? .16*along : 0;
+                float2 path=(.27+fan)*coil+float2(.10,.04);
+                float2 a=p.xy-drift-path;
+                float2 b=p.xy-drift+path*.87;
+                float narrow=lerp(24.,13.,saturate(age));
+                // A fast narrow core travels inside a slower, broader body of displaced water.
+                float core=exp2(-narrow*(dot(a,a)+3.*pow(abs(dot(a,coil)),2)));
+                float flank=exp2(-17.*(dot(b,b)+2.2*pow(abs(dot(b,coil)),2)));
+                float grains=.69+.31*sin(12.*along-9.*age+seed+2.7*dot(p.xy,coil));
+                float head=1-smoothstep(.53,1.,abs(along));
+                return float2(core*grains,flank*(shape<1.5?.27:.82))*head;
             }
 
             half4 Frag(Varyings i):SV_Target
@@ -72,6 +95,7 @@ Shader "RAID/VFX/Fishing Displaced Water"
                 float gain=smoothstep(0,.10,t)*(1-smoothstep(.35,1,t));
                 float3 bendWS=(normalize(x.xyz)*(roll.x*2.5+p.x*pressure)+normalize(y.xyz)*(roll.y*2.5+p.y*pressure)
                              + normalize(z.xyz)*pressure*2.5)*flow.x*envelope*gain;
+                bendWS*=lerp(1.,1.58,smoothstep(4.,12.,mid));
                 float3 bendVS=mul((float3x3)UNITY_MATRIX_V,bendWS);
                 float2 offset=bendVS.xy*float2(UNITY_MATRIX_P._m00,UNITY_MATRIX_P._m11)*.5/max(.65,mid*forward);
                 #if UNITY_UV_STARTS_AT_TOP
@@ -79,12 +103,30 @@ Shader "RAID/VFX/Fishing Displaced Water"
                 #endif
                 float px=length(offset*_ScaledScreenParams.xy);
                 offset*=min(1,(_ScaledScreenParams.y*.029)/max(.001,px));
-                float2 dest=clamp(uv+offset,.001,.999);
+                float2 dest=clamp(uv+offset*(1-_RaidHideFishingOptics),.001,.999);
                 float movedDepth=LinearEyeDepth(SampleSceneDepth(dest),_ZBufferParams);
                 float behind=smoothstep(-.01,.10,movedDepth-enter*forward);
-                float fade=smoothstep(.12,1.25,px)*envelope*gain*behind;
-                clip(fade-.002);
-                return half4(SampleSceneColor(dest),fade);
+                float optical=smoothstep(.12,1.25,px)*envelope*gain*behind*(1-_RaidHideFishingOptics);
+
+                // Integrate only the part of the moving column visible in front of the opaque world.
+                // These are samples of the same local volume as the deflection; nothing faces the camera.
+                float2 density=0;
+                if (_RaidHideFishingCurrent<.5 && flow.w>0)
+                {
+                    [unroll] for (int j=0;j<5;++j)
+                        density+=WaterColumn(q+d*lerp(enter,leave,(j+.5)*.2),t,seed,flow.z);
+                    density*=.20*saturate((leave-enter)*sqrt(aa)*.85)*gain;
+                }
+                float scatter=saturate((density.x+density.y)*flow.w*1.33);
+                float alpha=optical+scatter*(1-optical);
+                clip(alpha-.002);
+                half3 scene=SampleSceneColor(dest);
+                float lighting=saturate(.24+.26*normalize(y.xyz).y+.50*saturate(NereidBeam(GetCameraPositionWS()+ray*mid)));
+                float bright=density.x/max(.001,density.x+density.y);
+                // Transmitted light on the compressed side and colder water in the returning eddy.
+                half3 water=scene*lerp(.57,.79,bright)+lerp(half3(.012,.045,.052),half3(.10,.23,.235),
+                    saturate(bright*(.65+.35*lighting)+.18*lighting));
+                return half4((scene*optical*(1-scatter)+water*scatter)/alpha,alpha);
             }
             ENDHLSL
         }

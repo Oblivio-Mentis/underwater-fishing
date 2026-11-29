@@ -12,7 +12,7 @@ namespace Raid.Vfx
         struct Vortex
         {
             public Vector3 center, heading, across, up;
-            public float start, life, radius, length, bend, phase, travel;
+            public float start, life, radius, length, bend, phase, travel, visibility;
             public FishingWaterForm form;
             public bool important;
         }
@@ -41,18 +41,41 @@ namespace Raid.Vfx
             set { studyVisible = value; if (live && live.field) live.field.enabled = value && live.pending; }
         }
 #endif
-        static readonly bool disabled = DisabledAtLaunch();
-        static bool DisabledAtLaunch()
+        static bool optical = true, current = true;
+        static readonly int HideOptics = Shader.PropertyToID("_RaidHideFishingOptics");
+        static readonly int HideCurrent = Shader.PropertyToID("_RaidHideFishingCurrent");
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public static bool FlowForStudy
+        {
+            get => current;
+            set { current = value; Shader.SetGlobalFloat(HideCurrent, value ? 0 : 1); }
+        }
+        public static bool RefractionForStudy
+        {
+            get => optical;
+            set { optical = value; Shader.SetGlobalFloat(HideOptics, value ? 0 : 1); }
+        }
+#endif
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ReadOptics()
         {
             var args = System.Environment.GetCommandLineArgs();
-            int i = System.Array.IndexOf(args, "-raid-fishing-refraction");
-            return i >= 0 && i + 1 < args.Length && string.Equals(args[i+1], "off", System.StringComparison.OrdinalIgnoreCase);
+            bool Enabled(string option)
+            {
+                int i = System.Array.IndexOf(args, option);
+                return i < 0 || i+1 >= args.Length || !string.Equals(args[i+1], "off", System.StringComparison.OrdinalIgnoreCase);
+            }
+            optical=Enabled("-raid-fishing-refraction");
+            current=Enabled("-raid-fishing-flow");
+            Shader.SetGlobalFloat(HideOptics, optical ? 0 : 1);
+            Shader.SetGlobalFloat(HideCurrent, current ? 0 : 1);
         }
 
         public static void Emit(Vector3 point, Vector3 push, Vector3 fishForward, float radius, float length,
-            float bend, float lifetime, bool priority, FishingWaterForm form=FishingWaterForm.Ribbon, float travel=1f)
+            float bend, float lifetime, bool priority, FishingWaterForm form=FishingWaterForm.Ribbon, float travel=1f, float visibility=.9f)
         {
-            if (disabled || !WaterFx.PresentationEnabled || bend <= 0 || radius <= 0 || length <= 0 || lifetime <= 0 ||
+            if ((!optical && !current) || !WaterFx.PresentationEnabled || (bend <= 0 && visibility <= 0) || radius <= 0 || length <= 0 || lifetime <= 0 ||
                 !Application.isPlaying || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || !WaterFx.WaterAt(point)) return;
             if (!live)
             {
@@ -62,10 +85,10 @@ namespace Raid.Vfx
                 live = new GameObject("Fishing water displacement").AddComponent<FishingWake>();
                 live.Initialize(material);
             }
-            live.Add(point, push, fishForward, radius, length, bend, lifetime, priority, form, travel);
+            live.Add(point, push, fishForward, radius, length, bend, lifetime, priority, form, travel, visibility);
         }
 
-        void Add(Vector3 point, Vector3 push, Vector3 fishForward, float radius, float length, float bend, float life, bool important, FishingWaterForm form, float travel)
+        void Add(Vector3 point, Vector3 push, Vector3 fishForward, float radius, float length, float bend, float life, bool important, FishingWaterForm form, float travel, float visibility)
         {
             if (!eye || !eye.isActiveAndEnabled) eye = Camera.main;
             if (!eye || (eye.transform.position - point).sqrMagnitude > 28f*28f) return;
@@ -88,7 +111,7 @@ namespace Raid.Vfx
             packets[slot] = new Vortex
             {
                 center=point, heading=z, across=x, up=Vector3.Cross(z,x), start=now, life=life,
-                radius=radius, length=length, bend=bend, phase=(++serial%29)*.83f, important=important, form=form, travel=Mathf.Max(.1f,travel)
+                radius=radius, length=length, bend=bend, phase=(++serial%29)*.83f, important=important, form=form, travel=Mathf.Max(.1f,travel), visibility=Mathf.Max(0,visibility)
             };
             pending = true;
         }
@@ -112,7 +135,7 @@ namespace Raid.Vfx
                 across[i] = Axis(p.across,wide);
                 up[i] = Axis(p.up,wide*.78f);
                 headings[i] = Axis(p.heading,deep);
-                flow[i] = new Vector4(p.bend, p.phase, (int)p.form, 0);
+                flow[i] = new Vector4(p.bend, p.phase, (int)p.form, p.visibility);
                 var span = new Bounds(c,Vector3.one*(2*(wide*1.78f+deep)));
                 if (any) bounds.Encapsulate(span); else bounds=span;
                 any=true;

@@ -17,6 +17,8 @@ namespace Raid.Vfx
             [Min(.1f)] public float wakeLength = 1f, wakeWidth = 1f;
             [Tooltip("Peak displacement of the background in metres for a reference-sized fin stroke.")]
             [Min(0)] public float deflection = .155f;
+            [Tooltip("Visibility of water carried along the three-dimensional flow, including in open water.")]
+            [Range(0,2)] public float currentVisibility = .9f;
             public FishingWaterForm wakeForm = FishingWaterForm.Ribbon;
 
             internal FishingWaterStyle Water(int count, bool priority = false, float length = 1f, float width = 1f, float time = 1f)

@@ -36,7 +36,7 @@ namespace Raid
             var fish = FishingArt.For(SpeciesId);
             var surface = point + normal * .018f;
             FishingWake.Emit(surface, normal, shaft, .36f*fish.wakeSize, .57f*fish.wakeSize,
-                look.deflection*.8f, .48f*look.duration, true, look.wakeForm, look.travelSpeed);
+                look.deflection*.8f, .48f*look.duration, true, look.wakeForm, look.travelSpeed, look.currentVisibility);
             WaterFx.Emit(WaterFxKind.Impact, surface, normal, 1f, scale: fish.wakeSize * .46f,
                 fishing: look.Water(2, true, 1.18f, .9f, .82f));
             // Air opens away from the entry wound. The larger lobes lead the small trailing grains.
@@ -151,7 +151,7 @@ namespace Raid
                             // a small neighbouring volume, preserving clear water between beats.
                             float radius = (.19f + source.area) * fish.wakeSize * look.wakeWidth;
                             FishingWake.Emit(source.position, axis, _model.transform.forward, radius, radius*1.5f,
-                                look.deflection * slot.intensity * power * .58f, .48f*look.duration, false, look.wakeForm, look.travelSpeed);
+                                look.deflection * slot.intensity * power * .58f, .48f*look.duration, false, look.wakeForm, look.travelSpeed, look.currentVisibility);
                         }
                         else WaterFx.Emit((WaterFxKind)slot.effect, source.position, axis,
                             slot.intensity * power, source.velocity * slot.inheritedVelocity, Mathf.Clamp(.7f + source.area, .6f, 1.35f),
@@ -206,7 +206,7 @@ namespace Raid
             float life = look.duration * (release ? .95f : heavy ? .78f : wing ? .72f : .50f);
             float force = look.deflection * slot.intensity * Mathf.Lerp(.40f,1.18f,effort) * (release ? 1.46f : 1f);
             if ((WaterFxKind)slot.effect is WaterFxKind.TailWash or WaterFxKind.Jet)
-                FishingWake.Emit(fin.position, direction, model.forward, radius, length, force, life, release, look.wakeForm, look.travelSpeed);
+                FishingWake.Emit(fin.position, direction, model.forward, radius, length, force, life, release, look.wakeForm, look.travelSpeed, look.currentVisibility * Mathf.Lerp(.36f,1.06f,effort));
             else
                 WaterFx.Emit((WaterFxKind)slot.effect,fin.position,direction,slot.intensity,inherited,reach,
                     fin.area*.55f,slot.shape == CreatureEmitterShape.Disc,look.Water(1,release));
