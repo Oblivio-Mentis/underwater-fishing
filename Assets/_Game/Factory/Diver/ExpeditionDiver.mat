@@ -83,6 +83,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _CrewWaterFill: 0.95
     - _EdgeReflection: 0.42
     - _AddPrecomputedVelocity: 0
     - _AlphaClip: 0

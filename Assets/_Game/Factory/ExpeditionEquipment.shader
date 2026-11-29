@@ -15,6 +15,7 @@ Shader "RAID/Faceted Expedition Equipment"
         _Metallic("Metallic", Range(0,1)) = .17
         _Smoothness("Smoothness", Range(0,1)) = .26
         _EdgeReflection("Wet alloy edge reflection",Range(0,1))=.42
+        _CrewWaterFill("Open-water reflection on distant suit",Range(0,1))=0
         _NearBounce("Near-camera diffuse fill", Range(0,1)) = .57
         [HideInInspector] _Cull("Cull", Float) = 2
         [HideInInspector] _ZWrite("ZWrite", Float) = 1
@@ -41,9 +42,11 @@ Shader "RAID/Faceted Expedition Equipment"
             CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor;
             half4 _Rubber, _Fabric, _Steel, _LightSteel, _Safety, _Bronze, _Visor;
-            half _FacetWeight, _Metallic, _Smoothness, _NearBounce, _Casing, _EdgeReflection;
+            half _FacetWeight, _Metallic, _Smoothness, _NearBounce, _Casing, _EdgeReflection, _CrewWaterFill;
             CBUFFER_END
 
+            float _NereidTurbidity;
+            float3 _NereidReefClarity;
             float4 _NereidLampOriginRange, _NereidLampForward, _NereidLampCone;
 
             struct Vertex { float3 position:POSITION; float3 normal:NORMAL; half4 paint:COLOR; };
@@ -130,6 +133,16 @@ Shader "RAID/Faceted Expedition Equipment"
                 half glint=pow(saturate(dot(n,SafeNormalize(eye+key.direction))),28.);
                 lit+=half3(.095,.16,.18)*_EdgeReflection*metal*(edge*.68+glint*1.35)*
                     (.40+.60*saturate(key.color.g+cone));
+                // Beyond the player's arms, the upper tank, visor and shoulder patches catch
+                // reflected shelf light. Dark neoprene receives only the broad diffuse component.
+                half visibleWater = _CrewWaterFill * _NereidTurbidity * (1-close);
+                half depth = smoothstep(.003,.005,_NereidReefClarity.x);
+                half facingWater = saturate(.46 + .54*dot(n,half3(-.69,.66,-.30)));
+                half skyReflection = saturate(dot(reflect(-eye,n),half3(-.69,.66,-.30))*.5+.5);
+                half visor = smoothstep(.24,.36,i.finish.y);
+                half3 suit = surface.albedo * (.18 + .92*facingWater);
+                half3 glass = half3(.15,.33,.40)*(.35+skyReflection*skyReflection)*(visor+.46*metal);
+                lit += (suit+glass) * visibleWater * lerp(1.,.16,depth);
                 half peak=max(lit.r,max(lit.g,lit.b));
                 // In the central cone of another diver's lamp irradiance can rise by
                 // orders of magnitude. Compress in pigment space so dark neoprene
