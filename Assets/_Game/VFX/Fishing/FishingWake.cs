@@ -161,10 +161,16 @@ namespace Raid.Vfx
         {
             // One closed box per slot bounds rasterization. The shader ray-marches no steps:
             // it intersects the analytic ellipsoid between the near plane and the first opaque surface.
-            var vertices = new Vector3[Capacity*8];
+            // Wet suspended inclusions travel with each packet. They are closed, elongated
+            // octahedra with world-space axes; no particle emitter or facing card is required.
+            const int grains = 22;
+            int boxVertices=Capacity*8, boxIndices=Capacity*36;
+            var vertices = new Vector3[boxVertices+Capacity*grains*6];
             var index = new Vector2[vertices.Length];
-            var triangles = new int[Capacity*36];
+            var triangles = new int[boxIndices+Capacity*grains*24];
             int[] faces = { 0,2,3,0,3,1,4,5,7,4,7,6,0,4,6,0,6,2,1,3,7,1,7,5,0,1,5,0,5,4,2,6,7,2,7,3 };
+            Vector3[] corners = {Vector3.right,Vector3.left,Vector3.up,Vector3.down,Vector3.forward,Vector3.back};
+            int[] grainFaces = {0,2,4,4,2,1,1,2,5,5,2,0,4,3,0,1,3,4,5,3,1,0,3,5};
             for (int i=0;i<Capacity;++i)
             {
                 for (int j=0;j<8;++j)
@@ -173,6 +179,12 @@ namespace Raid.Vfx
                     index[i*8+j]=new Vector2(i,0);
                 }
                 for (int j=0;j<36;++j) triangles[i*36+j]=i*8+faces[j];
+                for (int n=0;n<grains;++n)
+                {
+                    int v=boxVertices+(i*grains+n)*6, tri=boxIndices+(i*grains+n)*24;
+                    for (int j=0;j<6;++j) { vertices[v+j]=corners[j]; index[v+j]=new Vector2(i,n+1); }
+                    for (int j=0;j<24;++j) triangles[tri+j]=v+grainFaces[j];
+                }
             }
             proxies=new Mesh { name="Water displacement bounds" };
             proxies.vertices=vertices; proxies.uv=index; proxies.triangles=triangles;
