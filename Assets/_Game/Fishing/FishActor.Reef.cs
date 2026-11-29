@@ -87,7 +87,7 @@ namespace Raid
 
             var spec=Profile;
             int count=GatherZones(out var zones);
-            float visibility = depthTier > 1 ? 14 : 22;
+            float visibility = depthTier > 1 ? 36f : 48f;
             if (count == 0) { arrivalAt = Time.time + 2; return; }
             if (zones != zoneBuffer) System.Array.Copy(zones,zoneBuffer,count);
             for (int i = count-1; i > 0; i--)
@@ -122,24 +122,20 @@ namespace Raid
                     Vector3 point = LanePoint(zone, lane, Rand(.08f, .92f));
                     Vector3 firstLeg = LanePoint(zone, zone.anchors[next], .5f) - point;
                     if (firstLeg.sqrMagnitude < .01f) firstLeg = Vector3.forward;
-                    if (!ReefHabitats.CanArrive(point, 12, visibility) ||
+                    if (!ReefHabitats.CanEnterWildHabitat(point, BodyRadius, false, 12, visibility) ||
                         !MarineSpawn.InOpenWater(depthTier, point, BodyRadius + .17f) ||
                         !SwimClear(point, point + firstLeg.normalized * Mathf.Min(2.8f, firstLeg.magnitude)))
                         continue;
-                    SetDepthActive(true);
-                    fixedFrames = 0;
+                    SetDepthActive(true, point, Quaternion.LookRotation(firstLeg));
                     habitat = zone;
                     station = next;
                     homePoint = LanePoint(zone, zone.Anchor, .5f);
-                    transform.SetPositionAndRotation(point, Quaternion.LookRotation(firstLeg));
                     velocity = firstLeg.normalized * Mathf.Max(.5f, spec.cruiseSpeed * .6f);
                     departureAt = Time.time + spec.dwellSeconds * Rand(.65f,1.05f);
                     senseAt = Time.time + .6f;
                     swim = FishBehaviour.Cruise;
                     PickTarget();
                     var state = _snapshot.Value;
-                    state.Position = point;
-                    state.Rotation = transform.rotation;
                     state.Behaviour = swim;
                     _snapshot.Value = state;
                     return;
@@ -207,7 +203,7 @@ namespace Raid
             // Wild population turnover must not depend on a fish reaching an exact point
             // behind reef geometry. Let it depart from clear water out of the divers' view.
             if (fleeRemaining > 0 || !HasRoamingReplacement() ||
-                !ReefHabitats.CanArrive(transform.position,19,depthTier > 1 ? 23 : 28)) return false;
+                !ReefHabitats.CanArrive(transform.position,19,depthTier > 1 ? 36 : 48, true)) return false;
             if (!leaving)
             {
                 leaving=true;

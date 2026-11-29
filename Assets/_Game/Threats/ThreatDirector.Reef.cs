@@ -15,7 +15,7 @@ namespace Raid
             public Vector3 Eel,EelHeading,Sweep,Clam,Kraken;
             public byte EelPhase,KrakenPhase;
         }
-        internal static readonly Vector3[] DefaultEelPatrol = {new(45,-8.5f,-36),new(48,-8.8f,-43),new(43,-8,-45),new(38,-8.3f,-34),new(41,-9,-29)};
+        internal static readonly Vector3[] DefaultEelPatrol = {new(45,-8.5f,-36),new(52,-9,-54),new(43,-8,-45),new(38,-8.3f,-34),new(41,-9,-29)};
         int EelPatrolCount=>SpawnLayout?.eelPatrol is {Length:>0} patrol?patrol.Length:DefaultEelPatrol.Length;
         Vector3 EelPoint(int index)
         {
@@ -115,10 +115,14 @@ namespace Raid
                 int to = (from + 1) % EelPatrolCount;
                 var point = Vector3.Lerp(EelPoint(from), EelPoint(to), Rand(.05f, .95f)) +
                             MarineSpawn.Scatter(anglerRandom, tuning.eelArrivalRadius) + Vector3.up * Rand(-1.1f,1.1f);
-                if (!MarineSpawn.InOpenWater(depthTier, point, .65f*tuning.eelScale) ||
-                    !ReefHabitats.CanArrive(point, 9, 14) || !MarineSpawn.ClearLeg(point, EelPoint(to), .45f*tuning.eelScale, 2.7f)) continue;
+                var heading = (EelPoint(to) - point).normalized;
+                var tail = point - heading * (3.7f * tuning.eelScale);
+                if (!ReefHabitats.CanEnterWildHabitat(point, .65f*tuning.eelScale, true, 9, 42) ||
+                    !ReefHabitats.CanEnterWildHabitat(tail, .2f*tuning.eelScale, true, 9, 42) ||
+                    !MarineSpawn.InOpenWater(depthTier, point, .65f*tuning.eelScale) ||
+                    !MarineSpawn.ClearLeg(point, EelPoint(to), .45f*tuning.eelScale, 2.7f)) continue;
                 reef.Eel = point;
-                reef.EelHeading = (EelPoint(to) - point).normalized;
+                reef.EelHeading = heading;
                 mainEel.waypoint = to;
                 return true;
             }

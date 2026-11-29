@@ -106,9 +106,10 @@ namespace Raid.Editor
                 if (Arg("-raid-peer") != "")
                     await Until(() => DiverMotor.ServerDivers.Count == 2, "independent player", 90);
                 var diver = DiverMotor.ServerDivers.First(d => d.IsOwner);
-                if (Arg("-raid-case") == "reef")
+                if (Arg("-raid-case") is "reef" or "reef-arrivals")
                 {
-                    Raid.Nereid.Editor.NereidEncounterChecks.Start();
+                    if (Arg("-raid-case") == "reef-arrivals") Raid.Nereid.Editor.NereidEncounterChecks.StartArrivals();
+                    else Raid.Nereid.Editor.NereidEncounterChecks.Start();
                     await Until(() => !Raid.Nereid.Editor.NereidEncounterChecks.Status.StartsWith("Running"), "reef regression", 240);
                     Check(Raid.Nereid.Editor.NereidEncounterChecks.Status.StartsWith("PASS"), Raid.Nereid.Editor.NereidEncounterChecks.Status);
                 }

@@ -10,8 +10,7 @@ using UnityEngine;
 
 namespace Raid
 {
-    // Explicit local fixture for RAID-024 phase A. It arms only while the marker file exists in the
-    // project folder, hosts the session itself, gives the team real ranks through the normal
+    // Explicit local fixture for RAID-024 phase A. It hosts the session itself and gives the team real ranks through the normal
     // team-manifest path and records what the server actually did. No production behaviour is bypassed:
     // the pet hunts the same live FishActor the divers can shoot.
     internal sealed class GoshaHuntTrial : MonoBehaviour
@@ -31,7 +30,6 @@ namespace Raid
             public Vector3 fishStart, diverAt;
         }
 
-        const string Marker = "/../.studioigor/gosha-trial.on";
         const string Output = "/../.studioigor/raid024";
 
         Report report = new Report();
@@ -43,12 +41,22 @@ namespace Raid
         float lastFishMoveAt;
 
         static string OutputFolder => Path.GetFullPath(Application.dataPath + Output);
-        static string MarkerPath => Path.GetFullPath(Application.dataPath + Marker);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
-            if (!File.Exists(MarkerPath)) return;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-raid-gosha-trial") >= 0) StartTrial();
+        }
+
+#if UNITY_EDITOR
+        [UnityEditor.MenuItem("RAID/QA/Run Gosha hunt trial", true)]
+        static bool CanStartTrial() => Application.isPlaying && !FindAnyObjectByType<GoshaHuntTrial>();
+
+        [UnityEditor.MenuItem("RAID/QA/Run Gosha hunt trial")]
+#endif
+        static void StartTrial()
+        {
+            if (FindAnyObjectByType<GoshaHuntTrial>()) return;
             Directory.CreateDirectory(OutputFolder);
             File.Delete(Path.Combine(OutputFolder, "hunt.json"));
             var go = new GameObject("RAID-024 Gosha hunt trial");

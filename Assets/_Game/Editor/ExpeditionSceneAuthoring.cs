@@ -199,14 +199,13 @@ namespace Raid.Editor
 
         static ExpeditionLayout.Depth CreateSpawns(ThreatDirector threat,Transform group,bool deep)
         {
-            var offsets=threat.anglerProfile?.territoryOffsets;
-            if(offsets==null || offsets.Length==0)offsets=new[]{Vector3.zero};
             var tuning=threat.tuning;
-            var territory=deep ? tuning.predatorSpawn : new Vector3(37,-7,-42);
+            var territories=deep ? new[]{tuning.predatorSpawn, new Vector3(45,-19,-85)}
+                : new[]{new Vector3(48,-8,-62), new Vector3(56,-8,-77)};
             return new ExpeditionLayout.Depth
             {
                 eelEnabled=deep,krakenEnabled=deep,
-                anglerTerritories=offsets.Select((offset,i)=>Marker(group,$"Сталкер · зона {i+1}",territory+offset)).ToArray(),
+                anglerTerritories=territories.Select((point,i)=>Marker(group,$"Сталкер · зона {i+1}",point)).ToArray(),
                 raiderArrival=Marker(group,"Налётчик · прибытие",tuning.waveSpawn),
                 clamSite=Marker(group,"Моллюск · место на дне",tuning.clamAnchor),
                 krakenSite=deep?Marker(group,"Кракен · место на дне",tuning.krakenAnchor):null,

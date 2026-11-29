@@ -41,18 +41,33 @@ namespace Raid
             Nereid.NereidAirlock.Active?.Contains(point) == true ||
             Nereid.NereidVessel.Active?.ContainsSealed(point) == true;
 
-        public static bool CanArrive(Vector3 point, float minimumDistance, float clearViewDistance)
+        public static bool CanEnterWildHabitat(Vector3 point, float extent, bool predator, float minimumDistance, float clearViewDistance)
+        {
+            var vessel = Nereid.NereidVessel.Active;
+            if (vessel)
+            {
+                float clearance = (predator ? vessel.predatorArrivalClearance : vessel.fishArrivalClearance) + extent;
+                if (vessel.HullDistanceSquared(point) < clearance * clearance) return false;
+            }
+            return CanArrive(point, minimumDistance + extent, clearViewDistance + extent, true);
+        }
+
+        public static bool CanArrive(Vector3 point, float minimumDistance, float clearViewDistance, bool checkWindows = false)
         {
             if (InShelter(point)) return false;
             foreach (var diver in DiverMotor.ServerDivers)
             {
-                if (diver == null || diver.IsDead || diver.IsInside) continue;
+                if (diver == null || diver.IsDead) continue;
+                bool onBoard = diver.IsInside;
+                if (onBoard && !checkWindows) continue;
                 Vector3 eye = diver.transform.position + Vector3.up * .6f;
                 Vector3 offset = point - eye;
                 float distance = offset.magnitude;
                 if (distance < minimumDistance) return false;
-                if (distance < clearViewDistance && Vector3.Dot(offset / distance, diver.AimDirection) > .56f &&
-                    !Physics.Linecast(eye, point, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+                // The diver camera has an 80-degree vertical FOV. Include the corners on wide screens.
+                float viewCone = checkWindows ? .32f : .56f;
+                if (distance < clearViewDistance && Vector3.Dot(offset / distance, diver.AimDirection) > viewCone &&
+                    (onBoard || !Physics.Linecast(eye, point, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))) return false;
             }
             return true;
         }

@@ -594,15 +594,16 @@ namespace Raid
                 var centre = TerritoryCentre(i);
                 var point = centre + MarineSpawn.Scatter(anglerRandom, P.territoryRadius) +
                             Vector3.up * Rand(-P.territoryHeight, P.territoryHeight);
+                float scale = Nereid.DefenseAtmosphereView.Stock.bodyScale;
                 var facing = (centre - point).normalized;
-                if (!MarineSpawn.InOpenWater(depthTier, point, HunterRadius + .15f) ||
-                    !ReefHabitats.CanArrive(point, P.respawnMinDistance, P.respawnClearView) ||
-                    !ReefHabitats.CanArrive(point+facing*1.2f,P.respawnMinDistance,P.respawnClearView) ||
-                    !ReefHabitats.CanArrive(point-facing*1.65f,P.respawnMinDistance,P.respawnClearView) ||
+                if (!ReefHabitats.CanEnterWildHabitat(point, 1.65f * scale, true, P.respawnMinDistance, P.respawnClearView) ||
+                    !ReefHabitats.CanArrive(point + facing * (1.2f * scale), P.respawnMinDistance, P.respawnClearView, true) ||
+                    !ReefHabitats.CanArrive(point - facing * (1.65f * scale), P.respawnMinDistance, P.respawnClearView, true) ||
+                    !MarineSpawn.InOpenWater(depthTier, point, HunterRadius + .15f) ||
                     !MarineSpawn.ClearLeg(point, centre, HunterRadius, 2.5f)) continue;
                 main.PredatorPosition = point;
                 main.PredatorHealth = tuning.predatorHealth * Strength;
-                main.AnglerHeading = (centre - point).sqrMagnitude > .001f ? (centre - point).normalized : Vector3.forward;
+                main.AnglerHeading = facing.sqrMagnitude > 0 ? facing : Vector3.forward;
                 territoryIndex = i;
                 anglerGoalAt = 0;
                 if (firstAnglerArrival) main.AnglerStage = HuntStage.Watching;

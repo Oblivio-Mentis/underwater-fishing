@@ -40,7 +40,12 @@ namespace Raid.Nereid.Editor
         public static string Status { get;private set; }="Idle";
 
         [MenuItem("RAID/QA/Run reef encounters on host")]
-        public static void Start()
+        public static void Start() => Begin(false);
+
+        [MenuItem("RAID/QA/Check wild arrivals on both depths")]
+        public static void StartArrivals() => Begin(true);
+
+        static void Begin(bool checkArrivals)
         {
             if(checks!=null)throw new InvalidOperationException("Reef probe is already running.");
             world=RaidWorld.Instance;threats=ThreatDirector.Instance;
@@ -63,8 +68,59 @@ namespace Raid.Nereid.Editor
             savePath=(string)Field(world,"savePath").GetValue(world);
             // The real save object never receives fixture cargo or a save write.
             Field(world,"savePath").SetValue(world,null);
-            checks=Sequence().GetEnumerator();waiting=null;Status="Running";
+            checks=(checkArrivals ? WildArrivals() : Sequence()).GetEnumerator();waiting=null;Status="Running";
             EditorApplication.update+=Tick;
+        }
+
+        static IEnumerable<Until> WildArrivals()
+        {
+            var ship = NereidVessel.Active;
+            if (UnityEngine.Object.FindAnyObjectByType<GoshaHuntTrial>())
+                throw new InvalidOperationException("The Gosha trial is active during an ordinary expedition");
+            for (int depth = 1; depth <= 2; depth++)
+            {
+                Stage(depth);
+                Place(NereidDeckNavigation.CrewSpawn(0, Vector3.up));
+                yield return Wait($"Depth {depth} crew is inside", () => diver.IsInside);
+                var ahead = diver.transform.position + Vector3.up * .6f + diver.AimDirection * 36f;
+                if (ReefHabitats.CanArrive(ahead, 0, 48, true))
+                    throw new InvalidOperationException("Aboard observer did not protect the window sightline");
+                var fish = UnityEngine.Object.FindObjectsByType<FishActor>().Where(f => f.depthTier == depth).ToArray();
+                var seen = new HashSet<long>();
+                var zones = new HashSet<string>();
+                int capacity = Math.Min(fish.Length, fish.First().HabitatPopulationLimit);
+                float closestFish = float.PositiveInfinity, stalkerDistance = 0f, eelDistance = 0f;
+                yield return Wait($"Depth {depth} fills its habitats with the crew on board", () =>
+                {
+                    int active = 0;
+                    foreach (var animal in fish)
+                    {
+                        if (!animal.InHabitat) continue;
+                        active++;
+                        if (!seen.Add(animal.CargoId)) continue;
+                        float distance = Mathf.Sqrt(ship.HullDistanceSquared(animal.transform.position));
+                        if (distance < ship.fishArrivalClearance - .15f)
+                            throw new InvalidOperationException($"{animal.SpeciesId} entered {animal.HabitatName} at {distance:F1} m from hull");
+                        closestFish = Mathf.Min(closestFish, distance);
+                        zones.Add(animal.HabitatName);
+                    }
+                    if (stalkerDistance == 0f && threats.AnglerPresent)
+                    {
+                        stalkerDistance = Mathf.Sqrt(ship.HullDistanceSquared(threats.AnglerPosition));
+                        if (stalkerDistance < ship.predatorArrivalClearance) throw new InvalidOperationException("Stalker arrived beside hull");
+                    }
+                    if (eelDistance == 0f && threats.Reef.HasEel)
+                    {
+                        eelDistance = Mathf.Sqrt(ship.HullDistanceSquared(threats.Reef.Eel));
+                        if (eelDistance < ship.predatorArrivalClearance) throw new InvalidOperationException("Net eel arrived beside hull");
+                    }
+                    return active >= capacity && stalkerDistance > 0 && (depth == 1 || eelDistance > 0);
+                }, 40);
+                passed.Add($"Depth {depth}: {capacity} fish across {zones.Count} habitats, closest arrival {closestFish:F1} m, Stalker {stalkerDistance:F1} m"
+                    + (depth == 2 ? $", Net eel {eelDistance:F1} m" : ""));
+                var start = threats.AnglerPosition;
+                yield return Wait($"Depth {depth} Stalker swims on patrol", () => Vector3.Distance(start, threats.AnglerPosition) > 2f, 14);
+            }
         }
 
         static IEnumerable<Until> Sequence()

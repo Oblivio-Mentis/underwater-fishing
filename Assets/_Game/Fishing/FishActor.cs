@@ -50,6 +50,7 @@ namespace Raid
         // smoothed, so a 20 Hz snapshot stream reads as continuous swimming.
         private Vector3 netVelocity, followVelocity;
         private float netReceivedAt;
+        private long lastVisualCargoId;
         // Host-side render interpolation: the simulation steps at the fixed rate, the model glides between steps.
         private Vector3 fixedPrevPosition, fixedPosition;
         private Quaternion fixedPrevRotation = Quaternion.identity, fixedRotation = Quaternion.identity;
@@ -133,6 +134,7 @@ namespace Raid
                 _colliders=new Collider[] { SurfaceCollider(_model.transform,catchModel.RestBody),
                     SurfaceCollider(tailSurface,tailSurface.GetComponent<MeshFilter>().sharedMesh) };
             }
+            foreach (var body in _renderers) body.enabled = false;
             _tint = new MaterialPropertyBlock();
             _snapshot.OnChange += OnSnapshotChanged;
             if (tuning != null) _snapshot.UpdateSettings(new SyncTypeSettings(Mathf.Max(0.02f, tuning.snapshotInterval)));
@@ -200,7 +202,9 @@ namespace Raid
             return true;
         }
 
-        public void SetDepthActive(bool active)
+        public void SetDepthActive(bool active) => SetDepthActive(active, _origin, transform.rotation);
+
+        void SetDepthActive(bool active, Vector3 position, Quaternion rotation)
         {
             if (!IsServerInitialized) return;
             if(nightSuppressed)active=false;
@@ -212,12 +216,12 @@ namespace Raid
             hookAvailableAt=avoidUntil=0;
             _depthActive = active;
             fixedFrames = 0;
-            transform.position = _origin;
+            transform.SetPositionAndRotation(position, rotation);
             DesiredState = FishMode.Roam;
             _runtime?.Reset();
             var state = _snapshot.Value;
-            state.Position = _origin;
-            state.Rotation = transform.rotation;
+            state.Position = position;
+            state.Rotation = rotation;
             state.Startled = state.Reserved = false;
             state.Active = active;
             state.Stowed = false;
@@ -372,7 +376,7 @@ namespace Raid
         {
             if (!IsClientInitialized) return;
             var visual = _snapshot.Value;
-            bool snap = visual.Active && (!lastVisualActive || (transform.position - visual.Position).sqrMagnitude > 64);
+            bool snap = visual.Active && (!lastVisualActive || visual.CaptureId != lastVisualCargoId || (transform.position - visual.Position).sqrMagnitude > 64);
             if (!IsServerInitialized && visual.Active)
             {
                 if (snap) { transform.position = visual.Position; followVelocity = Vector3.zero; netVelocity = Vector3.zero; }
@@ -388,6 +392,7 @@ namespace Raid
                 transform.rotation = Quaternion.Slerp(transform.rotation, visual.Rotation, turnBlend);
             }
             lastVisualActive = visual.Active;
+            lastVisualCargoId = visual.CaptureId;
             bool nightWild=RaidWorld.Instance && RaidWorld.Instance.IsNight && Mode!=FishMode.Captured;
             bool collidable = !nightWild && !visual.Reserved && visual.Active && Mode != FishMode.Transported && Mode != FishMode.Captured;
             bool visible = !nightWild && visual.Active && Mode != FishMode.Transported && !visual.Stowed && !IsHeldByLocalPlayer;
@@ -410,7 +415,7 @@ namespace Raid
             if (!asServer)
             {
                 float gap = Time.time - netReceivedAt;
-                if (gap > .001f && gap < .5f && previous.Active && next.Active)
+                if (gap > .001f && gap < .5f && previous.Active && next.Active && previous.CaptureId == next.CaptureId)
                     netVelocity = Vector3.Lerp(netVelocity, (next.Position - previous.Position) / gap, .6f);
                 else netVelocity = Vector3.zero;
                 netReceivedAt = Time.time;

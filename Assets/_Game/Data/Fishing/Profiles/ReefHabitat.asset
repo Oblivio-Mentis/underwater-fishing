@@ -18,11 +18,12 @@ MonoBehaviour:
   - name: Boarding Reef
     depthTier: 1
     role: 0
-    entrySchool: 1
+    entrySchool: 0
     anchors:
     - {x: 28, y: -5, z: -25}
     - {x: 31, y: -5.5, z: -31}
     - {x: 34, y: -6, z: -35}
+    - {x: 43, y: -7, z: -42}
     - {x: 28, y: -7, z: -34}
     radius: 3.5
     ceiling: -2
@@ -30,11 +31,12 @@ MonoBehaviour:
   - name: Rift Approach
     depthTier: 2
     role: 1
-    entrySchool: 1
+    entrySchool: 0
     anchors:
     - {x: 29, y: -6.2, z: -26}
     - {x: 33, y: -7, z: -30}
     - {x: 36, y: -8.5, z: -35}
+    - {x: 47, y: -8, z: -42}
     - {x: 29, y: -8, z: -34}
     radius: 3.5
     ceiling: -3
@@ -93,6 +95,7 @@ MonoBehaviour:
     - {x: -21, y: -8, z: -24}
     - {x: -25, y: -8, z: -31}
     - {x: -28, y: -7.5, z: -37}
+    - {x: -46, y: -8, z: -45}
     - {x: -23, y: -9, z: -41}
     - {x: -19, y: -8, z: -31}
     radius: 3.0
@@ -106,6 +109,7 @@ MonoBehaviour:
     - {x: -10, y: -9, z: 28}
     - {x: -13, y: -9.3, z: 30}
     - {x: -10, y: -10, z: 37}
+    - {x: -12, y: -9, z: 49}
     - {x: -5, y: -8, z: 38}
     radius: 2.2
     ceiling: -5.5
@@ -117,6 +121,7 @@ MonoBehaviour:
     - {x: 24, y: -7, z: 3}
     - {x: 26, y: -8, z: 8}
     - {x: 28, y: -9, z: 14}
+    - {x: 44, y: -8, z: 18}
     - {x: 23, y: -9, z: 19}
     - {x: 22, y: -7, z: 11}
     radius: 2.8
@@ -177,6 +182,7 @@ MonoBehaviour:
     - {x: 16, y: -17, z: 27}
     - {x: 22, y: -17, z: 29}
     - {x: 19, y: -15, z: 35}
+    - {x: 22, y: -15, z: 46}
     - {x: 14, y: -16, z: 32}
     radius: 3.0
     ceiling: -11
@@ -189,6 +195,7 @@ MonoBehaviour:
     - {x: -24, y: -17, z: -32}
     - {x: -29, y: -21, z: -35}
     - {x: -30, y: -22, z: -40}
+    - {x: -42, y: -19, z: -51}
     - {x: -24, y: -18, z: -44}
     radius: 2.2
     ceiling: -9

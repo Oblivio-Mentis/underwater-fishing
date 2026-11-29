@@ -11,6 +11,9 @@ namespace Raid.Nereid
         public static NereidVessel Active { get; private set; }
         public const float GalleryAftFoot=-6.75f, GalleryAftTop=-4.5f, GalleryBowTop=3f, GalleryBowFoot=5.45f;
         public Bounds[] sealedRooms;
+        [Header("Wildlife arrivals (metres from the hull)")]
+        [Min(0)] public float fishArrivalClearance = 30f;
+        [Min(0)] public float predatorArrivalClearance = 40f;
         [Min(.1f)] public float indoorGravity=18f;
         [Min(0)] public float indoorJumpHeight=.8f;
         [Min(0)] public float indoorWalkSpeed=4.5f;
@@ -68,6 +71,26 @@ namespace Raid.Nereid
             foreach(var room in sealedRooms)if(room.Contains(point))return true;
             return false;
         }
+        internal float HullDistanceSquared(Vector3 point)
+        {
+            float nearest = float.PositiveInfinity;
+            var navigation = NereidDeckNavigation.Active;
+            if (navigation && navigation.rooms)
+                foreach (var volume in navigation.rooms.dryCompartments)
+                    if (volume.room)
+                        nearest = Mathf.Min(nearest, DistanceToRoom(volume.room, volume.localBounds, point));
+            if (float.IsPositiveInfinity(nearest) && sealedRooms != null)
+                foreach (var room in sealedRooms)
+                    nearest = Mathf.Min(nearest, DistanceToRoom(transform, room, point));
+            return float.IsPositiveInfinity(nearest) ? (point - transform.position).sqrMagnitude : nearest;
+        }
+
+        static float DistanceToRoom(Transform frame, Bounds room, Vector3 point)
+        {
+            var closest = room.ClosestPoint(frame.InverseTransformPoint(point));
+            return (frame.TransformPoint(closest) - point).sqrMagnitude;
+        }
+
         public bool ContainsWalkingDeck(Vector3 point)
         {
             return airlock!=null&&airlock.Contains(point)?!airlock.IsSubmerged(point):ContainsSealed(point);
