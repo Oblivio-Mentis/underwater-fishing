@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Raid
 {
-    // Hunt cycle numbers for the reef angler (Фонарник). Territory offsets are relative to ThreatTuning.predatorSpawn.
+    // Hunt cycle numbers for the reef stalker (Сталкер). Territory offsets are relative to ThreatTuning.predatorSpawn.
     [CreateAssetMenu(menuName = "RAID/Predator profile")]
     public sealed class PredatorProfile : ScriptableObject
     {
@@ -10,10 +10,10 @@ namespace Raid
         public Vector3[] territoryOffsets = { Vector3.zero, new(6, -1.2f, -6), new(-2, .4f, -8), new(4, -2, 3) };
         [Min(1f)] public float territoryRadius = 7f;
         [Min(.1f)] public float territoryHeight = 2.2f;
-        [Min(.1f)] public float bodyRadius = .53f;
+        [Min(.1f)] public float bodyRadius = .76f;
         [Min(1f)] public float leashDistance = 30f;
         [Min(0f)] public float respawnMinDistance = 11f;
-        [Min(0f)] public float respawnClearView = 20f;
+        [Min(0f)] public float respawnClearView = 46f;
         [Min(.1f)] public float respawnRetrySeconds = 2f;
         public int seed = 4471;
 
@@ -29,10 +29,35 @@ namespace Raid
         [Min(1f)] public float deepSpeedMultiplier = 1.14f;
         [Min(0f)] public float senseDelay = .3f;
         [Min(.1f)] public float sensePeriod = .18f;
-        [Min(0f)] public float noiseDistance = 14f;
+        [Min(0f)] public float noiseDistance = 25f;
         [Min(0f)] public float noiseMemory = 8f;
         [Min(0f)] public float noiseCooldown = 8f;
         [Min(.1f)] public float losLossTimeout = 1.4f;
+
+        [Header("Distant observation")]
+        [Min(6)] public float surveyDistance = 28f;
+        [Tooltip("At this distance the hunter first crosses illuminated open water if a swimming lane is clear.")]
+        [Min(6)] public float openPassDistance = 18f;
+        [Range(0, 1)] public float openPassChance = .34f;
+        [Min(1)] public float openPassWidth = 13f;
+        [Tooltip("Seconds spent swimming in cover before crossing back into the fishing lane.")]
+        public Vector2 coverSeconds = new(3.2f, 4.6f);
+        [Min(1)] public float surveySpeed = 2.2f;
+        public Vector2 surveySeconds = new(5, 9);
+        [Range(0, 1)] public float surveyInterest = .62f;
+        [Range(0, 1)] public float surveyFishingInterest = .86f;
+        [Min(1)] public float surveyCooldown = 17f;
+
+        [Header("Stalker swim pose")]
+        [Range(10,70)] public float displayJawDegrees = 42f;
+        [Range(10,80)] public float strikeJawDegrees = 59f;
+        [Range(.1f,1)] public float strokeSeconds = .54f;
+        [Range(.1f,3)] public float coastSeconds = 1.42f;
+        [Range(0,36)] public float turnBank = 22f;
+
+        [Header("Reef soundscape")]
+        public AudioClip waterBed, regulator, farCall, bodyWash, rushingWater, jawImpact;
+        [Range(0, 1)] public float reefVolume = .62f;
 
         [Header("Investigate and circle")]
         [Min(.1f)] public float investigateSpeed = 2.4f;

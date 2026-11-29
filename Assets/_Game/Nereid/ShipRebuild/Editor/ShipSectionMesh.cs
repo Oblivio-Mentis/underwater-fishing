@@ -140,12 +140,13 @@ namespace Raid.Nereid.Editor
             Box(mat,centre,size);Collision(centre,size);
         }
 
-        internal void Lamp(string name, Color color, Vector3 p, float intensity, float worldRange)
+        internal Light Lamp(string name, Color color, Vector3 p, float intensity, float worldRange)
         {
             var lamp=new GameObject(name).AddComponent<Light>();
             lamp.transform.SetParent(node,false);lamp.transform.localPosition=p-pivot;
             lamp.type=LightType.Point;lamp.color=color;lamp.intensity=intensity;lamp.range=worldRange;
             lamp.shadows=LightShadows.None;lamp.renderMode=LightRenderMode.Auto;
+            return lamp;
         }
 
         // All fittings in a room kit share one standard URP/Lit atlas, including metal and emission.

@@ -35,7 +35,7 @@
   "cageNearbyDamage": 0.06,
   "monsters": [
     {
-      "id": "ReefAngler",
+      "id": "Defense.Stalker",
       "deepOnly": false,
       "minSize": 0,
       "allowAuto": true,

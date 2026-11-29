@@ -69,7 +69,8 @@ Shader "RAID/Nereid Hull Coating"
             {
                 // A broad patch of downwelling light gives rounded ballast skins a readable terminator.
                 half sky=saturate(.5+.5*dot(normal,half3(-.47,.84,-.27)));
-                half3 light=half3(.15,.23,.27)+half3(.23,.45,.52)*sky;
+                // Surface return separates the upper chines from the deep side plates at grazing distance.
+                half3 light=half3(.15,.23,.27)+half3(.23,.45,.52)*sky + half3(.16,.20,.19)*sky*sky;
                 // Approximate the diffuse return from the actual floodlit patches on the sandy bed.
                 [unroll] for(int i=0;i<3;i++)
                 {

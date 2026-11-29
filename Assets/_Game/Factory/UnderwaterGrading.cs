@@ -51,27 +51,27 @@ namespace Raid
         public State shallow=new()
         {
             label="Depth I — reef shelf",
-            sky=new(.17f,.29f,.34f),equator=new(.11f,.20f,.25f),ground=new(.07f,.12f,.15f),
-            tintTop=new(.024f,.118f,.154f),tintBottom=new(.027f,.076f,.123f),
-            fogTop=.042f,fogBottom=.052f,
-            exposureTop=-.02f,exposureBottom=-.16f,
-            saturationTop=-10f,saturationBottom=-14f,
-            contrastTop=11f,contrastBottom=13f,
-            vignette=.16f,oceanFill=.20f,
-            clarityTop=new(.00136f,1.17f,.68f,0),clarityBottom=new(.0023f,1.17f,.68f,0)
+            sky=new(.145f,.265f,.3f),equator=new(.071f,.159f,.19f),ground=new(.035f,.08f,.103f),
+            tintTop=new(.016f,.077f,.091f),tintBottom=new(.008f,.04f,.06f),
+            fogTop=.029f,fogBottom=.041f,
+            exposureTop=.075f,exposureBottom=-0.015f,
+            saturationTop=-2,saturationBottom=-4,
+            contrastTop=10,contrastBottom=12,
+            vignette=.11f,oceanFill=.235f,bloom=.19f,bloomThreshold=1.18f,
+            clarityTop=new(.00088f,1.06f,.61f,0),clarityBottom=new(.00143f,1.04f,.66f,0)
         };
         public State abyss=new()
         {
             label="Depth II — needle rift",
-            sky=new(.115f,.155f,.19f),equator=new(.075f,.10f,.13f),ground=new(.04f,.055f,.075f),
-            tintTop=new(.022f,.042f,.072f),tintBottom=new(.024f,.034f,.082f),
-            fogTop=.062f,fogBottom=.075f,
-            exposureTop=.14f,exposureBottom=.02f,
-            saturationTop=-10f,saturationBottom=-13f,
-            contrastTop=11f,contrastBottom=13f,
-            vignette=.18f,oceanFill=.05f,
-            bloom=.30f,bloomThreshold=1.18f,
-            clarityTop=new(.00625f,1.04f,1f,0),clarityBottom=new(.0094f,1.04f,1f,0)
+            sky=new(.092f,.15f,.186f),equator=new(.053f,.098f,.133f),ground=new(.028f,.059f,.076f),
+            tintTop=new(.013f,.036f,.059f),tintBottom=new(.009f,.027f,.052f),
+            fogTop=.059f,fogBottom=.07f,
+            exposureTop=.14f,exposureBottom=.04f,
+            saturationTop=-6,saturationBottom=-9,
+            contrastTop=11,contrastBottom=13,
+            vignette=.17f,oceanFill=.055f,
+            bloom=.23f,bloomThreshold=1.22f,
+            clarityTop=new(.0052f,1.015f,.94f,0),clarityBottom=new(.0079f,1.02f,.97f,0)
         };
 
         public State Deck=>deck;

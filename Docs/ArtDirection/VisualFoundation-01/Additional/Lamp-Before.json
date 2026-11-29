@@ -1,0 +1,62 @@
+{
+    "status": "passed",
+    "phase": "V12",
+    "error": "",
+    "device": "NVIDIA GeForce RTX 4070",
+    "api": "Direct3D11",
+    "quality": "PC",
+    "scene": "InterfaceVerticalSlice",
+    "width": 1920,
+    "height": 1080,
+    "renderScale": 1.0,
+    "views": [
+        {
+            "id": "V11",
+            "error": "",
+            "specimen": "",
+            "owner": 0,
+            "peer": 1,
+            "samples": 0,
+            "lines": 0,
+            "eye": {
+                "x": 37.0,
+                "y": -10.399999618530274,
+                "z": -35.0
+            },
+            "forward": {
+                "x": 0.4226078987121582,
+                "y": 0.03622332587838173,
+                "z": -0.9055886268615723
+            },
+            "fov": 80.0,
+            "medianMs": 0.0,
+            "p95Ms": 0.0,
+            "inside": false,
+            "helmet": false
+        },
+        {
+            "id": "V12",
+            "error": "",
+            "specimen": "",
+            "owner": 0,
+            "peer": 1,
+            "samples": 0,
+            "lines": 0,
+            "eye": {
+                "x": 37.0,
+                "y": -10.399999618530274,
+                "z": -35.0
+            },
+            "forward": {
+                "x": 0.4226078987121582,
+                "y": 0.03622332587838173,
+                "z": -0.9055886268615723
+            },
+            "fov": 80.0,
+            "medianMs": 0.0,
+            "p95Ms": 0.0,
+            "inside": false,
+            "helmet": true
+        }
+    ]
+}

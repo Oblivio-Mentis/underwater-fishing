@@ -15,6 +15,9 @@ namespace Raid
 
         readonly Dictionary<long,LooseFishMotion> looseFishMotion=new();
         readonly HashSet<long> blastCatches=new();
+        internal bool IsBlastCatch(long id) => id>0 && blastCatches.Contains(id);
+        internal void RememberBlastCatch(long id) { if(id>0) blastCatches.Add(id); }
+
         const float CorpseRadius=.082f, CorpseNoticeDistance=28f, CorpseCleanUpDelay=12f;
         readonly RaycastHit[] corpseHits=new RaycastHit[8];
 
@@ -138,7 +141,7 @@ namespace Raid
 
         void PresentDeadFish()
         {
-            if(fishModel)fishModel.enabled=false;
+            if(fishModel)fishModel.SetDead();
             var surfaces=(carcass?carcass:fishModel.gameObject).GetComponentsInChildren<MeshRenderer>();
             var ink=new MaterialPropertyBlock();
             foreach(var skin in surfaces)

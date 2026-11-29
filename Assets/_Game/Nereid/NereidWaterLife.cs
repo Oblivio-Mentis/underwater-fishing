@@ -202,7 +202,19 @@ namespace Raid.Nereid
             if (wet)
             {
                 clouds[0].transform.position = eye.transform.position;
-                specks.SetFloat("_Density",deep?tuning.deepDensity:tuning.shallowDensity);
+                // Fine detritus collects below the shelf edge and in the lee of the kelp.
+                // The same camera-relative mesh represents all three conditions.
+                var pos=eye.transform.position;
+                float bottom=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-8,-17,pos.y));
+                float lee=tuning.shallowDensity;
+                if(!deep)
+                {
+                    float nearest=float.PositiveInfinity;
+                    foreach(var grove in groves[0])
+                        if(grove.enabled) nearest=Mathf.Min(nearest,(grove.bounds.ClosestPoint(pos)-pos).sqrMagnitude);
+                    lee*=Mathf.Clamp01(.56f+.29f*bottom+.15f/(1+.12f*nearest));
+                }
+                specks.SetFloat("_Density",deep?tuning.deepDensity:lee);
                 specks.SetFloat("_DeepWater",deep?1:0);
                 var lockRoom = NereidAirlock.Active;
                 specks.SetFloat("_Waterline", lockRoom != null && lockRoom.Contains(eye.transform.position)
@@ -223,6 +235,15 @@ namespace Raid.Nereid
             }
             for (int i=n; i<swimmers.Length; i++) swimmers[i] = Vector4.zero;
             kelp.SetVectorArray("_KelpSwimmers",swimmers);
+            var hunter = ThreatDirector.Instance;
+            Vector4 body = Vector4.zero;
+            if (hunter && hunter.AnglerPresent)
+            {
+                var position = hunter.ReefHunterDisplayPosition;
+                body = new Vector4(position.x,position.y,position.z,1);
+                kelp.SetVector("_KelpHunterForward",hunter.ReefHunterHeading);
+            }
+            kelp.SetVector("_KelpHunter",body);
         }
 
         void OnDisable()

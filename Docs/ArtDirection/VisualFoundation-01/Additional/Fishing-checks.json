@@ -1,0 +1,98 @@
+[
+  {
+    "run": "main-full",
+    "status": "failed",
+    "stoppedAt": "Grip stabilization and friend tether rescue",
+    "error": "System.InvalidOperationException: Friend tether did not counter towing: 3,333 -> 4,407 m.",
+    "passed": [
+      "Distinct connected owners 0 and 1",
+      "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+      "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+      "Approach with a slack line and no reel did not wind or collect the fish.",
+      "Needlefish fight phases: Lateral>SurgeWindup",
+      "First fish reached the hand with 7,54 stamina remaining.",
+      "Needlefish captured and stowed by one diver.",
+      "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+      "Inside the hand radius a confirmed shot alone did not collect the fish.",
+      "Lanternfish fight phases: HookShock>SurgeWindup",
+      "Lanternfish captured and stowed by one diver.",
+      "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+      "Needlefish fight phases: HookShock>SurgeWindup>Surge>Lateral>SurgeWindup>Surge>Lateral>SurgeWindup",
+      "Needlefish captured and stowed by one diver.",
+      "Fight variety over 3 fights: 3 distinct sequences, phases Lateral,SurgeWindup,HookShock,Surge.",
+      "Three loaded pockets include two distinct catches from one repopulating shoal; selecting a fish suppresses harpoon fire.",
+      "Server accepted the shot on a visible fourth small fish and retained exactly three pockets.",
+      "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+      "Confirmed hook widened the owned camera; zero intensity restored base FOV.",
+      "Continuous solo tow without LMB: camera 115°; toward fish 1,210 m; away 0,000 m; sideways 0,000 m; fish escape 1,620 m.",
+      "Host hook 0/#5, remote measured hook 1/#1, host/peer frames 1670/717, attached travel 4,914/1,032 m, worst tip drift 0,000005/0,000005 m, worst nock drift 0,000000/0,000000 m.",
+      "Both rendered independent server-confirmed projectiles; two attached harpoons kept the heavy fish in crew tow even from opposite directions.",
+      "E grip reduced a tensioned single line's tug target from 3,600 to 1,980 m/s without replacing the second hook."
+    ]
+  },
+  {
+    "run": "candidate-full",
+    "status": "failed",
+    "stoppedAt": "Continuous solo tow without reel input",
+    "error": "System.InvalidOperationException: Continuous tow did not follow the expected pull axes: camera 115°; toward fish 0,000 m; away 0,000 m; sideways 0,000 m; fish escape 0,287 m.",
+    "passed": [
+      "Distinct connected owners 0 and 1",
+      "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+      "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+      "Approach with a slack line and no reel did not wind or collect the fish.",
+      "Needlefish fight phases: SurgeWindup>Surge>Lateral",
+      "First fish reached the hand with 5,31 stamina remaining.",
+      "Needlefish captured and stowed by one diver.",
+      "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+      "Inside the hand radius a confirmed shot alone did not collect the fish.",
+      "Lanternfish fight phases: HookShock>LastEscape>Lateral",
+      "Lanternfish captured and stowed by one diver.",
+      "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+      "Needlefish fight phases: HookShock>SurgeWindup>Surge>Lateral>SurgeWindup>Surge>Lateral>SurgeWindup",
+      "Needlefish captured and stowed by one diver.",
+      "Fight variety over 3 fights: 3 distinct sequences, phases SurgeWindup,Surge,Lateral,HookShock,LastEscape.",
+      "Three loaded pockets include two distinct catches from one repopulating shoal; selecting a fish suppresses harpoon fire.",
+      "Server accepted the shot on a visible fourth small fish and retained exactly three pockets.",
+      "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+      "Confirmed hook widened the owned camera; zero intensity restored base FOV."
+    ]
+  },
+  {
+    "run": "candidate-full-repeat",
+    "status": "failed",
+    "stoppedAt": "Heavy solo attempt",
+    "error": "System.InvalidOperationException: No visible firing position around Bristlefish in ",
+    "passed": [
+      "Distinct connected owners 0 and 1",
+      "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+      "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+      "Approach with a slack line and no reel did not wind or collect the fish.",
+      "Needlefish fight phases: SurgeWindup>Surge>Lateral",
+      "First fish reached the hand with 5,31 stamina remaining.",
+      "Needlefish captured and stowed by one diver.",
+      "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+      "Inside the hand radius a confirmed shot alone did not collect the fish.",
+      "Lanternfish fight phases: HookShock>LastEscape>Lateral",
+      "Lanternfish captured and stowed by one diver.",
+      "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+      "Needlefish fight phases: HookShock>SurgeWindup>Surge>Lateral>SurgeWindup>Surge>Weakened>Lateral",
+      "Needlefish captured and stowed by one diver.",
+      "Fight variety over 3 fights: 3 distinct sequences, phases SurgeWindup,Surge,Lateral,HookShock,LastEscape,Weakened.",
+      "Three loaded pockets include two distinct catches from one repopulating shoal; selecting a fish suppresses harpoon fire.",
+      "Server accepted the shot on a visible fourth small fish and retained exactly three pockets.",
+      "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0."
+    ]
+  },
+  {
+    "run": "candidate-isolated-tow",
+    "status": "failed",
+    "stoppedAt": "Camera position after the active line breaks",
+    "error": "System.InvalidOperationException: Held reel did not break or lose the line.",
+    "passed": [
+      "Distinct connected owners 0 and 1",
+      "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+      "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+      "Continuous solo tow without LMB: camera 115°; toward fish 0,647 m; away 0,000 m; sideways 0,000 m; fish escape 0,650 m."
+    ]
+  }
+]

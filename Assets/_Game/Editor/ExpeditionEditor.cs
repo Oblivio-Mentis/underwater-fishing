@@ -25,7 +25,7 @@ namespace Raid.Editor
             ("Угрозы", "t:ThreatTuning", "Assets/_Game"),
             ("Оборона подлодки", "t:DefenseTuning", "Assets/_Game"),
             ("Рой хищников", "t:DefenseAtmosphereSettings", "Assets/_Game"),
-            ("Удильщик", "t:PredatorProfile", "Assets/_Game"),
+            ("Сталкер", "t:PredatorProfile", "Assets/_Game"),
             ("Прогрессия", "t:ProgressionTuning", "Assets/_Game"),
             ("Дерево прокачки", "RadialProgressionCatalog", "Assets/_Game"),
             ("Вода и видимость", "t:NereidWaterTuning", "Assets/_Game"),
@@ -41,10 +41,10 @@ namespace Raid.Editor
         Vector2 scroll;
         static readonly string[] Pages={"Объект","Спавн","Параметры"};
         static readonly (string field,string label)[] SpawnFields={
-            ("anglerEnabled","Удильщик"),("raiderEnabled","Налётчик"),("clamEnabled","Моллюск"),
+            ("anglerEnabled","Сталкер"),("raiderEnabled","Налётчик"),("clamEnabled","Моллюск"),
             ("eelEnabled","Угорь"),("krakenEnabled","Кракен"),("raiderArrival","Прибытие налётчика"),
             ("clamSite","Место моллюска"),("krakenSite","Место кракена"),
-            ("anglerTerritories","Зоны удильщика"),("eelPatrol","Патруль угря"),("defenseApproaches","Заходы атакующих групп")
+            ("anglerTerritories","Зоны сталкера"),("eelPatrol","Патруль угря"),("defenseApproaches","Заходы атакующих групп")
         };
 
         [MenuItem("RAID/Редактор экспедиции",false,0)]
@@ -174,7 +174,7 @@ namespace Raid.Editor
             var zones=layout.ForDepth(depth+1);
             var data=new SerializedObject(layout);
             var map=data.FindProperty(depth==0?"shallows":"rift");
-            EditorGUILayout.HelpBox("Выберите маркер и двигайте его инструментом Move. Моллюск и кракен привязываются к дну. Точка удильщика и патруль угря задают центр области прибытия.",MessageType.Info);
+            EditorGUILayout.HelpBox("Выберите маркер и двигайте его инструментом Move. Моллюск и кракен привязываются к дну. Точка сталкера и патруль угря задают центр области прибытия.",MessageType.Info);
             using(new EditorGUI.DisabledScope(Application.isPlaying))
             {
                 foreach(var (field,label) in SpawnFields)
@@ -186,8 +186,8 @@ namespace Raid.Editor
             using(new EditorGUILayout.HorizontalScope())
             using(new EditorGUI.DisabledScope(Application.isPlaying))
             {
-                if(GUILayout.Button("+ Зона удильщика"))
-                    zones.anglerTerritories=AddSpawn(layout,zones.anglerTerritories,"Удильщик",zones.raiderArrival);
+                if(GUILayout.Button("+ Зона сталкера"))
+                    zones.anglerTerritories=AddSpawn(layout,zones.anglerTerritories,"Сталкер",zones.raiderArrival);
                 if(zones.eelEnabled && GUILayout.Button("+ Участок патруля угря"))
                     zones.eelPatrol=AddSpawn(layout,zones.eelPatrol,"Угорь",zones.krakenSite?zones.krakenSite:zones.clamSite);
             }

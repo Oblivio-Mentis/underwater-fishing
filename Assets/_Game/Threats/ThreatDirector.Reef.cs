@@ -7,7 +7,7 @@ namespace Raid
     public sealed partial class ThreatDirector
     {
         // Watching = patrol. Investigate/Circle/Overshoot were added for the full hunt; Display/Pursuit/Recovery keep their meaning.
-        public enum HuntStage : byte { Watching, Display, Pursuit, Recovery, Investigate, Circle, Overshoot }
+        public enum HuntStage : byte { Watching, Display, Pursuit, Recovery, Investigate, Circle, Overshoot, Survey }
         [System.Serializable]
         public struct ReefSnapshot
         {
@@ -40,6 +40,7 @@ namespace Raid
         EelMemory mainEel=new();
         float clamCooldown;
         NereidFauna reefView;
+        ReefEncounterAudio reefAudio;
         void ResetReef()
         {
             reefState.Value=default;
@@ -140,14 +141,15 @@ namespace Raid
             return false;
         }
 
-        public float NearbyDanger(Vector3 eye)
+        public float NearbyDanger(Vector3 eye, bool engagedAnglerOnly=false)
         {
             var r=reefState.Value;
             var main=state.Value;
             float nearest=main.WaveActive && !main.WaveAwaitingEntry?Vector3.Distance(eye,main.WavePosition):float.PositiveInfinity;
             if(r.Active)
             {
-                if(main.PredatorHealth>0)nearest=Mathf.Min(nearest,Vector3.Distance(eye,main.PredatorPosition));
+                if(main.PredatorHealth>0 && (!engagedAnglerOnly || main.AnglerStage == HuntStage.Pursuit))
+                    nearest=Mathf.Min(nearest,Vector3.Distance(eye,main.PredatorPosition));
                 if(r.HasEel)nearest=Mathf.Min(nearest,Vector3.Distance(eye,r.Eel));
                 if(nightEelState.Value.HasEel)nearest=Mathf.Min(nearest,Vector3.Distance(eye,nightEelState.Value.Eel));
                 if(r.KrakenPhase!=0)nearest=Mathf.Min(nearest,Vector3.Distance(eye,r.Sweep));
@@ -375,7 +377,12 @@ namespace Raid
             {
                 var group=new GameObject("Fishing-ground encounters");
                 group.transform.SetParent(transform,true);
-                reefView=group.AddComponent<NereidFauna>();reefView.Build(predatorView);
+                reefView=group.AddComponent<NereidFauna>();reefView.Build();
+                if (P.waterBed)
+                {
+                    reefAudio = group.AddComponent<ReefEncounterAudio>();
+                    reefAudio.Bind(P);
+                }
             }
             if(reefView!=null)
             {

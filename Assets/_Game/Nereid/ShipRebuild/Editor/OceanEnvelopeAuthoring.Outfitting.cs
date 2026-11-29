@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEditor;
 
 namespace Raid.Nereid.Editor
 {
@@ -30,6 +31,7 @@ namespace Raid.Nereid.Editor
                     light.transform.localRotation=Quaternion.LookRotation(facing);light.type=LightType.Spot;
                     light.spotAngle=54;light.innerSpotAngle=26;light.range=24;light.color=new(1,.77f,.52f);
                     light.intensity=180;light.shadows=LightShadows.None;
+                    if (z < 0) FitBeam(light);
                 }
                 PaintMark(side);
             }
@@ -64,6 +66,65 @@ namespace Raid.Nereid.Editor
                     (u,v)=>new Vector3(.18f,Mathf.Sin(v*2*Mathf.PI),Mathf.Cos(v*2*Mathf.PI)));
             collar.Surface(teal,1,12,(u,v)=>Shell(1,v,Mix(1,.91f,u)),(u,v)=>Vector3.right);
             foreach(float start in new[]{.053f,.39f})collar.Ring(amber,v=>Shell(.91f,start+.051f*v,1.022f),.045f,2);
+            // Set behind the upper collar lens; the beam grazes the lip and the recovery platform.
+            var source = new Vector3(10.52f,2.16f,-12.54f);
+            var wash = new GameObject("Boarding collar porch light").AddComponent<Light>();
+            wash.transform.SetParent(collar.node,false);
+            wash.transform.localPosition = source - collar.node.localPosition;
+            wash.transform.localRotation = Quaternion.LookRotation(new Vector3(11.20f,.12f,-14.64f)-source);
+            wash.type=LightType.Spot;wash.range=12;wash.spotAngle=88;wash.innerSpotAngle=49;
+            wash.color=new Color(1f,.74f,.49f);wash.intensity=180;wash.shadows=LightShadows.None;
+        }
+
+        static void FitBeam(Light fixture)
+        {
+            const string models = "Assets/_Game/Nereid/DefenseShield/Models/";
+            var cone = new GameObject("Light through suspended water");
+            cone.transform.SetParent(fixture.transform,false);
+            float length = fixture.range * .5f; // NEREID is placed in the scene at 2 m per hull unit.
+            float radius = length * Mathf.Tan(fixture.spotAngle*.5f*Mathf.Deg2Rad);
+            cone.transform.localScale = new Vector3(radius,radius,length);
+            cone.AddComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(models+"Defense beam volume.asset");
+            var renderer = cone.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(models+"Defense beam in water.mat");
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            var beam = new SerializedObject(cone.AddComponent<NereidPracticalBeam>());
+            beam.FindProperty("source").objectReferenceValue = fixture;
+            beam.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        [MenuItem("Tools/NEREID/Rebake exterior rescue markings")]
+        public static void RebakeDesignation()
+        {
+            var scratch = new GameObject("Exterior stencil bake");
+            var hull = PrefabUtility.LoadPrefabContents(Envelope);
+            try
+            {
+                body = scratch.transform;
+                assemblies.Clear();
+                Palette();
+                PaintMark(-1);
+                PaintMark(1);
+                Wheelhouse();
+                foreach(var part in assemblies)
+                {
+                    string name = part.mesh.node.name;
+                    if(!name.EndsWith("enamel designation",System.StringComparison.Ordinal) && name!="Bowed command windscreen")continue;
+                    part.mesh.Save(Folder + "/Meshes/" + name + ".asset");
+                    var panel = hull.transform.Find(name).GetComponent<MeshRenderer>();
+                    panel.sharedMaterials = part.mesh.node.GetComponent<MeshRenderer>().sharedMaterials;
+                }
+                PrefabUtility.SaveAsPrefabAsset(hull,Envelope);
+                AssetDatabase.SaveAssets();
+            }
+            finally
+            {
+                assemblies.Clear();
+                body = null;
+                Object.DestroyImmediate(scratch);
+                PrefabUtility.UnloadPrefabContents(hull);
+            }
         }
 
         static void PaintMark(int side)
@@ -72,8 +133,10 @@ namespace Raid.Nereid.Editor
             // Project the stencil onto the pressure shell, retaining its curvature and the player's perspective.
             Vector3 At(float x,float h,float offset)
             {
-                float z=-10.04f+side*x;
-                return Side(side,z,1.75f+h)+Vector3.right*side*offset;
+                // Keep clear of the protruding boarding collar. The larger designation
+                // sits on the unbroken bow plating and is legible from either approach.
+                float z=-23.82f+side*x*2.28f;
+                return Side(side,z,1.56f+h*1.84f)+Vector3.right*side*(.24f+offset);
             }
             mark.Surface(slate,3,1,(u,v)=>At(Mix(-1.86f,1.86f,u),Mix(-.48f,.48f,v),.025f),(u,v)=>Vector3.right*side);
             void Stroke(float x,float y,float a,float b,float width,Material mat)
@@ -97,6 +160,13 @@ namespace Raid.Nereid.Editor
                 if(letter=='D'){Line(0,1,.65f,1);Line(.65f,1,1,.74f);Line(1,.74f,1,.26f);Line(1,.26f,.65f,0);Line(.65f,0,0,0);}
             }
             Stroke(-1.68f,-.27f,-1.50f,.27f,.092f,orange);
+            // Broad rescue chevrons wrap the shoulder above the pressure plates.
+            // Leave the observation glazing and working door entirely clear.
+            foreach(float station in new[]{-30.9f,-29.45f})
+                mark.Surface(orange,2,3,(u,v)=>{
+                    float z=station+.85f*u+Mathf.Abs(v-.50f)*1.70f;
+                    return Side(side,z,Mix(.81f,3.42f,v))+Vector3.right*side*.255f;
+                },(u,v)=>Vector3.right*side);
         }
     }
 }

@@ -1,0 +1,489 @@
+[
+  {
+    "run": "open-01",
+    "seconds": 29.996,
+    "minimum_range_m": 8.06,
+    "maximum_range_m": 33.38,
+    "visible_min_m": 8.29,
+    "visible_max_m": 33.38,
+    "visible_seconds": 23.13,
+    "line_seconds": 0,
+    "line_focus_seconds": 0,
+    "line_and_quarry_and_predator_visible_seconds": 0,
+    "crew_grip_seconds": 0,
+    "fish_species": "",
+    "catch_delta": 0,
+    "host_displacement_m": 0.0,
+    "yaw_span_deg": 0.0,
+    "pitch_span_deg": 0.0,
+    "contacts": [],
+    "true_cover_seconds": 0,
+    "passages": [
+      "Open",
+      "Crossing"
+    ],
+    "phases": [
+      "Survey",
+      "Circle",
+      "Display",
+      "Recovery",
+      "Watching"
+    ],
+    "hunting": [
+      [
+        17.447,
+        17.447
+      ]
+    ],
+    "charge": [],
+    "oxygen_telemetry": false
+  },
+  {
+    "run": "crew-01",
+    "seconds": 31.967,
+    "minimum_range_m": 11.34,
+    "maximum_range_m": 29.77,
+    "visible_min_m": 11.34,
+    "visible_max_m": 24.25,
+    "visible_seconds": 7.46,
+    "line_seconds": 1.4,
+    "line_focus_seconds": 1.4,
+    "line_and_quarry_and_predator_visible_seconds": 1.4,
+    "crew_grip_seconds": 1.31,
+    "fish_species": "Needlefish",
+    "catch_delta": 1,
+    "host_displacement_m": 0.0,
+    "yaw_span_deg": 0.0,
+    "pitch_span_deg": 0.0,
+    "contacts": [],
+    "true_cover_seconds": 4.52,
+    "passages": [
+      "Crossing",
+      "IntoCover",
+      "InCover",
+      "Emerging",
+      "Open"
+    ],
+    "phases": [
+      "Survey",
+      "Circle",
+      "Recovery",
+      "Watching"
+    ],
+    "hunting": [],
+    "charge": [],
+    "oxygen_telemetry": false
+  },
+  {
+    "run": "kelp-01",
+    "seconds": 29.962,
+    "minimum_range_m": 4.41,
+    "maximum_range_m": 16.8,
+    "visible_min_m": 4.41,
+    "visible_max_m": 15.0,
+    "visible_seconds": 9.87,
+    "line_seconds": 0,
+    "line_focus_seconds": 0,
+    "line_and_quarry_and_predator_visible_seconds": 0,
+    "crew_grip_seconds": 0,
+    "fish_species": "",
+    "catch_delta": 0,
+    "host_displacement_m": 0.0,
+    "yaw_span_deg": 0.0,
+    "pitch_span_deg": 0.0,
+    "contacts": [],
+    "true_cover_seconds": 0,
+    "passages": [
+      "Open",
+      "Overhead"
+    ],
+    "phases": [
+      "Survey",
+      "Circle",
+      "Recovery",
+      "Watching"
+    ],
+    "hunting": [],
+    "charge": [],
+    "oxygen_telemetry": false
+  },
+  {
+    "run": "fish-02",
+    "seconds": 31.953,
+    "minimum_range_m": 10.23,
+    "maximum_range_m": 33.86,
+    "visible_min_m": 11.77,
+    "visible_max_m": 24.76,
+    "visible_seconds": 11.24,
+    "line_seconds": 19.9,
+    "line_focus_seconds": 11.24,
+    "line_and_quarry_and_predator_visible_seconds": 4.68,
+    "crew_grip_seconds": 0,
+    "fish_species": "Needlefish",
+    "catch_delta": 1,
+    "host_displacement_m": 15.55,
+    "yaw_span_deg": 0.0,
+    "pitch_span_deg": 0.0,
+    "contacts": [],
+    "true_cover_seconds": 1.19,
+    "passages": [
+      "Open",
+      "Crossing",
+      "IntoCover",
+      "InCover",
+      "Emerging"
+    ],
+    "phases": [
+      "Watching",
+      "Survey",
+      "Recovery"
+    ],
+    "hunting": [],
+    "charge": [],
+    "oxygen_telemetry": true,
+    "host_oxygen_at_start_end": [
+      239.8,
+      207.9
+    ]
+  },
+  {
+    "run": "crew-02",
+    "seconds": 31.942,
+    "minimum_range_m": 8.32,
+    "maximum_range_m": 30.51,
+    "visible_min_m": 8.32,
+    "visible_max_m": 25.18,
+    "visible_seconds": 24.48,
+    "line_seconds": 15.73,
+    "line_focus_seconds": 15.36,
+    "line_and_quarry_and_predator_visible_seconds": 15.36,
+    "crew_grip_seconds": 11.78,
+    "fish_species": "Needlefish",
+    "catch_delta": 1,
+    "host_displacement_m": 11.11,
+    "yaw_span_deg": 0.0,
+    "pitch_span_deg": 0.0,
+    "contacts": [],
+    "true_cover_seconds": 0.46,
+    "passages": [
+      "Open",
+      "Crossing",
+      "IntoCover",
+      "InCover",
+      "Emerging"
+    ],
+    "phases": [
+      "Survey",
+      "Circle",
+      "Recovery",
+      "Watching"
+    ],
+    "hunting": [],
+    "charge": [],
+    "oxygen_telemetry": true,
+    "host_oxygen_at_start_end": [
+      239.4,
+      207.7
+    ]
+  },
+  {
+    "run": "retreat-01",
+    "seconds": 29.929,
+    "minimum_range_m": 1.08,
+    "maximum_range_m": 24.36,
+    "visible_min_m": 1.08,
+    "visible_max_m": 22.34,
+    "visible_seconds": 19.73,
+    "line_seconds": 0,
+    "line_focus_seconds": 0,
+    "line_and_quarry_and_predator_visible_seconds": 0,
+    "crew_grip_seconds": 0,
+    "fish_species": "",
+    "catch_delta": 0,
+    "host_displacement_m": 25.05,
+    "yaw_span_deg": 0.0,
+    "pitch_span_deg": 0.0,
+    "contacts": [
+      {
+        "time": 3.016,
+        "sequence": 1,
+        "victim_owner": 0
+      }
+    ],
+    "true_cover_seconds": 0,
+    "passages": [
+      "Open"
+    ],
+    "phases": [
+      "Circle",
+      "Display",
+      "Pursuit",
+      "Overshoot",
+      "Recovery",
+      "Watching",
+      "Survey"
+    ],
+    "hunting": [
+      [
+        1.545,
+        2.461
+      ],
+      [
+        4.047,
+        4.964
+      ]
+    ],
+    "charge": [
+      [
+        2.552,
+        3.494
+      ],
+      [
+        5.054,
+        5.784
+      ]
+    ],
+    "oxygen_telemetry": false
+  },
+  {
+    "run": "attack-01",
+    "seconds": 47.921,
+    "minimum_range_m": 0.31,
+    "maximum_range_m": 25.95,
+    "visible_min_m": 2.1,
+    "visible_max_m": 8.6,
+    "visible_seconds": 16.84,
+    "line_seconds": 0,
+    "line_focus_seconds": 0,
+    "line_and_quarry_and_predator_visible_seconds": 0,
+    "crew_grip_seconds": 0,
+    "fish_species": "",
+    "catch_delta": 0,
+    "host_displacement_m": 0.98,
+    "yaw_span_deg": 0.0,
+    "pitch_span_deg": 0.0,
+    "contacts": [
+      {
+        "time": 26.796,
+        "sequence": 1,
+        "victim_owner": 1
+      },
+      {
+        "time": 31.92,
+        "sequence": 2,
+        "victim_owner": 0
+      },
+      {
+        "time": 34.531,
+        "sequence": 3,
+        "victim_owner": 0
+      }
+    ],
+    "true_cover_seconds": 0,
+    "passages": [
+      "Open"
+    ],
+    "phases": [
+      "Survey",
+      "Recovery",
+      "Watching",
+      "Circle",
+      "Display",
+      "Pursuit",
+      "Overshoot"
+    ],
+    "hunting": [
+      [
+        25.218,
+        26.054
+      ],
+      [
+        30.643,
+        31.828
+      ],
+      [
+        33.25,
+        34.164
+      ]
+    ],
+    "charge": [
+      [
+        26.15,
+        26.796
+      ],
+      [
+        31.92,
+        32.39
+      ],
+      [
+        34.255,
+        34.905
+      ]
+    ],
+    "oxygen_telemetry": false
+  },
+  {
+    "run": "cover-01",
+    "seconds": 37.953,
+    "minimum_range_m": 0.34,
+    "maximum_range_m": 15.27,
+    "visible_min_m": 0.64,
+    "visible_max_m": 15.27,
+    "visible_seconds": 22.68,
+    "line_seconds": 0,
+    "line_focus_seconds": 0,
+    "line_and_quarry_and_predator_visible_seconds": 0,
+    "crew_grip_seconds": 0,
+    "fish_species": "",
+    "catch_delta": 0,
+    "host_displacement_m": 2.66,
+    "yaw_span_deg": 0.0,
+    "pitch_span_deg": 0.0,
+    "contacts": [
+      {
+        "time": 5.18,
+        "sequence": 1,
+        "victim_owner": 0
+      },
+      {
+        "time": 10.235,
+        "sequence": 2,
+        "victim_owner": 0
+      }
+    ],
+    "true_cover_seconds": 0,
+    "passages": [
+      "Open"
+    ],
+    "phases": [
+      "Circle",
+      "Display",
+      "Pursuit",
+      "Overshoot",
+      "Recovery",
+      "Watching",
+      "Survey"
+    ],
+    "hunting": [
+      [
+        3.459,
+        4.278
+      ],
+      [
+        8.396,
+        9.409
+      ]
+    ],
+    "charge": [
+      [
+        4.377,
+        5.546
+      ],
+      [
+        9.501,
+        10.604
+      ]
+    ],
+    "oxygen_telemetry": false
+  },
+  {
+    "run": "attack-02",
+    "seconds": 47.999,
+    "minimum_range_m": 5.53,
+    "maximum_range_m": 17.2,
+    "visible_min_m": 6.79,
+    "visible_max_m": 9.6,
+    "visible_seconds": 2.97,
+    "line_seconds": 0,
+    "line_focus_seconds": 0,
+    "line_and_quarry_and_predator_visible_seconds": 0,
+    "crew_grip_seconds": 0,
+    "fish_species": "",
+    "catch_delta": 0,
+    "host_displacement_m": 0.0,
+    "yaw_span_deg": 0.0,
+    "pitch_span_deg": 0.0,
+    "contacts": [],
+    "true_cover_seconds": 0,
+    "passages": [
+      "Open"
+    ],
+    "phases": [
+      "Survey",
+      "Circle",
+      "Display",
+      "Recovery",
+      "Watching"
+    ],
+    "hunting": [
+      [
+        11.511,
+        11.876
+      ]
+    ],
+    "charge": [],
+    "oxygen_telemetry": true,
+    "host_oxygen_at_start_end": [
+      239.3,
+      191.3
+    ]
+  },
+  {
+    "run": "quiet-01",
+    "seconds": 31.936,
+    "minimum_range_m": 4.2,
+    "maximum_range_m": 15.12,
+    "visible_min_m": 4.33,
+    "visible_max_m": 14.58,
+    "visible_seconds": 9.35,
+    "line_seconds": 1.57,
+    "line_focus_seconds": 0,
+    "line_and_quarry_and_predator_visible_seconds": 0,
+    "crew_grip_seconds": 0,
+    "fish_species": "Needlefish",
+    "catch_delta": 1,
+    "host_displacement_m": 0.0,
+    "yaw_span_deg": 0.0,
+    "pitch_span_deg": 0.0,
+    "contacts": [],
+    "true_cover_seconds": 0,
+    "passages": [
+      "Open",
+      "Overhead"
+    ],
+    "phases": [
+      "Watching",
+      "Survey",
+      "Circle",
+      "Recovery"
+    ],
+    "hunting": [],
+    "charge": [],
+    "oxygen_telemetry": false
+  },
+  {
+    "run": "cover-03",
+    "seconds": 37.912,
+    "camera_contact_was_visible": false,
+    "victim_owner": 0,
+    "before_bite_sample_s": 24.503,
+    "after_bite_sample_s": 24.648,
+    "bite_sequence": [
+      0,
+      1
+    ],
+    "owner_oxygen": [
+      214.8,
+      200.6
+    ],
+    "peer_oxygen": [
+      240.0,
+      240.0
+    ],
+    "owner_health": [
+      100.0,
+      100.0
+    ],
+    "owner_displacement_m": 2.0
+  }
+]

@@ -1,0 +1,130 @@
+{
+  "status": "passed",
+  "generatedUtc": "2026-11-29T18:58:15.674978+00:00",
+  "buildTested": "RAID-R3/review-player at source 17dd7b07",
+  "testedSHA256": {
+    "UnderwaterFishing.exe": "95d0c3362277726adce36509ace867138edb472da0d02db64eb4beeaff0c29bc",
+    "UnderwaterFishing_Data/Managed/Assembly-CSharp.dll": "0dec5b2f6a83fc228b6927ebc59b6f8f4006cf787d695a2435bfbd6bba1997cd",
+    "UnderwaterFishing_Data/level0": "698421558b52a74b700b5cd2061496d702c81bbc60ea35e57420a601cb350775"
+  },
+  "scope": "Six fresh controlled two-owner heavy replays were executed with this same candidate.",
+  "method": {
+    "players": "Two distinct connected LAN owners, host 0 and client 1",
+    "fixture": "Bristlefish cargo 2401027, fish (29,-5,10), owner eye (29,-5,6.20), heading +Z, fixedDeltaTime 0.020s; predators paused for this targeted heavy-fishing test.",
+    "input": "Normal owned shot, reel, assist and opt-out actions; two real players attached in the cooperative cases.",
+    "acceptance": {
+      "Tow": "36 simulation ticks, yaw >90 deg, forward >0.18m, reverse <0.035m, transverse <0.065m, escape >0.12m; solo line is retained with no catch or surge.",
+      "Hooks": "Host and peer observe two hooks, both measured >=6 frames, travel >0.20m / 0.05m. Cable and tip drift on both <0.001m.",
+      "Rescue": "Single-line target scales by configured 0.55 within 0.001m/s on E; rescue tether strictly reduces separation and R releases only the rescue line.",
+      "Break": "Owned held reel breaks within 18s.",
+      "Camera": "Hooked and detached head offsets <0.09/0.06m; body drift <0.04m; camera sweep >110 degrees; HUD clears.",
+      "Land": "Surviving owner carries the original cargo; exactly one catch, zero hooks and zero line lengths on both owners."
+    }
+  },
+  "cases": {
+    "Tow": {
+      "rawResultSHA256": "d668e6dd9eb6077eba387a7a96905adf9fa15b772c1b1f59ec374ad42ec27c6b",
+      "source": "heavy-submission/Tow/results/fishing.json",
+      "status": "passed",
+      "observations": [
+        "Continuous solo tow without LMB: camera 115°; toward fish 0,983 m; away 0,000 m; sideways 0,000 m; fish escape 1,620 m."
+      ],
+      "measurements": {
+        "yawDeg": 115.0,
+        "towardM": 0.983,
+        "awayM": 0.0,
+        "sidewaysM": 0.0,
+        "escapeM": 1.62
+      }
+    },
+    "Hooks": {
+      "rawResultSHA256": "075a4d8c0c9bad28bdf8069f15fd82cc094e7fb0086400dda804ac4472be2d9b",
+      "source": "heavy-submission/Hooks/results/fishing.json",
+      "status": "passed",
+      "observations": [
+        "Host hook 0/#1, remote measured hook 1/#1, host/peer frames 783/513, attached travel 3,427/2,351 m, worst tip drift 0,000002/0,000002 m, worst nock drift 0,000000/0,000000 m."
+      ],
+      "measurements": {
+        "host": 0.0,
+        "hostShot": 1.0,
+        "peer": 1.0,
+        "peerShot": 1.0,
+        "hostFrames": 783.0,
+        "peerFrames": 513.0,
+        "hostTravelM": 3.427,
+        "peerTravelM": 2.351,
+        "hostTipM": 2e-06,
+        "peerTipM": 2e-06,
+        "hostNockM": 0.0,
+        "peerNockM": 0.0
+      }
+    },
+    "Rescue": {
+      "rawResultSHA256": "2dadd68077b7346b0fe148671c7be2576b0fb7564053eee5b7c70336c4e43931",
+      "source": "heavy-submission/Rescue/results/fishing.json",
+      "status": "passed",
+      "observations": [
+        "E grip reduced a tensioned single line's tug target from 3,600 to 1,980 m/s without replacing the second hook.",
+        "Friend tether reduced separation from 3,522 to 3,034 m; R released only the rescue line."
+      ],
+      "measurements": {
+        "unassistedMps": 3.6,
+        "assistedMps": 1.98,
+        "beforeM": 3.522,
+        "afterM": 3.034
+      }
+    },
+    "Break": {
+      "rawResultSHA256": "228903d9f57f0d65faa1d45e4fa67ec6acdc864f57e24ef6fa9a13374cbac513",
+      "source": "heavy-submission/Break/results/fishing.json",
+      "status": "passed",
+      "observations": [
+        "Held reel detached the line in 7,22 s; peak tension 1,000.",
+        "The HUD arc appeared on attachment and cleared on release.",
+        "line tension 1,00; eye offset while hooked 0,016 m; after detach 0,009 m; body drift 0,000 m; camera swept 135°."
+      ],
+      "measurements": {
+        "detachSeconds": 7.22,
+        "peakTension": 1.0,
+        "lineTension": 1.0,
+        "hookedEyeOffsetM": 0.016,
+        "detachedEyeOffsetM": 0.009,
+        "bodyDriftM": 0.0,
+        "sweptDeg": 135.0
+      }
+    },
+    "Camera": {
+      "rawResultSHA256": "679db7950c5f520f6bd1d590fd3554826377608263bbf663408a305327491b65",
+      "source": "heavy-submission/Camera/results/fishing.json",
+      "status": "passed",
+      "observations": [
+        "The normal server range check detached the fish before the independent camera measurement.",
+        "The HUD arc appeared on attachment and cleared on release.",
+        "line tension 0,15; eye offset while hooked 0,004 m; after detach 0,004 m; body drift 0,000 m; camera swept 135°."
+      ],
+      "measurements": {
+        "lineTension": 0.15,
+        "hookedEyeOffsetM": 0.004,
+        "detachedEyeOffsetM": 0.004,
+        "bodyDriftM": 0.0,
+        "sweptDeg": 135.0
+      }
+    },
+    "Land": {
+      "rawResultSHA256": "0168f45819e6f17d16a9274eba2980df0ad29f6f3846be6cc147a1eb1f33bb3e",
+      "source": "heavy-submission/Land/results/fishing.json",
+      "status": "passed",
+      "observations": [
+        "Coordinated pull changed the server state and started the reel audio loop.",
+        "Simultaneous contacts are 0,508 m apart on the moving fish.",
+        "Bristlefish fight phases: Flee>HookShock>SurgeWindup>Surge>Lateral",
+        "Cooperative landing delivered cargo 2401027 to owner 0; both lines released."
+      ],
+      "measurements": {
+        "contactSeparationM": 0.508,
+        "cargoID": 2401027.0,
+        "carrier": 0.0
+      }
+    }
+  }
+}

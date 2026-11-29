@@ -377,9 +377,10 @@ namespace Raid.UI
             yield return Wait("Both clients confirm cage rank II",()=>world.View?.TeamRank(SkillLine.Cage)==2 &&
                 RemoteTeam()?.TeamRank(SkillLine.Cage)==2);
             before=before.Subtract(cageI.Cost).Subtract(cageII.Cost);
-            Check("Concurrent Cage II is charged once and capacity is 16 for both",
+            int expectedCageCapacity = world.progression.cargoCapacity + cageII.Magnitude;
+            Check($"Concurrent Cage II is charged once and capacity is {expectedCageCapacity} for both",
                 revision+1==world.Team.teamRevision && world.Team.Treasury.Equals(before) &&
-                RemoteTeam().Treasury.Equals(before) && RemoteTeam().Capacity(world.progression)==16);
+                RemoteTeam().Treasury.Equals(before) && world.Team.Capacity(world.progression)==expectedCageCapacity && RemoteTeam().Capacity(world.progression)==expectedCageCapacity);
             yield return AimHost(screen);
             UiQaProbe.CapturePeerCamera(Path.Combine(folder,"06-crew-capacity-720.png"));
             yield return Send("reticle_aim",station.name);
@@ -401,7 +402,7 @@ namespace Raid.UI
                     Mathf.Abs(peer.OxygenMultiplier-1.20f)<.002f && RemoteTeam()?.Treasury.Equals(before)==true;
             },24);
             Check("LAN reconnect preserves crew capacity, both profiles and wallet",
-                RemoteTeam().Capacity(world.progression)==16 && world.Team.players.Count==2);
+                world.Team.Capacity(world.progression)==expectedCageCapacity && RemoteTeam().Capacity(world.progression)==expectedCageCapacity && world.Team.players.Count==2);
             host.Teleport(new Vector3(0,1.2f,1));
             yield return new WaitForSecondsRealtime(.45f);
             world.RequestSkill(SkillTreeDefinition.Id(SkillLine.Reel,1),world.Team.teamRevision,a.revision);

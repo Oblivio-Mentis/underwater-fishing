@@ -111,37 +111,51 @@ namespace Raid.Nereid.Editor
                     throw new InvalidOperationException("Owned release unavailable.");
                 Vector3 releasePoint=diver.transform.position+Vector3.up*.6f;
                 float releaseRange=Vector3.Distance(scout.transform.position,releasePoint);
-                yield return Wait("Fish clears the angler after "+(breakLine?"a broken line":"manual release"),
+                yield return Wait("Fish clears the Stalker after "+(breakLine?"a broken line":"manual release"),
                     ()=>tool.HookedFish==null && scout.Startled && Vector3.Distance(scout.transform.position,releasePoint)>releaseRange+3f,3);
                 Place(new Vector3(1,1.1f,1));
                 yield return Wait("Escaped fish resumes its patrol",()=>scout.Mode==FishMode.Roam && !scout.Startled,6);
             }
             yield return Wait("Dry deck restores authored visibility",()=>UnderwaterLook.Instance.WaterBlend<.015f && RenderSettings.fogDensity<.03f);
-            yield return Wait("Depth one active",()=>threats.Reef.Active&&!threats.Reef.Deep);
-            Place(AnglerWater(7.5f));
-            yield return Wait("Nearby passive angler watches the diver in murky water",()=>
-                threats.AnglerStage==ThreatDirector.HuntStage.Watching && threats.NearbyDanger(diver.transform.position)>.16f &&
+            // The previous exercise made real struggle noise. Start a fresh sandbox expedition
+            // so that its pending hunt (or its cooldown) cannot determine this test's opening.
+            Stage(1);
+            yield return Wait("Wild stalker enters the shallow reef on patrol",
+                ()=>threats.AnglerPresent && !threats.Reef.Deep && threats.AnglerStage==ThreatDirector.HuntStage.Watching,10);
+            int bites=threats.BiteSequence;
+            Place(AnglerWater(12f));
+            yield return Wait("Stalker surveys a distant diver without raising the fight overlay",()=>
+                threats.AnglerStage==ThreatDirector.HuntStage.Survey && threats.NearbyDanger(diver.transform.position, engagedAnglerOnly:true)==0 &&
                 UnderwaterLook.Instance.WaterBlend>.95f && RenderSettings.fogDensity>.03f && RenderSettings.fogDensity<.05f);
             float shelfFog=RenderSettings.fogDensity;
             float shelfExtinction=Shader.GetGlobalVector("_NereidReefClarity").x;
-            float health=diver.Oxygen;int bites=threats.BiteSequence;
+            Place(NereidDeckNavigation.CrewSpawn(0,new Vector3(1,1.1f,1)));
+            yield return Wait("Shelter ends observation before a charge",
+                ()=>diver.IsInside && threats.AnglerStage==ThreatDirector.HuntStage.Recovery && threats.BiteSequence==bites);
+            Vector3 retreatFrom=threats.AnglerPosition;
+            yield return Wait("Living stalker swims away during recovery",
+                ()=>threats.AnglerPresent && threats.AnglerStage==ThreatDirector.HuntStage.Recovery &&
+                    (threats.AnglerPosition-retreatFrom).sqrMagnitude>.6f*.6f,6);
+            yield return Wait("Return to patrol without biting the sheltered target",
+                ()=>threats.AnglerStage==ThreatDirector.HuntStage.Watching && threats.BiteSequence==bites,threats.anglerProfile.surveyCooldown+2);
+            float health=diver.Oxygen;
             Place(AnglerWater(3.6f));
-            yield return Wait("Angler notices the diver and starts circling",()=>threats.AnglerStage==ThreatDirector.HuntStage.Circle);
-            yield return Wait("Angler gives a display before contact",()=>threats.AnglerStage==ThreatDirector.HuntStage.Display,8);
-            yield return Wait("Angler charges after its warning",()=>threats.AnglerStage==ThreatDirector.HuntStage.Pursuit);
-            yield return Wait("Swept bite removes oxygen exactly once",()=>diver.Oxygen<=health-10 && threats.BiteSequence==bites+1 && threats.Message.Contains("Фонарник"));
-            yield return Wait("Angler overshoots past the diver after the bite",()=>threats.AnglerStage==ThreatDirector.HuntStage.Overshoot);
+            yield return Wait("Stalker notices the diver and starts circling",()=>threats.AnglerStage==ThreatDirector.HuntStage.Circle);
+            yield return Wait("Stalker gives a display before contact",()=>threats.AnglerStage==ThreatDirector.HuntStage.Display,8);
+            yield return Wait("Stalker charges after its warning",()=>threats.AnglerStage==ThreatDirector.HuntStage.Pursuit);
+            yield return Wait("Swept bite removes oxygen exactly once",()=>diver.Oxygen<=health-10 && threats.BiteSequence==bites+1 && threats.Message.Contains("Сталкер"));
+            yield return Wait("Stalker overshoots past the diver after the bite",()=>threats.AnglerStage==ThreatDirector.HuntStage.Overshoot);
             Place(new Vector3(1,1.1f,1));
-            yield return Wait("Angler loses its prey in shelter and withdraws",()=>threats.AnglerStage==ThreatDirector.HuntStage.Recovery,6);
-            yield return Wait("Angler returns to patrol",()=>threats.AnglerStage==ThreatDirector.HuntStage.Watching,8);
+            yield return Wait("Stalker loses its prey in shelter and withdraws",()=>threats.AnglerStage==ThreatDirector.HuntStage.Recovery,6);
+            yield return Wait("Stalker returns to patrol",()=>threats.AnglerStage==ThreatDirector.HuntStage.Watching,8);
             bites=threats.BiteSequence;
             Place(AnglerWater(3.8f));
-            yield return Wait("Patrolling angler circles a second time",()=>threats.AnglerStage==ThreatDirector.HuntStage.Circle);
+            yield return Wait("Patrolling Stalker circles a second time",()=>threats.AnglerStage==ThreatDirector.HuntStage.Circle);
             yield return Wait("Second display",()=>threats.AnglerStage==ThreatDirector.HuntStage.Display,8);
             yield return Wait("Lunge is committed before dodging",()=>threats.AnglerStage==ThreatDirector.HuntStage.Pursuit);
             health=diver.Oxygen;
             Place(AnglerWater(7.8f,diver.transform.position-threats.AnglerPosition));
-            yield return Wait("A sideways dodge avoids the committed lunge and the angler repositions",()=>
+            yield return Wait("A sideways dodge avoids the committed lunge and the Stalker repositions",()=>
                 threats.AnglerStage is ThreatDirector.HuntStage.Overshoot or ThreatDirector.HuntStage.Circle or ThreatDirector.HuntStage.Recovery &&
                 threats.BiteSequence==bites && diver.Oxygen>health-8);
             Place(ThreatDirector.ClamBed+Vector3.up*.21f);
@@ -252,7 +266,7 @@ namespace Raid.Nereid.Editor
                     hit.collider.GetComponentInParent<DiverMotor>()!=null)
                     return point;
             }
-            throw new InvalidOperationException("No open water for the angler encounter fixture.");
+            throw new InvalidOperationException("No open water for the Stalker encounter fixture.");
         }
 
         static void Stage(int tier)

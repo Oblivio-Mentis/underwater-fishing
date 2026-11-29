@@ -1,3 +1,4 @@
+using Raid.Vfx;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -11,10 +12,10 @@ namespace Raid.Nereid
             public readonly Transform[] Legs=new Transform[8], Claws=new Transform[2];
         }
 
-        static Material carapace,undershell,stone,sand;
+        static Material carapace,undershell,stone;
         static Mesh sphere;
         Crab[] crew;
-        ParticleSystem silt;
+        float lastDigAge=-1;
 
         static void Materials()
         {
@@ -23,7 +24,6 @@ namespace Raid.Nereid
             carapace=new Material(shader){name="Reef crabs · rust carapace",color=new Color(.67f,.20f,.089f)};
             undershell=new Material(shader){name="Reef crabs · warm joint",color=new Color(.38f,.16f,.08f)};
             stone=new Material(shader){name="Reef fissure · rock",color=new Color(.19f,.225f,.23f)};
-            sand=new Material(shader){name="Reef fissure · silt",color=new Color(.55f,.46f,.31f)};
             var geometry=new ReefGeometry();
             geometry.Tube(new[]{Vector3.down*.49f,Vector3.down*.33f,Vector3.zero,Vector3.up*.33f,Vector3.up*.49f},
                 new[]{.095f,.375f,.50f,.375f,.095f},Color.white,10);
@@ -91,22 +91,7 @@ namespace Raid.Nereid
                     Part(crab.Shell,"Eye",new(side*.086f,.205f,.107f),new(.038f,.044f,.058f),undershell);
                 }
             }
-            var dust=Pivot(transform,"Sediment eruption",Vector3.zero);
-            dust.position=haul.Burrow+Vector3.up*.04f;
-            silt=dust.gameObject.AddComponent<ParticleSystem>();
-            silt.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main=silt.main;
-            main.loop=false;main.duration=1.2f;main.startLifetime=new ParticleSystem.MinMaxCurve(.55f,1.25f);
-            main.startSpeed=new ParticleSystem.MinMaxCurve(.2f,1.1f);
-            main.startSize=new ParticleSystem.MinMaxCurve(.025f,.092f);
-            main.gravityModifier=-.036f;
-            var shape=silt.shape;shape.shapeType=ParticleSystemShapeType.Sphere;shape.radius=.36f;
-            var emission=silt.emission;emission.rateOverTime=28;
-            emission.SetBursts(new[]{new ParticleSystem.Burst(0,26),new ParticleSystem.Burst(.43f,16)});
-            var renderer=silt.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode=ParticleSystemRenderMode.Mesh;renderer.mesh=sphere;
-            renderer.sharedMaterial=sand;renderer.shadowCastingMode=ShadowCastingMode.Off;
-            silt.Play();
+
         }
 
         public static Vector3 Payload(CrabHaul haul,float age)
@@ -119,6 +104,11 @@ namespace Raid.Nereid
 
         public void Present(CrabHaul haul,float age)
         {
+            if(lastDigAge>=0 && lastDigAge<.25f && age>=.25f && age<.55f)
+                WaterFx.Ground(haul.Burrow+Vector3.up*.25f,Vector3.up,.85f,.7f);
+            if(lastDigAge>=0 && lastDigAge<RaidWorld.CrabDig && age>=RaidWorld.CrabDig && age<RaidWorld.CrabDig+.3f)
+                WaterFx.Ground(haul.Burrow+Vector3.up*.25f,haul.Source-haul.Burrow,.52f,.7f);
+            lastDigAge=age;
             Vector3 direction=Vector3.ProjectOnPlane(haul.Den-haul.Source,Vector3.up).normalized;
             if(direction.sqrMagnitude<.01f)direction=Vector3.forward;
             for(int i=0;i<crew.Length;i++)

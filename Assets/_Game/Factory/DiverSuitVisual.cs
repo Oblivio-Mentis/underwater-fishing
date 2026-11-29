@@ -27,6 +27,8 @@ namespace Raid
         internal bool BallVisible { get; private set; }
         internal Vector3 BallCenter { get; private set; }
         internal bool Visible => body!=null && body.gameObject.activeSelf;
+        internal Transform RegulatorHead => Visible && avatar ? avatar.head : null;
+        internal Transform AssistingGlove => Visible ? arms[1]?.End : null;
         float stride,speed,swimming,kick,reach,draw,movingPhase,shownWind,throwFollow;
         uint lastBallLaunch;
         readonly DiverStride gait=new();
@@ -139,7 +141,7 @@ namespace Raid
             gun.gameObject.SetActive(!diver.IsDead && !cuddling && !held && !helper && throwFollow<=0 && tool.OwnsHarpoon && displaySlot==0);
             var shownFish=tool.HoldingHeavyCatch?tool.LiftedHeavy:pocket;
             long shownId=tool.HoldingHeavyCatch?tool.HeldCargoId:tool.CatchIdInSlot(displaySlot);
-            UpdateFish(!diver.IsDead && shownFish?tool.HoldingHeavyCatch?shownFish.SpeciesId:tool.CatchSpeciesInSlot(displaySlot):null,shownFish!=null?shownId:0);
+            UpdateFish(!diver.IsDead && shownFish?tool.HoldingHeavyCatch?shownFish.SpeciesId:tool.CatchSpeciesInSlot(displaySlot):null,shownFish!=null?shownId:0,tool.CatchIsDead(displaySlot,tool.HoldingHeavyCatch));
             avatar.BeginPose();
             arms[0].Upper.localPosition=leftShoulderRest;
             if(diver.IsDead)
@@ -293,7 +295,7 @@ namespace Raid
             arm.End.rotation=handRotation;
         }
 
-        void UpdateFish(string species,long id)
+        void UpdateFish(string species,long id,bool dead=false)
         {
             if(species==fishSpecies && id==visibleCatchId)return;
             fishSpecies=species;visibleCatchId=id;if(fishModel!=null){fishModel.SetActive(false);Destroy(fishModel);fishModel=null;}
@@ -301,6 +303,7 @@ namespace Raid
             {
                 if(DefenseCreatureAssets.ReadKey(species,out var kind))fishModel=DefenseCreatureAssets.Model(kind,fishAnchor);
                 if(!fishModel)fishModel=CatchFishModel.Create(fishAnchor,species,id);
+                if(dead && fishModel.TryGetComponent<CatchFishModel>(out var skin))skin.SetDead();
             }
         }
 

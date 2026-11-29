@@ -30,6 +30,7 @@ namespace Raid
 
         private void LateUpdate()
         {
+            if (vfxSubject) VfxFightPlate(vfxSubject);
             if (fishToFollow && host && host.HookedFish == fishToFollow)
             {
                 var target = fishToFollow.transform.position;
@@ -178,6 +179,16 @@ namespace Raid
             if (VerifyDropTransfers) yield return SalvageHandoff();
             host.SelectSlot(0);
             yield return Wait(() => host.ActiveSlot == 0, 3, "Host harpoon could not be equipped.");
+
+            var arguments = Environment.GetCommandLineArgs();
+            var vfxScenario=VfxArg("-raid-vfx-case");
+            if(vfxScenario!=null){yield return VfxReview(vfxScenario);yield break;}
+            int replay = Array.IndexOf(arguments, "-raid-heavy-replay");
+            if (replay >= 0 && replay + 1 < arguments.Length)
+            {
+                yield return HeavyReplay(arguments[replay + 1]);
+                yield break;
+            }
 
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-raid-tug-only") >= 0)
             {
@@ -610,6 +621,7 @@ namespace Raid
                 3, "Remote owner's E grip did not attach to the active fisherman.");
             // Measure the same live line at the same instant. Different time windows can compare a slack line to a taut one.
             yield return Wait(()=>fish.GripTugSamples>samples,6,"No active, tensioned line sampled the helper's grip.");
+            if(vfxFilm){Plate("F15"); Send("capture",0,"F15-peer.png");yield return Pause(.55f);}
             float unassisted=fish.GripBaselineSpeed, assisted=fish.GripTargetSpeed;
             Send("fish_grip",0);
             yield return Wait(() => helper.AssistTarget == null && !host.IsAssisted, 3, "E grip did not detach.");
@@ -653,7 +665,7 @@ namespace Raid
             Check($"Friend tether reduced separation from {separation:F3} to {rescuedSeparation:F3} m; R released only the rescue line.");
         }
 
-        private IEnumerator VerifyViewAfterLineBreak(FishActor fish)
+        private IEnumerator VerifyViewAfterLineBreak(FishActor fish, bool rangeBreak = false)
         {
             Phase("Camera position after the active line breaks");
             var camera=host.Motor.GetComponentInChildren<Camera>();
@@ -661,11 +673,28 @@ namespace Raid
             Require(host.QaHoldOwned(false,20),"Could not reel until the line breaks.");
             var arc = FindAnyObjectByType<LineTensionArc>();
             Require(arc != null && arc.isActiveAndEnabled, "The attached line has no visible HUD arc.");
+            // Isolate camera recovery even when ordinary held-reel overload regresses.
+            if (rangeBreak)
+            {
+                yield return Pause(.45f);
+                var away = (host.FishingAnchor - fish.transform.position).normalized;
+                host.Motor.Teleport(fish.transform.position + away * (host.tuning.maxRange + 2f) - Vector3.up * .6f);
+                Physics.SyncTransforms();
+            }
             bool recordedLoad = false;
-            float deadline=Time.unscaledTime+18, peakTension=0;
+            float started = Time.unscaledTime;
+            float nextHeartbeat = started + 1f;
+            float deadline=started+18, peakTension=0;
             while(host.HookedFish==fish)
             {
                 Require(Time.unscaledTime<deadline,"Held reel did not break or lose the line.");
+                // The development input guard expires holds after 15 s. Renew only the
+                // ordinary owner input, so a failing trial really reels for the full 18 s.
+                if (Time.unscaledTime >= nextHeartbeat)
+                {
+                    Require(host.QaHoldOwned(false, 3), "Held reel input could not be renewed.");
+                    nextHeartbeat = Time.unscaledTime + 1f;
+                }
                 peakTension=Mathf.Max(peakTension,host.LineTension);
                 if (!recordedLoad && host.LineTension >= .36f)
                 {
@@ -675,8 +704,13 @@ namespace Raid
                 peakEyeOffset=Mathf.Max(peakEyeOffset,Vector3.Distance(camera.transform.position,host.FishingAnchor));
                 yield return frame;
             }
+            if(vfxFilm && !rangeBreak){host.Motor.QaMoveOwned(Vector2.zero,0);Plate("F13");}
             Require(host.HookedFish==null && fish.HookCount==0,"The fish must detach before the camera sweep.");
+            if (rangeBreak) Check("The normal server range check detached the fish before the independent camera measurement.");
+            else Check($"Held reel detached the line in {Time.unscaledTime-started:F2} s; peak tension {peakTension:F3}.");
             host.QaHoldOwned(false,0);
+            // The film diver swam away to load the rope. Wait for the existing swim deceleration before the independent idle camera test.
+            if(FishingReviewRecorder.Enabled)yield return Pause(1.1f);
             Vector3 anchor=host.FishingAnchor;
             Vector3 startDirection=camera.transform.forward;
             float maxYaw=0, maxBodyDrift=0, maxDetachedEyeOffset=0;
@@ -765,8 +799,8 @@ namespace Raid
             if(distance<.01f)return false;
             if(fish.Mode==FishMode.Tired && fish.Stamina<=0)
             {
-                target=centre-offset/distance*3.4f;
-                return distance>1.1f;
+                target=angler.transform.position-offset/distance*4.5f;
+                return distance>angler.tuning.captureRange*.48f;
             }
             if(distance>15f)return true;
             if(distance+.38f>=angler.LineLength)return false;
@@ -774,7 +808,7 @@ namespace Raid
             return true;
         }
 
-        private IEnumerator Reel(FishActor fish)
+        private IEnumerator Reel(FishActor fish,bool finishOnWeakness=false)
         {
             bool pulling = true;
             float deadline = Time.unscaledTime + (fish.RequiresPartner ? 130 : 65);
@@ -785,7 +819,14 @@ namespace Raid
             while (fish.RequiresPartner ? fish.Mode != FishMode.Captured :
                 host.CatchIdInSlot(2) != capturedId && host.CatchIdInSlot(3) != capturedId && host.CatchIdInSlot(4) != capturedId)
             {
+                if(FishingReviewRecorder.Enabled)host.Motor.LookAtConsole(fish.transform.position);
                 var phase = fish.Behaviour;
+                if(finishOnWeakness && (phase==FishBehaviour.Weakened || fish.Mode==FishMode.Tired))
+                {
+                    host.QaHoldOwned(false,0);Send("fish_reel",0);
+                    host.Motor.LookAtConsole(fish.transform.position);
+                    Plate("F11");yield return Pause(.45f);yield break;
+                }
                 if (phase != FishBehaviour.None && (currentFight.Count == 0 || currentFight[currentFight.Count-1] != phase)) currentFight.Add(phase);
                 if (Time.unscaledTime >= nextPeerSample)
                 {
@@ -816,9 +857,9 @@ namespace Raid
                     cooperationConfirmed = true;
                     Require(!fish.SoloTow && fish.HookCount >= 2, "Coordinated pull retained the solo tow state.");
                     Require(host.GetComponentInChildren<AudioSource>() == null, "Reeling created an audio source.");
-                    Check("Coordinated pull changed the server state and started the reel audio loop.");
+                    Check("Coordinated pull changed the server state without creating a reel audio source.");
                 }
-                if (remoteReeling && fish.Coordinated && Vector3.Distance(host.transform.position,fish.transform.position)<6
+                if (!FishingReviewRecorder.Enabled && remoteReeling && fish.Coordinated && Vector3.Distance(host.transform.position,fish.transform.position)<6
                     && !File.Exists(Path.Combine(Path.GetDirectoryName(reportPath),"catch-two-harpoons.png")))
                 {
                     bool hostAttached=host.AttachedContact.Resolve(out _,out var hostPoint,out _,out _);
@@ -913,6 +954,7 @@ namespace Raid
         private void Write() => File.WriteAllText(reportPath,JsonUtility.ToJson(result,true));
         private IEnumerator Shot(string filename)
         {
+            if(FishingReviewRecorder.Enabled)yield break;
             string path = Path.Combine(Path.GetDirectoryName(reportPath), filename);
             DateTime previous = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
             yield return null;

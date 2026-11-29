@@ -202,10 +202,11 @@ namespace Raid.Editor
             var offsets=threat.anglerProfile?.territoryOffsets;
             if(offsets==null || offsets.Length==0)offsets=new[]{Vector3.zero};
             var tuning=threat.tuning;
+            var territory=deep ? tuning.predatorSpawn : new Vector3(37,-7,-42);
             return new ExpeditionLayout.Depth
             {
                 eelEnabled=deep,krakenEnabled=deep,
-                anglerTerritories=offsets.Select((offset,i)=>Marker(group,$"Удильщик · зона {i+1}",tuning.predatorSpawn+offset)).ToArray(),
+                anglerTerritories=offsets.Select((offset,i)=>Marker(group,$"Сталкер · зона {i+1}",territory+offset)).ToArray(),
                 raiderArrival=Marker(group,"Налётчик · прибытие",tuning.waveSpawn),
                 clamSite=Marker(group,"Моллюск · место на дне",tuning.clamAnchor),
                 krakenSite=deep?Marker(group,"Кракен · место на дне",tuning.krakenAnchor):null,
@@ -257,7 +258,7 @@ namespace Raid.Editor
                 var parts=TechRigShell.Design(id);
                 Mesh Part(int i,string label)=>i<parts.Length && parts[i]?Asset(id+" "+label,parts[i]):null;
                 return new ExpeditionEquipmentArt.Model{id=id,body=Part(0,"body"),movablePart=Part(1,"moving"),
-                    signal=Part(2,"signal"),captive=Part(3,"catch"),eelCaptive=Part(4,"eel catch")};
+                    signal=Part(2,"signal"),eelCaptive=Part(3,"eel catch")};
             }).ToArray();
             profile.materials=TechRigShell.ArtPalette.Select((material,i)=>AssetDatabase.Contains(material)?material:
                 SaveMaterial("Equipment material "+(i+1),material)).ToArray();

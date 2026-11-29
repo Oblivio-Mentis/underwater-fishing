@@ -52,12 +52,14 @@ namespace Raid
                             var verts=shape.vertices;
                             int start=hit.triangleIndex*3;
                             var weights=hit.barycentricCoordinate;
-                            var localSkin=verts[tris[start]]*weights.x+verts[tris[start+1]]*weights.y+verts[tris[start+2]]*weights.z;
+                            var posed=model.GetComponent<CatchFishModel>();
                             for(int frame=0;frame<16;frame++)
                             {
                                 fixture.transform.localScale=new Vector3(.8f,1.25f,1.4f);
                                 fixture.transform.SetPositionAndRotation(new Vector3(10+frame*.2f,-12-frame*.1f,8),Quaternion.Euler(frame*5,55+frame*8,frame*3));
-                                if(isTail)surface.localRotation=Quaternion.Euler(0,Mathf.Sin(frame*.4f)*30,0);
+                                posed.PreviewPose((FishBehaviour)(1+frame%13),.075f+frame*.12f);
+                                Vector3 Skin(int face) => isTail?verts[face]:posed.Displace(verts[face]);
+                                var localSkin=Skin(tris[start])*weights.x+Skin(tris[start+1])*weights.y+Skin(tris[start+2])*weights.z;
                                 anchor.ResolveOn(surface,out var point,out var resolvedNormal,out var shot);
                                 float error=Vector3.Distance(point,surface.TransformPoint(localSkin));
                                 maxError=Mathf.Max(maxError,error);

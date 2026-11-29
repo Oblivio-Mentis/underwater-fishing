@@ -1,0 +1,134 @@
+{
+  "source": "luminous-scenes/close/Bristlefish",
+  "species": "Bristlefish",
+  "frame": 1154,
+  "eventTime": 10.483969,
+  "phase": "Flee",
+  "hookSeq": 1,
+  "tugSeq": 0,
+  "subjectID": "11",
+  "elapsedFromContact": 0.1983,
+  "imageSize": [
+    1920,
+    1080
+  ],
+  "visibleBodyLengthPx": 984.73,
+  "absoluteCameraSide": 0.9648,
+  "cameraAtBirth": {
+    "index": "229",
+    "realtime": "10.4768148",
+    "gameFrame": "1153",
+    "x": "35.8645",
+    "y": "-8.0603",
+    "z": "-41.9859",
+    "dx": "0.99547",
+    "dy": "-0.08277",
+    "dz": "0.04673",
+    "fov": "70.584"
+  },
+  "frames": {
+    "before": {
+      "index": 222,
+      "gameFrame": 1139,
+      "t": 10.3598698,
+      "eventOffset": -0.1241
+    },
+    "peak": {
+      "index": 235,
+      "gameFrame": 1165,
+      "t": 10.5764014,
+      "eventOffset": 0.0924
+    },
+    "after": {
+      "index": 250,
+      "gameFrame": 1195,
+      "t": 10.8270756,
+      "eventOffset": 0.3431
+    }
+  },
+  "birthsInIndexedFrame": [
+    {
+      "group": "starboard-flank",
+      "births": 1,
+      "pointViewport": [
+        0.69124,
+        0.55017,
+        1.78969
+      ],
+      "mouthToTail": 0.8225,
+      "lateralMeters": 0.0088
+    },
+    {
+      "group": "port-flank",
+      "births": 1,
+      "pointViewport": [
+        0.67464,
+        0.48182,
+        1.70484
+      ],
+      "mouthToTail": 0.7759,
+      "lateralMeters": -0.1552
+    },
+    {
+      "group": "tail-shed",
+      "births": 1,
+      "pointViewport": [
+        0.80554,
+        0.5184,
+        1.57769
+      ],
+      "mouthToTail": 0.9627,
+      "lateralMeters": -0.0181
+    }
+  ],
+  "allAdmittedGroups": {
+    "port-flank": {
+      "observations": 76,
+      "nativeBirths": 76,
+      "medianMouthToTail": 0.6378,
+      "range": [
+        0.4237,
+        0.8924
+      ],
+      "cameraLateralMedian": 0.03615
+    },
+    "starboard-flank": {
+      "observations": 34,
+      "nativeBirths": 34,
+      "medianMouthToTail": 0.6683,
+      "range": [
+        0.489,
+        0.8225
+      ],
+      "cameraLateralMedian": -0.0356
+    },
+    "tail-shed": {
+      "observations": 15,
+      "nativeBirths": 15,
+      "medianMouthToTail": 0.9576,
+      "range": [
+        0.9497,
+        0.9627
+      ],
+      "cameraLateralMedian": 0.1496
+    }
+  },
+  "detailCrop": [
+    482,
+    147,
+    1702,
+    830
+  ],
+  "film": {
+    "frames": 145,
+    "start": 9.7990363,
+    "end": 12.2281484,
+    "duration": 2.42911,
+    "meanFPS": 59.281,
+    "medianFPS": 60.281,
+    "p99GapMs": 24.185,
+    "maxGapMs": 47.598,
+    "gapsOver50ms": 0,
+    "poolDropsInWholeSession": 0
+  }
+}

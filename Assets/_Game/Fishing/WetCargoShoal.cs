@@ -256,7 +256,12 @@ namespace Raid
                 Size=large?1.07f:.65f,
                 Delay=.29f+seed*.20f
             };
-            if(specimen)fish.Corpse=new WetPredatorRagdoll(model,seed);
+            if (!specimen && model.TryGetComponent(out CatchFishModel skin))
+            {
+                skin.CargoPhase=FishBehaviour.Cruise;
+                if (item.dead) { skin.SetDead(); world.RememberBlastCatch(item.id); }
+            }
+            if(specimen || item.dead)fish.Corpse=new WetPredatorRagdoll(model,seed);
             swimmers.Add(item.id,fish);
             return fish;
         }

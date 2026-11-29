@@ -1,0 +1,425 @@
+{
+  "status": "measured",
+  "comparedBuilds": {
+    "A": "Revision 02 / submission",
+    "B": "Revision 03 / review-player at source 17dd7b07"
+  },
+  "utc": {
+    "start": "2026-11-29T18:59:31.516348+00:00",
+    "end": "2026-11-29T19:01:17.349989+00:00"
+  },
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7700X 8-Core Processor",
+    "os": "Майкрософт Windows 11 Pro",
+    "osVersion": "10.0.26300",
+    "driver": "610.88"
+  },
+  "renderSettings": {
+    "gpu": "NVIDIA GeForce RTX 4070",
+    "api": "Direct3D11",
+    "profile": "PC",
+    "pipeline": "PC_RPAsset",
+    "width": 1920,
+    "height": 1080,
+    "msaa": 1,
+    "vsync": 0,
+    "renderScale": 1.0
+  },
+  "runOrder": [
+    "A1",
+    "B1",
+    "B2",
+    "A2"
+  ],
+  "command": "Tools/RAID016/Run-ArtPass.ps1 -Timing -Peer -FreshProfile -Graphics d3d11 -Width 1920 -Height 1080 -MarksFile Tools/VisualFoundation/camera-marks.json -Player <A or B> -Output <fresh run directory> -Port <24489 through 24492>",
+  "condition": "Standalone Windows development host, same two players on localhost; remote peer launched without graphics. Each run started with a fresh profile. A separate process monitor sampled non-headless game processes every second.",
+  "competingGameCamerasDetected": 0,
+  "cameraMarksSHA256": "3a8cfed1180663f2f8067ce0d22f53c84f491202a8390c5c84aae23b629d19f4",
+  "cameraMarks": {
+    "V01": {
+      "name": "V01",
+      "depth": 1,
+      "feet": {
+        "x": 36,
+        "y": -10,
+        "z": -42
+      },
+      "look": {
+        "x": 47,
+        "y": -15,
+        "z": -52
+      },
+      "benchmark": true
+    },
+    "V07": {
+      "name": "V07",
+      "depth": 1,
+      "feet": {
+        "x": -3.4,
+        "y": 0.55,
+        "z": 3.9
+      },
+      "look": {
+        "x": 0,
+        "y": 2.0,
+        "z": 8.1
+      },
+      "shipLocal": true,
+      "benchmark": true
+    }
+  },
+  "buildSHA256": {
+    "R02": {
+      "UnderwaterFishing.exe": "95d0c3362277726adce36509ace867138edb472da0d02db64eb4beeaff0c29bc",
+      "UnderwaterFishing_Data/level0": "f43c0b599e30ad2679e4c70f71864aa4482875b72ea1d4279cbb75211e74b7e5",
+      "UnderwaterFishing_Data/Managed/Assembly-CSharp.dll": "5b3f7b65cd97a35bd9071ade2fbc1c95e17ab15ecbe4eb1271359cea52e064b2",
+      "UnderwaterFishing_Data/Plugins/x86_64/Raid016Timing.dll": "891023d9f782897df9b0a11f11cf8f0a556d0abdeb85cbd8d3889759a3395d6d"
+    },
+    "R03": {
+      "UnderwaterFishing.exe": "95d0c3362277726adce36509ace867138edb472da0d02db64eb4beeaff0c29bc",
+      "UnderwaterFishing_Data/level0": "698421558b52a74b700b5cd2061496d702c81bbc60ea35e57420a601cb350775",
+      "UnderwaterFishing_Data/Managed/Assembly-CSharp.dll": "0dec5b2f6a83fc228b6927ebc59b6f8f4006cf787d695a2435bfbd6bba1997cd",
+      "UnderwaterFishing_Data/Plugins/x86_64/Raid016Timing.dll": "891023d9f782897df9b0a11f11cf8f0a556d0abdeb85cbd8d3889759a3395d6d"
+    }
+  },
+  "reportSHA256": {
+    "A1": "5ac9a2890b7fbec35e97831cdb6aa5427d3b5ad8bd6fde069a323cafc5acd173",
+    "B1": "de6ed539e0187ec591aa69a66554ab2e0363d58117501beddf1c369d02a74b30",
+    "B2": "67cd921afd158c6d2c2f44be1e6120d2809513f6aeae4250126ed48138fd86fb",
+    "A2": "56e21be91f5a79b837de5736023d8980720de0b4c447aca132205b9627baae8f"
+  },
+  "measurement": "Each camera renders a 1920x1080 offscreen URP target for seven seconds. First two seconds discarded. CPU is time submitting the camera on host; GPU uses native D3D11 timestamps enclosing the render. Frame time spans submit through a synchronous one-pixel readback. This is camera-render cost at two marks; it does not measure whole-game FPS, simulation or network latency.",
+  "gates": {
+    "sampleCountMin": 50,
+    "environment": "identical GPU, API, resolution, MSAA, vSync and render scale; fresh saves",
+    "pose": "within 0.10 m and 1 degree (also verified across runs), same inside and depth state",
+    "performanceBudget": "The brief sets no numerical budget for frame time. Both pair deltas are reported without treating timing noise as a pass/fail rate."
+  },
+  "aggregation": "Per run, values sort ascending; median at index N//2, p95 at floor((N-1)*0.95). R02 and R03 summary values are arithmetic means of two run statistics. Pair deltas compare B1-A1 then B2-A2. Positive ms means slower.",
+  "perRun": {
+    "A1": {
+      "V01": {
+        "eye": {
+          "x": 36.0,
+          "y": -9.399999618530273,
+          "z": -42.0
+        },
+        "direction": {
+          "x": 0.6924405097961426,
+          "y": -0.35251519083976746,
+          "z": -0.6294915080070496
+        },
+        "inside": false,
+        "depth": 1,
+        "samples": 1195,
+        "frameMedianMs": 2.3329,
+        "frameP95Ms": 2.9666,
+        "cpuMedianMs": 0.9042,
+        "cpuP95Ms": 1.1529,
+        "gpuMedianMs": 1.15712,
+        "gpuP95Ms": 1.741824
+      },
+      "V07": {
+        "eye": {
+          "x": -6.800000190734863,
+          "y": 1.5799998044967651,
+          "z": 7.800000190734863
+        },
+        "direction": {
+          "x": 0.6149111390113831,
+          "y": 0.21189138293266296,
+          "z": 0.7595961689949036
+        },
+        "inside": true,
+        "depth": 1,
+        "samples": 829,
+        "frameMedianMs": 3.1384,
+        "frameP95Ms": 3.8489,
+        "cpuMedianMs": 1.5016,
+        "cpuP95Ms": 1.8161,
+        "gpuMedianMs": 1.750016,
+        "gpuP95Ms": 2.399232
+      }
+    },
+    "B1": {
+      "V01": {
+        "eye": {
+          "x": 36.0,
+          "y": -9.399999618530273,
+          "z": -42.0
+        },
+        "direction": {
+          "x": 0.6924405097961426,
+          "y": -0.35251519083976746,
+          "z": -0.6294915080070496
+        },
+        "inside": false,
+        "depth": 1,
+        "samples": 1254,
+        "frameMedianMs": 2.2392,
+        "frameP95Ms": 2.8664,
+        "cpuMedianMs": 0.8613,
+        "cpuP95Ms": 1.0663,
+        "gpuMedianMs": 1.12128,
+        "gpuP95Ms": 1.717248
+      },
+      "V07": {
+        "eye": {
+          "x": -6.800000190734863,
+          "y": 1.5799998044967651,
+          "z": 7.800000190734863
+        },
+        "direction": {
+          "x": 0.6149111390113831,
+          "y": 0.21189138293266296,
+          "z": 0.7595961689949036
+        },
+        "inside": true,
+        "depth": 1,
+        "samples": 792,
+        "frameMedianMs": 3.3574,
+        "frameP95Ms": 4.0761,
+        "cpuMedianMs": 1.6716,
+        "cpuP95Ms": 2.1514,
+        "gpuMedianMs": 1.84832,
+        "gpuP95Ms": 2.496512
+      }
+    },
+    "B2": {
+      "V01": {
+        "eye": {
+          "x": 36.0,
+          "y": -9.399999618530273,
+          "z": -42.0
+        },
+        "direction": {
+          "x": 0.6924405097961426,
+          "y": -0.35251519083976746,
+          "z": -0.6294915080070496
+        },
+        "inside": false,
+        "depth": 1,
+        "samples": 1222,
+        "frameMedianMs": 2.3214,
+        "frameP95Ms": 2.9354,
+        "cpuMedianMs": 0.8682,
+        "cpuP95Ms": 1.0745,
+        "gpuMedianMs": 1.16736,
+        "gpuP95Ms": 1.721344
+      },
+      "V07": {
+        "eye": {
+          "x": -6.800000190734863,
+          "y": 1.5799998044967651,
+          "z": 7.800000190734863
+        },
+        "direction": {
+          "x": 0.6145700216293335,
+          "y": 0.21437625586986542,
+          "z": 0.7591748833656311
+        },
+        "inside": true,
+        "depth": 1,
+        "samples": 789,
+        "frameMedianMs": 3.4348,
+        "frameP95Ms": 4.1176,
+        "cpuMedianMs": 1.7465,
+        "cpuP95Ms": 2.0649,
+        "gpuMedianMs": 1.903616,
+        "gpuP95Ms": 2.537472
+      }
+    },
+    "A2": {
+      "V01": {
+        "eye": {
+          "x": 36.0,
+          "y": -9.399999618530273,
+          "z": -42.0
+        },
+        "direction": {
+          "x": 0.6924405097961426,
+          "y": -0.35251519083976746,
+          "z": -0.6294915080070496
+        },
+        "inside": false,
+        "depth": 1,
+        "samples": 1281,
+        "frameMedianMs": 2.1844,
+        "frameP95Ms": 2.8727,
+        "cpuMedianMs": 0.8411,
+        "cpuP95Ms": 1.1411,
+        "gpuMedianMs": 1.08032,
+        "gpuP95Ms": 1.681408
+      },
+      "V07": {
+        "eye": {
+          "x": -6.800000190734863,
+          "y": 1.5799998044967651,
+          "z": 7.800000190734863
+        },
+        "direction": {
+          "x": 0.6145700216293335,
+          "y": 0.21437625586986542,
+          "z": 0.7591748833656311
+        },
+        "inside": true,
+        "depth": 1,
+        "samples": 870,
+        "frameMedianMs": 2.9506,
+        "frameP95Ms": 3.5038,
+        "cpuMedianMs": 1.4934,
+        "cpuP95Ms": 1.8065,
+        "gpuMedianMs": 1.613824,
+        "gpuP95Ms": 2.154496
+      }
+    }
+  },
+  "comparison": {
+    "V01": {
+      "location": "Reef / water",
+      "maxEyeDeltaM": 0.0,
+      "maxDirectionDeltaDeg": 1e-06,
+      "aggregate": {
+        "frameMedianMs": {
+          "R02": 2.25865,
+          "R03": 2.2803,
+          "deltaMs": 0.02165,
+          "changePct": 0.958537,
+          "pairDeltaMs": [
+            -0.0937,
+            0.137
+          ],
+          "slowerInBothPairs": false
+        },
+        "frameP95Ms": {
+          "R02": 2.91965,
+          "R03": 2.9009,
+          "deltaMs": -0.01875,
+          "changePct": -0.6422,
+          "pairDeltaMs": [
+            -0.1002,
+            0.0627
+          ],
+          "slowerInBothPairs": false
+        },
+        "cpuMedianMs": {
+          "R02": 0.87265,
+          "R03": 0.86475,
+          "deltaMs": -0.0079,
+          "changePct": -0.905288,
+          "pairDeltaMs": [
+            -0.0429,
+            0.0271
+          ],
+          "slowerInBothPairs": false
+        },
+        "cpuP95Ms": {
+          "R02": 1.147,
+          "R03": 1.0704,
+          "deltaMs": -0.0766,
+          "changePct": -6.678291,
+          "pairDeltaMs": [
+            -0.0866,
+            -0.0666
+          ],
+          "slowerInBothPairs": false
+        },
+        "gpuMedianMs": {
+          "R02": 1.11872,
+          "R03": 1.14432,
+          "deltaMs": 0.0256,
+          "changePct": 2.28833,
+          "pairDeltaMs": [
+            -0.03584,
+            0.08704
+          ],
+          "slowerInBothPairs": false
+        },
+        "gpuP95Ms": {
+          "R02": 1.711616,
+          "R03": 1.719296,
+          "deltaMs": 0.00768,
+          "changePct": 0.448699,
+          "pairDeltaMs": [
+            -0.024576,
+            0.039936
+          ],
+          "slowerInBothPairs": false
+        }
+      }
+    },
+    "V07": {
+      "location": "On board / Kraken containment",
+      "maxEyeDeltaM": 0.0,
+      "maxDirectionDeltaDeg": 0.145721,
+      "aggregate": {
+        "frameMedianMs": {
+          "R02": 3.0445,
+          "R03": 3.3961,
+          "deltaMs": 0.3516,
+          "changePct": 11.548694,
+          "pairDeltaMs": [
+            0.219,
+            0.4842
+          ],
+          "slowerInBothPairs": true
+        },
+        "frameP95Ms": {
+          "R02": 3.67635,
+          "R03": 4.09685,
+          "deltaMs": 0.4205,
+          "changePct": 11.437975,
+          "pairDeltaMs": [
+            0.2272,
+            0.6138
+          ],
+          "slowerInBothPairs": true
+        },
+        "cpuMedianMs": {
+          "R02": 1.4975,
+          "R03": 1.70905,
+          "deltaMs": 0.21155,
+          "changePct": 14.126878,
+          "pairDeltaMs": [
+            0.17,
+            0.2531
+          ],
+          "slowerInBothPairs": true
+        },
+        "cpuP95Ms": {
+          "R02": 1.8113,
+          "R03": 2.10815,
+          "deltaMs": 0.29685,
+          "changePct": 16.388782,
+          "pairDeltaMs": [
+            0.3353,
+            0.2584
+          ],
+          "slowerInBothPairs": true
+        },
+        "gpuMedianMs": {
+          "R02": 1.68192,
+          "R03": 1.875968,
+          "deltaMs": 0.194048,
+          "changePct": 11.537291,
+          "pairDeltaMs": [
+            0.098304,
+            0.289792
+          ],
+          "slowerInBothPairs": true
+        },
+        "gpuP95Ms": {
+          "R02": 2.276864,
+          "R03": 2.516992,
+          "deltaMs": 0.240128,
+          "changePct": 10.546436,
+          "pairDeltaMs": [
+            0.09728,
+            0.382976
+          ],
+          "slowerInBothPairs": true
+        }
+      }
+    }
+  }
+}

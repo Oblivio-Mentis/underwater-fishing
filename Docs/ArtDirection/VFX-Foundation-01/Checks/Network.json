@@ -1,0 +1,2226 @@
+{
+  "build": "final / Windows development, FishNet host plus independent client processes; network IDs apply only within each listed session. Each trace uses process-local real time. Physically visible WaterFx births are local and distance-throttled.",
+  "sessions": {
+    "LateJoin": {
+      "checks": [
+        "Distinct connected owners 0 and 1",
+        "Owned camera 1920x1080; API Direct3D11; quality PC; timeScale 1; target rate -1; capture True; renderer mute False.",
+        "Joined owner 2 observed object 11, cargo 2401027, preexisting hook sequence 1.",
+        "The same observer witnessed a new real secondary hook, sequence 2; both owners remain attached."
+      ],
+      "roles": {
+        "host": {
+          "sourceSha256": "3963e5740e1209d71205390a10edbd3242eb1a9719515e8e75ce3ffc7f651ead",
+          "fishNetworkId": "11",
+          "events": [
+            {
+              "t": 22.1379,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Roam",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 22.231,
+              "kind": "BubbleBurst",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 4,
+              "world": [
+                38.141,
+                -5.438,
+                -44.945
+              ]
+            },
+            {
+              "t": 22.2368,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 22.3363,
+              "kind": "Impact",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 2,
+              "world": [
+                38.177,
+                -5.277,
+                -42.583
+              ]
+            },
+            {
+              "t": 22.5591,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "Flee",
+              "localBirths": 0,
+              "world": [
+                38.039,
+                -5.3,
+                -41.977
+              ]
+            },
+            {
+              "t": 26.9888,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "Flee",
+              "localBirths": 0,
+              "world": [
+                38.813,
+                -8.523,
+                -32.393
+              ]
+            },
+            {
+              "t": 27.0312,
+              "kind": "BubbleBurst",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "HookShock",
+              "localBirths": 4,
+              "world": [
+                39.655,
+                -8.916,
+                -34.18
+              ]
+            },
+            {
+              "t": 27.0318,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.813,
+                -8.554,
+                -32.309
+              ]
+            },
+            {
+              "t": 27.1261,
+              "kind": "Impact",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "HookShock",
+              "localBirths": 2,
+              "world": [
+                39.414,
+                -8.614,
+                -32.503
+              ]
+            },
+            {
+              "t": 27.8166,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "SurgeWindup",
+              "localBirths": 0,
+              "world": [
+                38.83,
+                -9.183,
+                -30.622
+              ]
+            },
+            {
+              "t": 28.9552,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 1,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 0,
+              "world": [
+                39.188,
+                -10.073,
+                -28.242
+              ]
+            }
+          ],
+          "observedFxCalls": {
+            "MicroBubbles": 69,
+            "TailWash": 249,
+            "BubbleBurst": 2,
+            "Impact": 2
+          }
+        },
+        "peer": {
+          "sourceSha256": "344355c6706247ca793d3b019cf442dfb259cb31f43806853daaeaabcac2b5fe",
+          "fishNetworkId": "11",
+          "events": [
+            {
+              "t": 4.147,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Roam",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -41.998
+              ]
+            },
+            {
+              "t": 4.2349,
+              "kind": "Impact",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Roam",
+              "behaviour": "HookShock",
+              "localBirths": 2,
+              "world": [
+                38.341,
+                -5.281,
+                -42.402
+              ]
+            },
+            {
+              "t": 4.3412,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 4.4742,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "Flee",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 9.099,
+              "kind": "BubbleBurst",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "Flee",
+              "localBirths": 4,
+              "world": [
+                39.755,
+                -8.48,
+                -34.53
+              ]
+            },
+            {
+              "t": 9.147,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.811,
+                -8.441,
+                -32.612
+              ]
+            },
+            {
+              "t": 9.2026,
+              "kind": "Impact",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "HookShock",
+              "localBirths": 2,
+              "world": [
+                39.429,
+                -8.459,
+                -32.776
+              ]
+            },
+            {
+              "t": 9.9318,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "SurgeWindup",
+              "localBirths": 0,
+              "world": [
+                38.827,
+                -9.098,
+                -30.849
+              ]
+            }
+          ],
+          "observedFxCalls": {
+            "TailWash": 163,
+            "MicroBubbles": 68,
+            "BubbleBurst": 2,
+            "Impact": 2
+          }
+        },
+        "late": {
+          "sourceSha256": "75e02a561f47bd2a381f876fddad4476904e8f6b3a52d2e99a1b0cd40c8abee7",
+          "fishNetworkId": "11",
+          "events": [
+            {
+              "t": 1.6651,
+              "kind": "first",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "Flee",
+              "localBirths": 0,
+              "world": [
+                38.779,
+                -7.102,
+                -36.207
+              ]
+            },
+            {
+              "t": 3.3004,
+              "kind": "BubbleBurst",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "Flee",
+              "localBirths": 4,
+              "world": [
+                39.65,
+                -8.847,
+                -34.524
+              ]
+            },
+            {
+              "t": 3.3595,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.811,
+                -8.469,
+                -32.538
+              ]
+            },
+            {
+              "t": 3.3908,
+              "kind": "Impact",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "HookShock",
+              "localBirths": 2,
+              "world": [
+                39.012,
+                -8.538,
+                -32.871
+              ]
+            },
+            {
+              "t": 4.1452,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "SurgeWindup",
+              "localBirths": 0,
+              "world": [
+                38.826,
+                -9.08,
+                -30.898
+              ]
+            }
+          ],
+          "observedFxCalls": {
+            "TailWash": 77,
+            "MicroBubbles": 30,
+            "BubbleBurst": 1,
+            "Impact": 1
+          }
+        }
+      }
+    },
+    "Coop": {
+      "checks": [
+        "Distinct connected owners 0 and 1",
+        "Owned camera 1920x1080; API Direct3D11; quality PC; timeScale 1; target rate -1; capture True; renderer mute False."
+      ],
+      "roles": {
+        "host": {
+          "sourceSha256": "e2451f716d45d29edb99faa521015e6e9edca5065fd7736030014b56d6e42115",
+          "fishNetworkId": "11",
+          "events": [
+            {
+              "t": 10.3292,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Roam",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 10.3549,
+              "kind": "BubbleBurst",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 4,
+              "world": [
+                38.141,
+                -5.436,
+                -44.946
+              ]
+            },
+            {
+              "t": 10.3564,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 10.4409,
+              "kind": "Impact",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 2,
+              "world": [
+                38.25,
+                -5.182,
+                -42.544
+              ]
+            },
+            {
+              "t": 10.7302,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "Flee",
+              "localBirths": 0,
+              "world": [
+                38.039,
+                -5.3,
+                -41.977
+              ]
+            },
+            {
+              "t": 11.14,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "Flee",
+              "localBirths": 0,
+              "world": [
+                38.711,
+                -5.368,
+                -40.96
+              ]
+            },
+            {
+              "t": 11.159,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.719,
+                -5.379,
+                -40.917
+              ]
+            },
+            {
+              "t": 11.1702,
+              "kind": "BubbleBurst",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "HookShock",
+              "localBirths": 4,
+              "world": [
+                39.566,
+                -5.748,
+                -42.753
+              ]
+            },
+            {
+              "t": 11.2671,
+              "kind": "Impact",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "HookShock",
+              "localBirths": 2,
+              "world": [
+                39.651,
+                -5.304,
+                -40.929
+              ]
+            },
+            {
+              "t": 11.9772,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "SurgeWindup",
+              "localBirths": 0,
+              "world": [
+                38.759,
+                -6.017,
+                -39.188
+              ]
+            },
+            {
+              "t": 13.1206,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 1,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 0,
+              "world": [
+                39.14,
+                -6.916,
+                -36.814
+              ]
+            },
+            {
+              "t": 14.9618,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 1,
+              "mode": "Struggling",
+              "behaviour": "Lateral",
+              "localBirths": 0,
+              "world": [
+                39.55,
+                -9.723,
+                -29.373
+              ]
+            },
+            {
+              "t": 17.9698,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 1,
+              "mode": "Struggling",
+              "behaviour": "SurgeWindup",
+              "localBirths": 0,
+              "world": [
+                37.548,
+                -9.796,
+                -29.381
+              ]
+            },
+            {
+              "t": 18.9184,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 2,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 0,
+              "world": [
+                37.997,
+                -9.16,
+                -31.029
+              ]
+            },
+            {
+              "t": 20.7223,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 2,
+              "mode": "Struggling",
+              "behaviour": "Lateral",
+              "localBirths": 0,
+              "world": [
+                35.768,
+                -11.942,
+                -24.117
+              ]
+            },
+            {
+              "t": 22.5948,
+              "kind": "Silt",
+              "sequence": 2,
+              "tug": 2,
+              "mode": "Struggling",
+              "behaviour": "Lateral",
+              "localBirths": 3,
+              "world": [
+                36.902,
+                -12.96,
+                -22.966
+              ]
+            },
+            {
+              "t": 23.4698,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 2,
+              "mode": "Struggling",
+              "behaviour": "SurgeWindup",
+              "localBirths": 0,
+              "world": [
+                37.471,
+                -11.651,
+                -24.468
+              ]
+            },
+            {
+              "t": 24.4775,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 3,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 0,
+              "world": [
+                37.862,
+                -11.05,
+                -26.011
+              ]
+            },
+            {
+              "t": 26.5976,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 3,
+              "mode": "Struggling",
+              "behaviour": "Weakened",
+              "localBirths": 0,
+              "world": [
+                33.773,
+                -14.114,
+                -19.529
+              ]
+            }
+          ],
+          "observedFxCalls": {
+            "TailWash": 602,
+            "MicroBubbles": 179,
+            "BubbleBurst": 2,
+            "Impact": 2,
+            "Silt": 1
+          }
+        },
+        "peer": {
+          "sourceSha256": "bd7a6dc3b6a77563f7999207ec788bf39bf75e920a2ae691aebdb780c6e964c0",
+          "fishNetworkId": "11",
+          "events": [
+            {
+              "t": 2.618,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Roam",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 2.7071,
+              "kind": "Impact",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Roam",
+              "behaviour": "HookShock",
+              "localBirths": 2,
+              "world": [
+                38.387,
+                -5.287,
+                -42.377
+              ]
+            },
+            {
+              "t": 2.7219,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 3.0785,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "Flee",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 3.4859,
+              "kind": "BubbleBurst",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "Flee",
+              "localBirths": 4,
+              "world": [
+                39.845,
+                -5.484,
+                -42.76
+              ]
+            },
+            {
+              "t": 3.5181,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.626,
+                -5.323,
+                -41.23
+              ]
+            },
+            {
+              "t": 3.5748,
+              "kind": "Impact",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "HookShock",
+              "localBirths": 2,
+              "world": [
+                39.212,
+                -5.369,
+                -41.58
+              ]
+            },
+            {
+              "t": 4.4152,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "SurgeWindup",
+              "localBirths": 0,
+              "world": [
+                38.756,
+                -5.966,
+                -39.325
+              ]
+            },
+            {
+              "t": 5.5496,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 1,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 0,
+              "world": [
+                39.129,
+                -6.854,
+                -36.979
+              ]
+            },
+            {
+              "t": 7.3149,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 1,
+              "mode": "Struggling",
+              "behaviour": "Lateral",
+              "localBirths": 0,
+              "world": [
+                39.521,
+                -9.525,
+                -29.899
+              ]
+            },
+            {
+              "t": 10.3171,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 1,
+              "mode": "Struggling",
+              "behaviour": "SurgeWindup",
+              "localBirths": 0,
+              "world": [
+                37.471,
+                -9.915,
+                -29.072
+              ]
+            },
+            {
+              "t": 11.3287,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 2,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 0,
+              "world": [
+                37.968,
+                -9.193,
+                -30.943
+              ]
+            },
+            {
+              "t": 13.1074,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 2,
+              "mode": "Struggling",
+              "behaviour": "Lateral",
+              "localBirths": 0,
+              "world": [
+                35.896,
+                -11.794,
+                -24.488
+              ]
+            },
+            {
+              "t": 15.0104,
+              "kind": "Silt",
+              "sequence": 2,
+              "tug": 2,
+              "mode": "Struggling",
+              "behaviour": "Lateral",
+              "localBirths": 3,
+              "world": [
+                36.803,
+                -12.97,
+                -22.93
+              ]
+            },
+            {
+              "t": 15.8457,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 2,
+              "mode": "Struggling",
+              "behaviour": "SurgeWindup",
+              "localBirths": 0,
+              "world": [
+                37.427,
+                -11.726,
+                -24.275
+              ]
+            },
+            {
+              "t": 16.8721,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 3,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 0,
+              "world": [
+                37.843,
+                -11.09,
+                -25.906
+              ]
+            },
+            {
+              "t": 18.9711,
+              "kind": "state",
+              "sequence": 2,
+              "tug": 3,
+              "mode": "Struggling",
+              "behaviour": "Weakened",
+              "localBirths": 0,
+              "world": [
+                33.718,
+                -14.157,
+                -19.437
+              ]
+            }
+          ],
+          "observedFxCalls": {
+            "BubbleBurst": 2,
+            "MicroBubbles": 170,
+            "TailWash": 378,
+            "Impact": 2,
+            "Silt": 1
+          }
+        }
+      }
+    },
+    "Rescue": {
+      "checks": [
+        "Distinct connected owners 0 and 1",
+        "Owned camera 1920x1080; API Direct3D11; quality PC; timeScale 1; target rate -1; capture True; renderer mute False.",
+        "E grip reduced a tensioned single line's tug target from 3,600 to 1,980 m/s without replacing the second hook.",
+        "Friend tether reduced separation from 3,393 to 2,743 m; R released only the rescue line."
+      ],
+      "roles": {
+        "host": {
+          "sourceSha256": "58eafb9e2697e79f4d7db1e5c4dc4654c258ff63393fd9ff4ef871609bef43e3",
+          "fishNetworkId": "11",
+          "events": [
+            {
+              "t": 10.0039,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Roam",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 10.0193,
+              "kind": "BubbleBurst",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 4,
+              "world": [
+                38.141,
+                -5.437,
+                -44.945
+              ]
+            },
+            {
+              "t": 10.0223,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 10.1095,
+              "kind": "Impact",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 2,
+              "world": [
+                38.159,
+                -5.234,
+                -42.502
+              ]
+            },
+            {
+              "t": 10.2706,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "Flee",
+              "localBirths": 0,
+              "world": [
+                38.039,
+                -5.301,
+                -41.978
+              ]
+            },
+            {
+              "t": 10.6946,
+              "kind": "Feedback",
+              "sequence": 0,
+              "tug": 0,
+              "mode": "",
+              "behaviour": "",
+              "localBirths": 1,
+              "world": [
+                35.493,
+                -3.179,
+                -44.908
+              ]
+            },
+            {
+              "t": 11.741,
+              "kind": "BubbleBurst",
+              "sequence": 0,
+              "tug": 0,
+              "mode": "",
+              "behaviour": "",
+              "localBirths": 4,
+              "world": [
+                37.136,
+                -4.92,
+                -45.295
+              ]
+            }
+          ],
+          "observedFxCalls": {
+            "TailWash": 102,
+            "MicroBubbles": 32,
+            "BubbleBurst": 2,
+            "Impact": 1,
+            "Feedback": 1
+          }
+        },
+        "peer": {
+          "sourceSha256": "2ef4ea4086eea6da4b47aae8ca5439e9fa682da546f706437a33da5ec11d3afa",
+          "fishNetworkId": "11",
+          "events": [
+            {
+              "t": 2.155,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Roam",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 2.2142,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 2.2425,
+              "kind": "Impact",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 2,
+              "world": [
+                38.396,
+                -5.261,
+                -42.514
+              ]
+            },
+            {
+              "t": 2.6511,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "Flee",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 2.8872,
+              "kind": "Feedback",
+              "sequence": 0,
+              "tug": 0,
+              "mode": "",
+              "behaviour": "",
+              "localBirths": 1,
+              "world": [
+                35.59,
+                -3.661,
+                -45.071
+              ]
+            },
+            {
+              "t": 3.9193,
+              "kind": "BubbleBurst",
+              "sequence": 0,
+              "tug": 0,
+              "mode": "",
+              "behaviour": "",
+              "localBirths": 4,
+              "world": [
+                37.007,
+                -4.59,
+                -45.096
+              ]
+            }
+          ],
+          "observedFxCalls": {
+            "MicroBubbles": 34,
+            "TailWash": 59,
+            "BubbleBurst": 2,
+            "Impact": 1,
+            "Feedback": 1
+          }
+        }
+      }
+    },
+    "Bottom": {
+      "checks": [
+        "Distinct connected owners 0 and 1",
+        "Owned camera 1920x1080; API Direct3D11; quality PC; timeScale 1; target rate -1; capture True; renderer mute False.",
+        "Needlefish fight phases: HookShock>SurgeWindup>Surge>Lateral>SurgeWindup>Surge>Lateral>SurgeWindup>Surge>Weakened>Lateral>SurgeWindup>Surge>Weakened"
+      ],
+      "roles": {
+        "host": {
+          "sourceSha256": "2d6ffc3b065555027a4d894702d8ac9e0be886a3a4a8264b2b7ff97aa54366c2",
+          "fishNetworkId": "14",
+          "events": [
+            {
+              "t": 10.9124,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Roam",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -16.643,
+                -42.0
+              ]
+            },
+            {
+              "t": 10.9262,
+              "kind": "BubbleBurst",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 4,
+              "world": [
+                35.256,
+                -16.481,
+                -42.141
+              ]
+            },
+            {
+              "t": 10.9288,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -16.643,
+                -42.0
+              ]
+            },
+            {
+              "t": 11.0542,
+              "kind": "Impact",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 2,
+              "world": [
+                38.075,
+                -16.723,
+                -41.896
+              ]
+            },
+            {
+              "t": 11.174,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.022,
+                -16.644,
+                -41.99
+              ]
+            },
+            {
+              "t": 11.5268,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "SurgeWindup",
+              "localBirths": 0,
+              "world": [
+                38.447,
+                -16.683,
+                -41.953
+              ]
+            },
+            {
+              "t": 12.2298,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 1,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 0,
+              "world": [
+                39.26,
+                -16.771,
+                -42.157
+              ]
+            },
+            {
+              "t": 12.4775,
+              "kind": "Silt",
+              "sequence": 1,
+              "tug": 1,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 6,
+              "world": [
+                39.339,
+                -17.176,
+                -42.09
+              ]
+            },
+            {
+              "t": 12.8528,
+              "kind": "Silt",
+              "sequence": 1,
+              "tug": 1,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 6,
+              "world": [
+                39.931,
+                -17.358,
+                -44.418
+              ]
+            },
+            {
+              "t": 13.3308,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 1,
+              "mode": "Struggling",
+              "behaviour": "Lateral",
+              "localBirths": 0,
+              "world": [
+                40.616,
+                -15.936,
+                -45.265
+              ]
+            },
+            {
+              "t": 13.8534,
+              "kind": "Silt",
+              "sequence": 0,
+              "tug": 0,
+              "mode": "",
+              "behaviour": "",
+              "localBirths": 3,
+              "world": [
+                37.761,
+                -17.369,
+                -40.914
+              ]
+            },
+            {
+              "t": 14.4426,
+              "kind": "Silt",
+              "sequence": 0,
+              "tug": 0,
+              "mode": "",
+              "behaviour": "",
+              "localBirths": 3,
+              "world": [
+                37.321,
+                -17.416,
+                -43.323
+              ]
+            },
+            {
+              "t": 14.8662,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 1,
+              "mode": "Struggling",
+              "behaviour": "SurgeWindup",
+              "localBirths": 0,
+              "world": [
+                42.685,
+                -14.272,
+                -45.49
+              ]
+            },
+            {
+              "t": 15.0285,
+              "kind": "Silt",
+              "sequence": 0,
+              "tug": 0,
+              "mode": "",
+              "behaviour": "",
+              "localBirths": 3,
+              "world": [
+                35.652,
+                -16.887,
+                -44.946
+              ]
+            },
+            {
+              "t": 15.4655,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 2,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 0,
+              "world": [
+                43.384,
+                -14.119,
+                -45.613
+              ]
+            },
+            {
+              "t": 15.618,
+              "kind": "Silt",
+              "sequence": 0,
+              "tug": 0,
+              "mode": "",
+              "behaviour": "",
+              "localBirths": 3,
+              "world": [
+                32.842,
+                -16.888,
+                -44.152
+              ]
+            },
+            {
+              "t": 16.2005,
+              "kind": "Silt",
+              "sequence": 0,
+              "tug": 0,
+              "mode": "",
+              "behaviour": "",
+              "localBirths": 3,
+              "world": [
+                35.62,
+                -16.942,
+                -45.523
+              ]
+            },
+            {
+              "t": 16.5948,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 2,
+              "mode": "Struggling",
+              "behaviour": "Lateral",
+              "localBirths": 0,
+              "world": [
+                47.365,
+                -13.215,
+                -47.208
+              ]
+            },
+            {
+              "t": 18.3855,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 2,
+              "mode": "Struggling",
+              "behaviour": "SurgeWindup",
+              "localBirths": 0,
+              "world": [
+                43.751,
+                -13.811,
+                -47.387
+              ]
+            },
+            {
+              "t": 19.0057,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 3,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 0,
+              "world": [
+                42.786,
+                -14.002,
+                -47.005
+              ]
+            },
+            {
+              "t": 20.2722,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 3,
+              "mode": "Struggling",
+              "behaviour": "Weakened",
+              "localBirths": 0,
+              "world": [
+                47.014,
+                -13.241,
+                -49.556
+              ]
+            },
+            {
+              "t": 21.1481,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 3,
+              "mode": "Struggling",
+              "behaviour": "Lateral",
+              "localBirths": 0,
+              "world": [
+                46.386,
+                -13.343,
+                -49.278
+              ]
+            },
+            {
+              "t": 22.4548,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 3,
+              "mode": "Struggling",
+              "behaviour": "SurgeWindup",
+              "localBirths": 0,
+              "world": [
+                43.716,
+                -13.684,
+                -49.086
+              ]
+            },
+            {
+              "t": 23.1952,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 4,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 0,
+              "world": [
+                42.652,
+                -13.871,
+                -48.411
+              ]
+            },
+            {
+              "t": 23.2889,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 4,
+              "mode": "Struggling",
+              "behaviour": "Weakened",
+              "localBirths": 0,
+              "world": [
+                42.807,
+                -13.84,
+                -48.548
+              ]
+            },
+            {
+              "t": 23.3085,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 4,
+              "mode": "Tired",
+              "behaviour": "Weakened",
+              "localBirths": 0,
+              "world": [
+                42.771,
+                -13.847,
+                -48.516
+              ]
+            },
+            {
+              "t": 26.9445,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 4,
+              "mode": "Captured",
+              "behaviour": "Carried",
+              "localBirths": 0,
+              "world": [
+                37.782,
+                -14.842,
+                -44.117
+              ]
+            },
+            {
+              "t": 26.9456,
+              "kind": "Feedback",
+              "sequence": 1,
+              "tug": 4,
+              "mode": "Captured",
+              "behaviour": "Carried",
+              "localBirths": 1,
+              "world": [
+                37.782,
+                -14.842,
+                -44.117
+              ]
+            },
+            {
+              "t": 26.9521,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 4,
+              "mode": "Transported",
+              "behaviour": "Carried",
+              "localBirths": 0,
+              "world": [
+                37.782,
+                -14.842,
+                -44.117
+              ]
+            }
+          ],
+          "observedFxCalls": {
+            "TailWash": 522,
+            "MicroBubbles": 152,
+            "BubbleBurst": 1,
+            "Impact": 1,
+            "Silt": 7,
+            "Feedback": 1
+          }
+        },
+        "peer": {
+          "sourceSha256": "a7f9570bfe95e1cb25c79e4d9d96a7be01c6bb57fe43cf10499e31e6429adc58",
+          "fishNetworkId": "14",
+          "events": [
+            {
+              "t": 2.2024,
+              "kind": "BubbleBurst",
+              "sequence": 0,
+              "tug": 0,
+              "mode": "",
+              "behaviour": "",
+              "localBirths": 4,
+              "world": [
+                34.392,
+                -16.402,
+                -41.118
+              ]
+            },
+            {
+              "t": 2.2034,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Roam",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -16.643,
+                -42.0
+              ]
+            },
+            {
+              "t": 2.2689,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -16.643,
+                -42.0
+              ]
+            },
+            {
+              "t": 2.3281,
+              "kind": "Impact",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 2,
+              "world": [
+                38.045,
+                -16.719,
+                -41.86
+              ]
+            },
+            {
+              "t": 2.5325,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -16.643,
+                -42.0
+              ]
+            },
+            {
+              "t": 2.9638,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "SurgeWindup",
+              "localBirths": 0,
+              "world": [
+                38.375,
+                -16.675,
+                -41.952
+              ]
+            },
+            {
+              "t": 3.8303,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 1,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 0,
+              "world": [
+                39.44,
+                -16.79,
+                -42.158
+              ]
+            },
+            {
+              "t": 3.8305,
+              "kind": "Silt",
+              "sequence": 1,
+              "tug": 1,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 6,
+              "world": [
+                39.537,
+                -17.123,
+                -42.08
+              ]
+            },
+            {
+              "t": 4.442,
+              "kind": "Silt",
+              "sequence": 1,
+              "tug": 1,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 6,
+              "world": [
+                39.995,
+                -17.346,
+                -44.822
+              ]
+            },
+            {
+              "t": 4.7311,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 1,
+              "mode": "Struggling",
+              "behaviour": "Lateral",
+              "localBirths": 0,
+              "world": [
+                40.444,
+                -16.208,
+                -45.183
+              ]
+            },
+            {
+              "t": 5.294,
+              "kind": "Silt",
+              "sequence": 0,
+              "tug": 0,
+              "mode": "",
+              "behaviour": "",
+              "localBirths": 3,
+              "world": [
+                37.656,
+                -17.409,
+                -41.198
+              ]
+            },
+            {
+              "t": 5.8747,
+              "kind": "Silt",
+              "sequence": 0,
+              "tug": 0,
+              "mode": "",
+              "behaviour": "",
+              "localBirths": 3,
+              "world": [
+                37.245,
+                -17.389,
+                -43.494
+              ]
+            },
+            {
+              "t": 6.2833,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 1,
+              "mode": "Struggling",
+              "behaviour": "SurgeWindup",
+              "localBirths": 0,
+              "world": [
+                42.563,
+                -14.3,
+                -45.454
+              ]
+            },
+            {
+              "t": 6.4559,
+              "kind": "Silt",
+              "sequence": 0,
+              "tug": 0,
+              "mode": "",
+              "behaviour": "",
+              "localBirths": 3,
+              "world": [
+                35.482,
+                -16.893,
+                -45.007
+              ]
+            },
+            {
+              "t": 6.8778,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 2,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 0,
+              "world": [
+                43.264,
+                -14.148,
+                -45.57
+              ]
+            },
+            {
+              "t": 7.6695,
+              "kind": "Silt",
+              "sequence": 0,
+              "tug": 0,
+              "mode": "",
+              "behaviour": "",
+              "localBirths": 3,
+              "world": [
+                35.752,
+                -16.948,
+                -45.578
+              ]
+            },
+            {
+              "t": 8.0,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 2,
+              "mode": "Struggling",
+              "behaviour": "Lateral",
+              "localBirths": 0,
+              "world": [
+                47.148,
+                -13.26,
+                -47.121
+              ]
+            },
+            {
+              "t": 9.7333,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 2,
+              "mode": "Struggling",
+              "behaviour": "SurgeWindup",
+              "localBirths": 0,
+              "world": [
+                44.009,
+                -13.76,
+                -47.486
+              ]
+            },
+            {
+              "t": 10.4013,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 3,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 0,
+              "world": [
+                42.882,
+                -13.982,
+                -47.057
+              ]
+            },
+            {
+              "t": 11.7016,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 3,
+              "mode": "Struggling",
+              "behaviour": "Weakened",
+              "localBirths": 0,
+              "world": [
+                46.876,
+                -13.265,
+                -49.472
+              ]
+            },
+            {
+              "t": 12.5034,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 3,
+              "mode": "Struggling",
+              "behaviour": "Lateral",
+              "localBirths": 0,
+              "world": [
+                46.595,
+                -13.307,
+                -49.398
+              ]
+            },
+            {
+              "t": 13.8348,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 3,
+              "mode": "Struggling",
+              "behaviour": "SurgeWindup",
+              "localBirths": 0,
+              "world": [
+                43.969,
+                -13.654,
+                -49.101
+              ]
+            },
+            {
+              "t": 14.5684,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 4,
+              "mode": "Struggling",
+              "behaviour": "Surge",
+              "localBirths": 0,
+              "world": [
+                42.753,
+                -13.851,
+                -48.494
+              ]
+            },
+            {
+              "t": 14.6349,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 4,
+              "mode": "Struggling",
+              "behaviour": "Weakened",
+              "localBirths": 0,
+              "world": [
+                42.7,
+                -13.861,
+                -48.452
+              ]
+            },
+            {
+              "t": 14.701,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 4,
+              "mode": "Tired",
+              "behaviour": "Weakened",
+              "localBirths": 0,
+              "world": [
+                42.72,
+                -13.857,
+                -48.471
+              ]
+            },
+            {
+              "t": 18.2925,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 4,
+              "mode": "Transported",
+              "behaviour": "Carried",
+              "localBirths": 0,
+              "world": [
+                37.84,
+                -14.83,
+                -44.168
+              ]
+            }
+          ],
+          "observedFxCalls": {
+            "MicroBubbles": 134,
+            "TailWash": 261,
+            "BubbleBurst": 1,
+            "Impact": 1,
+            "Silt": 6
+          }
+        }
+      }
+    },
+    "Break": {
+      "checks": [
+        "Distinct connected owners 0 and 1",
+        "Owned camera 1920x1080; API Direct3D11; quality PC; timeScale 1; target rate -1; capture True; renderer mute False.",
+        "Held reel detached the line in 7,30 s; peak tension 1,000.",
+        "The HUD arc appeared on attachment and cleared on release.",
+        "line tension 1,00; eye offset while hooked 0,016 m; after detach 0,005 m; body drift 0,000 m; camera swept 135°."
+      ],
+      "roles": {
+        "host": {
+          "sourceSha256": "c3e2fc8605a1d979e70885ac9badcc93b5922d730a10edb8d8ad55f514fde4d5",
+          "fishNetworkId": "11",
+          "events": [
+            {
+              "t": 10.0622,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Roam",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 10.0872,
+              "kind": "BubbleBurst",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 4,
+              "world": [
+                38.141,
+                -5.436,
+                -44.946
+              ]
+            },
+            {
+              "t": 10.0894,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 10.1744,
+              "kind": "Impact",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 2,
+              "world": [
+                38.24,
+                -5.191,
+                -42.529
+              ]
+            },
+            {
+              "t": 10.329,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "Flee",
+              "localBirths": 0,
+              "world": [
+                38.039,
+                -5.3,
+                -41.977
+              ]
+            },
+            {
+              "t": 17.6917,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Escaped",
+              "behaviour": "Flee",
+              "localBirths": 0,
+              "world": [
+                38.91,
+                -10.668,
+                -26.826
+              ]
+            },
+            {
+              "t": 18.53,
+              "kind": "Silt",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Escaped",
+              "behaviour": "Flee",
+              "localBirths": 5,
+              "world": [
+                38.553,
+                -13.014,
+                -26.002
+              ]
+            },
+            {
+              "t": 19.1405,
+              "kind": "Silt",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Escaped",
+              "behaviour": "Flee",
+              "localBirths": 5,
+              "world": [
+                38.546,
+                -13.032,
+                -26.195
+              ]
+            }
+          ],
+          "observedFxCalls": {
+            "TailWash": 294,
+            "MicroBubbles": 79,
+            "BubbleBurst": 1,
+            "Impact": 1,
+            "Silt": 2
+          }
+        },
+        "peer": {
+          "sourceSha256": "8ffd06cc539ee5d4ce0cf6ed91ff7fa57654a1d74301f3ba8cca407b4f158c43",
+          "fishNetworkId": "11",
+          "events": [
+            {
+              "t": 2.1928,
+              "kind": "BubbleBurst",
+              "sequence": 0,
+              "tug": 0,
+              "mode": "",
+              "behaviour": "",
+              "localBirths": 4,
+              "world": [
+                38.0,
+                -5.3,
+                -45.8
+              ]
+            },
+            {
+              "t": 2.1943,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Roam",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 2.2816,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 2.2852,
+              "kind": "Impact",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Hooked",
+              "behaviour": "HookShock",
+              "localBirths": 2,
+              "world": [
+                38.471,
+                -5.199,
+                -42.323
+              ]
+            },
+            {
+              "t": 2.546,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Struggling",
+              "behaviour": "Flee",
+              "localBirths": 0,
+              "world": [
+                38.0,
+                -5.3,
+                -42.0
+              ]
+            },
+            {
+              "t": 9.8962,
+              "kind": "state",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Escaped",
+              "behaviour": "Flee",
+              "localBirths": 0,
+              "world": [
+                38.909,
+                -10.632,
+                -26.921
+              ]
+            },
+            {
+              "t": 10.832,
+              "kind": "Silt",
+              "sequence": 1,
+              "tug": 0,
+              "mode": "Escaped",
+              "behaviour": "Flee",
+              "localBirths": 2,
+              "world": [
+                38.702,
+                -13.004,
+                -26.115
+              ]
+            }
+          ],
+          "observedFxCalls": {
+            "MicroBubbles": 72,
+            "BubbleBurst": 1,
+            "TailWash": 168,
+            "Impact": 1,
+            "Silt": 1
+          }
+        }
+      }
+    },
+    "Blast": {
+      "checks": [
+        "Distinct connected owners 0 and 1",
+        "Owned camera 1920x1080; API Direct3D11; quality PC; timeScale 1; target rate -1; capture True; renderer mute False.",
+        "Authoritative detonation produced 3 loose catch objects."
+      ],
+      "roles": {
+        "host": {
+          "sourceSha256": "9d927dd85e99468979e31e20521162a08a1b67fafc532d1473e3047134720c88",
+          "fishNetworkId": null,
+          "events": [],
+          "observedFxCalls": {
+            "TailWash": 142,
+            "MicroBubbles": 23,
+            "BubbleBurst": 1
+          }
+        },
+        "peer": {
+          "sourceSha256": "f92ad1e4fb73b2a0f573548a651d544fa016b3b0c62de6947d9cc3ee9a0741b6",
+          "fishNetworkId": null,
+          "events": [],
+          "observedFxCalls": {}
+        }
+      }
+    }
+  },
+  "verified": {
+    "Coop": "Both clients saw hook sequences 1 and 2, exactly two confirmed muzzle bursts and two impacts. Both recorded strong impulses 1, 2 and 3 followed by weakened resistance. The trial ends at weakening.",
+    "LateJoin": "The third process connected while #11 (cargo 2401027) was struggling with hook sequence 1. No contact was replayed. The new accepted second hook produced one new muzzle burst and one new contact on that peer.",
+    "Grip": "Armed and unarmed assist used owned player actions and the normal server state; Rescue includes separate hand-feedback emission. Distances from the host report are metres."
+  }
+}

@@ -6,6 +6,8 @@ Shader "RAID/Nereid Reef"
         _Glow("Bioluminescence",Range(0,3))=0
         _Hide("Wet hide",Range(0,1))=0
         _BasaltLayers("Basalt layers",Range(0,1))=0
+        [HDR] _CoralTipLight("Fluorescence of violet coral tips",Color)=(0,0,0,1)
+        _ReefRelief("Crown to crevice contrast", Range(0,1))=0
         _Sand("Current-washed sand",Float)=0
         _Rift("Abyssal strata",Float)=0
         _StoneArch("Exposed limestone fractures",Float)=0
@@ -35,8 +37,8 @@ Shader "RAID/Nereid Reef"
             #include "Assets/_Game/Materials/FacetNormal.hlsl"
             #include "Assets/_Game/Threats/Resources/RemoraStretch.hlsl"
             CBUFFER_START(UnityPerMaterial)
-            float4 _Tint;
-            float _Glow, _Hide, _BasaltLayers, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
+            float4 _Tint, _CoralTipLight;
+            float _Glow, _Hide, _BasaltLayers, _ReefRelief, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
             float4 _WreckDirection, _WreckLampOrigin;
             float4 _RemoraJaw, _RemoraForward, _RemoraPull;
             CBUFFER_END
@@ -70,7 +72,12 @@ Shader "RAID/Nereid Reef"
             {
                 Vary o;o.pos=StretchRemora(TransformObjectToWorld(v.pos),_RemoraJaw,_RemoraForward.xyz,_RemoraPull.xyz);
                 o.clip=TransformWorldToHClip(o.pos);
-                o.norm=TransformObjectToWorldNormal(v.norm);o.color=v.color;o.fog=ComputeFogFactor(o.clip.z);return o;
+                o.norm=TransformObjectToWorldNormal(v.norm);o.color=v.color;
+                // These fan meshes have an authored pigment gradient along each branch.
+                // Bright violet is confined to terminal buds. Fittings and other pigments stay dark.
+                o.color.a=smoothstep(.35,.443,v.color.b)*smoothstep(.03,.074,v.color.b-v.color.r)
+                    *smoothstep(.08,.15,v.color.b-v.color.g);
+                o.fog=ComputeFogFactor(o.clip.z);return o;
             }
             float2 jitter(float2 v)
             {
@@ -83,17 +90,31 @@ Shader "RAID/Nereid Reef"
                 f=f*f*(3-2*f);
                 return lerp(lerp(jitter(i).x,jitter(i+float2(1,0)).x,f.x),lerp(jitter(i+float2(0,1)).x,jitter(i+1).x,f.x),f.y);
             }
-            float caustic(float2 p,float time)
+            float4 _NereidSurfaceOpenings[3];
+            half SurfacePatch(float3 pos,float time)
             {
-                float2 cell=floor(p),f=frac(p);float a=6,b=7;
-                [unroll] for(int y=-1;y<=1;y++) [unroll] for(int x=-1;x<=1;x++)
+                // Trace the daylight ray back to the reference plane of the editable openings.
+                float2 foot=pos.xz+float2(.49,.21)/.84*(pos.y+17);
+                foot+=.55*float2(sin(foot.y*.22+time*.19),sin(foot.x*.17-time*.14));
+                half patches=0;
+                [unroll] for(int j=0;j<3;j++)
                 {
-                    float2 d=float2(x,y);
-                    float2 offset=.5+.37*sin(6.283*jitter(cell+d)+time);
-                    float2 v=d+offset-f;float dist=dot(v,v);
-                    b=min(b,max(a,dist));a=min(a,dist);
+                    float4 opening=_NereidSurfaceOpenings[j];
+                    float2 d=(foot-opening.xy)*opening.zw;
+                    patches=max(patches,step(.001,opening.z)*exp2(-1.28*dot(d,d)));
                 }
-                return 1-smoothstep(.0,.22,b-a);
+                return patches;
+            }
+            half caustic(float2 p,float time)
+            {
+                // Two long swells refract a broken pair of folds; the first brightens
+                // only while the second focuses. No cell grid over the whole seabed.
+                float2 q=p+.48*sin(p.yx*.86+float2(time*.47,-time*.32));
+                float swell=sin(q.x*2.21+q.y*1.34+time*.76+.70*sin(q.y*1.56));
+                float crossSwell=sin(q.y*2.56-q.x*.98-time*.49+.55*sin(q.x*1.63));
+                float width=max(.105,fwidth(swell)*.85);
+                float cusp=1-smoothstep(width,width+.25,abs(swell+.22*crossSwell));
+                return cusp*smoothstep(-.68,.87,crossSwell)*(.68+.32*saturate(swell+.5));
             }
             half4 frag(Vary i):SV_Target
             {
@@ -118,11 +139,18 @@ Shader "RAID/Nereid Reef"
                 // (sun direction, shadowed shafts, wet gloss). A weak wrap from above keeps forms round.
                 half rift=max(step(.5,_Rift),NereidDeepWater(_NereidReefClarity.x));
                 Light key=GetMainLight(TransformWorldToShadowCoord(i.pos));
-                half shaft=max(0,n.y)*key.shadowAttenuation*(1-rift);
+                half sunlit=saturate(key.shadowAttenuation);
+                half patch=SurfacePatch(i.pos,time)*(1-rift);
+                half shaft=smoothstep(.03,.83,n.y)*sunlit*(1-rift);
                 half sun=saturate(dot(n,normalize(half3(-.49,.84,-.21))));
                 half wrap=saturate(n.y*.5+.5);
-                half light=lerp(.43+.54*sun+.14*saturate(dot(n,key.direction))*key.shadowAttenuation,
+                half skyAccess=lerp(.53,1.,sunlit);
+                half light=lerp(.32+.23*wrap+.52*sun*skyAccess+.12*saturate(dot(n,key.direction))*sunlit,
                     .40+.36*wrap*wrap,rift);
+                // Directional colour reflected from the surface. Under ledges only the
+                // grazing blue light remains; the lamp still reaches into these shadows.
+                half edgeLight=saturate(sun*skyAccess+patch*.34);
+                half3 reefFill=lerp(half3(.50,.72,.84),half3(1.02,1.06,1.05),edgeLight);
                 half3 base=i.color.rgb*_Tint.rgb;
                 if (_Rift > .5)
                 {
@@ -134,17 +162,52 @@ Shader "RAID/Nereid Reef"
                     half crown=saturate(n.y*.65+.25);
                     base=lerp(half3(.075,.106,.117),half3(.145,.185,.170),crown);
                 }
-                if(_StoneArch>.5) base*=lerp(half3(.86,.90,.92),half3(1.02,1.04,.94),saturate(n.y));
+                if(_StoneArch>.5)
+                {
+                    // Chalk collects on exposed facets. Keep the cut-through dark
+                    // and warm the crown so the arch reads across the fishing lane.
+                    half crown=smoothstep(-.18,.8,n.y);
+                    base*=lerp(half3(.62,.88,.96),half3(1.32,1.26,.93),crown);
+                }
+                if(_Sand>.5 && rift<.5)
+                {
+                    base*=lerp(half3(.68,.89,.96),half3(1.25,1.20,.91),field);
+                    // Broad curved sand waves taper out against stone and into the lee.
+                    // The frequency is metric and filtered, so the floor stays quiet at a distance.
+                    float2 shore=(i.pos.xz-float2(35,-38))*float2(.115,.095);
+                    float sandBank=exp2(-dot(shore,shore))*smoothstep(.78,.98,n.y);
+                    float phase=dot(i.pos.xz,float2(2.1,-3.9))+2.72*sin(i.pos.z*.24+i.pos.x*.18)+1.12*sin(i.pos.x*.38);
+                    float wave=sin(phase+.25*sin(phase));
+                    float detail=1-smoothstep(.17,1.0,fwidth(phase));
+                    float ridge=smoothstep(.30,.94,wave);
+                    float ripplePatch=smoothstep(.18,.69,field+.15*sin(i.pos.z*.49));
+                    base*=1+(ridge*.128-.053)*detail*sandBank*ripplePatch;
+                    float2 lee=(i.pos.xz-float2(46,-56))*float2(.15,.11);
+                    float shelter=exp2(-dot(lee,lee));
+                    litPool=saturate(.28*litPool+.82*patch);
+                    litPool*=1-.78*shelter;
+                    // Baked shelter beneath the cantilever adds occlusion even when distant
+                    // cascades stop sampling the overhang. The diver lamp still lights this sand.
+                    float2 recess=(i.pos.xz-float2(40.5,-57.7))*float2(.36,.22);
+                    float occlusion=exp2(-dot(recess,recess))*(1-smoothstep(-16,-12,i.pos.y));
+                    light*=1-.69*occlusion;
+                    litPool*=1-.87*occlusion;
+                }
                 if(_Wreck>.5) base=lerp(base*.76,half3(.16,.083,.048),.26);
                 half wet=saturate(dot(reflect(-normalize(half3(-.49,.84,-.21)),n),-view))*(1-rift);
-                half3 rgb=base*(light+litPool*.25*(1-rift)+_Glow);
+                half3 rgb=base*(light*lerp(1.,reefFill,_ReefRelief)+_Glow)
+                    +base*half3(.66,.58,.42)*litPool*shaft;
+                rgb*=lerp(half3(.93,.96,1.02),half3(1.07,1.03,.95),sun*skyAccess*(1-rift));
                 // A cool top light so needle crowns and terrace edges keep a silhouette in the rift.
                 rgb+=half3(.030,.062,.098)*saturate(n.y)*saturate(n.y)*.85*rift;
                 if(_Rift<.5)
                 {
                     // Caustics are a soft accent that fades out past working distance.
-                    half reach=1-smoothstep(9.,14.,d);
-                    rgb+=half3(.078,.175,.14)*.5*caustic(p,time)*shaft*litPool*reach;
+                    half reach=(1-smoothstep(14.,30.,d))*smoothstep(-28.,-10.,i.pos.y);
+                    half receiver=saturate(_Sand+_StoneArch+_BasaltLayers);
+                    litPool=max(litPool,patch*receiver*.7)*receiver;
+                    if(reach*shaft*litPool>.006)
+                        rgb+=half3(.21,.235,.15)*caustic(p,time)*shaft*litPool*reach*(1-.58*NereidBeam(i.pos));
                 }
                 else
                 {
@@ -185,7 +248,7 @@ Shader "RAID/Nereid Reef"
                 float face=abs(dot(n,-view));
                 float rim=(1.-face)*(1.-face);
                 float wrapped=.32+.68*face;
-                half3 lit=rgb*_NereidReefClarity.y;
+                half3 lit=rgb*_NereidReefClarity.y+i.color.a*_CoralTipLight.rgb;
                 if(_Sand>.5)
                 {
                     // Sand under the key compresses towards .75 luminance; it never goes to white.
@@ -194,7 +257,10 @@ Shader "RAID/Nereid Reef"
                     half shoulder=knee+(.75-knee)*(1-exp2(-(lum-knee)*5.));
                     lit*=lerp(1.,shoulder/max(lum,.001),step(knee,lum));
                 }
-                half3 closeColor=lit+pool*(base*(wrapped*1.45)+half3(.016,.027,.028)*.9*wrapped);
+                // Rough limestone reflects a broad, coloured pool. Keep terraces in the
+                // beam distinct at working distance instead of painting a white disc.
+                float lampFace=lerp(wrapped,.22+.78*face,_ReefRelief);
+                half3 closeColor=lit+pool*lampFace*(base*lerp(1.45,1.16,_ReefRelief)+half3(.014,.024,.025));
                 closeColor+=_Hide*pool*rim*half3(.025,.092,.103);
                 half3 murk=NereidWaterFade(closeColor,view,d*d,_NereidReefClarity.x);
                 half3 workLight=base*HullIrradiance(i.pos,n)*.95;
@@ -227,8 +293,8 @@ Shader "RAID/Nereid Reef"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Assets/_Game/Threats/Resources/RemoraStretch.hlsl"
             CBUFFER_START(UnityPerMaterial)
-            float4 _Tint;
-            float _Glow, _Hide, _BasaltLayers, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
+            float4 _Tint, _CoralTipLight;
+            float _Glow, _Hide, _BasaltLayers, _ReefRelief, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
             float4 _WreckDirection, _WreckLampOrigin;
             float4 _RemoraJaw, _RemoraForward, _RemoraPull;
             CBUFFER_END

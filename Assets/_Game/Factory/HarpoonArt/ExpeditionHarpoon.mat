@@ -83,12 +83,14 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _EdgeReflection: 0.67
     - _AddPrecomputedVelocity: 0
     - _AlphaClip: 0
     - _AlphaToMask: 0
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
     - _BumpScale: 1
+    - _Casing: 1
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
     - _Cull: 2
@@ -116,6 +118,13 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
+    - _Fabric: {r: 0.245, g: 0.318, b: 0.35, a: 1}
+    - _Bronze: {r: 0.68, g: 0.43, b: 0.17, a: 1}
+    - _Safety: {r: 0.93, g: 0.54, b: 0.16, a: 1}
+    - _LightSteel: {r: 0.73, g: 0.76, b: 0.74, a: 1}
+    - _Steel: {r: 0.37, g: 0.48, b: 0.53, a: 1}
+    - _Rubber: {r: 0.165, g: 0.207, b: 0.23, a: 1}
+    - _Fabric: {r: 0.41, g: 0.47, b: 0.48, a: 1}
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}

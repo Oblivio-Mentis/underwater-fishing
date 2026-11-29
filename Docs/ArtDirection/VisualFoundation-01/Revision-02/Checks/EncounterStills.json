@@ -1,0 +1,260 @@
+[
+  {
+    "id": "R13",
+    "error": "",
+    "specimen": "Stalker",
+    "encounterStage": "Survey",
+    "quarry": "Needlefish",
+    "owner": 0,
+    "peer": 1,
+    "samples": 0,
+    "lines": 0,
+    "eye": {
+      "x": 33.0,
+      "y": -8.0,
+      "z": -35.0
+    },
+    "forward": {
+      "x": 0.2744479477405548,
+      "y": 0.01372656598687172,
+      "z": -0.9615039825439453
+    },
+    "predatorViewport": {
+      "x": 0.354983389377594,
+      "y": 0.5629817843437195,
+      "z": 8.937341690063477
+    },
+    "quarryViewport": {
+      "x": 0.407662957906723,
+      "y": 0.42958420515060425,
+      "z": -8.358949661254883
+    },
+    "peerViewport": {
+      "x": 0.4280785322189331,
+      "y": 0.49181991815567017,
+      "z": -4.270467758178711
+    },
+    "fov": 80.0,
+    "medianMs": 0.0,
+    "p95Ms": 0.0,
+    "inside": false,
+    "helmet": false,
+    "take": "unarmed1",
+    "pngSha256": "c52751b1e33d91ccbeaf3d7e924094ebfdd39c80c4d63ef5b89b4da26c399d38"
+  },
+  {
+    "id": "R14",
+    "error": "",
+    "specimen": "Stalker",
+    "encounterStage": "Survey",
+    "quarry": "Needlefish",
+    "owner": 0,
+    "peer": 1,
+    "samples": 0,
+    "lines": 0,
+    "eye": {
+      "x": 33.0,
+      "y": -8.0,
+      "z": -35.0
+    },
+    "forward": {
+      "x": 0.2741311192512512,
+      "y": 0.049937985837459564,
+      "z": -0.9603946208953857
+    },
+    "predatorViewport": {
+      "x": 0.396159291267395,
+      "y": 0.5072019696235657,
+      "z": 14.709718704223633
+    },
+    "quarryViewport": {
+      "x": 0.5001192092895508,
+      "y": 0.3045666813850403,
+      "z": -8.355161666870117
+    },
+    "peerViewport": {
+      "x": 0.42799538373947144,
+      "y": 0.4702058434486389,
+      "z": -4.2655415534973145
+    },
+    "fov": 80.0,
+    "medianMs": 0.0,
+    "p95Ms": 0.0,
+    "inside": false,
+    "helmet": false,
+    "take": "unarmed1",
+    "pngSha256": "a58a7b40259ea38c224ed5a2d6c548712f1271b395d5068372112ffc6c3ef158"
+  },
+  {
+    "id": "R15",
+    "error": "",
+    "specimen": "Stalker",
+    "encounterStage": "Survey",
+    "quarry": "Needlefish",
+    "owner": 0,
+    "peer": 1,
+    "samples": 0,
+    "lines": 0,
+    "eye": {
+      "x": 33.0,
+      "y": -8.0,
+      "z": -35.0
+    },
+    "forward": {
+      "x": -0.061983298510313034,
+      "y": 0.10058818012475967,
+      "z": -0.9929959177970886
+    },
+    "predatorViewport": {
+      "x": 0.4051420986652374,
+      "y": 0.46663010120391846,
+      "z": 17.71990394592285
+    },
+    "quarryViewport": {
+      "x": 0.6023896932601929,
+      "y": 0.15364718437194824,
+      "z": -4.705674171447754
+    },
+    "peerViewport": {
+      "x": 0.29264748096466064,
+      "y": 0.4397563338279724,
+      "z": -3.701049327850342
+    },
+    "fov": 80.0,
+    "medianMs": 0.0,
+    "p95Ms": 0.0,
+    "inside": false,
+    "helmet": false,
+    "take": "unarmed1",
+    "pngSha256": "d54a88311c50b06baa8358ab751a0e78e5a275e20697c154522ad87930e81d62"
+  },
+  {
+    "id": "R16",
+    "error": "",
+    "specimen": "Stalker",
+    "encounterStage": "Survey",
+    "quarry": "Needlefish",
+    "owner": 0,
+    "peer": 1,
+    "samples": 0,
+    "lines": 0,
+    "eye": {
+      "x": 33.0,
+      "y": -8.0,
+      "z": -35.0
+    },
+    "forward": {
+      "x": -0.1854899674654007,
+      "y": 0.11381655931472778,
+      "z": -0.976032555103302
+    },
+    "predatorViewport": {
+      "x": 0.538214921951294,
+      "y": 0.4548233449459076,
+      "z": 20.61548614501953
+    },
+    "quarryViewport": {
+      "x": 0.6657849550247192,
+      "y": 0.28842878341674805,
+      "z": -4.658738613128662
+    },
+    "peerViewport": {
+      "x": 0.22873860597610474,
+      "y": 0.43173566460609436,
+      "z": -3.382049560546875
+    },
+    "fov": 80.0,
+    "medianMs": 0.0,
+    "p95Ms": 0.0,
+    "inside": false,
+    "helmet": false,
+    "take": "unarmed1",
+    "pngSha256": "7650eb93ec60a9cf352830b292cd6b65e518be32048c0a9976afa691f895a5ea"
+  },
+  {
+    "id": "R17",
+    "error": "",
+    "specimen": "Stalker",
+    "encounterStage": "Circle",
+    "quarry": "Needlefish",
+    "owner": 1,
+    "peer": 0,
+    "samples": 0,
+    "lines": 1,
+    "eye": {
+      "x": 36.61902618408203,
+      "y": -5.698451042175293,
+      "z": -36.92667007446289
+    },
+    "forward": {
+      "x": 0.631243109703064,
+      "y": -0.15142498910427094,
+      "z": -0.7606595158576965
+    },
+    "predatorViewport": {
+      "x": 0.7112952470779419,
+      "y": 0.5039356350898743,
+      "z": 4.492314338684082
+    },
+    "quarryViewport": {
+      "x": 0.4654684364795685,
+      "y": 0.4753830134868622,
+      "z": 2.9951281547546387
+    },
+    "peerViewport": {
+      "x": 0.37365707755088806,
+      "y": 0.4945085048675537,
+      "z": 5.580390930175781
+    },
+    "fov": 80.0,
+    "medianMs": 0.0,
+    "p95Ms": 0.0,
+    "inside": false,
+    "helmet": false,
+    "take": "portraits2",
+    "pngSha256": "d119a5608bbc17fb580fbba1d55ea9f5e9a00b7d987f050409bbef819dda4e92"
+  },
+  {
+    "id": "R18",
+    "error": "",
+    "specimen": "Stalker",
+    "encounterStage": "Watching",
+    "quarry": "",
+    "owner": 0,
+    "peer": 1,
+    "samples": 0,
+    "lines": 0,
+    "eye": {
+      "x": 43.14405822753906,
+      "y": -5.599016189575195,
+      "z": -43.59575271606445
+    },
+    "forward": {
+      "x": -0.9045001268386841,
+      "y": -0.3234710097312927,
+      "z": 0.27793198823928833
+    },
+    "predatorViewport": {
+      "x": 0.509315013885498,
+      "y": 0.5048940181732178,
+      "z": 2.9192662239074707
+    },
+    "quarryViewport": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+    },
+    "peerViewport": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+    },
+    "fov": 80.0,
+    "medianMs": 0.0,
+    "p95Ms": 0.0,
+    "inside": false,
+    "helmet": false,
+    "take": "portraits1",
+    "pngSha256": "8f9b6536a37a8df390156a2628f62c70a85efc40a0e4bf43f25f74aa5a8063e8"
+  }
+]

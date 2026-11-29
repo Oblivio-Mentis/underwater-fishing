@@ -185,7 +185,7 @@ namespace Raid
             }
             // Keep a continuous breathing rhythm as the animal approaches or retreats.
             float danger=wet && viewed!=null && !viewed.IsDead && threats!=null
-                ? threats.NearbyDanger(camera.transform.position) : 0f;
+                ? threats.NearbyDanger(camera.transform.position, engagedAnglerOnly: true) : 0f;
             predatorProximity=Mathf.MoveTowards(predatorProximity,danger,dt*(danger>predatorProximity?.8f:.48f));
             breathPhase=Mathf.Repeat(breathPhase+dt*Mathf.Lerp(2.2f,3.65f,predatorProximity),2*Mathf.PI);
             float fear=predatorProximity*wetBlend*(viewed!=null?1f-viewed.HypoxiaSeverity:0f);

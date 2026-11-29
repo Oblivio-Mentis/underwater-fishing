@@ -1,9 +1,10 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('Fishing', 'Tug', 'Gosha', 'Water', 'Skills')][string] $Case,
+    [Parameter(Mandatory)][ValidateSet('Fishing', 'HeavyReplay', 'Tug', 'Gosha', 'Water', 'Skills')][string] $Case,
     [Parameter(Mandatory)][string] $Player,
     [Parameter(Mandatory)][string] $OutputDirectory,
     [int] $Port = 18149,
     [string] $ExistingTeamSave,
+    [ValidateSet('Tow', 'Hooks', 'Rescue', 'Break', 'Camera', 'Land')][string] $HeavyCase,
     [switch] $RecordSkills
 )
 $ErrorActionPreference = 'Stop'
@@ -26,13 +27,18 @@ function Start-Player([string[]] $Options) {
 function Read-Snapshot($path) {
     try { Get-Content -Raw -Encoding UTF8 -LiteralPath $path -ErrorAction Stop | ConvertFrom-Json } catch { $null }
 }
-$common = @('-force-d3d11', '-screen-fullscreen', '0', '-raid-local-port', "$Port", '-job-worker-count', '3')
+$common = @('-noaudio','-force-d3d11', '-screen-fullscreen', '0', '-raid-local-port', "$Port", '-job-worker-count', '3')
 $hostArgs = $common + @('-raid-host', '-raid-ui-probe', $hostDir, '-raid-save', $save, '-logFile', "$hostDir/player.log",
     '-screen-width', '1280', '-screen-height', '720', '-raid-profile', '137923b3-3adf-4f24-8c1c-43dc48ee1198')
 switch ($Case) {
     'Fishing' {
         $report = "$results/fishing.json"
         $hostArgs += @('-batchmode', '-raid-fishing-peer', $peerDir, '-raid-fishing-report', $report)
+    }
+    'HeavyReplay' {
+        if (!$HeavyCase) { throw 'HeavyReplay requires -HeavyCase' }
+        $report = "$results/fishing.json"
+        $hostArgs += @('-batchmode', '-raid-heavy-replay', $HeavyCase, '-raid-fishing-peer', $peerDir, '-raid-fishing-report', $report)
     }
     'Tug' {
         $report = "$results/fishing.json"

@@ -1,0 +1,405 @@
+File,Line,Scope,API or presentation,Source
+Assets/_Game/Editor/RaidProjectBuilder.cs,49,editor,Light,"var light = new GameObject(""Directional Light"").AddComponent<Light>();"
+Assets/_Game/Editor/RaidProjectBuilder.cs,54,editor,Light,"var lamp=new GameObject(""Interior lamp"").AddComponent<Light>();"
+Assets/_Game/Factory/FactoryVisuals.cs,30,player,MaterialPropertyBlock,"MaterialPropertyBlock block,treadBlock,glassBlock;"
+Assets/_Game/Factory/FactoryVisuals.cs,50,player,MaterialPropertyBlock,block=new MaterialPropertyBlock();treadBlock=new MaterialPropertyBlock();glassBlock=new MaterialPropertyBlock();
+Assets/_Game/Factory/FactoryVisuals.TransferEffects.cs,12,player,MaterialPropertyBlock,readonly MaterialPropertyBlock vortexBlock=new();
+Assets/_Game/Factory/HarpoonShotFx.cs,57,player,LineRenderer,"LineRenderer cable,legacy;"
+Assets/_Game/Factory/HarpoonShotFx.cs,58,player,MaterialPropertyBlock,MaterialPropertyBlock surface;
+Assets/_Game/Factory/HarpoonShotFx.cs,81,player,LineRenderer,"var go=new GameObject(""Braided harpoon cable"");go.transform.SetParent(transform,false);cable=go.AddComponent<LineRenderer>();"
+Assets/_Game/Factory/HarpoonShotFx.cs,85,player,MaterialPropertyBlock,surface=new MaterialPropertyBlock();
+Assets/_Game/Factory/HarpoonShotFx.cs,114,player,LineRenderer,foreach(var line in tool.GetComponentsInChildren<LineRenderer>(true))
+Assets/_Game/Factory/HarpoonShotFx.cs,145,player,WaterFx,"WaterFx.Emit(WaterFxKind.BubbleBurst,flightStart,flightRotation*Vector3.forward,.57f,scale:.74f);"
+Assets/_Game/Factory/HarpoonShotFx.cs,224,player,WaterFx,"WaterFx.Emit(WaterFxKind.Energy,membranePoint,membraneNormal,.64f,scale:.78f);"
+Assets/_Game/Factory/HarpoonShotFx.cs,233,player,WaterFx,"WaterFx.Emit(WaterFxKind.MicroBubbles,wake,-path,.45f,scale:.75f);"
+Assets/_Game/Factory/HarpoonShotFx.cs,309,player,WaterFx,"WaterFx.Emit(WaterFxKind.Impact,point,normal,.57f,scale:.56f);"
+Assets/_Game/Factory/HarpoonShotFx.cs,313,player,WaterFx,"WaterFx.Emit(WaterFxKind.MicroBubbles,point,normal,.8f,scale:.85f);"
+Assets/_Game/Factory/HarpoonShotFx.cs,316,player,WaterFx,"WaterFx.Emit(WaterFxKind.Energy,point,normal,.85f);"
+Assets/_Game/Factory/HarpoonShotFx.cs,319,player,WaterFx,"WaterFx.Ground(point,normal,.86f,.28f);"
+Assets/_Game/Factory/HarpoonShotFx.cs,322,player,WaterFx,"WaterFx.Emit(WaterFxKind.Impact,point,normal,.44f,scale:.68f);"
+Assets/_Game/Factory/HarpoonShotFx.cs,323,player,WaterFx,"WaterFx.Ground(point,normal,.28f,.32f);"
+Assets/_Game/Factory/HarpoonShotFx.cs,326,player,WaterFx,"WaterFx.Emit(WaterFxKind.Mechanical,point,normal,.8f,scale:.75f);"
+Assets/_Game/Factory/HarpoonShotFx.cs,337,player,WaterFx,"if(released && shownLoad>.35f)WaterFx.Emit(WaterFxKind.TailWash,tip,inward,.52f,scale:.68f);"
+Assets/_Game/Factory/UnderwaterLook.cs,12,player,Volume,Volume volume;
+Assets/_Game/Factory/UnderwaterLook.cs,20,player,Volume,volume=Object.FindAnyObjectByType<Volume>();
+Assets/_Game/Factory/UnderwaterLook.cs,24,player,Bloom,Bloom bloom;if(!profile.TryGet(out bloom))bloom=profile.Add<Bloom>();
+Assets/_Game/Factory/UnderwaterLook.cs,28,player,Vignette,Vignette vignette;if(!profile.TryGet(out vignette))vignette=profile.Add<Vignette>();
+Assets/_Game/Factory/UnderwaterLook.Ocean.cs,17,player,Light,Light oceanFill;
+Assets/_Game/Factory/UnderwaterLook.Ocean.cs,24,player,Light,Light diveLamp;
+Assets/_Game/Factory/UnderwaterLook.Ocean.cs,46,player,Light,foreach(var light in FindObjectsByType<Light>(FindObjectsInactive.Exclude))
+Assets/_Game/Factory/UnderwaterLook.Ocean.cs,67,player,Light,diveLamp=node.AddComponent<Light>();
+Assets/_Game/Factory/UnderwaterLook.Ocean.cs,203,player,Bloom,if(profile.TryGet<Bloom>(out var bloom))
+Assets/_Game/Factory/UnderwaterLook.Ocean.cs,208,player,Vignette,if(profile.TryGet<Vignette>(out var vignette))
+Assets/_Game/Fishing/CatchFishModel.cs,138,player,DeformSpine,private void DeformSpine()
+Assets/_Game/Fishing/CatchFishModel.Presentation.cs,105,player,DeformSpine,DeformSpine();
+Assets/_Game/Fishing/FishActor.cs,42,player,MaterialPropertyBlock,"private MaterialPropertyBlock _tint, _flashBlock;"
+Assets/_Game/Fishing/FishActor.cs,133,player,MaterialPropertyBlock,_tint = new MaterialPropertyBlock();
+Assets/_Game/Fishing/FishActor.cs,421,player,MaterialPropertyBlock,_flashBlock ??= new MaterialPropertyBlock();
+Assets/_Game/Fishing/FishActor.Fx.cs,31,player,WaterFx,"if(capture)WaterFx.Emit(WaterFxKind.Feedback,wakePosition,Vector3.up,.65f,waterVelocity);"
+Assets/_Game/Fishing/FishActor.Fx.cs,39,player,WaterFx,if(!visible || !WaterFx.PresentationEnabled){ApplyFlash(0);return;}
+Assets/_Game/Fishing/FishActor.Fx.cs,97,player,WaterFx,"if(slot.groundReach>0)WaterFx.Ground(sample.position,-relative,effort*slot.intensity,slot.groundReach);"
+Assets/_Game/Fishing/FishActor.Fx.cs,103,player,WaterFx,"WaterFx.Emit((WaterFxKind)slot.effect,sample.position,outgoing,strength,"
+Assets/_Game/Fishing/FishingEffectsTrial.cs,23,QA / preview,ParticleSystemRenderer,foreach(var particles in FindObjectsByType<ParticleSystemRenderer>())
+Assets/_Game/Fishing/FishingEffectsTrial.cs,25,QA / preview,TrailRenderer,foreach(var wake in FindObjectsByType<TrailRenderer>())
+Assets/_Game/Fishing/FishingFeel.cs,26,player,CameraImpulse,camera = diver == null ? null : diver.CameraImpulse;
+Assets/_Game/Fishing/FishingFrameTrial.cs,114,QA / preview,ParticleSystem,foreach(var p in FindObjectsByType<ParticleSystem>())
+Assets/_Game/Fishing/FishingFrameTrial.cs,118,QA / preview,TrailRenderer,result.trails=FindObjectsByType<TrailRenderer>().Length;
+Assets/_Game/Fishing/FishingNetworkTrace.cs,32,player,WaterFx,"Type library=typeof(FishActor).Assembly.GetType(""Raid.Vfx.WaterFx"");"
+Assets/_Game/Fishing/FishingTrial.Vfx.cs,92,QA / preview,Light,"var lamp=vfxEye.transform.Find(""Diver helmet inspection light"")?.GetComponent<Light>();"
+Assets/_Game/Fishing/HarpoonTool.cs,35,player,LineRenderer,private LineRenderer _line;
+Assets/_Game/Fishing/HarpoonTool.cs,261,player,LineRenderer,_line = rope.AddComponent<LineRenderer>();
+Assets/_Game/Fishing/HarpoonTool.cs,675,player,WaterFx,"Vfx.WaterFx.Emit(current?Vfx.WaterFxKind.Feedback:Vfx.WaterFxKind.TailWash,point,impulse,.45f,scale:.65f);"
+Assets/_Game/Fishing/HarpoonTool.cs,676,player,WaterFx,"Vfx.WaterFx.Emit(Vfx.WaterFxKind.MicroBubbles,point,impulse,.6f);"
+Assets/_Game/Fishing/WetPredatorRagdoll.cs,10,player,MaterialPropertyBlock,static MaterialPropertyBlock unlitEyes;
+Assets/_Game/Fishing/WetPredatorRagdoll.cs,68,player,MaterialPropertyBlock,unlitEyes??=new MaterialPropertyBlock();
+Assets/_Game/Nereid/AirlockWaterVfx.cs,15,player,ParticleSystem,"ParticleSystem jet, spray, vortex, mist;"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,16,player,ParticleSystem,"ParticleSystem.EmissionModule jetEmission, sprayEmission, vortexEmission, mistEmission;"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,59,player,ParticleSystem,"ParticleSystem Make(string name, Vector3 at)"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,64,player,ParticleSystem,var ps = go.AddComponent<ParticleSystem>();
+Assets/_Game/Nereid/AirlockWaterVfx.cs,70,player,ParticleSystemRenderer,var renderer = go.GetComponent<ParticleSystemRenderer>();
+Assets/_Game/Nereid/AirlockWaterVfx.cs,85,player,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(.35f, .8f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,86,player,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(1.4f, 2.6f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,87,player,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.012f, .034f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,88,player,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.66f, .86f, .88f, .75f), new Color(.86f, .97f, .98f, .9f));"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,92,player,ParticleSystem,"var velocity = jet.velocityOverLifetime; velocity.enabled = true; velocity.y = new ParticleSystem.MinMaxCurve(-4.2f, -2.4f); velocity.space = ParticleSystemSimulationSpace.Local;"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,93,player,ParticleSystem,"var drag = jet.forceOverLifetime; drag.enabled = true; drag.space = ParticleSystemSimulationSpace.Local; drag.y = new ParticleSystem.MinMaxCurve(0, 0);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,99,player,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(.3f, .7f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,100,player,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(.5f, 1.4f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,101,player,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.018f, .05f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,102,player,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.72f, .9f, .91f, .55f), new Color(.94f, .99f, .99f, .8f));"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,106,player,ParticleSystem,"velocity.y = new ParticleSystem.MinMaxCurve(.2f, 1.2f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,112,player,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(.28f, .55f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,113,player,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(.7f, 1.5f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,114,player,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.012f, .028f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,115,player,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.6f, .82f, .85f, .5f), new Color(.9f, .98f, .99f, .75f));"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,119,player,ParticleSystem,"velocity.orbitalY = new ParticleSystem.MinMaxCurve(2.8f, 4.4f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,120,player,ParticleSystem,"velocity.y = new ParticleSystem.MinMaxCurve(-.5f, -.1f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,126,player,ParticleSystem,"main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 3.2f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,127,player,ParticleSystem,"main.startSpeed = new ParticleSystem.MinMaxCurve(.06f, .28f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,128,player,ParticleSystem,"main.startSize = new ParticleSystem.MinMaxCurve(.5f, 1.5f);"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,129,player,ParticleSystem,"main.startColor = new ParticleSystem.MinMaxGradient(new Color(.55f, .7f, .72f, .05f), new Color(.7f, .84f, .85f, .12f));"
+Assets/_Game/Nereid/AirlockWaterVfx.cs,143,player,WaterFx,"WaterFx.Emit(WaterFxKind.LargeBubbles,root.TransformPoint(entry),root.up,.44f);"
+Assets/_Game/Nereid/CageReceivingHopper.cs,14,player,MaterialPropertyBlock,MaterialPropertyBlock block;
+Assets/_Game/Nereid/CageReceivingHopper.cs,47,player,MaterialPropertyBlock,block=new MaterialPropertyBlock();
+Assets/_Game/Nereid/CargoBasket.cs,24,player,MaterialPropertyBlock,MaterialPropertyBlock lights;
+Assets/_Game/Nereid/CargoBasket.cs,39,player,MaterialPropertyBlock,authored.lights??=new MaterialPropertyBlock();
+Assets/_Game/Nereid/CargoBasket.cs,90,player,MaterialPropertyBlock,lights=new MaterialPropertyBlock();
+Assets/_Game/Nereid/CargoBasket.cs,156,player,Light,"var lamp=Pivot(transform,""Cage work lights"",new Vector3(0,Rim-.26f,-End+.3f)).gameObject.AddComponent<Light>();"
+Assets/_Game/Nereid/CargoLandingSilt.cs,15,player,ParticleSystem,"ParticleSystem cloud,fines;"
+Assets/_Game/Nereid/CargoLandingSilt.cs,82,player,ParticleSystem,var particle=new ParticleSystem.EmitParams
+Assets/_Game/Nereid/CargoLandingSilt.cs,109,player,ParticleSystem,cloud=child.AddComponent<ParticleSystem>();
+Assets/_Game/Nereid/CargoLandingSilt.cs,122,player,ParticleSystem,"grow.size=new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,.42f),new Keyframe(.32f,1.1f),new Keyframe(1,1.8f)));"
+Assets/_Game/Nereid/CargoLandingSilt.cs,124,player,ParticleSystem,"velocity.speedModifier=new ParticleSystem.MinMaxCurve(1,AnimationCurve.Linear(0,1,1,.22f));"
+Assets/_Game/Nereid/CargoLandingSilt.cs,125,player,ParticleSystemRenderer,var renderer=cloud.GetComponent<ParticleSystemRenderer>();
+Assets/_Game/Nereid/CargoLandingSilt.cs,133,player,ParticleSystemRenderer,var fineRenderer=fines.GetComponent<ParticleSystemRenderer>();
+Assets/_Game/Nereid/CrabHaulVisual.cs,108,player,WaterFx,"WaterFx.Ground(haul.Burrow+Vector3.up*.25f,Vector3.up,.85f,.7f);"
+Assets/_Game/Nereid/CrabHaulVisual.cs,110,player,WaterFx,"WaterFx.Ground(haul.Burrow+Vector3.up*.25f,haul.Source-haul.Burrow,.52f,.7f);"
+Assets/_Game/Nereid/DefenseAtmosphere/DefenseAtmosphereView.Cloud.cs,20,player,MaterialPropertyBlock,public MaterialPropertyBlock[] properties;
+Assets/_Game/Nereid/DefenseAtmosphere/DefenseAtmosphereView.Cloud.cs,54,player,MaterialPropertyBlock,"properties=new[]{new MaterialPropertyBlock(),new MaterialPropertyBlock(),new MaterialPropertyBlock()}};"
+Assets/_Game/Nereid/DefenseAtmosphere/DefenseAtmosphereView.cs,34,player,MaterialPropertyBlock,"readonly MaterialPropertyBlock[,] blocks = new MaterialPropertyBlock[SpeciesCount,2];"
+Assets/_Game/Nereid/DefenseAtmosphere/DefenseAtmosphereView.cs,303,player,MaterialPropertyBlock,"blocks[i,0] = new MaterialPropertyBlock();"
+Assets/_Game/Nereid/DefenseAtmosphere/DefenseAtmosphereView.cs,304,player,MaterialPropertyBlock,"blocks[i,1] = new MaterialPropertyBlock();"
+Assets/_Game/Nereid/DefenseAtmosphere/DefenseAtmosphereView.Currents.cs,12,player,MaterialPropertyBlock,MaterialPropertyBlock currentBlock;
+Assets/_Game/Nereid/DefenseAtmosphere/DefenseAtmosphereView.Currents.cs,62,player,MaterialPropertyBlock,currentBlock=new MaterialPropertyBlock();
+Assets/_Game/Nereid/DefenseShield/DefenseFieldView.cs,66,player,MaterialPropertyBlock,MaterialPropertyBlock state;
+Assets/_Game/Nereid/DefenseShield/DefenseFieldView.cs,197,player,MaterialPropertyBlock,void ApplyRaiderContacts(MaterialPropertyBlock block)
+Assets/_Game/Nereid/DefenseShield/DefenseFieldView.cs,262,player,MaterialPropertyBlock,state ??= new MaterialPropertyBlock();
+Assets/_Game/Nereid/DefenseShield/Editor/DefenseFieldAuthoring.HullFit.cs,52,editor,Light,controller.searchlights=new Light[4];controller.volumes=new MeshRenderer[4];controller.alarmLights=new Light[3];
+Assets/_Game/Nereid/DefenseShield/Editor/DefenseFieldAuthoring.HullFit.cs,59,editor,Light,var lamp=controller.searchlights[index]=mount.gameObject.AddComponent<Light>();
+Assets/_Game/Nereid/DefenseShield/Editor/DefenseFieldAuthoring.HullFit.cs,72,editor,Light,var lamp=controller.alarmLights[i]=node.gameObject.AddComponent<Light>();
+Assets/_Game/Nereid/DefenseShield/NereidDefenseLighting.cs,14,player,Light,[SerializeField] internal Light[] searchlights;
+Assets/_Game/Nereid/DefenseShield/NereidDefenseLighting.cs,16,player,Light,[SerializeField] internal Light[] alarmLights;
+Assets/_Game/Nereid/DefenseShield/NereidDefenseLighting.cs,23,player,Light,"readonly List<(Light source,float intensity)> workLights=new();"
+Assets/_Game/Nereid/DefenseShield/NereidDefenseLighting.cs,24,player,MaterialPropertyBlock,"readonly List<(Renderer renderer,int slot,Color color,MaterialPropertyBlock original)> lightPanels=new();"
+Assets/_Game/Nereid/DefenseShield/NereidDefenseLighting.cs,25,player,MaterialPropertyBlock,MaterialPropertyBlock emissionBlock;
+Assets/_Game/Nereid/DefenseShield/NereidDefenseLighting.cs,34,player,MaterialPropertyBlock,emissionBlock=new MaterialPropertyBlock();
+Assets/_Game/Nereid/DefenseShield/NereidDefenseLighting.cs,35,player,MaterialPropertyBlock,var optical=new MaterialPropertyBlock();
+Assets/_Game/Nereid/DefenseShield/NereidDefenseLighting.cs,101,player,Light,foreach(var lamp in ship.GetComponentsInChildren<Light>(true))
+Assets/_Game/Nereid/DefenseShield/NereidDefenseLighting.cs,115,player,MaterialPropertyBlock,var saved=new MaterialPropertyBlock();
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,73,editor,Light,foreach(var light in Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,169,editor,Light,"var sun=GameObject.Find(""Directional Light"").GetComponent<Light>();sun.intensity=.65f;sun.color=new Color(.3f,.61f,.76f);sun.shadows=LightShadows.Soft;"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,173,editor,Light,"var spot=lamp.AddComponent<Light>();spot.type=LightType.Spot;spot.color=new Color(1,.76f,.49f);spot.intensity=z<0?77:66;spot.range=7.8f;spot.spotAngle=105;spot.innerSpotAngle=65;spot.shadows=z==-1.97f?LightShadows.Soft:LightShadows.None;spot.shadowBias=.025f;spot.shadowNormalBias=.15f;"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,174,editor,Light,"Light(""Cold pressure window bounce"",new Vector3(side*5.1f,2.6f,z),new Color(.27f,.53f,.68f),7,5.4f,false);"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,176,editor,Light,"foreach(float z in new[]{-5.5f,1.5f})foreach(int side in new[]{-1,1})Light(""Warm reflected working-plane fill"",new Vector3(side*2.7f,2.2f,z),new Color(1,.789f,.61f),13,5,false);"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,177,editor,Light,"Light(""Aft loading room"",new Vector3(0,2.84f,-12.25f),new Color(1,.679f,.386f),19,7,true);"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,178,editor,Light,"Light(""Aft loading work light"",new Vector3(1.97f,2.82f,-14.72f),new Color(1,.749f,.452f),10,4.8f,false);"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,179,editor,Light,"Light(""Reservoir reflected water"",new Vector3(0,2.9f,-3),new Color(.28f,.72f,.84f),10,5.2f,false);"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,180,editor,Light,"Light(""Workshop task light"",new Vector3(-2.5f,2.65f,-11.5f),new Color(1,.74f,.46f),20,5.5f,true);"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,181,editor,Light,"Light(""Living mouth inspection"",new Vector3(-1.7f,2.9f,5.8f),new Color(.4f,.65f,.72f),6,5,false);"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,186,editor,Light,"Light(""Warm graft inspection"",new Vector3(side*1.9f,1.55f,6.45f),new Color(1,.78f,.61f),side<0?9:5,3.2f,false);"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,188,editor,Light,"Light(""Stern dock light"",new Vector3(7.6f,3.3f,-14),new Color(1,.7f,.4f),7,6,true);"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,189,editor,Light,"Light(""Bow reflected ocean light"",new Vector3(-6,5,14),new Color(.28f,.54f,.7f),20,14,false);"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,194,editor,Light,var blueShaft=waterLight.AddComponent<Light>();
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,208,editor,Light,"var beam=fixture.AddComponent<Light>();beam.type=LightType.Spot;beam.color=new Color(.48f,.74f,.88f);beam.intensity=1000;beam.range=18;beam.spotAngle=85;beam.innerSpotAngle=50;beam.shadows=LightShadows.Soft;"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,214,editor,Light,foreach(var light in root.GetComponentsInChildren<Light>()){light.range*=VesselScale;light.intensity*=VesselScale*VesselScale;}
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,496,editor,Light,"static void Light(string name,Vector3 p,Color color,float intensity,float range,bool shadows)"
+Assets/_Game/Nereid/Editor/NereidAuthoring.cs,498,editor,Light,"var go=new GameObject(name);go.transform.SetParent(root,false);go.transform.localPosition=p;var l=go.AddComponent<Light>();l.type=LightType.Point;l.color=color;l.intensity=intensity;l.range=range;l.shadows=shadows?LightShadows.Soft:LightShadows.None;l.shadowBias=.025f;l.shadowNormalBias=.18f;"
+Assets/_Game/Nereid/Editor/NereidDispatchAuthoring.cs,66,editor,Light,"var lamp=Pivot(head,""Valve face lighting"",new Vector3(0,.32f,-.57f)).gameObject.AddComponent<Light>();"
+Assets/_Game/Nereid/FlowFragments.cs,8,player,ParticleSystem,readonly ParticleSystem system;
+Assets/_Game/Nereid/FlowFragments.cs,16,player,ParticleSystem,system=node.AddComponent<ParticleSystem>();
+Assets/_Game/Nereid/FlowFragments.cs,24,player,ParticleSystem,"main.startRotation=new ParticleSystem.MinMaxCurve(0,6.283f);"
+Assets/_Game/Nereid/FlowFragments.cs,28,player,ParticleSystem,"rotation.enabled=true;rotation.z=new ParticleSystem.MinMaxCurve(-4.6f,5.2f);"
+Assets/_Game/Nereid/FlowFragments.cs,31,player,ParticleSystem,"scale.size=new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,1),new Keyframe(.65f,.95f),new Keyframe(1,0)));"
+Assets/_Game/Nereid/FlowFragments.cs,50,player,ParticleSystemRenderer,var renderer=node.GetComponent<ParticleSystemRenderer>();
+Assets/_Game/Nereid/FlowFragments.cs,62,player,ParticleSystem,var p=new ParticleSystem.EmitParams
+Assets/_Game/Nereid/FoundationCapture.cs,141,QA / preview,Light,"Light Helmet()=>eye.transform.Find(""Diver helmet inspection light"")?.GetComponent<Light>();"
+Assets/_Game/Nereid/FoundationCapture.cs,216,QA / preview,AudioListener,var listener=eye.GetComponentInChildren<AudioListener>();
+Assets/_Game/Nereid/FoundationCapture.Encounter.cs,69,QA / preview,AudioListener,var listener=eye.GetComponentInChildren<AudioListener>();
+Assets/_Game/Nereid/FoundationCapture.Wild.cs,48,QA / preview,AudioListener,var listener=eye.GetComponentInChildren<AudioListener>();
+Assets/_Game/Nereid/GoshaReceiver.cs,73,player,MaterialPropertyBlock,MaterialPropertyBlock lampBlock;
+Assets/_Game/Nereid/GoshaReceiver.cs,107,player,MaterialPropertyBlock,lampBlock ??= new MaterialPropertyBlock();
+Assets/_Game/Nereid/GoshaView.Work.cs,29,player,WaterFx,"WaterFx.Emit(WaterFxKind.Jet,stern,-creature.forward,.85f,velocity*.30f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,33,player,WaterFx,"WaterFx.Emit(WaterFxKind.TailWash,stern,-creature.forward,"
+Assets/_Game/Nereid/GoshaView.Work.cs,37,player,WaterFx,"WaterFx.Emit(WaterFxKind.Impact,body.TransformPoint(JawSocket),body.forward,.65f);"
+Assets/_Game/Nereid/GoshaView.Work.cs,41,player,WaterFx,"WaterFx.Ground(at,-velocity,.45f,.8f);"
+Assets/_Game/Nereid/KrakenFlameFx.cs,10,player,Light,Light spill;
+Assets/_Game/Nereid/KrakenFlameFx.cs,20,player,Light,"var node=new GameObject(""Firelight on the hull"",typeof(Light));"
+Assets/_Game/Nereid/KrakenFlameFx.cs,22,player,Light,spill=node.GetComponent<Light>();
+Assets/_Game/Nereid/NereidAirlock.cs,15,player,Light,"Light chamberKey,chamberFill;"
+Assets/_Game/Nereid/NereidAirlock.cs,156,player,Light,chamberKey=lum.AddComponent<Light>();chamberKey.type=LightType.Point;chamberKey.color=DryKey;chamberKey.intensity=8;chamberKey.range=8;chamberKey.shadows=LightShadows.None;
+Assets/_Game/Nereid/NereidAirlock.cs,160,player,Light,chamberFill=wallLight.gameObject.AddComponent<Light>();chamberFill.type=LightType.Point;
+Assets/_Game/Nereid/NereidCreatureMotion.cs,12,player,MaterialPropertyBlock,MaterialPropertyBlock block;
+Assets/_Game/Nereid/NereidCreatureMotion.cs,16,player,MaterialPropertyBlock,rest=transform.localScale;restPosition=transform.localPosition;block=new MaterialPropertyBlock();
+Assets/_Game/Nereid/NereidDeckExtension.cs,20,player,Light,readonly List<Light> cabinLights=new();
+Assets/_Game/Nereid/NereidDeckExtension.cs,388,player,Light,var light=lamp.gameObject.AddComponent<Light>();
+Assets/_Game/Nereid/NereidDeckExtension.Finishes.cs,203,player,Light,var light=fixture.gameObject.AddComponent<Light>();
+Assets/_Game/Nereid/NereidDecorativeShoals.cs,179,player,RenderMeshInstanced,"Graphics.RenderMeshInstanced(parameters,school.mesh,0,instances,count);"
+Assets/_Game/Nereid/NereidFauna.cs,15,player,ParticleSystem,ParticleSystem silt;
+Assets/_Game/Nereid/NereidFauna.cs,151,player,ParticleSystem,silt=warning.gameObject.AddComponent<ParticleSystem>();
+Assets/_Game/Nereid/NereidFauna.cs,153,player,ParticleSystem,"var main=silt.main;main.playOnAwake=false;main.loop=true;main.startColor=new ParticleSystem.MinMaxGradient(new Color(.27f,.31f,.23f,.66f),new Color(.49f,.45f,.31f,.39f));"
+Assets/_Game/Nereid/NereidFauna.cs,154,player,ParticleSystem,"main.startLifetime=new ParticleSystem.MinMaxCurve(1.1f,1.8f);main.startSpeed=new ParticleSystem.MinMaxCurve(.45f,1.4f);main.startSize=new ParticleSystem.MinMaxCurve(.65f,1.5f);main.maxParticles=75;main.simulationSpace=ParticleSystemSimulationSpace.World;"
+Assets/_Game/Nereid/NereidFauna.cs,160,player,ParticleSystemRenderer,silt.GetComponent<ParticleSystemRenderer>().sharedMaterial=mud;
+Assets/_Game/Nereid/NereidFeedingReaction.cs,31,player,CameraImpulse,public float AppliedCameraPeakMetres => CameraImpulse?.AppliedPeakMetres ?? 0;
+Assets/_Game/Nereid/NereidFeedingReaction.cs,32,player,CameraImpulse,public float AppliedCameraPeakDegrees => CameraImpulse?.AppliedPeakDegrees ?? 0;
+Assets/_Game/Nereid/NereidFeedingReaction.cs,33,player,CameraImpulse,public bool CameraImpulseAppliedThisFrame => CameraImpulse?.AppliedThisFrame == true;
+Assets/_Game/Nereid/NereidFeedingReaction.cs,48,player,ParticleSystem,"ParticleSystem mist,drops,bubbles;"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,49,player,LineRenderer,readonly LineRenderer[] foam=new LineRenderer[2];
+Assets/_Game/Nereid/NereidFeedingReaction.cs,50,player,MaterialPropertyBlock,MaterialPropertyBlock foamBlock;
+Assets/_Game/Nereid/NereidFeedingReaction.cs,51,player,Light,Light pressureLight;
+Assets/_Game/Nereid/NereidFeedingReaction.cs,53,player,CameraImpulse,NereidFeedingCameraImpulse CameraImpulse => UI.UiRoot.Instance?.Context.Player?.CameraImpulse;
+Assets/_Game/Nereid/NereidFeedingReaction.cs,127,player,MaterialPropertyBlock,foamBlock=new MaterialPropertyBlock();
+Assets/_Game/Nereid/NereidFeedingReaction.cs,130,player,LineRenderer,"var go=new GameObject(""Broken expelled foam ring ""+i);go.transform.SetParent(transform,false);var line=go.AddComponent<LineRenderer>();"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,138,player,Light,"pressureLight=flash.AddComponent<Light>();pressureLight.type=LightType.Point;pressureLight.color=new Color(1,.79f,.51f);pressureLight.range=12;pressureLight.intensity=0;pressureLight.shadows=LightShadows.None;"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,160,player,CameraImpulse,"CameraImpulse?.Anticipate(mouth.position,burpDelay);"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,178,player,CameraImpulse,public void BeginBackgroundCameraQa(float seconds){CameraImpulse?.BeginBackgroundQa(seconds);}
+Assets/_Game/Nereid/NereidFeedingReaction.cs,193,player,CameraImpulse,CameraImpulse?.Swallow(mouth.position);
+Assets/_Game/Nereid/NereidFeedingReaction.cs,195,player,WaterFx,"WaterFx.Emit(WaterFxKind.BubbleBurst,point,-mouth.forward,.62f);"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,198,player,ParticleSystem,"var sip=new ParticleSystem.EmitParams{position=point,velocity=mouth.forward*1.2f+mouth.up*.18f,"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,211,player,CameraImpulse,"CameraImpulse?.Release(mouth.position,LastBurpSeverity);"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,214,player,ParticleSystem,"{var main=ps.main;float low=ps==mist?.58f:ps==drops?.13f:.12f,high=ps==mist?1.25f:ps==drops?.24f:.32f;main.startSize=new ParticleSystem.MinMaxCurve(low*visualGain,high*visualGain);}"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,286,player,ParticleSystem,"static void SetRate(ParticleSystem ps,float rate){if(ps!=null){var emission=ps.emission;emission.rateOverTime=rate;}}"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,288,player,ParticleSystem,"ParticleSystem Emitter(string name,Color tint,float minSize,float maxSize,float minSpeed,float maxSpeed,float minLife,float maxLife,float gravity,bool vapour=false)"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,292,player,ParticleSystem,"var ps=go.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,294,player,ParticleSystem,"main.startColor=new ParticleSystem.MinMaxGradient(new Color(tint.r*.78f,tint.g*.83f,tint.b*.88f,tint.a*.7f),tint);main.startSize=new ParticleSystem.MinMaxCurve(minSize,maxSize);main.startSpeed=new ParticleSystem.MinMaxCurve(minSpeed,maxSpeed);"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,295,player,ParticleSystem,"main.startLifetime=new ParticleSystem.MinMaxCurve(minLife,maxLife);main.gravityModifier=gravity;"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,301,player,ParticleSystem,"var size=ps.sizeOverLifetime;size.enabled=true;size.size=new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,vapour?.65f:.8f),new Keyframe(.4f,1),new Keyframe(1,vapour?1.55f:.45f)));"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,302,player,ParticleSystemRenderer,var renderer=go.GetComponent<ParticleSystemRenderer>();renderer.sharedMaterial=bubbleMaterial;renderer.renderMode=ParticleSystemRenderMode.Billboard;
+Assets/_Game/Nereid/NereidFeedingReaction.cs,308,player,ParticleSystem,"main.startRotation=new ParticleSystem.MinMaxCurve(-Mathf.PI,Mathf.PI);"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,313,player,ParticleSystem,"{renderer.sharedMaterial=dropMaterial;renderer.renderMode=ParticleSystemRenderMode.Billboard;renderer.alignment=ParticleSystemRenderSpace.View;main.startRotation=new ParticleSystem.MinMaxCurve(-.65f,.65f);}"
+Assets/_Game/Nereid/NereidFeedingReaction.cs,362,player,ParticleSystem,void PlaceEmitter(ParticleSystem ps)
+Assets/_Game/Nereid/NereidFeedingReaction.cs,371,player,CameraImpulse,CameraImpulse?.Cancel();
+Assets/_Game/Nereid/NereidFeedingReaction.Fire.cs,25,player,CameraImpulse,"CameraImpulse?.Anticipate(mouth.position,KrakenBreathState.Ignite-age);"
+Assets/_Game/Nereid/NereidFeedingReaction.Fire.cs,40,player,CameraImpulse,"CameraImpulse?.Release(mouth.position,2.3f);"
+Assets/_Game/Nereid/NereidFeedingReaction.Fire.cs,49,player,CameraImpulse,"CameraImpulse?.Release(mouth.position,1.5f);"
+Assets/_Game/Nereid/NereidHullLighting.cs,16,player,Light,readonly Light[] beams=new Light[5];
+Assets/_Game/Nereid/NereidHullLighting.cs,83,player,MaterialPropertyBlock,var properties=new MaterialPropertyBlock();
+Assets/_Game/Nereid/NereidHullLighting.cs,143,player,Light,"Light Fixture(string label,Vector3 mount,Vector3 target,Color color,Material lens,float intensity,float range,float inner,float outer)"
+Assets/_Game/Nereid/NereidHullLighting.cs,175,player,Light,var light=optic.gameObject.AddComponent<Light>();
+Assets/_Game/Nereid/NereidHullLighting.Exterior.cs,12,player,Light,readonly List<Light> windowWashes=new();
+Assets/_Game/Nereid/NereidHullLighting.Exterior.cs,94,player,Light,var lamp=optic.gameObject.AddComponent<Light>();
+Assets/_Game/Nereid/NereidPracticalBeam.cs,9,player,Light,[SerializeField] Light source;
+Assets/_Game/Nereid/NereidPracticalBeam.cs,13,player,MaterialPropertyBlock,MaterialPropertyBlock properties;
+Assets/_Game/Nereid/NereidPracticalBeam.cs,20,player,MaterialPropertyBlock,properties = new MaterialPropertyBlock();
+Assets/_Game/Nereid/NereidServiceFittings.cs,15,player,Light,"const string Light = ""Prop_Light_Wide"";"
+Assets/_Game/Nereid/NereidServiceFittings.cs,61,player,Light,"catwalk.Add(Light, new Vector3(side * 2.7f, 3.72f, z), new Vector3(1.10f, .15f, .39f), Quaternion.identity);"
+Assets/_Game/Nereid/NereidServiceFittings.cs,77,player,Light,"bulkhead.Add(Light, new Vector3(-2.5f, 3.18f, -11.5f), new Vector3(1.26f, .16f, .43f), Quaternion.identity);"
+Assets/_Game/Nereid/NereidServiceFittings.cs,123,player,Light,"if (bay.Add(Light, new Vector3(x, 3.91f, 0), new Vector3(1.47f, .12f, .28f), Quaternion.Euler(0, 90, 0)))"
+Assets/_Game/Nereid/NereidVessel.cs,19,player,LineRenderer,public LineRenderer hoistCable;
+Assets/_Game/Nereid/NereidVfx.cs,30,player,WaterFx,"WaterFx.Emit(WaterFxKind.MicroBubbles,pipe.destination.transform.position,pipe.destination.transform.forward,.49f);"
+Assets/_Game/Nereid/NereidVfx.cs,39,player,WaterFx,"WaterFx.Emit(WaterFxKind.BubbleBurst,inlet.position,inlet.forward,"
+Assets/_Game/Nereid/PressureTransferFlow.cs,19,player,MaterialPropertyBlock,MaterialPropertyBlock surfaceProps;
+Assets/_Game/Nereid/PressureTransferFlow.cs,54,player,MaterialPropertyBlock,surfaceProps=new MaterialPropertyBlock();
+Assets/_Game/Nereid/ReefStalkerView.cs,88,player,WaterFx,"WaterFx.Emit((WaterFxKind)tailFx.effect,caudal.position,-axis.forward,"
+Assets/_Game/Nereid/ReefStalkerView.cs,94,player,WaterFx,"WaterFx.Emit((WaterFxKind)biteFx.effect,mouth.position,axis.forward,.8f*biteFx.intensity,travel/dt*biteFx.inheritedVelocity);"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.Compartments.cs,36,editor,Light,"static Light LightStrip(ShipSectionMesh s,Vector3 at,float width,Material lens,Color light,float power)"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,92,editor,Volume,"void Volume(string id,Vector3 a,Vector3 b)"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,97,editor,Volume,"Volume(""ObservationHall"",new(-5.94f,-.025f,-8.06f),new(5.94f,4.6f,4.50f));"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,98,editor,Volume,"Volume(""BioContainment"",new(-5.94f,-.025f,4.49f),new(5.94f,4.59f,8.15f));"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,99,editor,Volume,"Volume(""AftTransfer"",new(-5.94f,-.025f,-16.15f),new(5.94f,3.65f,-8.04f));"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,100,editor,Volume,"Volume(""EquipmentRoom"",new(-4.25f,-.025f,-24.86f),new(4.25f,3.45f,-16.1f));"
+Assets/_Game/Nereid/ShipRebuild/Editor/NereidRoomAuthoring.cs,101,editor,Volume,"Volume(""NavigationBridge"",new(-4.34f,4.82f,-30.52f),new(4.34f,7.12f,-24.74f));"
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.Industrial.cs,137,editor,Light,"var light=new GameObject(""Recessed amber wash"").AddComponent<Light>();light.transform.SetParent(lamps.node,false);"
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.Outfitting.cs,29,editor,Light,"var light=new GameObject(""Downward work beam"").AddComponent<Light>();"
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.Outfitting.cs,71,editor,Light,"var wash = new GameObject(""Boarding collar porch light"").AddComponent<Light>();"
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.Outfitting.cs,79,editor,Light,static void FitBeam(Light fixture)
+Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.Outfitting.cs,82,editor,Light,"var cone = new GameObject(""Light through suspended water"");"
+Assets/_Game/Nereid/ShipRebuild/Editor/ShipSectionMesh.cs,143,editor,Light,"internal Light Lamp(string name, Color color, Vector3 p, float intensity, float worldRange)"
+Assets/_Game/Nereid/ShipRebuild/Editor/ShipSectionMesh.cs,145,editor,Light,var lamp=new GameObject(name).AddComponent<Light>();
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/CargoRailEditor.cs,223,editor,Light,"var lights=Array.ConvertAll(davit.GetComponentsInChildren<Light>(true),"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/CargoRailEditor.cs,225,editor,MaterialPropertyBlock,"var glass=new Dictionary<Renderer,MaterialPropertyBlock>();"
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/CargoRailEditor.cs,229,editor,MaterialPropertyBlock,var b=new MaterialPropertyBlock();lens.GetPropertyBlock(b);glass[lens]=b;
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidRoomAuthoring.DavitLights.cs,36,editor,Light,drive.deckWash = wash.GetComponent<Light>();
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidRoomAuthoring.DavitLights.cs,37,editor,Light,drive.workFlood = flood.GetComponent<Light>();
+Assets/_Game/Nereid/ShipRebuild/Editor/Transit/NereidRoomAuthoring.DavitMechanism.cs,107,editor,Light,"var light=Joint(""Suspended load flood"",pendant.node,pod-Vector3.up*.30f).gameObject.AddComponent<Light>();"
+Assets/_Game/Nereid/ShipRebuild/Editor/WatchRoomAuthoring.Bridge.cs,79,editor,Light,var illuminator=topo.node.GetComponentInChildren<Light>();
+Assets/_Game/Nereid/ShipRebuild/Transit/CargoReceiverTrial.Crane.cs,13,QA / preview,MaterialPropertyBlock,MaterialPropertyBlock beaconSample;
+Assets/_Game/Nereid/ShipRebuild/Transit/CargoReceiverTrial.Crane.cs,30,QA / preview,MaterialPropertyBlock,beaconSample = new MaterialPropertyBlock();
+Assets/_Game/Nereid/ShipRebuild/Transit/NereidCargoDavit.cs,26,player,Light,"public Light workFlood, deckWash;"
+Assets/_Game/Nereid/ShipRebuild/Transit/NereidCargoDavit.cs,29,player,MaterialPropertyBlock,MaterialPropertyBlock glassBlock;
+Assets/_Game/Nereid/ShipRebuild/Transit/NereidCargoDavit.cs,51,player,LineRenderer,"public void PresentCycle(Vector3 plumb, Vector3 cableEye, LineRenderer wire, HoistPhase phase, float progress)"
+Assets/_Game/Nereid/ShipRebuild/Transit/NereidCargoDavit.cs,94,player,MaterialPropertyBlock,glassBlock ??= new MaterialPropertyBlock();
+Assets/_Game/Nereid/ShipRebuild/Transit/NereidCargoDavit.cs,108,player,LineRenderer,"public void Present(Vector3 target,Vector3 cableEye,LineRenderer wire)"
+Assets/_Game/Nereid/ShipRebuild/Transit/NereidCargoRail.cs,50,player,MaterialPropertyBlock,MaterialPropertyBlock block;
+Assets/_Game/Nereid/ShipRebuild/Transit/NereidCargoRail.cs,127,player,MaterialPropertyBlock,block??=new MaterialPropertyBlock();
+Assets/_Game/Nereid/ShipRebuild/Transit/NereidPipeRoute.cs,59,player,MaterialPropertyBlock,MaterialPropertyBlock flow;
+Assets/_Game/Nereid/ShipRebuild/Transit/NereidPipeRoute.cs,196,player,MaterialPropertyBlock,flow ??= new MaterialPropertyBlock();
+Assets/_Game/Nereid/ShipRebuild/Transit/PipeInteriorWater.cs,47,player,MaterialPropertyBlock,readonly MaterialPropertyBlock block=new();
+Assets/_Game/Player/DiverMotor.cs,56,player,CameraImpulse,internal Nereid.NereidFeedingCameraImpulse CameraImpulse {get;private set;}
+Assets/_Game/Player/DiverMotor.cs,169,player,AudioListener,if (!FindAnyObjectByType<AudioListener>()) view.AddComponent<AudioListener>();
+Assets/_Game/Player/DiverMotor.cs,171,player,CameraImpulse,CameraImpulse=view.AddComponent<Nereid.NereidFeedingCameraImpulse>();
+Assets/_Game/Player/DiverMotor.cs,192,player,CameraImpulse,CameraImpulse = null;
+Assets/_Game/Player/DiverMotor.Life.cs,33,player,WaterFx,if(!Vfx.WaterFx.PresentationEnabled)return;
+Assets/_Game/Player/DiverMotor.Life.cs,52,player,WaterFx,"Vfx.WaterFx.Emit(Vfx.WaterFxKind.MicroBubbles,position,head.right*.55f+Vector3.up*.6f-head.forward*.15f,"
+Assets/_Game/Player/RescueTool.cs,90,player,WaterFx,"Vfx.WaterFx.Emit(Vfx.WaterFxKind.Feedback,chest,impulse,.65f,scale:.7f);"
+Assets/_Game/Player/RescueTool.cs,91,player,WaterFx,"Vfx.WaterFx.Emit(Vfx.WaterFxKind.BubbleBurst,chest,impulse+Vector3.up*.45f,.7f);"
+Assets/_Game/Systems/FisheryEffects.cs,19,player,ParticleSystem,var ps=wick.AddComponent<ParticleSystem>();
+Assets/_Game/Systems/FisheryEffects.cs,22,player,ParticleSystem,"main.startSize=new ParticleSystem.MinMaxCurve(.012f,.03f);"
+Assets/_Game/Systems/FisheryEffects.cs,23,player,ParticleSystem,"main.startLifetime=new ParticleSystem.MinMaxCurve(.09f,.22f);"
+Assets/_Game/Systems/FisheryEffects.cs,24,player,ParticleSystem,"main.startSpeed=new ParticleSystem.MinMaxCurve(.25f,1f);"
+Assets/_Game/Systems/FisheryEffects.cs,25,player,ParticleSystem,"main.startColor=new ParticleSystem.MinMaxGradient(new Color(1,.35f,.06f),new Color(1,.95f,.54f));"
+Assets/_Game/Systems/FisheryEffects.cs,29,player,ParticleSystemRenderer,var renderer=ps.GetComponent<ParticleSystemRenderer>();
+Assets/_Game/Systems/FisheryEffects.cs,31,player,Light,glow.lightSource=wick.AddComponent<Light>();
+Assets/_Game/Systems/FisheryEffects.cs,55,player,WaterFx,"WaterFx.Emit(WaterFxKind.BubbleBurst,at,Vector3.up,.56f);"
+Assets/_Game/Systems/FisheryEffects.cs,62,player,CameraImpulse,"if(diver)diver.CameraImpulse?.Blast(at,reach);"
+Assets/_Game/Systems/FisheryEffects.cs,72,player,WaterFx,"WaterFx.Emit(WaterFxKind.LargeBubbles,at+normal*art.coreRadius,normal,.68f,"
+Assets/_Game/Systems/FisheryEffects.cs,75,player,WaterFx,"WaterFx.Emit(WaterFxKind.BubbleBurst,at,Vector3.up,.9f);"
+Assets/_Game/Systems/FisheryEffects.cs,76,player,WaterFx,"WaterFx.Ground(at,Vector3.up,1f,art.bedReach);"
+Assets/_Game/Systems/FisheryEffects.cs,83,player,Light,internal Light lightSource;
+Assets/_Game/Systems/FisheryTrial.Bow.cs,103,QA / preview,MaterialPropertyBlock,var discharge=new MaterialPropertyBlock();
+Assets/_Game/Systems/IndustryFeed.cs,9,player,LineRenderer,"readonly Dictionary<int,LineRenderer> rigLines=new();"
+Assets/_Game/Systems/IndustryFeed.cs,84,player,LineRenderer,line=go.AddComponent<LineRenderer>();line.positionCount=linePoints.Length;
+Assets/_Game/Systems/IndustryFeed.cs,130,player,WaterFx,if(span.sqrMagnitude<.10f || !WaterFx.PresentationEnabled)return;
+Assets/_Game/Systems/IndustryFeed.cs,147,player,WaterFx,"WaterFx.Emit(WaterFxKind.BubbleStream,source,direction,.64f*ports.intensity,"
+Assets/_Game/Systems/InventionVendorDisplay.cs,28,player,LineRenderer,[SerializeField] internal LineRenderer frame;
+Assets/_Game/Systems/RaidWorld.BlastFish.cs,139,player,MaterialPropertyBlock,MaterialPropertyBlock outlineParameters;
+Assets/_Game/Systems/RaidWorld.BlastFish.cs,146,player,MaterialPropertyBlock,var ink=new MaterialPropertyBlock();
+Assets/_Game/Systems/RaidWorld.BlastFish.cs,169,player,MaterialPropertyBlock,outlineParameters=new MaterialPropertyBlock();
+Assets/_Game/Systems/RaidWorld.InventionInventoryTrial.cs,138,QA / preview,LineRenderer,rack.GetComponentsInChildren<LineRenderer>().Any(line=>line.enabled && line.positionCount==4 &&
+Assets/_Game/Systems/RaidWorld.InventionInventoryTrial.cs,404,QA / preview,CameraImpulse,host.CameraImpulse.BeginBackgroundQa(12);
+Assets/_Game/Systems/RaidWorld.InventionInventoryTrial.cs,413,QA / preview,CameraImpulse,"report.Check(host.CameraImpulse.AppliedPeakDegrees>1.5f,""The blast visibly kicked the owned camera."");"
+Assets/_Game/Systems/RaidWorld.InventionInventoryTrial.cs,536,QA / preview,MaterialPropertyBlock,var ink=new MaterialPropertyBlock();
+Assets/_Game/Systems/RaidWorld.InventionPlacement.cs,26,player,MaterialPropertyBlock,MaterialPropertyBlock projectionProperties;
+Assets/_Game/Systems/RaidWorld.InventionPlacement.cs,124,player,MaterialPropertyBlock,projectionProperties=new MaterialPropertyBlock();
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,74,player,ParticleSystem,ParticleSystem current;
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,76,player,MaterialPropertyBlock,MaterialPropertyBlock properties;
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,83,player,MaterialPropertyBlock,properties=new MaterialPropertyBlock();
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,87,player,ParticleSystem,current=froth.AddComponent<ParticleSystem>();
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,94,player,ParticleSystem,"main.startSize=new ParticleSystem.MinMaxCurve(.022f,.055f);"
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,106,player,ParticleSystem,"velocity.radial=new ParticleSystem.MinMaxCurve(-shape.radius/main.startLifetime.constant,acceleration);"
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,107,player,ParticleSystem,"velocity.orbitalZ=new ParticleSystem.MinMaxCurve(1,AnimationCurve.EaseInOut(0,.29f,1,1.4f));"
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,110,player,ParticleSystem,"size.size=new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,.52f),"
+Assets/_Game/Systems/RaidWorld.Inventions.IndustryView.cs,115,player,ParticleSystemRenderer,if(bubbles)current.GetComponent<ParticleSystemRenderer>().sharedMaterial=bubbles;
+Assets/_Game/Systems/RigFishingLines.cs,19,player,LineRenderer,LineRenderer[] ropes;
+Assets/_Game/Systems/RigFishingLines.cs,34,player,LineRenderer,"LineRenderer Cord(string label, float width, Color color, int count)"
+Assets/_Game/Systems/RigFishingLines.cs,37,player,LineRenderer,var rope=go.AddComponent<LineRenderer>();
+Assets/_Game/Systems/RigFishingLines.cs,53,player,LineRenderer,ropes=new LineRenderer[2*Rows+2];
+Assets/_Game/Systems/SilentPlayerLaunch.cs,14,player,AudioListener,AudioListener.volume = 0f;
+Assets/_Game/Systems/TechRigShell.CatchMeter.cs,14,player,MaterialPropertyBlock,MaterialPropertyBlock meterInk;
+Assets/_Game/Systems/TechRigShell.CatchMeter.cs,53,player,MaterialPropertyBlock,meterInk=new MaterialPropertyBlock();
+Assets/_Game/Systems/TechRigShell.cs,90,player,MaterialPropertyBlock,MaterialPropertyBlock beaconInk;
+Assets/_Game/Systems/TechRigShell.cs,293,player,MaterialPropertyBlock,if(i==2){lamp=child.transform;beacon=child.GetComponent<MeshRenderer>();beaconInk=new MaterialPropertyBlock();}
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,152,player,Light,var light=strip.AddComponent<Light>();light.type=LightType.Point;light.range=1.18f;light.intensity=1.45f;
+Assets/_Game/Systems/TechRigShell.Dispenser.cs,192,player,LineRenderer,var frame=selection.AddComponent<LineRenderer>();
+Assets/_Game/Systems/WaterPressureFx.cs,11,player,MaterialPropertyBlock,MaterialPropertyBlock properties;
+Assets/_Game/Systems/WaterPressureFx.cs,13,player,Light,Light flash;
+Assets/_Game/Systems/WaterPressureFx.cs,71,player,MaterialPropertyBlock,"static void Set(MeshRenderer draw,MaterialPropertyBlock block,int mode,Color tint,float phase)"
+Assets/_Game/Systems/WaterPressureFx.cs,86,player,MaterialPropertyBlock,"internal static void SetIntake(MeshRenderer surface,MaterialPropertyBlock block,float strength) =>"
+Assets/_Game/Systems/WaterPressureFx.cs,103,player,MaterialPropertyBlock,fx.properties=new MaterialPropertyBlock();
+Assets/_Game/Systems/WaterPressureFx.cs,121,player,Light,fx.flash=go.AddComponent<Light>();
+Assets/_Game/Threats/DefenseSignal.cs,18,player,MaterialPropertyBlock,MaterialPropertyBlock ink;
+Assets/_Game/Threats/DefenseSignal.cs,32,player,MaterialPropertyBlock,signal.ink=new MaterialPropertyBlock();
+Assets/_Game/Threats/DefenseWaterAudit.cs,36,QA / preview,WaterFx,WaterFx.Emitted+=probe.Emitted;
+Assets/_Game/Threats/DefenseWaterAudit.cs,50,QA / preview,WaterFx,"Row(""emission"",kind.ToString(),WaterFx.WaterAt(at)?""wet"":""dry"",at,births);"
+Assets/_Game/Threats/DefenseWaterAudit.cs,68,QA / preview,WaterFx,bool submerged=WaterFx.WaterAt(diver.transform.position+Vector3.up*.6f);
+Assets/_Game/Threats/DefenseWaterAudit.cs,99,QA / preview,WaterFx,WaterFx.Emitted-=Emitted;
+Assets/_Game/Threats/ExpeditionDefenseTrial.cs,781,QA / preview,CameraImpulse,player.CameraImpulse.BeginBackgroundQa(30);
+Assets/_Game/Threats/ExpeditionDefenseTrial.Devices.cs,58,QA / preview,WaterFx,WaterFx.Emitted+=Observe;
+Assets/_Game/Threats/ExpeditionDefenseTrial.Devices.cs,85,QA / preview,WaterFx,finally{ports.intensity=intensity;WaterFx.Emitted-=Observe;}
+Assets/_Game/Threats/ExpeditionDefenseTrial.Film.cs,32,QA / preview,CameraImpulse,host.CameraImpulse.BeginBackgroundQa(60);
+Assets/_Game/Threats/ExpeditionDefenseTrial.Surfaces.cs,34,QA / preview,WaterFx,WaterFx.Emitted+=Transit;
+Assets/_Game/Threats/ExpeditionDefenseTrial.Surfaces.cs,35,QA / preview,WaterFx,"try { await Shoot(stand,contact,""01-field-crossing""); } finally {WaterFx.Emitted-=Transit;}"
+Assets/_Game/Threats/ExpeditionDefenseTrial.Surfaces.cs,56,QA / preview,WaterFx,WaterFx.Emitted+=Impact;
+Assets/_Game/Threats/ExpeditionDefenseTrial.Surfaces.cs,57,QA / preview,WaterFx,"try{await Shoot(stand,contact,""02-rock-contact"");}finally{WaterFx.Emitted-=Impact;}"
+Assets/_Game/Threats/RemoraStretch.cs,16,player,MaterialPropertyBlock,internal void Apply(MaterialPropertyBlock properties)
+Assets/_Game/Threats/SquidTongueView.cs,12,player,MaterialPropertyBlock,MaterialPropertyBlock properties;
+Assets/_Game/Threats/SquidTongueView.cs,41,player,MaterialPropertyBlock,properties=new MaterialPropertyBlock();
+Assets/_Game/Threats/ThreatDirector.cs,82,player,MaterialPropertyBlock,MaterialPropertyBlock properties = new MaterialPropertyBlock();
+Assets/_Game/Threats/ThreatDirector.DefenseFeel.cs,16,player,CameraImpulse,if(grip!=observedGrip && grip>0 && player.CameraImpulse)
+Assets/_Game/Threats/ThreatDirector.DefenseFeel.cs,23,player,CameraImpulse,"float side=Vector3.Dot(player.CameraImpulse.transform.right,toward.normalized);"
+Assets/_Game/Threats/ThreatDirector.DefenseFeel.cs,24,player,CameraImpulse,"player.CameraImpulse.Hit(.033f,2.25f,side);"
+Assets/_Game/Threats/ThreatDirector.DefenseFeel.cs,45,player,CameraImpulse,if(player && player.CameraImpulse)
+Assets/_Game/Threats/ThreatDirector.DefenseFeel.cs,46,player,CameraImpulse,"player.CameraImpulse.FieldImpact(snapshot.impactPoint,breach?1:snapshot.impactStrength,breach,age);"
+Assets/_Game/Threats/ThreatDirector.DefenseFeel.cs,51,player,WaterFx,"WaterFx.Emit(WaterFxKind.Energy,point,normal,breach?1:.65f);"
+Assets/_Game/Threats/ThreatDirector.DefenseFeel.cs,52,player,WaterFx,"WaterFx.Emit(WaterFxKind.TailWash,point,normal,breach?.93f:.44f);"
+Assets/_Game/Threats/ThreatDirector.DefenseFeel.cs,53,player,WaterFx,"if(breach)WaterFx.Ground(point,normal,.65f,1.7f);"
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,27,player,WaterFx,"WaterFx.Emit((WaterFxKind)jet.effect,source.position,-view.root.forward,.46f*jet.intensity,"
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,47,player,TrailRenderer,view.wake=new TrailRenderer[2];
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,52,player,TrailRenderer,var trail=view.wake[i]=node.AddComponent<TrailRenderer>();
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,83,player,WaterFx,"WaterFx.Emit((WaterFxKind)art.effect,outlet.position,outlet.direction,.79f*art.intensity,"
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,93,player,WaterFx,"WaterFx.Emit((WaterFxKind)art.effect,center,-heading,.79f*art.intensity,scale:1,"
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,105,player,WaterFx,"WaterFx.Emit((WaterFxKind)binding.effect,socket.position,socket.direction,strength*binding.intensity,"
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,114,player,WaterFx,"WaterFx.Emit((WaterFxKind)pad.effect,at,normal,.55f*pad.intensity);"
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,126,player,WaterFx,"WaterFx.Emit(WaterFxKind.Impact,tip,view.root.forward,.75f);"
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,133,player,WaterFx,"WaterFx.Emit(WaterFxKind.TailWash,tip,(tip-view.tongueWakeAt).normalized,.4f);"
+Assets/_Game/Threats/ThreatDirector.DefenseFx.cs,140,player,WaterFx,"WaterFx.Emit(WaterFxKind.BubbleBurst,view.lastTongueTip,-view.root.forward,.6f);"
+Assets/_Game/Threats/ThreatDirector.DefenseView.cs,16,player,TrailRenderer,public TrailRenderer[] wake;
+Assets/_Game/Threats/ThreatDirector.DefenseView.cs,31,player,MaterialPropertyBlock,public MaterialPropertyBlock remoraMaterial;
+Assets/_Game/Threats/ThreatDirector.DefenseView.cs,53,player,MaterialPropertyBlock,MaterialPropertyBlock inkProperties;
+Assets/_Game/Threats/ThreatDirector.DefenseView.cs,57,player,MaterialPropertyBlock,MaterialPropertyBlock promotionBlock;
+Assets/_Game/Threats/ThreatDirector.DefenseView.cs,169,player,MaterialPropertyBlock,visual.remoraMaterial=new MaterialPropertyBlock();
+Assets/_Game/Threats/ThreatDirector.DefenseView.cs,220,player,MaterialPropertyBlock,promotionBlock??=new MaterialPropertyBlock();
+Assets/_Game/Threats/ThreatDirector.DefenseView.cs,468,player,MaterialPropertyBlock,var properties=new MaterialPropertyBlock();
+Assets/_Game/Threats/ThreatDirector.DefenseView.cs,551,player,MaterialPropertyBlock,inkProperties=new MaterialPropertyBlock();
+Assets/_Game/UI/Overhaul/Editor/FactoryAuthoring.cs,526,editor,Light,"{var light=Group(name,parent,position).gameObject.AddComponent<Light>();light.type=LightType.Point;light.color=color;light.intensity=intensity;light.range=range;light.shadows=LightShadows.None;}"
+Assets/_Game/UI/Overhaul/UiQaProbe.cs,444,QA / preview,AudioListener,"canvases=UnityEngine.Object.FindObjectsByType<Canvas>().Count(c=>c.isActiveAndEnabled&&c.isRootCanvas),audioSources=UnityEngine.Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include).Length,audioListeners=UnityEngine.Object.FindObjectsByType<AudioListener>().Count(a=>a.isActiveAndEnabled),"
+Assets/_Game/VFX/Inventions/TechRigShell.Water.cs,71,player,WaterFx,"WaterFx.Emit(kind,transform.TransformPoint(point),transform.TransformDirection(direction),"
+Assets/_Game/VFX/Showcase/Editor/CreatureShowcase.cs,89,editor,Light,"stage.lightBackground=GUILayout.Toggle(stage.lightBackground,""Light backdrop"");"
+Assets/_Game/VFX/Showcase/Editor/CreatureStage.cs,110,editor,WaterFx,WaterFx.ClearPreview(root.scene);
+Assets/_Game/VFX/Showcase/Editor/CreatureStage.cs,136,editor,WaterFx,"WaterFx.StepPreview(root.scene,dt);"
+Assets/_Game/VFX/Showcase/Editor/CreatureStage.cs,184,editor,WaterFx,"WaterFx.EmitPreview(root.scene,kind,pos,dir,gain,velocity,radius);"
+Assets/_Game/VFX/Showcase/Editor/CreatureStage.cs,241,editor,WaterFx,WaterFx.ClearPreview(root.scene);
+Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,58,editor,WaterFx,WaterFx.ClearPreview(sceneRoot.scene);
+Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,70,editor,WaterFx,"WaterFx.EmitPreview(sceneRoot.scene,style.kind,Vector3.zero,heading,gain,Vector3.zero,1);"
+Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,71,editor,ParticleSystem,ParticleSystem pool=null;
+Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,73,editor,ParticleSystem,foreach(var candidate in gameObject.GetComponentsInChildren<ParticleSystem>(true))
+Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,78,editor,WaterFx,"for(int i=0;i<steps;i++)WaterFx.StepPreview(sceneRoot.scene,1f/60);"
+Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,79,editor,ParticleSystem,var particles=new ParticleSystem.Particle[style.capacity];
+Assets/_Game/VFX/Showcase/Editor/WaterEffectAlbum.cs,122,editor,WaterFx,finally{WaterFx.ClearPreview(sceneRoot.scene);view.Cleanup();}
+Assets/_Game/VFX/Water/WaterFx.cs,10,player,WaterFx,public sealed class WaterFx : MonoBehaviour
+Assets/_Game/VFX/Water/WaterFx.cs,12,player,WaterFx,"static readonly Dictionary<Scene,WaterFx> previews=new();"
+Assets/_Game/VFX/Water/WaterFx.cs,13,player,WaterFx,static WaterFx runtime;
+Assets/_Game/VFX/Water/WaterFx.cs,27,player,ParticleSystem,"readonly Dictionary<WaterFxKind,ParticleSystem> pools=new();"
+Assets/_Game/VFX/Water/WaterFx.cs,101,player,WaterFx,"static WaterFx Create(Scene scene,bool preview)"
+Assets/_Game/VFX/Water/WaterFx.cs,107,player,WaterFx,var fx=root.AddComponent<WaterFx>();
+Assets/_Game/VFX/Water/WaterFx.cs,148,player,ParticleSystem,var emit=new ParticleSystem.EmitParams{
+Assets/_Game/VFX/Water/WaterFx.cs,161,player,ParticleSystem,ParticleSystem Make(WaterFxLibrary.Style style)
+Assets/_Game/VFX/Water/WaterFx.cs,165,player,ParticleSystem,"var ps=go.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);"
+Assets/_Game/VFX/Water/WaterFx.cs,180,player,ParticleSystemRenderer,var renderer=go.GetComponent<ParticleSystemRenderer>();renderer.sharedMaterial=style.material;
+Assets/_Game/VisualSlice/Editor/DepthOneVisual.cs,122,editor,Light,"VisualKit.Part(""Beacon lens"",wreck,PrimitiveType.Cube,new Vector3(-2.5f,6.3f,-4.54f),new Vector3(.48f,.24f,.08f),VisualKit.Mat(""Light""));"
+Assets/_Game/VisualSlice/Editor/ShipVisual.cs,55,editor,Light,"Box(""Survey lamp lens"",spot,new Vector3(0,0,.26f),new Vector3(.48f,.28f,.02f),""Light"");"
+Assets/_Game/VisualSlice/Editor/ShipVisual.cs,56,editor,Light,"var light=spot.gameObject.AddComponent<Light>();light.type=LightType.Spot;light.color=new Color(.72f,.89f,1);light.intensity=45;light.range=30;light.spotAngle=65;light.shadows=LightShadows.None;"
+Assets/_Game/VisualSlice/Editor/ShipVisual.cs,73,editor,Light,"Box(""Warm luminaire"",room,new Vector3(side*3.8f,3.94f,z),new Vector3(1.8f,.055f,.16f),""Light"");"
+Assets/_Game/VisualSlice/Editor/VisualKit.cs,21,editor,Light,"case ""Light"":color=new Color(1,.7f,.3f);break;"
+Assets/_Game/VisualSlice/Editor/VisualKit.cs,39,editor,Light,"if(key==""Light""||key==""Glow"") {mat.EnableKeyword(""_EMISSION"");mat.SetColor(""_EmissionColor"",color*(key==""Light""?2f:1.4f));}"
+Assets/_Game/VisualSlice/Editor/VisualKit.cs,97,editor,Light,"public static Light Lamp(string name,Transform parent,Vector3 position,Color color,float intensity,float range)"
+Assets/_Game/VisualSlice/Editor/VisualKit.cs,99,editor,Light,"var light=Group(name,parent,position).gameObject.AddComponent<Light>();light.type=LightType.Point;light.color=color;light.intensity=intensity;light.range=range;light.shadows=LightShadows.None;return light;"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,28,editor,Light,"if(n==""Interior lamp"")go.GetComponent<Light>().enabled=false;"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,49,editor,LineRenderer,"var cable=VisualKit.Group(""Hoist cable"",root).gameObject.AddComponent<LineRenderer>();cable.positionCount=2;cable.startWidth=cable.endWidth=.035f;cable.sharedMaterial=VisualKit.Mat(""Navy"");presentation.hoistCable=cable;"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,51,editor,Light,"var sun=GameObject.Find(""Directional Light"").GetComponent<Light>();sun.color=new Color(.5f,.78f,.87f);sun.intensity=1.1f;sun.shadows=LightShadows.Soft;"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,55,editor,Light,"var fill=VisualKit.Group(""Ocean reflected fill"",root).gameObject.AddComponent<Light>();fill.type=LightType.Directional;fill.color=new Color(.5f,.75f,.82f);fill.intensity=1.5f;fill.transform.rotation=Quaternion.Euler(25,145,0);"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,60,editor,Bloom,"var bloom=profile.Add<Bloom>();bloom.intensity.Override(.25f);bloom.threshold.Override(1.3f);AssetDatabase.AddObjectToAsset(bloom,profile);"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,62,editor,Vignette,"var vignette=profile.Add<Vignette>();vignette.intensity.Override(.13f);AssetDatabase.AddObjectToAsset(vignette,profile);"
+Assets/_Game/VisualSlice/Editor/VisualSliceAuthoring.cs,65,editor,Volume,"var volume=VisualKit.Group(""Underwater grading"",root).gameObject.AddComponent<Volume>();volume.isGlobal=true;volume.sharedProfile=profile;"
+Assets/_Game/VisualSlice/Runtime/SlicePresentation.cs,10,player,LineRenderer,public LineRenderer hoistCable;
+Assets/_Game/VisualSlice/Runtime/SlicePresentation.cs,13,player,LineRenderer,private LineRenderer harpoonRope;
+Assets/_Game/VisualSlice/Runtime/SlicePresentation.cs,54,player,LineRenderer,if(tool!=null)harpoonRope=tool.GetComponentInChildren<LineRenderer>();

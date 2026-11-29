@@ -56,43 +56,43 @@ MonoBehaviour:
     clarityBottom: {x: 0.0023, y: 1.17, z: 0.68, w: 0}
   shallow:
     label: "Depth I \u2014 reef shelf"
-    sky: {r: 0.17, g: 0.29, b: 0.34, a: 1}
-    equator: {r: 0.11, g: 0.2, b: 0.25, a: 1}
-    ground: {r: 0.07, g: 0.12, b: 0.15, a: 1}
-    tintTop: {r: 0.024, g: 0.118, b: 0.154, a: 1}
-    tintBottom: {r: 0.027, g: 0.076, b: 0.123, a: 1}
-    fogTop: 0.042
-    fogBottom: 0.052
-    exposureTop: -0.02
-    exposureBottom: -0.16
-    saturationTop: -10
-    saturationBottom: -14
-    contrastTop: 11
-    contrastBottom: 13
-    vignette: 0.16
-    oceanFill: 0.2
-    bloom: 0.24
-    bloomThreshold: 1.05
-    clarityTop: {x: 0.00136, y: 1.17, z: 0.68, w: 0}
-    clarityBottom: {x: 0.0023, y: 1.17, z: 0.68, w: 0}
+    sky: {r: 0.145, g: 0.265, b: 0.3, a: 1}
+    equator: {r: 0.071, g: 0.159, b: 0.19, a: 1}
+    ground: {r: 0.035, g: 0.08, b: 0.103, a: 1}
+    tintTop: {r: 0.016, g: 0.077, b: 0.091, a: 1}
+    tintBottom: {r: 0.008, g: 0.04, b: 0.06, a: 1}
+    fogTop: 0.029
+    fogBottom: 0.041
+    exposureTop: 0.075
+    exposureBottom: -0.015
+    saturationTop: -2
+    saturationBottom: -4
+    contrastTop: 10
+    contrastBottom: 12
+    vignette: 0.11
+    oceanFill: 0.235
+    bloom: 0.19
+    bloomThreshold: 1.18
+    clarityTop: {x: 0.00088, y: 1.06, z: 0.61, w: 0}
+    clarityBottom: {x: 0.00143, y: 1.04, z: 0.66, w: 0}
   abyss:
     label: "Depth II \u2014 needle rift"
-    sky: {r: 0.115, g: 0.155, b: 0.19, a: 1}
-    equator: {r: 0.075, g: 0.1, b: 0.13, a: 1}
-    ground: {r: 0.04, g: 0.055, b: 0.075, a: 1}
-    tintTop: {r: 0.022, g: 0.042, b: 0.072, a: 1}
-    tintBottom: {r: 0.024, g: 0.034, b: 0.082, a: 1}
-    fogTop: 0.062
-    fogBottom: 0.075
+    sky: {r: 0.092, g: 0.15, b: 0.186, a: 1}
+    equator: {r: 0.053, g: 0.098, b: 0.133, a: 1}
+    ground: {r: 0.028, g: 0.059, b: 0.076, a: 1}
+    tintTop: {r: 0.013, g: 0.036, b: 0.059, a: 1}
+    tintBottom: {r: 0.009, g: 0.027, b: 0.052, a: 1}
+    fogTop: 0.059
+    fogBottom: 0.07
     exposureTop: 0.14
-    exposureBottom: 0.02
-    saturationTop: -10
-    saturationBottom: -13
+    exposureBottom: 0.04
+    saturationTop: -6
+    saturationBottom: -9
     contrastTop: 11
     contrastBottom: 13
-    vignette: 0.18
-    oceanFill: 0.05
-    bloom: 0.3
-    bloomThreshold: 1.18
-    clarityTop: {x: 0.00625, y: 1.04, z: 1, w: 0}
-    clarityBottom: {x: 0.0094, y: 1.04, z: 1, w: 0}
+    vignette: 0.17
+    oceanFill: 0.055
+    bloom: 0.23
+    bloomThreshold: 1.22
+    clarityTop: {x: 0.0052, y: 1.015, z: 0.94, w: 0}
+    clarityBottom: {x: 0.0079, y: 1.02, z: 0.97, w: 0}

@@ -54,8 +54,8 @@ namespace Raid
             {
                 foreach(Transform child in director.transform)
                 {
-                    if(child.name=="Predator")Build(child,false);
-                    else if(child.name=="Reservoir raider")Build(child,true);
+                    // The Nereid fauna renderer already animates this network transform.
+                    if(child.name=="Reservoir raider")Build(child,true);
                 }
             }
             director.ShowPrimitiveHitbox(visuals.Count == 0);
@@ -153,9 +153,6 @@ namespace Raid
             Tube(visual.tail,"Tapered caudal stalk",new[]{Vector3.zero,new Vector3(0,-.005f,-.115f)},.045f,.022f,skin,8);
             Part(visual.tail,"Upper caudal fin",Extruded(new[]{new Vector3(0,0,-.089f),new Vector3(.008f,.278f,-.171f),new Vector3(-.009f,.11f,-.192f),new Vector3(0,.01f,-.139f)},Vector3.right*.013f),dark);
             Part(visual.tail,"Lower caudal fin",Extruded(new[]{new Vector3(0,-.01f,-.085f),new Vector3(-.008f,-.208f,-.17f),new Vector3(.006f,-.092f,-.187f),new Vector3(0,-.013f,-.14f)},Vector3.right*.013f),skin);
-            Tube(root,"Bent lure stalk",new[]{new Vector3(.028f,.189f,.163f),new Vector3(.04f,.303f,.214f),new Vector3(.089f,.417f,.302f),new Vector3(.13f,.344f,.372f)},.009f,.005f,dark,7);
-            Gem(root,"Small bioluminescent lure",new Vector3(.131f,.326f,.381f),new Vector3(.021f,.028f,.025f),eye);
-
             // Presentation bounds fit both the original unit view and the unchanged strike sphere.
             float radius=0;
             foreach(var filter in root.GetComponentsInChildren<MeshFilter>(true))foreach(var vertex in filter.sharedMesh.vertices)

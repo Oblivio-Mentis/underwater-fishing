@@ -1,0 +1,109 @@
+{
+  "semantic": "art.weakened",
+  "occurrence": 0,
+  "source": "Needlefish",
+  "role": "host",
+  "event": {
+    "realtime": "19.359934",
+    "frame": "2075",
+    "object": "14",
+    "species": "Needlefish",
+    "event": "art.weakened",
+    "hookSeq": "1",
+    "tugSeq": "3",
+    "mode": "Struggling",
+    "behaviour": "Weakened",
+    "count": "0",
+    "x": "47.716",
+    "y": "-9.363",
+    "z": "-41.401",
+    "viewX": "0.50000",
+    "viewY": "0.50000",
+    "viewDepth": "3.3792"
+  },
+  "frames": [
+    {
+      "name": "before",
+      "index": 764,
+      "gameFrame": 2062,
+      "realtime": 19.2466559,
+      "offset": -0.113278,
+      "eye": [
+        "44.0477",
+        "-8.9648",
+        "-41.0007"
+      ],
+      "axis": [
+        "0.98834",
+        "-0.10724",
+        "-0.10806"
+      ],
+      "fov": "68.997"
+    },
+    {
+      "name": "peak",
+      "index": 775,
+      "gameFrame": 2084,
+      "realtime": 19.4333187,
+      "offset": 0.073385,
+      "eye": [
+        "44.5299",
+        "-9.0205",
+        "-41.0564"
+      ],
+      "axis": [
+        "0.98846",
+        "-0.10618",
+        "-0.10805"
+      ],
+      "fov": "68.555"
+    },
+    {
+      "name": "after",
+      "index": 795,
+      "gameFrame": 2124,
+      "realtime": 19.7656191,
+      "offset": 0.405685,
+      "eye": [
+        "44.6207",
+        "-9.0284",
+        "-41.0673"
+      ],
+      "axis": [
+        "0.98584",
+        "-0.10672",
+        "-0.12935"
+      ],
+      "fov": "67.237"
+    }
+  ],
+  "interval": {
+    "frames": 63,
+    "start": 18.9633113,
+    "end": 19.9960905,
+    "duration": 1.03278,
+    "meanFPS": 60.032,
+    "medianFPS": 59.887,
+    "p99GapMs": 23.287,
+    "maxGapMs": 23.287,
+    "gapsOver50ms": 0,
+    "poolDropsInWholeSession": 0
+  },
+  "sourceRun": "take-ocean/B/Needlefish",
+  "art": "B",
+  "sourceTime": "Time.realtimeSinceStartupAsDouble",
+  "recorder": "distinct Unity frames only",
+  "film": {
+    "frames": 105,
+    "start": 18.7623169,
+    "end": 20.4949817,
+    "duration": 1.73266,
+    "meanFPS": 60.023,
+    "medianFPS": 60.043,
+    "p99GapMs": 25.219,
+    "maxGapMs": 26.56,
+    "gapsOver50ms": 0,
+    "poolDropsInWholeSession": 0
+  },
+  "sameFrameNearbyBirths": []
+}

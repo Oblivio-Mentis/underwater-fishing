@@ -98,7 +98,8 @@ namespace Raid
                 "Lanternfish" when depthTier > 1 => (0,1),
                 _ => (0,0)
             };
-            return new CatchItem(id,biomass,chitin,offering,cargoSize,depthTier,scrap,electronics,SpeciesId);
+            return new CatchItem(id,biomass,chitin,offering,cargoSize,depthTier,scrap,electronics,SpeciesId)
+                {dead=RaidWorld.Instance && RaidWorld.Instance.IsBlastCatch(id)};
         }
         public bool IsStowed => _snapshot.Value.Stowed;
         public bool IsHeldByLocalPlayer => Mode == FishMode.Captured && IsClientInitialized
@@ -186,6 +187,7 @@ namespace Raid
             _presentation?.Unbind();
             lastVisualActive = false;
             PresentWake(default,false,true);
+            fxInitialized=false;fxVisible=false;
             foreach (var body in _renderers) body.enabled = false;
         }
 
@@ -400,8 +402,6 @@ namespace Raid
             foreach (var body in _renderers) body.enabled = visible;
             if (!IsServerInitialized) foreach (var fishCollider in _colliders) fishCollider.enabled = collidable;
         }
-
-        private void OnDestroy() { DisposeWake(); DisposeFx(); }
 
         private void OnSnapshotChanged(FishSnapshot previous, FishSnapshot next, bool asServer)
         {

@@ -14,7 +14,15 @@ namespace Raid
             public Vector3 bodyRest, currentHeading,cargoOrigin;
             public float phase, stroke, turn;
             public TrailRenderer[] wake;
-            public ParticleSystem thrust;
+            public CreatureVfxRig waterRig;
+            public bool sampledWater;
+            public int lastVictim=-1;
+            public long lastCargo;
+            public float nextWake, nextHookWake;
+            public Vector3 lastHookTip;
+            public int hookStrokeSign, hookTug;
+            public bool samplingHook;
+            public Vector3 lastContact, lastTongueTip, tongueWakeAt;
             public DefenseSignal signal;
             public SquidTongueView tongue;
             public DiverMotor tongueVictim;
@@ -139,6 +147,7 @@ namespace Raid
                     root.localScale=Vector3.one*current.scale;
                     visual=new VisibleAttacker{root=root,body=root.Find("Body"),tail=root.Find("Tail"),left=root.Find("FinLeft"),
                         right=root.Find("FinRight"),jaw=root.Find("Jaw"),mouth=root.Find("MouthSocket"),lastPose=current.pose};
+                    visual.waterRig=CreatureVfxRig.GetOrBind(root,current.kind.ToString());
                     visual.tip=visual.tail?visual.tail.Find("TailTip"):null;
                     visual.tailRest=visual.tail?visual.tail.localRotation:Quaternion.identity;
                     visual.tipRest=visual.tip?visual.tip.localRotation:Quaternion.identity;
@@ -171,12 +180,7 @@ namespace Raid
                     visibleAttackers.Add(current.id,visual);
                 }
                 UpdateAttackModel(current,visual);
-                if(visual.lastPose!=current.pose)
-                {
-                    if(current.pose is AttackerPose.Strike or AttackerPose.Latch or AttackerPose.Snatch or AttackerPose.Tongue)
-                        BurstRaider(visual,current);
-                    visual.lastPose=current.pose;
-                }
+                PresentCreatureContacts(visual,current);
                 PresentPromotion(visual);
                 bool danger=current.urgency!=DefenseUrgency.None && visual.handoffAt<0;
                 var local=UI.UiRoot.Instance?.Context?.Player;
@@ -379,23 +383,16 @@ namespace Raid
                     FishBehaviour.Surge=>-.12f*Mathf.Exp(-fightAge*6),
                     _=>0
                 };
-            if(view.body)view.body.localScale=Vector3.Scale(view.bodyRest,new Vector3(
-                1+compression*.5f,1+compression*.5f,1-compression));
-            if(view.tail)view.tail.localRotation=view.tailRest*Quaternion.Euler(4*tipWave,tailWave*31+view.turn*.47f,0);
-            if(view.tip)view.tip.localRotation=view.tipRest*Quaternion.Euler(0,tipWave*25-tailWave*9,0);
-            if(view.left)view.left.localRotation=view.leftRest*Quaternion.Euler(0,view.turn*.22f,finWave*34);
-            if(view.right)view.right.localRotation=view.rightRest*Quaternion.Euler(0,-view.turn*.22f,-finWave*34);
             float gripAge=carrying?Mathf.Max(0,(float)(DefenseClock-snapshot.stolenAt)):0;
-            float jawAngle=snapshot.pose switch {
-                AttackerPose.Snatch=>Mathf.SmoothStep(0,35,Mathf.InverseLerp(0,.48f,bite))*
-                    (1-Mathf.SmoothStep(0,.75f,Mathf.InverseLerp(.72f,1,bite))),
-                _ when carrying=>Mathf.Lerp(13,7,Mathf.Clamp01(gripAge/.27f))+tipWave*1.8f,
-                AttackerPose.Windup or AttackerPose.Strike=>19+tipWave*9,
-                AttackerPose.Stagger=>21*Mathf.Exp(-poseAge*3.2f),
-                AttackerPose.Carry=>8,
-                _=>tipWave*4
-            };
-            if(view.jaw)view.jaw.localRotation=view.jawRest*Quaternion.Euler(jawAngle,0,0);
+            var joints=CreatureAttackPose.Evaluate(snapshot.kind,snapshot.pose,poseAge,view.phase,view.turn,compression,
+                tailWave,tipWave,finWave,attached,carrying,bite,gripAge);
+            if(view.body)view.body.localScale=Vector3.Scale(view.bodyRest,joints.scale);
+            if(view.tail)view.tail.localRotation=view.tailRest*joints.tail;
+            if(view.tip)view.tip.localRotation=view.tipRest*joints.tip;
+            if(view.left)view.left.localRotation=view.leftRest*joints.left;
+            if(view.right)view.right.localRotation=view.rightRest*joints.right;
+            if(view.jaw)view.jaw.localRotation=view.jawRest*joints.jaw;
+            tipWave=joints.tipWave;
             if(view.tongue)PresentSquid(snapshot,view,poseAge,tipWave);
             if(view.remoraSkin!=null)PresentRemoraStretch(snapshot,view,blend);
             PresentRaiderWake(view,snapshot,pace);

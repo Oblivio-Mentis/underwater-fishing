@@ -76,7 +76,7 @@ namespace Raid.Nereid
             slate.SetColor("_Belly",new Color(.343f,.46f,.5f));
             slate.SetColor("_Fin",new Color(.174f,.28f,.32f));
             // Keep clear of the cargo cage and arch footing, and above the rift ledges.
-            schools=new[]
+            var routes=new System.Collections.Generic.List<School>
             {
                 new School(1,silverMesh,silver,ShallowShoal,new Vector3(4f,.42f,2.8f),.39f,1.2f,38,30,.31f),
                 new School(1,slateMesh,slate,new Vector3(47,-2.7f,-55),new Vector3(4.1f,.52f,2.7f),-.31f,3.8f,39,19,.28f),
@@ -90,6 +90,18 @@ namespace Raid.Nereid
                 new School(2,slateMesh,slate,new Vector3(-25,-18.3f,-34),new Vector3(3.2f,.74f,3.4f),.32f,2.1f,23,20,.33f),
                 new School(2,silverMesh,silver,new Vector3(16,-17.7f,30),new Vector3(2.8f,.92f,3.4f),-.24f,4.7f,23,22,.32f),
             };
+            var tuning=Resources.Load<NereidWaterTuning>("NereidWaterTuning");
+            if(tuning && tuning.passingSchools!=null)
+            {
+                foreach(var route in tuning.passingSchools)
+                {
+                    if(Mathf.Abs(route.angularSpeed)<.001f || route.pathRadii.sqrMagnitude<.01f) continue;
+                    routes.Add(new School(1,slateMesh,slate,route.centre,route.pathRadii,
+                        route.angularSpeed,Mathf.Repeat(route.centre.x,6.28f),64,
+                        Mathf.Clamp(route.fish,2,MaxSchoolSize),Mathf.Max(.01f,route.length)));
+                }
+            }
+            schools=routes.ToArray();
         }
 
         static Mesh LoadMesh(string name)
@@ -117,31 +129,49 @@ namespace Raid.Nereid
         {
             var world=RaidWorld.Instance;
             Vector3 eye=camera.transform.position;
+            var threats=world.threats;
+            bool hasHunter=threats && threats.AnglerPresent && !still;
             foreach(var school in schools)
             {
                 if(school.tier!=world.CurrentDepth || school.mesh==null || school.mesh.subMeshCount!=1 ||
                     (eye-school.center).sqrMagnitude>school.visibleRange*school.visibleRange)continue;
 
-                float angle=still?Mathf.PI*.5f:time*school.speed+school.phase;
+                float travel=time*school.speed+school.phase;
+                float angle=still?Mathf.PI*.5f:travel+.14f*Mathf.Sin(travel*1.6f+school.phase);
                 Vector3 center=school.OnPath(angle);
                 Vector3 heading=(school.OnPath(angle+school.speed*.045f)-center).normalized;
                 var formation=Quaternion.LookRotation(heading);
+                // The near edge turns before the trailing fish. This follows the animal's
+                // replicated position and also happens on an uncommitted patrol.
+                Vector3 anchor = hasHunter ? threats.ReefHunterDisplayPosition : center;
+                Vector3 path = hasHunter ? threats.ReefHunterHeading : Vector3.forward;
+                // Pressure reaches the near edge first and persists in the tail wake. Each fish sees
+                // a different part of the trajectory and turns away from it using its own body axis.
+                Vector3 wake = anchor + path*Mathf.Clamp(Vector3.Dot(center-anchor,path),-3f,3.6f);
+                float pressure = hasHunter ? Mathf.Clamp01(1-(center-wake).magnitude/8.5f) : 0;
                 int count=0;
                 foreach(var fish in school.members)
                 {
                     float beat=time*2.4f+fish.phase;
-                    var offset=fish.offset+new Vector3(.21f*Mathf.Sin(beat),.13f*Mathf.Cos(beat*.71f),.19f*Mathf.Cos(beat));
-                    Vector3 position=center+formation*offset;
+                    float pulse=Mathf.Sin(angle*2.7f-fish.offset.z*.67f);
+                    var offset=fish.offset+new Vector3(.22f*pulse+.12f*Mathf.Sin(beat),.13f*Mathf.Cos(beat*.71f),.19f*Mathf.Cos(beat));
+                    Vector3 position = center+formation*offset;
+                    Vector3 nearest = anchor + path*Mathf.Clamp(Vector3.Dot(position-anchor,path),-3f,3.6f);
+                    Vector3 fromWake = position - nearest;
+                    float flee = pressure * (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(1,7,fromWake.magnitude)));
+                    Vector3 veer = fromWake.normalized;
+                    position += veer * flee * (2.5f+.45f*Mathf.Sin(fish.phase));
                     // Keep the small background silhouettes out of the diver's workspace.
                     if((position-eye).sqrMagnitude<2.05f*2.05f)continue;
-                    var bank=Quaternion.Euler(Mathf.Cos(beat)*4,Mathf.Sin(beat)*7,Mathf.Sign(school.speed)*12+Mathf.Cos(beat*.76f)*6);
-                    instances[count++]=Matrix4x4.TRS(position,formation*bank,Vector3.one*fish.length);
+                    var bank=Quaternion.Euler(Mathf.Cos(beat)*4,pulse*11+Mathf.Sin(beat)*5,Mathf.Sign(school.speed)*12-pulse*12+Mathf.Cos(beat*.76f)*5);
+                    var orientation = flee > .01f ? Quaternion.Slerp(formation,Quaternion.LookRotation(veer.sqrMagnitude>.001f?veer:heading),flee*.86f) : formation;
+                    instances[count++]=Matrix4x4.TRS(position,orientation*bank,Vector3.one*fish.length);
                 }
                 if(count==0)continue;
                 var parameters=new RenderParams(school.material)
                 {
                     camera=camera,
-                    worldBounds=new Bounds(center,new Vector3(6.7f,2.8f,6.7f)),
+                    worldBounds=new Bounds(center,new Vector3(11,8,11)),
                     shadowCastingMode=ShadowCastingMode.Off,
                     receiveShadows=false,
                     lightProbeUsage=LightProbeUsage.Off

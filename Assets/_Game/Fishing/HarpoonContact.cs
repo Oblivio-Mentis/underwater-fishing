@@ -49,10 +49,12 @@ namespace Raid
 
         internal void ResolveOn(Transform surface,out Vector3 point,out Vector3 normal,out Vector3 direction)
         {
-            // The bent body is a pure function of the network tick, so every peer lands on the same skin.
-            point=surface.TransformPoint(surface.TryGetComponent<CatchFishModel>(out var spine)?spine.Displace(localPoint):localPoint);
-            normal=surface.worldToLocalMatrix.transpose.MultiplyVector(localNormal).normalized;
-            direction=surface.TransformVector(localDirection).normalized;
+            var p=localPoint; var n=localNormal; var d=localDirection;
+            if (surface.TryGetComponent<CatchFishModel>(out var spine))
+                spine.SampleContact(localPoint,localNormal,localDirection,out p,out n,out d);
+            point=surface.TransformPoint(p);
+            normal=surface.worldToLocalMatrix.transpose.MultiplyVector(n).normalized;
+            direction=surface.TransformVector(d).normalized;
         }
     }
 }

@@ -1,0 +1,32 @@
+{
+  "stations": [
+    {
+      "name": "OpenWater",
+      "feet": {
+        "x": 39,
+        "y": -3,
+        "z": -20
+      },
+      "look": {
+        "x": 68,
+        "y": 2,
+        "z": -26
+      },
+      "lampOff": false
+    },
+    {
+      "name": "Hull",
+      "feet": {
+        "x": 31,
+        "y": 2.1,
+        "z": -47
+      },
+      "look": {
+        "x": 14.6,
+        "y": 3.6,
+        "z": -47.7
+      },
+      "lampOff": false
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+    "status": "passed",
+    "phase": "done",
+    "error": "",
+    "peers": 0,
+    "species": 0,
+    "phases": 0,
+    "hits": 0,
+    "losses": 0,
+    "recovered": 0,
+    "cagedPredator": 0,
+    "deliveredPredator": 0,
+    "minimumIntegrity": 100.0,
+    "assaultMeanFrameMs": 0.0,
+    "assaultP95FrameMs": 0.0,
+    "checks": [
+        "Found open water and a clear physical lane through the permeable membrane.",
+        "Actual shot crossed the membrane and produced 3 local energy particles.",
+        "Found a reachable rock face hit by the physical harpoon ray.",
+        "Server recognized a reef face; 1 local impact particles at the hit."
+    ]
+}

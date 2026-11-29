@@ -12093,6 +12093,10 @@ MonoBehaviour:
   horizon: {fileID: 821894667}
   shallowBed: {fileID: 83937978039338386}
   deepBed: {fileID: 8008705442431693486}
+  surfaceOpenings:
+  - {x: 36.5, y: -38, z: 4.8, w: 3.15}
+  - {x: 43.8, y: -43.2, z: 3.1, w: 5.5}
+  - {x: 30.7, y: -46.4, z: 3.3, w: 2.25}
 --- !u!4 &222588135
 Transform:
   m_ObjectHideFlags: 0
@@ -26082,7 +26086,7 @@ GameObject:
   m_Component:
   - component: {fileID: 430756104}
   m_Layer: 0
-  m_Name: "\u0423\u0434\u0438\u043B\u044C\u0449\u0438\u043A \xB7 \u0437\u043E\u043D\u0430
+  m_Name: "\u0421\u0442\u0430\u043B\u043A\u0435\u0440 \xB7 \u0437\u043E\u043D\u0430
     1"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26834,7 +26838,7 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 455991383}
   _networkObjectCache: {fileID: 0}
-  anglerProfile: {fileID: 0}
+  anglerProfile: {fileID: 11400000, guid: acb060327a4c4d52b04c4c6f9438c927, type: 2}
   defenseTuning: {fileID: 0}
   tuning: {fileID: 11400000, guid: 90cf1257cc0fbd14c947ad8c7b9864ba, type: 2}
   expeditionLayout: {fileID: 278476750}
@@ -27649,7 +27653,7 @@ GameObject:
   m_Component:
   - component: {fileID: 459664090}
   m_Layer: 0
-  m_Name: "\u0423\u0434\u0438\u043B\u044C\u0449\u0438\u043A \xB7 \u0437\u043E\u043D\u0430
+  m_Name: "\u0421\u0442\u0430\u043B\u043A\u0435\u0440 \xB7 \u0437\u043E\u043D\u0430
     1"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27665,7 +27669,7 @@ Transform:
   m_GameObject: {fileID: 459664089}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 28, y: -5, z: -29}
+  m_LocalPosition: {x: 37, y: -7, z: -42}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -55158,9 +55162,9 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 1, g: 0.75, b: 0.5, a: 1}
-  m_Intensity: 120
-  m_Range: 8
+  m_Color: {r: 1, g: 0.78, b: 0.61, a: 1}
+  m_Intensity: 20
+  m_Range: 6.4
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -121099,9 +121103,9 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 1, g: 0.75, b: 0.5, a: 1}
-  m_Intensity: 120
-  m_Range: 8
+  m_Color: {r: 1, g: 0.78, b: 0.61, a: 1}
+  m_Intensity: 36
+  m_Range: 6.4
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}

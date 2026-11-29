@@ -1,0 +1,17 @@
+{
+    "status": "running",
+    "phase": "",
+    "error": "",
+    "peers": 0,
+    "species": 26,
+    "phases": 57,
+    "hits": 8,
+    "losses": 0,
+    "recovered": 0,
+    "cagedPredator": 4877300382670558031,
+    "deliveredPredator": 4877300382670558031,
+    "minimumIntegrity": 97.43218994140625,
+    "assaultMeanFrameMs": 0.0,
+    "assaultP95FrameMs": 0.0,
+    "checks": []
+}

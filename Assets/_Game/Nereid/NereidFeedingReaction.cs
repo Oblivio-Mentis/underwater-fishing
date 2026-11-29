@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Raid.Vfx;
 using UnityEngine;
 
 namespace Raid.Nereid
@@ -190,15 +191,13 @@ namespace Raid.Nereid
             swallowAt=Time.time;
             if(creature!=null)creature.ConfirmedSwallow();
             CameraImpulse?.Swallow(mouth.position);
-            if(bubbles!=null)
+            var point=mouth.TransformPoint(new Vector3(0,-.12f,-.48f));
+            WaterFx.Emit(WaterFxKind.BubbleBurst,point,-mouth.forward,.62f);
+            if(drops)
             {
-                Vector3 point=mouth.TransformPoint(new Vector3(0,-.12f,-.48f));
-                for(int i=0;i<7;i++)
-                {
-                    float a=i*Mathf.PI*2/7+(float)(SwallowedFishObserved%7);var emit=new ParticleSystem.EmitParams();
-                    emit.position=point+mouth.right*Mathf.Cos(a)*.65f+mouth.up*Mathf.Sin(a)*.35f;
-                    emit.velocity=-mouth.forward*1.4f+mouth.up*.5f;emit.startSize=.13f;emit.startLifetime=.5f;emit.startColor=new Color(.57f,.75f,.66f,.55f);bubbles.Emit(emit,1);
-                }
+                var sip=new ParticleSystem.EmitParams{position=point,velocity=mouth.forward*1.2f+mouth.up*.18f,
+                    startSize=.09f,startLifetime=.26f};
+                drops.Emit(sip,4);
             }
         }
         void Burp()
@@ -213,7 +212,7 @@ namespace Raid.Nereid
             PlaceEmitter(mist);PlaceEmitter(drops);PlaceEmitter(bubbles);
             foreach(var ps in new[]{mist,drops,bubbles})if(ps!=null)
             {var main=ps.main;float low=ps==mist?.58f:ps==drops?.13f:.12f,high=ps==mist?1.25f:ps==drops?.24f:.32f;main.startSize=new ParticleSystem.MinMaxCurve(low*visualGain,high*visualGain);}
-            if(mist!=null)mist.Emit(Mathf.RoundToInt(38*visualGain));if(drops!=null)drops.Emit(Mathf.RoundToInt(96*visualGain));if(bubbles!=null)bubbles.Emit(Mathf.RoundToInt(42*visualGain));
+            if(mist!=null)mist.Emit(Mathf.RoundToInt(21*visualGain));if(drops!=null)drops.Emit(Mathf.RoundToInt(50*visualGain));if(bubbles!=null)bubbles.Emit(Mathf.RoundToInt(16*visualGain));
         }
 
         void AnimateMouth()

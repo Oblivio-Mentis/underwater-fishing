@@ -9,26 +9,20 @@ namespace Raid.Nereid
         static readonly Color Armour=new(.19f,.25f,.229f),Soft=new(.152f,.079f,.119f),Pale=new(.66f,.66f,.46f),Dark=new(.061f,.104f,.137f);
         readonly List<Object> owned=new();
         Material skin,luminous,mud;
-        Transform clamRoot,eel,kraken,warning,lure,shadow;
-        Transform anglerJaw,anglerTail,anglerFinLeft,anglerFinRight,krakenMantle,eelPhotophores;
-        Material huntingLights;
-        Light lureLight;
-        Transform anglerBody;
-        float anglerCoil, anglerBank, anglerYaw; bool hasAnglerYaw;
+        Transform clamRoot,eel,kraken,warning,shadow;
+        Transform krakenMantle,eelPhotophores;
         FlexibleBody eelBody,strikingArm;
-        Transform[] lureFish;
-        float lureDisplay;
         ParticleSystem silt;
         byte previousKraken;
         bool first;
         bool firstEel=true;
 
-        public void Build(Transform angler)
+        public void Build()
         {
             skin=Material("NereidReef","Reef fauna");luminous=Material("NereidReef","Photophores");
             skin.SetFloat("_Hide",1);luminous.SetFloat("_Glow",1.35f);
             mud=Material("NereidSilt","Silt bloom");
-            MakeClam();MakeEel();MakeKraken();MakeAngler(angler);
+            MakeClam();MakeEel();MakeKraken();
             first=true;
         }
 
@@ -176,129 +170,6 @@ namespace Raid.Nereid
             shadow.gameObject.SetActive(false);
         }
 
-        void MakeAngler(Transform proxy)
-        {
-            proxy.GetComponent<MeshRenderer>().enabled = false;
-            Transform body = Node(proxy,"Reef angler",Vector3.zero);
-            Vector3 scale = proxy.localScale;
-            body.localScale = new Vector3(1 / scale.x,1 / scale.y,1 / scale.z);
-            anglerBody = body;
-            var hide = new Color(.23f,.19f,.24f);
-            var silhouette = new ReefGeometry();
-            silhouette.Tube(new[]{new Vector3(0,0,-1.45f),new(0,.02f,-.73f),new(0,.08f,-.18f),new(0,.06f,.43f),new(0,-.10f,.83f)},
-                new[]{.065f,.29f,.53f,.53f,.34f},hide,12,.85f);
-            silhouette.Tube(new[]{new Vector3(0,.37f,-.57f),new(0,.72f,-.74f),new(0,.52f,-.96f)},
-                new[]{.17f,.1f,.012f},new Color(.27f,.25f,.22f),7,.56f);
-            Part(body,"Spined angler hide",silhouette,skin);
-
-            var ridge = new ReefGeometry();
-            for (int side = -1; side <= 1; side += 2)
-            {
-                ridge.Tube(new[]{new Vector3(side*.17f,-.14f,.88f),new(side*.39f,-.06f,.62f),new(side*.46f,.06f,.37f)},
-                    new[]{.1f,.17f,.1f},Armour,8,.8f);
-                for (int i = 0; i < 4; i++)
-                {
-                    float z = .81f - i * .11f;
-                    Vector3 top = new(side * (.20f + i * .054f),-.16f + i * .022f,z);
-                    ridge.Tube(new[]{top,top + new Vector3(0,-.12f,-.018f),top + new Vector3(0,-.17f,.042f)},
-                        new[]{.034f,.02f,.003f},Pale,6);
-                }
-            }
-            Part(body,"Upper jaw and teeth",ridge,skin);
-            anglerJaw = Node(body,"Angler jaw hinge",new Vector3(0,-.19f,.4f));
-            var mandible = new ReefGeometry();
-            mandible.Tube(new[]{new Vector3(0,-.11f,-.05f),new(0,-.092f,.23f),new(0,-.025f,.47f)},
-                new[]{.24f,.25f,.10f},hide,9,.46f);
-            for (int side = -1; side <= 1; side += 2)
-                for (int i = 0; i < 3; i++)
-                {
-                    var tooth = new Vector3(side * (.12f + i * .041f),.005f,.39f - i * .09f);
-                    mandible.Tube(new[]{tooth,tooth + new Vector3(0,.105f,-.03f)},new[]{.029f,.003f},Pale,6);
-                }
-            Part(anglerJaw,"Lower jaw and teeth",mandible,skin);
-
-            anglerTail = Node(body,"Muscular tail",new Vector3(0,0,-1.18f));
-            var tail = new ReefGeometry();
-            tail.Tube(new[]{Vector3.zero,new Vector3(0,.018f,-.40f),new(0,.13f,-.76f)},
-                new[]{.16f,.10f,.020f},hide,8,.76f);
-            tail.Tube(new[]{new Vector3(0,-.13f,-.54f),new(0,.05f,-.68f),new(0,.40f,-.91f)},
-                new[]{.014f,.15f,.016f},Armour,8,.42f);
-            Part(anglerTail,"Tail and split fin",tail,skin);
-            anglerFinLeft = AnglerSideFin(body,-1);
-            anglerFinRight = AnglerSideFin(body,1);
-
-            var eyes = new ReefGeometry();
-            for (int s = -1; s <= 1; s += 2)
-            {
-                var eye = new Vector3(s * .405f,.19f,.52f);
-                eyes.Tube(new[]{eye,eye + new Vector3(s*.055f,.037f,.054f)},new[]{.084f,.042f},new Color(.32f,.81f,.64f),10,.86f);
-            }
-            huntingLights = Material("NereidReef","Angler hunting light");
-            huntingLights.SetFloat("_Glow",1.2f);
-            Part(body,"Reflective angler eyes",eyes,huntingLights);
-            MakeLure(body);
-        }
-
-        Transform AnglerSideFin(Transform body,int side)
-        {
-            var joint = Node(body,"Angler fin joint",new Vector3(side*.34f,-.03f,-.1f));
-            var fin = new ReefGeometry();
-            fin.Tube(new[]{Vector3.zero,new Vector3(side*.25f,-.07f,-.19f),new(side*.59f,-.17f,-.53f)},
-                new[]{.13f,.14f,.014f},Armour,7,.39f);
-            Part(joint,"Ribbed pectoral fin",fin,skin);
-            return joint;
-        }
-
-        void MakeLure(Transform angler)
-        {
-            var whisker = new ReefGeometry();
-            whisker.Tube(new[]{new Vector3(0,.36f,.3f),new Vector3(0,.64f,.45f),new Vector3(.035f,.69f,.68f),new Vector3(.06f,.6f,.9f)},
-                new[]{.05f,.042f,.025f,.017f},Armour,7,.82f);
-            Part(angler,"Lure filament",whisker,skin);
-            lure=Node(angler,"Shoal-shaped angler lure",new(.06f,.6f,.9f));
-            // The lure is the predator's warning lamp in dark water: it flares during the telegraph.
-            lureLight=lure.gameObject.AddComponent<Light>();
-            lureLight.type=LightType.Point;lureLight.color=new Color(.42f,.95f,.78f);lureLight.range=5.5f;lureLight.intensity=0;
-            lureLight.shadows=LightShadows.None;
-            lureFish=new Transform[5];
-            for(int i=0;i<lureFish.Length;i++)
-            {
-                var shape=new ReefGeometry();
-                Color tint=new(.19f,.69f,.59f);
-                shape.Tube(new[]{new Vector3(-.046f,0,0),Vector3.zero,new(.057f,.006f,0)},new[]{.003f,.018f,.002f},tint,6,.74f);
-                shape.Tube(new[]{new Vector3(-.066f,.009f,0),new(-.044f,0,0)},new[]{.014f,.003f},tint,5);
-                lureFish[i]=Part(lure,"Lure fin "+i,shape,luminous);
-            }
-        }
-
-        internal void BuildEelOnly()
-        {
-            skin=Material("NereidReef","Night eel skin");
-            luminous=Material("NereidReef","Night eel photophores");
-            skin.SetFloat("_Hide",1);luminous.SetFloat("_Glow",1.35f);
-            MakeEel();first=true;
-        }
-        internal void PresentEelOnly(ThreatDirector.ReefSnapshot state)
-        {
-            float t=Time.time;
-            float blend=firstEel || !eel.gameObject.activeSelf || (eel.position-state.Eel).sqrMagnitude>144f
-                ?1:1-Mathf.Exp(-Time.deltaTime*9);
-            eel.gameObject.SetActive(state.HasEel);
-            if(state.HasEel)
-            {
-                eel.position=Vector3.Lerp(eel.position,state.Eel,blend);
-                if(state.EelHeading.sqrMagnitude>.1f)eel.rotation=Quaternion.Slerp(eel.rotation,Quaternion.LookRotation(state.EelHeading),blend);
-                for(int i=0;i<eelBody.Count;i++)
-                {
-                    float u=i/(float)(eelBody.Count-1);
-                    eelBody.Path[i]=new Vector3(Mathf.Sin(u*6.4f-t*(state.EelPhase==2?7.6f:3.7f))*.52f*u,Mathf.Sin(u*4-t*1.4f)*u*.24f,-3.7f*u);
-                }
-                eelBody.Deform();
-                eelPhotophores.localScale = Vector3.one * (state.EelPhase == 1 ? 1 + .12f * Mathf.Sin(t*14) : 1);
-            }
-            firstEel=false;
-        }
-
         public void Present(ThreatDirector.ReefSnapshot state)
         {
             float t=Time.time,blend=first?1:1-Mathf.Exp(-Time.deltaTime*9);
@@ -306,7 +177,6 @@ namespace Raid.Nereid
             clamRoot.position = state.Clam;
             kraken.position = state.Kraken;
             if (!eel.gameObject.activeSelf || (eel.position-state.Eel).sqrMagnitude>144f) blend=1;
-            var angler=ThreatDirector.Instance.AnglerStage;
             // Open bud: petals lie back near the sand and breathe. Closed: they fold up over the centre.
             if(petals!=null)
                 for(int i=0;i<petals.Length;i++)
@@ -357,37 +227,6 @@ namespace Raid.Nereid
                 }
             }
             if (!state.HasKraken && shadow.gameObject.activeSelf) { silt.Stop(); shadow.gameObject.SetActive(false); }
-            if(lure!=null)
-            {
-                // The moving points on the lure spread into a pale fan before the fish commits to a strike.
-                lureDisplay=Mathf.MoveTowards(lureDisplay,angler==ThreatDirector.HuntStage.Display?1f:0f,Time.deltaTime*3.5f);
-                bool striking = angler == ThreatDirector.HuntStage.Pursuit;
-                bool fast = striking || angler == ThreatDirector.HuntStage.Overshoot;
-                float jaw = striking ? 44 : 4 + lureDisplay * 40;
-                anglerJaw.localRotation = Quaternion.Slerp(anglerJaw.localRotation,Quaternion.Euler(jaw,0,0),blend);
-                // Wind-up: the body pitches up and coils during the telegraph, then whips flat on the charge.
-                anglerCoil = Mathf.MoveTowards(anglerCoil, angler == ThreatDirector.HuntStage.Display ? 1 : 0, Time.deltaTime * (striking ? 9 : 2.2f));
-                float yawNow = anglerBody.parent.eulerAngles.y;
-                float yawRate = hasAnglerYaw ? Mathf.DeltaAngle(anglerYaw, yawNow) / Mathf.Max(Time.deltaTime, .001f) : 0;
-                hasAnglerYaw = true; anglerYaw = yawNow;
-                anglerBank = Mathf.Lerp(anglerBank, Mathf.Clamp(-yawRate * .22f, -32, 32), 1 - Mathf.Exp(-Time.deltaTime * 6));
-                anglerBody.localRotation = Quaternion.Euler(-14 * anglerCoil + (striking ? 6 : 0), 0, anglerBank);
-                if (lureLight != null) lureLight.intensity = lureDisplay * (3.2f + 1.4f * Mathf.Sin(t * 16)) + (striking ? 1.2f : 0);
-                float stroke = Mathf.Sin(t * (fast ? 11 : angler == ThreatDirector.HuntStage.Circle ? 6 : 4));
-                anglerTail.localRotation = Quaternion.Euler(0,stroke * (fast ? 36 : 20),0);
-                anglerFinLeft.localRotation = Quaternion.Euler(0,0,stroke * 17);
-                anglerFinRight.localRotation = Quaternion.Euler(0,0,-stroke * 17);
-                huntingLights.SetFloat("_Glow",1.05f + lureDisplay * (2.7f + .48f * Mathf.Sin(t * 16)));
-                for(int i=0;i<lureFish.Length;i++)
-                {
-                    float phase=t*1.22f+i*2.4f;
-                    var drift=new Vector3(Mathf.Cos(phase)*.13f,.04f*i+.018f*Mathf.Sin(phase),Mathf.Sin(phase)*.055f);
-                    float side=i-(lureFish.Length-1)*.5f;
-                    var fan=new Vector3(side*.11f,.12f-.018f*side*side,.03f);
-                    lureFish[i].localPosition=Vector3.Lerp(drift,fan,lureDisplay);
-                    lureFish[i].localRotation=Quaternion.Euler(0,-phase*Mathf.Rad2Deg,0);
-                }
-            }
             previousKraken=state.KrakenPhase;first=false;
         }
 
@@ -441,7 +280,6 @@ namespace Raid.Nereid
 
         void OnDestroy()
         {
-            if(lure!=null)Destroy(lure.gameObject);
             foreach(var asset in owned)if(asset!=null)Destroy(asset);
         }
     }

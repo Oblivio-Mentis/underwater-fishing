@@ -1,0 +1,411 @@
+{
+  "build": "review",
+  "renderer": "Direct3D11",
+  "device": "NVIDIA GeForce RTX 4070",
+  "scene": "InterfaceVerticalSlice",
+  "quality": "PC",
+  "renderScale": 1.0,
+  "jpegQuality": 87,
+  "views": [
+    {
+      "id": "R01",
+      "pngSha256": "7b9ce366b357ce431b86b965a673da3e48a4f01fcd27d8f9ff06363a84f2fb01",
+      "jpegSha256": "ac1034825c0ca0b1392b9f054ad715fefa23de3498ea99892bd2173b63b4d8da",
+      "jpegBytes": 92855,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 35.0,
+        "y": -9.899999618530273,
+        "z": -33.400001525878906
+      },
+      "forward": {
+        "x": 0.4081469178199768,
+        "y": 0.0919768437743187,
+        "z": -0.908271074295044
+      },
+      "fov": 80.0,
+      "helmet": false
+    },
+    {
+      "id": "R02",
+      "pngSha256": "c9a6736743c55d1bd5bfb7a41102a1da334d9aad7b2c312cb9d7b954fec92635",
+      "jpegSha256": "8f870679c1e6df7cd54f2cad1f4bac2da6cf0a4fc6c0d218512d533e177b77c3",
+      "jpegBytes": 110235,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 40.0,
+        "y": -12.399999618530273,
+        "z": -42.0
+      },
+      "forward": {
+        "x": -0.5382720828056335,
+        "y": 0.05382736399769783,
+        "z": 0.8410504460334778
+      },
+      "fov": 80.0,
+      "helmet": false
+    },
+    {
+      "id": "R03",
+      "pngSha256": "82388426ce85b9f5a037a7c8708f5485877ca459aeb1836652c6422bab982c58",
+      "jpegSha256": "1d3c7ae3a133ecd4d3242e9f8c93b0e2b73477dcb139b6b266b7bf5f66d32f60",
+      "jpegBytes": 104555,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 33.599998474121094,
+        "y": -12.799999237060547,
+        "z": -36.79999923706055
+      },
+      "forward": {
+        "x": -0.5992512702941895,
+        "y": 0.04993746057152748,
+        "z": -0.7990019917488098
+      },
+      "fov": 80.0,
+      "helmet": false
+    },
+    {
+      "id": "R04",
+      "pngSha256": "e8d3c32a29d26e27d5f2b047837503782e5f21868d7e57eb1c5578979b9e22f9",
+      "jpegSha256": "8b06a4aec7da60eb53c867af5415a961a76982d5b36fc2568de472f92915e2f8",
+      "jpegBytes": 72526,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 44.099998474121094,
+        "y": -13.549999237060547,
+        "z": -51.599998474121094
+      },
+      "forward": {
+        "x": -0.1619943082332611,
+        "y": -0.09618443250656128,
+        "z": -0.9820929169654846
+      },
+      "fov": 80.0,
+      "helmet": false
+    },
+    {
+      "id": "R05",
+      "pngSha256": "5fca95d1710ab6e3b610d5b416ea60c144836e3b1654582d079ebecfc4c38b7f",
+      "jpegSha256": "a9bac18cf7bb23caa88d720e8bc6e3c608754bd7cf160813355640fa89a2c1ed",
+      "jpegBytes": 106725,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 36.099998474121094,
+        "y": -15.09999942779541,
+        "z": -38.0
+      },
+      "forward": {
+        "x": -0.6756945252418518,
+        "y": -0.23649317026138306,
+        "z": -0.6982174515724182
+      },
+      "fov": 80.0,
+      "helmet": false
+    },
+    {
+      "id": "R06",
+      "pngSha256": "bdfee2aac1ffe7a319bf7487c18aeb3f8c44d243ffa9a791d8f25ef822efca12",
+      "jpegSha256": "b4267a48becb3b87d1e86a988e025f369648c0c230f07060f03570c9bdc34a13",
+      "jpegBytes": 67859,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 36.0,
+        "y": 5.599999904632568,
+        "z": -75.0
+      },
+      "forward": {
+        "x": -0.6808459758758545,
+        "y": -0.06565303355455399,
+        "z": 0.7294782400131226
+      },
+      "fov": 80.0,
+      "helmet": false
+    },
+    {
+      "id": "NEREID",
+      "pngSha256": "f6b5057838a7cf52ca3632b0cd660820aa31deac41475e7930804c5d2d8874a0",
+      "jpegSha256": "f62f498d44f6d1a7a1e1117aea0ee575fa094e4a121f3212275853d992784f70",
+      "jpegBytes": 77622,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 31.0,
+        "y": 2.6999998092651367,
+        "z": -47.0
+      },
+      "forward": {
+        "x": -0.997592031955719,
+        "y": 0.05474585294723511,
+        "z": -0.04257999360561371
+      },
+      "fov": 80.0,
+      "helmet": false
+    },
+    {
+      "id": "R07",
+      "pngSha256": "fe17acda89a57f452fde662c1905fe03b43c19ac18f617cdfed9ba2e388ccae8",
+      "jpegSha256": "fddbdb8fcdf777945a015bc046421311ef4a8fad8ce0da28f6c44e8631355b89",
+      "jpegBytes": 77053,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 47.0,
+        "y": -3.5999999046325684,
+        "z": -60.0
+      },
+      "forward": {
+        "x": -0.9113841652870178,
+        "y": 0.10749652981758118,
+        "z": 0.3972700834274292
+      },
+      "fov": 80.0,
+      "helmet": false
+    },
+    {
+      "id": "R09",
+      "pngSha256": "b1bfa1c75e5270e9caa0c55a481bc3ecbf894921bddc5523ccee606583c00996",
+      "jpegSha256": "e851c5e02de503875b6e0de9fdaabcc8c9ed686d655adeaa4505139e87847b5c",
+      "jpegBytes": 92774,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 37.0,
+        "y": -10.5,
+        "z": -34.0
+      },
+      "forward": {
+        "x": 0.44711825251579285,
+        "y": 0.020636435598134995,
+        "z": -0.8942369818687439
+      },
+      "fov": 80.0,
+      "helmet": false
+    },
+    {
+      "id": "R12",
+      "pngSha256": "c5a653b12fe562b9e3bd0d9ac1ab183c9ce5f6451f4fb14d16e090286d124445",
+      "jpegSha256": "d48a3768ac868c284bcfa777fbcc2a56f440ab16f0da28cf401bf5dfcd2f62ec",
+      "jpegBytes": 103120,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 35.099998474121094,
+        "y": -11.299999237060547,
+        "z": -31.5
+      },
+      "forward": {
+        "x": 0.38367700576782227,
+        "y": 0.0278024859726429,
+        "z": -0.9230489730834961
+      },
+      "fov": 80.0,
+      "helmet": false
+    },
+    {
+      "id": "R08",
+      "pngSha256": "0fc044f5cc942058fe60e3ace8cb19f297bbf9cdd9e5e9ac15aa82a3866620e7",
+      "jpegSha256": "e541e670477c49e61bc162a1f1c5622b884529492bfd52f1178efaab5f56c04c",
+      "jpegBytes": 98986,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 37.0,
+        "y": -10.399999618530273,
+        "z": -35.0
+      },
+      "forward": {
+        "x": 0.39374980330467224,
+        "y": -0.15749980509281158,
+        "z": -0.9056242108345032
+      },
+      "fov": 80.0,
+      "helmet": true
+    },
+    {
+      "id": "R10",
+      "pngSha256": "f08be1f503dca9edf14743db96f26e932be6ee81e05e8fffabb356e19a00f7e3",
+      "jpegSha256": "46fd47abbe77a89675df20d2e025f2e1011815bc434a202b381198b5966a8d4c",
+      "jpegBytes": 66536,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 44.29999923706055,
+        "y": -14.75,
+        "z": -54.900001525878906
+      },
+      "forward": {
+        "x": -0.7502774000167847,
+        "y": -0.0961894765496254,
+        "z": -0.6540881991386414
+      },
+      "fov": 80.0,
+      "helmet": false
+    },
+    {
+      "id": "R11",
+      "pngSha256": "5f0d0529035dedb7eb1ff03af7ae2f994fd562a57fc1dad6a7d84da3a4a97c56",
+      "jpegSha256": "4d2398683b4fb90dd56d230b4da1ab68872d6ae8a2375f2bc6655406edd39907",
+      "jpegBytes": 70275,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 44.29999923706055,
+        "y": -14.75,
+        "z": -54.900001525878906
+      },
+      "forward": {
+        "x": -0.7502774000167847,
+        "y": -0.0961894765496254,
+        "z": -0.6540881991386414
+      },
+      "fov": 80.0,
+      "helmet": true
+    },
+    {
+      "id": "V01",
+      "pngSha256": "858fdde99c6c7b138f77a335609ee984a269eaf0c2d6403f94c4fd7df0bc3d88",
+      "jpegSha256": "fd860cb7bced5c1065dd99b9b0c66199453c4c29aabc404d42ce25663689f34a",
+      "jpegBytes": 76565,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 36.0,
+        "y": -9.399999618530273,
+        "z": -42.0
+      },
+      "forward": {
+        "x": 0.6924405097961426,
+        "y": -0.35251519083976746,
+        "z": -0.6294915080070496
+      },
+      "fov": 80.0,
+      "helmet": true
+    },
+    {
+      "id": "V05",
+      "pngSha256": "10b9b616a0d6139964180e9c6f1803996454c07415c353e548b3c63c1b4e8ec0",
+      "jpegSha256": "bb22cff51b19f856c3f1c0dc1a62a89e567de2a381ee2803091988142d659abf",
+      "jpegBytes": 58167,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 54.0,
+        "y": 10.600000381469727,
+        "z": -70.0
+      },
+      "forward": {
+        "x": -0.8854886293411255,
+        "y": -0.14102227985858917,
+        "z": 0.44274449348449707
+      },
+      "fov": 80.0,
+      "helmet": true
+    },
+    {
+      "id": "V06",
+      "pngSha256": "e163bc655149223db00664bbef29ecdee9b291be2c1f44d8b51299970c1b4e95",
+      "jpegSha256": "d9e6e27767a4086a22767c7c7798b7bbf10a7d0e03b3426a54331ce3888e31db",
+      "jpegBytes": 97181,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 28.0,
+        "y": 2.0,
+        "z": -28.0
+      },
+      "forward": {
+        "x": -0.9991905093193054,
+        "y": -0.04023585096001625,
+        "z": -2.9845978133380413e-07
+      },
+      "fov": 80.0,
+      "helmet": true
+    },
+    {
+      "id": "V07",
+      "pngSha256": "4d697ec6cb68279f2da2c508b2b91d26887f2e3143ce1131fdf27bf31fa708a0",
+      "jpegSha256": "d256e63aac3304a61aadcb8c29b21dbede5207bb5c5e06b117d526bb3c56b5a1",
+      "jpegBytes": 139784,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": -6.800000190734863,
+        "y": 1.5799998044967651,
+        "z": 7.800000190734863
+      },
+      "forward": {
+        "x": 0.6141388416290283,
+        "y": 0.2174774706363678,
+        "z": 0.7586416602134705
+      },
+      "fov": 80.0,
+      "helmet": false
+    },
+    {
+      "id": "V08",
+      "pngSha256": "264a229a5eafb076412ce14b41a333ea1344a244dc2773c85bd5e256ec2aa26f",
+      "jpegSha256": "b038e51c7e59e4d3a9ed92a1ae9d94c8c6a61a041b1cba5a758e13a99c6a7937",
+      "jpegBytes": 148239,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 5.800000190734863,
+        "y": 1.5799998044967651,
+        "z": 10.399999618530273
+      },
+      "forward": {
+        "x": -0.7047622203826904,
+        "y": 0.26975399255752563,
+        "z": 0.6561578512191772
+      },
+      "fov": 80.0,
+      "helmet": false
+    },
+    {
+      "id": "V09",
+      "pngSha256": "bf66dfb3029255886157ecf382bca1d67ceee72c3886d6c219e7648e49960ec4",
+      "jpegSha256": "975a905552357cd65f94771706398e4bb46a90a38bc7291f408b4a38c98b8438",
+      "jpegBytes": 80934,
+      "sourceRun": "stills-review",
+      "owner": 0,
+      "eye": {
+        "x": 37.0,
+        "y": -10.399999618530273,
+        "z": -35.0
+      },
+      "forward": {
+        "x": 0.6050674915313721,
+        "y": 0.056725237518548965,
+        "z": -0.794151246547699
+      },
+      "fov": 80.0,
+      "helmet": true
+    },
+    {
+      "id": "V10",
+      "pngSha256": "fc9aa7677f1c099778293dd5fccd184a40195a7ae4915c1a943a1f1d72c3feed",
+      "jpegSha256": "2c6a6c4d8cfaf106d3e902ac9abf4cf07d1d3bbd45449c877b3fab93332c1556",
+      "jpegBytes": 102765,
+      "sourceRun": "stills-v10",
+      "owner": 1,
+      "eye": {
+        "x": 36.88289260864258,
+        "y": -10.399999618530273,
+        "z": -35.32095718383789
+      },
+      "forward": {
+        "x": 0.344902902841568,
+        "y": 0.0,
+        "z": -0.93863844871521
+      },
+      "fov": 80.0,
+      "helmet": false
+    }
+  ]
+}

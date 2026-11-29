@@ -29,12 +29,13 @@ Material:
     - _Glow: 0
     - _Hide: 0
     - _PigmentLightCap: 0
+    - _ReefRelief: 0.87
     - _Rift: 0
     - _Sand: 1
     - _StoneArch: 0
     - _Wreck: 0
     m_Colors:
-    - _Tint: {r: 1, g: 1, b: 1, a: 1}
+    - _Tint: {r: 0.82, g: 0.91, b: 0.96, a: 1}
     - _WreckDirection: {r: 0, g: 0, b: 1, a: 0}
     - _WreckLampOrigin: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []

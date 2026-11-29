@@ -6,16 +6,22 @@ namespace Raid
     public enum CatchDestination : byte { Hold, Process, Feed }
 
     [Serializable]
-    public sealed class CatchItem
+    public sealed class CatchItem : UnityEngine.ISerializationCallbackReceiver
     {
         public long id;
         public string species;
         public string[] caughtBy;
         public CatchDestination destination;
         public bool dispatchCommitted;
+        public bool dead; // Presentation provenance. Existing saves deserialize live catches by default.
         public bool salvage;
         public int biomass, chitin, offering, cargoSize, depthTier, scrap, electronics;
         public bool IsSalvage => salvage;
+        void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize() { }
+        void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()
+        {
+            if (species == "ReefAngler") species = "Defense.Stalker";
+        }
         internal MaterialCost SalvageYield => new(0,0,scrap,electronics);
         public static CatchItem Salvage(long id,int tier,int scrap,int electronics) =>
             new CatchItem(id,0,0,0,1,tier,scrap,electronics){salvage=true};
@@ -32,7 +38,7 @@ namespace Raid
             return copy;
         }
         public CatchItem PublicCopy() => new CatchItem(id, biomass, chitin, offering, cargoSize, depthTier,scrap,electronics,species)
-            {destination=destination,dispatchCommitted=dispatchCommitted,salvage=salvage};
+            {destination=destination,dispatchCommitted=dispatchCommitted,salvage=salvage,dead=dead};
     }
 
     [Serializable]

@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
+using Raid.Vfx;
 
 namespace Raid
 {
@@ -54,8 +55,21 @@ namespace Raid
         HarpoonContact inFlightContact;
         Quaternion flightRotation;
         LineRenderer cable,legacy;
-        Material material;
-        Texture2D braid;
+        Material ordinaryCable;
+        MaterialPropertyBlock surface;
+        static Texture2D braid;
+        static int braidUsers;
+        bool usesBraid;
+        HarpoonSurface struck;
+        Vector3 impactNormal,recoilAxis;
+        float recoilDistance;
+        int wakeStep;
+        Nereid.DefenseFieldView membrane;
+        Vector3 membranePoint,membraneNormal;
+        float membraneFraction;
+        static readonly int BaseColor=Shader.PropertyToID("_BaseColor");
+        static readonly int BaseMap=Shader.PropertyToID("_BaseMap");
+        static readonly int BaseMapST=Shader.PropertyToID("_BaseMap_ST");
         float shotAt=float.NegativeInfinity,flightSeconds,phaseAt,lastLength;
 
         public void Initialize(HarpoonTool source,Transform muzzleAnchor,Transform template,Transform spool,Material fallback,bool worldView=false)
@@ -69,15 +83,24 @@ namespace Raid
             cable.useWorldSpace=true;cable.positionCount=Segments;cable.startWidth=cable.endWidth=cableWidth;cable.numCornerVertices=2;cable.numCapVertices=2;
             cable.textureMode=LineTextureMode.Tile;cable.shadowCastingMode=ShadowCastingMode.Off;cable.receiveShadows=false;
             var sourceMaterial=source.ropeMaterial!=null?source.ropeMaterial:fallback;
-            material=new Material(sourceMaterial);material.name="Owned harpoon braided cable";
-            braid=new Texture2D(32,8,TextureFormat.RGBA32,true);braid.name="NEREID woven cable";braid.wrapMode=TextureWrapMode.Repeat;
-            for(int x=0;x<32;x++)for(int y=0;y<8;y++)
-            {float light=((x+y*2)%8)<4?.88f:.53f;braid.SetPixel(x,y,new Color(light,light,light,1));}
-            braid.Apply();
-            if(material.HasProperty("_BaseMap"))material.SetTexture("_BaseMap",braid);
-            else if(material.HasProperty("_MainTex"))material.mainTexture=braid;
-            if(material.HasProperty("_BaseColor"))material.SetColor("_BaseColor",new Color(.72f,.66f,.45f));
-            cable.sharedMaterial=material;cable.enabled=false;
+            surface=new MaterialPropertyBlock();
+            if(!braid)
+            {
+                braid=new Texture2D(32,8,TextureFormat.RGBA32,true){name="Harpoon cord braid",hideFlags=HideFlags.DontSave,wrapMode=TextureWrapMode.Repeat};
+                for(int x=0;x<32;x++)for(int y=0;y<8;y++)
+                {
+                    float value=((x+y*2)%8)<4?.9f:.67f;
+                    braid.SetPixel(x,y,new Color(value,value,value,1));
+                }
+                braid.Apply(true,true);
+            }
+            usesBraid=true;braidUsers++;
+            var existing=sourceMaterial?sourceMaterial.mainTexture:null;
+            surface.SetTexture(BaseMap,existing?existing:braid);
+            surface.SetFloat("_Smoothness",.24f);
+            ordinaryCable=sourceMaterial;
+            cable.sharedMaterial=sourceMaterial;cable.generateLightingData=true;
+            cable.SetPropertyBlock(surface);cable.enabled=false;
             BindSource(source);
         }
 
@@ -110,6 +133,7 @@ namespace Raid
             VerifiedFrames=0;AnchorTravel=MaxTipError=MaxKnotError=0;
 #endif
             inFlightContact=tool.LastShotContact;
+            struck=tool.LastShotSurface;impactNormal=tool.LastShotNormal;wakeStep=0;
             AcceptedShotCount++;ServerShotEndpoint=endpoint;shotAt=phaseAt=Time.unscaledTime;
             flightStart=loadedBolt.gameObject.activeInHierarchy?loadedBolt.TransformPoint(BoltTipLocal):MuzzlePoint();
             if(Vector3.Distance(flightStart,origin)>2)flightStart=origin;
@@ -119,7 +143,46 @@ namespace Raid
             tip=flightStart;
             var direction=endpoint-flightStart;flightRotation=direction.sqrMagnitude>.001f?Quaternion.LookRotation(direction):muzzle.rotation;
             flightSeconds=Mathf.Lerp(minimumFlightSeconds,maximumFlightSeconds,Mathf.Clamp01(direction.magnitude/Mathf.Max(1,tool.tuning.maxRange)));
+            membraneFraction=FieldTransit(flightStart,endpoint);
+            WaterFx.Emit(WaterFxKind.BubbleBurst,flightStart,flightRotation*Vector3.forward,.57f,scale:.74f);
             attached=null;Phase=CablePhase.Flying;loadedBolt.gameObject.SetActive(false);flightBolt.gameObject.SetActive(true);
+        }
+
+        // The reservoir envelope is intentionally permeable to harpoons. A transit disturbs
+        // the visible surface while the accepted projectile continues to its authoritative hit.
+        float FieldTransit(Vector3 start,Vector3 end)
+        {
+            if(!membrane)membrane=FindAnyObjectByType<Nereid.DefenseFieldView>();
+            var direction=end-start;
+            float length=direction.magnitude;
+            if(!membrane || !membrane.surface || !membrane.surface.enabled || length<.02f)return 2;
+            var raid=ThreatDirector.Instance;
+            if(raid && raid.Defense.breached && raid.Defense.phase!=DefensePhase.Recovery)return 2;
+            var ray=new Ray(start,direction/length);
+            Bounds bounds=membrane.surface.bounds;
+            if(!bounds.IntersectRay(ray,out var enter) || enter>length)return 2;
+            float lo=Mathf.Max(0,enter-.03f);
+            bool inside=membrane.ContainsWorld(ray.GetPoint(lo));
+            float last=Mathf.Min(length,enter+bounds.size.magnitude+.05f);
+            while(lo<last)
+            {
+                float hi=Mathf.Min(lo+.25f,last);
+                if(membrane.ContainsWorld(ray.GetPoint(hi))!=inside)
+                {
+                    float a=lo,b=hi;
+                    for(int i=0;i<8;i++)
+                    {
+                        float mid=(a+b)*.5f;
+                        if(membrane.ContainsWorld(ray.GetPoint(mid))==inside)a=mid;else b=mid;
+                    }
+                    var crossing=ray.GetPoint((a+b)*.5f);
+                    if(membrane.transform.InverseTransformPoint(crossing).y>=membrane.RimHeight-.018f)return 2;
+                    membranePoint=membrane.ContactFrame(crossing,out membraneNormal);
+                    return (a+b)*.5f/length;
+                }
+                lo=hi;
+            }
+            return 2;
         }
 
         void LateUpdate()
@@ -141,7 +204,7 @@ namespace Raid
             }
             else if(attached!=null || Phase==CablePhase.Attached)
             {
-                attached=null;Retract(now);
+                attached=null;Retract(now,true);
             }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -151,13 +214,32 @@ namespace Raid
             {
                 float t=Mathf.Clamp01((now-shotAt)/Mathf.Max(.01f,flightSeconds));
                 var end=ServerShotEndpoint;
-                if(confirmed)end=targetPoint;
-                else if(inFlightContact.Resolve(out _,out var movingPoint,out _,out _))end=movingPoint;
+                if(confirmed){end=targetPoint;impactNormal=targetNormal;}
+                else if(inFlightContact.Resolve(out _,out var movingPoint,out var movingNormal,out _)){end=movingPoint;impactNormal=movingNormal;}
                 tip=Vector3.Lerp(flightStart,end,1-(1-t)*(1-t));
                 var path=end-flightStart;
                 if(path.sqrMagnitude>.0001f)flightRotation=Quaternion.LookRotation(path);
                 SetBolt(tip,flightRotation);
-                if(t>=1){Phase=attached!=null?CablePhase.Attached:CablePhase.AwaitingAttachment;phaseAt=now;}
+                float fraction=1-(1-t)*(1-t);
+                if(fraction>=membraneFraction)
+                {
+                    WaterFx.Emit(WaterFxKind.Energy,membranePoint,membraneNormal,.64f,scale:.78f);
+                    membraneFraction=2;
+                }
+                if(path.sqrMagnitude>1.5f)
+                {
+                    while(wakeStep<2 && fraction>=(wakeStep+1)*.32f)
+                    {
+                        wakeStep++;
+                        var wake=flightStart+path*(wakeStep*.32f);
+                        WaterFx.Emit(WaterFxKind.MicroBubbles,wake,-path,.45f,scale:.75f);
+                    }
+                }
+                if(t>=1)
+                {
+                    HitSurface(struck,end,impactNormal);
+                    Phase=attached!=null?CablePhase.Attached:CablePhase.AwaitingAttachment;phaseAt=now;
+                }
             }
             else if(Phase==CablePhase.AwaitingAttachment)
             {
@@ -175,6 +257,7 @@ namespace Raid
             {
                 float t=Mathf.Clamp01((now-phaseAt)/Mathf.Max(.01f,retrievalSeconds));
                 tip=Vector3.Lerp(retractStart,MuzzlePoint(),t*t*(3-2*t));
+                tip+=recoilAxis*(recoilDistance*Mathf.Sin(t*Mathf.PI*2)*Mathf.Exp(-t*4));
                 var direction=MuzzlePoint()-tip;
                 SetBolt(tip,direction.sqrMagnitude>.001f?Quaternion.LookRotation(direction):flightRotation);
                 if(t>=1)Clear();
@@ -204,7 +287,8 @@ namespace Raid
                     else if(cableSpeed<-.15f)spin=Mathf.Min(900,-cableSpeed*220);
                 }
                 SpoolDegrees+=spin*dt;if(reel!=null)reel.localRotation=Quaternion.AngleAxis(SpoolDegrees,Vector3.right);
-                if(material!=null&&material.HasProperty("_BaseMap"))material.SetTextureOffset("_BaseMap",new Vector2(SpoolDegrees/1800,0));
+                surface.SetVector(BaseMapST,new Vector4(1.65f,1,Mathf.Repeat(SpoolDegrees/1800,1),0));
+                cable.SetPropertyBlock(surface);
                 lastLength=length;
             }
         }
@@ -218,10 +302,53 @@ namespace Raid
             flightBolt.position=point-flightBolt.TransformVector(BoltTipLocal);
         }
 
-        void Retract(float now)
-        {retractStart=tip;phaseAt=now;Phase=CablePhase.Retracting;}
+        void HitSurface(HarpoonSurface surface,Vector3 position,Vector3 normal)
+        {
+            var point=position+normal*.026f;
+            switch(surface)
+            {
+                case HarpoonSurface.Fish:
+                    if (inFlightContact.target && inFlightContact.target.TryGetComponent<FishActor>(out var fish))
+                    {
+                        fish.PresentBarbImpact(position, normal, flightRotation * Vector3.forward);
+                        cableSnapAt = Time.unscaledTime;
+                        cableSnapSize = .048f;
+                        break;
+                    }
+                    WaterFx.Emit(WaterFxKind.Impact,point,normal,.57f,scale:.56f);
+                    break;
+                case HarpoonSurface.Suit:
+                case HarpoonSurface.Ball:
+                    WaterFx.Emit(WaterFxKind.MicroBubbles,point,normal,.8f,scale:.85f);
+                    break;
+                case HarpoonSurface.Shield:
+                    WaterFx.Emit(WaterFxKind.Energy,point,normal,.85f);
+                    break;
+                case HarpoonSurface.Seabed:
+                    WaterFx.Ground(point,normal,.86f,.28f);
+                    break;
+                case HarpoonSurface.Reef:
+                    WaterFx.Emit(WaterFxKind.Impact,point,normal,.44f,scale:.68f);
+                    WaterFx.Ground(point,normal,.28f,.32f);
+                    break;
+                case HarpoonSurface.Metal:
+                    WaterFx.Emit(WaterFxKind.Mechanical,point,normal,.8f,scale:.75f);
+                    break;
+            }
+        }
 
-        float shownLoad, thrum, twangKick; int cableTug;
+        void Retract(float now,bool released=false)
+        {
+            retractStart=tip;phaseAt=now;Phase=CablePhase.Retracting;
+            recoilDistance=released?Mathf.Min(lastLength*.085f,.36f)*(.35f+shownLoad*.65f):0;
+            var inward=(MuzzlePoint()-tip).normalized;
+            recoilAxis=Vector3.ProjectOnPlane(Vector3.up+muzzle.right*.47f,inward).normalized;
+            if(released && shownLoad>.35f)WaterFx.Emit(WaterFxKind.TailWash,tip,inward,.52f,scale:.68f);
+        }
+
+        float shownLoad, thrum, twangKick;
+        int cableTug;
+        float cableSnapAt = -10f, cableSnapSize;
         FishingFightView lastFight;
         // The cable tells the fight: slack line hangs in a lazy catenary and drifts; a loaded line
         // snaps straight, thins, and thrums with a high-frequency standing wave that grows with pull.
@@ -253,11 +380,25 @@ namespace Raid
             float pull=fighting?Mathf.Clamp01(fight.tug):0;
             if(fighting && taut) sag=Mathf.Min(sag,.004f);
             // A taut wire is still. A tug plucks it once: a short twang that dies within a third of a second.
-            if(!fight.SameTarget(lastFight)){cableTug=0;twangKick=0;}
+            if(!fight.SameTarget(lastFight)){cableTug=fight.tugSequence;twangKick=0;}
             lastFight=fight;
-            if(fighting && fight.tugSequence!=cableTug){cableTug=fight.tugSequence;twangKick=.018f*Mathf.Clamp01(length/3f);}
+            if (fighting && fight.tugSequence != cableTug)
+            {
+                cableTug = fight.tugSequence;
+                twangKick = .024f * Mathf.Clamp01(length / 3f);
+                if (tool.HookedFish)
+                {
+                    cableSnapAt = now;
+                    cableSnapSize = (.046f + .042f * tool.HookedFish.TugStrength) * FishingArt.Active.poseScale;
+                }
+            }
+            // One kink travels from the barb to the spool, as slack is taken out by the stroke.
+            float waveAge = now - cableSnapAt;
+            float waveFront = 1f - waveAge / Mathf.Clamp(length / 15f, .16f, .38f);
+            float waveSize = waveAge >= 0f && waveFront > -.2f ? cableSnapSize * Mathf.Clamp01(length / 2f) : 0f;
             twangKick=Mathf.Lerp(twangKick,0,1-Mathf.Exp(-Time.unscaledDeltaTime*9));
-            float wantThrum=twangKick+(taut?0:shownLoad*.003f*Mathf.Clamp01(length/3f));
+            float stress=fighting && taut?Mathf.SmoothStep(0,1,Mathf.InverseLerp(.72f,.98f,tension)):0;
+            float wantThrum=twangKick+(.008f*stress+.003f*(taut?0:shownLoad))*Mathf.Clamp01(length/3f);
             thrum=Mathf.Lerp(thrum,wantThrum,1-Mathf.Exp(-Time.unscaledDeltaTime*18));
             float drift=flying?.06f:Phase==CablePhase.Retracting?.035f:.012f*(1-shownLoad);
             float twang=Mathf.Sin(now*62f)*thrum+Mathf.Sin(now*41f+1.3f)*thrum*.5f;
@@ -268,6 +409,12 @@ namespace Raid
             {
                 float t=i/(float)(points.Length-1),envelope=Mathf.Sin(t*Mathf.PI);
                 float standing=Mathf.Sin(t*Mathf.PI*3f)*twang+Mathf.Sin(t*Mathf.PI*5f+now*9f)*thrum*.35f;
+                if (waveSize > 0f)
+                {
+                    float band = (t - waveFront) / .19f;
+                    if (Mathf.Abs(band) < 1f)
+                        standing += waveSize * Mathf.Sin(band * Mathf.PI) * (1f - band * band);
+                }
                 points[i]=Vector3.Lerp(from,to,t)
                     +Vector3.down*(envelope*sag)
                     +normal*(Mathf.Sin(t*24-now*36)*envelope*drift+standing)
@@ -275,24 +422,23 @@ namespace Raid
             }
             cable.SetPositions(points);
             // A loaded line reads bright and hard; slack hangs dull and a little thicker.
-            float width=cableWidth*Mathf.Lerp(1.3f,1f,shownLoad);
+            float width=cableWidth*Mathf.Lerp(1.3f,1f,shownLoad)*(fighting ? .81f : 1f);
             cable.startWidth=cable.endWidth=width;
-            if(material!=null && material.HasProperty("_BaseColor"))
-            {
-                float glow=Mathf.Clamp01(shownLoad*.75f+pull*.6f);
-                material.SetColor("_BaseColor",Color.Lerp(new Color(.46f,.42f,.30f),new Color(.98f,.94f,.74f),glow));
-                if(material.HasProperty("_EmissionColor"))
-                {
-                    if(!material.IsKeywordEnabled("_EMISSION"))material.EnableKeyword("_EMISSION");
-                    material.SetColor("_EmissionColor",new Color(.9f,.86f,.62f)*(glow*glow*.9f));
-                }
-            }
+            float loadColor=Mathf.Clamp01(shownLoad*.7f+pull*.3f);
+            var artCable=fighting ? FishingArt.CableMaterial : null;
+            var material=artCable ? artCable : ordinaryCable;
+            if (cable.sharedMaterial!=material) cable.sharedMaterial=material;
+            Color shade=artCable ? FishingArt.CableColor(tool.OwnerId)*Mathf.Lerp(.73f,1f,loadColor) :
+                Color.Lerp(new Color(.42f,.40f,.30f),new Color(.70f,.68f,.52f),loadColor);
+            shade.a=1;
+            surface.SetColor(BaseColor,shade);
         }
 
         void Clear()
         {
             Phase=CablePhase.Idle;attached=null;inFlightContact=default;lastLength=0;
-            lastFight=default;cableTug=0;twangKick=0;
+            lastFight=default;cableTug=0;twangKick=thrum=shownLoad=0;recoilDistance=0;
+            cableSnapAt=-10f;cableSnapSize=0;
             if(cable!=null)cable.enabled=false;if(flightBolt!=null)flightBolt.gameObject.SetActive(false);if(loadedBolt!=null)loadedBolt.gameObject.SetActive(true);
         }
 
@@ -300,7 +446,11 @@ namespace Raid
         {
             if(tool!=null)tool.ShotVisual-=OnShot;
             Clear();if(legacy!=null)legacy.enabled=tool!=null&&tool.NetworkObject!=null&&tool.IsClientInitialized&&(tool.OwnsFriendTether||tool.HasBallLine||tool.HookedFish!=null&&tool.HookedFish.Mode>=FishMode.Hooked&&tool.HookedFish.Mode<=FishMode.Tired);
-            if(material!=null){Destroy(material);material=null;}if(braid!=null){Destroy(braid);braid=null;}
+            if(usesBraid)
+            {
+                usesBraid=false;
+                if(--braidUsers==0 && braid){Destroy(braid);braid=null;}
+            }
             tool=null;legacy=null;
         }
         void OnDisable(){if(Phase!=CablePhase.Idle)Clear();}

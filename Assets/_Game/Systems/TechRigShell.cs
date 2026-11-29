@@ -82,10 +82,10 @@ namespace Raid
         static readonly Dictionary<string,Mesh[]> library=new();
         static Material[] palette;
         Transform drive,lamp,occupant;
-        MeshFilter captiveMesh;
+        MeshRenderer captiveEel;
+        GameObject captiveStalker;
+        Transform captiveTail;
         string lastMode,model;
-        AudioSource sound;
-        static AudioClip click,chirp;
         MeshRenderer beacon;
         MaterialPropertyBlock beaconInk;
         int signal=-1;
@@ -265,22 +265,6 @@ namespace Raid
                 default:p.Box(Vector3.zero,new(.36f,.25f,.48f),3);break;
             }
             l.Box(Vector3.zero,new(.095f,.039f,.065f),4);
-            var animal=new Press();
-            if(kind=="cage")
-            {
-                Vector3[] spine={new(-.46f,-.08f,.16f),new(-.31f,-.10f,.05f),new(-.08f,-.01f,-.045f),
-                    new(.14f,.025f,-.06f),new(.38f,.015f,-.12f),new(.47f,-.04f,-.12f)};
-                float[] radii={.03f,.06f,.12f,.19f,.15f,.035f};
-                for(int i=1;i<spine.Length;i++)animal.Tube(spine[i-1],spine[i],radii[i-1],radii[i],0);
-                foreach(float side in new[]{-1f,1f})
-                {
-                    animal.Tube(spine[1],spine[0]+new Vector3(-.07f,side*.14f,.03f),.056f,.009f,3,5);
-                    animal.Tube(spine[2],spine[2]+new Vector3(-.12f,-.10f,side*.22f),.065f,.008f,1,5);
-                    animal.Rod(spine[4]+new Vector3(0,.045f,side*.125f),spine[4]+new Vector3(.01f,.048f,side*.14f),.023f,4);
-                }
-                animal.Rod(spine[4],spine[4]+Vector3.up*.20f,.012f,3);
-                animal.Rod(spine[4]+Vector3.up*.20f,spine[4]+new Vector3(.10f,.18f,0),.012f,4);
-            }
             var main=p.Bake(kind+" корпус");var motor=d.Bake(kind+" привод");var light=l.Bake("Маяк");
             if(kind!="cage")return new[]{main,motor,light};
             var eel=new Press();
@@ -295,7 +279,7 @@ namespace Raid
             }
             eel.Tube(tail,tail+Vector3.right*.13f,.1f,.021f,0);
             foreach(int side in new[]{-1,1})eel.Rod(tail+new Vector3(.05f,.04f,side*.055f),tail+new Vector3(.058f,.04f,side*.072f),.014f,4);
-            return new[]{main,motor,light,animal.Bake("Рифовый удильщик"),eel.Bake("Сетевой угорь")};
+            return new[]{main,motor,light,eel.Bake("Сетевой угорь")};
         }
         public void Build(string kind)
         {
@@ -307,23 +291,17 @@ namespace Raid
                 child.AddComponent<MeshFilter>().sharedMesh=meshes[i];child.AddComponent<MeshRenderer>().sharedMaterials=palette;
                 if(i==1)drive=child.transform;
                 if(i==2){lamp=child.transform;beacon=child.GetComponent<MeshRenderer>();beaconInk=new MaterialPropertyBlock();}
-                if(i==3){occupant=child.transform;captiveMesh=child.GetComponent<MeshFilter>();occupant.gameObject.SetActive(false);}
+                if(i==3)
+                {
+                    occupant=child.transform;
+                    captiveEel=child.GetComponent<MeshRenderer>();
+                    occupant.gameObject.SetActive(false);
+                }
             }
             if(kind=="cage")drive.localPosition=new Vector3(0,.48f,-.65f);
             lamp.localPosition=BeaconOrigin(kind);
-            if(kind!="charge")
-            {
-                sound=gameObject.AddComponent<AudioSource>();sound.spatialBlend=1;sound.minDistance=2;sound.maxDistance=18;sound.playOnAwake=false;
-                if(!click)click=Tone("Защёлка",160,.08f);if(!chirp)chirp=Tone("Сигнал",740,.15f);
-            }
         }
-        static AudioClip Tone(string name,float hz,float seconds)
-        {
-            if(Application.isBatchMode || AudioSettings.outputSampleRate<=0)return null;
-            const int rate=16000;var samples=new float[(int)(seconds*rate)];
-            for(int i=0;i<samples.Length;i++){float t=i/(float)rate;samples[i]=.42f*Mathf.Exp(-6*t/seconds)*Mathf.Sin(2*Mathf.PI*hz*t*(1-.3f*t/seconds));}
-            var c=AudioClip.Create(name,samples.Length,1,rate,false);c.SetData(samples,0);return c;
-        }
+
         public void Display(TechRig rig,bool snap)
         {
             if(model!="charge" || rig.mode!="fuse")
@@ -331,11 +309,7 @@ namespace Raid
                 transform.position=snap?rig.position:Vector3.Lerp(transform.position,rig.position,1-Mathf.Exp(-Time.deltaTime*14));
                 transform.rotation=Quaternion.Euler(0,rig.yaw,model=="cage" && rig.contents.Count>0?Mathf.Sin(Time.time*7)*2:0);
             }
-            if(sound && rig.mode!=lastMode && lastMode!=null)
-            {
-                var cue=rig.mode is "armed" or "captured"?chirp:click;
-                if(cue)sound.PlayOneShot(cue);
-            }
+            PresentWaterAtPorts(rig,snap);
             lastMode=rig.mode;
             bool busy=rig.mode is not ("placed" or "carried" or "damaged");
             int light=rig.health<.36f?3:rig.mode is "armed" or "closing" or "fuse"?2:rig.contents.Count>0?1:0;
@@ -353,7 +327,24 @@ namespace Raid
                 if(rig.health<.36f)pose*=Quaternion.Euler(0,0,12);
                 drive.localRotation=snap?pose:Quaternion.RotateTowards(drive.localRotation,pose,Time.deltaTime*220);
                 occupant.gameObject.SetActive(rig.contents.Count>0);
-                if(rig.contents.Count>0)captiveMesh.sharedMesh=library[model][rig.contents[0].species=="NetEel"?4:3];
+                if(rig.contents.Count>0)
+                {
+                    bool eel=rig.contents[0].species=="NetEel";
+                    captiveEel.enabled=eel;
+                    if(!eel && !captiveStalker)
+                    {
+                        captiveStalker=DefenseCreatureAssets.Model(DefenseSpecies.Stalker,occupant);
+                        if(captiveStalker)
+                        {
+                            captiveStalker.transform.localScale=Vector3.one*.36f;
+                            captiveStalker.transform.localRotation=Quaternion.Euler(0,88,-5);
+                            captiveTail=captiveStalker.transform.Find("Tail");
+                        }
+                    }
+                    if(captiveStalker) captiveStalker.SetActive(!eel);
+                    if(!eel && captiveTail)
+                        captiveTail.localRotation=Quaternion.Euler(0,15*Mathf.Sin(Time.time*4.7f+rig.serial),0);
+                }
                 occupant.localRotation=Quaternion.Euler(0,Mathf.Sin(Time.time*4)*14,0);
             }
             else if(busy)drive.Rotate(Vector3.right,Time.deltaTime*100,Space.Self);

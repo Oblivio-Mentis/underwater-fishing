@@ -1,6 +1,6 @@
 Shader "RAID/Submerged Work Beam"
 {
-    Properties { [HideInInspector] _FloodIndex("Work light index",Float)=0 [HideInInspector] _DefenseBeam("Defense searchlight",Float)=0 }
+    Properties { [HideInInspector] _FloodIndex("Work light index",Float)=0 [HideInInspector] _DefenseBeam("Defense searchlight",Float)=0 [HideInInspector] _LocalScatter("Local work light",Color)=(0,0,0,0) }
     SubShader
     {
         Tags {"RenderPipeline"="UniversalPipeline" "Queue"="Transparent-10" "RenderType"="Transparent" "DisableBatching"="True"}
@@ -20,6 +20,7 @@ Shader "RAID/Submerged Work Beam"
             CBUFFER_START(UnityPerMaterial)
             float _FloodIndex;
             float _DefenseBeam;
+            float4 _LocalScatter;
             CBUFFER_END
             float _NereidTurbidity;
             float _RaidDryHaze;
@@ -66,12 +67,19 @@ Shader "RAID/Submerged Work Beam"
                     float core=saturate(1.-r2);
                     // A diffuser on the emitter and a feathered range eliminate cone/cap outlines.
                     float falloff=smoothstep(0.,.025,z)*(1.-smoothstep(.62,1.,z))/(1.+z*z*16.);
-                    accumulated+=core*core*falloff;
+                    // A broad diffuser skirt surrounds the narrower optical lobe.
+                    float diffuser=core*core*(3.-2.*core);
+                    accumulated+=diffuser*(.32+.68*core*core)*falloff;
                 }
                 int lamp=(int)_FloodIndex;
                 float3 forward=lerp(_NereidWorkLightDirections[min(2,lamp)].xyz,_RaidLampDirections[lamp].xyz,_DefenseBeam);
                 half3 radiance=lerp(_NereidWorkLightRadiance[min(2,lamp)].rgb,
                     half3(.54,.78,1)*_RaidLampDirections[lamp].w*2.5,_DefenseBeam);
+                if (_LocalScatter.a > 0.)
+                {
+                    forward=TransformObjectToWorldDir(float3(0,0,1));
+                    radiance=_LocalScatter.rgb;
+                }
                 float backscatter=saturate(dot(-ray,forward));
                 float transmission=exp2(-.032*(startDistance+endDistance)*.5);
                 float water=lerp(_NereidTurbidity,max(_NereidTurbidity,_RaidDryHaze),_DefenseBeam);

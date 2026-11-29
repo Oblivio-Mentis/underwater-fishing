@@ -1,0 +1,150 @@
+[
+  {
+    "run": "perf-a1",
+    "version": "main",
+    "scene": "InterfaceVerticalSlice",
+    "width": 1920,
+    "height": 1080,
+    "device": "NVIDIA GeForce RTX 4070",
+    "api": "Direct3D11",
+    "quality": "PC",
+    "renderScale": 1.0,
+    "views": [
+      {
+        "name": "V01",
+        "depth": 1,
+        "samples": 1399,
+        "inside": false,
+        "frameMedianMs": 2.0381,
+        "frameP95Ms": 2.4457,
+        "cpuMedianMs": 0.7086,
+        "cpuP95Ms": 0.8915,
+        "gpuMedianMs": 1.137664,
+        "gpuP95Ms": 1.42848
+      },
+      {
+        "name": "V07",
+        "depth": 1,
+        "samples": 850,
+        "inside": true,
+        "frameMedianMs": 3.286,
+        "frameP95Ms": 3.7835,
+        "cpuMedianMs": 1.2733,
+        "cpuP95Ms": 1.596,
+        "gpuMedianMs": 2.100224,
+        "gpuP95Ms": 2.581504
+      }
+    ]
+  },
+  {
+    "run": "perf-b1",
+    "version": "candidate",
+    "scene": "InterfaceVerticalSlice",
+    "width": 1920,
+    "height": 1080,
+    "device": "NVIDIA GeForce RTX 4070",
+    "api": "Direct3D11",
+    "quality": "PC",
+    "renderScale": 1.0,
+    "views": [
+      {
+        "name": "V01",
+        "depth": 1,
+        "samples": 1489,
+        "inside": false,
+        "frameMedianMs": 1.898,
+        "frameP95Ms": 2.3578,
+        "cpuMedianMs": 0.6312,
+        "cpuP95Ms": 0.8167,
+        "gpuMedianMs": 1.096704,
+        "gpuP95Ms": 1.404928
+      },
+      {
+        "name": "V07",
+        "depth": 1,
+        "samples": 879,
+        "inside": true,
+        "frameMedianMs": 3.1399,
+        "frameP95Ms": 3.7091,
+        "cpuMedianMs": 1.2769,
+        "cpuP95Ms": 1.5694,
+        "gpuMedianMs": 2.035712,
+        "gpuP95Ms": 2.49856
+      }
+    ]
+  },
+  {
+    "run": "perf-b2",
+    "version": "candidate",
+    "scene": "InterfaceVerticalSlice",
+    "width": 1920,
+    "height": 1080,
+    "device": "NVIDIA GeForce RTX 4070",
+    "api": "Direct3D11",
+    "quality": "PC",
+    "renderScale": 1.0,
+    "views": [
+      {
+        "name": "V01",
+        "depth": 1,
+        "samples": 1493,
+        "inside": false,
+        "frameMedianMs": 1.9016,
+        "frameP95Ms": 2.3295,
+        "cpuMedianMs": 0.6491,
+        "cpuP95Ms": 0.8141,
+        "gpuMedianMs": 1.08544,
+        "gpuP95Ms": 1.312768
+      },
+      {
+        "name": "V07",
+        "depth": 1,
+        "samples": 816,
+        "inside": true,
+        "frameMedianMs": 3.4411,
+        "frameP95Ms": 4.1441,
+        "cpuMedianMs": 1.5002,
+        "cpuP95Ms": 1.7886,
+        "gpuMedianMs": 2.187264,
+        "gpuP95Ms": 2.75456
+      }
+    ]
+  },
+  {
+    "run": "perf-a2",
+    "version": "main",
+    "scene": "InterfaceVerticalSlice",
+    "width": 1920,
+    "height": 1080,
+    "device": "NVIDIA GeForce RTX 4070",
+    "api": "Direct3D11",
+    "quality": "PC",
+    "renderScale": 1.0,
+    "views": [
+      {
+        "name": "V01",
+        "depth": 1,
+        "samples": 1291,
+        "inside": false,
+        "frameMedianMs": 2.1229,
+        "frameP95Ms": 2.8274,
+        "cpuMedianMs": 0.7638,
+        "cpuP95Ms": 1.0524,
+        "gpuMedianMs": 1.18272,
+        "gpuP95Ms": 1.642496
+      },
+      {
+        "name": "V07",
+        "depth": 1,
+        "samples": 891,
+        "inside": true,
+        "frameMedianMs": 3.0387,
+        "frameP95Ms": 3.4544,
+        "cpuMedianMs": 1.3462,
+        "cpuP95Ms": 1.5664,
+        "gpuMedianMs": 1.87392,
+        "gpuP95Ms": 2.177024
+      }
+    ]
+  }
+]

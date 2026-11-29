@@ -1,0 +1,65 @@
+{
+  "contactOffsetRequested": 0.07240029999999997,
+  "crop": [
+    582,
+    327,
+    1272,
+    707
+  ],
+  "ocean": {
+    "file": "fhd-002.png",
+    "w": 1920,
+    "h": 1080,
+    "t": 9.7308373,
+    "frame": 997,
+    "index": 201,
+    "mae": 0.00432,
+    "unrelatedMin": 0.0312
+  },
+  "candidate": {
+    "t": 11.0098228,
+    "frame": 1039,
+    "event": {
+      "realtime": "10.934698",
+      "frame": "1030",
+      "object": "14",
+      "species": "Needlefish",
+      "event": "art.contact",
+      "hookSeq": "1",
+      "tugSeq": "0",
+      "mode": "Hooked",
+      "behaviour": "HookShock",
+      "count": "0",
+      "x": "37.905",
+      "y": "-8.248",
+      "z": "-41.809",
+      "viewX": "0.47228",
+      "viewY": "0.51070",
+      "viewDepth": "2.7500"
+    },
+    "delta": 0.0751248000000011
+  },
+  "firstWet": {
+    "t": 11.2044888,
+    "frame": 1022,
+    "event": {
+      "realtime": "11.129495",
+      "frame": "1013",
+      "object": "14",
+      "species": "Needlefish",
+      "event": "art.contact",
+      "hookSeq": "1",
+      "tugSeq": "0",
+      "mode": "Hooked",
+      "behaviour": "HookShock",
+      "count": "0",
+      "x": "37.996",
+      "y": "-8.237",
+      "z": "-42.005",
+      "viewX": "0.50068",
+      "viewY": "0.51563",
+      "viewDepth": "2.8395"
+    },
+    "delta": 0.07499379999999967
+  }
+}

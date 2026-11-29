@@ -5,6 +5,18 @@ namespace Raid.Nereid
     [CreateAssetMenu(menuName = "RAID/NEREID water and kelp")]
     public sealed class NereidWaterTuning : ScriptableObject
     {
+        [System.Serializable]
+        public struct PassingSchool
+        {
+            public Vector3 centre, pathRadii;
+            [Range(2,32)] public int fish;
+            [Min(.01f)] public float length;
+            [Tooltip("Signed angular speed in radians per second")] public float angularSpeed;
+        }
+
+        [Tooltip("Distant schools on the first fishing ground. Centres and path radii are in world metres.")]
+        public PassingSchool[] passingSchools = System.Array.Empty<PassingSchool>();
+
         [Tooltip("World X, Z, half length and half width in metres. Each grove has an open central channel.")]
         public Vector4[] groves;
         [Tooltip("Sparse holdfasts on the banks of the second fishing ground.")]

@@ -47,10 +47,10 @@ namespace Raid.Nereid.Editor
             {
                 float a=side<0?24:103,b=side<0?77:156;
                 Band(brace,center,x*1.20f,y,2.53f,2.26f,.28f,dark,steel,a,b,12);
-                Band(brace,center+n*.28f,x*1.20f,y,2.48f,2.32f,.10f,ceramic,hull,a+2,b-2,12);
+                Band(brace,center+n*.28f,x*1.20f,y,2.48f,2.32f,.10f,enamel,hull,a+2,b-2,12);
                 var u=Vector3.right*side;
                 var bearing=center+u*2.96f+Vector3.up*.20f+n*.18f;
-                Casting(brace,bearing,x,y,Shield(1.04f,1.65f,.72f),.30f,hull,ceramic,dark,.88f);
+                Casting(brace,bearing,x,y,Shield(1.04f,1.65f,.72f),.30f,hull,enamel,dark,.88f);
                 var boss=bearing+n*.315f;
                 SocketBolt(brace,boss,x,y,.23f);
                 HoodedLamp(brace,boss-y*.47f,x,y,.48f,.18f);
@@ -66,12 +66,12 @@ namespace Raid.Nereid.Editor
             for(int side=-1;side<=1;side+=2)
             {
                 var p=new Vector3(side*3.68f,4.32f,6.10f);
-                Casting(crown,p,Vector3.right,Vector3.forward,Shield(3.55f,2.15f,.8f),.27f,dark,ceramic,enamel,.86f);
+                Casting(crown,p,Vector3.right,Vector3.forward,Shield(3.55f,2.15f,.8f),.27f,dark,enamel,enamel,.86f);
                 Band(crown,p+Vector3.down*.28f,Vector3.right*1.31f,Vector3.forward,.62f,.43f,.13f,steel,dark,15,339,24);
                 HoodedLamp(crown,p+Vector3.down*.30f,Vector3.right,Vector3.forward,.57f,.21f);
                 crown.Beam(steel,new(side*.86f,4.19f,7.80f),new(side*2.57f,4.19f,6.64f),.14f,.15f);
             }
-            crown.Lamp("Containment reflected task light",new Color(.92f,.71f,.56f),new Vector3(-3.27f,3.55f,6.20f),10,7);
+            crown.Lamp("Containment reflected task light",new Color(.63f,.74f,.79f),new Vector3(-3.27f,3.55f,6.20f),10,7);
         }
 
         static void FitEngineering()

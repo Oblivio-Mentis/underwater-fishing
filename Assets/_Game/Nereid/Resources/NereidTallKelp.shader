@@ -1,5 +1,15 @@
 Shader "RAID/Tall laminaria"
 {
+    Properties
+    {
+        _BladeShade("Blade pigment in shade (linear multiplier)", Vector) = (.30,.45,.49,0)
+        _BladeTip("Upper blade pigment (linear multiplier)", Vector) = (.55,.72,.63,0)
+        _BladeLampGain("Blade reflectance under work lights", Range(0,1)) = .58
+        _BladeTransmission("Crown backlighting", Range(0,.5)) = .21
+        _FrondSway("Current displacement (m)", Range(0,.65)) = .29
+        _CurrentRate("Current speed", Range(.15,2)) = .78
+        _TipFlutter("Ripple along blade edges (m)", Range(0,.16)) = .054
+    }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
@@ -14,23 +24,32 @@ Shader "RAID/Tall laminaria"
             #include "NereidDiveLamp.hlsl"
             #include "NereidWaterColumn.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float _BendRadius, _BendMetres;
-                float4 _KelpSwimmers[5];
+                float4 _BladeShade, _BladeTip;
+                float _BladeTransmission, _BladeLampGain;
+                float _BendRadius, _BendMetres, _FrondSway, _CurrentRate, _TipFlutter;
+                float4 _KelpSwimmers[5], _KelpHunter, _KelpHunterForward;
             CBUFFER_END
             float3 _NereidReefClarity;
-            struct Input {float3 pos:POSITION; float3 normal:NORMAL; float3 midrib:TEXCOORD1; half4 color:COLOR;};
-            struct Vary {float4 clip:SV_POSITION; float3 pos:TEXCOORD0; half3 color:COLOR;};
+            struct Input {float3 pos:POSITION; float3 normal:NORMAL; float2 rhythm:TEXCOORD0; float3 midrib:TEXCOORD1; half4 color:COLOR;};
+            struct Vary {float4 clip:SV_POSITION; float3 pos:TEXCOORD0; half3 color:COLOR; half3 normal:TEXCOORD1;};
             Vary vert(Input v)
             {
                 float3 p=TransformObjectToWorld(v.pos);
                 float h=v.color.a;
                 float3 center = TransformObjectToWorld(v.midrib);
                 float phase=dot(center.xz,float2(.35,.24))+center.y*.54;
-                float t=_Time.y*.79;
+                // Authored blades keep a rate and flexibility for their entire length.
+                // Older banks with an empty UV0 retain the ambient current.
+                float2 rhythm=v.rhythm.x>.01?v.rhythm:float2(1,1);
+                float time=_Time.y*_CurrentRate;
+                float t=time*rhythm.x;
                 float seaState=saturate((_NereidReefClarity.x-.00136)*171);
-                float frond=smoothstep(0,.65,h);
-                float2 current=(float2(.18*sin(t+phase),.12*sin(t*.74-phase))+
-                    float2(.16,.064)*sin(t*.54+dot(center.xz,float2(.31,.51))))*frond*(1+seaState*.34);
+                float frond=smoothstep(0,.72,h);
+                float swell=sin(time*.57+dot(center.xz,float2(.13,.081)));
+                float recoil=sin(t*.86+phase*.67-h*2.25);
+                float flutter=sin(phase*1.6-t*1.32+h*3.8)*h*h;
+                float2 current=(_FrondSway*(float2(.92,.39)*swell+float2(.38,-.29)*recoil)
+                    +_TipFlutter*float2(.74,.67)*flutter)*rhythm.y*frond*(1+seaState*.32);
                 p.xz+=current; center.xz+=current;
                 float2 push=0;
                 [unroll] for(int i=0;i<5;i++)
@@ -42,10 +61,24 @@ Shader "RAID/Tall laminaria"
                     float2 normal=offset.xz+float2(.0007,.0003);
                     push+=normal*rsqrt(max(dot(normal,normal),.000001))*bend*_KelpSwimmers[i].w;
                 }
+                // The longer caudal wake brushes past after the head. The root remains planted.
+                float3 fromHunter=center-_KelpHunter.xyz;
+                float along=clamp(dot(fromHunter,_KelpHunterForward.xyz),-2.8,1.05);
+                float3 offBody=fromHunter-_KelpHunterForward.xyz*along;
+                float wake=(1-smoothstep(.3,2.35,length(offBody)))*_KelpHunter.w;
+                float2 flank=offBody.xz+float2(.0004,-.0003);
+                push+=flank*rsqrt(max(dot(flank,flank),.000001))*wake*(1.32+.13*sin(_Time.y*3.1+along));
                 p.xz+=push*_BendMetres*smoothstep(0,.43,h)/max(1.,length(push));
                 Vary o; o.clip=TransformWorldToHClip(p); o.pos=p;
                 // Olive laminaria from the palette: the top light is cool, so the blade loses the acid yellow.
-                o.color=v.color.rgb*half3(.90,1.,1.06)*(.72+.34*abs(dot(v.normal,normalize(float3(.45,.78,-.4)))));
+                half crown=smoothstep(.16,.93,h);
+                half3 tissue=lerp(_BladeShade.rgb,_BladeTip.rgb,crown);
+                half3 key=normalize(half3(-.49,.84,-.21));
+                half3 n=TransformObjectToWorldNormal(v.normal);
+                half incidence=abs(dot(n,key));
+                half transmission=saturate(dot(SafeNormalize(p-GetCameraPositionWS()),key))*crown;
+                o.normal=n;
+                o.color=v.color.rgb*tissue*(.50+.54*incidence+_BladeTransmission*transmission);
                 return o;
             }
             half4 frag(Vary i):SV_Target
@@ -53,7 +86,13 @@ Shader "RAID/Tall laminaria"
                 float3 ray=i.pos-GetCameraPositionWS();
                 float d=max(.001,length(ray));
                 float glint=NereidBeam(i.pos);
-                float3 close=i.color*(.83+.53*glint)+glint*half3(.013,.022,.009);
+                // A folded blade reflects the mask light differently on each side of its
+                // midrib. Roll off the wet highlight when the diver is right on the leaf.
+                half facing=abs(dot(normalize(i.normal),ray/d));
+                half beam=glint/(1.+.42*glint);
+                half sheen=(1.-facing)*(1.-facing);
+                float3 close=i.color*(.84+_BladeLampGain*beam*(.30+.70*facing));
+                close+=beam*sheen*half3(.004,.013,.014);
                 float extinction=lerp(.00136,_NereidReefClarity.x,_NereidTurbidity);
                 return half4(NereidWaterFade(close,ray/d,d*d,extinction),1);
             }

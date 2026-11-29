@@ -64,7 +64,16 @@ namespace Raid
         }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         private Vector3 qaSwimTarget;
-        private float qaSwimUntil;
+        private float qaSwimUntil, qaMoveUntil;
+        private Vector2 qaMove;
+
+        // Headless development replay of the ordinary movement axes, independent of mouse look.
+        internal void QaMoveOwned(Vector2 axes, float seconds)
+        {
+            if (!IsOwner) return;
+            qaMove = Vector2.ClampMagnitude(axes, 1f);
+            qaMoveUntil = Time.unscaledTime + Mathf.Clamp(seconds, 0, 8);
+        }
 
         internal void QaSwimToward(Vector3 point, float seconds)
         {
@@ -228,6 +237,7 @@ namespace Raid
             float vertical = walking ? (controlling&&_localJumpQueued?1f:0f) : controlling ? _rise.ReadValue<float>() - _sink.ReadValue<float>() : 0f;
             bool sprint = controlling && _sprint.IsPressed();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (!walking && !UI.UiInputGate.Blocked && Time.unscaledTime < qaMoveUntil) move = qaMove;
             if (!walking && !UI.UiInputGate.Blocked && Time.unscaledTime < qaSwimUntil &&
                 (qaSwimTarget - transform.position).sqrMagnitude > 9f)
             {
