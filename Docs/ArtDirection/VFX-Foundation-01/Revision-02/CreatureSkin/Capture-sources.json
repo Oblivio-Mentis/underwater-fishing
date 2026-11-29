@@ -1,0 +1,238 @@
+{
+  "runtime": {
+    "wetSkinSource": "88eee09b1ad0b3fe48ff35681fed66238ad3816f",
+    "flankSource": "17afc7eb1859c484bb77c1921f857bd0f7f2522c",
+    "integratedLook": "41aad0849371447e2e3f7d04cc3cde80acb66e11",
+    "predatorWake": "ed08fafd",
+    "windowsAPI": "Direct3D11",
+    "cooperativeClientArea": [
+      1920,
+      1080
+    ]
+  },
+  "captures": [
+    {
+      "published": "Cooperative-bristle.jpg",
+      "run": "luminous-scenes/crew/Coop/host/continuous/samples.mp4",
+      "sourceSHA256": "30ad1c22e2f5d78036e12f8714788b5fa8f9dd7caea6701fa932bbd30ae2ccd8",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "continuousFrame": {
+        "index": "364",
+        "realtime": "12.5521235",
+        "gameFrame": "1411",
+        "x": "35.3969",
+        "y": "-8.0162",
+        "z": "-41.9275",
+        "dx": "0.96841",
+        "dy": "-0.09921",
+        "dz": "0.22879",
+        "fov": "51.228"
+      }
+    },
+    {
+      "published": "Remora-stretched.jpg",
+      "run": "skin-live-lines/defense-eeaf28d4/07-remora-stretched.png",
+      "sourceSHA256": "fae59bda6aac527c40f4acfb7a17940e0c7baa81ced33b84024a3be77c9d52e4",
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "published": "Stalker-hooked.jpg",
+      "run": "skin-live-lines/defense-eeaf28d4/07-stalker-hunt.png",
+      "sourceSHA256": "8e9f3b4fcf1f6da6f7c4b62eab6c7f020b587c73550949a3969cd99affdc2e6b",
+      "dimensions": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "published": "Stalker-struggle.jpg",
+      "run": "skin-live-lines/defense-eeaf28d4/host-events/film/frame-00082.jpg",
+      "sourceSHA256": "b9f61f4b173e41c4ba38507890f303d7e45284c6098117912d7aaa685aa963bd",
+      "dimensions": [
+        1280,
+        720
+      ]
+    },
+    {
+      "published": "Stalker-reef.jpg",
+      "run": "skin-live-hunter/frames/frame-00405.jpg",
+      "sourceSHA256": "4949ecc3fe08ab7fa250fcfd46d0d3f87289a1f7cc1e3a447dda4e6de805dda2",
+      "dimensions": [
+        1280,
+        720
+      ]
+    }
+  ],
+  "freeStalker": {
+    "build": "Reef-Final-QA",
+    "hostAndGuest": true,
+    "stage": "passed",
+    "frames": [
+      {
+        "source": "frames/frame-00392.jpg",
+        "seconds": 26.784128,
+        "cropFromNative": [
+          58,
+          26,
+          646,
+          328
+        ],
+        "telemetry": {
+          "seconds": "26.800",
+          "stage": "Circle",
+          "passage": "Open",
+          "range": "3.45",
+          "viewport_x": "0.275",
+          "viewport_y": "0.754",
+          "visible_rays": "5",
+          "owner_line": "False",
+          "peer_line": "False",
+          "peer_grip": "False",
+          "fish": "",
+          "fish_mode": "",
+          "tension": "0.000",
+          "stamina": "0.000",
+          "catches": "0",
+          "shots": "0",
+          "bite_seq": "2",
+          "victim": "0",
+          "host_health": "100.0",
+          "peer_health": "100.0",
+          "host_oxygen": "184.5",
+          "peer_oxygen": "213.2",
+          "host_x": "32.66",
+          "host_y": "-7.62",
+          "host_z": "-36.39",
+          "pred_x": "35.34",
+          "pred_y": "-6.09",
+          "pred_z": "-38.36",
+          "yaw": "159.44",
+          "pitch": "4.68",
+          "peer_in_view": "True",
+          "fish_in_view": "False"
+        }
+      },
+      {
+        "source": "frames/frame-00405.jpg",
+        "seconds": 27.662125,
+        "cropFromNative": [
+          293,
+          128,
+          882,
+          431
+        ],
+        "telemetry": {
+          "seconds": "27.630",
+          "stage": "Circle",
+          "passage": "Open",
+          "range": "4.40",
+          "viewport_x": "0.459",
+          "viewport_y": "0.612",
+          "visible_rays": "5",
+          "owner_line": "False",
+          "peer_line": "False",
+          "peer_grip": "False",
+          "fish": "",
+          "fish_mode": "",
+          "tension": "0.000",
+          "stamina": "0.000",
+          "catches": "0",
+          "shots": "0",
+          "bite_seq": "2",
+          "victim": "0",
+          "host_health": "100.0",
+          "peer_health": "100.0",
+          "host_oxygen": "183.7",
+          "peer_oxygen": "212.4",
+          "host_x": "32.66",
+          "host_y": "-7.62",
+          "host_z": "-36.39",
+          "pred_x": "34.69",
+          "pred_y": "-6.57",
+          "pred_z": "-40.28",
+          "yaw": "159.44",
+          "pitch": "4.68",
+          "peer_in_view": "True",
+          "fish_in_view": "False"
+        }
+      }
+    ]
+  },
+  "combat": {
+    "build": "Luminous-QA",
+    "status": "passed",
+    "checks": [
+      "Predator line reuses the real tension gauge and shows the replicated struggle.",
+      "The real harpoon shot loads no fishing audio and creates no emitter.",
+      "A harpoon strike does not remove an attached remora on impact.",
+      "The moving harpoon bolt stays in the creature with its cable attached.",
+      "The remora stretches 1,08 metres toward the pulling line while its jaw stays anchored.",
+      "The glowing contact stays pinned while reeling. Wet jaw clearance 0,042 m.",
+      "A hooked remora keeps its ink throughout authenticated jaw contact and stretching.",
+      "Reeling tears the attached remora, releases the line and creates one catch and local ink. Line=False, catch=1, ink=1, peak=0,80, actors=1",
+      "Landing the remora fills a pocket without changing the owner's equipped slot.",
+      "Exactly one water ink burst follows the actual tear.",
+      "The ordinary harpoon attaches to a swimming predator.",
+      "The swimming predator lands in 3,88 seconds. Line False, spool 0,00 m, catch 2, prior 1.",
+      "The ordinary fishing needle loads and warns before a real predator tug.",
+      "The open-water attacker was replicated to the crew.",
+      "The crew still has a chance to rescue after four seconds.",
+      "The rescuer can get a clear shot next to the diver after the initial drag.",
+      "Existing friendly line attaches to captive. First contact: Diver(Clone) owner=1 guest=1 captive=True shooter slot=0 sight=3,2",
+      "The diver remains captive before the teammate reels. Diver(Clone) owner=1 guest=1 captive=True shooter slot=0 sight=3,2",
+      "Winding a friendly line releases the other diver.",
+      "The detached remora is stored as its own species in the pocket.",
+      "The owner can place the remora through the actual cage opening.",
+      "The cage uses the original articulated predator mesh.",
+      "Water moves the dead remora's joints and rolls the body in the cage.",
+      "The lift preserves the catch ID, species and exact view without duplication.",
+      "The rig stays limp and articulates inside the reservoir after delivery."
+    ],
+    "observerWasHeadless": true,
+    "hostCargo": "5012864735957202088",
+    "guestCargo": "5012864735957202088",
+    "spawnWindows": [
+      {
+        "actor": "Remora",
+        "hostRealtime": [
+          8,
+          14.82
+        ],
+        "first": "9.677",
+        "last": "14.333",
+        "nativeBirths": 63,
+        "wet": true
+      },
+      {
+        "actor": "Stalker",
+        "hostRealtime": [
+          14.82,
+          20
+        ],
+        "first": "15.599",
+        "last": "18.426",
+        "nativeBirths": 46,
+        "wet": true
+      }
+    ]
+  },
+  "cooperativeCatch": {
+    "phase": "Cooperative",
+    "status": "passed",
+    "error": "",
+    "host": 0,
+    "client": 1,
+    "checks": [
+      "Distinct connected owners 0 and 1",
+      "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+      "Owned camera 1920x1080; API Direct3D11; quality PC; timeScale 1; target rate 120; capture True; renderer mute False.",
+      "Two anglers stayed attached through tug 1."
+    ]
+  }
+}
