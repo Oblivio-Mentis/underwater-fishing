@@ -182,6 +182,52 @@
       "LAN reconnect preserves crew capacity, both profiles and wallet",
       "Travel rejects purchases and persists the ranks and wallet at depth two"
     ],
-    "reproduction": "Two fresh Windows QA processes; start Tools/RAID014/Run-LanTrial.ps1 -Case Skills -Player <qa player> -OutputDirectory <fresh directory>. For OS lock-state validation, omit -batchmode from the host Skills arguments and sample the focused host probe while the physical SkillTree is active."
+    "reproduction": "Two fresh Windows QA processes; start Tools/RAID014/Run-LanTrial.ps1 -Case Skills -Player <qa player> -OutputDirectory <fresh directory>. For OS lock-state validation, omit -batchmode from the host Skills arguments and sample the focused host probe while the physical SkillTree is active.",
+    "submissionPlayer": {
+      "status": "passed",
+      "checks": 36,
+      "filesSHA256": {
+        "Managed/Assembly-CSharp.dll": "5b3f7b65cd97a35bd9071ade2fbc1c95e17ab15ecbe4eb1271359cea52e064b2",
+        "level0": "f43c0b599e30ad2679e4c70f71864aa4482875b72ea1d4279cbb75211e74b7e5"
+      },
+      "allChecks": [
+        "Two distinct profile bindings",
+        "One progression station, decorative workshop cannot receive commands",
+        "Aiming opens the physical dial",
+        "Monitor has no animation toggle",
+        "Physical monitor reserves the pointer and keeps the normal camera FOV",
+        "Host reticle LMB Sector0",
+        "Fresh campaign treasury begins empty",
+        "Host reticle LMB harpoon.cable.01",
+        "Insufficient materials leave the skill, wallet and revision unchanged",
+        "Host reticle LMB harpoon.cable.03",
+        "Server refuses III without II",
+        "Zoom and pan do not change ownership or treasury",
+        "Host reticle LMB ProgressionCenter",
+        "Host reticle LMB harpoon.cable.01",
+        "Host reticle RMB harpoon.cable.01",
+        "Confirmed price matches the debit at Cable 1",
+        "Host reticle LMB harpoon.cable.02",
+        "Host reticle RMB harpoon.cable.02",
+        "Confirmed price matches the debit at Cable 2",
+        "Host reticle LMB harpoon.cable.03",
+        "Host reticle RMB harpoon.cable.03",
+        "Confirmed price matches the debit at Cable 3",
+        "Cable III applies +36% on the server for only the buyer",
+        "Host reticle LMB ProgressionStage5",
+        "Host reticle LMB ProgressionOverview",
+        "Different private profiles spend the same treasury",
+        "Host reticle LMB Sector4",
+        "Host reticle RMB cargo.cage.01",
+        "Both Windows players submitted the second cage rank",
+        "Concurrent Cage II is charged once and capacity is 32 for both",
+        "Saved campaign contains owned private ranks and one shared capacity",
+        "Remote treasury snapshot carries no private profiles",
+        "LAN reconnect preserves crew capacity, both profiles and wallet",
+        "A valid rank cannot be purchased away from the physical console",
+        "Travel rejects purchases and persists the ranks and wallet at depth two",
+        "An incapacitated player cannot purchase a valid rank beside the monitor"
+      ]
+    }
   }
 }
