@@ -144,7 +144,7 @@ namespace Raid
             Physics.SyncTransforms();
             if(!Physics.Raycast(vfxEye.transform.position,host.Motor.AimDirection,out var hit,host.tuning.maxRange,host.tuning.hitMask,QueryTriggerInteraction.Ignore)
                 || hit.collider.GetComponentInParent<FishActor>()!=fish)
-                yield return SightWildCatch(fish);
+                yield return SightWildCatch(fish,false);
             Plate("Aim-"+kind);
             Require(host.QaFireOwned(),"Harpoon input rejected.");
             yield return null;Plate("F05");
@@ -168,6 +168,7 @@ namespace Raid
                 yield return Watch(.45f);
                 Plate("F14");Send("capture",0,"F14-peer.png");
                 yield return Watch(4);
+                if(vfxTiming){vfxTiming.EndSegment();yield break;}
                 StageCooperativePull(fish);remoteReeling=true;
                 yield return Reel(fish);remoteReeling=false;Send("fish_reel",0);
                 Plate("F12");yield break;
@@ -178,6 +179,7 @@ namespace Raid
                 yield return HookPeer(fish);StageCooperativePull(fish);remoteReeling=true;
             }
             yield return Reel(fish);if(remoteReeling){remoteReeling=false;Send("fish_reel",0);}
+            if(vfxTiming){vfxTiming.EndSegment();yield break;}
             Plate("F12");
             if(!fish.RequiresPartner)
             {

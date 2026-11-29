@@ -35,7 +35,7 @@ namespace Raid
             var args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, "-raid-record");
             if (i < 0 || i + 2 >= args.Length) return;
-            Begin(args[i + 1], float.Parse(args[i + 2], System.Globalization.CultureInfo.InvariantCulture));
+            Begin(args[i + 1], float.Parse(args[i + 2], System.Globalization.CultureInfo.InvariantCulture), 30, Array.IndexOf(args,"-raid-record-clock")>=0);
         }
 
         public static FishingRecorder Begin(string directory, float seconds, int fps = 20, bool wallClock = false)
