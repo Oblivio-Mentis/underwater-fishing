@@ -797,8 +797,8 @@ namespace Raid
             if(distance<.01f)return false;
             if(fish.Mode==FishMode.Tired && fish.Stamina<=0)
             {
-                target=centre-offset/distance*3.4f;
-                return distance>1.1f;
+                target=angler.transform.position-offset/distance*4.5f;
+                return distance>angler.tuning.captureRange*.48f;
             }
             if(distance>15f)return true;
             if(distance+.38f>=angler.LineLength)return false;

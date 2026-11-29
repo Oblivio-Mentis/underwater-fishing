@@ -272,7 +272,8 @@ namespace Raid
                     host.Motor.LookAtConsole(fish.transform.position);
                     var away=(host.FishingAnchor-fish.transform.position).normalized;
                     var target=fish.transform.position+away*(host.tuning.captureRange*1.35f)-Vector3.up*.6f;
-                    host.Motor.QaSwimToward(target,.3f);
+                    var delta=target-host.Motor.transform.position;
+                    host.Motor.QaSwimToward(host.Motor.transform.position+delta.normalized*4.5f,delta.magnitude>.14f?.3f:0);
                     yield return null;
                 }
                 host.Motor.QaSwimToward(default,0);
