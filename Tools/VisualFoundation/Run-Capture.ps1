@@ -3,6 +3,7 @@
     [Parameter(Mandatory)][string]$Output,
     [int]$Port=21844,
     [switch]$Encounter,
+    [switch]$BatchStills,
     [string]$Marks="$PSScriptRoot/full-marks.json"
 )
 $ErrorActionPreference='Stop'
@@ -19,6 +20,7 @@ $client=$null
 try {
     $opts=@('-raid-host','-raid-ui-probe',"$run/host",'-raid-save',"$run/host.json",'-raid-foundation',$run,'-raid-foundation-marks',(Resolve-Path -LiteralPath $Marks).Path,'-logFile',"$run/host.log",'-raid-profile','76119edf-50e7-4444-aef0-720c2761a479')
     if($Encounter){$opts+='-raid-foundation-encounter'}
+    elseif($BatchStills){$opts+='-batchmode'}
     $game=Launch $opts
     $until=(Get-Date).AddSeconds(120)
     while(!(Test-Path -LiteralPath "$run/host/state.json")){
