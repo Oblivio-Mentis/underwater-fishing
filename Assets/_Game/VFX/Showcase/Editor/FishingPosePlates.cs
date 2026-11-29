@@ -54,8 +54,11 @@ namespace Raid.Editor
             report.peakLimbSpeed=fastest.speed;report.peakSpeedAt=fastest.seconds;
             float first=index==0?.22f:index==1?.30f:index==2?.52f:.42f;
             float second=index==0?.38f:index==1?.67f:index==2?.82f:.84f;
-            var rise=Extreme("load",.025f,first*.51f,a=>a.velocity);
             var hold=Extreme("hold",first*.62f,first,a=>Mathf.Abs(a.value));
+            // A nominal fastest loading frame can sit almost on top of the held extreme (notably on
+            // the lanternfish). Mark the outbound 38% crossing so load and hold represent distinct poses.
+            float loadTarget=Mathf.Lerp(motion[0].value,hold.amplitude,.38f);
+            var rise=Extreme("load",.01f,hold.seconds/period,a=>-Mathf.Abs(a.value-loadTarget));
             var cross=Extreme("release",first+.025f,second,a=>-Mathf.Sign(hold.amplitude)*a.value);
             var quiet=Extreme("recover",.88f,.995f,a=>-a.velocity);
             Pose Event(string name,FishBehaviour phase,float time)
