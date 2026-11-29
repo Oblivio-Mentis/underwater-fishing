@@ -21,7 +21,10 @@ half3 WaterColumnColor(float3 viewDirection,float extinction)
     // directional light field for sky, terrain and swimming silhouettes.
     half3 basin=tint*half3(.52,.65,.83);
     half3 shelf=lerp(basin,tint,down)+tint*up*.27;
-    shelf+=half3(.040,.089,.061)*halo;
+    // On the shaded side of the reef the horizon cools towards the open ocean.
+    half backwater=saturate(dot(viewDirection,half3(.84,0,.52))*.5+.5);
+    shelf*=lerp(half3(1,1,1),half3(.73,.84,1.08),backwater*down);
+    shelf+=half3(.040,.079,.057)*halo;
     return lerp(deep,shelf,shallow);
 }
 // Legacy form for shaders that do not read the clarity vector: Depth I behaviour.

@@ -59,7 +59,7 @@ MonoBehaviour:
     sky: {r: 0.23, g: 0.36, b: 0.38, a: 1}
     equator: {r: 0.13, g: 0.24, b: 0.27, a: 1}
     ground: {r: 0.07, g: 0.13, b: 0.16, a: 1}
-    tintTop: {r: 0.025, g: 0.151, b: 0.166, a: 1}
+    tintTop: {r: 0.026, g: 0.129, b: 0.161, a: 1}
     tintBottom: {r: 0.016, g: 0.073, b: 0.126, a: 1}
     fogTop: 0.034
     fogBottom: 0.047

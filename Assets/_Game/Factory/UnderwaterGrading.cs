@@ -52,7 +52,7 @@ namespace Raid
         {
             label="Depth I — reef shelf",
             sky=new(.23f,.36f,.38f),equator=new(.13f,.24f,.27f),ground=new(.07f,.13f,.16f),
-            tintTop=new(.025f,.151f,.166f),tintBottom=new(.016f,.073f,.126f),
+            tintTop=new(.026f,.129f,.161f),tintBottom=new(.016f,.073f,.126f),
             fogTop=.034f,fogBottom=.047f,
             exposureTop=.10f,exposureBottom=-.04f,
             saturationTop=-3f,saturationBottom=-8f,

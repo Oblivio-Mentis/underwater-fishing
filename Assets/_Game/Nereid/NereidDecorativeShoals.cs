@@ -117,6 +117,8 @@ namespace Raid.Nereid
         {
             var world=RaidWorld.Instance;
             Vector3 eye=camera.transform.position;
+            var threats=world.threats;
+            bool hasAngler=threats && threats.AnglerPresent && !still;
             foreach(var school in schools)
             {
                 if(school.tier!=world.CurrentDepth || school.mesh==null || school.mesh.subMeshCount!=1 ||
@@ -126,22 +128,28 @@ namespace Raid.Nereid
                 Vector3 center=school.OnPath(angle);
                 Vector3 heading=(school.OnPath(angle+school.speed*.045f)-center).normalized;
                 var formation=Quaternion.LookRotation(heading);
+                // The near edge turns before the trailing fish. This follows the animal's
+                // replicated position and also happens on an uncommitted patrol.
+                Vector3 away=hasAngler?center-threats.AnglerPosition:Vector3.zero;
+                float pressure=hasAngler?1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(2,7,away.magnitude)):0;
+                Vector3 escape=pressure*away.normalized;
                 int count=0;
                 foreach(var fish in school.members)
                 {
                     float beat=time*2.4f+fish.phase;
-                    var offset=fish.offset+new Vector3(.21f*Mathf.Sin(beat),.13f*Mathf.Cos(beat*.71f),.19f*Mathf.Cos(beat));
-                    Vector3 position=center+formation*offset;
+                    float pulse=Mathf.Sin(angle*2.7f-fish.offset.z*.67f);
+                    var offset=fish.offset+new Vector3(.22f*pulse+.12f*Mathf.Sin(beat),.13f*Mathf.Cos(beat*.71f),.19f*Mathf.Cos(beat));
+                    Vector3 position=center+formation*offset+escape*(1.3f+.32f*fish.offset.z);
                     // Keep the small background silhouettes out of the diver's workspace.
                     if((position-eye).sqrMagnitude<2.05f*2.05f)continue;
-                    var bank=Quaternion.Euler(Mathf.Cos(beat)*4,Mathf.Sin(beat)*7,Mathf.Sign(school.speed)*12+Mathf.Cos(beat*.76f)*6);
+                    var bank=Quaternion.Euler(Mathf.Cos(beat)*4,pulse*11+Mathf.Sin(beat)*5,Mathf.Sign(school.speed)*12-pulse*12+Mathf.Cos(beat*.76f)*5);
                     instances[count++]=Matrix4x4.TRS(position,formation*bank,Vector3.one*fish.length);
                 }
                 if(count==0)continue;
                 var parameters=new RenderParams(school.material)
                 {
                     camera=camera,
-                    worldBounds=new Bounds(center,new Vector3(6.7f,2.8f,6.7f)),
+                    worldBounds=new Bounds(center+escape,new Vector3(7.5f,4.2f,7.5f)),
                     shadowCastingMode=ShadowCastingMode.Off,
                     receiveShadows=false,
                     lightProbeUsage=LightProbeUsage.Off
