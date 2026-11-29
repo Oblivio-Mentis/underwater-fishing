@@ -17,7 +17,7 @@ namespace Raid
         readonly HashSet<string> vfxStills = new();
         FishingFrameTrial vfxTiming;
         Camera vfxEye;
-        string vfxFolder;
+        string vfxFolder,vfxScenario;
         FishActor vfxSubject;
         bool vfxFilm, vfxClean;
         readonly string[] ordinaryKinds={"Needlefish","Lanternfish","Bristlefish","Sailray"};
@@ -30,12 +30,14 @@ namespace Raid
         IEnumerator VfxReview(string scenario)
         {
             vfxFolder=Path.GetDirectoryName(reportPath);
+            vfxScenario=scenario;
             vfxEye=host.Motor.GetComponentInChildren<Camera>();
             vfxFilm=VfxArg("-raid-vfx-mode")=="capture";
             vfxClean=VfxArg("-raid-vfx-effects")=="off";
             if(int.TryParse(VfxArg("-raid-vfx-fps"),out int targetFps))
             { QualitySettings.vSyncCount=0;Application.targetFrameRate=targetFps; }
             if(!vfxFilm){vfxTiming=gameObject.AddComponent<FishingFrameTrial>();vfxTiming.Open(vfxFolder);}
+            if(vfxFilm && scenario=="Cruise")UiRoot.Instance.Settings.fov=65;
             if(vfxFilm && VfxArg("-raid-vfx-film")=="on")
                 FishingRecorder.Begin(Path.Combine(vfxFolder,"movie"),220,30,true);
             Check($"Owned camera {Screen.width}x{Screen.height}; API {SystemInfo.graphicsDeviceType}; " +
@@ -121,7 +123,22 @@ namespace Raid
                 float until=Time.unscaledTime+5;
                 while(fish.Behaviour is not (FishBehaviour.Cruise or FishBehaviour.Hover or FishBehaviour.Forage)
                     && Time.unscaledTime<until)yield return Watch(.15f);
-                if(fish.Behaviour is FishBehaviour.Cruise or FishBehaviour.Hover or FishBehaviour.Forage)Plate("F0"+(i+1));
+                if(fish.Behaviour is FishBehaviour.Cruise or FishBehaviour.Hover or FishBehaviour.Forage)
+                {
+                    // Record the same fish at ordinary settings, side-on, while the server still reports peaceful swimming.
+                    if(vfxFilm)
+                    {
+                        Vector3 flank=fish.transform.right;
+                        Vector3 near=fish.transform.position+flank*2.65f+Vector3.up*.14f;
+                        if(!Physics.CheckSphere(near,.4f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                        {
+                            host.Motor.Teleport(near-Vector3.up*.6f);
+                            host.Motor.LookAtConsole(fish.transform.position);
+                            yield return null;
+                        }
+                    }
+                    if(fish.Behaviour is FishBehaviour.Cruise or FishBehaviour.Hover or FishBehaviour.Forage)Plate("F0"+(i+1));
+                }
                 yield return Watch(2.3f);
                 // A separate closer look lets an artist inspect the real body. The settled distance remains unmodified above.
                 if(vfxFilm)
@@ -212,8 +229,7 @@ namespace Raid
             Plate("F06");
             Segment(scenario=="Coop"?"Heavy-opening":scenario=="Bottom"?"Bottom":fish.RequiresPartner?"Heavy":"Ordinary");
             yield return Watch(.31f);
-            Plate(fish.RequiresPartner?"F08":"F07");
-            Plate(scenario=="Bottom"?"F16":"F17");
+            VfxFightPlate(fish);
             if(scenario=="Break"){yield return VerifyViewAfterLineBreak(fish);Plate("F13");yield break;}
             if(scenario=="Rescue")
             {
@@ -269,16 +285,17 @@ namespace Raid
             yield return Wait(()=>world.View.tank.Count>=8,5,"Replicated catch stock did not reach tank.");
             var vessel=NereidVessel.Active.transform;
             var field=vessel.GetComponentInChildren<DefenseFieldView>(true);
-            Transform stock=null;
-            yield return Wait(()=>
+            var shoal=world.container.GetComponentInChildren<WetCargoShoal>(true);
+            yield return Wait(()=>shoal && shoal.TankCount>=4 && shoal.ModelFor(811010),8,
+                "Rendered tank roster unavailable. Network items: "+world.View.tank.Count);
+            Vector3 center=Vector3.zero;int visible=0;
+            for(int i=0;i<8;i++)
             {
-                var shoal=GameObject.Find("Aquarium ? delivered catches");
-                stock=shoal?shoal.transform:null;
-                return stock && stock.childCount>=4;
-            },8,"Live reservoir swimmers missing.");
-            Vector3 center=Vector3.zero;
-            foreach(Transform child in stock)center+=child.position;
-            center/=stock.childCount;
+                var body=shoal.ModelFor(811010+i);
+                if(body && body.gameObject.activeInHierarchy){center+=body.position;visible++;}
+            }
+            Require(visible>=4,"Fewer than four live reservoir models.");
+            center/=visible;
             Vector3 eye=field?field.ContactWorld(center+vessel.right*100,3.0f):center+vessel.right*7;
             host.Motor.Teleport(eye-Vector3.up*.6f);
             host.Motor.LookAtConsole(center);
@@ -301,6 +318,13 @@ namespace Raid
         void VfxFightPlate(FishActor fish)
         {
             if(!vfxFilm || fish!=vfxSubject)return;
+            bool struggling=fish.Mode==FishMode.Struggling &&
+                fish.Behaviour is FishBehaviour.Lateral or FishBehaviour.Surge or FishBehaviour.Flee or FishBehaviour.LastEscape;
+            if(struggling)
+            {
+                Plate(fish.RequiresPartner?"F08":"F07");
+                Plate(vfxScenario=="Bottom"?"F16":"F17");
+            }
             if(fish.Behaviour==FishBehaviour.SurgeWindup)Plate("F09");
             if(fish.Behaviour==FishBehaviour.Surge)Plate("F10");
             if(fish.Behaviour==FishBehaviour.Weakened || fish.Mode==FishMode.Tired)Plate("F11");
