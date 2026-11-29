@@ -1,0 +1,82 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Raid.Vfx;
+using UnityEditor;
+using UnityEngine;
+
+namespace Raid.Editor
+{
+    public static class WaterEffectAlbum
+    {
+        [Serializable] class Entry
+        {
+            public string kind,family,material;
+            public int count,capacity;
+            public float intensity,scale,age,metresHigh;
+            public Vector2 speed,lifetime,size;
+        }
+        [Serializable] class Index { public Entry[] effects; }
+
+        [MenuItem("RAID/VFX/Capture twelve water effects")]
+        public static void Record()
+        {
+            var args=Environment.GetCommandLineArgs();
+            int arg=Array.IndexOf(args,"-raidVfxCapture");
+            var path=Path.GetFullPath(arg>=0 && arg+1<args.Length?args[arg+1]:"Temp/CreatureVFX");
+            path=Path.Combine(path,"library");
+            Directory.CreateDirectory(path);
+            var ids=AssetDatabase.FindAssets("t:WaterFxLibrary");
+            if(ids.Length!=1)throw new InvalidOperationException("Expected one shared water effects library.");
+            var lib=AssetDatabase.LoadAssetAtPath<WaterFxLibrary>(AssetDatabase.GUIDToAssetPath(ids[0]));
+            var entries=new List<Entry>();
+            var view=new PreviewRenderUtility();
+            var sceneRoot=new GameObject("Impulse sample");view.AddSingleGO(sceneRoot);
+            try
+            {
+                view.camera.orthographic=true;
+                view.camera.nearClipPlane=.01f;
+                view.camera.farClipPlane=20;
+                view.camera.clearFlags=CameraClearFlags.SolidColor;
+                view.ambientColor=new Color(.56f,.65f,.68f);
+                view.lights[0].transform.rotation=Quaternion.Euler(28,-43,0);view.lights[0].intensity=1.65f;
+                view.lights[1].transform.rotation=Quaternion.Euler(61,145,0);view.lights[1].intensity=1.1f;
+                var clip=new Rect(0,0,720,410);
+                foreach(var style in lib.styles)
+                {
+                    WaterFx.ClearPreview(sceneRoot.scene);
+                    bool dark=style.kind==WaterFxKind.Ink || style.kind==WaterFxKind.Silt;
+                    view.camera.backgroundColor=dark?new Color(.29f,.44f,.46f):new Color(.043f,.116f,.145f);
+                    Vector3 heading=style.kind switch {
+                        WaterFxKind.LargeBubbles or WaterFxKind.BubbleBurst or WaterFxKind.MicroBubbles=>new Vector3(.36f,.85f,.1f),
+                        WaterFxKind.Impact or WaterFxKind.Feedback or WaterFxKind.Energy=>new Vector3(.17f,.33f,1),
+                        _=>new Vector3(.91f,.38f,.13f)
+                    };
+                    heading.Normalize();
+                    float age=Mathf.Clamp(style.lifetime.x*.42f,.14f,.42f);
+                    float gain=style.kind==WaterFxKind.MicroBubbles?1.8f:1.25f;
+                    int steps=Mathf.RoundToInt(age*60);
+                    Vector3 drift=heading*(style.speed.x+style.speed.y)*.5f*age+Vector3.up*style.rise*age*age*.5f;
+                    float height=Mathf.Max(.13f,style.size.y*style.axes.magnitude*.94f+style.speed.y*age*(.22f+style.spread));
+                    view.camera.orthographicSize=height;
+                    var looking=Quaternion.Euler(9,8,0);
+                    var target=drift*.77f;
+                    view.camera.transform.SetPositionAndRotation(target-looking*Vector3.forward*2.6f,looking);
+                    WaterFx.EmitPreview(sceneRoot.scene,style.kind,Vector3.zero,heading,gain,Vector3.zero,1);
+                    for(int i=0;i<steps;i++)WaterFx.StepPreview(sceneRoot.scene,1f/60);
+                    view.BeginStaticPreview(clip);view.Render(true);
+                    var shot=view.EndStaticPreview();
+                    try { File.WriteAllBytes(Path.Combine(path,style.kind+".png"),shot.EncodeToPNG()); }
+                    finally {UnityEngine.Object.DestroyImmediate(shot);}
+                    entries.Add(new Entry{kind=style.kind.ToString(),family=style.family.ToString(),
+                        material=style.material?style.material.name:"",count=style.count,capacity=style.capacity,
+                        intensity=gain,scale=1,age=steps/60f,metresHigh=height*2,speed=style.speed,lifetime=style.lifetime,size=style.size});
+                }
+                if(entries.Count!=12)throw new InvalidOperationException("Expected twelve library variants, found "+entries.Count);
+                File.WriteAllText(Path.Combine(path,"WaterEffects.json"),JsonUtility.ToJson(new Index{effects=entries.ToArray()},true));
+                Debug.Log("WATER_ALBUM_OK "+entries.Count+" game emitters in "+path);
+            }
+            finally{WaterFx.ClearPreview(sceneRoot.scene);view.Cleanup();}
+        }
+    }
+}
