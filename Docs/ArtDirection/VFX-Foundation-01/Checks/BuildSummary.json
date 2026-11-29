@@ -33,5 +33,19 @@
     "withoutMeta": [],
     "directSerializedGUIDs": 29,
     "unresolvedOrAmbiguous": []
+  },
+  "shippingSmoke": {
+    "audioArgument": "-noaudio",
+    "mode": "Windows x64 non-development, local host with disposable save",
+    "graphics": "D3D11, NVIDIA GeForce RTX 4070",
+    "result": "entered local gameplay session",
+    "udpPort": 29847,
+    "observedBoundByLaunchedProcess": true,
+    "sessionLog": [
+      "[RAID Session] Запускается локальный хост…",
+      "[RAID Session] В сессии. Esc — курсор и меню"
+    ],
+    "saveWritten": true,
+    "exceptionsInObservedLog": []
   }
 }
