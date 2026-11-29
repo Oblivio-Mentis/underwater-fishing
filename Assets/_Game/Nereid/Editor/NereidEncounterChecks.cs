@@ -117,14 +117,28 @@ namespace Raid.Nereid.Editor
                 yield return Wait("Escaped fish resumes its patrol",()=>scout.Mode==FishMode.Roam && !scout.Startled,6);
             }
             yield return Wait("Dry deck restores authored visibility",()=>UnderwaterLook.Instance.WaterBlend<.015f && RenderSettings.fogDensity<.03f);
-            yield return Wait("Depth one active",()=>threats.Reef.Active&&!threats.Reef.Deep);
-            Place(AnglerWater(7.5f));
-            yield return Wait("Angler surveys from outside its inner striking range",()=>
+            // The previous exercise made real struggle noise. Start a fresh sandbox expedition
+            // so that its pending hunt (or its cooldown) cannot determine this test's opening.
+            Stage(1);
+            yield return Wait("Wild angler enters the shallow reef on patrol",
+                ()=>threats.AnglerPresent && !threats.Reef.Deep && threats.AnglerStage==ThreatDirector.HuntStage.Watching,10);
+            int bites=threats.BiteSequence;
+            Place(AnglerWater(12f));
+            yield return Wait("Angler surveys a distant diver without raising the fight overlay",()=>
                 threats.AnglerStage==ThreatDirector.HuntStage.Survey && threats.NearbyDanger(diver.transform.position, engagedAnglerOnly:true)==0 &&
                 UnderwaterLook.Instance.WaterBlend>.95f && RenderSettings.fogDensity>.03f && RenderSettings.fogDensity<.05f);
             float shelfFog=RenderSettings.fogDensity;
             float shelfExtinction=Shader.GetGlobalVector("_NereidReefClarity").x;
-            float health=diver.Oxygen;int bites=threats.BiteSequence;
+            Place(NereidDeckNavigation.CrewSpawn(0,new Vector3(1,1.1f,1)));
+            yield return Wait("Shelter ends observation before a charge",
+                ()=>diver.IsInside && threats.AnglerStage==ThreatDirector.HuntStage.Recovery && threats.BiteSequence==bites);
+            Vector3 retreatFrom=threats.AnglerPosition;
+            yield return Wait("Living angler swims away during recovery",
+                ()=>threats.AnglerPresent && threats.AnglerStage==ThreatDirector.HuntStage.Recovery &&
+                    (threats.AnglerPosition-retreatFrom).sqrMagnitude>.6f*.6f,6);
+            yield return Wait("Return to patrol without biting the sheltered target",
+                ()=>threats.AnglerStage==ThreatDirector.HuntStage.Watching && threats.BiteSequence==bites,threats.anglerProfile.surveyCooldown+2);
+            float health=diver.Oxygen;
             Place(AnglerWater(3.6f));
             yield return Wait("Angler notices the diver and starts circling",()=>threats.AnglerStage==ThreatDirector.HuntStage.Circle);
             yield return Wait("Angler gives a display before contact",()=>threats.AnglerStage==ThreatDirector.HuntStage.Display,8);
