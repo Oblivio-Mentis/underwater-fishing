@@ -67,13 +67,7 @@ try{
                 Start-Sleep -Milliseconds 100
             }while((Get-Date) -lt $drain)
             if($unfinished.Count){throw "Both native recorders must finish writing, check $run."}
-            foreach($dir in $recorders){if((Get-Content "$dir/capture-end.tsv" -Raw) -notmatch 'workerError\s* "$Scenario $Mode passed: $run";return}
-        if($state -and $state.status -eq 'failed'){throw "$($state.phase) / $($state.error)"}
-        if($guest.HasExited -or $hostGame.HasExited -or (Get-Date) -gt $limit){throw "Trial stopped at $($state.phase). $run"}
-    }while($true)
-}finally{
-    foreach($g in $late,$guest,$hostGame){if($g -and !$g.HasExited){$g.Kill();$g.WaitForExit()}}
-}){throw "Encoder error in $dir"}}
+            foreach($dir in $recorders){if((Get-Content "$dir/capture-end.tsv" -Raw) -notmatch 'workerError\s*$'){throw "Encoder error in $dir"}}
         }
         if($state -and $state.status -eq 'passed'){Write-Output "$Scenario $Mode passed: $run";return}
         if($state -and $state.status -eq 'failed'){throw "$($state.phase) / $($state.error)"}
