@@ -1,6 +1,10 @@
 # RAID · VFX & Fish Feel Foundation 01
 
-**Ready for VFX Review** · [PR №18](https://github.com/Oblivio-Mentis/underwater-fishing/pull/18)
+**[Revision 02 · рыбалка и объёмное преломление воды](Revision-02/README.md)**
+
+Материалы первой ревизии приведены ниже.
+
+**Revision 01** · [PR №18](https://github.com/Oblivio-Mentis/underwater-fishing/pull/18)
 
 Эта версия меняет пластику улова и то, как вода реагирует на движение тела, трос, работу устройств и контакты с корпусом. Начните с **F08–F11 и F14** в игровой галерее. На тяжёлой рыбе хорошо видны подготовка к рывку, распрямление тела и работа двух отдельных гарпунов.
 
