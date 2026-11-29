@@ -1,0 +1,131 @@
+{
+  "semantic": "art.caught",
+  "occurrence": 0,
+  "source": "Needlefish",
+  "role": "host",
+  "event": {
+    "realtime": "20.513619",
+    "frame": "2212",
+    "object": "14",
+    "species": "Needlefish",
+    "event": "art.caught",
+    "hookSeq": "1",
+    "tugSeq": "3",
+    "mode": "Captured",
+    "behaviour": "Carried",
+    "count": "0",
+    "x": "45.133",
+    "y": "-9.086",
+    "z": "-41.222",
+    "viewX": "0.50000",
+    "viewY": "0.50000",
+    "viewDepth": "0.5380"
+  },
+  "frames": [
+    {
+      "name": "before",
+      "index": 828,
+      "gameFrame": 2188,
+      "realtime": 20.3094158,
+      "offset": -0.204203,
+      "eye": [
+        "44.6208",
+        "-9.0284",
+        "-41.0670"
+      ],
+      "axis": [
+        "0.97857",
+        "-0.10670",
+        "-0.17612"
+      ],
+      "fov": "67.009"
+    },
+    {
+      "name": "peak",
+      "index": 845,
+      "gameFrame": 2222,
+      "realtime": 20.5961074,
+      "offset": 0.082488,
+      "eye": [
+        "44.6210",
+        "-9.0283",
+        "-41.0666"
+      ],
+      "axis": [
+        "0.95159",
+        "-0.10666",
+        "-0.28826"
+      ],
+      "fov": "67.271"
+    },
+    {
+      "name": "after",
+      "index": 900,
+      "gameFrame": 2331,
+      "realtime": 21.5114096,
+      "offset": 0.997791,
+      "eye": [
+        "34.5210",
+        "-8.4173",
+        "-42.0000"
+      ],
+      "axis": [
+        "0.96695",
+        "0.25496",
+        "0.00000"
+      ],
+      "fov": "60.024"
+    }
+  ],
+  "interval": {
+    "frames": 63,
+    "start": 20.1352615,
+    "end": 21.1603301,
+    "duration": 1.02507,
+    "meanFPS": 60.484,
+    "medianFPS": 59.705,
+    "p99GapMs": 28.259,
+    "maxGapMs": 28.259,
+    "gapsOver50ms": 0,
+    "poolDropsInWholeSession": 0
+  },
+  "sourceRun": "take-ocean/B/Needlefish",
+  "art": "B",
+  "sourceTime": "Time.realtimeSinceStartupAsDouble",
+  "recorder": "distinct Unity frames only",
+  "film": {
+    "frames": 133,
+    "start": 19.9164831,
+    "end": 22.1124184,
+    "duration": 2.19594,
+    "meanFPS": 60.111,
+    "medianFPS": 59.834,
+    "p99GapMs": 26.56,
+    "maxGapMs": 28.259,
+    "gapsOver50ms": 0,
+    "poolDropsInWholeSession": 0
+  },
+  "sameFrameNearbyBirths": [
+    {
+      "event": "Feedback",
+      "count": "2",
+      "x": "45.133",
+      "y": "-9.086",
+      "z": "-41.222"
+    },
+    {
+      "event": "MicroBubbles",
+      "count": "4",
+      "x": "45.133",
+      "y": "-9.086",
+      "z": "-41.222"
+    },
+    {
+      "event": "TailWash",
+      "count": "2",
+      "x": "45.266",
+      "y": "-9.065",
+      "z": "-41.280"
+    }
+  ]
+}
