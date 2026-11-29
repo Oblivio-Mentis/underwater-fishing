@@ -128,7 +128,7 @@ Shader "RAID/Nereid Reef"
                 half3 base=i.color.rgb*_Tint.rgb;
                 if (_Rift > .5)
                 {
-                    half3 cool=NereidLuminance(base)*half3(.72,1.05,1.38);
+                    half3 cool=NereidLuminance(base)*half3(.63,1.08,1.25);
                     base=lerp(base,cool,.32);
                 }
                 else if (_BasaltLayers > .5)
@@ -141,7 +141,7 @@ Shader "RAID/Nereid Reef"
                 half wet=saturate(dot(reflect(-normalize(half3(-.49,.84,-.21)),n),-view))*(1-rift);
                 half3 rgb=base*(light+litPool*.25*(1-rift)+_Glow);
                 // A cool top light so needle crowns and terrace edges keep a silhouette in the rift.
-                rgb+=half3(.030,.062,.098)*saturate(n.y)*saturate(n.y)*.85*rift;
+                rgb+=half3(.019,.056,.070)*saturate(n.y)*saturate(n.y)*.90*rift;
                 if(_Rift<.5)
                 {
                     // Caustics are a soft accent that fades out past working distance.
@@ -200,7 +200,7 @@ Shader "RAID/Nereid Reef"
                 closeColor+=_Hide*pool*rim*half3(.025,.092,.103);
                 half3 murk=NereidWaterFade(closeColor,view,d*d,_NereidReefClarity.x);
                 half3 workLight=base*HullIrradiance(i.pos,n)*.95;
-                half3 workTransmission=lerp(transmit,exp2(-d*_NereidReefClarity.z*half3(.14,.114,.10)),_NereidTurbidity);
+                half3 workTransmission=lerp(transmit,exp2(-d*_NereidReefClarity.z*half3(.089,.064,.055)),_NereidTurbidity);
                 half glassHaze=_RaidDryHaze*smoothstep(4,23,d);
                 half3 result=lerp(outside,murk,max(_NereidTurbidity,glassHaze))+workLight*workTransmission;
                 // A close mask lamp should still reveal the companion's shell markings.

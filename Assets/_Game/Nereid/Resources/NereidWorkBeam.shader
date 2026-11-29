@@ -73,9 +73,9 @@ Shader "RAID/Submerged Work Beam"
                 half3 radiance=lerp(_NereidWorkLightRadiance[min(2,lamp)].rgb,
                     half3(.54,.78,1)*_RaidLampDirections[lamp].w*2.5,_DefenseBeam);
                 float backscatter=saturate(dot(-ray,forward));
-                float transmission=exp2(-.032*(startDistance+endDistance)*.5);
+                float transmission=exp2(-lerp(.025,.032,_DefenseBeam)*(startDistance+endDistance)*.5);
                 float water=lerp(_NereidTurbidity,max(_NereidTurbidity,_RaidDryHaze),_DefenseBeam);
-                half3 light=radiance*(.000006*ds*accumulated*transmission*(.70+.55*backscatter*backscatter)*water);
+                half3 light=radiance*(lerp(.0000081,.000006,_DefenseBeam)*ds*accumulated*transmission*(.70+.55*backscatter*backscatter)*water);
                 return half4(light,0);
             }
             ENDHLSL

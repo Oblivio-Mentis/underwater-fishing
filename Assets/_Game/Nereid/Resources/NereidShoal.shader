@@ -83,8 +83,7 @@ Shader "RAID/Nereid Decorative Shoal"
                 body+=half3(.12,.18,.17)*crossing*crossing*.35;
                 body+=pigment*NereidBeam(i.world)*(.42+.30*face);
                 float3 delta=i.world-GetCameraPositionWS();
-                float transmission=exp2(-dot(delta,delta)*_NereidReefClarity.x);
-                half3 submerged=lerp(WaterColumnColor(-v),body,transmission);
+                half3 submerged=NereidWaterFade(body,-v,dot(delta,delta),_NereidReefClarity.x);
                 return half4(lerp(MixFog(body,i.fog),submerged,_NereidTurbidity),1);
             }
             ENDHLSL

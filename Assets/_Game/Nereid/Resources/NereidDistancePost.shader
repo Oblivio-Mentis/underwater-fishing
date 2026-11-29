@@ -14,7 +14,7 @@ Shader "Hidden/RAID/Underwater Distance"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "NereidWaterColumn.hlsl"
 
-            float _NereidTurbidity, _RaidConcealment;
+            float _NereidTurbidity;
             float3 _NereidReefClarity;
 
             float EyeDepth(float2 uv)
@@ -28,11 +28,22 @@ Shader "Hidden/RAID/Underwater Distance"
                 float2 uv=i.texcoord;
                 half4 source=SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_LinearClamp,uv);
                 if(_NereidTurbidity<.002)return source;
-                float depth=EyeDepth(uv);
+                float rawDepth=SampleSceneDepth(uv);
+                float depth=LinearEyeDepth(rawDepth,_ZBufferParams);
+                #if UNITY_REVERSED_Z
+                if(rawDepth<=.000001)return source;
+                #else
+                if(rawDepth>=.999999)return source;
+                rawDepth=lerp(UNITY_NEAR_CLIP_VALUE,1,rawDepth);
+                #endif
+                float3 surface=ComputeWorldSpacePosition(uv,rawDepth,UNITY_MATRIX_I_VP);
+                float path=distance(surface,GetCameraPositionWS());
                 float deep=NereidDeepWater(_NereidReefClarity.x);
-                half scatter=smoothstep(lerp(15,9,deep),lerp(65,43,deep),depth);
+                float onset=lerp(56,48,deep);
+                half scatter=smoothstep(onset,lerp(106,91,deep),path);
                 if(scatter<.001)return source;
-                float2 spacing=float2(_ScaledScreenParams.y/_ScaledScreenParams.x,1)*(.00072+.0043*scatter)*_NereidTurbidity;
+                float2 spacing=rsqrt(max(1,1080/_ScaledScreenParams.y))*(.85+2.05*scatter)/_ScaledScreenParams.xy;
+                float radialScale=path/max(.01,depth);
                 const float2 taps[6]={float2(1,0),float2(.50,.86),float2(-.50,.86),float2(-1,0),float2(-.50,-.86),float2(.50,-.86)};
                 half3 sum=source.rgb*2;
                 half weight=2;
@@ -40,17 +51,13 @@ Shader "Hidden/RAID/Underwater Distance"
                 {
                     float2 sampleAt=saturate(uv+taps[j]*spacing);
                     float sampleDepth=EyeDepth(sampleAt);
-                    half sameWater=smoothstep(12,32,min(depth,sampleDepth));
-                    half nearby=1-smoothstep(3,10,abs(depth-sampleDepth));
-                    half contribution=max(sameWater,nearby);
+                    half sameWater=smoothstep(onset-2,onset+8,sampleDepth*radialScale);
+                    half nearby=1-smoothstep(2.5,13,abs(depth-sampleDepth));
+                    half contribution=sameWater*nearby;
                     sum+=SAMPLE_TEXTURE2D_X(_BlitTexture,sampler_LinearClamp,sampleAt).rgb*contribution;
                     weight+=contribution;
                 }
-                half strength=scatter*_NereidTurbidity;
-                half3 haze=lerp(half3(.017,.062,.080),half3(.007,.023,.038),deep);
-                half3 softened=lerp(source.rgb,sum/weight,strength*.86);
-                half absorption=strength*lerp(.26,.47,deep);
-                source.rgb=lerp(softened,haze*(1-.64*_RaidConcealment),absorption);
+                source.rgb=lerp(source.rgb,sum/weight,scatter*_NereidTurbidity*.74);
                 return source;
             }
             ENDHLSL

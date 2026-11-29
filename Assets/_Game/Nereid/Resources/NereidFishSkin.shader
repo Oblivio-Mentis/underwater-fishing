@@ -68,8 +68,7 @@ Shader "RAID/Nereid Wet Fauna"
                 body=lerp(body,clamp(body,base*.63,base*1.40+.028+_EmissionColor.rgb*.16),_CargoLighting);
                 // Fall into the water column the same way the reef does, so a far catch sits in the same haze.
                 float3 delta=i.world-GetCameraPositionWS();
-                float transmission=exp2(-dot(delta,delta)*_NereidReefClarity.x);
-                half3 submerged=lerp(WaterColumnColor(-v),body,transmission);
+                half3 submerged=NereidWaterFade(body,-v,dot(delta,delta),_NereidReefClarity.x);
                 return half4(lerp(MixFog(body,i.fog),submerged,_NereidTurbidity),1);
             }
             ENDHLSL

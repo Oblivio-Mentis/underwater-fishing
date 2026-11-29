@@ -52,26 +52,26 @@ namespace Raid
         {
             label="Depth I — reef shelf",
             sky=new(.17f,.29f,.34f),equator=new(.11f,.20f,.25f),ground=new(.07f,.12f,.15f),
-            tintTop=new(.024f,.118f,.154f),tintBottom=new(.027f,.076f,.123f),
-            fogTop=.042f,fogBottom=.052f,
-            exposureTop=-.02f,exposureBottom=-.16f,
-            saturationTop=-10f,saturationBottom=-14f,
-            contrastTop=11f,contrastBottom=13f,
-            vignette=.16f,oceanFill=.20f,
+            tintTop=new(.021f,.091f,.104f),tintBottom=new(.017f,.067f,.087f),
+            fogTop=.035f,fogBottom=.044f,
+            exposureTop=.01f,exposureBottom=-.10f,
+            saturationTop=-5f,saturationBottom=-8f,
+            contrastTop=8f,contrastBottom=10f,
+            vignette=.13f,oceanFill=.12f,
             clarityTop=new(.00136f,1.17f,.68f,0),clarityBottom=new(.0023f,1.17f,.68f,0)
         };
         public State abyss=new()
         {
             label="Depth II — needle rift",
-            sky=new(.115f,.155f,.19f),equator=new(.075f,.10f,.13f),ground=new(.04f,.055f,.075f),
-            tintTop=new(.022f,.042f,.072f),tintBottom=new(.024f,.034f,.082f),
-            fogTop=.062f,fogBottom=.075f,
-            exposureTop=.14f,exposureBottom=.02f,
-            saturationTop=-10f,saturationBottom=-13f,
-            contrastTop=11f,contrastBottom=13f,
-            vignette=.18f,oceanFill=.05f,
-            bloom=.30f,bloomThreshold=1.18f,
-            clarityTop=new(.00625f,1.04f,1f,0),clarityBottom=new(.0094f,1.04f,1f,0)
+            sky=new(.12f,.22f,.26f),equator=new(.07f,.142f,.175f),ground=new(.039f,.078f,.10f),
+            tintTop=new(.013f,.080f,.092f),tintBottom=new(.012f,.054f,.069f),
+            fogTop=.049f,fogBottom=.061f,
+            exposureTop=.19f,exposureBottom=.05f,
+            saturationTop=-4f,saturationBottom=-7f,
+            contrastTop=7f,contrastBottom=10f,
+            vignette=.14f,oceanFill=.18f,
+            bloom=.24f,bloomThreshold=1.14f,
+            clarityTop=new(.00625f,.91f,.85f,0),clarityBottom=new(.0094f,.91f,.90f,0)
         };
 
         public State Deck=>deck;
