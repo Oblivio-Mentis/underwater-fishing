@@ -300,12 +300,19 @@ namespace Raid
             flightBolt.position=point-flightBolt.TransformVector(BoltTipLocal);
         }
 
-        static void HitSurface(HarpoonSurface surface,Vector3 position,Vector3 normal)
+        void HitSurface(HarpoonSurface surface,Vector3 position,Vector3 normal)
         {
             var point=position+normal*.026f;
             switch(surface)
             {
                 case HarpoonSurface.Fish:
+                    if (inFlightContact.target && inFlightContact.target.TryGetComponent<FishActor>(out var fish))
+                    {
+                        fish.PresentBarbImpact(position, normal, flightRotation * Vector3.forward);
+                        cableSnapAt = Time.unscaledTime;
+                        cableSnapSize = .048f;
+                        break;
+                    }
                     WaterFx.Emit(WaterFxKind.Impact,point,normal,.57f,scale:.56f);
                     break;
                 case HarpoonSurface.Suit:
@@ -337,7 +344,9 @@ namespace Raid
             if(released && shownLoad>.35f)WaterFx.Emit(WaterFxKind.TailWash,tip,inward,.52f,scale:.68f);
         }
 
-        float shownLoad, thrum, twangKick; int cableTug;
+        float shownLoad, thrum, twangKick;
+        int cableTug;
+        float cableSnapAt = -10f, cableSnapSize;
         FishingFightView lastFight;
         // The cable tells the fight: slack line hangs in a lazy catenary and drifts; a loaded line
         // snaps straight, thins, and thrums with a high-frequency standing wave that grows with pull.
@@ -371,7 +380,20 @@ namespace Raid
             // A taut wire is still. A tug plucks it once: a short twang that dies within a third of a second.
             if(!fight.SameTarget(lastFight)){cableTug=fight.tugSequence;twangKick=0;}
             lastFight=fight;
-            if(fighting && fight.tugSequence!=cableTug){cableTug=fight.tugSequence;twangKick=.018f*Mathf.Clamp01(length/3f);}
+            if (fighting && fight.tugSequence != cableTug)
+            {
+                cableTug = fight.tugSequence;
+                twangKick = .024f * Mathf.Clamp01(length / 3f);
+                if (tool.HookedFish)
+                {
+                    cableSnapAt = now;
+                    cableSnapSize = (.046f + .042f * tool.HookedFish.TugStrength) * FishingArt.Active.poseScale;
+                }
+            }
+            // One kink travels from the barb to the spool, as slack is taken out by the stroke.
+            float waveAge = now - cableSnapAt;
+            float waveFront = 1f - waveAge / Mathf.Clamp(length / 15f, .16f, .38f);
+            float waveSize = waveAge >= 0f && waveFront > -.2f ? cableSnapSize * Mathf.Clamp01(length / 2f) : 0f;
             twangKick=Mathf.Lerp(twangKick,0,1-Mathf.Exp(-Time.unscaledDeltaTime*9));
             float stress=fighting && taut?Mathf.SmoothStep(0,1,Mathf.InverseLerp(.72f,.98f,tension)):0;
             float wantThrum=twangKick+(.008f*stress+.003f*(taut?0:shownLoad))*Mathf.Clamp01(length/3f);
@@ -385,6 +407,12 @@ namespace Raid
             {
                 float t=i/(float)(points.Length-1),envelope=Mathf.Sin(t*Mathf.PI);
                 float standing=Mathf.Sin(t*Mathf.PI*3f)*twang+Mathf.Sin(t*Mathf.PI*5f+now*9f)*thrum*.35f;
+                if (waveSize > 0f)
+                {
+                    float band = (t - waveFront) / .19f;
+                    if (Mathf.Abs(band) < 1f)
+                        standing += waveSize * Mathf.Sin(band * Mathf.PI) * (1f - band * band);
+                }
                 points[i]=Vector3.Lerp(from,to,t)
                     +Vector3.down*(envelope*sag)
                     +normal*(Mathf.Sin(t*24-now*36)*envelope*drift+standing)
@@ -402,6 +430,7 @@ namespace Raid
         {
             Phase=CablePhase.Idle;attached=null;inFlightContact=default;lastLength=0;
             lastFight=default;cableTug=0;twangKick=thrum=shownLoad=0;recoilDistance=0;
+            cableSnapAt=-10f;cableSnapSize=0;
             if(cable!=null)cable.enabled=false;if(flightBolt!=null)flightBolt.gameObject.SetActive(false);if(loadedBolt!=null)loadedBolt.gameObject.SetActive(true);
         }
 

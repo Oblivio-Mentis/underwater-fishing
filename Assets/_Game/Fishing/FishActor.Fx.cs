@@ -1,3 +1,4 @@
+using System;
 using Raid.Vfx;
 using UnityEngine;
 
@@ -5,108 +6,208 @@ namespace Raid
 {
     public sealed partial class FishActor
     {
-        CreatureVfxRig fxRig;
         struct Stroke
         {
-            public float previousKick, cooldown;
+            public Vector3 bodyPoint;
+            public float sampleTime, nextBeat;
+            public int side, release;
             public bool sampled;
         }
+
+        CreatureVfxRig fxRig;
+        CatchFishModel fxSkin;
         Stroke[] strokeSamples;
         bool fxInitialized, fxVisible;
-        int fxTugSequence, fxHookSequence;
         long fxCargo;
+        int fxTugSequence, releaseNumber, signalledRelease;
+        float releaseUntil, nextFins, nextBottom, nextGills, nextSample;
+        Vector3 lastWetPosition;
         FishMode fxMode;
-        float hookFlash, nextFins, nextBottom, nextGills, nextSample;
+        FishBehaviour fxBehaviour;
         Camera fxViewer;
 
-        void PresentFx(FishSnapshot state,bool visible)
+        // Called by the visible bolt, for its own accepted fish contact on this viewer.
+        internal void PresentBarbImpact(Vector3 point, Vector3 normal, Vector3 shaft)
         {
-            if(!_model)return;
-            bool newSpecimen=!fxInitialized || fxCargo!=state.CaptureId;
-            bool capture=!newSpecimen && fxVisible && state.Mode==FishMode.Captured && fxMode!=state.Mode;
-            bool hooked=!newSpecimen && fxVisible && visible && fxHookSequence!=state.HookSequence;
-            bool tug=!newSpecimen && fxVisible && visible && fxTugSequence!=state.TugSequence;
-            fxInitialized=true;fxCargo=state.CaptureId;fxHookSequence=state.HookSequence;
-            fxTugSequence=state.TugSequence;fxMode=state.Mode;
-            if(capture)WaterFx.Emit(WaterFxKind.Feedback,wakePosition,Vector3.up,.65f,waterVelocity);
-            bool reset=newSpecimen || visible!=fxVisible;
-            fxVisible=visible;
-            if(reset)
+            if (!_model) return;
+            if (!fxSkin) fxSkin = _model.GetComponent<CatchFishModel>();
+            if (fxSkin) fxSkin.ReactToBarb(normal);
+            var look = FishingArt.Active;
+            var fish = FishingArt.For(SpeciesId);
+            var surface = point + normal * .018f;
+            WaterFx.Emit(WaterFxKind.Impact, surface, normal, 1f, scale: fish.wakeSize * 1.15f,
+                fishing: look.Water(2, true, 1.18f, .9f, .82f));
+            // Air opens away from the entry wound. The larger lobes lead the small trailing grains.
+            var outgoing = (normal * .82f - shaft * .32f + Vector3.up * .19f).normalized;
+            WaterFx.Emit(WaterFxKind.BubbleBurst, surface, outgoing, 1f, waterVelocity * .35f,
+                look.bubbleSize * fish.bubbleSize * 1.2f, .048f * fish.wakeSize,
+                fishing: look.Air(fish.contactBubbles, true));
+            FishingArt.Mark("contact", surface);
+        }
+
+        void PresentFx(FishSnapshot state, bool visible)
+        {
+            if (!_model) return;
+            bool continuous = fxInitialized && fxCargo == state.CaptureId && fxVisible;
+            bool capture = continuous && fxMode != FishMode.Captured && state.Mode == FishMode.Captured;
+            bool newTug = continuous && visible && state.TugSequence != fxTugSequence;
+            bool phaseChanged = continuous && visible && state.Behaviour != fxBehaviour;
+            if (fxVisible != visible || fxCargo != state.CaptureId || !fxInitialized)
             {
-                strokeSamples=null;
-                hookFlash=0;nextSample=nextFins=nextGills=nextBottom=0;
+                if (strokeSamples != null) Array.Clear(strokeSamples, 0, strokeSamples.Length);
+                nextSample = nextFins = nextGills = nextBottom = releaseUntil = 0;
+                releaseNumber = signalledRelease = 0;
             }
-            if(!visible || !WaterFx.PresentationEnabled){ApplyFlash(0);return;}
-            if(!fxViewer || !fxViewer.isActiveAndEnabled)fxViewer=Camera.main;
-            if(!fxViewer || (fxViewer.transform.position-wakePosition).sqrMagnitude>35f*35f){ApplyFlash(0);return;}
-            if(!fxRig)fxRig=CreatureVfxRig.GetOrBind(_model.transform,SpeciesId);
-            if(!fxRig || !fxRig.Profile)return;
-            // Hook RPC handles the precise puncture; local pigment responds once per new embedded line.
-            if(hooked)hookFlash=.12f*fxRig.Profile.hitResponse;
-            hookFlash=Mathf.MoveTowards(hookFlash,0,Time.deltaTime*.9f);ApplyFlash(hookFlash);
-            bool fighting=state.Mode>=FishMode.Hooked && state.Mode<=FishMode.Tired;
-            if(fxMode==FishMode.Captured || fxMode==FishMode.Transported)return;
-            float effort=state.Behaviour switch {
-                FishBehaviour.Surge or FishBehaviour.LastEscape => 1,
-                FishBehaviour.Flee or FishBehaviour.HookShock => .76f,
-                FishBehaviour.Lateral => .62f, FishBehaviour.SurgeWindup => .38f,
-                FishBehaviour.Weakened => .16f,
-                _ => fighting?.26f:Mathf.Lerp(.035f,.31f,Mathf.InverseLerp(1.5f,4,waterVelocity.magnitude))
+
+            fxInitialized = true;
+            fxVisible = visible;
+            fxCargo = state.CaptureId;
+            fxTugSequence = state.TugSequence;
+            fxMode = state.Mode;
+            fxBehaviour = state.Behaviour;
+
+            if (!WaterFx.PresentationEnabled) return;
+            if (capture)
+            {
+                var catchLook = FishingArt.Active;
+                WaterFx.Emit(WaterFxKind.Feedback, lastWetPosition, Vector3.up, .85f,
+                    scale: 1.15f, fishing: catchLook.Water(2, true, 1f, .8f, .65f));
+                WaterFx.Emit(WaterFxKind.MicroBubbles, lastWetPosition, Vector3.up, .8f,
+                    waterVelocity * .2f, catchLook.bubbleSize, .05f, fishing: catchLook.Air(5, true, .58f));
+                FishingArt.Mark("caught", lastWetPosition);
+            }
+            if (!visible || state.Mode == FishMode.Captured || state.Mode == FishMode.Transported) return;
+            lastWetPosition = wakePosition;
+            if (!fxViewer || !fxViewer.isActiveAndEnabled) fxViewer = Camera.main;
+            if (!fxViewer) return;
+            float distanceSq = (fxViewer.transform.position - wakePosition).sqrMagnitude;
+            if (distanceSq > 35f * 35f) return;
+            if (!fxRig) fxRig = CreatureVfxRig.GetOrBind(_model.transform, SpeciesId);
+            if (!fxRig || !fxRig.Profile) return;
+
+            float now = Time.time;
+            if (newTug)
+            {
+                releaseNumber++;
+                releaseUntil = now + .16f;
+            }
+            if (phaseChanged && state.Behaviour == FishBehaviour.SurgeWindup) FishingArt.Mark("windup", wakePosition);
+            if (phaseChanged && state.Behaviour == FishBehaviour.Weakened) FishingArt.Mark("weakened", wakePosition);
+            if (!phaseChanged && !newTug && now < nextSample) return;
+            nextSample = now + (distanceSq > 17f * 17f ? .055f : .015f);
+
+            bool fighting = state.Mode >= FishMode.Hooked && state.Mode <= FishMode.Tired;
+            float effort = state.Behaviour switch
+            {
+                FishBehaviour.Surge or FishBehaviour.LastEscape => 1f,
+                FishBehaviour.HookShock or FishBehaviour.Flee => .83f,
+                FishBehaviour.Lateral => .66f,
+                FishBehaviour.SurgeWindup => .22f,
+                FishBehaviour.Weakened => .09f,
+                _ => fighting ? .37f : Mathf.Lerp(.04f, .30f, Mathf.InverseLerp(1.5f, 4f, waterVelocity.magnitude))
             };
-            float now=Time.time;
-            float dist=(fxViewer.transform.position-wakePosition).sqrMagnitude;
-            if(!hooked && !tug && now<nextSample)return;
-            nextSample=now+(dist>17*17?.09f:.035f);
-            var slots=fxRig.Profile.anchors;
-            if(strokeSamples==null || strokeSamples.Length!=slots.Length)strokeSamples=new Stroke[slots.Length];
-            bool gills=now>=nextGills && effort>.13f;
-            bool fins=now>=nextFins && braking>1.15f;
-            bool bottom=now>=nextBottom && (tug || effort>.51f);
-            for(int i=0;i<slots.Length;i++)
+            var slots = fxRig.Profile.anchors;
+            if (strokeSamples == null || strokeSamples.Length != slots.Length) strokeSamples = new Stroke[slots.Length];
+            var look = FishingArt.Active;
+            var fish = FishingArt.For(SpeciesId);
+            bool vent = now >= nextGills && effort > .13f;
+            bool brake = now >= nextFins && braking > 1.15f;
+            bool ground = now >= nextBottom && (newTug || effort > .51f);
+
+            for (int i = 0; i < slots.Length; i++)
             {
-                var slot=slots[i];
-                if(slot==null || !slot.enabled || slot.intensity<=0)continue;
-                bool propulsive=slot.trigger==CreatureTrigger.HardStroke;
-                bool play=slot.trigger switch {
-                    CreatureTrigger.Swimming=>gills,
-                    CreatureTrigger.Braking=>fins,
-                    CreatureTrigger.Struggle=>tug,
-                    CreatureTrigger.Contact=>hooked,
-                    CreatureTrigger.DisturbedGround=>bottom,
-                    _=>false
-                };
-                if(!play && !propulsive)continue;
-                if(!fxRig.TrySampleIndex(i,out var sample))continue;
-                var relative=sample.velocity-waterVelocity;
-                float kick=Vector3.Dot(relative,slot.part is CreaturePart.LeftWing or CreaturePart.RightWing
-                    ? _model.transform.up : _model.transform.right);
-                if(propulsive)
+                var slot = slots[i];
+                if (slot == null || !slot.enabled || slot.intensity <= 0) continue;
+                switch (slot.trigger)
                 {
-                    ref var memory=ref strokeSamples[i];
-                    // The wake starts when the actual swimming surface changes side, not on an unrelated timer.
-                    bool reverse=Mathf.Abs(kick)>.11f && memory.sampled && Mathf.Sign(kick)!=Mathf.Sign(memory.previousKick);
-                    if(Mathf.Abs(kick)>.11f)
-                    {
-                        memory.previousKick=kick;memory.sampled=true;
-                    }
-                    if((!reverse && !tug) || now<memory.cooldown || effort<.12f)continue;
-                    memory.cooldown=now+Mathf.Lerp(.58f,.19f,effort);
+                    case CreatureTrigger.HardStroke:
+                        if (fxRig.TrySampleIndex(i, out var fin))
+                            StrokeWater(slot, fin, ref strokeSamples[i], look, fish, now, effort, fighting);
+                        break;
+                    case CreatureTrigger.DisturbedGround:
+                        if (ground && slot.groundReach > 0 && fxRig.TrySampleIndex(i, out var belly))
+                            WaterFx.Ground(belly.position, -waterVelocity, effort * slot.intensity, slot.groundReach,
+                                fishing: look.Water(newTug ? 10 : 5, newTug, 1.6f, 1.35f, 1.08f));
+                        break;
+                    case CreatureTrigger.Swimming:
+                    case CreatureTrigger.Braking:
+                    case CreatureTrigger.Struggle:
+                    case CreatureTrigger.Contact:
+                        bool play = slot.trigger switch
+                        {
+                            CreatureTrigger.Swimming => vent,
+                            CreatureTrigger.Braking => brake,
+                            CreatureTrigger.Struggle => newTug,
+                            _ => phaseChanged && state.Behaviour == FishBehaviour.HookShock
+                        };
+                        if (!play || !fxRig.TrySampleIndex(i, out var source)) break;
+                        float power = slot.trigger == CreatureTrigger.Swimming ? .27f : .62f;
+                        WaterFx.Emit((WaterFxKind)slot.effect, source.position, source.direction - waterVelocity.normalized * .25f,
+                            slot.intensity * power, source.velocity * slot.inheritedVelocity, Mathf.Clamp(.7f + source.area, .6f, 1.35f),
+                            slot.shape == CreatureEmitterShape.Point ? 0 : source.area, slot.shape == CreatureEmitterShape.Disc);
+                        break;
                 }
-                if(slot.trigger==CreatureTrigger.DisturbedGround)
-                {
-                    if(slot.groundReach>0)WaterFx.Ground(sample.position,-relative,effort*slot.intensity,slot.groundReach);
-                    continue;
-                }
-                float strength=(propulsive?Mathf.Lerp(.18f,1,effort):slot.trigger==CreatureTrigger.Swimming?.26f:
-                    slot.trigger==CreatureTrigger.Braking?.46f:Mathf.Clamp(state.TugStrength,.43f,1))*slot.intensity;
-                var outgoing=sample.direction-relative.normalized*(propulsive?.75f:.12f);
-                WaterFx.Emit((WaterFxKind)slot.effect,sample.position,outgoing,strength,
-                    sample.velocity*slot.inheritedVelocity,Mathf.Clamp(.65f+sample.area*2,.55f,1.45f),
-                    slot.shape==CreatureEmitterShape.Point?0:sample.area,slot.shape==CreatureEmitterShape.Disc);
             }
-            if(gills)nextGills=now+Mathf.Lerp(2.55f,1.14f,effort);
-            if(fins)nextFins=now+.57f;
-            if(bottom)nextBottom=now+.59f;
+            if (vent) nextGills = now + Mathf.Lerp(2.5f, 1.45f, effort);
+            if (brake) nextFins = now + .53f;
+            if (ground) nextBottom = now + .52f;
+        }
+
+        void StrokeWater(CreatureBinding slot, CreatureAnchorSample fin, ref Stroke memory,
+            FishingArt.Look look, FishingArt.SpeciesWater fish, float now, float effort, bool fighting)
+        {
+            // Sample in the moving body's frame: turning or translating the entire fish does
+            // not manufacture a stroke. TransformVector restores the actual metres per second.
+            var model = _model.transform;
+            Vector3 local = model.InverseTransformPoint(fin.position);
+            float dt = now - memory.sampleTime;
+            Vector3 sweep = memory.sampled && dt > .0001f && dt < .25f
+                ? model.TransformVector((local - memory.bodyPoint) / dt) : Vector3.zero;
+            memory.sampled = true;
+            memory.bodyPoint = local;
+            memory.sampleTime = now;
+            bool wing = slot.part is CreaturePart.LeftWing or CreaturePart.RightWing;
+            bool pectoral = slot.part is CreaturePart.LeftPectoralFin or CreaturePart.RightPectoralFin;
+            bool tail = slot.part == CreaturePart.TailTip;
+            bool ray = SpeciesId == "Sailray";
+            bool main = wing || tail && !ray;
+            bool paddle = main || pectoral;
+            float kick = Vector3.Dot(sweep, wing || pectoral ? model.up : model.right);
+            int side = Mathf.Abs(kick) >= fish.strokeThreshold ? (kick > 0 ? 1 : -1) : 0;
+            bool startsBeat = side != 0 && side != memory.side;
+            if (side != 0) memory.side = side;
+            bool release = main && releaseNumber != 0 && memory.release != releaseNumber && now <= releaseUntil &&
+                (sweep.sqrMagnitude > .09f || now >= releaseUntil - .045f);
+            if (!release && (!startsBeat || now < memory.nextBeat || effort < .14f)) return;
+            if (!release && fxBehaviour == FishBehaviour.SurgeWindup) return;
+            memory.release = releaseNumber;
+            memory.nextBeat = now + fish.strokeInterval * (fighting ? 1f : 2.3f);
+
+            bool heavy = SpeciesId == "Bristlefish";
+            Vector3 backward = -model.forward;
+            Vector3 direction = sweep.sqrMagnitude > .018f ? (-sweep.normalized + backward * .31f).normalized :
+                (fin.direction + backward * .6f).normalized;
+            float reach = fish.wakeSize * (release ? 1.65f : Mathf.Lerp(.47f, 1.18f, effort));
+            if (!paddle) reach *= .48f;
+            Vector3 inherited = waterVelocity * slot.inheritedVelocity + direction * Mathf.Min(4f, sweep.magnitude);
+            int ribbons = release && heavy ? 3 : 1;
+            var style = look.Water(ribbons, release, wing ? 1.45f : heavy ? 1.18f : 1f,
+                wing ? 1.32f : pectoral ? .68f : 1f, heavy ? 1.18f : pectoral ? .7f : .9f);
+            WaterFx.Emit((WaterFxKind)slot.effect, fin.position, direction, slot.intensity, inherited, reach,
+                slot.shape == CreatureEmitterShape.Point ? 0 : fin.area * .55f,
+                slot.shape == CreatureEmitterShape.Disc, style);
+            if (!paddle || !fighting || effort < .36f) return;
+            int bubbles = release ? fish.surgeBubbles : fish.strokeBubbles;
+            if (wing || pectoral) bubbles = Mathf.CeilToInt(bubbles * .5f);
+            float size = fish.bubbleSize * look.bubbleSize * (release ? 1.28f : 1.02f);
+            WaterFx.Emit(WaterFxKind.BubbleBurst, fin.position + direction * .045f, direction, slot.intensity,
+                inherited * .62f, size, fin.area * .8f, fishing: look.Air(bubbles, release, release ? 1.05f : .79f));
+            if (release && signalledRelease != releaseNumber)
+            {
+                signalledRelease = releaseNumber;
+                FishingArt.Mark(fxBehaviour == FishBehaviour.LastEscape ? "lastEscape" : "surge", fin.position);
+            }
+            else if (!release) FishingArt.Mark("stroke", fin.position);
         }
     }
 }
