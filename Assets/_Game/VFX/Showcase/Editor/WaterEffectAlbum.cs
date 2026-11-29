@@ -12,7 +12,7 @@ namespace Raid.Editor
         [Serializable] class Entry
         {
             public string kind,family,material;
-            public int count,capacity,visiblePixels,orthographicPixels,liveParticles,firstImpulseSurvivors;
+            public int count,capacity,reservedCapacity,visiblePixels,orthographicPixels,liveParticles,firstImpulseSurvivors;
             public float intensity,scale,age,metresHigh;
             public Vector2 speed,lifetime,size;
         }
@@ -87,7 +87,7 @@ namespace Raid.Editor
                         bounds.Encapsulate(particles[i].position-Vector3.one*radius);
                     }
                     float height=Mathf.Max(.055f,Mathf.Max(bounds.extents.x*.67f,bounds.extents.y)*1.3f);
-                    var looking=Quaternion.Euler(9,8,0);
+                    var looking=style.family==WaterFxLibrary.Family.Turbulence?Quaternion.Euler(30,-20,0):Quaternion.Euler(9,8,0);
                     var target=bounds.center;
                     float distance=bounds.extents.z+height/Mathf.Tan(view.camera.fieldOfView*Mathf.Deg2Rad*.5f);
                     view.camera.transform.SetPositionAndRotation(target-looking*Vector3.forward*distance,looking);
@@ -112,8 +112,37 @@ namespace Raid.Editor
                     try{orthoCoverage=Coverage(ortho);}
                     finally{UnityEngine.Object.DestroyImmediate(ortho);view.camera.orthographic=false;}
                     entries.Add(new Entry{kind=style.kind.ToString(),family=style.family.ToString(),
-                        material=style.material?style.material.name:"",count=style.count,capacity=style.capacity,visiblePixels=coverage,liveParticles=live,orthographicPixels=orthoCoverage,firstImpulseSurvivors=probe,
+                        material=style.material?style.material.name:"",count=style.count,capacity=style.capacity,reservedCapacity=style.fishingCapacityReserve,visiblePixels=coverage,liveParticles=live,orthographicPixels=orthoCoverage,firstImpulseSurvivors=probe,
                         intensity=gain,scale=1,age=steps/60f,metresHigh=height*2,speed=style.speed,lifetime=style.lifetime,size=style.size});
+                }
+                // One authored unit in each sequence. Camera framing and elapsed times are fixed across all three forms.
+                string sequence=Path.Combine(path,"water-shapes");
+                Directory.CreateDirectory(sequence);
+                view.camera.backgroundColor=new Color(.043f,.116f,.145f);
+                Vector3 stroke=new Vector3(.90f,.14f,.41f).normalized;
+                Quaternion angle=Quaternion.Euler(31,-23,0);
+                Vector3 aim=stroke*.33f;
+                view.camera.transform.SetPositionAndRotation(aim-angle*Vector3.forward*2.25f,angle);
+                foreach(FishingWaterForm form in new[]{FishingWaterForm.Crescent,FishingWaterForm.Ribbon,FishingWaterForm.Fan,FishingWaterForm.Profile})
+                {
+                    WaterFx.ClearPreview(sceneRoot.scene);
+                    var kind=form==FishingWaterForm.Profile?WaterFxKind.Jet:WaterFxKind.TailWash;
+                    WaterFx.EmitPreview(sceneRoot.scene,kind,Vector3.zero,stroke,1,Vector3.zero,1.2f,
+                        new FishingWaterStyle{form=form,lifetime=1.4f,count=1});
+                    for(int step=1;step<=29;step++)
+                    {
+                        WaterFx.StepPreview(sceneRoot.scene,1f/60f);
+                        if(step!=5 && step!=13 && step!=29)continue;
+                        view.BeginStaticPreview(clip);view.Render(true);
+                        var stage=view.EndStaticPreview();
+                        try
+                        {
+                            if(Coverage(stage)<12 && step==13)throw new InvalidOperationException("Empty water-shape sample "+form);
+                            string name=kind==WaterFxKind.Jet?"Jet":form.ToString();
+                            File.WriteAllBytes(Path.Combine(sequence,name+"-"+step.ToString("00")+".png"),stage.EncodeToPNG());
+                        }
+                        finally {UnityEngine.Object.DestroyImmediate(stage);}
+                    }
                 }
                 if(entries.Count!=12)throw new InvalidOperationException("Expected twelve library variants, found "+entries.Count);
                 File.WriteAllText(Path.Combine(path,"WaterEffects.json"),JsonUtility.ToJson(new Index{effects=entries.ToArray()},true));
