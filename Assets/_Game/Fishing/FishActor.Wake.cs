@@ -32,7 +32,7 @@ namespace Raid
                 Mathf.InverseLerp(2.35f,5.4f,visualSwimSpeed);
             if (wakeTrails == null && intensity >= .1f) CreateWake();
             if (wakeTrails == null) return;
-            float body = RequiresPartner ? 1.4f : 1;
+            float body = RequiresPartner ? 1.4f*CoopBodyScale : 1;
             for (int i = 0; i < wakeTrails.Length; i++)
             {
                 var trail = wakeTrails[i];

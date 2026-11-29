@@ -284,7 +284,7 @@ namespace Raid
                     if(!item.Fish)return false;
                     if(item.defenseSpecies>0)carcass=DefenseCreatureAssets.Model((DefenseSpecies)(item.defenseSpecies-1),transform);
                     if(!carcass)fishModel=CatchFishModel.Create(transform,item.Fish.SpeciesId,item.dead?item.id:0).GetComponent<CatchFishModel>();
-                    transform.localScale=Vector3.one*(carcass?.82f:item.Fish.RequiresPartner?1.25f:.68f);
+                    transform.localScale=Vector3.one*(carcass?.82f:item.Fish.RequiresPartner?2f:.68f);
                 }
                 built=true;
             }

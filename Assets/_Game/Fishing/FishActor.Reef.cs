@@ -167,6 +167,7 @@ namespace Raid
         {
             var spec=Profile;
             float y;
+            at=MarineSpawn.LimitExpedition(at,BodyRadius+1.8f);
             if (FloorUnder(at, out float floor))
                 y = Mathf.Max(floor+BodyRadius+.2f, Mathf.Clamp(floor + Mathf.Lerp(spec.floorClearanceMin, spec.floorClearanceMax, t), at.y - 2.5f, at.y + 2.5f));
             else y = at.y + zone.fallbackLane;
@@ -267,11 +268,12 @@ namespace Raid
             return false;
         }
 
-        float BodyRadius => (RequiresPartner ? .36f : .19f) * Profile.bodyRadiusMultiplier;
+        const float CoopBodyScale=1.95f;
+        float BodyRadius => (RequiresPartner ? .36f*CoopBodyScale : .19f) * Profile.bodyRadiusMultiplier;
 
         bool SwimClear(Vector3 start, Vector3 end)
         {
-            if (ReefHabitats.InShelter(end) || InCage(end)) return false;
+            if (!MarineSpawn.WithinExpedition(end,BodyRadius) || ReefHabitats.InShelter(end) || InCage(end)) return false;
             Vector3 path = end - start;
             if (path.sqrMagnitude < .0001f) return true;
             int count = Physics.SphereCastNonAlloc(start, BodyRadius, path.normalized, swimHits, path.magnitude,

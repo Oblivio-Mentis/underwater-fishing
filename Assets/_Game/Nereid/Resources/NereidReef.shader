@@ -4,6 +4,7 @@ Shader "RAID/Nereid Reef"
     {
         _Tint("Tint",Color)=(1,1,1,1)
         _Glow("Bioluminescence",Range(0,3))=0
+        _PredatorEye("Predator eye",Float)=0
         _Hide("Wet hide",Range(0,1))=0
         _BasaltLayers("Basalt layers",Range(0,1))=0
         _Sand("Current-washed sand",Float)=0
@@ -37,7 +38,7 @@ Shader "RAID/Nereid Reef"
             #include "Assets/_Game/Threats/Resources/RemoraStretch.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float4 _Tint;
-            float _Glow, _Hide, _BasaltLayers, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
+            float _Glow, _PredatorEye, _Hide, _BasaltLayers, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
             float4 _WreckDirection, _WreckLampOrigin;
             float4 _RemoraJaw, _RemoraForward, _RemoraPull, _PredatorFinish;
             CBUFFER_END
@@ -226,6 +227,14 @@ Shader "RAID/Nereid Reef"
                     half aft=saturate(dot(i.pos-_RemoraJaw.xyz,_RemoraForward.xyz)*_RemoraJaw.w);
                     result+=half3(.086,.18,.20)*tension*rim*sin(aft*3.14159)*exp2(-d*d*.006);
                 }
+                if(_PredatorEye>.5)
+                {
+                    half iris=lerp(.51,.87,saturate(dot(n,-view)*.6+.4));
+                    half air=1-_NereidTurbidity;
+                    half visible=max(air,exp2(-d*d*.00085));
+                    result=lerp(WaterColumnColor(view,_NereidReefClarity.x)*.55,
+                        half3(.74,.034,.027)*iris,visible);
+                }
                 return half4(result,1);
             }
             ENDHLSL
@@ -245,7 +254,7 @@ Shader "RAID/Nereid Reef"
             #include "Assets/_Game/Threats/Resources/RemoraStretch.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float4 _Tint;
-            float _Glow, _Hide, _BasaltLayers, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
+            float _Glow, _PredatorEye, _Hide, _BasaltLayers, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
             float4 _WreckDirection, _WreckLampOrigin;
             float4 _RemoraJaw, _RemoraForward, _RemoraPull, _PredatorFinish;
             CBUFFER_END

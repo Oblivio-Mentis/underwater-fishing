@@ -124,6 +124,7 @@ namespace Raid
                 foreach (var original in _renderers) original.enabled=false;
                 foreach (var hull in _colliders) hull.enabled=false;
                 _model=CatchFishModel.Create(transform,SpeciesId);
+                if(RequiresPartner)_model.transform.localScale*=CoopBodyScale;
                 normalFishScale=_model.transform.localScale;
                 tailSurface=_model.GetComponent<CatchFishModel>().Tail;
                 _renderers=_model.GetComponentsInChildren<Renderer>();

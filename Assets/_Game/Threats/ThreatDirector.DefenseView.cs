@@ -15,7 +15,8 @@ namespace Raid
             public Vector3 bodyRest, currentHeading,cargoOrigin,bodyOrigin,tailOrigin,tipOrigin;
             public float phase, stroke, turn, jawAngle, jet, previousJet;
             public TrailRenderer[] wake;
-            public ParticleSystem thrust;
+            public Vector3 wakeVelocity,wakeHeading;
+            public float wakeTurbulence,nextWakeBubble;
             public LineRenderer impactRing;
             public Vector3 impactOrigin, impactSide, impactUp;
             public float impactTime;
@@ -390,7 +391,7 @@ namespace Raid
                 next=snapshot.position;
                 rotation=Quaternion.LookRotation(snapshot.forward);
             }
-            if(snapshot.kind==DefenseSpecies.Abductor && !SquidScenery.Fits(next,rotation,snapshot.scale))
+            if(!attached && !facePinned && !SquidScenery.PredatorFits(snapshot.kind,next,rotation,snapshot.scale,next-root.position))
             {
                 next=snapshot.position;
                 rotation=Quaternion.LookRotation(snapshot.forward);
@@ -699,6 +700,7 @@ namespace Raid
             if(inkMaterial){Destroy(inkMaterial);inkMaterial=null;}
             if(atmosphere){Destroy(atmosphere.gameObject);atmosphere=null;}
             if(raidWakeMaterial){Destroy(raidWakeMaterial);raidWakeMaterial=null;}
+            ReleasePredatorCrests();
             ClearRaidPressure();
         }
     }

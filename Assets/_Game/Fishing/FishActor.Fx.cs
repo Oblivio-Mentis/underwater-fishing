@@ -17,7 +17,7 @@ namespace Raid
         static readonly RaycastHit[] fxHits = new RaycastHit[4];
         Vector3 fxLastPosition, fxVelocity;
 
-        float BodyLength => RequiresPartner ? 1.5f : 1f;
+        float BodyLength => RequiresPartner ? 1.5f*CoopBodyScale : 1f;
 
         void PresentFx(FishSnapshot state, bool visible)
         {

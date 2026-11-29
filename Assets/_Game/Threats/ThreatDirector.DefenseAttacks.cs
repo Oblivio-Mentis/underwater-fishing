@@ -40,7 +40,7 @@ namespace Raid
             public double nextFightDeflection;
             public double nextOceanThink, oceanLureUntil;
             public double nextFlank;
-            public Vector3 patrolPoint, previousPatrol;
+            public Vector3 patrolPoint, previousPatrol, patrolHeading;
             public double patrolUntil, nextPatrolPick, counterAt;
             public DiverMotor hookCounterTarget;
             public bool hookCounter;
@@ -56,11 +56,12 @@ namespace Raid
                 size=defenseTuning.large*1.16f;
             var swimmer=slot>=0?SampleDefenseSlot(slot):default;
             Vector3 heading=slot>=0?swimmer.Forward:(DefenseCenter-point).normalized;
-            float scale=slot>=0?swimmer.Scale:size*card.silhouetteScale;
+            float scale=slot>=0?swimmer.Scale:size*card.silhouetteScale*DefenseAtmosphereView.PredatorGrowth(card.kind);
             // A remora must be able to pivot into its shield approach immediately.
             // Authored fallback lanes were checked with a nominal, rather than rolled, scale.
             if(card.kind==DefenseSpecies.Remora && !OutsideAttackEntry(card.kind,point,heading,scale))return false;
-            if(card.kind==DefenseSpecies.Abductor && !SquidSpawnClear(point,heading,scale))return false;
+            if(card.kind==DefenseSpecies.Abductor && !SquidSpawnClear(point,heading,scale) ||
+                !SquidScenery.PredatorFits(card.kind,point,Quaternion.LookRotation(heading),scale))return false;
             int cost=card.cost+(size>defenseTuning.large && AvailableBudget()>card.cost?1:0);
             CreateAttacker(card,point,heading,scale,slot,group,cost,card.health*size,
                 slot>=0?swimmer.Velocity:Vector3.zero,false);
@@ -206,23 +207,24 @@ namespace Raid
             return false;
         }
 
-        bool DefenseSwimLegClear(Vector3 from,Vector3 to,DiverMotor prey,float squidScale)
+        bool DefenseSwimLegClear(Vector3 from,Vector3 to,DiverMotor prey,DefenseAttacker actor,bool ignoreSwimmers=false)
         {
             var leg=to-from;
-            return DefensePathClear(from,to,prey) && (squidScale<=0 || leg.sqrMagnitude<=.001f ||
-                SquidScenery.Fits(to,Quaternion.LookRotation(leg),squidScale,leg));
+            return (actor==null || !actor.data.ocean || MarineSpawn.WithinExpedition(to,actor.data.scale)) &&
+                DefensePathClear(from,to,prey,ignoreSwimmers) && (actor==null || leg.sqrMagnitude<=.001f ||
+                SquidScenery.PredatorFits(actor.data.kind,to,Quaternion.LookRotation(leg),actor.data.scale,leg));
         }
 
-        bool FindPath(Vector3 from,Vector3 goal,out Vector3 next,DiverMotor prey=null,float squidScale=0)
+        bool FindPath(Vector3 from,Vector3 goal,out Vector3 next,DiverMotor prey=null,DefenseAttacker actor=null)
         {
-            if(DefenseSwimLegClear(from,goal,prey,squidScale)){next=goal;return true;}
+            if(DefenseSwimLegClear(from,goal,prey,actor)){next=goal;return true;}
             var heading=(goal-from).normalized;
-            for(int i=0;i<8;i++)
+            for(int i=0;i<12;i++)
             {
-                float angle=(i/2+1)*42*(i%2==0?1:-1);
-                var detour=from+Quaternion.AngleAxis(angle,Vector3.up)*heading*4+
-                    Vector3.up*(i>=4?1.65f:-.62f);
-                if(DefenseSwimLegClear(from,detour,prey,squidScale) && MarineSpawn.Floor(depthTier,detour,out var bed) &&
+                float angle=(i%6/2+1)*49*(i%2==0?1:-1);
+                var detour=from+Quaternion.AngleAxis(angle,Vector3.up)*heading*(i<6?5f:3.4f)+
+                    Vector3.up*(i<6?.65f:2.4f);
+                if(DefenseSwimLegClear(from,detour,prey,actor) && MarineSpawn.Floor(depthTier,detour,out var bed) &&
                     detour.y>bed.point.y+defenseTuning.sceneryClearance)
                 {next=detour;return true;}
             }
@@ -274,17 +276,18 @@ namespace Raid
         }
 
         static float SwimmingAcceleration(DefenseSpecies kind)=>kind switch {
-            DefenseSpecies.Rammer=>7.8f,
-            DefenseSpecies.Remora=>8.9f,
-            DefenseSpecies.Thief=>12.5f,
-            DefenseSpecies.Abductor=>7.2f,
-            _=>10.6f
+            DefenseSpecies.Rammer=>10.8f,
+            DefenseSpecies.Remora=>10.7f,
+            DefenseSpecies.Thief=>14.5f,
+            DefenseSpecies.Abductor=>8.9f,
+            _=>13.0f
         };
 
         bool SetAttackerPosition(DefenseAttacker a,Vector3 position,Vector3 facing)
         {
             var rotation=Quaternion.LookRotation(facing);
-            if(a.data.kind==DefenseSpecies.Abductor && !SquidScenery.Fits(position,rotation,a.data.scale,position-a.data.position))
+            if(a.data.ocean && !MarineSpawn.WithinExpedition(position,a.data.scale) ||
+                !SquidScenery.PredatorFits(a.data.kind,position,rotation,a.data.scale,position-a.data.position))
             {
                 a.data.velocity=Vector3.zero;
                 a.nextRoute=0;
@@ -304,7 +307,7 @@ namespace Raid
             if(DefenseClock>=a.nextRoute || (a.data.position-a.waypoint).sqrMagnitude<.5f ||
                 (a.pathGoal-goal).sqrMagnitude>2.25f)
             {
-                FindPath(a.data.position,goal,out a.waypoint,prey,a.data.kind==DefenseSpecies.Abductor?a.data.scale:0);
+                FindPath(a.data.position,goal,out a.waypoint,prey,a);
                 a.pathGoal=goal;
                 a.nextRoute=DefenseClock+.35;
             }
@@ -596,7 +599,7 @@ namespace Raid
                     else
                     {
                         MarkPredatorContact(a,CaptiveChest(a.target));
-                        a.target.TakePredatorImpact(a.card.diverDamage*a.data.scale,a.data.forward*2.7f);
+                        a.target.TakePredatorImpact(DiverImpactDamage(a),a.data.forward*2.7f);
                     }
                 }
             }
@@ -709,14 +712,15 @@ namespace Raid
             else if(victim.CanBreakRaidGrip && victim.TryGetComponent<RescueTool>(out var rescue) &&
                 rescue.DisplayTargetOwnerId==victim.OwnerId)
                 speed*=Mathf.Lerp(1,.39f,rescue.DisplayProgress);
-            if(remaining<=.37f && age>=defenseTuning.squidMinimumPullSeconds && !teammateLine)
+            float minimumPull=defenseTuning.squidMinimumPullSeconds+(DiverMotor.ServerDivers.Count>1?1.15f:0);
+            if(remaining<=.37f && age>=minimumPull && !teammateLine)
             {
                 ReleaseVictim(a);
                 victim.ConsumeBySquid();
                 EndTonguePass(a);
                 return;
             }
-            float fraction=Mathf.Clamp01(age/defenseTuning.squidMinimumPullSeconds);
+            float fraction=Mathf.Clamp01(age/minimumPull);
             float approach=fraction*Mathf.Lerp(.24f,1,fraction);
             float clearance=Mathf.Lerp(a.captureDistance,.28f,approach);
             float movement=Mathf.Min(dt*speed,remaining-clearance);
@@ -739,6 +743,15 @@ namespace Raid
             if(!a.captiveController || !a.captiveController.enabled || a.hitShapes==null)return;
             foreach(var shape in a.hitShapes)
                 if(shape && shape.enabled)Physics.IgnoreCollision(a.captiveController,shape,ignore);
+        }
+
+        internal bool IsHeldBy(DiverMotor diver,Transform predator)
+        {
+            if(diver.RaidCaptive<=0)return false;
+            foreach(var a in attackers)
+                if(a.data.id==diver.RaidCaptive && a.collider.transform==predator &&
+                    a.data.kind is DefenseSpecies.Abductor or DefenseSpecies.Thief)return true;
+            return false;
         }
 
         internal bool RescueDefenseVictim(DiverMotor victim,bool harpoon=false)

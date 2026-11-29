@@ -31,6 +31,7 @@ namespace Raid.Nereid
 
         readonly Mesh[] meshes = new Mesh[SpeciesCount];
         readonly MeshRenderer[] swimmers = new MeshRenderer[SlotCapacity];
+        readonly float[] nextSwimmerWake=new float[SlotCapacity];
         readonly MaterialPropertyBlock[,] blocks = new MaterialPropertyBlock[SpeciesCount,2];
         Material material;
         int raidSeed, phase;
@@ -55,6 +56,12 @@ namespace Raid.Nereid
         public DefenseAtmosphereSettings Settings => settings ? settings : Stock;
         public static int SwarmSlotCount => Mathf.Clamp(Stock.silhouetteCount, 35, SlotCapacity);
         public int VisibleCount { get; private set; }
+
+        // Keep the silhouettes and their promoted counterparts the same size during the handoff.
+        internal static float PredatorGrowth(DefenseSpecies species) => species switch {
+            DefenseSpecies.Rammer=>1.72f, DefenseSpecies.Thief=>1.49f,
+            DefenseSpecies.Abductor=>1.53f, DefenseSpecies.Stalker=>1.80f, _=>1f
+        };
 
         public readonly struct OrbitPose
         {
@@ -114,8 +121,9 @@ namespace Raid.Nereid
                     Vector3.ProjectOnPlane(next-position,Vector3.up),Vector3.up);
                 bank=Mathf.Clamp(-yaw*11,-27,27);
             }
-            float scale=Mathf.Lerp(1-profile.sizeVariation,1+profile.sizeVariation,Unit(key+17));
-            return new OrbitPose(center+position,velocity,scale,bank,slot%SpeciesCount);
+            int kind=slot%SpeciesCount;
+            float scale=Mathf.Lerp(1-profile.sizeVariation,1+profile.sizeVariation,Unit(key+17))*PredatorGrowth((DefenseSpecies)kind);
+            return new OrbitPose(center+position,velocity,scale,bank,kind);
         }
 
         static uint SlotKey(int seed,int slot) => unchecked((uint)seed*0x9e3779b9u+(uint)slot*0x85ebca6bu);
@@ -377,12 +385,20 @@ namespace Raid.Nereid
                 Vector3 view = eye.WorldToViewportPoint(point);
                 if (view.z <= .01f || (view.z > 5f && (view.x < -.14f || view.x > 1.14f || view.y < -.18f || view.y > 1.18f)))
                 {swimmer.enabled=false;continue;}
-                if(vessel && !vessel.OutsideDefenseHull(point,heading,pose.Scale))
-                {swimmer.enabled=false;continue;}
                 Quaternion bank = Quaternion.LookRotation(heading) * Quaternion.AngleAxis(pose.Bank,Vector3.forward);
+                if(vessel && !vessel.OutsideDefenseHull(point,heading,pose.Scale) ||
+                    !SquidScenery.PredatorFits((DefenseSpecies)pose.Kind,point,bank,pose.Scale))
+                {swimmer.enabled=false;continue;}
                 swimmer.transform.SetPositionAndRotation(point,bank);
                 swimmer.transform.localScale=unit*pose.Scale;
                 float emerge=phase==1?SwimmerEmergence(raidSeed,i,i<LeadSlots?0:1+(i-LeadSlots)%(PodCount-1),warningReveal):1;
+                if(reveal*emerge>.45f && (point-eye.transform.position).sqrMagnitude<32*32 && Time.time>=nextSwimmerWake[i])
+                {
+                    float churn=Mathf.Clamp01(pose.Velocity.magnitude*.08f+Mathf.Abs(pose.Bank)*.022f);
+                    nextSwimmerWake[i]=Time.time+Mathf.Lerp(.42f,.18f,churn);
+                    UnderwaterParticles.Bubbles(point-heading*(pose.Scale*1.30f),-heading*Mathf.Lerp(.4f,2.1f,churn),
+                        churn>.65f?6:3,Mathf.Sqrt(pose.Scale),Mathf.Lerp(.14f,.39f,churn));
+                }
                 for(int surface=0;surface<Mathf.Min(meshes[pose.Kind].subMeshCount,2);surface++)
                 {
                     var block=blocks[pose.Kind,surface];

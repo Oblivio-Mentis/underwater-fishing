@@ -59,10 +59,10 @@ MonoBehaviour:
   rescuePullSeconds: 0.74
   oceanHuntRadius: 14
   oceanTerritoryRadius: 31
-  oceanRamRunout: 22
-  oceanRamSpeed: 16
-  ramImpulse: 15.5
-  rammedLineTow: 7.2
+  oceanRamRunout: 27
+  oceanRamSpeed: 22
+  ramImpulse: 19
+  rammedLineTow: 9.2
   oceanRemoraLungeSpeed: 13
   oceanRemoraDamagePerSecond: 5
   oceanBaitRange: 6
@@ -80,7 +80,7 @@ MonoBehaviour:
     simultaneous: 3
     health: 85
     speed: 5.8
-    burstSpeed: 12.5
+    burstSpeed: 16.2
     shieldDamage: 10
     diverDamage: 28
     windup: 1.2

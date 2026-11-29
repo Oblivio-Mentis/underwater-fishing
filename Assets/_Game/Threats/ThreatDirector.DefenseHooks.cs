@@ -281,7 +281,7 @@ namespace Raid
                 var course=(a.goal-a.data.position).normalized;
                 if(course.sqrMagnitude<.01f)course=a.data.forward;
                 SetAttackerPosition(a,a.data.position,course);
-                a.goal+=course*7;
+                a.goal+=course*11;
                 SetPose(a,AttackerPose.Strike,1.65f);
             }
 
@@ -356,7 +356,7 @@ namespace Raid
             Vector3 motion=(side+climb*.30f)*sway*dt;
             if(brain.Surging || winding<=0)
             {
-                float escape=Mathf.Lerp(.62f,a.data.kind==DefenseSpecies.Rammer?8.4f:Mathf.Min(6.6f,a.card.burstSpeed*.64f),brain.TugStrength);
+                float escape=Mathf.Lerp(.62f,a.data.kind==DefenseSpecies.Rammer?12.2f:Mathf.Min(7.4f,a.card.burstSpeed*.70f),brain.TugStrength);
                 if(winding>0)
                     escape=Mathf.Min(escape,Mathf.Max(0,hook.line.PaidOut+.36f-hook.distance)/Mathf.Max(.001f,dt));
                 motion+=away*(escape*dt);
@@ -395,6 +395,6 @@ namespace Raid
         }
 
         static float FightWork(DefenseAttacker a) =>
-            a.card.fightSeconds*Mathf.Lerp(.41f,.59f,Mathf.InverseLerp(.78f,1.34f,a.data.scale));
+            a.card.fightSeconds*Mathf.Lerp(.56f,.78f,Mathf.InverseLerp(.78f,1.76f,a.data.scale));
     }
 }

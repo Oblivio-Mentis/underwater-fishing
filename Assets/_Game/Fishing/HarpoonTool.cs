@@ -704,6 +704,13 @@ namespace Raid
             bool didHit=Physics.Raycast(eye, direction, out hit, tuning.maxRange, tuning.hitMask, QueryTriggerInteraction.Ignore);
             if(didHit && (hit.collider.GetComponentInParent<FishActor>()!=null ||
                 hit.collider.GetComponentInParent<DiverMotor>() is { IsTrapped:true }))return true;
+            if(didHit && hit.collider.gameObject.layer==ThreatDirector.RaiderLayer &&
+                ThreatDirector.Instance is { IsServerInitialized:true } raid &&
+                Physics.Raycast(eye,direction,out var rescue,Mathf.Min(tuning.maxRange,hit.distance+2.5f),
+                    tuning.hitMask&~(1<<ThreatDirector.RaiderLayer),QueryTriggerInteraction.Ignore) &&
+                rescue.collider.GetComponentInParent<DiverMotor>() is { IsTrapped:true } captive &&
+                raid.IsHeldBy(captive,hit.collider.transform) && SquidScenery.ClearTube(eye,rescue.point,.035f))
+            { hit=rescue;return true; }
             if(tuning.hitAssistRadius<=0) return didHit;
             if(Physics.SphereCast(eye, tuning.hitAssistRadius, direction, out var wide, tuning.maxRange, tuning.hitMask, QueryTriggerInteraction.Ignore)
                 && (wide.collider.GetComponentInParent<FishActor>()!=null && (!didHit || wide.distance<=hit.distance+tuning.hitAssistRadius)

@@ -51,7 +51,7 @@ namespace Raid
 
         DefenseAttacker SpawnOceanPredator(DefenseTuning.Species card,Vector3 point)
         {
-            float scale=card.silhouetteScale*(card.kind==DefenseSpecies.Remora?.78f:1f);
+            float scale=OceanScale(card);
             var a=CreateAttacker(card,point,OceanSpawnHeading(point),scale,-1,0,0,card.health,Vector3.zero,true);
             a.patrolPoint=a.previousPatrol=point;
             oceanArrival[(int)card.kind]=double.PositiveInfinity;
@@ -146,7 +146,7 @@ namespace Raid
                 {
                     Vector3 course=(a.goal-a.data.position).normalized;
                     if(course.sqrMagnitude<.01f)course=a.data.forward;
-                    SetAttackerPosition(a,a.data.position,course);
+                    if(!SetAttackerPosition(a,a.data.position,course)){RetreatIntoOcean(a);return;}
                     a.goal+=course*defenseTuning.oceanRamRunout;
                 }
                 SetPose(a,AttackerPose.Strike,ram?Vector3.Distance(a.data.position,a.goal)/defenseTuning.oceanRamSpeed+1.1f:1.04f);
@@ -154,7 +154,9 @@ namespace Raid
             if(ram){TickOceanRam(a,dt);return;}
             float speed=a.data.kind==DefenseSpecies.Remora?defenseTuning.oceanRemoraLungeSpeed:a.card.burstSpeed;
             Steer(a,target,speed,dt,prey:prey);
-            if((a.data.position-target).sqrMagnitude<=2.25f && ClearDefenseLine(a.data.position,target,prey))
+            float biteReach=a.data.kind==DefenseSpecies.Remora?1.5f:Mathf.Max(1.5f,1.36f*a.data.scale);
+            if((a.data.position-target).sqrMagnitude<=biteReach*biteReach && ClearDefenseLine(a.data.position,target,prey) &&
+                SquidScenery.ClearTube(a.data.position,target,.18f))
             {
                 if(a.data.kind==DefenseSpecies.Remora && CanSeatRemora(a,prey) && TryCapture(a,prey))
                 {
@@ -171,7 +173,7 @@ namespace Raid
                 if(a.data.kind==DefenseSpecies.Stalker)
                 {
                     MarkPredatorContact(a,target);
-                    prey.TakePredatorImpact(a.card.diverDamage*a.data.scale,a.data.forward*2.7f+Vector3.up*.45f);
+                    prey.TakePredatorImpact(DiverImpactDamage(a),a.data.forward*2.7f+Vector3.up*.45f);
                     var side=Vector3.Cross(Vector3.up,a.data.forward)*(a.data.id%2==0?1:-1);
                     a.goal=a.data.position+side*5+a.data.forward*3+Vector3.up*.5f;
                     SetPose(a,AttackerPose.Retreat,2.15f);
@@ -195,7 +197,7 @@ namespace Raid
         {
             previous=a.data.position;
             var direction=a.data.forward;
-            float speed=Mathf.MoveTowards(a.data.velocity.magnitude,topSpeed,32*dt);
+            float speed=Mathf.MoveTowards(a.data.velocity.magnitude,topSpeed,48*dt);
             distance=Mathf.Min(speed*dt,Vector3.Distance(previous,a.goal));
             if(DefenseObstacle(previous,direction,distance+.05f,null,out var obstacle,passCrew:true))
                 distance=Mathf.Clamp(obstacle.distance-.05f,0,distance);
@@ -203,8 +205,7 @@ namespace Raid
             if(distance<.005f || !OutsideAttackEntry(a.data.kind,next,direction,a.data.scale))
                 return false;
             a.data.velocity=(next-previous)/dt;
-            SetAttackerPosition(a,next,direction);
-            return true;
+            return SetAttackerPosition(a,next,direction);
         }
 
         bool RamTouches(DefenseAttacker a,DiverMotor diver,Vector3 previous,float distance)
@@ -212,15 +213,20 @@ namespace Raid
             var chest=CaptiveChest(diver);
             var direction=a.data.forward;
             float along=Mathf.Clamp(Vector3.Dot(chest-previous,direction),0,distance+a.data.scale*.68f);
-            return (previous+direction*along-chest).sqrMagnitude<1.12f*1.12f && ClearDefenseLine(previous,chest,diver);
+            float width=Mathf.Max(1.12f,.76f*a.data.scale);
+            return (previous+direction*along-chest).sqrMagnitude<width*width && ClearDefenseLine(previous,chest,diver) &&
+                SquidScenery.ClearTube(previous,chest,.16f);
         }
 
         void LandRam(DefenseAttacker a,DiverMotor diver)
         {
             a.ramVictims.Add(diver);
             MarkPredatorContact(a,CaptiveChest(diver));
-            diver.TakePredatorImpact(a.card.diverDamage*a.data.scale,a.data.forward*defenseTuning.ramImpulse+Vector3.up*1.65f);
+            diver.TakePredatorImpact(DiverImpactDamage(a),a.data.forward*defenseTuning.ramImpulse+Vector3.up*1.65f);
         }
+
+        static float DiverImpactDamage(DefenseAttacker a) => a.card.diverDamage*a.data.scale/
+            Nereid.DefenseAtmosphereView.PredatorGrowth(a.data.kind);
 
         static void MarkPredatorContact(DefenseAttacker a,Vector3 position)
         {

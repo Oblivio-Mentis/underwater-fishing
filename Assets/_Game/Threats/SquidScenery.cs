@@ -46,6 +46,24 @@ namespace Raid
                 ClearBody(body+front*.58f-side,body+front*.58f+side,scale,motion);
         }
 
+        internal static bool PredatorFits(DefenseSpecies kind,Vector3 position,Quaternion rotation,float scale,Vector3 motion=default)
+        {
+            if(kind==DefenseSpecies.Abductor)return Fits(position,rotation,scale,motion);
+            // The central body and paired fins have different profiles. Sweeping both keeps the
+            // face, tail and side fins outside scenery during fast attacks and tight turns.
+            var (radius,front,tail,beam,keel)=kind switch {
+                DefenseSpecies.Rammer=>(.51f,.80f,1.16f,.73f,-.04f),
+                DefenseSpecies.Stalker=>(.54f,.94f,1.30f,.58f,.05f),
+                DefenseSpecies.Thief=>(.46f,.80f,1.05f,.58f,-.05f),
+                _=>(.40f,.69f,1.11f,.46f,.03f)
+            };
+            Vector3 center=position+rotation*(Vector3.up*(keel*scale));
+            Vector3 axis=rotation*(Vector3.forward*scale);
+            Vector3 side=rotation*(Vector3.right*(beam*scale));
+            return ClearBody(center-axis*tail,center+axis*front,radius*scale,motion) &&
+                ClearBody(center-side,center+side,.24f*scale,motion);
+        }
+
         static bool ClearBody(Vector3 from,Vector3 to,float radius,Vector3 motion)
         {
             if(!ClearTube(from,to,radius))return false;

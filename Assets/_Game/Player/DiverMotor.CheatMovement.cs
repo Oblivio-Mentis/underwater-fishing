@@ -60,7 +60,12 @@ namespace Raid
 
         CollisionFlags MoveSwimmer(Vector3 displacement)
         {
-            if (!CheatNoclip) return _controller.Move(displacement);
+            if (!CheatNoclip)
+            {
+                if(Nereid.NereidVessel.Active)
+                    displacement=MarineSpawn.LimitExpedition(transform.position+displacement)-transform.position;
+                return _controller.Move(displacement);
+            }
             if (displacement.sqrMagnitude > 0f)
             {
                 transform.position += displacement;

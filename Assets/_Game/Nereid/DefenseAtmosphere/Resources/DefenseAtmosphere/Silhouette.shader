@@ -142,8 +142,8 @@ Shader "RAID/Defense/Swarm Silhouette"
                     half falloff=exp2(-8*haloRadius)*.25 + exp2(-49*haloRadius)*1.46;
                     half halo=saturate(1-haloRadius)*falloff*limit*_Fade*i.visibility*smoothstep(.04,.65,i.emergence);
                     halo*=exp2(-d2*.000055);
-                    half3 seaScatter=lerp(i.pigment,half3(.24,.55,.62),saturate(haloRadius*2.8));
-                    return half4(seaScatter*halo*_EyeGlow*i.beat,0);
+                    half3 seaScatter=lerp(half3(.45,.038,.025),half3(.095,.025,.030),saturate(haloRadius*2.8));
+                    return half4(seaScatter*halo*_EyeGlow*i.beat*.62,0);
                 }
                 // Depth-tested opaque fragments keep the finest brackets behind the hull and window frames.
                 half emergence=lerp(smoothstep(.28,.96,i.emergence),smoothstep(.04,.68,i.emergence),luminous);
@@ -165,7 +165,7 @@ Shader "RAID/Defense/Swarm Silhouette"
                 half3 hazeTint=column*.62+pigment*(.035+.18*search)*edge;
                 half3 shadow=lerp(hazeTint,color,max(extinction,search*.89));
                 half eyeFalloff=exp2(-d2*lerp(.000089,.000059,_CloudBatch));
-                half3 lamp=i.pigment*_EyeGlow*eyeFalloff*i.beat;
+                half3 lamp=half3(.46,.028,.022)*_EyeGlow*eyeFalloff*i.beat;
                 return half4(lerp(shadow,lamp,luminous),1);
             }
             ENDHLSL

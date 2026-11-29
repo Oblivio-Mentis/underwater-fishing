@@ -9,7 +9,9 @@ namespace Raid
         readonly List<Vector3> kelpCover=new();
         int coverTier;
 
-        static bool RovesOcean(DefenseSpecies kind)=>kind is DefenseSpecies.Rammer or DefenseSpecies.Stalker;
+        static bool RovesOcean(DefenseSpecies kind)=>kind is DefenseSpecies.Rammer or DefenseSpecies.Stalker or DefenseSpecies.Thief;
+        static float OceanScale(DefenseTuning.Species card)=>card.silhouetteScale*
+            (card.kind==DefenseSpecies.Remora?.78f:DefenseAtmosphereView.PredatorGrowth(card.kind));
 
         void FindKelpCover()
         {
@@ -48,13 +50,13 @@ namespace Raid
             }
         }
 
-        bool TryOceanWater(DefenseSpecies kind,Vector3 sample,float elevation,out Vector3 position)
+        bool TryOceanWater(DefenseSpecies kind,Vector3 sample,float elevation,float scale,out Vector3 position)
         {
             position=default;
             if(!MarineSpawn.Floor(depthTier,sample,out var floor))return false;
             sample.y=floor.point.y+elevation;
-            if(!MarineSpawn.InOpenWater(depthTier,sample,kind==DefenseSpecies.Abductor?1f:.66f) ||
-                !OutsideAttackEntry(kind,sample,Vector3.forward,1))return false;
+            if(!MarineSpawn.InOpenWater(depthTier,sample,scale*(kind==DefenseSpecies.Abductor?1f:.55f)) ||
+                !OutsideAttackEntry(kind,sample,Vector3.forward,scale))return false;
             position=sample;
             return true;
         }
@@ -77,14 +79,14 @@ namespace Raid
             return false;
         }
 
-        bool OpenRoamingSite(DefenseSpecies kind,Vector3 point)
+        bool OpenRoamingSite(DefenseSpecies kind,Vector3 point,float scale)
         {
             int exits=0;
             for(int i=0;i<6;i++)
             {
                 var step=Quaternion.AngleAxis(i*60,Vector3.up)*Vector3.forward*11;
-                if(!TryOceanWater(kind,point+step,5.6f,out var channel) ||
-                    !DefensePathClear(point,channel,ignoreSwimmers:true))continue;
+                if(!TryOceanWater(kind,point+step,5.6f,scale,out var channel) ||
+                    !SquidScenery.PredatorFits(kind,channel,Quaternion.LookRotation(channel-point),scale,channel-point))continue;
                 if(++exits>=2)return true;
             }
             return false;
@@ -110,6 +112,7 @@ namespace Raid
             position=default;
             if(!MarineSpawn.TryBounds(depthTier,out var reef))return false;
             bool remora=kind==DefenseSpecies.Remora, squid=kind==DefenseSpecies.Abductor, roaming=RovesOcean(kind);
+            float scale=OceanScale(defenseTuning.For(kind));
             if(remora)FindKelpCover();
             Vector3 origin=DefenseCenter;
             foreach(var diver in DiverMotor.ServerDivers)
@@ -123,21 +126,25 @@ namespace Raid
                     sample=kelpCover[oceanRandom.Next(kelpCover.Count)]+MarineSpawn.Scatter(oceanRandom,2.2f);
                 else if(i<37)
                 {
-                    float heading=(float)oceanRandom.NextDouble()*360;
+                    float bearing=(float)oceanRandom.NextDouble()*360;
                     float reach=Mathf.Lerp(20,69,(float)oceanRandom.NextDouble());
-                    sample=origin+Quaternion.AngleAxis(heading,Vector3.up)*Vector3.forward*reach;
+                    sample=origin+Quaternion.AngleAxis(bearing,Vector3.up)*Vector3.forward*reach;
                 }
                 else sample=new Vector3(Mathf.Lerp(reef.min.x,reef.max.x,(float)oceanRandom.NextDouble()),0,
                     Mathf.Lerp(reef.min.z,reef.max.z,(float)oceanRandom.NextDouble()));
 
                 float altitude=remora?rise:squid?1.4f+rise:4+rise*1.8f;
-                if(!TryOceanWater(kind,sample,altitude,out var point) || !HiddenOceanArrival(point))continue;
+                if(!TryOceanWater(kind,sample,altitude,scale,out var point) || !HiddenOceanArrival(point))continue;
                 float cover=squid || remora && kelpCover.Count==0?RockCover(point):0;
                 if(squid && cover<1.2f || remora && kelpCover.Count==0 && cover<.62f)continue;
                 float distance=Vector3.Distance(origin,point);
                 float score=cover*3-Mathf.Abs(distance-(squid?39:30))*.13f+(float)oceanRandom.NextDouble()*2;
-                if(score<=best || roaming && !OpenRoamingSite(kind,point))continue;
-                if(squid && !SquidSpawnClear(point,OceanSpawnHeading(point),defenseTuning.For(kind).silhouetteScale))continue;
+                if(score<=best || roaming && !OpenRoamingSite(kind,point,scale))continue;
+                var heading=OceanSpawnHeading(point);
+                bool clear=squid?SquidSpawnClear(point,heading,scale):
+                    SquidScenery.PredatorFits(kind,point,Quaternion.LookRotation(heading),scale) &&
+                    SquidScenery.HasEntrance(point,reef.max.y+1f);
+                if(!clear)continue;
                 best=score;position=point;
             }
             return best>float.NegativeInfinity;
@@ -150,25 +157,36 @@ namespace Raid
             var start=a.data.position;
             var heading=Vector3.ProjectOnPlane(a.data.forward,Vector3.up).normalized;
             if(heading.sqrMagnitude<.1f)heading=Vector3.forward;
+            var explored=Vector3.ProjectOnPlane(a.patrolHeading,Vector3.up).normalized;
+            bool blocked=a.patrolStall>.65f;
             float best=float.NegativeInfinity;
             point=start;
-            for(int i=0;i<20;i++)
+            float offset=(float)oceanRandom.NextDouble()*30;
+            for(int i=0;i<30;i++)
             {
-                float yaw=(float)oceanRandom.NextDouble()*2-1;
-                var direction=Quaternion.AngleAxis(yaw*(i<12?108:180),Vector3.up)*heading;
+                float yaw=i%10*36+offset;
+                var direction=Quaternion.AngleAxis(yaw,Vector3.up)*heading;
                 float fraction=(float)oceanRandom.NextDouble();
-                float reach=roaming?Mathf.Lerp(i<12?8:4,i<12?23:13,fraction):Mathf.Lerp(1.5f,squid?5.5f:3.7f,fraction);
+                float reach=roaming?Mathf.Lerp(i<10?17:i<20?9:4,i<10?29:i<20?17:8,fraction):Mathf.Lerp(1.5f,squid?5.5f:3.7f,fraction);
                 Vector3 near=roaming?start:a.exit;
-                float altitude=roaming?Mathf.Lerp(3.4f,9,fraction):squid?2.3f+fraction*1.6f:1+fraction*1.15f;
-                if(!TryOceanWater(kind,near+direction*reach,altitude,out var candidate) ||
-                    !DefensePathClear(start,candidate,ignoreSwimmers:roaming) || (candidate-start).sqrMagnitude<(roaming?12:1.3f))continue;
-                if(squid && !SquidScenery.Fits(candidate,Quaternion.LookRotation(candidate-start),a.data.scale,candidate-start))continue;
+                float altitude=roaming?Mathf.Lerp(i<20?4.2f:7f,i<20?9f:13f,fraction):squid?2.3f+fraction*1.6f:1+fraction*1.15f;
+                bool findOpenWater=blocked && squid && i>=10;
+                if(findOpenWater)
+                {
+                    near=start;
+                    altitude=Mathf.Lerp(4.2f,8.4f,fraction);
+                    reach=Mathf.Lerp(2.6f,6.6f,fraction);
+                }
+                if(!TryOceanWater(kind,near+direction*reach,altitude,a.data.scale,out var candidate) ||
+                    (candidate-start).sqrMagnitude<(roaming?12:1.3f) ||
+                    !DefenseSwimLegClear(start,candidate,null,a,ignoreSwimmers:true))continue;
                 if(kind==DefenseSpecies.Remora && kelpCover.Count>0 && !NearVegetation(candidate))continue;
-                float score=Vector3.Dot((candidate-start).normalized,a.data.forward)*2+
-                    Mathf.Min(1,Vector3.Distance(a.previousPatrol,candidate)*.10f)+fraction*(roaming?1.2f:.5f);
-                if(roaming)score+=Mathf.Min(2,RockCover(candidate))*.62f-
-                    Mathf.Max(0,Vector3.Distance(a.exit,candidate)-defenseTuning.oceanTerritoryRadius*1.45f)*.24f;
-                else if(squid)score+=RockCover(candidate)*1.3f;
+                float score=Vector3.Dot(direction,heading)*1.8f+
+                    Mathf.Min(1.8f,Vector3.Distance(a.previousPatrol,candidate)*.12f)+fraction*.55f;
+                if(roaming)score+=Mathf.Min(2,RockCover(candidate))*.48f+reach*.12f+
+                    Vector3.Dot(direction,explored)*.85f-
+                    Mathf.Max(0,Vector3.Distance(a.exit,candidate)-defenseTuning.oceanTerritoryRadius*1.65f)*.20f;
+                else if(squid)score+=findOpenWater?4.6f+fraction:RockCover(candidate)*1.3f;
                 if(score<=best)continue;
                 point=candidate;best=score;
             }
@@ -181,27 +199,25 @@ namespace Raid
             bool roaming=RovesOcean(kind);
             float arrival=roaming?2.2f:kind==DefenseSpecies.Abductor?1.1f:.66f;
             bool arrived=(a.patrolPoint-a.data.position).sqrMagnitude<arrival*arrival;
-            if(DefenseClock>=a.patrolUntil || arrived && DefenseClock>=a.nextPatrolPick)
+            a.patrolStall=!arrived && a.data.velocity.sqrMagnitude<.20f?a.patrolStall+dt:0;
+            if(a.patrolStall>.65f)a.patrolUntil=DefenseClock;
+            if(DefenseClock>=a.nextPatrolPick && (arrived || DefenseClock>=a.patrolUntil))
             {
                 if(PickOceanPatrol(a,out var next))
                 {
                     a.previousPatrol=a.patrolPoint;
                     a.patrolPoint=next;
-                    a.patrolUntil=DefenseClock+(roaming?7:5);
+                    a.patrolHeading=(next-a.data.position).normalized;
+                    a.patrolUntil=DefenseClock+(roaming?12:6);
+                    a.nextPatrolPick=DefenseClock+.26;
                 }
-                else a.patrolUntil=DefenseClock+.8f;
-                a.nextPatrolPick=DefenseClock+.65f;
+                else a.nextPatrolPick=DefenseClock+.36;
             }
             float fraction=kind switch {DefenseSpecies.Rammer=>.88f,DefenseSpecies.Stalker=>.72f,
-                DefenseSpecies.Abductor=>.39f,DefenseSpecies.Remora=>.47f,_=>.58f};
-            if(roaming)SwimOceanLeg(a,a.card.speed*fraction,dt);
-            else Steer(a,a.patrolPoint,a.card.speed*fraction,dt,arrival:arrival);
-            a.patrolStall=!arrived && a.data.velocity.sqrMagnitude<.20f?a.patrolStall+dt:0;
-            if(a.patrolStall>.9f)
-            {
-                a.patrolStall=0;
-                a.patrolUntil=DefenseClock;
-            }
+                DefenseSpecies.Abductor=>.43f,DefenseSpecies.Remora=>.47f,_=>.58f};
+            if(kind is DefenseSpecies.Abductor or DefenseSpecies.Remora)
+                fraction*=Mathf.Lerp(.55f,1.64f,PredatorPump(a.data,DefenseClock));
+            SwimOceanLeg(a,a.card.speed*fraction,dt);
         }
 
         void SwimOceanLeg(DefenseAttacker a,float speed,float dt)
@@ -211,30 +227,29 @@ namespace Raid
             if(target.sqrMagnitude<.0225f){a.data.velocity=Vector3.zero;return;}
             Vector3 course=target.normalized;
             float moving=a.data.velocity.magnitude;
-            Vector3 old=moving>.3f?a.data.velocity/moving:course;
-            var arc=Vector3.RotateTowards(old,course,dt*2.65f,0).normalized;
-            float step=Mathf.Min(target.magnitude,Mathf.MoveTowards(moving,speed,dt*7.5f)*dt);
+            Vector3 old=moving>.3f?a.data.velocity/moving:a.data.forward;
+            var arc=Vector3.RotateTowards(old,course,dt*3.45f,0).normalized;
+            float alignment=Mathf.SmoothStep(.24f,1,Mathf.InverseLerp(-.5f,.8f,Vector3.Dot(arc,course)));
+            float step=Mathf.Min(target.magnitude,Mathf.MoveTowards(moving,speed*alignment,dt*10.4f)*dt);
             var next=from+arc*step;
-            if(!OceanStepFree(a,from,next,arc,step))
+            Vector3 facing=Vector3.RotateTowards(a.data.forward,arc,dt*5f,0).normalized;
+            if(!OutsideAttackEntry(a.data.kind,next,facing,a.data.scale) || !SetAttackerPosition(a,next,facing))
             {
-                arc=course;
-                step*=.70f;
-                next=from+course*step;
-                if(!OceanStepFree(a,from,next,course,step))
+                var recovered=from+course*(step*.82f);
+                facing=Vector3.RotateTowards(a.data.forward,course,dt*7f,0).normalized;
+                bool escape=OutsideAttackEntry(a.data.kind,recovered,facing,a.data.scale) && SetAttackerPosition(a,recovered,facing);
+                if(!escape)
+                    escape=OutsideAttackEntry(a.data.kind,recovered,a.data.forward,a.data.scale) &&
+                        SetAttackerPosition(a,recovered,a.data.forward);
+                if(!escape)
                 {
                     a.data.velocity=Vector3.zero;
-                    a.patrolUntil=DefenseClock+.18f;
+                    a.patrolUntil=DefenseClock;
                     return;
                 }
             }
-            Vector3 facing=Vector3.RotateTowards(a.data.forward,arc,dt*4,0).normalized;
-            a.data.velocity=arc*(step/dt);
-            SetAttackerPosition(a,next,facing);
+            a.data.velocity=(a.data.position-from)/dt;
         }
-
-        bool OceanStepFree(DefenseAttacker a,Vector3 from,Vector3 next,Vector3 course,float step) =>
-            !DefenseObstacle(from,course,step+.045f,null,out _,passCrew:true) &&
-            !DefenseOccupied(next,null,ignoreSwimmers:true) && OutsideAttackEntry(a.data.kind,next,course,a.data.scale);
 
         bool InOceanTerritory(DefenseAttacker a,DiverMotor prey)
         {

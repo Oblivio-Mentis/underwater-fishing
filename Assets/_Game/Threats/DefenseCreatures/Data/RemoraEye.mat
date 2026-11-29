@@ -25,6 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _PredatorEye: 1
     - _Glow: 1.31
     - _Hide: 0.18
     - _PigmentLightCap: 1.26

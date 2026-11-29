@@ -461,6 +461,8 @@ namespace Raid
             var state=_state.Value; state.Oxygen=Mathf.Max(state.Oxygen,tuning.rescueOxygen); _state.Value=state;
         }
 
+        float observedHealth=-1,pendingBlood,nextDamagePlume;
+
         private void LateUpdate()
         {
             if (!IsClientInitialized) return;
@@ -470,6 +472,22 @@ namespace Raid
                 transform.position = Vector3.Lerp(transform.position, _state.Value.Position, blend);
                 Quaternion rotation=IsDead?_state.Value.BodyRotation:Quaternion.Euler(0f,_state.Value.Yaw,0f);
                 transform.rotation = Quaternion.Slerp(transform.rotation, rotation, blend);
+            }
+            float health=Health;
+            float loss=observedHealth<0?0:Mathf.Max(0,observedHealth-health);
+            observedHealth=health;
+            if(IsInside)pendingBlood=0;
+            else
+            {
+                pendingBlood+=loss;
+                if(pendingBlood>.15f && Time.time>=nextDamagePlume)
+                {
+                    var side=transform.right*(IsOwner?.36f:.14f);
+                    var source=transform.position+side+transform.forward*.24f+Vector3.up*.32f;
+                    UnderwaterParticles.Blood(source,side+transform.forward*.12f,Mathf.Lerp(.37f,.86f,pendingBlood/13f),impact:pendingBlood>2.5f);
+                    pendingBlood=0;
+                    nextDamagePlume=Time.time+.43f;
+                }
             }
             if (IsOwner && _camera != null) UpdateOwnerView();
         }

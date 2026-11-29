@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -8,9 +9,11 @@ namespace Raid
         Material raidWakeMaterial;
         MaterialPropertyBlock predatorSkin;
         static readonly int PredatorFinish=Shader.PropertyToID("_PredatorFinish");
+        readonly Dictionary<DefenseSpecies,Mesh> predatorCrests=new();
 
         void SetPredatorSkin(Transform root,DefenseSpecies kind)
         {
+            AddPredatorCrest(root,kind);
             predatorSkin??=new MaterialPropertyBlock();
             var tones=kind switch {
                 DefenseSpecies.Rammer=>new Vector4(.23f,.55f,.67f,1.1f),
@@ -25,6 +28,65 @@ namespace Raid
                 predatorSkin.SetVector(PredatorFinish,tones);
                 skin.SetPropertyBlock(predatorSkin);
             }
+        }
+
+        void AddPredatorCrest(Transform root,DefenseSpecies kind)
+        {
+            if(kind==DefenseSpecies.Remora || !root.TryGetComponent<SkinnedMeshRenderer>(out var rig))return;
+            var body=root.Find("Body");
+            if(!body || !rig.sharedMesh || !rig.sharedMesh.isReadable || !rig.sharedMaterial)return;
+            if(!predatorCrests.TryGetValue(kind,out var crest))
+            {
+                var source=rig.sharedMesh.vertices;
+                var points=new List<Vector3>();
+                var paint=new List<Color>();
+                var triangles=new List<int>();
+                int plates=kind==DefenseSpecies.Abductor?4:6;
+                var pigment=kind switch {
+                    DefenseSpecies.Rammer=>new Color(.17f,.235f,.28f),
+                    DefenseSpecies.Stalker=>new Color(.16f,.145f,.225f),
+                    DefenseSpecies.Abductor=>new Color(.26f,.155f,.265f),
+                    _=>new Color(.12f,.215f,.175f)
+                };
+                for(int i=0;i<plates;i++)
+                {
+                    float t=i/(plates-1f);
+                    float z=Mathf.Lerp(.69f,-.58f,t);
+                    // Find the surface of the actual swim mesh at this point on the spine.
+                    float surface=float.NegativeInfinity;
+                    foreach(var point in source)
+                        if(Mathf.Abs(point.x)<.24f && Mathf.Abs(point.z-z)<.12f)surface=Mathf.Max(surface,point.y);
+                    if(float.IsNegativeInfinity(surface))continue;
+                    var center=new Vector3(0,surface-.075f,z);
+                    float peak=Mathf.Lerp(kind==DefenseSpecies.Stalker?.42f:.29f,.105f,t);
+                    float width=(kind==DefenseSpecies.Abductor?.24f:.16f)*(1-.25f*t);
+                    float length=Mathf.Lerp(.20f,.105f,t);
+                    int v=points.Count;
+                    points.Add(center+new Vector3(-width,0,length*.38f));
+                    points.Add(center+new Vector3(width,0,length*.38f));
+                    points.Add(center+new Vector3(0,-.06f,-length*1.65f));
+                    points.Add(center+new Vector3(0,peak,-length*.66f));
+                    paint.Add(pigment*.63f);paint.Add(pigment*.86f);
+                    paint.Add(pigment*.58f);paint.Add(pigment*1.48f);
+                    triangles.Add(v);triangles.Add(v+3);triangles.Add(v+1);
+                    triangles.Add(v);triangles.Add(v+2);triangles.Add(v+3);
+                    triangles.Add(v+1);triangles.Add(v+3);triangles.Add(v+2);
+                }
+                crest=new Mesh{name=kind+" dorsal armour"};
+                crest.SetVertices(points);crest.SetColors(paint);crest.SetTriangles(triangles,0);
+                crest.RecalculateNormals();crest.UploadMeshData(true);
+                predatorCrests[kind]=crest;
+            }
+            var node=new GameObject("Dorsal armour",typeof(MeshFilter),typeof(MeshRenderer));
+            node.transform.SetParent(body,false);
+            node.GetComponent<MeshFilter>().sharedMesh=crest;
+            node.GetComponent<MeshRenderer>().sharedMaterial=rig.sharedMaterial;
+        }
+
+        void ReleasePredatorCrests()
+        {
+            foreach(var crest in predatorCrests.Values)Destroy(crest);
+            predatorCrests.Clear();
         }
 
         Material PredatorWake()
@@ -48,12 +110,35 @@ namespace Raid
             bool pump=actor.kind is DefenseSpecies.Abductor or DefenseSpecies.Remora;
             bool cruising=pace>.12f && actor.pose is AttackerPose.Approach or AttackerPose.Retreat or AttackerPose.Carry;
             if(pump && cruising && view.previousJet<.62f && view.jet>=.62f)BurstRaider(view,actor,true);
+            float dt=Mathf.Max(.002f,Time.deltaTime);
+            var previousVelocity=view.wakeVelocity;
+            var previousHeading=view.wakeHeading;
+            view.wakeVelocity=Vector3.Lerp(previousVelocity,actor.velocity,1-Mathf.Exp(-dt*11));
+            view.wakeHeading=view.root.forward;
+            float acceleration=(view.wakeVelocity-previousVelocity).magnitude/dt;
+            float yaw=previousHeading.sqrMagnitude>.1f?Vector3.Angle(previousHeading,view.wakeHeading)/dt:0;
+            float churn=Mathf.Clamp01(Mathf.Max(acceleration*.056f,yaw*.007f)+.26f*(rushing?1:0));
+            view.wakeTurbulence=Mathf.Lerp(view.wakeTurbulence,churn,1-Mathf.Exp(-dt*(churn>view.wakeTurbulence?14:3.6f)));
+            if(pace>.11f && Time.time>=view.nextWakeBubble)
+            {
+                float force=Mathf.Clamp01(view.wakeTurbulence+pace*.25f);
+                view.nextWakeBubble=Time.time+Mathf.Lerp(.19f,.055f,force);
+                Vector3 tail=view.tip?view.tip.position:view.root.TransformPoint(Vector3.back*.94f);
+                Vector3 eject=-view.root.forward*Mathf.Lerp(.6f,3.25f,force)+view.root.right*Mathf.Sin(view.phase)*force;
+                int count=Mathf.RoundToInt(Mathf.Lerp(2,10,force));
+                UnderwaterParticles.Bubbles(tail,eject,count,Mathf.Sqrt(actor.scale),Mathf.Lerp(.08f,.47f,force)*actor.scale);
+                if(force>.55f)
+                {
+                    var fin=Vector3.Lerp(view.root.position,tail,.49f)+view.root.right*Mathf.Sign(Mathf.Sin(view.phase))*(actor.scale*.43f);
+                    UnderwaterParticles.Bubbles(fin,eject*.87f,4,actor.scale*.76f,.24f*actor.scale);
+                }
+            }
             var style=actor.kind switch {
-                DefenseSpecies.Rammer=>(.69f,.72f,.76f,new Color(.59f,.87f,.91f)),
-                DefenseSpecies.Remora=>(.31f,.35f,.44f,new Color(.47f,.76f,.62f)),
-                DefenseSpecies.Thief=>(.78f,.30f,.52f,new Color(.46f,.72f,.77f)),
-                DefenseSpecies.Abductor=>(.54f,.46f,.46f,new Color(.58f,.63f,.81f)),
-                _=>(.43f,.36f,.50f,new Color(.50f,.81f,.92f))
+                DefenseSpecies.Rammer=>(1.28f,.72f,.43f,new Color(.75f,.88f,.90f)),
+                DefenseSpecies.Remora=>(.72f,.35f,.34f,new Color(.54f,.77f,.70f)),
+                DefenseSpecies.Thief=>(1.00f,.39f,.35f,new Color(.59f,.79f,.82f)),
+                DefenseSpecies.Abductor=>(1.13f,.48f,.36f,new Color(.64f,.73f,.86f)),
+                _=>(1.19f,.47f,.42f,new Color(.68f,.83f,.91f))
             };
             if(view.wake==null && (rushing || cruising))
             {
@@ -66,10 +151,10 @@ namespace Raid
                     var trail=view.wake[i]=node.AddComponent<TrailRenderer>();
                     trail.sharedMaterial=raidWakeMaterial;
                     trail.time=style.Item1*(i==0?1:.73f);
-                    trail.minVertexDistance=.10f;
+                    trail.minVertexDistance=.14f;
                     trail.numCornerVertices=2;
                     trail.textureMode=LineTextureMode.Stretch;
-                    trail.widthCurve=new AnimationCurve(new Keyframe(0,.42f),new Keyframe(.19f,1),new Keyframe(1,0));
+                    trail.widthCurve=new AnimationCurve(new Keyframe(0,.29f),new Keyframe(.24f,.87f),new Keyframe(.67f,1),new Keyframe(1,.73f));
                     trail.colorGradient=new Gradient{
                         colorKeys=new[]{new GradientColorKey(style.Item4,0),new GradientColorKey(style.Item4*.51f,1)},
                         alphaKeys=new[]{new GradientAlphaKey(style.Item3,0),new GradientAlphaKey(style.Item3*.45f,.45f),new GradientAlphaKey(0,1)}};
@@ -86,60 +171,23 @@ namespace Raid
                 float tail=actor.kind==DefenseSpecies.Abductor?-.44f:actor.kind==DefenseSpecies.Remora?-1.03f:-.90f;
                 float fan=pump?Mathf.Lerp(1.32f,.49f,view.jet):1;
                 trail.transform.localPosition=new Vector3(side*(spacing+.11f*Mathf.Sin(view.phase))*fan,.06f,tail);
-                float strength=rushing?Mathf.Lerp(.45f,1.25f,pace):Mathf.Lerp(.16f,.42f,pace);
+                float strength=Mathf.Lerp(.21f,1.42f,Mathf.Clamp01(view.wakeTurbulence*.89f+pace*.39f));
                 if(pump && !rushing)strength*=Mathf.Lerp(.24f,1.35f,view.jet);
                 trail.widthMultiplier=style.Item2*strength*actor.scale;
-                trail.emitting=(rushing && pace>.15f || cruising && (!pump || view.jet>.18f));
+                trail.emitting=pace>.12f && (!pump || rushing || view.jet>.22f);
             }
         }
 
         void BurstRaider(VisibleAttacker view,AttackerSnapshot actor,bool swimPulse=false,bool impact=false)
         {
-            if(!view.thrust)
-            {
-                var material=Resources.Load<Material>("NereidBubbles");
-                if(!material)return;
-                var node=new GameObject("Raider burst bubbles");
-                node.transform.SetParent(view.root,false);
-                view.thrust=node.AddComponent<ParticleSystem>();
-                view.thrust.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-                var main=view.thrust.main;
-                main.playOnAwake=false;main.loop=false;main.maxParticles=65;
-                main.simulationSpace=ParticleSystemSimulationSpace.World;
-                main.startLifetime=new ParticleSystem.MinMaxCurve(.32f,1.04f);
-                main.startSize=new ParticleSystem.MinMaxCurve(.022f,.092f);
-                main.startSpeed=new ParticleSystem.MinMaxCurve(1.5f,3.6f);
-                var drag=view.thrust.limitVelocityOverLifetime;
-                drag.enabled=true;drag.limit=1.35f;drag.dampen=.44f;
-                var tint=view.thrust.colorOverLifetime;
-                tint.enabled=true;
-                tint.color=new Gradient {
-                    colorKeys=new[]{new GradientColorKey(new Color(.66f,.93f,.95f),0),new GradientColorKey(new Color(.36f,.68f,.78f),1)},
-                    alphaKeys=new[]{new GradientAlphaKey(.84f,0),new GradientAlphaKey(.47f,.35f),new GradientAlphaKey(0,1)}
-                };
-                var emission=view.thrust.emission;
-                emission.enabled=false;
-                var shape=view.thrust.shape;
-                shape.shapeType=ParticleSystemShapeType.Cone;
-                shape.angle=38;
-                shape.radius=.20f;
-                var renderer=node.GetComponent<ParticleSystemRenderer>();
-                renderer.sharedMaterial=material;
-                renderer.renderMode=ParticleSystemRenderMode.Billboard;
-            }
             bool contact=!swimPulse && (actor.pose is AttackerPose.Latch or AttackerPose.Tongue ||
                 actor.kind==DefenseSpecies.Stalker && actor.pose==AttackerPose.Retreat);
-            Vector3 origin=contact && view.mouth?view.mouth.localPosition:
-                swimPulse && actor.kind==DefenseSpecies.Abductor?new Vector3(0,-.25f,.23f):new Vector3(0,0,-.96f);
-            view.thrust.transform.localPosition=origin;
-            view.thrust.transform.localRotation=Quaternion.Euler(contact?-55:18,contact?0:180,0);
-            var cone=view.thrust.shape;
-            cone.shapeType=impact?ParticleSystemShapeType.Sphere:ParticleSystemShapeType.Cone;
-            cone.angle=swimPulse?21:contact?44:30;
-            cone.radius=impact?.39f:swimPulse?.15f:.20f;
-            if(impact)view.thrust.transform.position=actor.impactWorld;
-            view.thrust.Emit(impact?actor.kind==DefenseSpecies.Rammer?39:24:swimPulse?actor.kind==DefenseSpecies.Abductor?17:8:
-                actor.pose==AttackerPose.Tongue?25:contact?20:actor.kind==DefenseSpecies.Rammer?44:22);
+            Vector3 origin=impact?actor.impactWorld:contact && view.mouth?view.mouth.position:
+                view.root.TransformPoint(swimPulse && actor.kind==DefenseSpecies.Abductor?new Vector3(0,-.25f,.23f):new Vector3(0,0,-1.06f));
+            Vector3 eject=impact?Vector3.zero:view.root.forward*(contact?2.6f:-3.2f);
+            int count=impact?actor.kind==DefenseSpecies.Rammer?42:27:swimPulse?actor.kind==DefenseSpecies.Abductor?18:9:
+                actor.pose==AttackerPose.Tongue?25:contact?20:actor.kind==DefenseSpecies.Rammer?42:25;
+            UnderwaterParticles.Bubbles(origin,eject,count,Mathf.Sqrt(actor.scale),impact?.43f:.27f*actor.scale);
         }
 
         void BeginPredatorImpact(VisibleAttacker view,AttackerSnapshot actor)
