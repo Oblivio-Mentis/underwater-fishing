@@ -40,7 +40,7 @@ namespace Raid
             {
                 "swim" => Swim(),
                 "catch" => Catch(),
-                "angler" => Angler(),
+                "stalker" or "angler" => Angler(),
                 _ => null
             };
             if (body == null) { Fail("unknown scenario " + scenario); yield break; }
@@ -246,7 +246,7 @@ namespace Raid
             {
                 string stage = threats.AnglerStage.ToString();
                 if (stages.Count == 0 || stages[stages.Count - 1] != stage) stages.Add(stage);
-                SetPhase("angler " + stage + " d=" + Vector3.Distance(Host.transform.position, threats.AnglerPosition).ToString("F1"));
+                SetPhase("Stalker " + stage + " d=" + Vector3.Distance(Host.transform.position, threats.AnglerPosition).ToString("F1"));
                 Aim(threats.AnglerPosition + Vector3.up * .2f);
                 yield return null;
             }

@@ -111,7 +111,7 @@ namespace Raid.Nereid.Editor
                     throw new InvalidOperationException("Owned release unavailable.");
                 Vector3 releasePoint=diver.transform.position+Vector3.up*.6f;
                 float releaseRange=Vector3.Distance(scout.transform.position,releasePoint);
-                yield return Wait("Fish clears the angler after "+(breakLine?"a broken line":"manual release"),
+                yield return Wait("Fish clears the Stalker after "+(breakLine?"a broken line":"manual release"),
                     ()=>tool.HookedFish==null && scout.Startled && Vector3.Distance(scout.transform.position,releasePoint)>releaseRange+3f,3);
                 Place(new Vector3(1,1.1f,1));
                 yield return Wait("Escaped fish resumes its patrol",()=>scout.Mode==FishMode.Roam && !scout.Startled,6);
@@ -144,18 +144,18 @@ namespace Raid.Nereid.Editor
             yield return Wait("Stalker gives a display before contact",()=>threats.AnglerStage==ThreatDirector.HuntStage.Display,8);
             yield return Wait("Stalker charges after its warning",()=>threats.AnglerStage==ThreatDirector.HuntStage.Pursuit);
             yield return Wait("Swept bite removes oxygen exactly once",()=>diver.Oxygen<=health-10 && threats.BiteSequence==bites+1 && threats.Message.Contains("Сталкер"));
-            yield return Wait("Angler overshoots past the diver after the bite",()=>threats.AnglerStage==ThreatDirector.HuntStage.Overshoot);
+            yield return Wait("Stalker overshoots past the diver after the bite",()=>threats.AnglerStage==ThreatDirector.HuntStage.Overshoot);
             Place(new Vector3(1,1.1f,1));
-            yield return Wait("Angler loses its prey in shelter and withdraws",()=>threats.AnglerStage==ThreatDirector.HuntStage.Recovery,6);
-            yield return Wait("Angler returns to patrol",()=>threats.AnglerStage==ThreatDirector.HuntStage.Watching,8);
+            yield return Wait("Stalker loses its prey in shelter and withdraws",()=>threats.AnglerStage==ThreatDirector.HuntStage.Recovery,6);
+            yield return Wait("Stalker returns to patrol",()=>threats.AnglerStage==ThreatDirector.HuntStage.Watching,8);
             bites=threats.BiteSequence;
             Place(AnglerWater(3.8f));
-            yield return Wait("Patrolling angler circles a second time",()=>threats.AnglerStage==ThreatDirector.HuntStage.Circle);
+            yield return Wait("Patrolling Stalker circles a second time",()=>threats.AnglerStage==ThreatDirector.HuntStage.Circle);
             yield return Wait("Second display",()=>threats.AnglerStage==ThreatDirector.HuntStage.Display,8);
             yield return Wait("Lunge is committed before dodging",()=>threats.AnglerStage==ThreatDirector.HuntStage.Pursuit);
             health=diver.Oxygen;
             Place(AnglerWater(7.8f,diver.transform.position-threats.AnglerPosition));
-            yield return Wait("A sideways dodge avoids the committed lunge and the angler repositions",()=>
+            yield return Wait("A sideways dodge avoids the committed lunge and the Stalker repositions",()=>
                 threats.AnglerStage is ThreatDirector.HuntStage.Overshoot or ThreatDirector.HuntStage.Circle or ThreatDirector.HuntStage.Recovery &&
                 threats.BiteSequence==bites && diver.Oxygen>health-8);
             Place(ThreatDirector.ClamBed+Vector3.up*.21f);
@@ -266,7 +266,7 @@ namespace Raid.Nereid.Editor
                     hit.collider.GetComponentInParent<DiverMotor>()!=null)
                     return point;
             }
-            throw new InvalidOperationException("No open water for the angler encounter fixture.");
+            throw new InvalidOperationException("No open water for the Stalker encounter fixture.");
         }
 
         static void Stage(int tier)

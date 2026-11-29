@@ -342,7 +342,7 @@ namespace Raid
                     low=Math.Min(low,light);high=Math.Max(high,light);
                 }
                 Check(high-low>45,"underwater camera renders actual scene detail into the captured frame");
-                report.screenshot="captured-angler.png";
+                report.screenshot="captured-stalker.png";
                 File.WriteAllBytes(Path.Combine(output,report.screenshot),image.EncodeToPNG());
             }
             finally
@@ -404,7 +404,7 @@ namespace Raid
             int biomass=world.Team.biomass,chitin=world.Team.chitin;
             Check(world.Team.CreditProcessedCatch(processed,world.progression,out var materials) &&
                 materials.biomass>0 && materials.chitin>0 && world.Team.biomass>biomass && world.Team.chitin>chitin &&
-                !world.Team.Feed(processed),"processing a delivered reef angler pays materials once");
+                !world.Team.Feed(processed),"processing a delivered reef Stalker pays materials once");
             world.Team.rigs.Remove(hand);
 
             var automatic=Stage("cage",ground);
@@ -415,7 +415,7 @@ namespace Raid
             world.TrialTickFishery(automatic,.1f);
             Check(automatic.mode=="placed" && Use(automatic,host),"a purchased sensor alone still needs a volunteer");
             world.TrialTickFishery(automatic,.1f);
-            Check(automatic.mode=="closing" && Use(automatic,host,"alternate"),"sensor recognizes the live angler and starts closure with a volunteer");
+            Check(automatic.mode=="closing" && Use(automatic,host,"alternate"),"sensor recognizes the live Stalker and starts closure with a volunteer");
             GrantModule("cage","bait");GrantModule("cage","auto");GrantModule("cage","delivery");
             world.TrialTickFishery(automatic,.1f);
             Check(automatic.mode=="closing" && automatic.baitId<0 && !world.IsCageBait(host),"autonomous mode and artificial bait start a real catch without a volunteer");
