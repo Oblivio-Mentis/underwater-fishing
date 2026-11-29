@@ -63,6 +63,9 @@ Shader "RAID/VFX/Fishing Displaced Water"
                 float2 other=p.xy-drift+float2(.29,.10);
                 float2 roll=float2(-a.y,a.x)*exp2(-5.5*dot(a,a))
                     -float2(-other.y,other.x)*exp2(-5.2*dot(other,other));
+                // A sheds a narrow laminar slip, B a rolling pair, C spreads the pair into a broad fan.
+                if (flow.z<1.5) roll=lerp(float2(.46*p.x,-.22*p.y),roll,.32);
+                if (flow.z>2.5) roll+=float2(.56*p.x,-.18*p.y)*(1-saturate(p.z*p.z));
                 float front=p.z-lerp(-.54,.52,t)+.32*dot(p.xy,p.xy)+.1*sin(p.x*3+seed);
                 float pressure=front*exp2(-10*front*front);
                 float envelope=(1-smoothstep(.22,1,dot(p,p)))*saturate((leave-enter)*sqrt(aa)*.78);

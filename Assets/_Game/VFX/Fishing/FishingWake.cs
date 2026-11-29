@@ -12,7 +12,8 @@ namespace Raid.Vfx
         struct Vortex
         {
             public Vector3 center, heading, across, up;
-            public float start, life, radius, length, bend, phase;
+            public float start, life, radius, length, bend, phase, travel;
+            public FishingWaterForm form;
             public bool important;
         }
 
@@ -49,7 +50,7 @@ namespace Raid.Vfx
         }
 
         public static void Emit(Vector3 point, Vector3 push, Vector3 fishForward, float radius, float length,
-            float bend, float lifetime, bool priority)
+            float bend, float lifetime, bool priority, FishingWaterForm form=FishingWaterForm.Ribbon, float travel=1f)
         {
             if (disabled || !WaterFx.PresentationEnabled || bend <= 0 || radius <= 0 || length <= 0 || lifetime <= 0 ||
                 !Application.isPlaying || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || !WaterFx.WaterAt(point)) return;
@@ -61,10 +62,10 @@ namespace Raid.Vfx
                 live = new GameObject("Fishing water displacement").AddComponent<FishingWake>();
                 live.Initialize(material);
             }
-            live.Add(point, push, fishForward, radius, length, bend, lifetime, priority);
+            live.Add(point, push, fishForward, radius, length, bend, lifetime, priority, form, travel);
         }
 
-        void Add(Vector3 point, Vector3 push, Vector3 fishForward, float radius, float length, float bend, float life, bool important)
+        void Add(Vector3 point, Vector3 push, Vector3 fishForward, float radius, float length, float bend, float life, bool important, FishingWaterForm form, float travel)
         {
             if (!eye || !eye.isActiveAndEnabled) eye = Camera.main;
             if (!eye || (eye.transform.position - point).sqrMagnitude > 28f*28f) return;
@@ -87,7 +88,7 @@ namespace Raid.Vfx
             packets[slot] = new Vortex
             {
                 center=point, heading=z, across=x, up=Vector3.Cross(z,x), start=now, life=life,
-                radius=radius, length=length, bend=bend, phase=(++serial%29)*.83f, important=important
+                radius=radius, length=length, bend=bend, phase=(++serial%29)*.83f, important=important, form=form, travel=Mathf.Max(.1f,travel)
             };
             pending = true;
         }
@@ -106,12 +107,12 @@ namespace Raid.Vfx
                 float expand = Mathf.Lerp(.67f, 1.28f, t);
                 float wide = p.radius * expand;
                 float deep = p.length * Mathf.Lerp(.64f, 1.17f, t);
-                var c = p.center + p.heading*p.length*(.19f + .76f*t) + p.across*p.radius*t*.36f + Vector3.up*(.07f*t);
+                var c = p.center + p.heading*p.length*(.19f + .76f*t*p.travel) + p.across*p.radius*t*.36f + Vector3.up*(.07f*t);
                 centers[i] = new Vector4(c.x,c.y,c.z,t);
                 across[i] = Axis(p.across,wide);
                 up[i] = Axis(p.up,wide*.78f);
                 headings[i] = Axis(p.heading,deep);
-                flow[i] = new Vector4(p.bend, p.phase, 0, 0);
+                flow[i] = new Vector4(p.bend, p.phase, (int)p.form, 0);
                 var span = new Bounds(c,Vector3.one*(2*(wide*1.78f+deep)));
                 if (any) bounds.Encapsulate(span); else bounds=span;
                 any=true;
