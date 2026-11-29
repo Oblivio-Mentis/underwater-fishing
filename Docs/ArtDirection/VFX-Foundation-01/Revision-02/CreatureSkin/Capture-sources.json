@@ -30,6 +30,15 @@
         "dy": "-0.09921",
         "dz": "0.22879",
         "fov": "51.228"
+      },
+      "fishAtStill": {
+        "object": 11,
+        "mode": "Struggling",
+        "behaviour": "SurgeWindup",
+        "hookSeq": 2,
+        "tugSeq": 0,
+        "windupStart": 11.596493,
+        "nextSurgeStart": 12.742124
       }
     },
     {
