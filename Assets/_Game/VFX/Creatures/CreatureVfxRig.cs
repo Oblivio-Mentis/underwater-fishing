@@ -19,6 +19,8 @@ namespace Raid
         string[] paths;
         Vector3[] previous, speeds;
         double[] clocks;
+        double poseClock=double.NaN;
+        public void SetPresentationClock(double seconds) => poseClock=seconds;
 
         public static CreatureVfxRig GetOrBind(Transform model, string speciesId)
         {
@@ -94,11 +96,11 @@ namespace Raid
             sample.position=frame.TransformPoint(local);
             sample.direction=frame.TransformVector(axis).normalized;
             sample.area=a.radius*Mathf.Max(.001f,Mathf.Abs(frame.lossyScale.x));
-            double now=Time.realtimeSinceStartupAsDouble;
-            if (now-clocks[index]>.0001)
+            double now=double.IsNaN(poseClock)?(Application.isPlaying?Time.timeAsDouble:Time.realtimeSinceStartupAsDouble):poseClock;
+            if (now<clocks[index] || now-clocks[index]>.0001)
             {
                 double dt=now-clocks[index];
-                if (clocks[index]>=0 && dt<.5)
+                if (clocks[index]>=0 && dt>0 && dt<.5)
                     speeds[index]=Vector3.ClampMagnitude((sample.position-previous[index])/(float)dt,32);
                 else speeds[index]=Vector3.zero;
                 previous[index]=sample.position;

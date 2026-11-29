@@ -40,13 +40,13 @@ namespace Raid
         public static bool Supports(string species) => species == "Lanternfish" || species == "Bristlefish"
             || species == "Needlefish" || species == "Sailray";
 
-        public static GameObject Create(Transform parent, string species, long cargoId = 0)
+        public static GameObject Create(Transform parent, string species, long cargoId = 0, bool wildAppearance = false)
         {
             if (!Supports(species)) species = "Lanternfish";
             if (!Shapes.TryGetValue(species, out var shape) || shape.body == null)
                 Shapes[species] = shape = Build(species);
             var live=parent==null?null:parent.GetComponent<FishActor>();
-            var finish=live!=null?shape.wildColors: cargoId>0?shape.catchColors:null;
+            var finish=live!=null || wildAppearance?shape.wildColors: cargoId>0?shape.catchColors:null;
             finish ??= shape.colors;
             var body = MakePart(species, parent, shape.body, finish);
             var model = body.AddComponent<CatchFishModel>();
@@ -54,7 +54,7 @@ namespace Raid
             model.tail = MakePart("Caudal fin", body.transform, shape.tail, finish).transform;
             model.tail.localPosition = Vector3.back * .43f;
             model.CargoId = cargoId;
-            model.phase = cargoId>0?(cargoId%8191)/8191f*Mathf.PI*2:Random.value * 6.28f;
+            model.phase = wildAppearance?0:cargoId>0?(cargoId%8191)/8191f*Mathf.PI*2:Random.value * 6.28f;
             model.actor = live;
             model.ray = species == "Sailray";
             if (cargoId>0 && RaidWorld.Instance && RaidWorld.Instance.IsBlastCatch(cargoId)) model.SetDead();
@@ -108,7 +108,7 @@ namespace Raid
             return local;
         }
 
-        internal static float SwimWave(float phase,float along,float amplitude)
+        public static float SwimWave(float phase,float along,float amplitude)
         {
             float envelope=.08f+along*along*(.3f+.7f*along);
             return Mathf.Sin(phase-along*3.1f)*amplitude*envelope;
