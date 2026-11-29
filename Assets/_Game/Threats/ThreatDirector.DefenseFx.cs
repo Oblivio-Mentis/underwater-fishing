@@ -72,6 +72,30 @@ namespace Raid
             }
         }
 
+        // TearRemora is the single authoritative branch shared by pulling the pad off and lethal blast.
+        // An unbuffered event also reaches a peer when removal and catch creation share a simulation tick.
+        [FishNet.Object.ObserversRpc]
+        void VentTornRemora(int actorId,Vector3 center,Vector3 heading)
+        {
+            if(visibleAttackers.TryGetValue(actorId,out var view) && view.waterRig)
+            {
+                if(view.waterRig.TryEmission(CreaturePart.InkOutlet,out var outlet,out var art))
+                    WaterFx.Emit((WaterFxKind)art.effect,outlet.position,outlet.direction,.79f*art.intensity,
+                        outlet.velocity*art.inheritedVelocity,1,outlet.area,art.shape==CreatureEmitterShape.Disc);
+                return;
+            }
+            // The skin may already have retired on this observer. The authoritative cloud still has a frame.
+            var profile=CreaturePresentationProfile.Load("Remora");
+            if(!profile)return;
+            foreach(var art in profile.anchors)
+            {
+                if(art==null || art.part!=CreaturePart.InkOutlet || !art.enabled)continue;
+                WaterFx.Emit((WaterFxKind)art.effect,center,-heading,.79f*art.intensity,scale:1,
+                    sourceRadius:art.radius,disc:art.shape==CreatureEmitterShape.Disc);
+                return;
+            }
+        }
+
         void PresentCreatureContacts(VisibleAttacker view, AttackerSnapshot actor)
         {
             bool transition=view.sampledWater && view.lastPose!=actor.pose;
@@ -89,9 +113,6 @@ namespace Raid
                 if(transition && actor.pose==AttackerPose.Latch && view.waterRig.TryEmission(CreaturePart.SuctionPoint,out _,out var pad))
                     WaterFx.Emit((WaterFxKind)pad.effect,at,normal,.55f*pad.intensity);
             }
-            if(transition && view.lastPose==AttackerPose.Latch && actor.kind==DefenseSpecies.Remora &&
-                view.waterRig.TryEmission(CreaturePart.InkOutlet,out _,out var ink))
-                WaterFx.Emit((WaterFxKind)ink.effect,view.lastContact,-view.root.forward,.79f*ink.intensity);
             if(transition && actor.pose==AttackerPose.Strike && actor.kind==DefenseSpecies.Rammer)
                 FromPart(CreaturePart.Head,.70f);
             if(view.sampledWater && actor.stolenId!=view.lastCargo && actor.stolenId>0)

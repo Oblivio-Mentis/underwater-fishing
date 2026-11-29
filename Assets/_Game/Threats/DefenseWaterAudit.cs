@@ -11,6 +11,8 @@ namespace Raid
     // Passive local instrumentation. The ordinary LAN fixture owns all gameplay and test positions.
     public sealed class DefenseWaterAudit : MonoBehaviour
     {
+        internal static DefenseWaterAudit Active {get;private set;}
+        internal int InkBursts {get;private set;}
         StreamWriter rows;
         readonly Dictionary<int,string> actors=new();
         string directory;
@@ -26,6 +28,7 @@ namespace Raid
             int i=Array.IndexOf(args,"-raid-defense-evidence");
             if(i<0 || i+1>=args.Length)return;
             var probe=new GameObject("Development defense evidence").AddComponent<DefenseWaterAudit>();
+            Active=probe;
             probe.directory=Path.GetFullPath(args[i+1]);
             Directory.CreateDirectory(probe.directory);
             probe.rows=new StreamWriter(Path.Combine(probe.directory,"observations.tsv")){AutoFlush=true};
@@ -41,7 +44,11 @@ namespace Raid
             rows.WriteLine(FormattableString.Invariant($"{Time.realtimeSinceStartupAsDouble:F3}	{clock:F3}	{type}	{subject}	{state}	{at.x:F3}	{at.y:F3}	{at.z:F3}	{count}"));
         }
 
-        void Emitted(WaterFxKind kind,Vector3 at,int births)=>Row("emission",kind.ToString(),WaterFx.WaterAt(at)?"wet":"dry",at,births);
+        void Emitted(WaterFxKind kind,Vector3 at,int births)
+        {
+            if(kind==WaterFxKind.Ink)InkBursts++;
+            Row("emission",kind.ToString(),WaterFx.WaterAt(at)?"wet":"dry",at,births);
+        }
 
         void LateUpdate()
         {
@@ -88,6 +95,7 @@ namespace Raid
 
         void OnDestroy()
         {
+            if(Active==this)Active=null;
             WaterFx.Emitted-=Emitted;
             rows?.Dispose();
         }
