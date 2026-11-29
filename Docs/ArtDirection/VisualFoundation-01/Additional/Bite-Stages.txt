@@ -1,0 +1,12 @@
+0.00 Watching
+1.12 Investigate
+1.84 Survey
+8.50 Circle
+12.31 Display
+13.37 Pursuit
+14.29 Overshoot
+14.99 Circle
+27.15 Display
+27.17 Recovery
+30.19 Watching
+30.40 Survey

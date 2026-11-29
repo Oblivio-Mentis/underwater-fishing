@@ -1,0 +1,105 @@
+[
+  {
+    "id": "H01",
+    "source": "calmshots/H01-tour.png",
+    "width": 1920,
+    "height": 1080,
+    "description": "Separate final-build shoreline tour, first horizon; view along a rock arch.",
+    "sha256": "e9b2ea5f0af71c85c85739ebbc74e9540cc2336dde9ab0e04f1b443c463fb8a3",
+    "sourceSha256": "e9b2ea5f0af71c85c85739ebbc74e9540cc2336dde9ab0e04f1b443c463fb8a3",
+    "format": "Original full-resolution game-camera PNG."
+  },
+  {
+    "id": "H02",
+    "source": "film06/frames/frame-00073.jpg",
+    "width": 1280,
+    "height": 720,
+    "description": "5.804s. The small school crosses above kelp while the observer and fishing partner drift past.",
+    "sha256": "a297a24f2aa6b09446baeceaf2728d73b23f9eb4ef2e9845ec4e57a726b7e852",
+    "sourceSha256": "d099fe522d41faaed916fabb677fbe498a2890ae36319612a8b48f8611493a9b",
+    "elapsed_seconds": 5.803916,
+    "format": "Native 1280x720 game camera JPEG (HUD off), decoded to PNG without scale, crop or colour processing."
+  },
+  {
+    "id": "H03",
+    "source": "film06/host/Photograph-001-Investigate.png",
+    "width": 1920,
+    "height": 1080,
+    "description": "Investigate, prior to the close pass. Distances 23.8m to observer and 20.5m to fisher by adjacent network sample.",
+    "sha256": "3fb87c6389b3dcb92d937d51a12404d2ec92424898824af2bae0b3185123e3eb",
+    "sourceSha256": "3fb87c6389b3dcb92d937d51a12404d2ec92424898824af2bae0b3185123e3eb",
+    "format": "Original full-resolution game-camera PNG."
+  },
+  {
+    "id": "H04",
+    "source": "film03/frames/frame-00149.jpg",
+    "width": 1280,
+    "height": 720,
+    "description": "The left blade partly hides the dark tail as the silhouette emerges through a narrow gap between two kelp blades. Visual occlusion by flora; terrain sightline remains open.",
+    "sha256": "b1a21a40d8e86302c33097efecf9827e969d9e0b4eefc4c016a294ca2fc8a46b",
+    "sourceSha256": "25c07f2f8807c2109750f950044ed31de14f7d317ba7933f0039cff8216a68e0",
+    "elapsed_seconds": 10.623489,
+    "format": "Native 1280x720 game camera JPEG (HUD off), decoded to PNG without scale, crop or colour processing."
+  },
+  {
+    "id": "H05",
+    "source": "film03/frames/frame-00152.jpg",
+    "width": 1280,
+    "height": 720,
+    "description": "Three frames later, the outline clears the kelp. Small dark body recedes into blue scattering behind the fishing grounds.",
+    "sha256": "fca16e3f8ad54eca693317f661002bdca1d354bfdcee629656e6166560bc9d2e",
+    "sourceSha256": "8a51e56429c1418ae1ea4b6bcfe573283e809bb655ee9aea65eb7febdf3b050f",
+    "elapsed_seconds": 10.827878,
+    "format": "Native 1280x720 game camera JPEG (HUD off), decoded to PNG without scale, crop or colour processing."
+  },
+  {
+    "id": "H06",
+    "source": "film06/host/Photograph-005-Survey.png",
+    "width": 1920,
+    "height": 1080,
+    "description": "Survey. The angler crosses broadside at about 11.5m. The peer still has Needlefish attached.",
+    "sha256": "e94aa6780e23ffb3ba36d7c26aeed2eab3c60a6fcec0ae698c46471ce478a25a",
+    "sourceSha256": "e94aa6780e23ffb3ba36d7c26aeed2eab3c60a6fcec0ae698c46471ce478a25a",
+    "format": "Original full-resolution game-camera PNG."
+  },
+  {
+    "id": "H07",
+    "source": "film06/host/Photograph-010-Display.png",
+    "width": 1920,
+    "height": 1080,
+    "description": "Actual close approach. Predator?fisher distance decreased from 10.4m to 4.6m over three successive observation samples. Needlefish is still on the partner?s line.",
+    "sha256": "8a0dbe011f2e50d549d3c91c31efaccd530fb04da4e23f843db47f30bfae1e13",
+    "sourceSha256": "8a0dbe011f2e50d549d3c91c31efaccd530fb04da4e23f843db47f30bfae1e13",
+    "format": "Original full-resolution game-camera PNG."
+  },
+  {
+    "id": "H08",
+    "source": "film06/host/Photograph-011-Pursuit.png",
+    "width": 1920,
+    "height": 1080,
+    "description": "Pursuit, sampled 2.4m from player 1 before the network bite sequence increments to 1. Camera turns down toward the lunge.",
+    "sha256": "323324d81a1348634119684ac47b0cef485a96eaf36da2722e69d85640f32828",
+    "sourceSha256": "323324d81a1348634119684ac47b0cef485a96eaf36da2722e69d85640f32828",
+    "format": "Original full-resolution game-camera PNG."
+  },
+  {
+    "id": "H09",
+    "source": "film03/H09.png",
+    "width": 1920,
+    "height": 1080,
+    "description": "Recovery after a surveying pass without a bite. The angler turns away beneath NEREID.",
+    "sha256": "de5a47bc9b2e9e7a94fe8a3e9dc58a0ae354044148b5268d7efdc2b38a0b2a14",
+    "sourceSha256": "de5a47bc9b2e9e7a94fe8a3e9dc58a0ae354044148b5268d7efdc2b38a0b2a14",
+    "format": "Original full-resolution game-camera PNG."
+  },
+  {
+    "id": "H10",
+    "source": "film06/host/Photograph-016-Circle.png",
+    "width": 1920,
+    "height": 1080,
+    "description": "Co-op host first person, Angler mid-frame; remote fisher on the right with the active Needlefish line. The first bite has already occurred.",
+    "sha256": "3413b6a0de39a2bf74463469fb8b8983fab09dde7ea1b7d61cebdc2369ba7723",
+    "sourceSha256": "3413b6a0de39a2bf74463469fb8b8983fab09dde7ea1b7d61cebdc2369ba7723",
+    "format": "Original full-resolution game-camera PNG."
+  }
+]

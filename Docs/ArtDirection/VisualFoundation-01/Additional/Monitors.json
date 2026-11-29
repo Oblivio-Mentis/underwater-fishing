@@ -1,0 +1,86 @@
+{
+    "status": "passed",
+    "phase": "12-navigation-display",
+    "error": "",
+    "gpu": "NVIDIA GeForce RTX 4070",
+    "api": "Direct3D11",
+    "profile": "PC",
+    "pipeline": "PC_RPAsset",
+    "width": 1920,
+    "height": 1080,
+    "msaa": 1,
+    "vsync": 0,
+    "fittings": 0,
+    "renderScale": 1.0,
+    "views": [
+        {
+            "name": "06-reservoir-display",
+            "depth": 1,
+            "samples": 0,
+            "workingSetBytes": 0,
+            "eye": {
+                "x": 6.001224517822266,
+                "y": 1.5799998044967652,
+                "z": -2.658708095550537
+            },
+            "direction": {
+                "x": 0.9452856183052063,
+                "y": -0.0222016628831625,
+                "z": 0.32548755407333376
+            },
+            "inside": true,
+            "frameMedianMs": 0.0,
+            "frameP95Ms": 0.0,
+            "cpuMedianMs": 0.0,
+            "cpuP95Ms": 0.0,
+            "gpuMedianMs": 0.0,
+            "gpuP95Ms": 0.0
+        },
+        {
+            "name": "09-skill-display",
+            "depth": 1,
+            "samples": 0,
+            "workingSetBytes": 0,
+            "eye": {
+                "x": 4.3178205490112309,
+                "y": 1.5799999237060547,
+                "z": -44.55227279663086
+            },
+            "direction": {
+                "x": 0.926604151725769,
+                "y": -0.035358134657144549,
+                "z": -0.3743725121021271
+            },
+            "inside": true,
+            "frameMedianMs": 0.0,
+            "frameP95Ms": 0.0,
+            "cpuMedianMs": 0.0,
+            "cpuP95Ms": 0.0,
+            "gpuMedianMs": 0.0,
+            "gpuP95Ms": 0.0
+        },
+        {
+            "name": "12-navigation-display",
+            "depth": 1,
+            "samples": 0,
+            "workingSetBytes": 0,
+            "eye": {
+                "x": -0.9660313129425049,
+                "y": 11.279999732971192,
+                "z": -56.475257873535159
+            },
+            "direction": {
+                "x": 0.27533096075057986,
+                "y": -0.04712126404047012,
+                "z": -0.9601941704750061
+            },
+            "inside": true,
+            "frameMedianMs": 0.0,
+            "frameP95Ms": 0.0,
+            "cpuMedianMs": 0.0,
+            "cpuP95Ms": 0.0,
+            "gpuMedianMs": 0.0,
+            "gpuP95Ms": 0.0
+        }
+    ]
+}
