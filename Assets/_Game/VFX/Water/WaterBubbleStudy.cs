@@ -83,6 +83,15 @@ namespace Raid.Vfx
                     plate.age=(float)(Time.timeAsDouble-at);
                     if(plate.burst!=14 || plate.large!=2)throw new InvalidOperationException("Incomplete inspection impulse at "+mark.name);
                     UiQaProbe.CapturePeerCamera(stem+"-on.png",1920,false);
+                    // Capture the same simulation instant without the two air families. Isolates their optical
+                    // contribution from moving kelp, animals, caustics and camera sway in a before/after difference.
+                    var pool=UnityEngine.Object.FindAnyObjectByType<WaterFx>();
+                    var hidden=new List<ParticleSystemRenderer>();
+                    foreach(var renderer in pool.GetComponentsInChildren<ParticleSystemRenderer>())
+                        if(renderer.enabled && renderer.sharedMaterial && renderer.sharedMaterial.GetFloat("_Shape")<.5f)
+                        { hidden.Add(renderer);renderer.enabled=false; }
+                    try {UiQaProbe.CapturePeerCamera(stem+"-no-air.png",1920,false);}
+                    finally {foreach(var renderer in hidden)renderer.enabled=true;}
                     study.plates.Add(plate);
                 }
             }
