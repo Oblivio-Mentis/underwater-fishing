@@ -42,6 +42,7 @@ namespace Raid
             public double nextFlank;
             public Vector3 patrolPoint, previousPatrol, patrolHeading;
             public double patrolUntil, nextPatrolPick, counterAt;
+            public bool patrolRecovering;
             public DiverMotor hookCounterTarget;
             public bool hookCounter;
             public long baitId;

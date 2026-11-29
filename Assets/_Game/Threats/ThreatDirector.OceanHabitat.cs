@@ -95,10 +95,15 @@ namespace Raid
         bool ClearPatrolLeg(DefenseSpecies kind,Vector3 from,Vector3 to,Vector3 facing,float scale)
         {
             var leg=to-from;
-            if(!SquidScenery.PredatorFits(kind,to,Quaternion.LookRotation(facing),scale,leg))return false;
+            var pose=Quaternion.LookRotation(facing);
+            if(!SquidScenery.PredatorFits(kind,to,pose,scale,leg) ||
+                !SquidScenery.PredatorFits(kind,Vector3.MoveTowards(from,to,.25f),pose,scale))return false;
             int samples=Mathf.Max(1,Mathf.CeilToInt(leg.magnitude/1.35f));
             for(int i=0;i<=samples;i++)
-                if(!OutsideAttackEntry(kind,from+leg*(i/(float)samples),facing,scale))return false;
+            {
+                var check=from+leg*(i/(float)samples);
+                if(!OutsideAttackEntry(kind,check,facing,scale) || i<samples && !SquidScenery.PredatorFits(kind,check,pose,scale))return false;
+            }
             return true;
         }
 
@@ -108,16 +113,16 @@ namespace Raid
             if(horizontal.sqrMagnitude<.1f)horizontal=Vector3.forward;
             float best=float.NegativeInfinity;
             goal=start;
-            for(int i=0;i<18;i++)
+            for(int i=0;i<27;i++)
             {
                 float turn=((i%9+1)/2)*(i%2==0?-43:43);
                 var direction=Quaternion.AngleAxis(turn,Vector3.up)*horizontal;
-                var leg=direction*(i<9?2.1f:4.6f)+Vector3.up*(i<9?2f:1.1f);
+                var leg=direction*(i<9?2.1f:i<18?4.6f:.70f)+Vector3.up*(i<9?2f:i<18?1.1f:3.1f);
                 var candidate=start+leg;
                 if(!MarineSpawn.WithinExpedition(candidate,scale) || !ClearPatrolLeg(kind,start,candidate,facing,scale))continue;
                 if(kind==DefenseSpecies.Remora && kelpCover.Count>0 && !NearVegetation(candidate))continue;
                 float score=Vector3.Dot(horizontal,direction)*.45f-
-                    Mathf.Max(0,Vector3.Distance(candidate,home)-6)*.55f+leg.y*.38f;
+                    Mathf.Max(0,Vector3.Distance(candidate,home)-6)*.55f+leg.y*.19f;
                 if(score<=best)continue;
                 best=score;
                 goal=candidate;
@@ -192,7 +197,12 @@ namespace Raid
             if(heading.sqrMagnitude<.1f)heading=Vector3.forward;
             var explored=Vector3.ProjectOnPlane(a.patrolHeading,Vector3.up).normalized;
             bool blocked=a.patrolStall>.65f;
-            if(blocked && TryPatrolRecovery(kind,start,a.data.forward,roaming?start:a.exit,a.data.scale,out point))return true;
+            a.patrolRecovering=false;
+            if(blocked && TryPatrolRecovery(kind,start,a.data.forward,roaming?start:a.exit,a.data.scale,out point))
+            {
+                a.patrolRecovering=true;
+                return true;
+            }
             float best=float.NegativeInfinity;
             point=start;
             float offset=(float)oceanRandom.NextDouble()*30;
@@ -234,7 +244,7 @@ namespace Raid
             float arrival=roaming?2.2f:kind==DefenseSpecies.Abductor?1.1f:.66f;
             bool arrived=(a.patrolPoint-a.data.position).sqrMagnitude<arrival*arrival;
             a.patrolStall=a.data.velocity.sqrMagnitude<.20f?a.patrolStall+dt:0;
-            if(a.patrolStall>.65f)a.patrolUntil=DefenseClock;
+            if(a.patrolStall>.65f && !a.patrolRecovering)a.patrolUntil=DefenseClock;
             if(DefenseClock>=a.nextPatrolPick && (arrived || DefenseClock>=a.patrolUntil))
             {
                 if(PickOceanPatrol(a,out var next))
@@ -242,7 +252,7 @@ namespace Raid
                     a.previousPatrol=a.patrolPoint;
                     a.patrolPoint=next;
                     a.patrolHeading=(next-a.data.position).normalized;
-                    a.patrolUntil=DefenseClock+(roaming?12:6);
+                    a.patrolUntil=DefenseClock+(a.patrolRecovering?3.5f:roaming?12:6);
                     a.nextPatrolPick=DefenseClock+.26;
                 }
                 else a.nextPatrolPick=DefenseClock+.36;
@@ -261,6 +271,22 @@ namespace Raid
             if(target.sqrMagnitude<.0225f){a.data.velocity=Vector3.zero;return;}
             Vector3 course=target.normalized;
             float moving=a.data.velocity.magnitude;
+            if(a.patrolRecovering)
+            {
+                // Finish the climb or sidestep in the same body orientation used to check the corridor.
+                float recoverySpeed=Mathf.MoveTowards(moving,Mathf.Min(3.2f,speed),dt*9f);
+                var offset=course*Mathf.Min(target.magnitude,recoverySpeed*dt);
+                if(OutsideAttackEntry(a.data.kind,from+offset,a.data.forward,a.data.scale) &&
+                    SetAttackerPosition(a,from+offset,a.data.forward))
+                {
+                    a.data.velocity=offset/dt;
+                    return;
+                }
+                a.patrolRecovering=false;
+                a.patrolUntil=DefenseClock;
+                a.data.velocity=Vector3.zero;
+                return;
+            }
             Vector3 old=moving>.3f?a.data.velocity/moving:a.data.forward;
             var arc=Vector3.RotateTowards(old,course,dt*3.45f,0).normalized;
             float alignment=Mathf.SmoothStep(.24f,1,Mathf.InverseLerp(-.5f,.8f,Vector3.Dot(arc,course)));
