@@ -10,6 +10,25 @@ namespace Raid
         {
             public Mesh body, tail;
             public Vector3[] restVertices;
+            public int[] firstVertexAtPosition;
+
+            public void PrepareSpine()
+            {
+                if (firstVertexAtPosition != null) return;
+                restVertices ??= body.vertices;
+                firstVertexAtPosition = new int[restVertices.Length];
+                var lookup = new Dictionary<Vector3, int>(restVertices.Length);
+                for (int i = 0; i < restVertices.Length; i++)
+                {
+                    if (!lookup.TryGetValue(restVertices[i], out int first))
+                    {
+                        first = i;
+                        lookup.Add(restVertices[i], i);
+                    }
+                    firstVertexAtPosition[i] = first;
+                }
+            }
+
             public Material[] colors, wildColors, catchColors;
             public int[] faces;
         }
@@ -31,6 +50,8 @@ namespace Raid
         public long CargoId { get; internal set; }
         private float phase, speedWeight, hitRecoil;
         private int seenHook;
+        private long lastVisualCatch;
+        private bool sampledHooks;
         private Vector3 lastPosition;
         private bool ray;
         private FishActor actor;
@@ -120,7 +141,7 @@ namespace Raid
             if (spineMesh == null)
             {
                 var filter = GetComponent<MeshFilter>();
-                shape.restVertices ??= shape.body.vertices;
+                shape.PrepareSpine();
                 spineMesh = Instantiate(shape.body);
                 spineMesh.name = shape.body.name + " / spine";
                 spineMesh.hideFlags = HideFlags.DontSave;
@@ -129,7 +150,14 @@ namespace Raid
                 filter.sharedMesh = spineMesh;
             }
             var rest = shape.restVertices;
-            for (int i = 0; i < rest.Length; i++) spineWork[i] = Displace(rest[i]);
+            // Flat-shaded triangles duplicate corners for their normals and materials.
+            // Keep every original corner/triangle ID for contacts, but bend each position once.
+            var sources = shape.firstVertexAtPosition;
+            for (int i = 0; i < rest.Length; i++)
+            {
+                int first = sources[i];
+                spineWork[i] = first == i ? Displace(rest[i]) : spineWork[first];
+            }
             spineMesh.vertices = spineWork;
             spineMesh.RecalculateNormals();
             spineMesh.bounds = new Bounds(shape.body.bounds.center,shape.body.bounds.size+new Vector3(1.8f,.95f,.8f));
@@ -166,7 +194,12 @@ namespace Raid
                 if(behaviour==FishBehaviour.Hover||behaviour==FishBehaviour.Weakened)wanted*=.55f;
                 if(behaviour==FishBehaviour.Surge||behaviour==FishBehaviour.Flee||behaviour==FishBehaviour.LastEscape)wanted=Mathf.Max(wanted,.85f);
                 speedWeight=Mathf.MoveTowards(speedWeight,Mathf.Clamp01(wanted),dt*4f);
-                if(actor.HookSequence!=seenHook){seenHook=actor.HookSequence;if(seenHook>0)hitRecoil=1;}
+                long capture = actor.CargoId;
+                if (sampledHooks && capture == lastVisualCatch && actor.HookSequence > seenHook)
+                    hitRecoil = 1;
+                seenHook = actor.HookSequence;
+                lastVisualCatch = capture;
+                sampledHooks = true;
             }
             hitRecoil=Mathf.MoveTowards(hitRecoil,0,dt*4.2f);
             // The C-bend follows the curvature of the actual path, not the object's yaw: a fish
