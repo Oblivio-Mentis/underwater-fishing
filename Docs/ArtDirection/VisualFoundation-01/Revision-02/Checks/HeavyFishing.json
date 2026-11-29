@@ -333,5 +333,50 @@
         "observation": "Cooperative landing delivered cargo 2401027 to owner 0; both lines released."
       }
     }
+  },
+  "integratedPlayer": {
+    "artifact": "final/UnderwaterFishing.exe",
+    "filesSHA256": {
+      "Managed/Assembly-CSharp.dll": "bd81dc4699e57ea509a9f1fe037ef943a73ae0fcc1637183624e4fc375d78ec6",
+      "level0": "f43c0b599e30ad2679e4c70f71864aa4482875b72ea1d4279cbb75211e74b7e5"
+    },
+    "runs": {
+      "tow": {
+        "scenario": "Tow",
+        "status": "passed",
+        "observation": "Continuous solo tow without LMB: camera 115°; toward fish 0,983 m; away 0,000 m; sideways 0,000 m; fish escape 1,620 m."
+      },
+      "secondHarpoon": {
+        "scenario": "Hooks",
+        "status": "passed",
+        "observation": "Host hook 0/#1, remote measured hook 1/#1, host/peer frames 853/505, attached travel 3,666/2,356 m, worst tip drift 0,000001/0,000002 m, worst nock drift 0,000000/0,000000 m."
+      },
+      "grip": {
+        "scenario": "Rescue",
+        "status": "passed",
+        "observation": "E grip reduced a tensioned single line's tug target from 3,600 to 1,980 m/s without replacing the second hook."
+      },
+      "rescue": {
+        "scenario": "Rescue",
+        "status": "passed",
+        "observation": "Friend tether reduced separation from 3,354 to 2,847 m; R released only the rescue line."
+      },
+      "heldReelBreak": {
+        "scenario": "Break",
+        "status": "passed",
+        "observation": "Held reel detached the line in 7,32 s; peak tension 1,000.",
+        "postOverloadCamera": "line tension 1,00; eye offset while hooked 0,016 m; after detach 0,008 m; body drift 0,000 m; camera swept 135°."
+      },
+      "cameraAfterDetach": {
+        "scenario": "Camera",
+        "status": "passed",
+        "observation": "line tension 0,15; eye offset while hooked 0,004 m; after detach 0,005 m; body drift 0,000 m; camera swept 135°."
+      },
+      "cooperativeLanding": {
+        "scenario": "Land",
+        "status": "passed",
+        "observation": "Cooperative landing delivered cargo 2401027 to owner 0; both lines released."
+      }
+    }
   }
 }
