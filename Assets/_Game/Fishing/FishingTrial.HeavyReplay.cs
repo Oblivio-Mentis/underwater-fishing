@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System.Collections;
 using System.Linq;
 using Raid.UI;
@@ -45,10 +45,11 @@ namespace Raid
                 case "Rescue":
                     yield return VerifyGripAndFriendTether(heavy);
                     break;
+                case "Camera":
                 case "Break":
                     foreach (var impulse in FindObjectsByType<Nereid.NereidFeedingCameraImpulse>())
                         impulse.BeginBackgroundQa(30);
-                    yield return VerifyViewAfterLineBreak(heavy);
+                    yield return VerifyViewAfterLineBreak(heavy, rangeBreak: scenario == "Camera");
                     break;
                 case "Land":
                     yield return HookPeer(heavy);

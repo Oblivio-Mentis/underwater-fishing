@@ -661,7 +661,7 @@ namespace Raid
             Check($"Friend tether reduced separation from {separation:F3} to {rescuedSeparation:F3} m; R released only the rescue line.");
         }
 
-        private IEnumerator VerifyViewAfterLineBreak(FishActor fish)
+        private IEnumerator VerifyViewAfterLineBreak(FishActor fish, bool rangeBreak = false)
         {
             Phase("Camera position after the active line breaks");
             var camera=host.Motor.GetComponentInChildren<Camera>();
@@ -669,6 +669,14 @@ namespace Raid
             Require(host.QaHoldOwned(false,20),"Could not reel until the line breaks.");
             var arc = FindAnyObjectByType<LineTensionArc>();
             Require(arc != null && arc.isActiveAndEnabled, "The attached line has no visible HUD arc.");
+            // Isolate camera recovery even when ordinary held-reel overload regresses.
+            if (rangeBreak)
+            {
+                yield return Pause(.45f);
+                var away = (host.FishingAnchor - fish.transform.position).normalized;
+                host.Motor.Teleport(fish.transform.position + away * (host.tuning.maxRange + 2f) - Vector3.up * .6f);
+                Physics.SyncTransforms();
+            }
             bool recordedLoad = false;
             float deadline=Time.unscaledTime+18, peakTension=0;
             while(host.HookedFish==fish)
@@ -684,7 +692,8 @@ namespace Raid
                 yield return frame;
             }
             Require(host.HookedFish==null && fish.HookCount==0,"The fish must detach before the camera sweep.");
-            Check($"Held reel detached the line within 18 s; peak tension {peakTension:F3}.");
+            if (rangeBreak) Check("The normal server range check detached the fish before the independent camera measurement.");
+            else Check($"Held reel detached the line within 18 s; peak tension {peakTension:F3}.");
             host.QaHoldOwned(false,0);
             Vector3 anchor=host.FishingAnchor;
             Vector3 startDirection=camera.transform.forward;
