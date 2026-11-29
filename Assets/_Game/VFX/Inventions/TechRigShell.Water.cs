@@ -63,6 +63,8 @@ namespace Raid
 
         void Port(WaterFxKind kind,float power,Vector3 velocity=default)
         {
+            if (outlets.ports == null || outlets.ports.Length == 0) return;
+            portIndex %= outlets.ports.Length;
             var point=outlets.ports[portIndex];
             portIndex=(portIndex+1)%outlets.ports.Length;
             var direction=outlets.device=="lure"?point.normalized:outlets.direction;

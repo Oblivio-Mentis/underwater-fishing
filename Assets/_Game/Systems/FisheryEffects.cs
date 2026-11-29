@@ -6,7 +6,6 @@ namespace Raid
 {
     internal static class FisheryEffects
     {
-        static readonly AudioClip[] cues=new AudioClip[5];
         static Material sparkMaterial;
 
         internal static void ShowChargeFuse(TechRigShell shell,TechRig rig)
@@ -50,12 +49,6 @@ namespace Raid
 
         public static void Play(Vector3 at, byte cue)
         {
-            if(cue>=cues.Length)return;
-            if(cue>=2 && !Application.isBatchMode)
-            {
-                if(!cues[cue])cues[cue]=MakeSound(cue);
-                AudioSource.PlayClipAtPoint(cues[cue],at,.6f);
-            }
             if((cue!=1 && cue!=3) || SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null)return;
             if(cue==3)
             {
@@ -83,24 +76,6 @@ namespace Raid
             WaterFx.Ground(at,Vector3.up,1f,art.bedReach);
         }
 
-        static AudioClip MakeSound(int cue)
-        {
-            const int rate=22050;
-            const float seconds=.37f;
-            float[] data=new float[Mathf.CeilToInt(rate*seconds)];
-            var random=new System.Random(6083+cue);
-            float low=0;
-            for(int i=0;i<data.Length;i++)
-            {
-                float t=(float)i/rate;
-                float envelope=Mathf.Exp(-6*t/seconds);
-                low=Mathf.Lerp(low,(float)random.NextDouble()*2-1,.12f);
-                float sample=Mathf.Sin(2*Mathf.PI*(cue==2?430:127)*t)*.5f+low*(cue==2?.2f:.9f);
-                data[i]=Mathf.Clamp(sample*envelope*Mathf.Clamp01(t*650),-.98f,.98f);
-            }
-            var clip=AudioClip.Create("Fishery underwater cue "+cue,data.Length,1,rate,false);
-            clip.SetData(data,0);return clip;
-        }
     }
 
     internal sealed class ChargeFuseGlow : MonoBehaviour
