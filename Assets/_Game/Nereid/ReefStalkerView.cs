@@ -11,7 +11,7 @@ namespace Raid.Nereid
         ParticleSystem wake;
         Material sediment;
         Vector3 previousPosition, previousHeading;
-        float stroke, effort, bank, gather, closed, wakeDistance;
+        float stroke, cycle, effort, bank, tailTurn, tipTurn, jawOpen, gather, closed, wakeDistance;
         int lastBite;
         bool tracking;
 
@@ -60,11 +60,11 @@ namespace Raid.Nereid
             wake.Play();
         }
 
-        public void Swim(ThreatDirector.HuntStage stage, int biteSequence)
+        public void Swim(ThreatDirector.HuntStage stage, int biteSequence, PredatorProfile profile)
         {
             var axis = transform.parent;
             float dt = Time.deltaTime;
-            if (dt < .00001f) return;
+            if (dt < .00001f || !profile) return;
             if (!tracking)
             {
                 previousPosition = axis.position;
@@ -76,30 +76,40 @@ namespace Raid.Nereid
             float speed = travel.magnitude / dt;
             bool attack = stage is ThreatDirector.HuntStage.Pursuit or ThreatDirector.HuntStage.Overshoot;
             bool display = stage == ThreatDirector.HuntStage.Display;
-            float beatThenCoast = Mathf.SmoothStep(.24f, 1f, .5f + .5f * Mathf.Sin(Time.time * 1.46f + axis.position.y * .18f));
-            float desired = attack ? 1 : display ? .24f : Mathf.Lerp(.25f,.78f,Mathf.InverseLerp(.25f,4,speed)) * beatThenCoast;
-            effort = Mathf.MoveTowards(effort, desired, dt * (attack ? 4.8f : 1.8f));
-            stroke = Mathf.Repeat(stroke + dt * Mathf.Lerp(1.9f,12,effort), Mathf.PI * 2);
-            float whip = CatchFishModel.SwimWave(stroke,.79f,effort);
-            float flick = CatchFishModel.SwimWave(stroke,1,effort);
-            float yaw = Vector3.SignedAngle(previousHeading,axis.forward,Vector3.up) / dt;
-            bank = Mathf.Lerp(bank,Mathf.Clamp(-yaw*.19f,-27,27),1-Mathf.Exp(-dt*4));
+            float period = Mathf.Max(.2f, profile.strokeSeconds + profile.coastSeconds);
+            cycle = Mathf.Repeat(cycle + dt / period * (attack ? 1.7f : 1), 1f);
+            float powerEnd = Mathf.Clamp(profile.strokeSeconds / period, .1f, .88f);
+            float power = cycle < powerEnd ? Mathf.Sin(Mathf.PI * cycle / powerEnd) : 0;
+            float desired = attack ? .73f + power * .27f : display ? .16f :
+                .12f + power * Mathf.Lerp(.52f, .84f, Mathf.InverseLerp(.4f, 3, speed));
+            effort = Mathf.Lerp(effort, desired, 1 - Mathf.Exp(-dt * (desired > effort ? 12 : 3.1f)));
+            stroke = Mathf.Repeat(stroke + dt * Mathf.Lerp(2.3f, 12f, effort), Mathf.PI * 2);
+            float whip = CatchFishModel.SwimWave(stroke, .72f, effort) * Mathf.Lerp(.21f,1,effort);
+            float flick = CatchFishModel.SwimWave(stroke - .56f, 1f, effort) * Mathf.Lerp(.30f,1,effort);
+            float yaw = Vector3.SignedAngle(previousHeading, axis.forward, Vector3.up) / dt;
+            float turning = Mathf.Clamp(-yaw * .24f, -profile.turnBank, profile.turnBank);
+            bank = Mathf.Lerp(bank, turning, 1 - Mathf.Exp(-dt * 3.7f));
+            tailTurn = Mathf.Lerp(tailTurn, turning, 1 - Mathf.Exp(-dt * 2.6f));
+            tipTurn = Mathf.Lerp(tipTurn, tailTurn, 1 - Mathf.Exp(-dt * 2.2f));
             gather = Mathf.MoveTowards(gather,display ? 1 : 0,dt*(attack ? 7.8f : 2));
             closed = lastBite != biteSequence ? 1 : Mathf.MoveTowards(closed,0,dt*3.8f);
             transform.localRotation = Quaternion.Euler(-gather*8,0,bank+whip*4);
-            tail.localRotation = Quaternion.Euler(flick*3,whip*45+gather*14-bank*.44f,0);
-            if (tip) tip.localRotation = Quaternion.Euler(0,flick*32-whip*7+gather*16,0);
+            tail.localRotation = Quaternion.Euler(flick*3,whip*39+gather*12+tailTurn*.74f,0);
+            if (tip) tip.localRotation = Quaternion.Euler(0,flick*29-whip*7+gather*14+tipTurn*.55f,0);
             float fan = 8 + Mathf.Sin(stroke-.8f)*effort*17 + gather*23 - (attack ? 10 : 0);
             left.localRotation = Quaternion.Euler(0,bank*.15f,fan);
             right.localRotation = Quaternion.Euler(0,-bank*.15f,-fan);
-            jaw.localRotation = Quaternion.Euler(Mathf.Lerp(4+gather*26+(attack ? 18 : 0),-4,closed),0,0);
+            float gape = stage == ThreatDirector.HuntStage.Pursuit ? profile.strikeJawDegrees :
+                gather * profile.displayJawDegrees + 1.4f + .8f * Mathf.Sin(stroke * .49f);
+            jawOpen = Mathf.Lerp(jawOpen, gape, 1 - Mathf.Exp(-dt * (display ? 4 : 11)));
+            jaw.localRotation = Quaternion.Euler(Mathf.Lerp(jawOpen, 0, closed), 0, 0);
 
             // Particles remain at their world positions after the caudal fin passes through them.
             // Emission is by distance, so a stationary animal produces no idle smoke.
-            if (travel.sqrMagnitude < 9 && speed > .6f)
+            if (travel.sqrMagnitude < 9 && speed > .6f && (attack || effort > .56f))
             {
                 wakeDistance += travel.magnitude;
-                float interval = attack ? .28f : .79f;
+                float interval = attack ? .36f : 1.25f;
                 if (wakeDistance > interval)
                 {
                     wakeDistance %= interval;
@@ -121,7 +131,7 @@ namespace Raid.Nereid
         void OnDisable()
         {
             tracking = false;
-            wakeDistance = effort = closed = bank = gather = 0;
+            wakeDistance = effort = closed = bank = gather = jawOpen = tailTurn = tipTurn = 0;
             if(wake) wake.Clear();
         }
 

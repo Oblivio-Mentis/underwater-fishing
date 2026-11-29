@@ -25,10 +25,10 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Glow: 1.31
+    - _Glow: 0.48
     - _Hide: 0.18
     - _PigmentLightCap: 1.26
     m_Colors:
-    - _Tint: {r: 1, g: 1, b: 1, a: 1}
+    - _Tint: {r: 0.75, g: 0.78, b: 0.69, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

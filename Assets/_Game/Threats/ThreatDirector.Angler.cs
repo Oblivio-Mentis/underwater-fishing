@@ -186,9 +186,12 @@ namespace Raid
             surveyFor = Rand(P.surveySeconds.x, P.surveySeconds.y);
             main.Passage = ReefPass.Open;
             routeUntil = Time.time + 24;
-            if (FindReefCrossing(centre + Vector3.up * .35f, main.PredatorPosition, radial, side))
+            bool openFirst = offset.sqrMagnitude > P.openPassDistance * P.openPassDistance ||
+                anglerRandom.NextDouble() < P.openPassChance;
+            bool openLane = openFirst && FindPelagicCrossing(main.PredatorPosition, centre, radial, side);
+            if (!openLane && FindReefCrossing(centre + Vector3.up * .35f, main.PredatorPosition, radial, side))
                 main.Passage = ReefPass.Crossing;
-            else
+            else if (!openLane)
             {
                 // In open water she banks across the fishing lane or rises over the diver.
                 // Cover is never imitated by hiding the renderer.
@@ -203,6 +206,24 @@ namespace Raid
             }
             main.AnglerStage = HuntStage.Survey;
         }
+
+        bool FindPelagicCrossing(Vector3 from, Vector3 centre, Vector3 radial, Vector3 side)
+        {
+            foreach (float sign in BothSides)
+            {
+                Vector3 across = side * sign * P.openPassWidth;
+                Vector3 goal = centre + radial * Mathf.Min(P.openPassDistance, Vector3.Distance(from, centre))
+                    + across + Vector3.up * Rand(-1.4f, 2.2f);
+                if (!SurveyLegClear(from, goal) || !PredatorClear(centre, Vector3.Lerp(from, goal, .52f), 0)) continue;
+                surveyGoal = goal;
+                surveyFor = Vector3.Distance(from, goal) / (P.surveySpeed * AnglerScale);
+                routeUntil = Time.time + surveyFor + 3;
+                return true;
+            }
+            return false;
+        }
+
+        static readonly float[] BothSides = { 1, -1 };
 
         bool SurveyLegClear(Vector3 start, Vector3 finish) =>
             !BeyondLeash(finish) && MarineSpawn.InOpenWater(depthTier, finish, P.bodyRadius + .1f) &&

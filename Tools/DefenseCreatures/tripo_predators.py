@@ -279,6 +279,36 @@ def geometry(parts, profile):
     return result
 
 
+def stalker_rest(packet):
+    """Bring the open scan into a resting bite before Unity binds the original six swim joints."""
+    from mathutils import Matrix
+    points, colors = packet["points"], packet["colors"]
+    body = packet["bodyCount"]
+    pivot = Vector((0, -.13, .2448))
+    turn = Matrix.Rotation(math.radians(-57), 3, 'X')
+    positions = [Vector(points[i:i+3]) for i in range(0, len(points), 3)]
+    for side in (-1, 1):
+        eye = [p for p in positions[body:] if p.x * side > 0]
+        centre = sum(eye, Vector()) / len(eye)
+        for p in eye:
+            p[:] = centre.lerp(p, .48)
+    for i in range(body):
+        p = positions[i]
+        influence = sum(weight for bone, weight in zip(packet["indices"][i*4:i*4+4],
+                        packet["weights"][i*4:i*4+4]) if bone == 5)
+        fin = ease(.26, .65, abs(p.x))
+        dorsal = ease(-.04, .54, p.y)
+        for c, gain in enumerate((1.07*influence-.14*dorsal-.10*fin,
+                                  .12*influence+.08*dorsal+.22*fin, -.14*influence-.11*fin)):
+            colors[i*3+c] *= 1 + .55 * gain
+        p[:] = p.lerp(pivot + turn @ (p-pivot), influence)
+    for i in range(0, len(positions), 3):
+        a, b, c = positions[i:i+3]
+        normal = (b-a).cross(c-a).normalized()
+        packet["normals"][3*i:3*i+9] = list(normal) * 3
+    packet["points"] = [float(value) for p in positions for value in p]
+
+
 def prepare(input_dir, source_blend):
     input_dir = Path(input_dir)
     # This runs in an isolated review file. Restrict cleanup to this script's own collections.
@@ -312,6 +342,9 @@ def prepare(input_dir, source_blend):
         simplify(lod, .135)
         paint(lod, profile, name)
         distant = geometry([(lod, False), *eyes], profile)
+        if name == "Stalker":
+            stalker_rest(full)
+            stalker_rest(distant)
         bpy.data.objects.remove(lod, do_unlink=True)
         rig(name, root, skin, profile)
         root.location.x = ((index % 3) - 1) * 3.7

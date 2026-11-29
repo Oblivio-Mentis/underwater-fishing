@@ -35,7 +35,11 @@ namespace Raid
         [Min(.1f)] public float losLossTimeout = 1.4f;
 
         [Header("Distant observation")]
-        [Min(6)] public float surveyDistance = 20f;
+        [Min(6)] public float surveyDistance = 28f;
+        [Tooltip("At this distance the hunter first crosses illuminated open water if a swimming lane is clear.")]
+        [Min(6)] public float openPassDistance = 18f;
+        [Range(0, 1)] public float openPassChance = .34f;
+        [Min(1)] public float openPassWidth = 13f;
         [Tooltip("Seconds spent swimming in cover before crossing back into the fishing lane.")]
         public Vector2 coverSeconds = new(3.2f, 4.6f);
         [Min(1)] public float surveySpeed = 2.2f;
@@ -43,6 +47,13 @@ namespace Raid
         [Range(0, 1)] public float surveyInterest = .62f;
         [Range(0, 1)] public float surveyFishingInterest = .86f;
         [Min(1)] public float surveyCooldown = 17f;
+
+        [Header("Stalker swim pose")]
+        [Range(10,70)] public float displayJawDegrees = 42f;
+        [Range(10,80)] public float strikeJawDegrees = 59f;
+        [Range(.1f,1)] public float strokeSeconds = .54f;
+        [Range(.1f,3)] public float coastSeconds = 1.42f;
+        [Range(0,36)] public float turnBank = 22f;
 
         [Header("Reef soundscape")]
         public AudioClip waterBed, regulator, farCall, bodyWash, rushingWater, jawImpact;
