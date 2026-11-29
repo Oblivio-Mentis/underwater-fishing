@@ -12,7 +12,7 @@ namespace Raid.Editor
         [Serializable] class Entry
         {
             public string kind,family,material;
-            public int count,capacity;
+            public int count,capacity,visiblePixels,liveParticles;
             public float intensity,scale,age,metresHigh;
             public Vector2 speed,lifetime,size;
         }
@@ -34,7 +34,8 @@ namespace Raid.Editor
             var sceneRoot=new GameObject("Impulse sample");view.AddSingleGO(sceneRoot);
             try
             {
-                view.camera.orthographic=true;
+                view.camera.orthographic=false;
+                view.camera.fieldOfView=30;
                 view.camera.nearClipPlane=.01f;
                 view.camera.farClipPlane=20;
                 view.camera.clearFlags=CameraClearFlags.SolidColor;
@@ -56,20 +57,50 @@ namespace Raid.Editor
                     float age=Mathf.Clamp(style.lifetime.x*.42f,.14f,.42f);
                     float gain=style.kind==WaterFxKind.MicroBubbles?1.8f:1.25f;
                     int steps=Mathf.RoundToInt(age*60);
-                    Vector3 drift=heading*(style.speed.x+style.speed.y)*.5f*age+Vector3.up*style.rise*age*age*.5f;
-                    float height=Mathf.Max(.13f,style.size.y*style.axes.magnitude*.94f+style.speed.y*age*(.22f+style.spread));
-                    view.camera.orthographicSize=height;
-                    var looking=Quaternion.Euler(9,8,0);
-                    var target=drift*.77f;
-                    view.camera.transform.SetPositionAndRotation(target-looking*Vector3.forward*2.6f,looking);
+                    // Prime the native preview simulator before the photographed pulse. Some Unity
+                    // versions restart the PS on its first Simulate call and discard pre-start particles.
+                    WaterFx.EmitPreview(sceneRoot.scene,style.kind,Vector3.zero,heading,.01f,Vector3.zero,1);
+                    WaterFx.StepPreview(sceneRoot.scene,.001f);
+                    ParticleSystem pool=null;
+                    foreach(var gameObject in sceneRoot.scene.GetRootGameObjects())
+                        foreach(var candidate in gameObject.GetComponentsInChildren<ParticleSystem>(true))
+                            if(candidate.name==style.name)pool=candidate;
+                    if(!pool)throw new InvalidOperationException("No native particle system for "+style.kind);
+                    pool.Clear(false);
                     WaterFx.EmitPreview(sceneRoot.scene,style.kind,Vector3.zero,heading,gain,Vector3.zero,1);
                     for(int i=0;i<steps;i++)WaterFx.StepPreview(sceneRoot.scene,1f/60);
+                    var particles=new ParticleSystem.Particle[style.capacity];
+                    int live=pool.GetParticles(particles);
+                    if(live==0)throw new InvalidOperationException("No live particles after simulation for "+style.kind);
+                    var bounds=new Bounds(particles[0].position,Vector3.zero);
+                    for(int i=0;i<live;i++)
+                    {
+                        var radius=particles[i].GetCurrentSize3D(pool).magnitude*.55f;
+                        bounds.Encapsulate(particles[i].position+Vector3.one*radius);
+                        bounds.Encapsulate(particles[i].position-Vector3.one*radius);
+                    }
+                    float height=Mathf.Max(.055f,Mathf.Max(bounds.extents.x*.67f,bounds.extents.y)*1.3f);
+                    var looking=Quaternion.Euler(9,8,0);
+                    var target=bounds.center;
+                    float distance=bounds.extents.z+height/Mathf.Tan(view.camera.fieldOfView*Mathf.Deg2Rad*.5f);
+                    view.camera.transform.SetPositionAndRotation(target-looking*Vector3.forward*distance,looking);
                     view.BeginStaticPreview(clip);view.Render(true);
                     var shot=view.EndStaticPreview();
-                    try { File.WriteAllBytes(Path.Combine(path,style.kind+".png"),shot.EncodeToPNG()); }
+                    int coverage;
+                    try
+                    {
+                        var rgb=shot.GetPixels32();
+                        Color32 paper=rgb[0];
+                        coverage=0;
+                        foreach(var px in rgb)
+                            if(Mathf.Max(Mathf.Abs(px.r-paper.r),Mathf.Max(Mathf.Abs(px.g-paper.g),Mathf.Abs(px.b-paper.b)))>=6)coverage++;
+                        if(coverage<40)throw new InvalidOperationException("Blank capture for "+style.kind+
+                            " (live="+live+", pixels="+coverage+", centre="+bounds.center+", height="+height+")");
+                        File.WriteAllBytes(Path.Combine(path,style.kind+".png"),shot.EncodeToPNG());
+                    }
                     finally {UnityEngine.Object.DestroyImmediate(shot);}
                     entries.Add(new Entry{kind=style.kind.ToString(),family=style.family.ToString(),
-                        material=style.material?style.material.name:"",count=style.count,capacity=style.capacity,
+                        material=style.material?style.material.name:"",count=style.count,capacity=style.capacity,visiblePixels=coverage,liveParticles=live,
                         intensity=gain,scale=1,age=steps/60f,metresHigh=height*2,speed=style.speed,lifetime=style.lifetime,size=style.size});
                 }
                 if(entries.Count!=12)throw new InvalidOperationException("Expected twelve library variants, found "+entries.Count);
