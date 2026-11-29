@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fb250554cb23ddf4d905fc57fb56c601, type: 3}
   m_Name: NereidThreats
   m_EditorClassIdentifier: Assembly-CSharp::Raid.ThreatTuning
+  eelScale: 2
+  clamScale: 1.75
+  krakenScale: 1.8
   predatorSpawn: {x: 28, y: -5, z: -29}
   waveSpawn: {x: 28, y: 1.5, z: -28}
   airlockWaypoint: {x: 12, y: 1.5, z: -28}

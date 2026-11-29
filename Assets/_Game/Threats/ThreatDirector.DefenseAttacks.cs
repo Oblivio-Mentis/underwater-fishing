@@ -23,6 +23,7 @@ namespace Raid
             public AttackerSnapshot data;
             public DefenseTuning.Species card;
             public int cost;
+            public float combatScale;
             public float vitality, progress, windAim, latchTick, life, rescuePull, gripObstruction;
             public float captureDistance;
             public double until, nextRoute, captureUntil, captureStarted, recoilUntil, nextFleeSearch, nextSightTest, unseenSince=-1;
@@ -47,7 +48,7 @@ namespace Raid
                 size=defenseTuning.large*1.16f;
             var swimmer=slot>=0?SampleDefenseSlot(slot):default;
             Vector3 heading=slot>=0?swimmer.Forward:(DefenseCenter-point).normalized;
-            float scale=slot>=0?swimmer.Scale:size*card.silhouetteScale;
+            float scale=slot>=0?swimmer.Scale:size*card.silhouetteScale*DefenseAtmosphereView.Stock.bodyScale;
             // A remora must be able to pivot into its shield approach immediately.
             // Authored fallback lanes were checked with a nominal, rather than rolled, scale.
             if(card.kind==DefenseSpecies.Remora && !OutsideAttackEntry(card.kind,point,heading,scale))return false;
@@ -75,7 +76,7 @@ namespace Raid
                     velocity=slot>=0?swimmer.Velocity:Vector3.zero,
                     scale=scale,
                     slot=slot,victim=-1,group=group},
-                card=card,cost=cost,vitality=card.health*size,collider=hit,exit=point,
+                card=card,cost=cost,combatScale=scale/DefenseAtmosphereView.Stock.bodyScale,vitality=card.health*size,collider=hit,exit=point,
                 hitShapes=card.kind==DefenseSpecies.Abductor?go.GetComponents<Collider>():null
             };
             go.transform.localScale=Vector3.one*a.data.scale;
@@ -187,13 +188,18 @@ namespace Raid
         }
 
         // Measured from the head silhouette of the swimming meshes. MouthSocket sits inside the jaw.
-        static Vector3 ShieldSnout(DefenseSpecies kind)=>kind switch {
+        static Vector3 ShieldSnout(DefenseSpecies kind)
+        {
+            var rig=DefenseCreatureAssets.Rig(kind);
+            if(rig)return rig.nose;
+            return kind switch {
             DefenseSpecies.Rammer=>new(-.053f,-.018f,1.160f),
             DefenseSpecies.Remora=>new(.269f,-.245f,1.025f),
             DefenseSpecies.Thief=>new(.010f,-.212f,1.155f),
             DefenseSpecies.Abductor=>new(.413f,.147f,1.855f),
             _=>new(-.073f,.350f,1.275f)
-        };
+            };
+        }
 
         Vector3 ContactPosition(AttackerSnapshot actor,Vector3 point,out Vector3 outward)
         {
@@ -366,7 +372,7 @@ namespace Raid
             if(a.data.pose==AttackerPose.Latch)
             {
                 a.latchTick+=dt;
-                if(a.latchTick>=.32f){HitField(a.card.shieldDamage*a.latchTick*a.data.scale,a.goal);a.latchTick=0;}
+                if(a.latchTick>=.32f){HitField(a.card.shieldDamage*a.latchTick*a.combatScale,a.goal);a.latchTick=0;}
                 return;
             }
             TickStrike(a,contact,outwards,dt);
@@ -395,7 +401,7 @@ namespace Raid
         {
             if(a.data.shieldContact!=Vector3.zero)return a.data.shieldContact;
             var along=a.data.position-DefenseCenter;
-            const float spacing=1.30f;
+
             for(int i=0;i<11;i++)
             {
                 int sector=i%7;
@@ -408,7 +414,10 @@ namespace Raid
                 {
                     if(other==a || other.data.kind!=DefenseSpecies.Remora || other.data.shieldContact==Vector3.zero)continue;
                     if(other.attached || other.data.pose is AttackerPose.Windup or AttackerPose.Strike)
-                        if((other.data.shieldContact-at).sqrMagnitude<spacing*spacing){taken=true;break;}
+                        {
+                            float spacing=.65f*(a.data.scale+other.data.scale);
+                            if((other.data.shieldContact-at).sqrMagnitude<spacing*spacing){taken=true;break;}
+                        }
                 }
                 if(taken)continue;
                 Vector3 pose=ContactPosition(a.data,at,out var normal);
@@ -539,10 +548,12 @@ namespace Raid
                     {
                         if(!EligibleVictim(diver))continue;
                         var chest=diver.transform.position+Vector3.up*.66f;
-                        float along=Mathf.Clamp01(Vector3.Dot(chest-prior,sweep)/sweep.sqrMagnitude);
-                        if((prior+sweep*along-chest).sqrMagnitude>1.21f)continue;
+                        var nose=prior+Quaternion.LookRotation(a.data.forward)*(ShieldSnout(a.data.kind)*a.data.scale);
+                        float along=Mathf.Clamp01(Vector3.Dot(chest-nose,sweep)/sweep.sqrMagnitude);
+                        float contactRadius=.52f*a.data.scale+.52f;
+                        if((nose+sweep*along-chest).sqrMagnitude>contactRadius*contactRadius)continue;
                         a.ramHit=true;
-                        diver.DamageFromCreature(a.card.diverDamage*a.data.scale);
+                        diver.DamageFromCreature(a.card.diverDamage*a.combatScale);
                         diver.ApplyTetherMotion(a.data.forward*.86f);
                         break;
                     }
@@ -550,9 +561,14 @@ namespace Raid
             if(!close && now<a.until)return;
             if(a.target)
             {
-                if(EligibleVictim(a.target) && (a.target.transform.position+Vector3.up*.55f-a.data.position).sqrMagnitude<2.8f && ClearDefenseLine(a.data.position,a.target.transform.position+Vector3.up*.55f,a.target))
+                var chest=a.target.transform.position+Vector3.up*.55f;
+                var nose=a.data.position+Quaternion.LookRotation(a.data.forward)*(ShieldSnout(a.data.kind)*a.data.scale);
+                var bodySegment=nose-a.data.position;
+                var nearest=a.data.position+bodySegment*Mathf.Clamp01(Vector3.Dot(chest-a.data.position,bodySegment)/Mathf.Max(.001f,bodySegment.sqrMagnitude));
+                float reach=.64f*a.data.scale+.62f;
+                if(EligibleVictim(a.target) && (chest-nearest).sqrMagnitude<reach*reach && ClearDefenseLine(a.data.position,chest,a.target))
                 {
-                    a.target.DamageFromCreature(a.card.diverDamage*a.data.scale);
+                    a.target.DamageFromCreature(a.card.diverDamage*a.combatScale);
                     a.target.ApplyTetherMotion(a.data.forward*.52f);
                 }
             }
@@ -579,7 +595,7 @@ namespace Raid
                 }
                 else if(fits)
                 {
-                    HitField(a.card.shieldDamage*a.data.scale,a.data.shieldContact);
+                    HitField(a.card.shieldDamage*a.combatScale,a.data.shieldContact);
                     if(Defense.breached)return;
                     if(a.data.kind==DefenseSpecies.Rammer)a.data.velocity=normal*(a.card.burstSpeed*.31f);
                 }

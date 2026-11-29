@@ -172,7 +172,7 @@ namespace Raid.Nereid
         {
             internal const float Step=.10f;
             internal readonly Vector3 center, axis, cross;
-            internal readonly float closing, radius, level, height, speed, sizeVariation;
+            internal readonly float closing, radius, level, height, speed, sizeVariation, bodyScale;
             internal readonly float retreat, nextRetreat;
 
             internal CloudPath(Vector3 center,Vector3 end,float closing,float withdrawal,DefenseAtmosphereSettings profile)
@@ -187,6 +187,7 @@ namespace Raid.Nereid
                 height=profile.cloudHeight;
                 speed=profile.swimSpeed;
                 sizeVariation=profile.sizeVariation;
+                bodyScale=profile.bodyScale;
                 retreat=WithdrawalSpread(withdrawal);
                 nextRetreat=withdrawal>0?WithdrawalSpread(withdrawal+Step):0;
             }
@@ -224,7 +225,7 @@ namespace Raid.Nereid
                 var velocity=(next-position)/CloudPath.Step;
                 var outward=Vector3.ProjectOnPlane(position,Vector3.up).normalized;
                 float bank=Mathf.Clamp(Vector3.Cross(outward,velocity).y*1.9f,-18,18);
-                float scale=Mathf.Lerp(1-path.sizeVariation,1+path.sizeVariation,size);
+                float scale=path.bodyScale*Mathf.Lerp(1-path.sizeVariation,1+path.sizeVariation,size);
                 return new OrbitPose(path.center+position,velocity,scale,bank,kind);
             }
 

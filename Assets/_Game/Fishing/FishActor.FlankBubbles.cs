@@ -9,14 +9,14 @@ namespace Raid
         {
             public float start, duration, strength, roll;
             public int step, side;
-            public bool active, surge;
+            public bool active, surge, cruising;
         }
 
         BubblePass[] bubblePasses;
         float nextFlankPass;
         int passOrdinal;
 
-        void BeginBubblePass(float now, float effort, int side, bool surge, FishingArt.SpeciesWater tuning)
+        void BeginBubblePass(float now, float effort, int side, bool surge, FishingArt.SpeciesWater tuning,bool fighting)
         {
             if (tuning.flankClusterScale<=0 || (!surge && now<nextFlankPass)) return;
             // Two wings can release together. The pass already wraps both sides.
@@ -35,9 +35,9 @@ namespace Raid
             {
                 active=true, start=now, duration=tuning.flankTransit*(surge?1.12f:.91f),
                 strength=effort, side=side==0 ? ((passOrdinal&1)==0?1:-1) : side,
-                roll=Mathf.Sin(passOrdinal*2.39f)*.37f, surge=surge
+                cruising=!fighting, roll=Mathf.Sin(passOrdinal*2.39f)*.37f, surge=surge
             };
-            nextFlankPass=now+Mathf.Max(.21f,tuning.strokeInterval*.95f);
+            nextFlankPass=now+(fighting?Mathf.Max(.21f,tuning.strokeInterval*.95f):Mathf.Lerp(1.62f,.76f,effort));
         }
 
         void PresentBubblePasses(float now,FishingArt.Look look,FishingArt.SpeciesWater settings)
@@ -57,15 +57,16 @@ namespace Raid
                 float along=(float)stage/(steps-1);
                 int primary=pass.side;
                 float size=settings.flankClusterScale*look.bubbleSize*Mathf.Sqrt(look.bubbleDensity);
+                if (pass.cruising) size*=Mathf.Lerp(.30f,.62f,pass.strength);
                 float angle=pass.roll + Mathf.Lerp(-.30f,1.54f,along) + .14f*Mathf.Sin(along*4.8f);
                 // An uneven mass rolls up one flank, crests the dorsal ridge and sheds at the tail.
                 // A thinner, delayed band on the opposite side leaves gaps revealing the skin.
                 PlaceFlankCluster(ref pass,along,angle,primary,size,look,false);
-                if (pass.surge || stage!=1)
+                if (pass.surge || !pass.cruising && stage!=1)
                     PlaceFlankCluster(ref pass,Mathf.Clamp01(along+.15f),.59f-angle*.58f,-primary,size*.76f,look,false);
                 // Adjacent pockets overlap into a broken collar, particularly along the loaded flank.
                 // Their different heights and sizes keep the bank from becoming a uniform tube.
-                if (stage<steps-1)
+                if (!pass.cruising && stage<steps-1)
                     PlaceFlankCluster(ref pass,Mathf.Clamp01(along+.105f),angle-.73f,primary,size*.82f,look,false);
                 if (pass.surge && stage is 1 or 3)
                     PlaceFlankCluster(ref pass,Mathf.Clamp01(along-.095f),angle-.69f,-primary,size*.81f,look,false);

@@ -12,17 +12,25 @@ namespace Raid.Nereid
         Transform clamRoot,eel,kraken,warning,shadow;
         Transform krakenMantle,eelPhotophores;
         FlexibleBody eelBody,strikingArm;
+        TripoSwimRig eelRig;
+        Vector3[] eelPath;
         ParticleSystem silt;
         byte previousKraken;
         bool first;
         bool firstEel=true;
+        float nextEelStroke;
 
-        public void Build()
+        public void Build(ThreatTuning tuning)
         {
             skin=Material("NereidReef","Reef fauna");luminous=Material("NereidReef","Photophores");
             skin.SetFloat("_Hide",1);luminous.SetFloat("_Glow",1.35f);
             mud=Material("NereidSilt","Silt bloom");
             MakeClam();MakeEel();MakeKraken();
+            clamRoot.localScale=Vector3.one*tuning.clamScale;
+            eel.localScale=Vector3.one*tuning.eelScale;
+            kraken.localScale=Vector3.one*tuning.krakenScale;
+            // The warned strike area stays centred on the server snapshot.
+            shadow.localScale=warning.localScale=Vector3.one/tuning.krakenScale;
             first=true;
         }
 
@@ -108,7 +116,15 @@ namespace Raid.Nereid
         void MakeEel()
         {
             eel=Node(transform,"Сетевик",Vector3.zero);
+            var prefab=TripoSwimRig.Prefab("NetEel");
+            if (prefab)
+            {
+                eelRig=Instantiate(prefab,eel,false).GetComponent<TripoSwimRig>();
+                eelPath=new Vector3[22];
+                return;
+            }
             eelBody=new FlexibleBody(this,eel,"Ribbon body",22,.29f,Dark,skin);
+            eelPath=eelBody.Path;
             var face=new ReefGeometry();
             face.Tube(new[]{new Vector3(0,0,-.15f),new(0,.02f,.14f),new(0,-.035f,.59f)},new[]{.27f,.33f,.09f},Dark,11,.8f);
             for(int s=-1;s<=1;s+=2)
@@ -170,12 +186,12 @@ namespace Raid.Nereid
             shadow.gameObject.SetActive(false);
         }
 
-        internal void BuildEelOnly()
+        internal void BuildEelOnly(ThreatTuning tuning)
         {
             skin=Material("NereidReef","Night eel skin");
             luminous=Material("NereidReef","Night eel photophores");
             skin.SetFloat("_Hide",1);luminous.SetFloat("_Glow",1.35f);
-            MakeEel();first=true;
+            MakeEel();eel.localScale=Vector3.one*tuning.eelScale;first=true;
         }
         internal void PresentEelOnly(ThreatDirector.ReefSnapshot state)
         {
@@ -185,15 +201,35 @@ namespace Raid.Nereid
             eel.gameObject.SetActive(state.HasEel);
             if(state.HasEel)
             {
+                Vector3 previous=eel.position;
                 eel.position=Vector3.Lerp(eel.position,state.Eel,blend);
                 if(state.EelHeading.sqrMagnitude>.1f)eel.rotation=Quaternion.Slerp(eel.rotation,Quaternion.LookRotation(state.EelHeading),blend);
-                for(int i=0;i<eelBody.Count;i++)
+                for(int i=0;i<eelPath.Length;i++)
                 {
-                    float u=i/(float)(eelBody.Count-1);
-                    eelBody.Path[i]=new Vector3(Mathf.Sin(u*6.4f-t*(state.EelPhase==2?7.6f:3.7f))*.52f*u,Mathf.Sin(u*4-t*1.4f)*u*.24f,-3.7f*u);
+                    float u=i/(float)(eelPath.Length-1);
+                    eelPath[i]=new Vector3(Mathf.Sin(u*6.4f-t*(state.EelPhase==2?7.6f:3.7f))*.52f*u,Mathf.Sin(u*4-t*1.4f)*u*.24f,-3.7f*u);
                 }
-                eelBody.Deform();
-                eelPhotophores.localScale = Vector3.one * (state.EelPhase == 1 ? 1 + .12f * Mathf.Sin(t*14) : 1);
+                if(eelRig)eelRig.PoseEel(eelPath);
+                else eelBody.Deform();
+                var delta=eel.position-previous;
+                if (blend<1 && t>=nextEelStroke && delta.sqrMagnitude>.00001f && Time.deltaTime>.0001f)
+                {
+                    bool lunging=state.EelPhase==2;
+                    float phase=t*(lunging?7.6f:3.7f);
+                    nextEelStroke=t+Mathf.PI/(lunging?7.6f:3.7f);
+                    var tip=eel.TransformPoint(eelPath[eelPath.Length-1]);
+                    var flow=(-eel.forward-eel.right*(.62f*Mathf.Cos(6.4f-phase))).normalized;
+                    if(lunging)
+                    {
+                        var shoulder=eel.TransformPoint(eelPath[eelPath.Length*2/3]+Vector3.up*.10f);
+                        var look=Raid.Vfx.FishingArt.Active;
+                        Raid.Vfx.WaterFx.Emit(Raid.Vfx.WaterFxKind.FlankBubbleCluster,shoulder,flow,.68f,
+                            delta/Time.deltaTime*.72f,eel.lossyScale.x*.61f,fishing:look.Air(1,false,.76f));
+                    }
+                    Raid.Vfx.FishingWake.SwimPulse(tip,flow,eel.right,delta/Time.deltaTime,
+                        eel.lossyScale.x*(lunging?.38f:.25f),lunging?.92f:.46f);
+                }
+                if (eelPhotophores) eelPhotophores.localScale = Vector3.one * (state.EelPhase == 1 ? 1 + .12f * Mathf.Sin(t*14) : 1);
             }
             firstEel=false;
         }

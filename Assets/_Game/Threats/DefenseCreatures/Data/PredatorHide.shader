@@ -2,6 +2,15 @@ Shader "RAID/Nereid Predator Hide"
 {
     Properties
     {
+        [Toggle(_TRIPO_SKIN)] _PaintedSkin("Use painted skin maps",Float)=0
+        _PaintMap("Painted pigment",2D)="white" {}
+        _LuminousTint("Photophore light",Color)=(.35,.87,.85,1)
+        _LuminousStrength("Painted photophore intensity",Range(0,2))=0
+        _PigmentLift("Deep pigment lift",Range(0,.45))=.13
+        [Normal] _FineNormal("Fine relief",2D)="bump" {}
+        _SurfaceMap("Occlusion, roughness, metal",2D)="white" {}
+        [PerRendererData] _FishFlash("Catch glint",Float)=0
+        [PerRendererData] _StripeTint("Fight tint",Color)=(0,0,0,0)
         _Tint("Pigment tint",Color)=(1,1,1,1)
         _RimColor("Cool wet facets",Color)=(.65,.78,.89,1)
         _FinLight("Thin tissue in transmitted light",Color)=(.95,.53,.38,1)
@@ -24,6 +33,7 @@ Shader "RAID/Nereid Predator Hide"
         CBUFFER_START(UnityPerMaterial)
         half4 _Tint,_RimColor,_FinLight,_MembraneKey;
         half _WaterReflection,_Finish,_RaidPromotion,_EncounterClearance;
+        half4 _StripeTint,_LuminousTint; half _FishFlash,_LuminousStrength,_PigmentLift;
         float4 _RemoraJaw,_RemoraForward,_RemoraPull;
         CBUFFER_END
 
@@ -48,14 +58,20 @@ Shader "RAID/Nereid Predator Hide"
             #include "Assets/_Game/Materials/FacetNormal.hlsl"
             #include "Assets/_Game/Nereid/Resources/NereidFaunaFinish.hlsl"
             float3 _NereidReefClarity;
-            struct Attributes {float3 p:POSITION;half3 n:NORMAL;half4 paint:COLOR;};
-            struct Varyings {float4 clip:SV_POSITION;float3 world:TEXCOORD0;half3 normal:TEXCOORD1;half4 skin:TEXCOORD2;half fog:TEXCOORD3;};
+            #pragma shader_feature_local _TRIPO_SKIN
+            TEXTURE2D(_PaintMap); SAMPLER(sampler_PaintMap);
+            TEXTURE2D(_FineNormal); SAMPLER(sampler_FineNormal);
+            TEXTURE2D(_SurfaceMap); SAMPLER(sampler_SurfaceMap);
+            struct Attributes {float3 p:POSITION;half3 n:NORMAL;half4 paint:COLOR;float2 uv:TEXCOORD0;half4 tangent:TANGENT;};
+            struct Varyings {float4 clip:SV_POSITION;float3 world:TEXCOORD0;half3 normal:TEXCOORD1;half4 skin:TEXCOORD2;half fog:TEXCOORD3;float2 uv:TEXCOORD4;half4 tangent:TEXCOORD5;};
             Varyings Vert(Attributes i)
             {
                 Varyings o;
                 o.world=StretchRemora(TransformObjectToWorld(i.p),_RemoraJaw,_RemoraForward.xyz,_RemoraPull.xyz);
                 o.clip=TransformWorldToHClip(o.world);
                 o.normal=TransformObjectToWorldNormal(i.n);
+                o.uv=i.uv;
+                o.tangent=half4(TransformObjectToWorldDir(i.tangent.xyz),i.tangent.w*GetOddNegativeScale());
                 o.fog=ComputeFogFactor(o.clip.z);
                 // Existing painted fin rays, suckers and spines remain attached in every skeletal pose.
                 half3 hue=i.paint.rgb/max(.001,max(i.paint.r,max(i.paint.g,i.paint.b)));
@@ -73,13 +89,32 @@ Shader "RAID/Nereid Predator Hide"
                 half3 view=-delta*rsqrt(d2);
                 half3 n=FacetNormalWS(i.world,i.normal);
                 half3 pigment=i.skin.rgb;
+                half coat=1;
+                half glow=0;
+                #if defined(_TRIPO_SKIN)
+                    pigment=SAMPLE_TEXTURE2D(_PaintMap,sampler_PaintMap,i.uv).rgb*_Tint.rgb;
+                    half3 orm=SAMPLE_TEXTURE2D(_SurfaceMap,sampler_SurfaceMap,i.uv).rgb;
+                    // Restrict the internal light to painted chromatic markings. Dark pupils,
+                    // neutral teeth and the shadowed body continue to catch light from the water.
+                    half peak=max(pigment.r,max(pigment.g,pigment.b));
+                    half3 chroma=pigment/max(.001,peak);
+                    half3 reference=_LuminousTint.rgb/max(.001,max(_LuminousTint.r,max(_LuminousTint.g,_LuminousTint.b)));
+                    glow=(1-smoothstep(.18,.50,length(chroma-reference)))*smoothstep(.20,.67,peak)*_LuminousStrength;
+                    pigment=(pigment+_PigmentLift*sqrt(pigment)*(1-peak))*lerp(.80,1.,orm.r);
+                    pigment=lerp(pigment,_StripeTint.rgb,saturate(_StripeTint.a)*.31);
+                    half3 bump=UnpackNormalScale(SAMPLE_TEXTURE2D(_FineNormal,sampler_FineNormal,i.uv),.29);
+                    half3 tangent=normalize(i.tangent.xyz);
+                    half3 bitangent=cross(n,tangent)*i.tangent.w;
+                    n=normalize(n*bump.z+tangent*bump.x+bitangent*bump.y);
+                    coat=lerp(1.27,.66,orm.g);
+                #endif
                 half depth=NereidDeepWater(_NereidReefClarity.x);
                 Light key=GetMainLight(TransformWorldToShadowCoord(i.world));
                 half3 flux=key.color*(key.shadowAttenuation*key.distanceAttenuation)*(1-.94*depth);
                 half wrap=saturate((dot(n,key.direction)+.25)/1.25);
                 half3 sky=max(half3(.095,.124,.15),SampleSH(n))*(1-.67*depth);
                 half3 body=pigment*(sky+flux*.83*wrap);
-                half polished=_Finish*lerp(.47,1.,smoothstep(.04,.21,NereidLuminance(pigment)));
+                half polished=coat*_Finish*lerp(.47,1.,smoothstep(.04,.21,NereidLuminance(pigment)));
                 body += FaunaWaterReflection(n,view,pigment,_RimColor.rgb,_FinLight.rgb,i.skin.a,polished,depth) * _WaterReflection;
                 body+=FaunaLitCoat(n,view,key.direction,flux,_RimColor.rgb,_FinLight.rgb,polished,i.skin.a);
                 body+=FaunaLampLight(i.world,n,view,pigment,_RimColor.rgb,_FinLight.rgb,polished,i.skin.a)*_NereidTurbidity;
@@ -90,6 +125,7 @@ Shader "RAID/Nereid Predator Hide"
                     half grazing=1-abs(dot(n,view));
                     body+=half3(.086,.18,.20)*t*grazing*grazing*sin(aft*3.14159);
                 }
+                body+=_FishFlash*half3(.32,.60,.65)+_LuminousTint.rgb*glow;
                 half haze=max(_NereidTurbidity,_RaidDryHaze*smoothstep(4.,23.,sqrt(d2)));
                 half3 water=NereidWaterFade(body,-view,d2,_NereidReefClarity.x);
                 return half4(lerp(MixFog(body,i.fog),water,haze),1);

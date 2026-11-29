@@ -90,6 +90,25 @@ namespace Raid
 
         void Build(Transform source,bool raider)
         {
+            var painted=raider?TripoSwimRig.Prefab("Thief"):null;
+            if(painted)
+            {
+                var specimen=Instantiate(painted,source,false);
+                var rig=specimen.GetComponent<TripoSwimRig>();
+                var sourceScale=source.lossyScale;
+                float size=Nereid.DefenseAtmosphereView.Stock.bodyScale*.72f;
+                specimen.transform.localScale=new Vector3(size/sourceScale.x,size/sourceScale.y,size/sourceScale.z);
+                if(director.IsServerInitialized)
+                {
+                    specimen.layer=ThreatDirector.RaiderLayer;
+                    specimen.AddComponent<MeshCollider>().sharedMesh=rig.shoalMesh;
+                }
+                var old=source.GetComponent<Renderer>();
+                visuals.Add(new Visual {source=source,root=specimen.transform,original=old,originalEnabled=old && old.enabled,
+                    tail=specimen.transform.Find("Tail"),leftFin=specimen.transform.Find("FinLeft"),
+                    rightFin=specimen.transform.Find("FinRight"),jaw=specimen.transform.Find("Jaw"),phase=1.7f});
+                return;
+            }
             BuildTissues();
             var root=new GameObject(raider?"Prototype raider silhouette":"Prototype predator silhouette").transform;
             root.gameObject.hideFlags=HideFlags.DontSave;root.SetParent(source,false);

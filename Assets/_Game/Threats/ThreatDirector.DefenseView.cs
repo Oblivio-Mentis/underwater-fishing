@@ -18,7 +18,7 @@ namespace Raid
             public bool sampledWater;
             public int lastVictim=-1;
             public long lastCargo;
-            public float nextWake, nextHookWake;
+            public float nextWake, nextHookWake, nextSwimPulse;
             public Vector3 lastHookTip;
             public int hookStrokeSign, hookTug;
             public bool samplingHook;
@@ -29,6 +29,7 @@ namespace Raid
             public Renderer[] arrivingSkin;
             public float handoffAt=-1;
             public SkinnedMeshRenderer squidSkin;
+            public TripoSwimRig squidRig;
             public bool captiveCamera;
             public Renderer[] remoraSkin;
             public MaterialPropertyBlock remoraMaterial;
@@ -163,6 +164,7 @@ namespace Raid
                     {
                         visual.tongue=SquidTongueView.Attach(root);
                         visual.squidSkin=root.GetComponent<SkinnedMeshRenderer>();
+                        visual.squidRig=root.GetComponent<TripoSwimRig>();
                         AddArms(visual,visual.left,-1);
                         AddArms(visual,visual.right,1);
                     }
@@ -395,6 +397,11 @@ namespace Raid
             tipWave=joints.tipWave;
             if(view.tongue)PresentSquid(snapshot,view,poseAge,tipWave);
             if(view.remoraSkin!=null)PresentRemoraStretch(snapshot,view,blend);
+            if(view.squidRig)
+            {
+                view.squidRig.mantlePhase=view.phase;
+                view.squidRig.mantleEffort=Mathf.Lerp(.23f,1,pace);
+            }
             PresentRaiderWake(view,snapshot,pace);
 
             if(snapshot.stolenId!=view.stolen)
@@ -613,7 +620,7 @@ namespace Raid
                         rotation*Quaternion.Euler(debris*55,0,debris*38));
                     ink.rear.SetPositionAndRotation(cloud.center-forward*debris*1.4f-Vector3.up*debris*.38f,
                         rotation*Quaternion.Euler(-debris*42,0,-debris*60));
-                    ink.front.localScale=ink.rear.localScale=Vector3.one*.68f*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.50f,1,debris)));
+                    ink.front.localScale=ink.rear.localScale=Vector3.one*(.68f*DefenseAtmosphereView.Stock.bodyScale)*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.50f,1,debris)));
                 }
             }
             retiredInk.Clear();

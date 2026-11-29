@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace Raid
 {
-    // Сталкер: the reef stalker. Server-only hunt cycle; every number comes from PredatorProfile.
-    // Patrol → (sight | struggle noise → Investigate) → Circle → Display → Pursuit → Overshoot → Circle again or Recovery.
+    // РЎС‚Р°Р»РєРµСЂ: the reef stalker. Server-only hunt cycle; every number comes from PredatorProfile.
+    // Patrol в†’ (sight | struggle noise в†’ Investigate) в†’ Circle в†’ Display в†’ Pursuit в†’ Overshoot в†’ Circle again or Recovery.
     public sealed partial class ThreatDirector
     {
         public PredatorProfile anglerProfile;
@@ -23,6 +23,8 @@ namespace Raid
         float surveyFor, nextScatter, departureUntil;
 
         PredatorProfile P => anglerProfile;
+        float HunterRadius => P.bodyRadius * Nereid.DefenseAtmosphereView.Stock.bodyScale;
+        float BiteRadius => P.biteRadius * Nereid.DefenseAtmosphereView.Stock.bodyScale;
         float AnglerScale => (depthTier > 1 ? P.deepSpeedMultiplier : 1)*NightSpeed;
         public bool AnglerPresent => reefState.Value.Active && state.Value.PredatorHealth > 0;
         public int BiteSequence => state.Value.BiteSequence;
@@ -153,7 +155,7 @@ namespace Raid
 
         void TickInvestigate(ref ThreatSnapshot main, float dt)
         {
-            Vector3 step = SwimToward(main.PredatorPosition, noisePoint, P.investigateSpeed * AnglerScale * dt, P.bodyRadius);
+            Vector3 step = SwimToward(main.PredatorPosition, noisePoint, P.investigateSpeed * AnglerScale * dt, HunterRadius);
             FaceTravel(ref main, step, dt);
             main.PredatorPosition = step;
             if (Time.time >= anglerSenseAt)
@@ -162,7 +164,7 @@ namespace Raid
                 var seen = NearestVisible(main.PredatorPosition, P.surveyDistance * AnglerScale);
                 if (seen != null) { BeginObservation(ref main, seen); return; }
             }
-            bool arrived = (noisePoint - main.PredatorPosition).sqrMagnitude < P.bodyRadius * P.bodyRadius * 9;
+            bool arrived = (noisePoint - main.PredatorPosition).sqrMagnitude < HunterRadius * HunterRadius * 9;
             if (arrived || Time.time > noiseUntil) AnglerRecover(ref main, P.lostInterestCooldown);
         }
 
@@ -226,8 +228,8 @@ namespace Raid
         static readonly float[] BothSides = { 1, -1 };
 
         bool SurveyLegClear(Vector3 start, Vector3 finish) =>
-            !BeyondLeash(finish) && MarineSpawn.InOpenWater(depthTier, finish, P.bodyRadius + .1f) &&
-            PredatorClear(start, finish, P.bodyRadius);
+            !BeyondLeash(finish) && MarineSpawn.InOpenWater(depthTier, finish, HunterRadius + .1f) &&
+            PredatorClear(start, finish, HunterRadius);
 
         // Sample the solid reef in the diver's line of sight. A usable route needs *two* visible
         // shoulders with open swimming legs to the same concealed point on the far side.
@@ -249,7 +251,7 @@ namespace Raid
                     {
                         // Stay level behind the rock when looking down from above the lip.
                         var shade = hit.point + flat * behind;
-                        if (!MarineSpawn.InOpenWater(depthTier,shade,P.bodyRadius+.15f) ||
+                        if (!MarineSpawn.InOpenWater(depthTier,shade,HunterRadius+.15f) ||
                             PredatorClear(eye,shade+Vector3.up*.55f,0) ||
                             PredatorClear(eye,shade+tangent*.95f,0) || PredatorClear(eye,shade-tangent*.95f,0)) continue;
                         Vector3 near = default, far = default;
@@ -290,7 +292,7 @@ namespace Raid
 
         void FollowSurveyPoint(ref ThreatSnapshot main, float speed, float dt)
         {
-            Vector3 step = SwimToward(main.PredatorPosition, surveyGoal, speed * AnglerScale * dt, P.bodyRadius);
+            Vector3 step = SwimToward(main.PredatorPosition, surveyGoal, speed * AnglerScale * dt, HunterRadius);
             FaceTravel(ref main, step, dt);
             main.PredatorPosition = step;
         }
@@ -388,7 +390,7 @@ namespace Raid
             float nextRadius = Mathf.MoveTowards(radius, circleRadius, P.circleRadialSpeed * AnglerScale * dt);
             angle += circleDirection * P.circleSpeed * AnglerScale * dt / Mathf.Max(nextRadius, 1);
             Vector3 goal = centre + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * nextRadius + Vector3.up * circleHeight;
-            Vector3 step = SwimToward(main.PredatorPosition, goal, P.circleSpeed * AnglerScale * dt, P.bodyRadius);
+            Vector3 step = SwimToward(main.PredatorPosition, goal, P.circleSpeed * AnglerScale * dt, HunterRadius);
             if ((step - main.PredatorPosition).sqrMagnitude < .000001f) { circleDirection = -circleDirection; NewArc(); }
             FaceTravel(ref main, step, dt);
             main.PredatorPosition = step;
@@ -421,7 +423,7 @@ namespace Raid
             }
             // The body stops and rears back from the target: a readable wind-up before the lunge.
             Vector3 drift = main.PredatorPosition - main.AnglerHeading * (P.telegraphDrift * dt);
-            if (PredatorClear(main.PredatorPosition, drift, P.bodyRadius)) main.PredatorPosition = drift;
+            if (PredatorClear(main.PredatorPosition, drift, HunterRadius)) main.PredatorPosition = drift;
             if (anglerClock > 0) return;
             main.AnglerStage = HuntStage.Pursuit;
             anglerClock = P.chargeMaxSeconds;
@@ -436,11 +438,11 @@ namespace Raid
             Vector3 to = from + main.AnglerHeading * travel;
             if (!anglerBit)
             {
-                var snout = from + main.AnglerHeading * .93f;
+                var snout = from + main.AnglerHeading * (.93f * Nereid.DefenseAtmosphereView.Stock.bodyScale);
                 var victim = PredatorClear(from,snout,0) ? SweptBite(snout, main.AnglerHeading, travel) : null;
                 if (victim != null) Bite(ref main, victim);
             }
-            if (!PredatorClear(from, to, P.bodyRadius))
+            if (!PredatorClear(from, to, HunterRadius))
             {
                 AnglerRecover(ref main, P.stunnedCooldown);
                 return;
@@ -457,13 +459,13 @@ namespace Raid
 
         DiverMotor SweptBite(Vector3 from, Vector3 heading, float travel)
         {
-            int count = Physics.OverlapSphereNonAlloc(from, P.biteRadius, biteOverlaps, obstacleMask, QueryTriggerInteraction.Ignore);
+            int count = Physics.OverlapSphereNonAlloc(from, BiteRadius, biteOverlaps, obstacleMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 var diver = biteOverlaps[i].GetComponentInParent<DiverMotor>();
                 if (diver != null && CanPursue(diver)) return diver;
             }
-            count = Physics.SphereCastNonAlloc(from, P.biteRadius, heading, huntHits, travel, obstacleMask, QueryTriggerInteraction.Ignore);
+            count = Physics.SphereCastNonAlloc(from, BiteRadius, heading, huntHits, travel, obstacleMask, QueryTriggerInteraction.Ignore);
             DiverMotor best = null;
             float nearest = float.PositiveInfinity;
             for (int i = 0; i < count; i++)
@@ -495,14 +497,14 @@ namespace Raid
             main.BiteSequence++;
             main.BiteVictim = victim.OwnerId;
             main.BiteDirection = main.AnglerHeading;
-            main.Message = "Сталкер укусил водолаза и ушёл в разворот.";
+            main.Message = "РЎС‚Р°Р»РєРµСЂ СѓРєСѓСЃРёР» РІРѕРґРѕР»Р°Р·Р° Рё СѓС€С‘Р» РІ СЂР°Р·РІРѕСЂРѕС‚.";
         }
 
         void TickOvershoot(ref ThreatSnapshot main, float dt)
         {
             float travel = P.chargeSpeed * AnglerScale * dt;
             main.AnglerHeading = Vector3.RotateTowards(main.AnglerHeading, overshootAim, P.overshootTurnRate * Mathf.Deg2Rad * dt, 0);
-            Vector3 step = SwimToward(main.PredatorPosition, main.PredatorPosition + main.AnglerHeading * (travel * 2), travel, P.bodyRadius);
+            Vector3 step = SwimToward(main.PredatorPosition, main.PredatorPosition + main.AnglerHeading * (travel * 2), travel, HunterRadius);
             if ((step - main.PredatorPosition).sqrMagnitude < .000001f) { circleDirection = -circleDirection; overshootAim = -overshootAim; }
             overshootTravelled += Vector3.Distance(step, main.PredatorPosition);
             FaceTravel(ref main, step, dt);
@@ -512,7 +514,7 @@ namespace Raid
             if (anglerBites >= P.bitesToAggressionReset)
             {
                 AnglerRecover(ref main, P.satiatedCooldown);
-                main.Message = "Сталкер насытился и ушёл в глубину.";
+                main.Message = "РЎС‚Р°Р»РєРµСЂ РЅР°СЃС‹С‚РёР»СЃСЏ Рё СѓС€С‘Р» РІ РіР»СѓР±РёРЅСѓ.";
             }
             else if (anglerPasses >= P.passesPerHunt || !CanPursue(anglerTarget)) AnglerRecover(ref main, P.lostInterestCooldown);
             else BeginCircle(ref main, anglerTarget);
@@ -525,7 +527,7 @@ namespace Raid
             anglerHits++;
             if (anglerHits < P.hitsToDisengage) return;
             AnglerRecover(ref main, P.disengageCooldown);
-            main.Message = "Сталкер отпрянул от гарпунов.";
+            main.Message = "РЎС‚Р°Р»РєРµСЂ РѕС‚РїСЂСЏРЅСѓР» РѕС‚ РіР°СЂРїСѓРЅРѕРІ.";
         }
 
         void AnglerRecover(ref ThreatSnapshot main, float seconds)
@@ -558,13 +560,13 @@ namespace Raid
         {
             Vector3 home = TerritoryCentre(territoryIndex);
             if (homeward && (home - main.PredatorPosition).sqrMagnitude > P.territoryRadius * P.territoryRadius) anglerGoal = Home(main.PredatorPosition);
-            else if (Time.time >= anglerGoalAt || (anglerGoal - main.PredatorPosition).sqrMagnitude < P.bodyRadius * P.bodyRadius * 4)
+            else if (Time.time >= anglerGoalAt || (anglerGoal - main.PredatorPosition).sqrMagnitude < HunterRadius * HunterRadius * 4)
             {
                 if (anglerGoalAt > 0 && anglerRandom.NextDouble() < P.territorySwitchChance) territoryIndex = anglerRandom.Next(TerritoryCount);
                 anglerGoal = PickTerritoryPoint(TerritoryCentre(territoryIndex));
                 anglerGoalAt = Time.time + P.patrolGoalSeconds;
             }
-            Vector3 step = SwimToward(main.PredatorPosition, anglerGoal, speed * dt, P.bodyRadius);
+            Vector3 step = SwimToward(main.PredatorPosition, anglerGoal, speed * dt, HunterRadius);
             if ((step - main.PredatorPosition).sqrMagnitude < .000001f) anglerGoalAt = 0;
             FaceTravel(ref main, step, dt);
             main.PredatorPosition = step;
@@ -577,7 +579,7 @@ namespace Raid
                 Vector3 offset = new(Rand(-1, 1), Rand(-1, 1), Rand(-1, 1));
                 if (offset.sqrMagnitude > 1) offset.Normalize();
                 Vector3 point = centre + new Vector3(offset.x * P.territoryRadius, offset.y * P.territoryHeight, offset.z * P.territoryRadius);
-                if (ReefHabitats.InShelter(point) || Physics.CheckSphere(point, P.bodyRadius, obstacleMask, QueryTriggerInteraction.Ignore)) continue;
+                if (ReefHabitats.InShelter(point) || Physics.CheckSphere(point, HunterRadius, obstacleMask, QueryTriggerInteraction.Ignore)) continue;
                 return point;
             }
             return centre;
@@ -593,11 +595,11 @@ namespace Raid
                 var point = centre + MarineSpawn.Scatter(anglerRandom, P.territoryRadius) +
                             Vector3.up * Rand(-P.territoryHeight, P.territoryHeight);
                 var facing = (centre - point).normalized;
-                if (!MarineSpawn.InOpenWater(depthTier, point, P.bodyRadius + .15f) ||
+                if (!MarineSpawn.InOpenWater(depthTier, point, HunterRadius + .15f) ||
                     !ReefHabitats.CanArrive(point, P.respawnMinDistance, P.respawnClearView) ||
                     !ReefHabitats.CanArrive(point+facing*1.2f,P.respawnMinDistance,P.respawnClearView) ||
                     !ReefHabitats.CanArrive(point-facing*1.65f,P.respawnMinDistance,P.respawnClearView) ||
-                    !MarineSpawn.ClearLeg(point, centre, P.bodyRadius, 2.5f)) continue;
+                    !MarineSpawn.ClearLeg(point, centre, HunterRadius, 2.5f)) continue;
                 main.PredatorPosition = point;
                 main.PredatorHealth = tuning.predatorHealth * Strength;
                 main.AnglerHeading = (centre - point).sqrMagnitude > .001f ? (centre - point).normalized : Vector3.forward;

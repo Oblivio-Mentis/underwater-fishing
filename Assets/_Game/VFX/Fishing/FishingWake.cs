@@ -72,6 +72,19 @@ namespace Raid.Vfx
             Shader.SetGlobalFloat(HideCurrent, current ? 0 : 1);
         }
 
+        // One packet of displaced water leaves the fin together with the entrained air.
+        // School members use short, weak packets and never take a priority slot from a catch.
+        internal static void SwimPulse(Vector3 fin,Vector3 flow,Vector3 across,Vector3 velocity,float radius,float power)
+        {
+            var look=FishingArt.Active;
+            float width=radius*look.wakeWidth;
+            Emit(fin,flow,across,width,width*(1.8f+power)*look.wakeLength,
+                look.deflection*power,look.duration*(.38f+.34f*power),false,look.wakeForm,
+                look.travelSpeed,look.currentVisibility*(.32f+.54f*power));
+            WaterFx.Emit(WaterFxKind.FlankBubbleCluster,fin,flow,power,velocity*.47f,
+                Mathf.Clamp(radius*1.65f,.15f,1.6f)*look.bubbleSize,fishing:look.Air(1,false,.66f));
+        }
+
         public static void Emit(Vector3 point, Vector3 push, Vector3 fishForward, float radius, float length,
             float bend, float lifetime, bool priority, FishingWaterForm form=FishingWaterForm.Ribbon, float travel=1f, float visibility=.9f)
         {

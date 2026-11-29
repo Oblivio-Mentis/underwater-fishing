@@ -53,19 +53,35 @@ namespace Raid
                             int start=hit.triangleIndex*3;
                             var weights=hit.barycentricCoordinate;
                             var posed=model.GetComponent<CatchFishModel>();
+                            var imported=model.GetComponent<TripoSwimRig>();
+                            var baked=imported?new Mesh():null;
+                            try
+                            {
                             for(int frame=0;frame<16;frame++)
                             {
                                 fixture.transform.localScale=new Vector3(.8f,1.25f,1.4f);
                                 fixture.transform.SetPositionAndRotation(new Vector3(10+frame*.2f,-12-frame*.1f,8),Quaternion.Euler(frame*5,55+frame*8,frame*3));
                                 posed.PreviewPose((FishBehaviour)(1+frame%13),.075f+frame*.12f);
-                                Vector3 Skin(int face) => isTail?verts[face]:posed.Displace(verts[face]);
+                                if(imported)
+                                {
+                                    // Bake in mesh space. Unity otherwise bakes nonuniform ancestor scale
+                                    // into the vertices a second time when the result is transformed below.
+                                    var scale=fixture.transform.localScale;
+                                    fixture.transform.localScale=Vector3.one;
+                                    imported.skin.BakeMesh(baked,false);
+                                    fixture.transform.localScale=scale;
+                                }
+                                var rendered=imported?baked.vertices:null;
+                                Vector3 Skin(int face) => imported?rendered[face]:isTail?verts[face]:posed.Displace(verts[face]);
                                 var localSkin=Skin(tris[start])*weights.x+Skin(tris[start+1])*weights.y+Skin(tris[start+2])*weights.z;
                                 anchor.ResolveOn(surface,out var point,out var resolvedNormal,out var shot);
-                                float error=Vector3.Distance(point,surface.TransformPoint(localSkin));
+                                float error=Vector3.Distance(point,(imported?model.transform:surface).TransformPoint(localSkin));
                                 maxError=Mathf.Max(maxError,error);
                                 if(error>.0003f || Mathf.Abs(resolvedNormal.sqrMagnitude-1)>.001f || Mathf.Abs(shot.sqrMagnitude-1)>.001f)
                                     throw new InvalidOperationException($"{species} {(isTail?"caudal":"body")} triangle {hit.triangleIndex} drift {error:F6} m.");
                             }
+                            }
+                            finally { if(baked)UnityEngine.Object.DestroyImmediate(baked); }
                             contacts++;
                         }
                     }

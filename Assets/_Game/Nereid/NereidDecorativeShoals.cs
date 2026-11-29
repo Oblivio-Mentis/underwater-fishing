@@ -1,3 +1,4 @@
+using Raid.Vfx;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -11,7 +12,7 @@ namespace Raid.Nereid
         internal static readonly Vector3 DeepShoal = new(44,-7.9f,-44.7f);
         const int MaxSchoolSize=32;
         readonly Matrix4x4[] instances=new Matrix4x4[MaxSchoolSize];
-        Material silver, slate;
+        Material silver, slate, deep;
         School[] schools;
 
         readonly struct Member
@@ -37,6 +38,8 @@ namespace Raid.Nereid
             public readonly Vector3 center, radii;
             public readonly float speed, phase, visibleRange;
             public readonly Member[] members;
+            public float nextStroke;
+            public int nextSwimmer;
 
             public School(int tier, Mesh mesh, Material material, Vector3 center, Vector3 radii,
                 float speed, float phase, float visibleRange, int count, float size)
@@ -75,6 +78,10 @@ namespace Raid.Nereid
             slate.SetColor("_Back",new Color(.157f,.218f,.286f));
             slate.SetColor("_Belly",new Color(.343f,.46f,.5f));
             slate.SetColor("_Fin",new Color(.174f,.28f,.32f));
+            deep=new Material(slate);
+            UsePaintedShoal("SilverShoal",silver,ref silverMesh);
+            UsePaintedShoal("RiftShoal",slate,ref slateMesh);
+            UsePaintedShoal("DeepShoal",deep,ref lanternMesh);
             // Keep clear of the cargo cage and arch footing, and above the rift ledges.
             var routes=new System.Collections.Generic.List<School>
             {
@@ -83,7 +90,7 @@ namespace Raid.Nereid
                 new School(1,silverMesh,silver,new Vector3(48,-10,-64),new Vector3(4.2f,.94f,3.4f),.33f,2.3f,35,21,.29f),
                 new School(2,slateMesh,slate,DeepShoal,new Vector3(2f,.65f,3.35f),.38f,2.9f,22,22,.35f),
                 new School(2,silverMesh,silver,new Vector3(45.3f,-8.8f,-50.1f),new Vector3(1.5f,.52f,2.2f),-.35f,2.1f,21,13,.26f),
-                new School(2,lanternMesh,slate,new Vector3(51,-24.2f,-79),new Vector3(2.9f,1.03f,4.9f),.33f,1.3f,24,19,.32f),
+                new School(2,lanternMesh,deep,new Vector3(51,-24.2f,-79),new Vector3(2.9f,1.03f,4.9f),.33f,1.3f,24,19,.32f),
                 new School(1,slateMesh,slate,new Vector3(-23,-9.35f,-28),new Vector3(3.7f,.91f,4.5f),.26f,3.8f,36,23,.29f),
                 new School(1,silverMesh,silver,new Vector3(-9,-7.8f,29),new Vector3(3.65f,.82f,3.0f),-.32f,2.7f,29,26,.30f),
                 new School(1,silverMesh,silver,new Vector3(25,-7.95f,11),new Vector3(4.2f,.84f,3.2f),.27f,4.4f,30,20,.28f),
@@ -102,6 +109,15 @@ namespace Raid.Nereid
                 }
             }
             schools=routes.ToArray();
+        }
+
+        static void UsePaintedShoal(string species,Material material,ref Mesh mesh)
+        {
+            var prefab=TripoSwimRig.Prefab(species);
+            if (!prefab || !prefab.TryGetComponent<TripoSwimRig>(out var rig)) return;
+            mesh=rig.shoalMesh;
+            material.SetTexture("_PaintMap",rig.skin.sharedMaterial.GetTexture("_PaintMap"));
+            material.EnableKeyword("_TRIPO_SHOAL");
         }
 
         static Mesh LoadMesh(string name)
@@ -150,8 +166,9 @@ namespace Raid.Nereid
                 Vector3 wake = anchor + path*Mathf.Clamp(Vector3.Dot(center-anchor,path),-3f,3.6f);
                 float pressure = hasHunter ? Mathf.Clamp01(1-(center-wake).magnitude/8.5f) : 0;
                 int count=0;
-                foreach(var fish in school.members)
+                for(int index=0;index<school.members.Length;index++)
                 {
+                    var fish=school.members[index];
                     float beat=time*2.4f+fish.phase;
                     float pulse=Mathf.Sin(angle*2.7f-fish.offset.z*.67f);
                     var offset=fish.offset+new Vector3(.22f*pulse+.12f*Mathf.Sin(beat),.13f*Mathf.Cos(beat*.71f),.19f*Mathf.Cos(beat));
@@ -165,7 +182,20 @@ namespace Raid.Nereid
                     if((position-eye).sqrMagnitude<2.05f*2.05f)continue;
                     var bank=Quaternion.Euler(Mathf.Cos(beat)*4,pulse*11+Mathf.Sin(beat)*5,Mathf.Sign(school.speed)*12-pulse*12+Mathf.Cos(beat*.76f)*5);
                     var orientation = flee > .01f ? Quaternion.Slerp(formation,Quaternion.LookRotation(veer.sqrMagnitude>.001f?veer:heading),flee*.86f) : formation;
-                    instances[count++]=Matrix4x4.TRS(position,orientation*bank,Vector3.one*fish.length);
+                    var facing=orientation*bank;
+                    instances[count++]=Matrix4x4.TRS(position,facing,Vector3.one*fish.length);
+                    if (!still && time>=school.nextStroke && index==school.nextSwimmer)
+                    {
+                        school.nextSwimmer=(index+1)%school.members.Length;
+                        school.nextStroke=time+(flee>.1f?.26f:.57f);
+                        if ((position-eye).sqrMagnitude<14f*14f)
+                        {
+                            Vector3 flow=facing*new Vector3(.33f*Mathf.Sin(beat),.12f,-1);
+                            FishingWake.SwimPulse(position-facing*Vector3.forward*(fish.length*.50f),
+                                flow,facing*Vector3.right,heading*(school.radii.x*Mathf.Abs(school.speed)),
+                                fish.length*(.48f+flee*.28f),.32f+flee*.51f);
+                        }
+                    }
                 }
                 if(count==0)continue;
                 var parameters=new RenderParams(school.material)
@@ -187,6 +217,7 @@ namespace Raid.Nereid
         {
             if(silver!=null)Destroy(silver);
             if(slate!=null)Destroy(slate);
+            if(deep!=null)Destroy(deep);
         }
     }
 }

@@ -299,19 +299,37 @@ namespace Raid
         // Test the first point on the shot, so rock covering the torso also covers its hit volume.
         bool HitsStalker(Vector3 origin, Vector3 aim, Vector3 centre, Vector3 forward)
         {
+            float size=Nereid.DefenseAtmosphereView.Stock.bodyScale;
             return OnBody(.49f,.68f) || OnBody(-.35f,.59f) || OnBody(-1.02f,.36f) || OnBody(-1.47f,.23f);
 
             bool OnBody(float offset,float radius)
             {
-                Vector3 to = centre + forward * offset - origin;
-                float along = Vector3.Dot(to,aim);
-                float squared = radius * radius - (to - aim * along).sqrMagnitude;
-                if (squared < 0) return false;
-                float half = Mathf.Sqrt(squared);
-                float distance = Mathf.Max(0,along-half);
-                return along+half >= 0 && distance <= tuning.strikeRange &&
-                    PredatorClear(origin,origin + aim * distance,0);
+                return ShotTouchesSphere(origin,aim,centre+forward*(offset*size),radius*size);
             }
+        }
+
+        bool HitsEel(Vector3 origin,Vector3 aim,ReefSnapshot reef)
+        {
+            float size=tuning.eelScale;
+            for(int i=0;i<=10;i++)
+            {
+                float u=i*.1f;
+                var centre=reef.Eel+reef.EelHeading*((.36f-4f*u)*size);
+                if(ShotTouchesSphere(origin,aim,centre,Mathf.Lerp(.48f,.28f,u)*size))return true;
+            }
+            return false;
+        }
+
+        bool ShotTouchesSphere(Vector3 origin,Vector3 aim,Vector3 centre,float radius)
+        {
+            Vector3 to = centre - origin;
+            float along = Vector3.Dot(to,aim);
+            float squared = radius * radius - (to - aim * along).sqrMagnitude;
+            if (squared < 0) return false;
+            float half = Mathf.Sqrt(squared);
+            float distance = Mathf.Max(0,along-half);
+            return along+half >= 0 && distance <= tuning.strikeRange &&
+                PredatorClear(origin,origin + aim * distance,0);
         }
 
         private bool Hits(Vector3 origin, Vector3 direction, Vector3 target)

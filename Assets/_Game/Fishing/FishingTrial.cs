@@ -174,6 +174,9 @@ namespace Raid
             {
                 pausedThreats=world.threats;
                 pausedThreats.enabled=false;
+                // A paused hunter can otherwise stay visible and obstruct the whole fishing lane.
+                // The director restores its visibility from the network snapshot when resumed.
+                pausedThreats.transform.Find("Predator")?.gameObject.SetActive(false);
                 Check("Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.");
             }
             if (VerifyDropTransfers) yield return SalvageHandoff();

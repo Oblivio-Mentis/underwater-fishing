@@ -424,7 +424,7 @@ namespace Raid
             amount = Mathf.Clamp01(amount);
             if (Mathf.Abs(amount - appliedFlash) < .004f) return;
             appliedFlash = amount;
-            if(catchModel!=null && catchModel.UsesGpuSpine)
+            if(catchModel!=null && catchModel.HasSkinFeedback)
             {
                 catchModel.SetSkinFlash(amount);
                 return;
@@ -441,7 +441,7 @@ namespace Raid
 
         public void SetTint(Color color)
         {
-            if(catchModel!=null && catchModel.UsesGpuSpine)
+            if(catchModel!=null && catchModel.HasSkinFeedback)
             {
                 catchModel.SetSkinTint(color,Mode==FishMode.Roam?.10f:.5f);
                 return;

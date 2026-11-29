@@ -7,6 +7,8 @@ namespace Raid
     {
         public Vector3 predatorSpawn = new Vector3(12f, -5f, 22f);
         public Vector3 waveSpawn = new Vector3(0f, 1.5f, 30f);
+        [Header("Reef creature sizes")]
+        [Range(1,3)] public float eelScale=2f, clamScale=1.75f, krakenScale=1.8f;
         [Header("Marine arrivals")]
         [Min(0)] public float raiderArrivalRadius = 5;
         [Min(0)] public float eelArrivalRadius = 3;

@@ -112,6 +112,17 @@ namespace Raid
 
     public static class DefenseCreatureAssets
     {
+        static readonly TripoSwimRig[] rigs=new TripoSwimRig[5];
+        internal static TripoSwimRig Rig(DefenseSpecies kind)
+        {
+            int index=(int)kind;
+            if(!rigs[index])
+            {
+                var prefab=TripoSwimRig.Prefab(kind.ToString());
+                if(prefab)rigs[index]=prefab.GetComponent<TripoSwimRig>();
+            }
+            return rigs[index];
+        }
         public static string Key(DefenseSpecies kind)=>"Defense."+kind;
         public static bool ReadKey(string value,out DefenseSpecies kind)
         {
@@ -124,14 +135,16 @@ namespace Raid
         };
         public static GameObject Model(DefenseSpecies kind,Transform parent)
         {
-            var model=Resources.Load<GameObject>("DefensePredators/"+kind);
+            var model=TripoSwimRig.Prefab(kind.ToString());
+            if(!model)model=Resources.Load<GameObject>("DefensePredators/"+kind);
             if(!model)model=Resources.Load<GameObject>("DefenseCreatures/"+kind);
             return model?UnityEngine.Object.Instantiate(model,parent,false):null;
         }
 
         internal static GameObject RemoraFragment(bool head,Transform parent)
         {
-            var model=Resources.Load<GameObject>(head?"DefensePredators/RemoraInkHead":"DefensePredators/RemoraInkTail");
+            var model=Resources.Load<GameObject>(head?"TripoFragments/Remora ink head":"TripoFragments/Remora ink tail");
+            if(!model)model=Resources.Load<GameObject>(head?"DefensePredators/RemoraInkHead":"DefensePredators/RemoraInkTail");
             return model?UnityEngine.Object.Instantiate(model,parent,false):null;
         }
     }

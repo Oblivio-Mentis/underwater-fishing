@@ -19,7 +19,7 @@ namespace Raid.Nereid
             var model = DefenseCreatureAssets.Model(DefenseSpecies.Stalker, proxy);
             if (!model) return null;
             proxy.GetComponent<MeshRenderer>().enabled = false;
-            proxy.localScale = Vector3.one;
+            proxy.localScale = Vector3.one * DefenseAtmosphereView.Stock.bodyScale;
             model.name = DefenseCreatureAssets.Name(DefenseSpecies.Stalker);
             var view = model.AddComponent<ReefStalkerView>();
             view.tail = model.transform.Find("Tail");
@@ -85,8 +85,11 @@ namespace Raid.Nereid
                 {
                     wakeDistance %= interval;
                     if(rig.TryEmission(CreaturePart.TailTip,out var caudal,out var tailFx))
-                        WaterFx.Emit((WaterFxKind)tailFx.effect,caudal.position,-axis.forward,
-                            (attack?.66f:.24f)*tailFx.intensity,travel/dt*tailFx.inheritedVelocity);
+                    {
+                        var flow=(-axis.forward-axis.right*Mathf.Sign(flick)*.55f).normalized;
+                        FishingWake.SwimPulse(caudal.position,flow,axis.right,travel/dt,
+                            axis.lossyScale.x*(attack?.52f:.30f),attack?.95f:.48f);
+                    }
 
                 }
             }

@@ -36,6 +36,8 @@ namespace Raid
         // The collider keeps the rest mesh; the harpoon anchor is displaced by the same function
         // on every peer (see HarpoonContact.ResolveOn), so the bolt rides the bent body.
         private Shape shape;
+        private TripoSwimRig importedRig;
+        internal bool HasSkinFeedback => UsesGpuSpine || importedRig;
         private Mesh spineMesh;
         private Vector3[] spineWork;
         private float wavePhase, waveAmplitude, bendCurve, yawRate, strokeClock;
@@ -75,6 +77,23 @@ namespace Raid
         public static GameObject Create(Transform parent, string species, long cargoId = 0, bool wildAppearance = false)
         {
             if (!Supports(species)) species = "Lanternfish";
+            var prefab=TripoSwimRig.Prefab(species);
+            if (prefab)
+            {
+                var specimen=Instantiate(prefab,parent,false);
+                var rig=specimen.GetComponent<TripoSwimRig>();
+                var fish=specimen.AddComponent<CatchFishModel>();
+                fish.importedRig=rig;
+                if (!Shapes.TryGetValue(species,out fish.shape) || fish.shape.body!=specimen.GetComponent<MeshFilter>().sharedMesh)
+                {
+                    var mesh=specimen.GetComponent<MeshFilter>().sharedMesh;
+                    Shapes[species]=fish.shape=new Shape { body=mesh,bodyRings=rig.flankRings,restVertices=mesh.vertices };
+                }
+                fish.skinProperties=new MaterialPropertyBlock();
+                fish.tail=specimen.transform.Find("Caudal fin");
+                fish.Configure(parent,species,cargoId,wildAppearance);
+                return specimen;
+            }
             if (!Shapes.TryGetValue(species, out var shape) || shape.body == null)
                 Shapes[species] = shape = Build(species);
             var live=parent==null?null:parent.GetComponent<FishActor>();
@@ -103,15 +122,20 @@ namespace Raid
                 model.skinProperties=new MaterialPropertyBlock();
             }
             model.tail.localPosition = Vector3.back * .43f;
-            model.CargoId = cargoId;
-            model.phase = wildAppearance?0:cargoId>0?(cargoId%8191)/8191f*Mathf.PI*2:Random.value * 6.28f;
-            model.actor = live;
-            model.ray = species == "Sailray";
-            model.strokeType=species switch {"Needlefish"=>StrokeType.Needle,"Bristlefish"=>StrokeType.Bristle,
-                "Sailray"=>StrokeType.Sail,_=>StrokeType.Lantern};
-            if (cargoId>0 && RaidWorld.Instance && RaidWorld.Instance.IsBlastCatch(cargoId)) model.SetDead();
-            model.presentation=CreatureVfxRig.GetOrBind(body.transform,species).Profile;
+            model.Configure(parent,species,cargoId,wildAppearance);
             return body;
+        }
+
+        void Configure(Transform parent,string species,long cargoId,bool wildAppearance)
+        {
+            CargoId = cargoId;
+            phase = wildAppearance?0:cargoId>0?(cargoId%8191)/8191f*Mathf.PI*2:Random.value * 6.28f;
+            actor = parent?parent.GetComponent<FishActor>():null;
+            ray = species == "Sailray";
+            strokeType=species switch {"Needlefish"=>StrokeType.Needle,"Bristlefish"=>StrokeType.Bristle,
+                "Sailray"=>StrokeType.Sail,_=>StrokeType.Lantern};
+            if (cargoId>0 && RaidWorld.Instance && RaidWorld.Instance.IsBlastCatch(cargoId)) SetDead();
+            presentation=CreatureVfxRig.GetOrBind(transform,species).Profile;
         }
 
         public static void Release(string species, Vector3 position, Quaternion facing)
@@ -188,6 +212,13 @@ namespace Raid
 
         internal void SetSkinTint(Color color,float blend)
         {
+            if(importedRig)
+            {
+                color.a=blend;
+                skinProperties.SetColor(StripeTintId,color);
+                skinDirty=true;
+                return;
+            }
             var stripe=Color.Lerp(shape.wildColors[1].GetColor("_BaseColor"),color,blend);
             stripe.a=1;
             skinProperties.SetColor(StripeTintId,stripe);
@@ -197,7 +228,11 @@ namespace Raid
         private void DeformSpine()
         {
             if (shape == null || shape.body == null) return;
-            if(UsesGpuSpine)
+            if(importedRig)
+            {
+                if(skinDirty) { importedRig.skin.SetPropertyBlock(skinProperties); skinDirty=false; }
+            }
+            else if(UsesGpuSpine)
             {
                 // Free swimming uses the shared GPU mesh. Loaded strokes use the
                 // articulated CPU spine so rendered motion matches the contact samples.

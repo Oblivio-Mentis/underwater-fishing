@@ -46,7 +46,7 @@ namespace Raid
                 var group=new GameObject("Additional night NetEel");
                 group.transform.SetParent(transform,true);
                 nightEelView=group.AddComponent<Nereid.NereidFauna>();
-                nightEelView.BuildEelOnly();
+                nightEelView.BuildEelOnly(tuning);
             }
             if(!nightEelView)return;
             nightEelView.gameObject.SetActive(reef.Active && reef.HasEel);
@@ -58,7 +58,7 @@ namespace Raid
         bool StrikeNightEel(Vector3 origin,Vector3 direction)
         {
             var reef=nightEelState.Value;
-            if(!reef.HasEel || !Hits(origin,direction,reef.Eel))return false;
+            if(!reef.HasEel || !HitsEel(origin,direction,reef))return false;
             DistractEel(ref reef,EelPoint(EelPatrolCount-1),6,extraEel);
             nightEelState.Value=reef;
             return true;

@@ -19,7 +19,7 @@ namespace Raid
             out Vector3 point,out Vector3 normal,out Vector3 direction)
         {
             point=restPoint; normal=restNormal; direction=restDirection;
-            if (!spineMesh || shape==null) return false;
+            if ((!spineMesh && !importedRig) || shape==null) return false;
             SkinHit hit=default;
             foreach (var cached in contactCache)
                 if (cached.valid && (cached.point-restPoint).sqrMagnitude<1e-12f) { hit=cached; break; }
@@ -55,7 +55,8 @@ namespace Raid
                 return true;
             }
             var weights=hit.barycentric;
-            Vector3 pa=spineWork[hit.a],pb=spineWork[hit.b],pc=spineWork[hit.c];
+            Vector3 Vertex(int i) => importedRig?importedRig.SkinVertex(i,shape.restVertices[i]):spineWork[i];
+            Vector3 pa=Vertex(hit.a),pb=Vertex(hit.b),pc=Vertex(hit.c);
             point=pa*weights.x+pb*weights.y+pc*weights.z;
             var oldN=Vector3.Cross(shape.restVertices[hit.b]-shape.restVertices[hit.a],shape.restVertices[hit.c]-shape.restVertices[hit.a]);
             normal=Vector3.Cross(pb-pa,pc-pa).normalized;

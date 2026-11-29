@@ -86,7 +86,7 @@ namespace Raid
         {
             DiverMotor escapedFrom=null;
             if(a.attached && a.latchTick>=.32f)
-            {HitField(a.card.shieldDamage*a.latchTick*a.data.scale*.68f,a.goal);a.latchTick=0;}
+            {HitField(a.card.shieldDamage*a.latchTick*a.combatScale*.68f,a.goal);a.latchTick=0;}
             if(a.attached)a.latchTick+=dt;
 
             float nearest=float.MaxValue, range=0;
@@ -162,7 +162,7 @@ namespace Raid
                 if(!winding)hook.line.Slip(hook.distance);
                 float resistance=rescuing?.065f:brain.Weakened?.055f:.105f+.89f*surge;
                 hook.tension=Mathf.Clamp01(hook.tension+(winding
-                    ? resistance*jawLoad*a.data.scale*dt/(cable*teamwork)
+                    ? resistance*jawLoad*a.combatScale*dt/(cable*teamwork)
                     : -tool.tuning.tensionRelease*dt));
                 if(hook.tension>=1 && tool.TryStabilizeDeepLine())hook.tension=.58f;
                 if(hook.tension>=1)
@@ -284,6 +284,6 @@ namespace Raid
         }
 
         static float FightWork(DefenseAttacker a) =>
-            a.card.fightSeconds*Mathf.Lerp(.41f,.59f,Mathf.InverseLerp(.78f,1.34f,a.data.scale));
+            a.card.fightSeconds*Mathf.Lerp(.41f,.59f,Mathf.InverseLerp(.78f,1.34f,a.combatScale));
     }
 }

@@ -46,6 +46,7 @@ namespace Raid
             switch(scenario)
             {
                 case "Cruise": yield return VfxCruise(); break;
+                case "Fauna": yield return VfxFauna(); break;
                 case "School": yield return VfxSchool(false); break;
                 case "Blast": yield return VfxSchool(true); break;
                 case "Reservoir": yield return VfxReservoir(); break;
@@ -87,6 +88,41 @@ namespace Raid
         }
 
         static readonly Vector3 GalleryWater=new(38,-8.8f,-42);
+
+        IEnumerator VfxFauna()
+        {
+            // Photograph the editable production prefabs through the player's underwater
+            // camera. Keep the reef, fog, exposure and lights from the playable location.
+            var point=GalleryWater+Vector3.up*.6f;
+            var species=new[]{"Needlefish","Lanternfish","Bristlefish","Sailray","Rammer","Remora",
+                "Thief","Abductor","Stalker","NetEel","SilverShoal","RiftShoal","DeepShoal"};
+            foreach(var name in species)
+            {
+                var prefab=TripoSwimRig.Prefab(name);
+                Require(prefab!=null,"Missing Tripo prefab "+name);
+                var specimen=Instantiate(prefab);
+                try
+                {
+                    var rig=specimen.GetComponent<TripoSwimRig>();
+                    float scale=Enum.TryParse(name,out DefenseSpecies _)?DefenseAtmosphereView.Stock.bodyScale:
+                        name=="NetEel"?world.threats.tuning.eelScale:name.EndsWith("Shoal",StringComparison.Ordinal)?.34f:1f;
+                    specimen.transform.localScale=Vector3.one*scale;
+                    var bounds=rig.skin.sharedMesh.bounds;
+                    var eye=ClearCamera(point,Mathf.Max(1.25f,bounds.size.magnitude*scale*1.04f));
+                    var heading=Vector3.Cross((point-eye).normalized,Vector3.up);
+                    specimen.transform.rotation=Quaternion.LookRotation(heading+((eye-point).normalized*.24f));
+                    specimen.transform.position=point-specimen.transform.TransformVector(bounds.center);
+                    host.Motor.Teleport(eye-Vector3.up*.6f);
+                    host.Motor.LookAtConsole(point);
+                    yield return NaturalLight();
+                    yield return Watch(.45f,false);
+                    Segment("Fauna-"+name);
+                    Plate(name);
+                }
+                finally { Destroy(specimen); }
+                yield return null;
+            }
+        }
 
         IEnumerator NaturalLight()
         {

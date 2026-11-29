@@ -220,7 +220,7 @@ namespace Raid.Editor
             await Awaitable.WaitForSecondsAsync(.6f);
             Check(t.WaveActive && (t.WavePosition-stopped).magnitude<.05f && stopped.x>gate.x && attacks==0 && w.StockLossCount==0,
                 $"Closed ocean door stops raider at {stopped}, pad {gate}, stock loss {w.StockLossCount}");
-            var aimPoint = t.transform.Find("Reservoir raider").GetComponentsInChildren<MeshRenderer>().First(r=>r.name=="Tapered asymmetric body").bounds.center;
+            var aimPoint = t.transform.Find("Reservoir raider").GetComponentsInChildren<Renderer>().First(r=>r.enabled && (r is SkinnedMeshRenderer || r.name=="Tapered asymmetric body")).bounds.center;
             var tool = d.GetComponent<HarpoonTool>();
             var fire = typeof(HarpoonTool).GetMethod("QaFireOwned",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public);
             async Awaitable Shoot(Vector3 feet)

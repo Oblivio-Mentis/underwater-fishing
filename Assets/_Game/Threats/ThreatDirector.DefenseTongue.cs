@@ -6,8 +6,11 @@ namespace Raid
     {
         static readonly Vector3 SquidBeak = new(0,-.12f,.54f);
 
-        static Vector3 SquidMouth(AttackerSnapshot squid) =>
-            squid.position+Quaternion.LookRotation(squid.forward)*SquidBeak*squid.scale;
+        static Vector3 SquidMouth(AttackerSnapshot squid)
+        {
+            var rig=DefenseCreatureAssets.Rig(DefenseSpecies.Abductor);
+            return squid.position+Quaternion.LookRotation(squid.forward)*(rig?rig.beak:SquidBeak)*squid.scale;
+        }
 
         static Vector3 CaptiveChest(DiverMotor victim) => victim.transform.position+Vector3.up*.62f;
 

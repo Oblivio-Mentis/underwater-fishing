@@ -2,6 +2,8 @@ Shader "RAID/Nereid Decorative Shoal"
 {
     Properties
     {
+        [Toggle(_TRIPO_SHOAL)] _PaintedSkin("Use painted pigment",Float)=0
+        _PaintMap("Painted pigment",2D)="white" {}
         _Back("Dorsal colour",Color)=(.125,.255,.269,1)
         _Belly("Silver flank",Color)=(.49,.63,.57,1)
         _Fin("Fin colour",Color)=(.19,.36,.36,1)
@@ -14,6 +16,7 @@ Shader "RAID/Nereid Decorative Shoal"
             Tags { "LightMode"="UniversalForwardOnly" }
             HLSLPROGRAM
             #pragma target 3.5
+            #pragma multi_compile_local _ _TRIPO_SHOAL
             #pragma vertex Vertex
             #pragma fragment Fragment
             #pragma multi_compile_instancing
@@ -26,6 +29,7 @@ Shader "RAID/Nereid Decorative Shoal"
             half4 _Back,_Belly,_Fin;
             CBUFFER_END
             float3 _NereidReefClarity;
+            TEXTURE2D(_PaintMap); SAMPLER(sampler_PaintMap);
 
             struct Input
             {
@@ -41,6 +45,7 @@ Shader "RAID/Nereid Decorative Shoal"
                 half3 normal:TEXCOORD1;
                 half3 pigment:TEXCOORD2;
                 half fog:TEXCOORD3;
+                float2 uv:TEXCOORD5;
                 half2 shade:TEXCOORD4; // belly weight, fin membrane
             };
 
@@ -54,6 +59,7 @@ Shader "RAID/Nereid Decorative Shoal"
                 i.position.x+=sin(_Time.y*8.8+i.position.z*9+phase)*tail*tail*.13;
                 o.world=TransformObjectToWorld(i.position);
                 o.clip=TransformWorldToHClip(o.world);
+                o.uv=i.uv;
                 o.normal=TransformObjectToWorldNormal(i.normal);
                 bool fin=i.uv.x>=.66;
                 o.pigment=i.uv.x<.33?_Back.rgb:fin?_Fin.rgb:_Belly.rgb;
@@ -69,6 +75,10 @@ Shader "RAID/Nereid Decorative Shoal"
                 half3 v=SafeNormalize(GetWorldSpaceViewDir(i.world));
                 half3 overhead=half3(-.31,.91,-.26);
                 half belly=i.shade.x;
+                #if defined(_TRIPO_SHOAL)
+                    i.pigment=SAMPLE_TEXTURE2D(_PaintMap,sampler_PaintMap,i.uv).rgb;
+                    i.shade.y=0;
+                #endif
                 half3 pigment=i.pigment*lerp(half3(.88,.96,1.07),half3(1.14,1.05,.94)*(1.+.16*belly),belly);
                 half wrapped=saturate((dot(n,overhead)+.55)/1.55);
                 half nh=saturate(dot(n,normalize(overhead+v)));

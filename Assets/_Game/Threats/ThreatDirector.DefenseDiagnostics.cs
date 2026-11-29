@@ -17,7 +17,7 @@ namespace Raid
             var card=defenseTuning.For(species);
             if(card==null)return false;
             var center=DefenseCenter;
-            float shape=Mathf.Max(defenseTuning.small,defenseTuning.large)*card.silhouetteScale;
+            float shape=Mathf.Max(defenseTuning.small,defenseTuning.large)*card.silhouetteScale*Nereid.DefenseAtmosphereView.Stock.bodyScale*(large?1.16f:1f);
             for(int shell=0;shell<4;shell++)
             for(int i=0;i<24;i++)
             {

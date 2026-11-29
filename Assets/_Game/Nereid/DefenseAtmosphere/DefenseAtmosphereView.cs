@@ -108,7 +108,7 @@ namespace Raid.Nereid
             float yaw=Vector3.SignedAngle(Vector3.ProjectOnPlane(position-previous,Vector3.up),
                 Vector3.ProjectOnPlane(next-position,Vector3.up),Vector3.up);
             float bank=Mathf.Clamp(-yaw*11,-27,27);
-            float scale=Mathf.Lerp(1-profile.sizeVariation,1+profile.sizeVariation,Unit(key+17));
+            float scale=profile.bodyScale*Mathf.Lerp(1-profile.sizeVariation,1+profile.sizeVariation,Unit(key+17));
             return new OrbitPose(center+position,velocity,scale,bank,slot%SpeciesCount);
         }
 

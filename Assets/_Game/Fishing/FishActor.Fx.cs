@@ -108,7 +108,7 @@ namespace Raid
                 FishBehaviour.Lateral => .66f,
                 FishBehaviour.SurgeWindup => .22f,
                 FishBehaviour.Weakened => .09f,
-                _ => fighting ? .37f : Mathf.Lerp(.04f, .30f, Mathf.InverseLerp(1.5f, 4f, waterVelocity.magnitude))
+                _ => fighting ? .37f : Mathf.Lerp(.05f, .52f, Mathf.InverseLerp(.28f, 3.4f, waterVelocity.magnitude))
             };
             var slots = fxRig.Profile.anchors;
             if (strokeSamples == null || strokeSamples.Length != slots.Length) strokeSamples = new Stroke[slots.Length];
@@ -161,7 +161,7 @@ namespace Raid
                         break;
                 }
             }
-            if (fighting) PresentBubblePasses(now,look,fish);
+            PresentBubblePasses(now,look,fish);
             if (vent) nextGills = now + Mathf.Lerp(2.5f, 1.45f, effort);
             if (brake) nextFins = now + .53f;
             if (ground) nextBottom = now + .52f;
@@ -213,9 +213,10 @@ namespace Raid
             else
                 WaterFx.Emit((WaterFxKind)slot.effect,fin.position,direction,slot.intensity,inherited,reach,
                     fin.area*.55f,slot.shape == CreatureEmitterShape.Disc,look.Water(1,release));
-            if (!paddle || !fighting || effort < .36f) return;
+            if (!paddle || effort < (fighting ? .36f : .15f)) return;
             if (!fxSkin) fxSkin=_model.GetComponent<CatchFishModel>();
-            if (main) BeginBubblePass(now,effort,side,release,fish);
+            if (main) BeginBubblePass(now,effort,side,release,fish,fighting);
+            if (!fighting) return;
             // The loose bubbles mark the torn-off end; most of the air now rides around the rear body.
             int bubbles = Mathf.Max(2,Mathf.RoundToInt((release ? fish.surgeBubbles : fish.strokeBubbles)*.46f));
             if (wing || pectoral) bubbles = Mathf.CeilToInt(bubbles * .5f);

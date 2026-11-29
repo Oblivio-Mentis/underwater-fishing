@@ -15,21 +15,32 @@ namespace Raid
             bool rushing=actor.pose is AttackerPose.Strike or AttackerPose.Snatch ||
                 actor.pose==AttackerPose.Carry && (actor.stolenId>0 || actor.victim>=0) ||
                 actor.pose==AttackerPose.Retreat && Defense.phase==DefensePhase.Resolution || openingPass;
-            if (actor.hookCount>0 && actor.kind!=DefenseSpecies.Abductor)
+            if ((actor.hookCount>0 || rushing && !actor.shieldAttached) && actor.kind!=DefenseSpecies.Abductor)
             {
-                PresentHookedFlanks(view,actor);
-                rushing=false;
+                PresentSwimmingFlanks(view,actor);
+                if(actor.hookCount>0)rushing=false;
             }
             else view.samplingHook=false;
+            if (!actor.shieldAttached && actor.kind!=DefenseSpecies.Abductor && actor.hookCount==0 &&
+                pace>.20f && Time.time>=view.nextSwimPulse && view.waterRig &&
+                view.waterRig.TrySample(CreaturePart.TailTip,out var caudal))
+            {
+                view.nextSwimPulse=Time.time+(rushing?.37f:.83f);
+                var flow=(-view.root.forward+view.root.right*(.52f*Mathf.Cos(view.phase))).normalized;
+                FishingWake.SwimPulse(caudal.position,flow,view.root.right,actor.velocity,
+                    actor.scale*(rushing?.51f:.32f),rushing?.91f:.41f);
+            }
             // A contraction pushes a short packet of water from the squid's siphon.
             // Suction pads stay against the barrier while a remora stretches.
             if(actor.kind==DefenseSpecies.Abductor || actor.kind==DefenseSpecies.Remora)
             {
-                if(rushing && pace>.25f && Time.time>=view.nextWake &&
+                if((rushing || actor.kind==DefenseSpecies.Abductor && !actor.shieldAttached) && pace>.21f && Time.time>=view.nextWake &&
                     Mathf.Sin(view.phase)>.55f && view.waterRig.TryEmission(
                         actor.kind==DefenseSpecies.Abductor?CreaturePart.JetOutlet:CreaturePart.TailTip,out var source,out var jet))
                 {
-                    view.nextWake=Time.time+.48f;
+                    view.nextWake=Time.time+(rushing?.48f:.88f);
+                    if(actor.kind==DefenseSpecies.Abductor)
+                        FishingWake.SwimPulse(source.position,source.direction,view.root.right,actor.velocity,actor.scale*.58f,rushing?1f:.53f);
                     WaterFx.Emit((WaterFxKind)jet.effect,source.position,-view.root.forward,.46f*jet.intensity,
                         actor.velocity*jet.inheritedVelocity);
                 }
@@ -78,14 +89,15 @@ namespace Raid
             }
         }
 
-        // Only a hooked animal sheds this dense wrap. The distant school shares no emitters.
-        void PresentHookedFlanks(VisibleAttacker view,AttackerSnapshot actor)
+        // A travelling attacker sheds a thinner collar than a hooked animal under load.
+        void PresentSwimmingFlanks(VisibleAttacker view,AttackerSnapshot actor)
         {
             if (!view.waterRig || !view.waterRig.TrySample(CreaturePart.TailTip,out var tip) ||
                 !view.waterRig.TrySample(CreaturePart.TailRoot,out var root)) return;
             Vector3 local=view.root.InverseTransformPoint(tip.position);
             Vector3 swing=view.samplingHook ? view.root.TransformVector(local-view.lastHookTip):Vector3.zero;
-            bool surge=!view.samplingHook || view.hookTug!=actor.fightTug;
+            bool loaded=actor.hookCount>0;
+            bool surge=loaded && (!view.samplingHook || view.hookTug!=actor.fightTug);
             view.lastHookTip=local;
             view.hookTug=actor.fightTug;
             view.samplingHook=true;
@@ -95,7 +107,7 @@ namespace Raid
             if (sign!=0) view.hookStrokeSign=sign;
             if (!surge && (!stroke || Time.time<view.nextHookWake || actor.fightPhase is FishBehaviour.Weakened or FishBehaviour.SurgeWindup)) return;
             if (!view.waterRig.TrySample(CreaturePart.Body,out var body)) return;
-            view.nextHookWake=Time.time+(surge?.14f:.25f);
+            view.nextHookWake=Time.time+(surge?.14f:loaded?.25f:.55f);
             float span=Mathf.Clamp(Vector3.Distance(body.position,root.position),.20f,2.2f);
             float thickness=.27f*span;
             if (view.waterRig.TrySample(CreaturePart.Belly,out var belly))
@@ -104,9 +116,9 @@ namespace Raid
             var axis=(-view.root.forward-view.root.right*(sign*.46f)+view.root.up*.13f).normalized;
             var air=look.Air(1,surge,.84f);
             air.count=1;
-            for (int j=0;j<(surge?3:2);j++)
+            for (int j=0;j<(surge?3:loaded?2:1);j++)
             {
-                float u=.32f+.28f*j;
+                float u=loaded?.32f+.28f*j:.63f;
                 for (int flank=-1;flank<=1;flank+=2)
                 {
                     float offset=u+flank*.045f;
@@ -114,7 +126,7 @@ namespace Raid
                     var surface=center+view.root.right*(flank*thickness*(1-.73f*u))+
                         view.root.up*(thickness*(.20f+u*.48f));
                     WaterFx.EmitLive(WaterFxKind.FlankBubbleCluster,surface,axis,1,actor.velocity*.85f,
-                        look.bubbleSize*Mathf.Clamp(span*1.25f,.72f,2.1f)*(flank==sign?1f:.70f),0,false,air);
+                        look.bubbleSize*(loaded?1f:.66f)*Mathf.Clamp(span*1.25f,.72f,2.1f)*(flank==sign?1f:.70f),0,false,air);
                 }
             }
             WaterFx.EmitLive(WaterFxKind.FlankBubbleCluster,tip.position,axis,1,actor.velocity*.4f,

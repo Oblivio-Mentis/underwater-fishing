@@ -13,6 +13,8 @@ namespace Raid.Nereid
         [Min(18f)] public float handoffRadius = 32f;
         [Range(0f,9f)] public float heightVariation = 7.4f;
         [Range(.25f,3f)] public float swimSpeed = 1f;
+        [Tooltip("Body length multiplier shared by the encircling shoal, active attackers and their hit volumes.")]
+        [Range(1f,3f)] public float bodyScale = 2.1f;
         [Range(0f,.5f)] public float sizeVariation = .29f;
         [Min(10f)] public float clearDrawingDistance = 160f;
         [Min(10f)] public float darkDrawingDistance = 145f;

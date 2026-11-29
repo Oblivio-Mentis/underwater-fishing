@@ -1,0 +1,80 @@
+{
+  "Needlefish": {
+    "modelTask": "01a22956-d3ae-74b3-b816-02816c9cad91",
+    "model": "01a22957-88d5-707c-aefe-95668923c4f7",
+    "rigTask": "01a22957-c424-7a24-8e1a-7b62cc8f4d12",
+    "rig": "01a22957-f0f2-75c2-87f4-4e04efe92f35"
+  },
+  "Lanternfish": {
+    "modelTask": "01a22958-023d-77f7-b359-4dd936af169d",
+    "model": "01a22959-3acc-7e69-866f-8d4d37dca8e0",
+    "rigTask": "01a22959-6041-71f3-b536-6e38aeb97f6e",
+    "rig": "01a22959-8ee3-71ee-ae95-2c4c7dcb8bd1"
+  },
+  "Bristlefish": {
+    "modelTask": "01a22959-dfb5-7c86-a18b-d69d01570b38",
+    "model": "01a2295b-38e7-7eb8-9918-990f068d8de4",
+    "rigTask": "01a2295b-59bd-77aa-996e-983007dce62e",
+    "rig": "01a2295b-9580-7e2b-b69e-18ab74c0ffd9"
+  },
+  "Sailray": {
+    "modelTask": "01a2295b-b626-7072-bf85-2f2979567f6b",
+    "model": "01a2295c-7182-749a-b47b-062ef8e75338",
+    "rigTask": "01a2295c-91e6-7708-90a8-cbca52745e45",
+    "rig": "01a2295e-015c-7e91-821d-1ece912d9753"
+  },
+  "Rammer": {
+    "modelTask": "01a2295e-0d75-7caf-99d8-4b22e3cae2a4",
+    "model": "01a2295e-df1e-7089-a175-60650f55e804",
+    "rigTask": "01a2295e-e96c-754e-b77b-8add001044b0",
+    "rig": "01a2295f-3d77-74b8-8a50-6834eba5e12a"
+  },
+  "Remora": {
+    "modelTask": "01a2295f-5da4-7ddf-97f5-99222ac3e2ef",
+    "model": "01a22960-2696-7b47-a294-c3a588e2a496",
+    "rigTask": "01a22960-3ad8-7a51-ba9d-166a63bbc49c",
+    "rig": "01a22960-93ee-75d1-b8fd-ecedb777d043"
+  },
+  "Thief": {
+    "modelTask": "01a22960-ad63-71ae-abf8-a77b57ff323b",
+    "model": "01a22961-a0c6-7607-81d1-ee7c6876ee4e",
+    "rigTask": "01a22961-bf41-73fc-b1d7-a6ceba56d351",
+    "rig": "01a22961-fdae-70c7-98b0-92bc499b3f6f"
+  },
+  "Abductor": {
+    "modelTask": "01a22962-17c2-73bf-8b9e-908a0230596a",
+    "model": "01a22963-1589-7f2d-8138-836c9b887dee",
+    "rigTask": "01a22963-2a31-7469-b5db-e2c124079962",
+    "rig": "01a22963-bfaf-7bd8-af5f-13c06e00a481"
+  },
+  "Stalker": {
+    "modelTask": "01a22963-d66f-7e40-832b-25e4e129894c",
+    "model": "01a22964-dabf-79ea-b592-cd9a55c2cf48",
+    "rigTask": "01a22965-04fc-7676-ba47-15ff9c806025",
+    "rig": "01a22965-6c12-7594-960b-4a067a9b2cb4"
+  },
+  "NetEel": {
+    "modelTask": "01a22965-7855-7885-83d9-0dec310de007",
+    "model": "01a22966-999c-7135-bdc7-dc0abf0d7dca",
+    "rigTask": "01a22966-c366-7957-89a9-7b36f720d87d",
+    "rig": "01a22967-18da-7dd5-8f13-cf67dec376f8"
+  },
+  "SilverShoal": {
+    "modelTask": "01a22967-245e-7d44-924d-9aa4495bd6e0",
+    "model": "01a22968-aa02-7252-9eea-296d167bd307",
+    "rigTask": "01a22968-b8c5-76a3-af01-3562d90c0a4c",
+    "rig": "01a22968-e2fd-7869-8c4c-3cf75146801d"
+  },
+  "RiftShoal": {
+    "modelTask": "01a22968-f636-7185-8849-48860aaa5248",
+    "model": "01a2296a-15d7-7e97-a841-dce996a4c602",
+    "rigTask": "01a2296a-2218-7d55-9d5c-c297aa2a9919",
+    "rig": "01a2296a-681c-7402-b191-811c75e282f4"
+  },
+  "DeepShoal": {
+    "modelTask": "01a2296a-7ab7-7913-a475-3b3e9c100674",
+    "model": "01a2296b-65ec-7e63-a708-9e038ba6312d",
+    "rigTask": "01a2296c-3f11-724b-99fb-d299c4f8b100",
+    "rig": "01a2296c-6fd2-7f20-8cb5-ec05bd030472"
+  }
+}
