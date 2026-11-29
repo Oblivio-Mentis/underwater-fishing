@@ -47,7 +47,8 @@ namespace Raid
                 await Wait(()=>RaidWorld.Instance && RaidWorld.Instance.NetworkObject && RaidWorld.Instance.IsServerInitialized && RaidWorld.Instance.Team!=null &&
                     RaidWorld.Instance.TravelRemaining<=0 && DiverMotor.ServerDivers.Count==peers && UI.UiRoot.Instance &&
                     UI.UiRoot.Instance.Context.Player!=null,"LAN crew",90);
-                if(Array.IndexOf(args,"-raid-defense-surfaces")>=0)await SurfaceShots(report,folder);
+                if(Array.IndexOf(args,"-raid-water-devices")>=0)await DeviceOutlets(report,folder);
+                else if(Array.IndexOf(args,"-raid-defense-surfaces")>=0)await SurfaceShots(report,folder);
                 else if(Array.IndexOf(args,"-raid-defense-film")>=0)await Film(report,folder,args);
                 else if(Array.IndexOf(args,"-raid-defense-solo")>=0)await PlaySolo(report,folder);
                 else if(Array.IndexOf(args,"-raid-defense-combat")>=0)await PlayCombat(report,folder,peers);
