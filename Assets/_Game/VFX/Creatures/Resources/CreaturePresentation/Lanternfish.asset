@@ -129,7 +129,7 @@ MonoBehaviour:
     shape: 2
     enabled: 1
     effect: 4
-    trigger: 2
+    trigger: 1
     intensity: 1
     inheritedVelocity: 0.62
     groundReach: 0
@@ -141,7 +141,7 @@ MonoBehaviour:
     shape: 2
     enabled: 1
     effect: 4
-    trigger: 2
+    trigger: 1
     intensity: 1
     inheritedVelocity: 0.62
     groundReach: 0
