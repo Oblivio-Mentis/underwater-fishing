@@ -63,8 +63,12 @@ namespace Raid
                 PlaceFlankCluster(ref pass,along,angle,primary,size,look,false);
                 if (pass.surge || stage!=1)
                     PlaceFlankCluster(ref pass,Mathf.Clamp01(along+.15f),.59f-angle*.58f,-primary,size*.76f,look,false);
+                // Adjacent pockets overlap into a broken collar, particularly along the loaded flank.
+                // Their different heights and sizes keep the bank from becoming a uniform tube.
+                if (stage<steps-1)
+                    PlaceFlankCluster(ref pass,Mathf.Clamp01(along+.105f),angle-.73f,primary,size*.82f,look,false);
                 if (pass.surge && stage is 1 or 3)
-                    PlaceFlankCluster(ref pass,Mathf.Clamp01(along-.10f),angle-.92f,primary,size*.70f,look,false);
+                    PlaceFlankCluster(ref pass,Mathf.Clamp01(along-.095f),angle-.69f,-primary,size*.81f,look,false);
                 if (stage==steps-1)
                 {
                     PlaceFlankCluster(ref pass,1,angle,primary,size*1.13f,look,true);
@@ -78,7 +82,7 @@ namespace Raid
         {
             if (side<0) angle=Mathf.PI-angle;
             var body=fxSkin.transform;
-            Vector3 position=fxSkin.RearSurface(along,angle,.024f+.016f*along);
+            Vector3 position=fxSkin.RearSurface(along,angle,.047f+.022f*along);
             Vector3 axis=(body.right*(side*.34f)+body.up*(.12f+.25f*along)-body.forward*(.87f+along*.40f)).normalized;
             if (shed && fxSkin.Tail)
             {
@@ -90,8 +94,8 @@ namespace Raid
             float patchSize=size*Mathf.Clamp(modelScale,.55f,2.6f)*(pass.surge?1.04f:.90f);
             // Keep the bubbles with the turning flank initially. The shared world-space pool
             // applies drag, upward drift and separation while the animal moves away.
-            Vector3 entrained=waterVelocity*(shed?.58f:1.16f)+axis*(shed?.68f:.19f);
-            var style=new FishingWaterStyle {count=1,priority=pass.surge,lifetime=look.duration*(shed?1.20f:.78f),
+            Vector3 entrained=waterVelocity*(shed?.58f:1.24f)+axis*(shed?.68f:.19f);
+            var style=new FishingWaterStyle {count=1,priority=pass.surge,lifetime=look.duration*(shed?1.22f:.99f),
                 contrast=look.contrast,speed=look.travelSpeed};
             int born=WaterFx.EmitLive(WaterFxKind.FlankBubbleCluster,position,axis,1f,entrained,patchSize,0,false,style);
             FishingArt.MarkCluster(this,shed?"tail-shed":side<0?"port-flank":"starboard-flank",position,born);

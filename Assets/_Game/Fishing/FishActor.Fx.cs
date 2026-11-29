@@ -42,7 +42,7 @@ namespace Raid
             // Air opens away from the entry wound. The larger lobes lead the small trailing grains.
             var outgoing = (normal * .82f - shaft * .32f + Vector3.up * .19f).normalized;
             WaterFx.Emit(WaterFxKind.BubbleBurst, surface, outgoing, 1f, waterVelocity * .35f,
-                look.bubbleSize * fish.bubbleSize * 1.2f, .048f * fish.wakeSize,
+                look.bubbleSize * fish.bubbleSize * .81f, .048f * fish.wakeSize,
                 fishing: look.Air(fish.contactBubbles, true));
             FishingArt.Mark("contact", surface);
         }

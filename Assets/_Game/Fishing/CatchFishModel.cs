@@ -107,7 +107,7 @@ namespace Raid
         // around the aft body, including on a thin needlefish or a flattened sailray.
         internal Vector3 RearSurface(float along, float angle, float clearance)
         {
-            float z=Mathf.Lerp(.13f,-.46f,Mathf.Clamp01(along));
+            float z=Mathf.Lerp(-.025f,-.46f,Mathf.Clamp01(along));
             var rings=shape.bodyRings;
             int i=1;
             while (i<rings.Length-1 && rings[i].x<z) ++i;

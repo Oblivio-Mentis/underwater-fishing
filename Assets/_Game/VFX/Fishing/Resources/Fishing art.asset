@@ -55,7 +55,7 @@ MonoBehaviour:
     wakeWidth: 1.32
     wakeForm: 3
   needlefish:
-    flankClusterScale: .89
+    flankClusterScale: 1.05
     flankTransit: .245
     contactBubbles: 11
     strokeBubbles: 7
@@ -65,7 +65,7 @@ MonoBehaviour:
     wakeSize: 0.95
     bubbleSize: 0.97
   lanternfish:
-    flankClusterScale: 1.02
+    flankClusterScale: 1.12
     flankTransit: .32
     contactBubbles: 13
     strokeBubbles: 7
@@ -75,7 +75,7 @@ MonoBehaviour:
     wakeSize: 1.02
     bubbleSize: 1.03
   bristlefish:
-    flankClusterScale: 1.27
+    flankClusterScale: 1.62
     flankTransit: .42
     contactBubbles: 17
     strokeBubbles: 12
@@ -85,7 +85,7 @@ MonoBehaviour:
     wakeSize: 1.53
     bubbleSize: 1.23
   sailray:
-    flankClusterScale: 1.1
+    flankClusterScale: 1.21
     flankTransit: .365
     contactBubbles: 15
     strokeBubbles: 8
