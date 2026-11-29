@@ -54,7 +54,8 @@ namespace Raid
             {
                 foreach(Transform child in director.transform)
                 {
-                    if(child.name=="Predator")Build(child,false);
+                    // The Nereid fauna renderer already animates this network transform.
+                    if(child.name=="Predator" && Nereid.NereidVessel.Active==null)Build(child,false);
                     else if(child.name=="Reservoir raider")Build(child,true);
                 }
             }
