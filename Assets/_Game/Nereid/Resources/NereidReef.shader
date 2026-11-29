@@ -148,15 +148,22 @@ Shader "RAID/Nereid Reef"
                     // The frequency is metric and filtered, so the floor stays quiet at a distance.
                     float2 shore=(i.pos.xz-float2(35,-38))*float2(.115,.095);
                     float sandBank=exp2(-dot(shore,shore))*smoothstep(.78,.98,n.y);
-                    float phase=dot(i.pos.xz,float2(4.5,3.1))+1.66*sin(i.pos.z*.24)+.82*sin(i.pos.x*.48);
+                    float phase=dot(i.pos.xz,float2(2.1,-3.9))+2.72*sin(i.pos.z*.24+i.pos.x*.18)+1.12*sin(i.pos.x*.38);
                     float wave=sin(phase+.25*sin(phase));
                     float detail=1-smoothstep(.17,1.0,fwidth(phase));
                     float ridge=smoothstep(.30,.94,wave);
-                    base*=1+(ridge*.18-.067)*detail*sandBank;
+                    float ripplePatch=smoothstep(.18,.69,field+.15*sin(i.pos.z*.49));
+                    base*=1+(ridge*.128-.053)*detail*sandBank*ripplePatch;
                     float2 lee=(i.pos.xz-float2(46,-56))*float2(.15,.11);
                     float shelter=exp2(-dot(lee,lee));
                     litPool=lerp(litPool,max(.51,litPool),sandBank);
                     litPool*=1-.78*shelter;
+                    // Baked shelter beneath the cantilever adds occlusion even when distant
+                    // cascades stop sampling the overhang. The diver lamp still lights this sand.
+                    float2 recess=(i.pos.xz-float2(40.5,-57.7))*float2(.36,.22);
+                    float occlusion=exp2(-dot(recess,recess))*(1-smoothstep(-16,-12,i.pos.y));
+                    light*=1-.69*occlusion;
+                    litPool*=1-.87*occlusion;
                 }
                 if(_Wreck>.5) base=lerp(base*.76,half3(.16,.083,.048),.26);
                 half wet=saturate(dot(reflect(-normalize(half3(-.49,.84,-.21)),n),-view))*(1-rift);
