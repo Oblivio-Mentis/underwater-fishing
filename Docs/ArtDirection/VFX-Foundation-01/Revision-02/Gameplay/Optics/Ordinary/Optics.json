@@ -1,0 +1,51 @@
+{
+  "trigger": {
+    "cue": "surge",
+    "eventTime": "14.137038",
+    "gameFrame": "916",
+    "frameTime": "14.285490",
+    "species": "Needlefish",
+    "object": "14",
+    "tugSequence": "1",
+    "world": "(38.7806, -8.4231, -42.3077)",
+    "viewport": "(0.5534, 0.4819, 3.6188)",
+    "camera": "(35.1673, -7.9857, -42.0065)"
+  },
+  "width": 1280,
+  "height": 720,
+  "lensCenter": [
+    708,
+    373
+  ],
+  "roi": [
+    508,
+    228,
+    909,
+    519
+  ],
+  "meanChannelMaxDeltaAll": 0.5763,
+  "absoluteChannelThreshold": 3,
+  "changedInside": 20651,
+  "changedOutside": 0,
+  "localCornerFlowPixel": {
+    "samples": 312,
+    "median": 0.001,
+    "p90": 0.541,
+    "max": 22.57
+  },
+  "matchingMovedCornerFlowPixel": {
+    "samples": 31,
+    "median": 20.722,
+    "p90": 21.583,
+    "max": 22.57
+  },
+  "backgroundControlFlowPixel": {
+    "samples": 1507,
+    "median": 0.0,
+    "p90": 0.0,
+    "max": 0.004
+  },
+  "method": "Full identical URP camera frame apart from the FishingWake renderer. Pixel metrics in 1280\u00d7720. 15px Lucas-Kanade features, bidirectional residual <0.45 px; selected moved features require >=0.4 px and >=2 colour-code difference. Exact mask includes moving geometry along visible rays, so numbers do not isolate individual terrain pixels.",
+  "fullVersusRefractedAdditionalPixels": 13563,
+  "fullVersusRefractedAdditionalPixelsInRoi": 13563
+}

@@ -1,0 +1,17 @@
+{
+    "phase": "Fixed two-owner heavy fishing / Land",
+    "status": "passed",
+    "error": "",
+    "host": 0,
+    "client": 1,
+    "checks": [
+        "Distinct connected owners 0 and 1",
+        "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Fixed fixture: cargo/fight seed 2401027, fish (29.00, -5.00, 10.00), host eye (29.00, -5.00, 6.20), heading +Z, fixed delta 0,020 s.",
+        "Coordinated pull changed the server state without creating a reel audio source.",
+        "Simultaneous contacts are 0,247 m apart on the moving fish.",
+        "Bristlefish fight phases: Flee>HookShock>SurgeWindup>Surge>Lateral>SurgeWindup>Surge>Lateral>SurgeWindup>Surge>Weakened>SurgeWindup>Weakened",
+        "Cooperative landing delivered cargo 2401027 to owner 0; both lines released."
+    ]
+}

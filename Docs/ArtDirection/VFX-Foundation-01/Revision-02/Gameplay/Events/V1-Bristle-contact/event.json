@@ -1,0 +1,117 @@
+{
+  "semantic": "Impact",
+  "occurrence": 0,
+  "source": "Bristlefish",
+  "role": "host",
+  "event": {
+    "realtime": "10.929150",
+    "frame": "1141",
+    "object": "11",
+    "species": "Bristlefish",
+    "event": "Impact",
+    "hookSeq": "1",
+    "tugSeq": "0",
+    "mode": "Hooked",
+    "behaviour": "HookShock",
+    "count": "2",
+    "x": "37.860",
+    "y": "-8.202",
+    "z": "-41.966",
+    "viewX": "0.49496",
+    "viewY": "0.52151",
+    "viewDepth": "2.6999"
+  },
+  "frames": [
+    {
+      "name": "before",
+      "index": 203,
+      "gameFrame": 1126,
+      "realtime": 10.8087396,
+      "offset": -0.12041,
+      "eye": [
+        "35.1677",
+        "-7.9832",
+        "-42.0000"
+      ],
+      "axis": [
+        "0.99592",
+        "-0.09024",
+        "0.00000"
+      ],
+      "fov": "60.048"
+    },
+    {
+      "name": "peak",
+      "index": 215,
+      "gameFrame": 1150,
+      "realtime": 11.0067751,
+      "offset": 0.077625,
+      "eye": [
+        "35.1672",
+        "-7.9873",
+        "-42.0000"
+      ],
+      "axis": [
+        "0.99444",
+        "-0.10532",
+        "0.00001"
+      ],
+      "fov": "71.115"
+    },
+    {
+      "name": "after",
+      "index": 234,
+      "gameFrame": 1188,
+      "realtime": 11.321913,
+      "offset": 0.392763,
+      "eye": [
+        "35.2433",
+        "-7.9941",
+        "-41.9878"
+      ],
+      "axis": [
+        "0.98401",
+        "-0.09915",
+        "0.14794"
+      ],
+      "fov": "69.149"
+    }
+  ],
+  "interval": {
+    "frames": 62,
+    "start": 10.5394307,
+    "end": 11.5648823,
+    "duration": 1.02545,
+    "meanFPS": 59.486,
+    "medianFPS": 59.988,
+    "p99GapMs": 27.217,
+    "maxGapMs": 27.217,
+    "gapsOver50ms": 0,
+    "poolDropsInWholeSession": 14
+  },
+  "sourceRun": "control/B/Bristlefish",
+  "art": "V1",
+  "sourceTime": "Time.realtimeSinceStartupAsDouble",
+  "recorder": "distinct Unity frames only",
+  "film": {
+    "frames": 243,
+    "start": 10.2886925,
+    "end": 14.3269803,
+    "duration": 4.03829,
+    "meanFPS": 59.926,
+    "medianFPS": 60.057,
+    "p99GapMs": 25.931,
+    "maxGapMs": 27.217,
+    "gapsOver50ms": 0,
+    "poolDropsInWholeSession": 14
+  },
+  "sameFrameNearbyBirths": [
+    {
+      "event": "Impact",
+      "count": "2",
+      "x": "37.860",
+      "y": "-8.202",
+      "z": "-41.966"
+    }
+  ]
+}
