@@ -66,7 +66,8 @@ namespace Raid.Nereid
             yield return Guard(Setup(),e=>report.error=e.ToString());
             if(report.error==null || report.error=="")
             {
-                if(encounter)yield return Guard(Film(),e=>report.error=e.ToString());
+                if(Argument("-raid-foundation-tour")!=null)yield return Guard(Tour(),e=>report.error=e.ToString());
+                else if(encounter)yield return Guard(Film(),e=>report.error=e.ToString());
                 else
                 {
                     foreach(var mark in JsonUtility.FromJson<Set>(File.ReadAllText(marks)).cameras)
@@ -187,11 +188,17 @@ namespace Raid.Nereid
             }
             else
             {
-                if(mark.prop=="crew"){peer.Teleport(look);look+=Vector3.up*EyeHeight;}
+                if(mark.prop=="crew" || mark.prop=="crew-close")
+                {
+                    peer.Teleport(look);
+                    yield return PeerLook(mark.prop=="crew-close"?feet+Vector3.up*.5f:look+Vector3.right*6);
+                    look+=Vector3.up*EyeHeight;
+                }
                 yield return AtMark(feet,look);
             }
             if(mark.prop=="lamp-off" || mark.prop=="lamp-on")
                 yield return ToggleHelmet(mark.prop=="lamp-on");
+            if(mark.prop=="crew-close")yield return ToggleHelmet(true);
             if(mark.benchmark)yield return Measure(view);
             view.inside=host.IsInside; view.helmet=Helmet() && Helmet().enabled;
             view.fov=eye.fieldOfView; view.eye=eye.transform.position; view.forward=eye.transform.forward;
@@ -199,6 +206,35 @@ namespace Raid.Nereid
             if(mark.benchmark || mark.name=="V05" || mark.name=="V09")
                 UiQaProbe.CapturePeerCamera(Path.Combine(folder,"no-hud",mark.name+".png"),1920,false);
             if(mark.prop=="fishing")host.GetComponent<HarpoonTool>().QaReleaseOwned();
+        }
+        IEnumerator Tour()
+        {
+            var route=JsonUtility.FromJson<Set>(File.ReadAllText(Argument("-raid-foundation-tour"))).cameras;
+            if(route.Length<2)throw new InvalidOperationException("Tour requires a start and at least one destination.");
+            yield return AtMark(route[0].feet,route[0].look);
+            var listener=eye.GetComponentInChildren<AudioListener>();
+            if(!listener || !listener.enabled)throw new InvalidOperationException("Missing active diver listener");
+            var mix=listener.gameObject.AddComponent<FoundationListenerCapture>();
+            mix.Begin(95);
+            var recorder=FishingRecorder.Begin(Path.Combine(folder,"frames"),100,15,true);
+            for(int i=0;i<route.Length;i++)
+            {
+                var mark=route[i];
+                report.phase=mark.name;Write();
+                float until=Time.unscaledTime+7;
+                while(Vector3.Distance(host.transform.position,mark.feet)>3.05f && Time.unscaledTime<until)
+                {
+                    host.QaSwimToward(mark.feet,.10f);
+                    yield return null;
+                }
+                float inspect=Time.unscaledTime+2.7f;
+                while(Time.unscaledTime<inspect){Pan(mark.look);yield return null;}
+                report.views.Add(new View{id=mark.name,owner=host.OwnerId,eye=eye.transform.position,forward=eye.transform.forward});
+            }
+            FishingRecorder.Stop();
+            mix.Save(Path.Combine(folder,"listener.wav"));
+            Destroy(mix);
+            yield return Until(()=>recorder.Drained,8,"Tour video readback did not finish.");
         }
         IEnumerator ToggleHelmet(bool enabledState)
         {
