@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Raid.Vfx.FishingArt
   wakeMaterial: {fileID: 2100000, guid: 608519043fa3447d824331dfc9d33a54, type: 2}
   loadedCable: {fileID: 2100000, guid: 75d72dedff8f418bbdc0f5c15ce0310a, type: 2}
-  amberCable: {r: 0.93, g: 0.54, b: 0.13, a: 1}
-  brassCable: {r: 0.93, g: 0.79, b: 0.42, a: 1}
+  amberCable: {r: 0.93, g: 0.69, b: 0.25, a: 1}
+  brassCable: {r: 0.89, g: 0.81, b: 0.54, a: 1}
   cooperativeFraming: 16
   selected: 1
   natural:

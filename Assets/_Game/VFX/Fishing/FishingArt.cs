@@ -62,8 +62,8 @@ namespace Raid.Vfx
 
         [Tooltip("Braided rope seen on a confirmed catch. Both divers see the same owner's colour.")]
         public Material loadedCable;
-        public Color amberCable=new Color(.93f,.54f,.13f);
-        public Color brassCable=new Color(.93f,.79f,.42f);
+        public Color amberCable=new Color(.93f,.69f,.25f);
+        public Color brassCable=new Color(.89f,.81f,.54f);
         [Range(0,22)] public float cooperativeFraming=16f;
         internal static float CooperativeFraming => Settings ? Settings.cooperativeFraming : 0;
         internal static Material CableMaterial => Settings ? Settings.loadedCable : null;

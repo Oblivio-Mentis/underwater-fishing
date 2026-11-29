@@ -422,7 +422,7 @@ namespace Raid
             }
             cable.SetPositions(points);
             // A loaded line reads bright and hard; slack hangs dull and a little thicker.
-            float width=cableWidth*Mathf.Lerp(1.3f,1f,shownLoad);
+            float width=cableWidth*Mathf.Lerp(1.3f,1f,shownLoad)*(fighting ? .81f : 1f);
             cable.startWidth=cable.endWidth=width;
             float loadColor=Mathf.Clamp01(shownLoad*.7f+pull*.3f);
             var artCable=fighting ? FishingArt.CableMaterial : null;
