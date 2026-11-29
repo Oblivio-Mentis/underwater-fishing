@@ -37,6 +37,7 @@ namespace Raid
         string folder,executable,workerError;
         Thread writer;
         Camera eye;
+        HarpoonTool peerTool;
         double next,checkAt;
         int dropped,readbackErrors,accepted;
         bool closing,closed;
@@ -75,7 +76,11 @@ namespace Raid
         // A headless graphical peer has no presented swap-chain; request its real owned camera at LateUpdate.
         void LateUpdate()
         {
-            if(Application.isBatchMode && !closed)Tick(false);
+            if(!Application.isBatchMode || closed)return;
+            if(!peerTool && eye)peerTool=eye.GetComponentInParent<HarpoonTool>();
+            if(peerTool && peerTool.IsOwner && peerTool.HookedFish)
+                peerTool.Motor.LookAtConsole(peerTool.HookedFish.transform.position);
+            Tick(false);
         }
 
         void Tick(bool presented)

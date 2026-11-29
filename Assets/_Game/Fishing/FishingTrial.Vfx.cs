@@ -53,7 +53,7 @@ namespace Raid
                 case "Soak": yield return VfxSoak(); break;
                 case "Budget": yield return VfxBudget(); break;
                 case "LateJoin": yield return VfxFight(scenario);break;
-                case "Coop":case "Rescue":case "Break":case "Bottom":case "Needlefish":case "Lanternfish":case "Bristlefish":case "Sailray":
+                case "LastEscape":case "Coop":case "Rescue":case "Break":case "Bottom":case "Needlefish":case "Lanternfish":case "Bristlefish":case "Sailray":
                     yield return VfxFight(scenario);break;
                 default:throw new ArgumentException(scenario);
             }
@@ -184,8 +184,10 @@ namespace Raid
 
         IEnumerator VfxFight(string scenario)
         {
-            string kind=ordinaryKinds.Contains(scenario)?scenario:scenario=="Bottom"?"Needlefish":"Bristlefish";
+            string kind=ordinaryKinds.Contains(scenario)?scenario:(scenario=="Bottom" || scenario=="LastEscape")?"Needlefish":"Bristlefish";
             var fish=vfxSubject=Fish(kind);
+            var opticalStudy=VfxArg("-raid-study-wake");
+            if(!string.IsNullOrEmpty(opticalStudy))FishingWakeStudy.Observe(fish,vfxFolder,opticalStudy);
             // Clear lane used by the two-owner fishing regression. For the bottom case the production terrain ray sets height.
             var pos=GalleryWater+Vector3.up*.5f;
             if(scenario=="Bottom")
@@ -252,9 +254,30 @@ namespace Raid
                 Plate("F14");if(!FishingReviewRecorder.Enabled)Send("capture",0,"F14-peer.png");
                 yield return Watch(4);
                 if(vfxTiming){vfxTiming.EndSegment();yield break;}
+                if(FishingReviewRecorder.Enabled)
+                {
+                    Require(fish.TugSequence>0 && fish.HookCount==2,"Two independent hooks did not survive the first surge.");
+                    Check($"Two anglers stayed attached through tug {fish.TugSequence}.");
+                    yield break;
+                }
                 StageCooperativePull(fish);remoteReeling=true;
                 yield return Reel(fish,true);remoteReeling=false;Send("fish_reel",0);
                 if(fish.Mode==FishMode.Captured)Plate("F12");yield break;
+            }
+            if(scenario=="LastEscape")
+            {
+                var until=Time.unscaledTime+32;
+                while(host.HookedFish==fish && Time.unscaledTime<until && fish.Behaviour!=FishBehaviour.LastEscape)
+                {
+                    host.Motor.LookAtConsole(fish.transform.position);
+                    var away=(host.FishingAnchor-fish.transform.position).normalized;
+                    var target=fish.transform.position+away*(host.tuning.captureRange*1.35f)-Vector3.up*.6f;
+                    host.Motor.QaSwimToward(target,.3f);
+                    yield return null;
+                }
+                host.Motor.QaSwimToward(default,0);
+                Require(fish.Behaviour==FishBehaviour.LastEscape,"Near-hand swim did not trigger an authoritative last escape.");
+                Plate("LastEscape");yield return Watch(1.1f);yield break;
             }
             if(FishingReviewRecorder.Enabled && !fish.RequiresPartner)yield return Watch(3.1f);
             if(fish.RequiresPartner && scenario!="Sailray"){yield return Watch(7);yield break;}

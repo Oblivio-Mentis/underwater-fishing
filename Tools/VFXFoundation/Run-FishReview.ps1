@@ -1,12 +1,12 @@
 param(
     [Parameter(Mandatory)][string]$Player,
     [Parameter(Mandatory)][string]$Output,
-    [ValidateSet('Cruise','School','Needlefish','Lanternfish','Bristlefish','Sailray','Bottom','Coop','Rescue','Break','Reservoir','Blast','Defense','LateJoin','Soak','Budget')][string]$Scenario,
+    [ValidateSet('Cruise','School','Needlefish','Lanternfish','Bristlefish','Sailray','Bottom','Coop','Rescue','Break','Reservoir','Blast','Defense','LateJoin','Soak','Budget','LastEscape')][string]$Scenario,
     [ValidateSet('capture','profile')][string]$Mode='capture',
     [ValidateSet('d3d11','d3d12')][string]$Graphics='d3d11',
     [int]$Port=25131,[int]$Width=1920,[int]$Height=1080,[int]$TargetFps=-1,
     [switch]$Film,[switch]$PeerFilm,[switch]$Clean,
-    [string]$ContinuousEncoder,[ValidateSet("A","B","C")][string]$Art
+    [string]$ContinuousEncoder,[ValidateSet("off","on")][string]$Refraction,[ValidateSet("contact","surge","stroke")][string]$StudyWake,[ValidateSet("A","B","C")][string]$Art
 )
 $ErrorActionPreference='Stop'
 $exe=(Resolve-Path -LiteralPath $Player).Path
@@ -16,6 +16,7 @@ foreach($leaf in 'host','peer','results'){[void][IO.Directory]::CreateDirectory(
 $run=(Resolve-Path -LiteralPath $Output).Path
 $common=@('-noaudio',"-force-$Graphics",'-screen-fullscreen','0','-screen-width',"$Width",'-screen-height',"$Height",'-raid-local-port',"$Port",'-job-worker-count','3')
 if($ContinuousEncoder){$ContinuousEncoder=(Resolve-Path -LiteralPath $ContinuousEncoder).Path;$common+=@('-raid-review-encoder',$ContinuousEncoder)}
+if($Refraction){$common+=@('-raid-fishing-refraction',$Refraction)}
 if($Art){$common+=@('-raid-fishing-art',$Art)}
 if($Clean){$common+=@('-raid-vfx-effects','off')}
 function Launch([string[]]$options){
@@ -31,6 +32,7 @@ $late=$null
 try{
     $flags=@('-raid-host','-raid-ui-probe',"$run/host",'-raid-save',"$run/host/team.json",'-logFile',"$run/host/player.log",'-raid-profile','137923b3-3adf-4f24-8c1c-43dc48ee1198',
         '-raid-fishing-peer',"$run/peer",'-raid-fishing-report',"$run/results/fishing.json",'-raid-vfx-case',$Scenario,'-raid-vfx-mode',$Mode,'-raid-vfx-fps',"$TargetFps")
+    if($StudyWake){$flags+=@('-raid-study-wake',$StudyWake)}
     if($Mode -eq 'capture'){$flags+=@('-raid-vfx-trace',"$run/host/events.tsv")}
     if($Scenario -eq 'LateJoin'){
         [void][IO.Directory]::CreateDirectory("$run/late")
@@ -48,6 +50,7 @@ try{
     if($Mode -eq 'profile'){$flags+='-nographics'}else{$flags+=@('-raid-vfx-trace',"$run/peer/events.tsv")}
     if($PeerFilm -and $ContinuousEncoder){$flags+=@('-raid-review-record',"$run/peer/continuous")}elseif($ContinuousEncoder){$flags+='-nographics'}elseif($PeerFilm){$flags+=@('-raid-record',"$run/peer/movie",'220','-raid-record-clock')}
     $guest=Launch $flags
+    if($hostGame.MainWindowHandle -ne 0){[void](New-Object -ComObject WScript.Shell).AppActivate($hostGame.Id)}
     $limit=(Get-Date).AddMinutes(5)
     do{
         Start-Sleep -Milliseconds 300
