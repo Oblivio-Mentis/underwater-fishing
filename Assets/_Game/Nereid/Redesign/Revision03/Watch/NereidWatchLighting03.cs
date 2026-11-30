@@ -14,7 +14,9 @@ namespace Raid.Nereid
         public NereidVessel vessel;
         public Material lockDeck,lockWall;
         public Bounce[] bulkheadReturns=Array.Empty<Bounce>();
-        [Range(.1f,1)] public float alarmReturn=.51f;
+        [Tooltip("Intensity of diffuse practical reflections at working height, relative to their local lamp settings.")]
+        [Range(.4f,6)] public float bounceGain = 3.6f;
+        [Range(.1f,1)] public float alarmReturn=.64f;
         [Range(1,4)] public int visibleLights=3;
         [Min(2)] public float observerRadius=13.5f;
         public int VisibleLights {get; private set;}
@@ -68,7 +70,7 @@ namespace Raid.Nereid
                 if(!item.light)continue;
                 bool selected=Array.IndexOf(closest,i)>=0;
                 item.light.enabled=selected;
-                item.light.intensity=item.intensity*gain;
+                item.light.intensity=item.intensity*bounceGain*gain;
                 if(selected)VisibleLights++;
             }
         }

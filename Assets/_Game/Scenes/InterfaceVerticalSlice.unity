@@ -153766,7 +153766,8 @@ MonoBehaviour:
     intensity: 13
   - light: {fileID: 1109919075}
     intensity: 9
-  alarmReturn: 0.51
+  bounceGain: 3.6
+  alarmReturn: 0.64
   visibleLights: 3
   observerRadius: 13.5
 --- !u!1 &1915488433

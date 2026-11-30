@@ -91,7 +91,8 @@ Shader "RAID/NEREID/Pressure-deck finish"
                 input.shadowMask=half4(1,1,1,1);input.vertexLighting=VertexLighting(i.world,n);
                 // Diffuse first bounce from the actual warm ceiling/cool bulkhead pair; no emissive floor.
                 half slope=saturate(dot(localN,normalize(half3(-.38,.80,.29)))*.5+.5);
-                half3 fill=half3(.52,.60,.68)+lerp(half3(.12,.16,.21),half3(.32,.245,.125),slope);
+                // Multiple broad reflections light silhouettes at boot height. The control only affects fitted ship surfaces.
+                half3 fill=half3(1.08,1.23,1.38)+lerp(half3(.20,.29,.42),half3(.56,.40,.21),slope);
                 input.bakedGI=SampleSH(n)+fill*_Indirect*_NereidDryIndirect.x;
                 half4 col=UniversalFragmentPBR(input,s);
                 return half4(MixFog(col.rgb,i.fog),1);
