@@ -186,7 +186,14 @@ def exposed_mantle(parts, detail="close"):
             az = azimuth*pi/180 + .1*sin(index*.81+pos*.89) + pos*.027
             az += latitude*width + .038*sin(pi*u)*cos(index*1.72)
             radius = .951 + .23*height/.302124023 + .018*sin(2*pi*u+index*.77)
-            points.append((cos(az)*rx*radius, 1.43+sin(az)*ry*radius, z+.12*latitude*sin(index+pos*.87)))
+            x=cos(az)*rx*radius
+            y=1.43+sin(az)*ry*radius
+            z+=.12*latitude*sin(index+pos*.87)
+            # The holding metal and the entry cut stay on the vessel. The exposed distal
+            # portion follows the enlarged mantle in the same anatomical frame as its carrier.
+            past=max(0.,2*z-19.)
+            u=min(1.,past/8.5);ease=u*u*(3-2*u)
+            points.append((x*(1+.62*ease),1.75+(y-1.75)*(1+.66*ease),z+.40*past*past/(past+2.5)))
         for a,b,c in data["triangles"]:
             # X/azimuth/radius reverses handedness. Preserve the cut-in fold normals.
             part.faces.append(("tissue", (points[a],points[c],points[b])))

@@ -468,9 +468,9 @@ namespace Raid.Nereid.Editor
             Mat("Nereid_Grate",new Color(.101f,.123f,.127f),.42f,.40f);
             Mat("Nereid_Rubber",new Color(.025f,.034f,.038f),.05f,.2f);
             Mat("Nereid_Lamp",new Color(1,.77f,.50f),.05f,.4f,2.45f);
-            Mat("Nereid_CreatureSkin",new Color(.290f,.205f,.132f),0,.145f);
-            Mat("Nereid_CreatureDark",new Color(.142f,.134f,.116f),0,.17f);
-            Mat("Nereid_CreatureGill",new Color(.28f,.188f,.135f),0,.17f);
+            Mat("Nereid_CreatureSkin",new Color(.395f,.167f,.291f),0,.145f);
+            Mat("Nereid_CreatureDark",new Color(.172f,.093f,.145f),0,.17f);
+            Mat("Nereid_CreatureGill",new Color(.354f,.14f,.222f),0,.17f);
             Mat("Nereid_CreatureIvory",new Color(.55f,.57f,.46f),.03f,.4f);
             Mat("Nereid_CreatureEye",new Color(.51f,.29f,.092f),0,.38f);
             void Coat(string key,Color marking,Color underside,float cavity)
@@ -482,9 +482,9 @@ namespace Raid.Nereid.Editor
                 tissue.SetFloat("_CavityDepth",cavity);
                 EditorUtility.SetDirty(tissue);
             }
-            Coat("Nereid_CreatureSkin",new(.092f,.085f,.062f),new(.48f,.255f,.141f),.36f);
-            Coat("Nereid_CreatureDark",new(.095f,.083f,.069f),new(.166f,.128f,.093f),.16f);
-            Coat("Nereid_CreatureGill",new(.17f,.1f,.073f),new(.30f,.188f,.119f),.18f);
+            Coat("Nereid_CreatureSkin",new(.166f,.075f,.137f),new(.48f,.2f,.245f),.36f);
+            Coat("Nereid_CreatureDark",new(.113f,.062f,.103f),new(.228f,.111f,.159f),.16f);
+            Coat("Nereid_CreatureGill",new(.176f,.068f,.126f),new(.455f,.178f,.214f),.18f);
             var eye=mats["Nereid_CreatureEye"];
             eye.shader=Shader.Find("RAID/NEREID/Bathyal iris");
             eye.SetColor("_VeinColor",new Color(.129f,.08f,.05f));

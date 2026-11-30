@@ -5,7 +5,7 @@ namespace Raid.Nereid
 {
     public sealed partial class NereidCreatureMotion
     {
-        [Tooltip("Model-space distances from the centre line, height, and distance along the body. Mirrored on both sides.")]
+        [Tooltip("Anatomical rest-frame coordinates. The scene gizmos show the fitted position on the enlarged gills. Mirrored on both sides.")]
         public Vector3 forwardGill=new(7.30f,5.30f,29.6f);
         public Vector3 rearGill=new(6.43f,6.05f,32.9f);
         int swallowWaterStep=3,releaseWaterStep=3;
@@ -34,7 +34,7 @@ namespace Raid.Nereid
             {
                 Vector3 local=port;
                 local.x*=side;
-                var point=transform.TransformPoint(local);
+                var point=transform.TransformPoint(NereidBowProfile03.ToModel(local));
                 if((viewer.transform.position-point).sqrMagnitude>waterRange*waterRange || !WaterFx.WaterAt(point)) continue;
                 float curl=(side<0 ? -.07f : .08f)+stage*.11f;
                 Vector3 direction=transform.TransformDirection(new Vector3(side*(.23f+curl),
@@ -69,7 +69,7 @@ namespace Raid.Nereid
             Gizmos.color=new Color(.43f,.83f,.89f,.8f);
             foreach(var anchor in new[]{forwardGill,rearGill})
                 for(int side=-1;side<=1;side+=2)
-                    Gizmos.DrawWireSphere(transform.TransformPoint(new Vector3(side*anchor.x,anchor.y,anchor.z)),.19f);
+                    Gizmos.DrawWireSphere(transform.TransformPoint(NereidBowProfile03.ToModel(new Vector3(side*anchor.x,anchor.y,anchor.z))),.19f);
         }
 #endif
 

@@ -20,7 +20,7 @@ namespace Raid.Nereid.Editor
         // vertices of the repositioned short pair follow its new exterior articulation path.
         static readonly Vector3[] outerFeelers = new[]{new Vector3(5.45f,1,19.5f),new(8.9f,1.35f,20.6f),new(12.35f,2.85f,19.5f),new(15.3f,4.9f,17.3f),new(16.05f,5.45f,15.1f),new(15.65f,4.29f,14.11f),new(15.30f,3.55f,15.15f)};
 
-        public override uint GetVersion() => 6;
+        public override uint GetVersion() => 7;
 
         void OnPostprocessModel(GameObject imported)
         {
@@ -42,7 +42,9 @@ namespace Raid.Nereid.Editor
                 var inverse = model.inverse;
                 for (int i = 0; i < vertices.Length; i++)
                 {
-                    Vector3 p = model.MultiplyPoint3x4(vertices[i]);
+                    Vector3 displayed=model.MultiplyPoint3x4(vertices[i]);
+                    Vector3 p=NereidBowProfile03.ToRest(displayed);
+                    Vector3 DisplayDelta(Vector3 delta) => inverse.MultiplyVector(NereidBowProfile03.ToModel(p+delta)-displayed);
                     // The mantle, gill slits and plates expand around the fixed feeding collar.
                     float chest = Mathf.SmoothStep(0,1,Mathf.InverseLerp(17,25,p.z)) *
                         Mathf.SmoothStep(0,1,Mathf.InverseLerp(40,33,p.z));
@@ -53,7 +55,7 @@ namespace Raid.Nereid.Editor
                     var inhale = new Vector3(p.x*.040f,(p.y-3.4f)*.043f,.12f)*chest;
                     inhale += new Vector3(Mathf.Sign(p.x)*.31f,.13f,-.095f)*lateral;
                     inhale.y += .13f*chamber*chest;
-                    breath[i] = inverse.MultiplyVector(inhale);
+                    breath[i] = DisplayDelta(inhale);
                     if (tissue)
                     {
                         float side=Mathf.Sign(p.x);
@@ -71,14 +73,14 @@ namespace Raid.Nereid.Editor
                             float lidBand=lowerLid ? -y : y;
                             float lid=opening*Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.03f,.30f,lidBand))*
                                 Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.3f,.62f,lidBand))*flank;
-                            lids[i]=inverse.MultiplyVector(new Vector3(side*.10f,
+                            lids[i]=DisplayDelta(new Vector3(side*.10f,
                                 lowerLid ? .13f : -.49f,-.04f)*lid);
                         }
                     }
                     if(p.z>22) continue;
                     ArmPose(p,feelers.Length == vertices.Length && feelers[i].x > .5f,out Vector3 a,out Vector3 b);
-                    sine[i]=inverse.MultiplyVector(a);
-                    cosine[i]=inverse.MultiplyVector(b);
+                    sine[i]=DisplayDelta(a);
+                    cosine[i]=DisplayDelta(b);
                 }
                 if (anatomy!=null) mesh.SetUVs(2,anatomy);
                 if (lids!=null) mesh.AddBlendShapeFrame("NereidLids",100,lids,null,null);

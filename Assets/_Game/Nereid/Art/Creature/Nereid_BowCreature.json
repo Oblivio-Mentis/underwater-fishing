@@ -17,8 +17,8 @@
   ],
   "unity_bounds_max": [
     17.672069549560547,
-    13.266119003295898,
-    39.5
+    18.988082885742188,
+    54.11738967895508
   ],
   "feeding_opening": {
     "centre": [
@@ -30,5 +30,6 @@
     "clear_height": 6,
     "clear_depth_end": 19.0
   },
-  "design": "Hollow-front mantle, deep throat, eight posed gripping arms with modelled cupped suckers, overlapping dorsal armour, two convex side eyes; no gameplay or collision data."
+  "design": "Hollow-front mantle, deep throat, eight posed gripping arms with modelled cupped suckers, overlapping dorsal armour, two convex side eyes; no gameplay or collision data.",
+  "collar_datum_z": 19.0
 }

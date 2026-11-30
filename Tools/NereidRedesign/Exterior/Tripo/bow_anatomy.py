@@ -35,7 +35,17 @@ def smooth(x):
     x=np.clip(x,0,1)
     return x*x*(3-2*x)
 
-def prepare():
+def pressure_body(points):
+    """Form the broad bow mantle outside the fixed 19 m feeding corridor (NereidBowProfile03)."""
+    past=np.maximum(0,points[:,2]-19)
+    ease=smooth(past/8.5)
+    fitted=points.copy()
+    fitted[:,0]=points[:,0]*(1+.62*ease)
+    fitted[:,1]=3.5+(points[:,1]-3.5)*(1+.66*ease)
+    fitted[:,2]=points[:,2]+.80*past*past/(past+2.5)
+    return fitted
+
+def prepare(enlarged=True):
     root,version,_=base.skin_tree(base.FBX)
     geometry={g.props[1].split(b"\0")[0].decode():g for g in base.field(root,b"Objects").elems if g.id==b"Geometry"}
     neutral=np.load(ARCHIVE)
@@ -143,6 +153,8 @@ def prepare():
                     # A broad compressed arm collar is tucked into the head; it narrows at the first free bend.
                     deformed[j]=centre+delta*(1+.62*weight)+weight*np.array([-side*2.15,(4.8-centre[1])*.34,.26])
                 verts[ids]=deformed.reshape(-1,3)
+    if enlarged:
+        result={name:pressure_body(points) for name,points in result.items()}
     return root,version,geometry,result,polys
 
 def update_normals(part,points,original,polys):

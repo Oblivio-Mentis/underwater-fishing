@@ -70,6 +70,9 @@ Shader "RAID/NEREID/Bathyal hide"
                 // The baked channels follow skinned tissue and name the sockets where it meets the hull.
                 half attachment=_AttachmentTissue;
                 half along=lerp(input.anatomy.x+(maps.r-.5)*.034,.19,attachment);
+                // The warmer oral lining is visible around the collar and arm insertions beneath the plum sides.
+                half oral=(1-smoothstep(.09,.36,input.anatomy.x))*(1-attachment);
+                hide=lerp(hide,_VentralColor.rgb,oral*(.16+.17*maps.g));
                 half flank=max(input.anatomy.y,attachment);
                 half gill=input.anatomy.z;
                 half saddle=max(input.anatomy.w,attachment);
@@ -107,7 +110,7 @@ Shader "RAID/NEREID/Bathyal hide"
                 half bright=max(max(color.r,color.g),color.b);
                 color.rgb=color.rgb/(1+.64*bright);
                 color.rgb*=lerp(half3(1,1,1),half3(1.03,.90,.76),saturate(bright)*.50);
-                color.rgb+=hide*.034*(1-cavity);
+                color.rgb+=hide*.058*(1-cavity);
                 color.rgb=MixFog(color.rgb,input.fog);return color;
             }
             ENDHLSL

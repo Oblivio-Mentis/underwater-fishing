@@ -130,8 +130,8 @@ def skin_preview(mat):
         else:link(base,node.inputs[1])
         node.inputs[2].default_value=(*tissue,1)
         return node.outputs["Color"]
-    ventral=mix("Ventral tissue",(-210,80),.79,split.outputs["Green"],(.290,.205,.132),(.48,.255,.141))
-    band=mix("Flank markings",(75,200),.94,split.outputs["Red"],ventral,(.092,.085,.062))
+    ventral=mix("Ventral tissue",(-210,80),.79,split.outputs["Green"],(.395,.167,.291),(.48,.20,.245))
+    band=mix("Flank markings",(75,200),.94,split.outputs["Red"],ventral,(.166,.075,.137))
     link(band,surface.inputs["Base Color"])
 
 def add_to_source():
@@ -142,7 +142,8 @@ def add_to_source():
     try:
         bpy.ops.import_scene.fbx(filepath=str(FBX),use_custom_normals=False,colors_type="LINEAR")
         from Tripo import bow_anatomy
-        _,_,geometries,fitted,_=bow_anatomy.prepare()
+        _,_,geometries,original,_=bow_anatomy.prepare(enlarged=False)
+        fitted={name:bow_anatomy.pressure_body(points) for name,points in original.items()}
         rest=np.load(bow_anatomy.ARCHIVE)
         for obj in scene.objects:
             if obj.name not in fitted:continue
@@ -157,12 +158,14 @@ def add_to_source():
                 layers.active_color=colors
             obj["nereid_anatomy_mesh"]=obj.name
             basis=obj.shape_key_add(name="Revision 01 rest")
+            earlier=obj.shape_key_add(name="Revision 02 anatomy")
+            for i,p in enumerate(original[obj.name]):earlier.data[i].co=p
             sculpted=obj.shape_key_add(name="Fitted bathyal anatomy")
             for i,(p,q) in enumerate(zip(rest[obj.name],fitted[obj.name])):
                 basis.data[i].co=p
                 sculpted.data[i].co=q
             sculpted.value=1
-        swatches={"Skin":(.290,.205,.132),"Dark":(.142,.134,.116),"Gill":(.28,.188,.135),"Ivory":(.51,.39,.27),"Eye":(.51,.29,.092)}
+        swatches={"Skin":(.395,.167,.291),"Dark":(.172,.093,.145),"Gill":(.354,.14,.222),"Ivory":(.51,.39,.27),"Eye":(.51,.29,.092)}
         for obj in scene.objects:
             if obj.type!="MESH":continue
             for mat in obj.data.materials:
