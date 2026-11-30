@@ -44,7 +44,10 @@ namespace Raid.Nereid
                 int count=(total+SpeciesCount-1-species)/SpeciesCount;
                 var model=meshes[species];
                 if(!model || model.subMeshCount<2 || count<=0)continue;
-                var combined=BuildCloudMesh(model,count);
+                var follower=profile.cloudFollowerMeshes!=null && species<profile.cloudFollowerMeshes.Length?
+                    profile.cloudFollowerMeshes[species]:null;
+                int followers=follower?Mathf.Clamp(profile.cloudFollowers,0,8):0;
+                var combined=BuildCloudMesh(model,count,follower,followers,species);
                 var node=new GameObject("Distant raid bank · "+ModelNames[species],typeof(MeshFilter),typeof(MeshRenderer));
                 node.transform.SetParent(transform,false);
                 node.GetComponent<MeshFilter>().sharedMesh=combined;
@@ -60,17 +63,21 @@ namespace Raid.Nereid
                     swimmers=new CloudSwimmer[count],properties=new MaterialPropertyBlock()};
                 cloud[species].properties.SetFloat(CloudBatchId,1);
                 cloud[species].properties.SetVector(Billow,new Vector4(SwimBeat[species],FinFlex[species],0,0));
-                CloudCount+=count;
+                CloudCount+=count*(1+followers);
             }
         }
 
-        static Mesh BuildCloudMesh(Mesh source,int count)
+        static Mesh BuildCloudMesh(Mesh source,int count,Mesh follower,int followers,int kind)
         {
             var body=source.GetIndices(0);
             var eyes=source.GetIndices(1);
             var positions=source.vertices;
             var normals=source.normals;
             var paint=source.colors;
+            var schoolPoints=followers>0?follower.vertices:null;
+            var schoolNormals=followers>0?follower.normals:null;
+            var schoolPaint=followers>0?follower.colors:null;
+            var schoolIndices=followers>0?follower.GetIndices(0):null;
             var origin=new Vector3[2];
             var iris=new Color[2];
             var samples=new int[2];
@@ -81,11 +88,12 @@ namespace Raid.Nereid
                 iris[side]+=paint[index];
                 samples[side]++;
             }
-            var points=new List<Vector3>(count*(positions.Length+8));
+            var points=new List<Vector3>(count*(positions.Length+8+(schoolPoints?.Length??0)*followers));
             var facing=new List<Vector3>(points.Capacity);
             var tint=new List<Color>(points.Capacity);
             var instance=new List<Vector4>(points.Capacity);
-            var hides=new List<int>(count*body.Length);
+            var formation=new List<Vector4>(points.Capacity);
+            var hides=new List<int>(count*(body.Length+(schoolIndices?.Length??0)*followers));
             var pupils=new List<int>(count*eyes.Length);
             var halos=new List<int>(count*12);
             for(int swimmer=0;swimmer<count;swimmer++)
@@ -94,7 +102,11 @@ namespace Raid.Nereid
                 points.AddRange(positions);
                 facing.AddRange(normals);
                 tint.AddRange(paint);
-                for(int i=0;i<positions.Length;i++)instance.Add(new Vector4(swimmer,0,0,0));
+                for(int i=0;i<positions.Length;i++)
+                {
+                    instance.Add(new Vector4(swimmer,0,0,0));
+                    formation.Add(Vector4.zero);
+                }
                 foreach(int id in body)hides.Add(offset+id);
                 foreach(int id in eyes)pupils.Add(offset+id);
                 for(int side=0;side<2;side++)
@@ -107,9 +119,27 @@ namespace Raid.Nereid
                         facing.Add(side==0?Vector3.left:Vector3.right);
                         tint.Add(iris[side]/samples[side]);
                         instance.Add(new Vector4(swimmer,i%2==0?-1:1,i<2?-1:1,1));
+                        formation.Add(Vector4.zero);
                     }
                     halos.Add(first);halos.Add(first+1);halos.Add(first+2);
                     halos.Add(first+1);halos.Add(first+3);halos.Add(first+2);
+                }
+                for(int member=0;member<followers;member++)
+                {
+                    uint key=SlotKey(kind+31,swimmer*11+member+1);
+                    float stagger=(member+Unit(key+43))*.95f-2.8f;
+                    var offsetInBank=new Vector4((Unit(key+11)-.5f)*4.3f,(Unit(key+17)-.5f)*2.8f,
+                        stagger, .58f+Unit(key+23)*.49f);
+                    int first=points.Count;
+                    for(int i=0;i<schoolPoints.Length;i++)
+                    {
+                        points.Add(schoolPoints[i]);
+                        facing.Add(schoolNormals[i]);
+                        tint.Add(schoolPaint.Length==schoolPoints.Length?schoolPaint[i]:new Color(.14f,.21f,.23f));
+                        instance.Add(new Vector4(swimmer,0,0,0));
+                        formation.Add(offsetInBank);
+                    }
+                    foreach(int index in schoolIndices)hides.Add(first+index);
                 }
             }
             var result=new Mesh{name=source.name+" · shoal bank",indexFormat=IndexFormat.UInt32,subMeshCount=3};
@@ -117,6 +147,7 @@ namespace Raid.Nereid
             result.SetNormals(facing);
             result.SetColors(tint);
             result.SetUVs(1,instance);
+            result.SetUVs(2,formation);
             result.SetTriangles(hides,0,false);
             result.SetTriangles(pupils,1,false);
             result.SetTriangles(halos,2,false);
@@ -149,7 +180,7 @@ namespace Raid.Nereid
                     batch.points[i]=new Vector4(position.x,position.y,position.z,pose.Scale);
                     batch.headings[i]=new Vector4(heading.x,heading.y,heading.z,pose.Bank*Mathf.Deg2Rad);
                     var swimming=SampleStroke(raidSeed,slot,pose,age,approach);
-                    float emerge=phase==1?SwimmerEmergence(raidSeed,slot,(slot/SpeciesCount)%PodCount,warningReveal):1;
+                    float emerge=phase==1?batch.swimmers[i].Emergence(warningReveal):1;
                     // Pack a fractional emergence value alongside the integral species index.
                     swimming.z+=emerge*.80f;
                     batch.motion[i]=swimming;
@@ -172,7 +203,7 @@ namespace Raid.Nereid
         {
             internal const float Step=.10f;
             internal readonly Vector3 center, axis, cross;
-            internal readonly float closing, radius, level, height, speed, sizeVariation, bodyScale;
+            internal readonly float closing, radius, level, height, speed, sizeVariation, bodyScale, compression;
             internal readonly float retreat, nextRetreat;
 
             internal CloudPath(Vector3 center,Vector3 end,float closing,float withdrawal,DefenseAtmosphereSettings profile)
@@ -187,7 +218,8 @@ namespace Raid.Nereid
                 height=profile.cloudHeight;
                 speed=profile.swimSpeed;
                 sizeVariation=profile.sizeVariation;
-                bodyScale=profile.bodyScale;
+                bodyScale=profile.bodyScale*profile.cloudBodyScale;
+                compression=profile.cloudFrontContrast;
                 retreat=WithdrawalSpread(withdrawal);
                 nextRetreat=withdrawal>0?WithdrawalSpread(withdrawal+Step):0;
             }
@@ -197,59 +229,59 @@ namespace Raid.Nereid
         readonly struct CloudSwimmer
         {
             readonly int kind;
-            readonly float tier, angle, speed, phase, offset, radius, sway, scatter, depth, size, braid;
+            readonly float azimuth, tide, fold, height, depth, size, lag, revealAt;
 
             internal CloudSwimmer(int seed,int slot)
             {
-                int pod=(slot/SpeciesCount)%PodCount;
-                uint key=SlotKey(seed,slot), podKey=SlotKey(seed,pod+607);
                 kind=slot%SpeciesCount;
-                tier=PodTiers[pod];
-                angle=(PodBearings[pod]+(Unit(podKey+7)-.5f)*24)*Mathf.Deg2Rad;
-                speed=(pod==2 || pod==5 || pod==7?-1:1)*Mathf.Lerp(.72f,1.22f,Unit(podKey+37));
-                phase=Unit(podKey+31)*Tau;
-                // Break the bank into small schools. Members of one school track
-                // the same bend in succession, leaving stretches of clear water between schools.
-                int local=slot-SlotCapacity;
-                int school=local/(SpeciesCount*PodCount);
-                uint schoolKey=SlotKey(seed,607+PodCount+pod+school*PodCount);
-                braid=Unit(schoolKey+13)*Tau;
-                offset=(Unit(schoolKey+17)-.5f)*4.8f-kind*.34f;
-                radius=(Unit(schoolKey+19)-.5f)*14+(Unit(key+19)-.5f)*4;
-                sway=Unit(key+59)*Tau;
-                scatter=(Unit(schoolKey+23)-.5f)*34+(kind-2)*2.9f;
-                depth=(Unit(schoolKey+29)-.5f)*12+(Unit(key+29)-.5f)*3.5f;
-                size=Unit(key+17);
+                uint k=SlotKey(seed,slot);
+                // A progressive low-discrepancy winding still fills the sea when the art
+                // budget removes centres. Density and movement belong to the entire bank.
+                azimuth=Mathf.Repeat((slot-SlotCapacity)*.618033989f+.075f*(Unit(k+5)-.5f),1)*Tau;
+                tide=Unit(SlotKey(seed,73))*Tau;
+                fold=Unit(SlotKey(seed,91))*Tau;
+                height=(Unit(k+17)+Unit(k+31)-1)*.56f;
+                depth=(Unit(k+11)+Unit(k+29)-1)*.13f;
+                size=Unit(k+43);
+                lag=Unit(k+47)*Tau;
+                revealAt=.015f+.16f*(.5f+.5f*Mathf.Cos(azimuth-tide))+.065f*size;
             }
+
+            internal float Emergence(float warning)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(revealAt,revealAt+.39f,warning));
 
             internal OrbitPose Sample(in CloudPath path,float age,float orbitSpeed)
             {
-                float clock=age+offset;
-                float turn=speed*path.speed*(orbitSpeed*.55f);
+                float clock=age;
+                float turn=path.speed*orbitSpeed*.54f;
                 var position=Position(in path,clock,path.retreat,turn);
                 var next=Position(in path,clock+CloudPath.Step,path.nextRetreat,turn);
                 var velocity=(next-position)/CloudPath.Step;
                 var outward=Vector3.ProjectOnPlane(position,Vector3.up).normalized;
-                float bank=Mathf.Clamp(Vector3.Cross(outward,velocity).y*1.9f,-18,18);
+                float bank=Mathf.Clamp(Vector3.Cross(outward,velocity).y*.76f+10f*Mathf.Sin(clock*.52f+azimuth*3f+tide),-23,23);
                 float scale=path.bodyScale*Mathf.Lerp(1-path.sizeVariation,1+path.sizeVariation,size);
                 return new OrbitPose(path.center+position,velocity,scale,bank,kind);
             }
 
             Vector3 Position(in CloudPath path,float age,float spread,float turn)
             {
-                // Several deep bands leave water between the groups for the searchlights.
-                float clock=Mathf.Max(0,age+path.closing+WarningDrift);
-                float radial=path.radius*(1.02f+tier*.33f)+11+6*Mathf.Sin(clock*.19f+phase)+
-                    2.3f*Mathf.Sin(clock*.43f+phase)+Mathf.SmoothStep(20,0,Mathf.InverseLerp(-path.closing-WarningDrift,3,age));
-                float bend=clock*.235f+braid;
-                radial+=radius+4.6f*Mathf.Sin(bend)+.73f*Mathf.Sin(clock*.61f+sway)+spread*5.4f;
-                // Integrating the changing pace keeps the bank moving forwards even
-                // between surges. The cohort climbs as its neighbours roll beneath it.
-                float travel=turn*(clock+1.45f*Mathf.Sin(clock*.30f+phase)+.71f*Mathf.Sin(bend));
-                float bearing=angle+travel+scatter/Mathf.Max(radial,12);
-                float elevation=path.level-7+path.height*tier+3.9f*Mathf.Sin(clock*.13f+phase)+
-                    3.4f*Mathf.Cos(bend)+.54f*Mathf.Sin(clock*.45f+sway)+Mathf.Min(10,spread*.8f);
-                return (path.axis*Mathf.Cos(bearing)+path.cross*Mathf.Sin(bearing))*radial+Vector3.up*(elevation+depth);
+                float time=age+path.closing+WarningDrift;
+                float drift=turn*time;
+                // Material moves through two compressed fronts. Their crests drift
+                // more slowly, so fish stream into the lip, fold over and peel away.
+                float u=azimuth+drift;
+                float lip=2*u-drift*.78f+tide;
+                float curl=3*u-drift*.51f+fold;
+                float bearing=u+path.compression*(.32f*Mathf.Sin(lip)+.070f*Mathf.Sin(curl));
+                float crest=.5f-.5f*Mathf.Cos(lip);
+                float layer=height;
+                float radial=path.radius*(1.04f+depth+(.084f+.08f*layer)*Mathf.Sin(curl)+
+                    .056f*Mathf.Cos(lip)+.08f*layer)+spread*5.4f;
+                radial+=Mathf.SmoothStep(15,0,Mathf.InverseLerp(-path.closing-WarningDrift,3,age));
+                float top=.48f+.29f*Mathf.Sin(u+tide)+.34f*Mathf.Sin(curl+.45f)+.21f*Mathf.Cos(lip);
+                float thickness=.44f+.78f*crest;
+                float rise=path.level+path.height*(top+layer*thickness)+.75f*Mathf.Sin(time*.62f+lag);
+                return (path.axis*Mathf.Cos(bearing)+path.cross*Mathf.Sin(bearing))*radial+
+                    Vector3.up*(rise+Mathf.Min(12,spread*.86f));
             }
         }
 

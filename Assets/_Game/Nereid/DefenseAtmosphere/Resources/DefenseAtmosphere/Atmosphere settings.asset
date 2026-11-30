@@ -24,6 +24,9 @@ MonoBehaviour:
   darkDrawingDistance: 145
   eyeGlow: 1.52
   cloudCount: 510
+  cloudFollowers: 6
+  cloudBodyScale: 1.42
+  cloudFrontContrast: 0.84
   cloudRadius: 34
   cloudDistanceScale: 3
   cloudHeight: 23
@@ -38,3 +41,9 @@ MonoBehaviour:
   - {fileID: 4300000, guid: 3799d421745a32849a58c87c9de94c08, type: 2}
   - {fileID: 4300000, guid: 56e1b5f1f1aed2340b12cc31e856dd99, type: 2}
   - {fileID: 4300000, guid: 38e501e4543146c4689e3ee6d86abe8b, type: 2}
+  cloudFollowerMeshes:
+  - {fileID: 4300000, guid: 850f8d6a3c065f19b7f4e2bb18a45890, type: 2}
+  - {fileID: 4300000, guid: f2f691b0709a5bb283be98a8c9898fd6, type: 2}
+  - {fileID: 4300000, guid: 1da54bbedf6b5973a272ff3a4c63b036, type: 2}
+  - {fileID: 4300000, guid: 55a77f263a52595e81900ebf54e2c151, type: 2}
+  - {fileID: 4300000, guid: d8a02339638a511a9ee3551b7ab656f3, type: 2}

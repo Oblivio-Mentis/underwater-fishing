@@ -50,6 +50,7 @@ Shader "RAID/Defense/Swarm Silhouette"
                 float3 normal : NORMAL;
                 half4 pigment : COLOR;
                 float4 bank : TEXCOORD1;
+                float4 neighbour : TEXCOORD2;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -80,7 +81,10 @@ Shader "RAID/Defense/Swarm Silhouette"
                     o.emergence=saturate(frac(motion.z)*1.25);
                     motion.z=floor(motion.z);
                 }
-                float beat=motion.x, effort=motion.y;
+                // Each low-detail companion has its own position, phase and scale.
+                // Local changes of bearing travel down the school without CPU actors.
+                float memberStep=dot(v.neighbour.xyz,float3(.73,1.31,.89));
+                float beat=motion.x+memberStep, effort=motion.y;
                 float shell=saturate(.54-v.position.z);
                 float fin=saturate(abs(v.position.x)-.18);
                 float tail=sin(beat+v.position.z*4.7)*shell*shell;
@@ -93,6 +97,19 @@ Shader "RAID/Defense/Swarm Silhouette"
                     float contract=.057*sin(beat)*saturate(1-shell)*effort;
                     v.position.xy*=1+contract;
                     v.position.z-=contract*.24;
+                }
+                if(_CloudBatch>.5 && v.neighbour.w>0)
+                {
+                    float slip=sin(motion.x*.26+memberStep);
+                    float wheel=cos(motion.x*.17+memberStep*.65);
+                    float yaw=.26*slip;
+                    float pitch=.16*wheel;
+                    float3 body=v.position*v.neighbour.w;
+                    body.xy+=float2(yaw,pitch)*body.z;
+                    body.z-=yaw*body.x+pitch*body.y;
+                    v.normal.xy+=float2(yaw,pitch)*v.normal.z;
+                    v.normal.z-=yaw*v.normal.x+pitch*v.normal.y;
+                    v.position=body+v.neighbour.xyz+float3(slip*.42,wheel*.35,slip*wheel*.45);
                 }
                 o.world = TransformObjectToWorld(v.position);
                 o.normal = TransformObjectToWorldNormal(v.normal);
@@ -117,7 +134,7 @@ Shader "RAID/Defense/Swarm Silhouette"
                         float travel=distance(o.world,GetCameraPositionWS());
                         // Preserve a pinpoint pupil after projection; the surrounding
                         // scattered light stays soft and fully depth-tested by the reef.
-                        float size=lerp(.32,1.52,smoothstep(34,138,travel));
+                        float size=lerp(.26,1.05,smoothstep(34,138,travel));
                         float3 right=UNITY_MATRIX_I_V._m00_m10_m20;
                         float3 vertical=UNITY_MATRIX_I_V._m01_m11_m21;
                         o.world+=(right*v.bank.y+vertical*v.bank.z)*size+view*.045;
@@ -141,7 +158,7 @@ Shader "RAID/Defense/Swarm Silhouette"
                 {
                     float haloRadius=dot(i.halo,i.halo);
                     // Keep a tight iris inside the scattered light at subpixel distances.
-                    half falloff=exp2(-7*haloRadius)*.27 + exp2(-30*haloRadius)*1.48;
+                    half falloff=exp2(-8*haloRadius)*.16 + exp2(-33*haloRadius)*1.18;
                     half halo=saturate(1-haloRadius)*falloff*limit*_Fade*i.visibility*smoothstep(.04,.65,i.emergence);
                     halo*=exp2(-d2*.000039);
                     half lit=saturate(RaidSearchBeam(i.world)*3);
@@ -168,6 +185,19 @@ Shader "RAID/Defense/Swarm Silhouette"
                 half extinction=exp2(-d2*max(.00029,_NereidReefClarity.x*lerp(.50,.22,_CloudBatch)));
                 half3 hazeTint=column*.62+pigment*(.035+.18*search)*edge;
                 half3 shadow=lerp(hazeTint,color,max(extinction,search*.89));
+                if(_CloudBatch>.5)
+                {
+                    // The unlit mass cuts a readable shape in the water. Sky-facing
+                    // scales turn silver-blue as successive ranks bank into a lamp.
+                    half dorsal=smoothstep(.20,.82,n.y);
+                    half silver=smoothstep(.32,.88,dot(n,SafeNormalize(view+half3(-.40,.78,.36))));
+                    half3 shade=column*lerp(.29,.69,overhead);
+                    half3 skyMark=half3(.075,.14,.16)*dorsal*(.20+.80*silver);
+                    half shell=exp2(-d2*.000040);
+                    half3 pelagic=shade+skyMark*shell;
+                    half3 flash=half3(.15,.25,.26)*(.23+.77*dorsal)*(.38+.62*silver);
+                    shadow=lerp(pelagic,pelagic+flash,search)+color*beam*.43;
+                }
                 half eyeFalloff=exp2(-d2*lerp(.000089,.000059,_CloudBatch));
                 half3 lamp=half3(.46,.028,.022)*_EyeGlow*eyeFalloff*i.beat;
                 return half4(lerp(shadow,lamp,luminous),1);

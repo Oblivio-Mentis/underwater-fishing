@@ -19,7 +19,14 @@ namespace Raid.Nereid
         [Min(10f)] public float clearDrawingDistance = 160f;
         [Min(10f)] public float darkDrawingDistance = 145f;
         [Range(0f,3f)] public float eyeGlow = 1.52f;
+        [Header("Distant living bank")]
+        [Tooltip("Number of animated shoal centres shared by the GPU-rendered fish.")]
         [Range(100,550)] public int cloudCount=510;
+        [Tooltip("Additional three-dimensional silhouettes swimming in each centre's current.")]
+        [Range(0,8)] public int cloudFollowers=6;
+        [Range(.7f,2.2f)] public float cloudBodyScale=1.42f;
+        [Tooltip("Angular compression and gaps between fronts of the encircling bank.")]
+        [Range(0f,1f)] public float cloudFrontContrast=.84f;
         [Min(20)] public float cloudRadius=34;
         [Range(1,4)] public float cloudDistanceScale=3;
         [Min(10)] public float cloudHeight=23;
@@ -33,6 +40,8 @@ namespace Raid.Nereid
         public Material silhouetteMaterial;
         [Tooltip("Rammer, Remora, Thief, Abductor, Stalker. Use vertex colours and two submeshes, pigment then eyes.")]
         public Mesh[] silhouetteMeshes = new Mesh[5];
+        [Tooltip("Distant closed low-detail bodies, in the same species order.")]
+        public Mesh[] cloudFollowerMeshes = new Mesh[5];
 
     }
 }
