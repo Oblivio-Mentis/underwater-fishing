@@ -95,7 +95,7 @@ Shader "RAID/Nereid Predator Hide"
             TEXTURE2D(_FineNormal); SAMPLER(sampler_FineNormal);
             TEXTURE2D(_SurfaceMap); SAMPLER(sampler_SurfaceMap);
             struct Attributes {float3 p:POSITION;half3 n:NORMAL;half4 paint:COLOR;float2 uv:TEXCOORD0;half4 tangent:TANGENT;};
-            struct Varyings {float4 clip:SV_POSITION;float3 world:TEXCOORD0;half3 normal:TEXCOORD1;half4 skin:TEXCOORD2;half fog:TEXCOORD3;float2 uv:TEXCOORD4;half4 tangent:TEXCOORD5;};
+            struct Varyings {float4 clip:SV_POSITION;float3 world:TEXCOORD0;half3 normal:TEXCOORD1;half4 skin:TEXCOORD2;half fog:TEXCOORD3;float2 uv:TEXCOORD4;half4 tangent:TEXCOORD5;half lengthwise:TEXCOORD6;};
             Varyings Vert(Attributes i)
             {
                 Varyings o;
@@ -103,6 +103,7 @@ Shader "RAID/Nereid Predator Hide"
                 o.clip=TransformWorldToHClip(o.world);
                 o.normal=TransformObjectToWorldNormal(i.n);
                 o.uv=i.uv;
+                o.lengthwise=saturate((i.p.z-_RaidSchoolForm.x)*_RaidSchoolForm.y);
                 o.tangent=half4(TransformObjectToWorldDir(i.tangent.xyz),i.tangent.w*GetOddNegativeScale());
                 o.fog=ComputeFogFactor(o.clip.z);
                 // Existing painted fin rays, suckers and spines remain attached in every skeletal pose.
@@ -150,6 +151,11 @@ Shader "RAID/Nereid Predator Hide"
                 body += FaunaWaterReflection(n,view,pigment,_RimColor.rgb,_FinLight.rgb,i.skin.a,polished,depth) * _WaterReflection;
                 body+=FaunaLitCoat(n,view,key.direction,flux,_RimColor.rgb,_FinLight.rgb,polished,i.skin.a);
                 body+=FaunaLampLight(i.world,n,view,pigment,_RimColor.rgb,_FinLight.rgb,polished,i.skin.a)*saturate(_NereidTurbidity+_RaidLampsActive);
+                // The outward flank briefly catches the water light as the school banks.
+                half turnLight=_RaidSchoolForm.z*saturate(dot(n,normalize(half3(.2,.92,-.32))));
+                half along=saturate(.5+.5*cos(_RaidSchoolForm.w*.55+i.lengthwise*4.7));
+                half edge=1-saturate(dot(n,view));
+                body+=half3(.065,.16,.19)*turnLight*along*edge*edge;
                 if(_RemoraJaw.w>0)
                 {
                     half t=saturate(length(_RemoraPull.xyz)*_RemoraJaw.w);
@@ -165,8 +171,11 @@ Shader "RAID/Nereid Predator Hide"
                     float r2=dot(offset,offset)/(radius*radius);
                     half halo=exp2(-2.65*r2);
                     half core=exp2(-14*r2);
-                    half fold=.62+.38*smoothstep(-.42,.72,dot(n,view));
-                    body+=_PeelTint.rgb*(_PeelGrip.w*(1.9*halo*fold+core));
+                    half fold=.38+.62*smoothstep(-.42,.72,dot(n,view));
+                    // Preserve the planes of the skin through the broad halo and reserve
+                    // the bright lilac centre for the tissue directly around the bolt.
+                    body+=_PeelTint.rgb*(_PeelGrip.w*(.72*halo*fold+.52*core));
+                    body+=half3(.39,.27,.27)*core*_PeelGrip.w;
                 }
                 half haze=max(_NereidTurbidity,_RaidDryHaze*smoothstep(4.,23.,sqrt(d2)));
                 half3 water=NereidWaterFade(body,-view,d2,_NereidReefClarity.x);

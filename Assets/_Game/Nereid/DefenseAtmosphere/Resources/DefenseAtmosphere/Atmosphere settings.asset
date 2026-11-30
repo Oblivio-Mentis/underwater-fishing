@@ -16,6 +16,8 @@ MonoBehaviour:
   orbitRadius: 56
   radiusVariation: 24
   handoffRadius: 32
+  strikeRankDelay: 1.32
+  strikeBankArc: 45
   heightVariation: 7.4
   swimSpeed: 1
   bodyScale: 2.1

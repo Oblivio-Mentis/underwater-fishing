@@ -11,6 +11,10 @@ namespace Raid.Nereid
         [Min(0f)] public float radiusVariation = 24f;
         [Tooltip("Radius where the lead pod can split into the first attack.")]
         [Min(18f)] public float handoffRadius = 32f;
+        [Tooltip("Seconds between successive ranks entering the bank toward the submarine.")]
+        [Range(.5f,2.5f)] public float strikeRankDelay=1.32f;
+        [Tooltip("Arc swept by the lead school as it leaves the distant bank, in degrees.")]
+        [Range(20f,70f)] public float strikeBankArc=45;
         [Range(0f,9f)] public float heightVariation = 7.4f;
         [Range(.25f,3f)] public float swimSpeed = 1f;
         [Tooltip("Body length multiplier shared by the encircling shoal, active attackers and their hit volumes.")]
