@@ -10,7 +10,13 @@ namespace Raid.Nereid
         const int SchoolCount=21;
         // Suckers travel in schools; large ambush predators hunt in loose pairs.
         static readonly int[] SchoolSizes={4,6,3,1,1};
-        static bool Principal(int kind,int swimmer)=>(swimmer*3+kind*2)%7<2;
+        static bool Principal(int kind,int swimmer)
+        {
+            int slot=swimmer*SpeciesCount+kind;
+            // Select by rank within a school. Selecting by slot modulo seven
+            // would reserve all the adults for only six of the 21 schools.
+            return (slot/SchoolCount+3*(slot%SchoolCount))%7<2;
+        }
         static readonly int CloudBatchId=Shader.PropertyToID("_CloudBatch");
         static readonly int CloudPointsId=Shader.PropertyToID("_CloudPoints");
         static readonly int CloudHeadingsId=Shader.PropertyToID("_CloudHeadings");
