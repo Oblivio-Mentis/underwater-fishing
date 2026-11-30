@@ -169,9 +169,27 @@ namespace Raid
                     host.LookAtConsole(focus());
                     await Awaitable.EndOfFrameAsync();
                 } while(Time.realtimeSinceStartup<ready);
+                if(name=="02-outside" && frame==50)
+                {
+                    var camera=host.GetComponentInChildren<Camera>();
+                    var props=new MaterialPropertyBlock();
+                    using var log=new StreamWriter(Path.Combine(root,"approach-surfaces.tsv"));
+                    log.WriteLine("renderer\tshader\tx\ty\trange\tpromotion\tditherDistance\tschool\tlossyScale");
+                    foreach(var renderer in UnityEngine.Object.FindObjectsByType<Renderer>())
+                    {
+                        var screen=camera.WorldToViewportPoint(renderer.bounds.center);
+                        if(screen.z<0 || screen.z>170 || screen.x<-.04f || screen.x>1.04f || screen.y<.46f || screen.y>1.4f ||
+                            !renderer.enabled || !renderer.sharedMaterial)continue;
+                        string shader=renderer.sharedMaterial.shader.name;
+                        if(!shader.Contains("Predator") && !shader.Contains("Swarm") && !shader.Contains("Fish"))continue;
+                        renderer.GetPropertyBlock(props);
+                        log.WriteLine(FormattableString.Invariant($"{renderer.name}\t{shader}\t{screen.x:F3}\t{screen.y:F3}\t{screen.z:F2}\t{props.GetFloat(CoverageId):F3}\t{props.GetFloat("_EncounterClearance"):F2}\t{props.GetVector("_RaidSchoolForm")}\t{renderer.transform.lossyScale}"));
+                    }
+                }
                 UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,$"{frame:D04}.png"),864,false);
             }
         }
+        static readonly int CoverageId=Shader.PropertyToID("_RaidPromotion");
     }
 
     public sealed partial class RaidWorld
