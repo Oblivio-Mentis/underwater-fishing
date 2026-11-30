@@ -40,6 +40,7 @@ namespace Raid
         /// <summary>0..1 pull on the lines, ramps up at a surge and decays after it.</summary>
         public float TugStrength => tug;
         /// <summary>-1..1 sideways drive: sign is the arc side, magnitude follows the phase envelope.</summary>
+        public int LateralSign => lateralSign;
         public float Lateral { get; private set; }
         /// <summary>True only on the tick a surge or last escape began.</summary>
         public bool SurgeStarted { get; private set; }
@@ -59,7 +60,7 @@ namespace Raid
             rng = new System.Random(seed);
             clock = 0; tug = 0; Lateral = 0;
             lastSurgeAt = -profile.surgeCooldown;
-            nextSurgeAt = profile.surgeInterval.Sample(rng);
+            nextSurgeAt = (profile.firstSurgeInterval.max > 0 ? profile.firstSurgeInterval : profile.surgeInterval).Sample(rng);
             lastEscapeSpent = false;
             lateralSign = rng.NextDouble() < .5 ? -1 : 1;
             CurrentPhase = FishBehaviour.None;

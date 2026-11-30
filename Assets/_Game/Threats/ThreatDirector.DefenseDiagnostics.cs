@@ -86,7 +86,7 @@ namespace Raid
             return false;
         }
 
-        internal bool DefenseFixtureOpenWaterDuel(DefenseSpecies kind,DiverMotor player,int group,out int id)
+        internal bool DefenseFixtureOpenWaterDuel(DefenseSpecies kind,DiverMotor player,int group,out int id,bool large=false)
         {
             id=0;
             if(!IsServerInitialized || Defense.phase!=DefensePhase.Assault || !player)return false;
@@ -106,7 +106,19 @@ namespace Raid
                     !ship.OutsideDefenseHull(captain+Vector3.up*.6f,outward,1.46f) ||
                     !DefensePathClear(predator,captain+Vector3.up*.6f) ||
                     !DefensePathClear(captain+Vector3.up*.55f,predator+outward*8))continue;
-                if(!TrySpawnAttacker(card,predator,-1,group,false))continue;
+                if(large)
+                {
+                    var right=Vector3.Cross(Vector3.up,-outward).normalized;
+                    float scale=defenseTuning.large*1.16f*card.silhouetteScale*Nereid.DefenseAtmosphereView.Stock.bodyScale;
+                    bool wet=true;
+                    for(int sign=-1;sign<=1;sign+=2)
+                    {
+                        var run=PredatorLineStroke.Course(-outward,right,card.runAngle,card.runElevation,sign,20);
+                        if(!ClearPatrolLeg(kind,predator,predator+run*8,run,scale))wet=false;
+                    }
+                    if(!wet)continue;
+                }
+                if(!TrySpawnAttacker(card,predator,-1,group,large))continue;
                 player.Teleport(captain);
                 id=attackers[attackers.Count-1].data.id;
                 PublishAttackers();

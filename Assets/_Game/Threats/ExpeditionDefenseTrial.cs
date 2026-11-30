@@ -53,14 +53,17 @@ namespace Raid
                 if(inspectReef)await InspectIndustrialReef(report,folder);
                 else if(Array.IndexOf(args,"-raid-water-devices")>=0)await DeviceOutlets(report,folder);
                 else if(Array.IndexOf(args,"-raid-blast-water")>=0)await BlastWater(report,folder);
-                else if(Array.IndexOf(args,"-raid-rammer-landing")>=0)
+                else if(Array.IndexOf(args,"-raid-rammer-landing")>=0 || Array.IndexOf(args,"-raid-predator-resistance")>=0)
                 {
                     var director=RaidWorld.Instance.threats;
                     var player=UI.UiRoot.Instance.Context.Player;
                     if(!director.DefenseFixtureBegin(.7f,6000))throw new InvalidOperationException("Could not start defense");
                     director.DefenseFixtureForceAssault();
                     director.DefenseFixturePauseGroups();
-                    await LandHunter(folder,report,director,player,player.GetComponent<HarpoonTool>(),DefenseSpecies.Rammer);
+                    var tool=player.GetComponent<HarpoonTool>();
+                    bool audit=Array.IndexOf(args,"-raid-predator-resistance")>=0;
+                    await LandHunter(folder,report,director,player,tool,DefenseSpecies.Rammer,measureRun:audit);
+                    if(audit)await LandHunter(folder,report,director,player,tool,DefenseSpecies.Stalker,measureRun:true,holdThroughRuns:true);
                 }
                 else if(Array.IndexOf(args,"-raid-defense-surfaces")>=0)await SurfaceShots(report,folder);
                 else if(Array.IndexOf(args,"-raid-defense-counterplay")>=0)
@@ -893,12 +896,12 @@ namespace Raid
         }
 
         static async Awaitable LandHunter(string folder,Report report,ThreatDirector d,DiverMotor host,HarpoonTool tool,
-            DefenseSpecies species=DefenseSpecies.Stalker,Action<int> onSpawned=null)
+            DefenseSpecies species=DefenseSpecies.Stalker,Action<int> onSpawned=null,bool measureRun=false,bool holdThroughRuns=false)
         {
             ReportPhase("fast hunt and landing",report,folder);
             tool.DefenseFixtureSelect(0);
             await Wait(()=>tool.ActiveSlot==0,"re-equip the harpoon");
-            if(!d.DefenseFixtureOpenWaterDuel(species,host,8,out int hunter))
+            if(!d.DefenseFixtureOpenWaterDuel(species,host,8,out int hunter,measureRun))
                 throw new InvalidOperationException("No clean entry for "+species);
             onSpawned?.Invoke(hunter);
             await Awaitable.NextFrameAsync();
@@ -917,21 +920,16 @@ namespace Raid
             report.Check(tool.HasDefenseLine && tool.AttachedContact.defenseId==hunter,
                 "The ordinary harpoon attaches to a swimming predator.");
             UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,$"07-{species}-hunt.png"));
-            if(species==DefenseSpecies.Rammer && d.TryDefenseAnchor(hunter,out var body) && d.TryDefenseFight(hunter,out var ram))
-            {
-                var side=Vector3.Cross(Vector3.up,(host.transform.position-body).normalized);
-                var beside=body+side*(ram.scale*.62f+.55f);
-                host.Teleport(beside-Vector3.up*.60f);
-                host.LookAtConsole(body);
-            }
             float start=Time.realtimeSinceStartup;
             int before=tool.CatchCount;
             bool winding=true;
             double warningAt=0;
             float maxNeedle=0;
-            bool sawTug=false;
+            bool sawTug=false,wasRunning=false;
+            float largestRun=0,fastestRun=0,mostLineGiven=0,runStartLength=0;
+            Vector3 runStart=default;
             var arc=UnityEngine.Object.FindAnyObjectByType<UI.LineTensionArc>();
-            while(tool.HasDefenseLine && Time.realtimeSinceStartup-start<(species==DefenseSpecies.Rammer?15:7))
+            while(tool.HasDefenseLine && Time.realtimeSinceStartup-start<28)
             {
                 if(!arc)arc=UnityEngine.Object.FindAnyObjectByType<UI.LineTensionArc>();
                 if(tool.LineTension>.71f)winding=false;
@@ -943,8 +941,17 @@ namespace Raid
                         if(warningAt==0)UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"07-shared-reel-warning.png"));
                         warningAt=fight.fightAt;
                     }
-                    if(fight.fightTug>0 && warningAt>0 && fight.fightAt-warningAt>.28)sawTug=true;
-                    tool.DefenseFixtureWind(winding && fight.fightPhase!=FishBehaviour.Surge);
+                    bool running=fight.fightPhase is FishBehaviour.Surge or FishBehaviour.LastEscape;
+                    if(running && fight.fightTug>0 && warningAt>0 && fight.fightAt-warningAt>.28)sawTug=true;
+                    if(running)
+                    {
+                        if(!wasRunning){runStart=fight.position;runStartLength=tool.LineLength;}
+                        largestRun=Mathf.Max(largestRun,Vector3.Distance(runStart,fight.position));
+                        fastestRun=Mathf.Max(fastestRun,fight.velocity.magnitude);
+                        mostLineGiven=Mathf.Max(mostLineGiven,tool.LineLength-runStartLength);
+                    }
+                    wasRunning=running;
+                    tool.DefenseFixtureWind(holdThroughRuns || winding && !running && fight.fightPhase!=FishBehaviour.SurgeWindup);
                 }
                 else tool.DefenseFixtureWind(winding);
                 if(arc)maxNeedle=Mathf.Max(maxNeedle,arc.Load);
@@ -952,6 +959,17 @@ namespace Raid
                 await Awaitable.NextFrameAsync();
             }
             tool.DefenseFixtureWind(false);
+            if(measureRun)
+            {
+                report.Check(sawTug && largestRun>.60f && fastestRun>2.1f && mostLineGiven>.10f,
+                    FormattableString.Invariant($"{species} warned on the HUD and ran {largestRun:F2} m at {fastestRun:F2} m/s, paying out {mostLineGiven:F2} m of real line."));
+                if(holdThroughRuns)
+                {
+                    report.Check(!tool.HasDefenseLine && tool.CatchCount==before && maxNeedle>.76f &&
+                        d.TryDefenseFight(hunter,out _),"Winding through the warned runs broke the overloaded line and left the stalker alive.");
+                    return;
+                }
+            }
             report.Check(!tool.HasDefenseLine && tool.CatchCount==before+1,
                 $"The swimming predator lands in {Time.realtimeSinceStartup-start:F2} seconds. " +
                 $"Line {tool.HasDefenseLine}, spool {tool.LineLength:F2} m, catch {tool.CatchCount}, prior {before}.");

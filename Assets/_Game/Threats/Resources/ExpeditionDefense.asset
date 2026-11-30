@@ -79,6 +79,8 @@ MonoBehaviour:
   salvageOffering: 1
   species:
   - kind: 0
+    runAngle: 27
+    runElevation: -6
     cost: 3
     simultaneous: 3
     health: 85
@@ -92,6 +94,8 @@ MonoBehaviour:
     counterChance: 0.48
     silhouetteScale: 1
   - kind: 1
+    runAngle: 67
+    runElevation: -24
     cost: 2
     simultaneous: 4
     health: 53
@@ -105,6 +109,8 @@ MonoBehaviour:
     counterChance: 0.15
     silhouetteScale: 0.92
   - kind: 2
+    runAngle: 74
+    runElevation: 9
     cost: 1
     simultaneous: 4
     health: 36
@@ -118,6 +124,8 @@ MonoBehaviour:
     counterChance: 0.08
     silhouetteScale: 0.75
   - kind: 3
+    runAngle: 36
+    runElevation: 34
     cost: 3
     simultaneous: 2
     health: 91
@@ -131,6 +139,8 @@ MonoBehaviour:
     counterChance: 0.5
     silhouetteScale: 1.13
   - kind: 4
+    runAngle: 56
+    runElevation: -14
     cost: 2
     simultaneous: 3
     health: 64

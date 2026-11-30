@@ -26,6 +26,8 @@ namespace Raid
         public FloatRange lastEscape = new(.35f, .55f);
 
         [Header("Surge timing")]
+        [Tooltip("Optional time to the first planned warning. A zero maximum uses the standard interval.")]
+        public FloatRange firstSurgeInterval;
         [Tooltip("Planned gap between surge starts; the brain picks one value per surge.")]
         public FloatRange surgeInterval = new(2.2f, 3.8f);
         [Tooltip("Hard floor between two surge starts, whatever the weights say.")]

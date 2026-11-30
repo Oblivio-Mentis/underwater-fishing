@@ -49,6 +49,7 @@ namespace Raid
             public CharacterController captiveController;
             public readonly List<DefenseHook> hooks=new(4);
             public FishFightBrain fight;
+            public Vector3 lineRunHeading;
             public double nextFightDeflection;
             public double nextOceanThink, oceanLureUntil, quarryLastSeen;
             public double nextFlank;
