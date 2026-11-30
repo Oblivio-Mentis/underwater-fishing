@@ -48,6 +48,15 @@ namespace Raid
                     RaidWorld.Instance.TravelRemaining<=0 && DiverMotor.ServerDivers.Count==peers && UI.UiRoot.Instance &&
                     UI.UiRoot.Instance.Context.Player!=null,"LAN crew",90);
                 if(Array.IndexOf(args,"-raid-water-devices")>=0)await DeviceOutlets(report,folder);
+                else if(Array.IndexOf(args,"-raid-rammer-landing")>=0)
+                {
+                    var director=RaidWorld.Instance.threats;
+                    var player=UI.UiRoot.Instance.Context.Player;
+                    if(!director.DefenseFixtureBegin(.7f,6000))throw new InvalidOperationException("Could not start defense");
+                    director.DefenseFixtureForceAssault();
+                    director.DefenseFixturePauseGroups();
+                    await LandHunter(folder,report,director,player,player.GetComponent<HarpoonTool>(),DefenseSpecies.Rammer);
+                }
                 else if(Array.IndexOf(args,"-raid-defense-surfaces")>=0)await SurfaceShots(report,folder);
                 else if(Array.IndexOf(args,"-raid-defense-film")>=0)await Film(report,folder,args);
                 else if(Array.IndexOf(args,"-raid-defense-solo")>=0)await PlaySolo(report,folder);
@@ -766,13 +775,14 @@ namespace Raid
             UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"11-remora-aquarium.png"));
         }
 
-        static async Awaitable LandHunter(string folder,Report report,ThreatDirector d,DiverMotor host,HarpoonTool tool)
+        static async Awaitable LandHunter(string folder,Report report,ThreatDirector d,DiverMotor host,HarpoonTool tool,
+            DefenseSpecies species=DefenseSpecies.Stalker)
         {
             ReportPhase("fast hunt and landing",report,folder);
             tool.DefenseFixtureSelect(0);
             await Wait(()=>tool.ActiveSlot==0,"re-equip the harpoon");
-            if(!d.DefenseFixtureOpenWaterDuel(DefenseSpecies.Stalker,host,8,out int hunter))
-                throw new InvalidOperationException("No clean Stalker entry");
+            if(!d.DefenseFixtureOpenWaterDuel(species,host,8,out int hunter))
+                throw new InvalidOperationException("No clean entry for "+species);
             await Awaitable.NextFrameAsync();
             if(d.TryDefenseAnchor(hunter,out var at))host.LookAtConsole(at);
             float aimDeadline=Time.realtimeSinceStartup+3f;
@@ -788,7 +798,14 @@ namespace Raid
             }
             report.Check(tool.HasDefenseLine && tool.AttachedContact.defenseId==hunter,
                 "The ordinary harpoon attaches to a swimming predator.");
-            UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"07-stalker-hunt.png"));
+            UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,$"07-{species}-hunt.png"));
+            if(species==DefenseSpecies.Rammer && d.TryDefenseAnchor(hunter,out var body))
+            {
+                var side=Vector3.Cross(Vector3.up,(host.transform.position-body).normalized);
+                var beside=body+side*(d.DefenseActorAt(d.DefenseActorCount-1).scale*.62f+.55f);
+                host.Teleport(beside-Vector3.up*.60f);
+                host.LookAtConsole(body);
+            }
             float start=Time.realtimeSinceStartup;
             int before=tool.CatchCount;
             bool winding=true;
@@ -796,7 +813,7 @@ namespace Raid
             float maxNeedle=0;
             bool sawTug=false;
             var arc=UnityEngine.Object.FindAnyObjectByType<UI.LineTensionArc>();
-            while(tool.HasDefenseLine && Time.realtimeSinceStartup-start<7)
+            while(tool.HasDefenseLine && Time.realtimeSinceStartup-start<(species==DefenseSpecies.Rammer?15:7))
             {
                 if(!arc)arc=UnityEngine.Object.FindAnyObjectByType<UI.LineTensionArc>();
                 if(tool.LineTension>.71f)winding=false;
@@ -820,7 +837,10 @@ namespace Raid
             report.Check(!tool.HasDefenseLine && tool.CatchCount==before+1,
                 $"The swimming predator lands in {Time.realtimeSinceStartup-start:F2} seconds. " +
                 $"Line {tool.HasDefenseLine}, spool {tool.LineLength:F2} m, catch {tool.CatchCount}, prior {before}.");
-            report.Check(sawTug && maxNeedle>.08f,"The ordinary fishing needle loads and warns before a real predator tug.");
+            if(species==DefenseSpecies.Stalker)
+                report.Check(sawTug && maxNeedle>.08f,"The ordinary fishing needle loads and warns before a real predator tug.");
+            else
+                report.Check(tool.HarpoonInHands,"Landing the rammer keeps the harpoon selected.");
         }
 
         static async Awaitable PlaySolo(Report report,string folder)
