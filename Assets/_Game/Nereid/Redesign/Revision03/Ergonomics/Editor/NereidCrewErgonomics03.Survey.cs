@@ -139,8 +139,11 @@ namespace Raid.Nereid.Editor
                     return new Palm{equipment=s.kind.ToString(),height=Vector3.Dot(s.screenAnchor.position-vessel.position,vessel.up),
                         faceWidth=size.x,faceHeight=size.y};
                 }).OrderBy(s=>s.equipment).ToArray();
-            if(strict && !palms.Any(p=>p.equipment=="Sleep" && p.height>1.12f && p.height<1.32f && p.faceWidth>.16f && p.faceWidth<.27f))
-                errors.Add("The crew rest button is outside its palm operating envelope.");
+            var dispatch = palms.FirstOrDefault(p=>p.equipment=="Feed");
+            if (strict && (dispatch==null || !palms.Any(p=>p.equipment=="Sleep" &&
+                Mathf.Abs(p.height-dispatch.height)<.08f && Mathf.Abs(p.faceWidth-dispatch.faceWidth)<.01f &&
+                Mathf.Abs(p.faceHeight-dispatch.faceHeight)<.01f)))
+                errors.Add("The rest station must have the same reachable palm face as the dispatch controls.");
             if(strict && screens.Length!=3)errors.Add("Expected three active physical workstations, found "+screens.Length);
             const float bodyWidth=.92f;
             if(strict)
@@ -181,7 +184,7 @@ namespace Raid.Nereid.Editor
             if(face is MeshCollider mesh && mesh.sharedMesh)
             {
                 var s=mesh.sharedMesh.bounds.size;
-                return new(mesh.transform.TransformVector(Vector3.right*s.x).magnitude,mesh.transform.TransformVector(Vector3.up*s.y).magnitude);
+                return new(mesh.transform.TransformVector(Vector3.right*s.x).magnitude,mesh.transform.TransformVector(Vector3.forward*s.z).magnitude);
             }
             return new(face.bounds.size.x,face.bounds.size.y);
         }

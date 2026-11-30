@@ -154,12 +154,15 @@ namespace Raid.Nereid.Editor
             var key=station.screenAnchor;
             Vector3 foot=station.transform.position;
             float current=Vector3.Dot(key.position-foot,r.vessel.up);
-            Undo.RecordObject(station.transform,"Fit hand-operated rest station");
-            station.transform.localScale*=1.24f/current;
-            PrefabUtility.RecordPrefabInstancePropertyModifications(station.transform);
-            Undo.RecordObject(key,"Fit guarded palm switch");
-            key.localScale=Vector3.Scale(key.localScale,new(.73f,.87f,1));
-            PrefabUtility.RecordPrefabInstancePropertyModifications(key);
+            if (!station.dispatchButton)
+                throw new InvalidOperationException("Fit the crew rest plunger in the playable layout before placing it.");
+            Vector3 shift = r.vessel.up * (1.34f-current);
+            foreach (var item in new[] { station.dispatchButton.cap.parent, station.transform.Find("Protected switch case") })
+            {
+                Undo.RecordObject(item,"Level the rest station with the dispatch controls");
+                item.position += shift;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(item);
+            }
         }
 
         static void GroupScale(Transform vessel,Vector3 datum,float multiplier,params string[] names)
