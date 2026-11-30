@@ -113,5 +113,6 @@ def sync(publish):
         for cs in DEST.rglob("*.cs"):
             unity.directory(cs.parent)
             if not Path(str(cs)+".meta").exists():unity.meta(cs,"script")
-if "--build" in sys.argv:build()
-if "--publish" in sys.argv or "--inspect" in sys.argv:sync("--publish" in sys.argv)
+if __name__=="__main__":
+    if "--build" in sys.argv:build()
+    if "--publish" in sys.argv or "--inspect" in sys.argv:sync("--publish" in sys.argv)

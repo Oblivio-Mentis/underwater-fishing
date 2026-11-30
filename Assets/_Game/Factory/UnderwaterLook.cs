@@ -17,7 +17,13 @@ namespace Raid
         {
             Instance=this;
             SaveOceanSettings();
-            volume=Object.FindAnyObjectByType<Volume>();
+            // Regional photographic overlays use higher priorities; the ocean owns only
+            // the base global profile. Additive deck optics must never become its target.
+            var volumes=Object.FindObjectsByType<Volume>();
+            foreach(var candidate in volumes)
+                if(candidate.isGlobal && candidate.sharedProfile && (!volume || candidate.priority<volume.priority))
+                    volume=candidate;
+            if(!volume && volumes.Length>0)volume=volumes[0];
             if(volume!=null && volume.sharedProfile!=null)
             {
                 original=volume.sharedProfile;profile=Instantiate(original);volume.sharedProfile=profile;
