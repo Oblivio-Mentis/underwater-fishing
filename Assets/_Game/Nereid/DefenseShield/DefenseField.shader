@@ -33,11 +33,11 @@ Shader "RAID/Defense/Containment membrane"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Assets/_Game/Nereid/Resources/NereidWaterColumn.hlsl"
             CBUFFER_START(UnityPerMaterial)
-            half4 _FieldTint, _WarningTint, _PipeGlowTint, _PeelTint;
+            half4 _FieldTint, _WarningTint, _PipeGlowTint;
             float4 _FieldState, _FieldRadii, _BreakAxis, _Impact0, _Impact1, _Impact2, _ImpactPower;
             float4 _PipePoints[12], _PipeAxes[12];
             float _GridScale, _BodyOpacity, _RimOpacity, _CellOpacity, _SillCharge, _PipeBandWidth, _PipeContactCount;
-            float4 _RaiderPoints[4], _RaiderPressures, _RaiderPeel;
+            float4 _RaiderPoints[4], _RaiderPressures;
             float _RaiderContactCount;
             CBUFFER_END
             float3 _NereidReefClarity;
@@ -146,9 +146,9 @@ Shader "RAID/Defense/Containment membrane"
                 return seal;
             }
 
-            float3 RaiderSeal(float3 local)
+            float2 RaiderSeal(float3 local)
             {
-                float3 signal = 0;
+                float2 signal = 0;
                 [loop] for (int index = 0; index < (int)_RaiderContactCount; index++)
                 {
                     float distance = RaiderDistance(local,_RaiderPoints[index]);
@@ -159,11 +159,7 @@ Shader "RAID/Defense/Containment membrane"
                     float ridge = (distance-.60-.065*folds)*4.8;
                     float ring = exp2(-ridge*ridge)*(.46+.54*smoothstep(-.72,.81,folds));
                     float centre = exp2(-3.8*distance*distance);
-                    signal.xy = max(signal.xy,float2(centre,ring)*pressure*movement);
-                    float pull=_RaiderPeel[index];
-                    float r=distance/lerp(.46,2.1,pull);
-                    float lip=exp2(-34*(r-.57)*(r-.57));
-                    signal.z=max(signal.z,(exp2(-3.8*r*r)+.30*lip)*pull*pressure);
+                    signal = max(signal,float2(centre,ring)*pressure*movement);
                 }
                 return signal;
             }
@@ -241,8 +237,8 @@ Shader "RAID/Defense/Containment membrane"
                 float feed = .63 + .37 * pow(saturate(.55 + .45 * sin(local.z * 2.8 + local.x * .38 - _Time.y * 1.85)),3);
                 float sillPower = sill * feed * _SillCharge * lerp(1,.66,critical);
                 float seal = PipeSeal(local) * lerp(1,.60,critical);
-                float3 grip = RaiderSeal(local);
-                float contact = grip.x*(.14+.32*grid)+grip.y*.26+grip.z*(.76+.24*grid);
+                float2 grip = RaiderSeal(local);
+                float contact = grip.x*(.14+.32*grid)+grip.y*.26;
                 float joint = 1-smoothstep(1.0005,1.0105,abs(unit.z));
                 float accent = hit.x * (.22+.16*grid) + hit.y * (.12 + grid * .38) + arc * .34 + surge*.23
                     + assembly * (.13 + grid * .22) + sillPower + seal*.39 + contact + fault*.51 + afterglow*.25;
@@ -254,8 +250,7 @@ Shader "RAID/Defense/Containment membrane"
                 half3 radiance = pigment * (.52 + rim * .45 + grid * .36 + flow * .15)
                     + lerp(pigment,half3(.24,.82,.86),.67)*(hit.x*(.63+.48*grid)+hit.y*.78)
                     + lerp(pigment,half3(.82,1,1),.75)*(assembly*.68+arc+sillPower*2.4)
-                    + _PipeGlowTint.rgb*(seal*1.3+(grip.x*(.3+.58*grid)+grip.y*.65)*(1-saturate(grip.z*2)))
-                    + _PeelTint.rgb*grip.z*(1.8+grid*1.15)
+                    + _PipeGlowTint.rgb*(seal*1.3+grip.x*(.3+.58*grid)+grip.y*.65)
                     + lerp(half3(.28,.89,1.10),half3(1.25,.39,.11),patch)*fault*1.9
                     + half3(.12,.69,.85)*afterglow;
                 half3 color = NereidWaterFade(radiance, direction, d2 * .53, extinction);

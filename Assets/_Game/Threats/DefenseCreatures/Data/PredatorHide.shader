@@ -25,6 +25,7 @@ Shader "RAID/Nereid Predator Hide"
         [HideInInspector] _RemoraForward("Remora body direction",Vector)=(0,0,0,0)
         [HideInInspector] _RemoraPull("Remora pull displacement",Vector)=(0,0,0,0)
         [PerRendererData] _PeelGrip("Harpoon contact and peel load",Vector)=(0,0,0,0)
+        [PerRendererData] _PeelAnchor("Grip on the unstretched skin",Vector)=(0,0,0,0)
         [PerRendererData] _PeelRadius("Loaded tissue radius",Float)=1
         [PerRendererData] _PeelTint("Loaded tissue emission",Color)=(.83,.31,1.65,1)
     }
@@ -40,7 +41,7 @@ Shader "RAID/Nereid Predator Hide"
         half _WaterReflection,_Finish,_RaidPromotion,_EncounterClearance;
         half4 _StripeTint,_LuminousTint; half _FishFlash,_LuminousStrength,_PigmentLift;
         float4 _RemoraJaw,_RemoraForward,_RemoraPull,_RaidSchoolStroke,_RaidSchoolForm;
-        float4 _PeelGrip,_PeelTint;
+        float4 _PeelGrip,_PeelTint,_PeelAnchor;
         float _PeelRadius;
         CBUFFER_END
 
@@ -95,13 +96,14 @@ Shader "RAID/Nereid Predator Hide"
             TEXTURE2D(_FineNormal); SAMPLER(sampler_FineNormal);
             TEXTURE2D(_SurfaceMap); SAMPLER(sampler_SurfaceMap);
             struct Attributes {float3 p:POSITION;half3 n:NORMAL;half4 paint:COLOR;float2 uv:TEXCOORD0;half4 tangent:TANGENT;};
-            struct Varyings {float4 clip:SV_POSITION;float3 world:TEXCOORD0;half3 normal:TEXCOORD1;half4 skin:TEXCOORD2;half fog:TEXCOORD3;float2 uv:TEXCOORD4;half4 tangent:TEXCOORD5;half lengthwise:TEXCOORD6;};
+            struct Varyings {float4 clip:SV_POSITION;float3 world:TEXCOORD0;half3 normal:TEXCOORD1;half4 skin:TEXCOORD2;half fog:TEXCOORD3;float2 uv:TEXCOORD4;half4 tangent:TEXCOORD5;half lengthwise:TEXCOORD6;float3 hide:TEXCOORD7;};
             Varyings Vert(Attributes i)
             {
                 Varyings o;
                 o.world=StretchRemora(TransformObjectToWorld(SwimApproach(i.p)),_RemoraJaw,_RemoraForward.xyz,_RemoraPull.xyz);
                 o.clip=TransformWorldToHClip(o.world);
                 o.normal=TransformObjectToWorldNormal(i.n);
+                o.hide=i.p;
                 o.uv=i.uv;
                 o.lengthwise=saturate((i.p.z-_RaidSchoolForm.x)*_RaidSchoolForm.y);
                 o.tangent=half4(TransformObjectToWorldDir(i.tangent.xyz),i.tangent.w*GetOddNegativeScale());
@@ -166,16 +168,34 @@ Shader "RAID/Nereid Predator Hide"
                 body+=_FishFlash*half3(.32,.60,.65)+_LuminousTint.rgb*glow;
                 if(_PeelGrip.w>.002)
                 {
-                    float3 offset=i.world-_PeelGrip.xyz;
-                    float radius=max(.05,_PeelRadius*lerp(.16,1,_PeelGrip.w));
-                    float r2=dot(offset,offset)/(radius*radius);
-                    half halo=exp2(-2.65*r2);
-                    half core=exp2(-14*r2);
-                    half fold=.38+.62*smoothstep(-.42,.72,dot(n,view));
-                    // Preserve the planes of the skin through the broad halo and reserve
-                    // the bright lilac centre for the tissue directly around the bolt.
-                    body+=_PeelTint.rgb*(_PeelGrip.w*(.72*halo*fold+.52*core));
-                    body+=half3(.39,.27,.27)*core*_PeelGrip.w;
+                    // Work on the unstretched skin; the same folds travel with the
+                    // tissue instead of sliding across it as the harpoon bends the body.
+                    float load=saturate(_PeelGrip.w);
+                    float3 deltaOS=i.hide-_PeelAnchor.xyz;
+                    float3 offset=mul((float3x3)unity_ObjectToWorld,deltaOS);
+                    float3 pull=_RemoraPull.xyz+.022*_RemoraForward.xyz;
+                    float3 direction=pull*rsqrt(max(dot(pull,pull),.000001));
+                    float along=dot(offset,direction);
+                    float3 across=offset-direction*along;
+                    float extent=max(.05,_PeelRadius*lerp(.16,1.,load));
+                    // The strained patch opens lengthwise towards the cable. It reaches
+                    // neighbouring folds progressively, leaving the deep furrows dark.
+                    float stretchDistance=sqrt(dot(across,across)*1.65+along*along*.48)/extent;
+                    float flank=i.hide.y*10.8+abs(i.hide.x)*4.3;
+                    float backbone=i.hide.z;
+                    float grooves=flank+1.32*sin(backbone*4.1+i.hide.x*1.3)
+                               +.48*sin(backbone*10.3-flank*.7);
+                    half fold=.5+.5*sin(grooves*2.15+backbone*.7);
+                    half sideBranch=.5+.5*sin(grooves*3.05-backbone*7.8+i.hide.y*3.4);
+                    half striae=smoothstep(.58,.96,fold)+.44*smoothstep(.77,.99,sideBranch)*(1-fold);
+                    half coverage=1-smoothstep(.15,1.20,stretchDistance+.21*(1-fold));
+                    half pigmentation=smoothstep(.018,.23,max(pigment.r,max(pigment.g,pigment.b)));
+                    half tissue=lerp(.36,1.,pigmentation);
+                    half light=coverage*load*tissue;
+                    // Subsurface colour follows existing pigment, then peaks on stretched ridges.
+                    body=lerp(body,body*half3(1.18,.76,1.24),light);
+                    body+=_PeelTint.rgb*light*(.19+.38*fold+.59*striae);
+                    body+=half3(.28,.14,.16)*light*striae*striae;
                 }
                 half haze=max(_NereidTurbidity,_RaidDryHaze*smoothstep(4.,23.,sqrt(d2)));
                 half3 water=NereidWaterFade(body,-view,d2,_NereidReefClarity.x);

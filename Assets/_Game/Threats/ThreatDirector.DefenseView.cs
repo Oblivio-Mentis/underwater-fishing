@@ -72,6 +72,7 @@ namespace Raid
         static readonly int InkSeed=Shader.PropertyToID("_FlowSeed");
         static readonly int EncounterClearance=Shader.PropertyToID("_EncounterClearance");
         static readonly int PeelGrip=Shader.PropertyToID("_PeelGrip");
+        static readonly int PeelAnchor=Shader.PropertyToID("_PeelAnchor");
         static readonly int PeelTint=Shader.PropertyToID("_PeelTint");
         static readonly int PeelRadius=Shader.PropertyToID("_PeelRadius");
 
@@ -226,7 +227,7 @@ namespace Raid
             {
                 if(!actor.shieldAttached)continue;
                 float pressure=.69f+.27f*Mathf.Clamp01(actor.remoraPull.magnitude);
-                field.StageRaiderContact(actor.id,actor.shieldContact,.53f*actor.scale,pressure,actor.remoraPeel,defenseTuning.remoraPeelTint);
+                field.StageRaiderContact(actor.id,actor.shieldContact,.53f*actor.scale,pressure);
             }
         }
 
@@ -585,6 +586,8 @@ namespace Raid
                 if(!part)continue;
                 part.GetPropertyBlock(view.remoraMaterial);
                 stretch.Apply(view.remoraMaterial);
+                // Keep the emitting patch in the skin's frame before its vertices are stretched.
+                view.remoraMaterial.SetVector(PeelAnchor,part.transform.InverseTransformPoint(grip));
                 view.remoraMaterial.SetVector(PeelGrip,spot);
                 view.remoraMaterial.SetColor(PeelTint,defenseTuning.remoraPeelTint);
                 view.remoraMaterial.SetFloat(PeelRadius,actor.scale*defenseTuning.remoraPeelRadius);
