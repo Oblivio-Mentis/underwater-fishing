@@ -109,6 +109,9 @@ namespace Raid
             var diver = sender.FirstObject.GetComponent<DiverMotor>();
             if (!diver || diver.IsHelpless || !diver.IsInside ||
                 !(ShipConsole.CanUseKind(diver, ShipConsoleKind.Sleep) || ShipConsole.CanUseKind(diver, ShipConsoleKind.Depths))) return;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            ValidatedRestRequest?.Invoke(diver,team.gamePhase);
+#endif
             if (!team.TrySleep(progression, FeedingRoll)) return;
             ApplyCycleToHabitat();
             message.Value = "Новый день. Экипаж проснулся.";

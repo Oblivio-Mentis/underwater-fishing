@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('Fishing', 'HeavyReplay', 'Tug', 'Gosha', 'Water', 'Skills')][string] $Case,
+    [Parameter(Mandatory)][ValidateSet('Fishing', 'HeavyReplay', 'Tug', 'Gosha', 'Water', 'Skills', 'Sleep')][string] $Case,
     [Parameter(Mandatory)][string] $Player,
     [Parameter(Mandatory)][string] $OutputDirectory,
     [int] $Port = 18149,
@@ -52,6 +52,10 @@ switch ($Case) {
         $report = "$results/skill-results.json"
         $hostArgs += @('-batchmode', '-raid-skills-trial', $results, '-raid-skills-peer', $peerDir)
         if ($RecordSkills) { $hostArgs += '-raid-record-skills' }
+    }
+    'Sleep' {
+        $report = "$results/sleep.json"
+        $hostArgs += @('-batchmode', '-nereid-sleep-test', $results, '-nereid-sleep-peer', $peerDir)
     }
     'Water' {
         $report = "$results/environment.json"
