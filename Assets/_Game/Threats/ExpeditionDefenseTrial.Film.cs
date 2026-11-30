@@ -10,6 +10,59 @@ namespace Raid
         const int FilmSeed=44617;
         const int FilmFps=12;
 
+        static async Awaitable NaturalSorties(Report report,string folder)
+        {
+            var world=RaidWorld.Instance;
+            var director=world.threats;
+            var record=new DefenseRecord{seed=FilmSeed,budget=34,appetite=world.Team.RequiredFood(world.progression),
+                deficit=.82f,integrity=director.defenseTuning.maximumIntegrity};
+            world.Team.ongoingDefense=record;
+            director.ResumeDefense(record);
+            var diver=UI.UiRoot.Instance.Context.Player;
+            if(director.TryDefenseWindow(director.Defense.approachEnd,director.Defense.approachStart,out var window))
+                diver.Teleport(window-Vector3.up*.60f);
+            report.peers=DiverMotor.ServerDivers.Count;
+            ReportPhase("natural sorties",report,folder);
+            int wave=0,regroup=0;
+            double earliest=0;
+            Vector3 lastBearing=default;
+            await Wait(()=>
+            {
+                var s=director.Defense;
+                if(s.formingSortie && s.wave!=regroup)
+                {
+                    regroup=s.wave;
+                    earliest=s.sortieAt;
+                    report.regroupMask|=1<<s.wave;
+                    report.checks.Add(FormattableString.Invariant($"After sortie {regroup}, the crew saw {earliest-director.DefenseClock:F2}s of warning."));
+                }
+                if(s.wave>wave)
+                {
+                    var heading=Vector3.ProjectOnPlane(s.sortieFocusPoint-director.DefenseCenter,Vector3.up).normalized;
+                    float turn=Vector3.Angle(lastBearing,heading);
+                    report.Check(wave==0 || regroup==wave && director.DefenseClock+.15>=earliest,
+                        FormattableString.Invariant($"Sortie {s.wave} released at {director.DefenseClock:F1}s, turn {turn:F0} degrees."));
+                    lastBearing=heading;
+                    wave=report.sorties=s.wave;
+                }
+                if(wave>0)diver.LookAtConsole(director.DefenseApproachFocus);
+                return wave>=3 || s.phase==DefensePhase.Recovery;
+            },"three natural sorties from a fed aquarium's outer shield",172);
+            report.Check(wave>=3 && report.regroupMask==6,"Three groups and two warnings passed through the authoritative encounter.");
+            string observer=Path.Combine(folder,"guest.json");
+            await Wait(()=>
+            {
+                if(!File.Exists(observer))return false;
+                try
+                {
+                    var guest=JsonUtility.FromJson<Report>(File.ReadAllText(observer));
+                    return guest!=null && guest.sorties>=3 && (guest.regroupMask&6)==6;
+                }catch(IOException){return false;}
+            },"replicated sortie signals",8);
+            report.checks.Add("An independent LAN client saw both regroup windows and the third launch.");
+            report.phase="done";
+        }
+
         static async Awaitable Film(Report report,string folder,string[] args)
         {
             var world=RaidWorld.Instance;

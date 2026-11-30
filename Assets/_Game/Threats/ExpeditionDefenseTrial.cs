@@ -13,6 +13,7 @@ namespace Raid
         {
             public string status="running", phase="", error="";
             public int peers, species, phases, hits, losses, recovered;
+            public int sorties, regroupMask;
             public long cagedPredator, deliveredPredator;
             public float minimumIntegrity=100, assaultMeanFrameMs, assaultP95FrameMs;
             public List<string> checks=new();
@@ -60,6 +61,7 @@ namespace Raid
                 }
                 else if(Array.IndexOf(args,"-raid-defense-surfaces")>=0)await SurfaceShots(report,folder);
                 else if(Array.IndexOf(args,"-raid-defense-film")>=0)await Film(report,folder,args);
+                else if(Array.IndexOf(args,"-raid-defense-sorties")>=0)await NaturalSorties(report,folder);
                 else if(Array.IndexOf(args,"-raid-defense-solo")>=0)await PlaySolo(report,folder);
                 else if(Array.IndexOf(args,"-raid-defense-combat")>=0)await PlayCombat(report,folder,peers);
                 else await Play(report,folder,peers);
@@ -94,6 +96,8 @@ namespace Raid
                 if(world && world.NetworkObject && world.IsClientInitialized && world.threats)
                 {
                     var d=world.threats;var s=d.Defense;
+                    report.sorties=Mathf.Max(report.sorties,s.wave);
+                    if(s.formingSortie && s.wave<30)report.regroupMask|=1<<s.wave;
                     report.phases|=1<<(int)s.phase;
                     report.hits=Mathf.Max(report.hits,s.impact);
                     report.losses=Mathf.Max(report.losses,world.StockLossCount);
