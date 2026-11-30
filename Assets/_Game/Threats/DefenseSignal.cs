@@ -17,7 +17,7 @@ namespace Raid
         static readonly int Width=Shader.PropertyToID("_Width");
         readonly List<Surface> surfaces=new();
         MaterialPropertyBlock ink;
-        bool showing;
+        float reveal;
 
         internal static DefenseSignal Attach(Transform model)
         {
@@ -79,18 +79,19 @@ namespace Raid
 
         internal void Present(bool active,bool rescue=false,RemoraStretch stretch=default)
         {
-            if(!active && !showing)return;
-            showing=active;
+            if(!active && reveal<=0)return;
+            reveal=Mathf.MoveTowards(reveal,active?1:0,Time.deltaTime*(rescue?5f:2.6f));
+            float coverage=Mathf.SmoothStep(0,1,reveal);
             var camera=UnderwaterLook.Instance?UnderwaterLook.Instance.DiverCamera:null;
             float far=camera?Mathf.InverseLerp(4f,20f,Vector3.Distance(transform.position,camera.transform.position)):1f;
-            float beat=.5f+.5f*Mathf.Sin(Time.time*(rescue?6f:3.6f));
+            float beat=.5f+.5f*Mathf.Sin(Time.time*(rescue?6f:3.6f)+transform.position.x*.055f);
             float alpha=Mathf.Lerp(rescue?.57f:.29f,rescue?.92f:.78f,far);
-            ink.SetFloat(Opacity,alpha*Mathf.Lerp(.80f,1,beat));
+            ink.SetFloat(Opacity,alpha*coverage*Mathf.Lerp(.80f,1,beat));
             float width=Mathf.Lerp(rescue?1.35f:.82f,rescue?2.65f:2.20f,far);
             stretch.Apply(ink);
             foreach(var part in surfaces)
             {
-                bool enabled=active && part.skin && part.skin.enabled;
+                bool enabled=reveal>0 && part.skin && part.skin.enabled;
                 part.mask.enabled=part.edge.enabled=enabled;
                 if(enabled)
                 {
