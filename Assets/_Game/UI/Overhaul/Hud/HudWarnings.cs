@@ -134,7 +134,7 @@ namespace Raid.UI
             Vector3 here=c.Player.transform.position;
             if(ReefHabitats.InShelter(here))return false;
             var r=t.Reef;
-            return t.OceanAttackNear(here) || ((t.AnglerStage == ThreatDirector.HuntStage.Pursuit) && (here-t.AnglerPosition).sqrMagnitude<13f*13f)
+            return t.OceanAttackNear(here,c.Player.OwnerId) || ((t.AnglerStage == ThreatDirector.HuntStage.Pursuit) && (here-t.AnglerPosition).sqrMagnitude<13f*13f)
                 || (r.Deep && r.EelPhase==2 && (here-r.Eel).sqrMagnitude<7f*7f)
                 || (r.Deep && r.KrakenPhase==1 && (here-r.Sweep).sqrMagnitude<4.3f*4.3f);
         }

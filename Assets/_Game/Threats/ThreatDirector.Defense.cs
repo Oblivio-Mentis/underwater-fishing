@@ -767,7 +767,9 @@ namespace Raid
                 var data=actor.data;
                 data.shieldAttached=actor.attached;
                 data.hookCount=(byte)actor.hooks.Count;
-                data.huntedOwnerPlusOne=IsPursuingExposedDiver(actor)?actor.target.OwnerId+1:0;
+                bool oceanHunt=data.ocean && actor.hooks.Count==0 && EligibleVictim(actor.target) &&
+                    data.pose is (AttackerPose.Approach or AttackerPose.Windup or AttackerPose.Strike or AttackerPose.Tongue);
+                data.huntedOwnerPlusOne=oceanHunt || IsPursuingExposedDiver(actor)?actor.target.OwnerId+1:0;
                 data.fightRemaining=1-Mathf.Clamp01(actor.progress/FightWork(actor));
                 data.urgency=actor.data.victim>=0?DefenseUrgency.Rescue:
                     data.ocean?DefenseUrgency.None:

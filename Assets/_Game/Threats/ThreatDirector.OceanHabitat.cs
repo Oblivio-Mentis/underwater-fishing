@@ -325,6 +325,7 @@ namespace Raid
                 if(PickOceanPatrol(a,out var next))
                 {
                     a.previousPatrol=a.patrolPoint;
+                    a.patrolLegStart=a.data.position;
                     a.patrolPoint=next;
                     a.patrolHeading=(next-a.data.position).normalized;
                     a.patrolUntil=DefenseClock+(a.patrolRecovering?3.5f:roaming?12:6);
@@ -386,11 +387,21 @@ namespace Raid
             a.data.velocity=(a.data.position-from)/dt;
         }
 
-        bool InOceanTerritory(DefenseAttacker a,DiverMotor prey)
+        bool OceanQuarryInReach(DefenseAttacker a,DiverMotor prey)
         {
+            var position=prey.transform.position;
+            if(!CanPursue(prey) || ShieldContains(CaptiveChest(prey)) || !MarineSpawn.WithinExpedition(position))return false;
+            var nearest=a.exit;
+            if(RovesOcean(a.data.kind))
+            {
+                // A roamer owns the leg it is actually swimming, including the water
+                // astern. Freeze that corridor during the chase so it has a real boundary.
+                var leg=a.patrolPoint-a.patrolLegStart;
+                float t=Mathf.Clamp01(Vector3.Dot(position-a.patrolLegStart,leg)/Mathf.Max(.0001f,leg.sqrMagnitude));
+                nearest=a.patrolLegStart+t*leg;
+            }
             float radius=defenseTuning.oceanTerritoryRadius;
-            var origin=RovesOcean(a.data.kind)?a.patrolPoint:a.exit;
-            return (prey.transform.position-origin).sqrMagnitude<radius*radius;
+            return (position-nearest).sqrMagnitude<radius*radius;
         }
     }
 }

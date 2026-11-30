@@ -52,7 +52,7 @@ namespace Raid
             public double nextFightDeflection;
             public double nextOceanThink, oceanLureUntil, quarryLastSeen;
             public double nextFlank;
-            public Vector3 patrolPoint, previousPatrol, patrolHeading;
+            public Vector3 patrolPoint, previousPatrol, patrolHeading, patrolLegStart;
             public double patrolUntil, nextPatrolPick, counterAt;
             public bool patrolRecovering;
             public DiverMotor hookCounterTarget;
@@ -184,7 +184,7 @@ namespace Raid
                     a.data.ocean && a.data.kind is (DefenseSpecies.Remora or DefenseSpecies.Thief)) && !diver.CanBeRaidCaptive)continue;
                 Vector3 point=diver.transform.position+Vector3.up*.55f;
                 float score=Vector3.Distance(a.data.position,point);
-                if(a.data.ocean && (score>range || ReefHabitats.InShelter(diver.transform.position) || ShieldContains(point)) ||
+                if(a.data.ocean && (score>range || !OceanQuarryInReach(a,diver)) ||
                     a.sortieMember && (score>range || !ExposedDiver(diver) || !TongueOutsideShield(a.data.position,point)))continue;
                 if(a.data.kind==DefenseSpecies.Stalker || a.data.kind==DefenseSpecies.Abductor)
                 {

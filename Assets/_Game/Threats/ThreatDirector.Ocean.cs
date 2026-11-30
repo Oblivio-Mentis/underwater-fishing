@@ -54,7 +54,7 @@ namespace Raid
         {
             float scale=OceanScale(card);
             var a=CreateAttacker(card,point,OceanSpawnHeading(point),scale,-1,0,0,card.health,Vector3.zero,true);
-            a.patrolPoint=a.previousPatrol=point;
+            a.patrolPoint=a.previousPatrol=a.patrolLegStart=point;
             oceanArrival[(int)card.kind]=double.PositiveInfinity;
             SetPose(a,AttackerPose.Approach,0);
             return a;
@@ -89,15 +89,13 @@ namespace Raid
             }
             if(a.data.pose==AttackerPose.Approach)
             {
-                if(!EligibleVictim(a.target) || !CanPursue(a.target) || !InOceanTerritory(a,a.target))
-                    a.target=null;
+                if(!EligibleVictim(a.target) || !OceanQuarryInReach(a,a.target))a.target=null;
                 if(!a.target && DefenseClock>=a.nextOceanThink)
                 {
                     a.nextOceanThink=DefenseClock+.25;
                     float range=a.data.kind switch {DefenseSpecies.Abductor=>SquidDetectionRange,
                         DefenseSpecies.Remora=>7.8f,DefenseSpecies.Stalker=>defenseTuning.oceanHuntRadius+4,_=>defenseTuning.oceanHuntRadius};
-                    var prey=ChooseDefenseVictim(a,range);
-                    if(prey && InOceanTerritory(a,prey))a.target=prey;
+                    a.target=ChooseDefenseVictim(a,range);
                 }
                 if(!a.target)
                 {
@@ -113,7 +111,8 @@ namespace Raid
         void TickOceanAttack(DefenseAttacker a,float dt,ref ThreatSnapshot main)
         {
             var prey=a.target;
-            if(!EligibleVictim(prey) && !(a.data.kind==DefenseSpecies.Rammer && a.data.pose==AttackerPose.Strike))
+            if((!EligibleVictim(prey) || !OceanQuarryInReach(a,prey)) &&
+                !(a.data.kind==DefenseSpecies.Rammer && a.data.pose==AttackerPose.Strike))
             {RetreatIntoOcean(a);return;}
             if(a.data.kind==DefenseSpecies.Abductor)
             {
@@ -192,7 +191,7 @@ namespace Raid
             if(!AdvanceRam(a,defenseTuning.oceanRamSpeed,dt,out var previous,out float distance))
             {RetreatIntoOcean(a);return;}
             foreach(var diver in DiverMotor.ServerDivers)
-                if(EligibleVictim(diver) && !a.ramVictims.Contains(diver) && RamTouches(a,diver,previous,distance))
+                if(EligibleVictim(diver) && OceanQuarryInReach(a,diver) && !a.ramVictims.Contains(diver) && RamTouches(a,diver,previous,distance))
                     LandRam(a,diver);
             if((a.goal-a.data.position).sqrMagnitude<.3f || DefenseClock>=a.until)RetreatIntoOcean(a);
         }
@@ -260,11 +259,11 @@ namespace Raid
         static bool OceanThreatening(AttackerSnapshot actor) =>
             actor.pose is AttackerPose.Windup or AttackerPose.Strike or AttackerPose.Tongue || actor.victim >= 0;
 
-        internal bool OceanAttackNear(Vector3 point)
+        internal bool OceanAttackNear(Vector3 point,int owner=-1)
         {
             foreach(var a in defenseActors)
-                if(a.ocean && OceanThreatening(a) &&
-                    (a.position-point).sqrMagnitude<Mathf.Pow(a.kind==DefenseSpecies.Abductor?SquidDetectionRange:defenseTuning.oceanHuntRadius,2))return true;
+                if(a.ocean && (owner>=0 && a.huntedOwnerPlusOne==owner+1 || OceanThreatening(a) &&
+                    (a.position-point).sqrMagnitude<Mathf.Pow(a.kind==DefenseSpecies.Abductor?SquidDetectionRange:defenseTuning.oceanHuntRadius,2)))return true;
             return false;
         }
 
