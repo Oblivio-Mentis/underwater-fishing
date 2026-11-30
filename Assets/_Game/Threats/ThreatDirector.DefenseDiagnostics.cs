@@ -22,8 +22,8 @@ namespace Raid
             {
                 // Look down the requested end of the open bay, as an incoming swimmer
                 // would. Distance from the centre can place the fixture behind the armor.
-                float end=Mathf.Cos(group*38*Mathf.Deg2Rad)>=0?1:-1;
-                float firstSide=Mathf.Sin(group*38*Mathf.Deg2Rad)>=0?1:-1;
+                float end=Mathf.Sin(group*38*Mathf.Deg2Rad)>=0?1:-1;
+                float firstSide=Mathf.Cos(group*38*Mathf.Deg2Rad)>=0?1:-1;
                 for(int i=0;i<8;i++)
                 {
                     float side=firstSide*(i%2==0?1:-1);
