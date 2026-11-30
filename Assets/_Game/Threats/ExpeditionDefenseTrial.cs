@@ -852,6 +852,15 @@ namespace Raid
             var side=ship.transform.right;
             var position=director.DefenseCenter+side*24+Vector3.up*2.2f;
             var blast=position-side*13+Vector3.up*.9f;
+            bool byBed=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-bed-blast")>=0;
+            if(byBed)
+            {
+                var outer=director.DefenseCenter+side*24;
+                if(!MarineSpawn.Floor(RaidWorld.Instance.CurrentDepth,outer,out var floor))
+                    throw new InvalidOperationException("No visible seabed at the charge site");
+                blast=floor.point+Vector3.up*.7f;
+                position=blast+side*11+Vector3.up*4;
+            }
             diver.Teleport(position-Vector3.up*.6f);
             diver.LookAtConsole(blast);
             await Awaitable.WaitForSecondsAsync(.4f);
@@ -883,6 +892,15 @@ namespace Raid
                 }
             }
             finally{Time.captureDeltaTime=oldCapture;}
+            float elapsed=28f/36;
+            foreach(float sample in new[]{1.5f,3f,6f,10f,15f,20f})
+            {
+                await Awaitable.WaitForSecondsAsync(sample-elapsed);
+                elapsed=sample;
+                diver.LookAtConsole(blast);
+                await Awaitable.EndOfFrameAsync();
+                UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,$"suspension-{sample*10:000}.png"),960,false);
+            }
             report.phase="done";
         }
 
