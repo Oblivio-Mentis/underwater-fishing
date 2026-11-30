@@ -216,7 +216,9 @@ namespace Raid
                 yield return Wait(() => fish.InHabitat && fish.Mode == FishMode.Roam, 65, "School did not repopulate " + species + " while the first catch was stowed.");
                 bool closeShot=host.CatchCount==1;
                 int occupied=host.CatchCount;
-                yield return Hook(fish,closeShot);
+                // This first catch specifically demonstrates landing before exhaustion on a short spool.
+                // The distance to a swimming fish's origin varies with its body and orientation.
+                yield return Hook(fish,closeShot,occupied==0?host.tuning.captureRange*2.25f:0);
                 if(closeShot)
                 {
                     Require(host.LineLength<=host.tuning.captureRange,$"Close-shot setup measured {host.LineLength:F3} m, landing radius {host.tuning.captureRange:F3} m.");
@@ -519,20 +521,21 @@ namespace Raid
 
         private FishActor Fish(string species) => FindObjectsByType<FishActor>().OrderBy(f=>f.ObjectId).First(f => f.depthTier == 1 && f.SpeciesId == species);
 
-        private IEnumerator Hook(FishActor fish,bool closeShot=false)
+        private IEnumerator Hook(FishActor fish,bool closeShot=false,float surfaceDistance=0)
         {
             yield return Pause(host.tuning.fireCooldown+.12f);
             Require(fish.Mode == FishMode.Roam && !host.Motor.IsHelpless, "Fish unavailable or host incapacitated.");
-            yield return SightWildCatch(fish, closeShot);
+            yield return SightWildCatch(fish, closeShot,surfaceDistance);
             Require(host.QaFireOwned(), "Host owned fire request rejected.");
             yield return Wait(() => host.HookedFish == fish, 3, "Normal harpoon RPC missed " + fish.SpeciesId + ".");
         }
 
         // A fresh population can put the same fish on either side of an outcrop.
         // Place the QA diver on a clear approach and still fire the ordinary owned harpoon.
-        private IEnumerator SightWildCatch(FishActor fish, bool closeShot)
+        private IEnumerator SightWildCatch(FishActor fish, bool closeShot,float surfaceDistance=0)
         {
             var forward = Vector3.ProjectOnPlane(host.Motor.AimDirection, Vector3.up).normalized;
+            if(fish.RequiresPartner)forward=Vector3.ProjectOnPlane(fish.transform.forward,Vector3.up).normalized;
             if (forward.sqrMagnitude < .5f) forward = Vector3.forward;
             var camera = host.GetComponentInChildren<Camera>();
             var lift = Vector3.up * .6f;
@@ -554,6 +557,7 @@ namespace Raid
                 if (!ClearSight(eye, direction, out var impact)) continue;
                 // The real server handles the shot a tick later while the target continues to swim.
                 if (closeShot) eye = impact.point - direction * (host.tuning.captureRange*.5f);
+                else if(surfaceDistance>0)eye=impact.point-direction*surfaceDistance;
                 host.Motor.Teleport(eye - lift);
                 Physics.SyncTransforms();
                 if (ClearSight(eye, direction, out _)) yield break;
@@ -565,7 +569,6 @@ namespace Raid
         {
             Phase("Continuous solo tow without reel input");
             var camera = host.Motor.GetComponentInChildren<Camera>();
-            Vector3 initialAim = camera.transform.forward;
             float initialStamina = fish.Stamina;
             int initialCatches = host.CatchCount;
             int initialTugs = fish.TugSequence;
@@ -573,9 +576,27 @@ namespace Raid
             Require(host.GetComponentInChildren<AudioSource>() == null, "The harpoon shot or attachment created an audio source.");
             yield return Wait(() => fish.SoloTow && host.HookedFish == fish, 4, "Heavy fish did not enter continuous solo tow.");
 
+            // A wild fish can still be turning towards the line after impact, or its tail can sweep the
+            // swimmer while the spool is slack. Start the axis measurement once a real outward tow is underway.
+            var waitPhysics = new WaitForFixedUpdate();
+            Vector3 lastFish=fish.transform.position,lastHand=host.FishingAnchor;
+            int outbound=0;
+            float until=Time.unscaledTime+12f;
+            while(outbound<4)
+            {
+                yield return waitPhysics;
+                Require(fish.SoloTow && host.HookedFish==fish && Time.unscaledTime<until,
+                    "The wild heavy fish failed to establish an outward, loaded tow.");
+                Vector3 axis=(lastFish-lastHand).normalized,nowFish=fish.transform.position,nowHand=host.FishingAnchor;
+                bool pulling=Vector3.Dot(nowFish-lastFish,axis)>.35f*Time.fixedDeltaTime &&
+                    Vector3.Dot(nowHand-lastHand,axis)>.28f*Time.fixedDeltaTime;
+                outbound=pulling?outbound+1:0;
+                lastFish=nowFish;lastHand=nowHand;
+            }
+            Vector3 initialAim = camera.transform.forward;
+
             const int steps = 36;
             float forward = 0, backwards = 0, transverse = 0, escape = 0;
-            var waitPhysics = new WaitForFixedUpdate();
             for (int step = 0; step < steps; step++)
             {
                 Vector3 diverBefore = host.transform.position;
