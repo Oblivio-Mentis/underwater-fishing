@@ -43,7 +43,7 @@ def fieldline(s,name,value):
 def geometry(p,asset,pivot=None,slot_order=None):
     all_points=[v for _,tri in p.faces for v in tri]
     box_center,ext=bounds(all_points)
-    center=pivot if pivot is not None else box_center
+    center=pivot if pivot is not None else (p.pivot or box_center)
     streams=defaultdict(list)
     for swatch,tri in p.faces:
         n=unit(cross(sub(tri[1],tri[0]),sub(tri[2],tri[0])))

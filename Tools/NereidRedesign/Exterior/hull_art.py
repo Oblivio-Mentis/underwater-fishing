@@ -1,5 +1,7 @@
 """Manufacturing units of the twin-keel NEREID trawler. Unity vessel-local metres."""
 from hull_forms import *
+from pathlib import Path
+import json
 
 def clipped_panel(p,s,z0,z1,y0,y1,out,skin,thick=.18):
     cut=min(.52,(z1-z0)*.16,(y1-y0)*.25)
@@ -157,23 +159,37 @@ def dock(parts):
             lights.beam((x-s*.41,4.32,z),(x,4.21,z),.44,.40,"steel")
             lights.tube((x,4.21,z),(x+s*.09,4.17,z),.143,"lamp")
 
-def exposed_mantle(parts):
-    g="Kraken suspension cradle"
-    # Crown and flank lobes emerge between the metal shoes. The inner end embraces the living
-    # graft. The outer end retreats around the pressure nose, preserving the axial feeding bore.
-    for lobe,azimuth in enumerate([5,61,120,180,243,301]):
-        p=module(parts,"Outer mantle lobe "+str(lobe+1),g,True)
-        rows=[]
-        for i,(z,rx,ry,half_width) in enumerate([(9.52,5.41,3.80,.31),(10.69,5.06,3.71,.39),
-                (11.61,4.69,3.55,.46),(12.31,4.20,3.36,.47),(13.22,3.60,2.88,.43),
-                (13.91,2.91,2.54,.41),(14.39,2.10,1.91,.29)]):
-            twist=.10*sin(lobe*.81+i*.89)+i*.027
-            row=[]
-            for angle,width in [(-1,.83),(-.72,.995),(-.21,1.105),(.27,1.095),(.76,.993),(1,.83),(.48,.76),(-.44,.76)]:
-                a=azimuth*pi/180+twist+angle*half_width
-                row.append((cos(a)*rx*width,1.43+sin(a)*ry*width,z+.13*sin(lobe+i*.87+angle)))
-            rows.append(row)
-        p.loft(rows,"tissue")
+# Six existing attachment transforms in the pressure-works prefab. All levels use these sockets.
+MANTLE_SOCKETS = [
+    (5, (3.7488535, 2.0552141, 11.8962001)), (61, (1.5264111, 4.0173282, 12.0073689)),
+    (120, (-2.1095981, 3.6130837, 12.0286574)), (180, (-3.723768, 1.5110166, 11.97063)),
+    (243, (-1.6135802, -1.1671432, 11.950768)), (301, (1.9944345, -.9213648, 11.9034134))
+]
+MANTLE_FORMERS = [
+    (9.52,5.41,3.80,.34), (10.69,5.06,3.71,.47), (11.61,4.69,3.55,.54),
+    (12.31,4.20,3.36,.55), (13.22,3.60,2.88,.48), (13.91,2.91,2.54,.45), (14.39,2.10,1.91,.32)
+]
+
+def exposed_mantle(parts, detail="close"):
+    data = json.loads((Path(__file__).parent/"Tripo/Mantle-levels.json").read_text())[detail]
+    for index, (azimuth, pivot) in enumerate(MANTLE_SOCKETS):
+        part = module(parts, "Outer mantle lobe "+str(index+1), "Kraken suspension cradle", True)
+        part.pivot = pivot
+        points = []
+        for x, y, height in data["vertices"]:
+            # The flat cut at -X beds into the clamp. The carved flank (+Z) faces out.
+            u = max(0., min(1., x+.5))
+            pos = 6*u
+            section = min(5, int(pos))
+            z, rx, ry, width = vlerp(MANTLE_FORMERS[section], MANTLE_FORMERS[section+1], pos-section)
+            latitude = y/.438964844
+            az = azimuth*pi/180 + .1*sin(index*.81+pos*.89) + pos*.027
+            az += latitude*width + .038*sin(pi*u)*cos(index*1.72)
+            radius = .951 + .23*height/.302124023 + .018*sin(2*pi*u+index*.77)
+            points.append((cos(az)*rx*radius, 1.43+sin(az)*ry*radius, z+.12*latitude*sin(index+pos*.87)))
+        for a,b,c in data["triangles"]:
+            # X/azimuth/radius reverses handedness. Preserve the cut-in fold normals.
+            part.faces.append(("tissue", (points[a],points[c],points[b])))
 
 def upper_skin(parts,s,hand):
     p=module(parts,hand+" shoulder shell leaves",hand+" pressure strake",True)

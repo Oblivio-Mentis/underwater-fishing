@@ -32,6 +32,7 @@ class Part:
     group: str
     solid: bool = False
     faces: list = field(default_factory=list)
+    pivot: tuple = None
 
     def face(self,mat,pts,hint):
         pts=list(pts)

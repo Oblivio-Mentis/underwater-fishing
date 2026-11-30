@@ -16,6 +16,8 @@ namespace Raid.Nereid.Editor
         const string Hull = "Assets/_Game/Nereid/ShipRebuild/Prefabs/Hull/PressureHull.prefab";
         const string OldEnvelope = "Assets/_Game/Nereid/ShipRebuild/OceanEnvelope/NereidOceanEnvelope.prefab";
         const string Font = "Assets/_Game/UI/Overhaul/Fonts/PTSans-SDF.asset";
+        const string MantleProxies = ArtDirectory + "/Editor/Mantle distance proxies.asset";
+        const string MantlePrefix = "Outer mantle lobe ";
         const string FarObject = "Distant silhouette";
 
         [MenuItem("RAID/NEREID/Exterior/Install twin-keel pressure works")]
@@ -92,6 +94,12 @@ namespace Raid.Nereid.Editor
         {
             if (Application.isPlaying) return;
             if (!EditorUtility.DisplayDialog("NEREID exterior", "Replace the distant silhouette with the current pressure works meshes and materials?", "Rebake", "Cancel")) return;
+            RebakeDistanceMesh();
+        }
+
+        public static void RebakeDistanceMesh()
+        {
+            if (Application.isPlaying) throw new InvalidOperationException("Exit Play Mode before rebaking the exterior.");
             using var edited = new PrefabUtility.EditPrefabContentsScope(Art);
             BakeDistanceMesh(edited.prefabContentsRoot);
         }
@@ -99,14 +107,15 @@ namespace Raid.Nereid.Editor
         static void BakeDistanceMesh(GameObject root)
         {
             var previous = root.transform.Find(FarObject);
-            if (previous) UnityEngine.Object.DestroyImmediate(previous.gameObject);
+            var proxies = AssetDatabase.LoadAssetAtPath<Mesh>(MantleProxies);
+            if (!proxies || proxies.subMeshCount != 6) throw new InvalidDataException("Missing six authored exterior mantle distance proxies.");
             var close = new List<Renderer>();
             var ordered = new List<Material>();
             var buckets = new Dictionary<Material, List<CombineInstance>>();
             var toRoot = root.transform.worldToLocalMatrix;
             foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
             {
-                if (filter.GetComponent<TMP_Text>()) continue;
+                if (filter.transform == previous || filter.GetComponent<TMP_Text>()) continue;
                 var renderer = filter.GetComponent<MeshRenderer>();
                 var mesh = filter.sharedMesh;
                 if (!mesh || !renderer || !renderer.enabled) continue;
@@ -123,7 +132,15 @@ namespace Raid.Nereid.Editor
                         buckets.Add(mat, elements = new List<CombineInstance>());
                         ordered.Add(mat);
                     }
-                    elements.Add(new CombineInstance {mesh = mesh, subMeshIndex = i, transform = toRoot * filter.transform.localToWorldMatrix});
+                    bool mantle = mesh.name.StartsWith(MantlePrefix, StringComparison.Ordinal);
+                    int section = i;
+                    if (mantle)
+                    {
+                        if (mesh.subMeshCount != 1 || !int.TryParse(mesh.name.Substring(MantlePrefix.Length), out int lobe) || lobe < 1 || lobe > 6)
+                            throw new InvalidDataException("Invalid mantle mesh for the distance bake: " + mesh.name);
+                        section = lobe - 1;
+                    }
+                    elements.Add(new CombineInstance {mesh = mantle ? proxies : mesh, subMeshIndex = section, transform = toRoot * filter.transform.localToWorldMatrix});
                 }
             }
             var submeshes = new List<CombineInstance>();
@@ -144,7 +161,7 @@ namespace Raid.Nereid.Editor
                 combined.CombineMeshes(submeshes.ToArray(), false, false);
                 if (create) AssetDatabase.CreateAsset(combined, FarMesh);
                 else EditorUtility.SetDirty(combined);
-                var go = new GameObject(FarObject, typeof(MeshFilter), typeof(MeshRenderer));
+                var go = previous ? previous.gameObject : new GameObject(FarObject, typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(root.transform, false);
                 go.GetComponent<MeshFilter>().sharedMesh = combined;
                 var far = go.GetComponent<MeshRenderer>();

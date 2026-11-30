@@ -8,7 +8,7 @@ import re
 import struct
 from mathutils import Vector,Quaternion
 from hull_forms import *
-from hull_art import production
+from hull_art import production, exposed_mantle
 from export_unity import ROOT, DEST, LEGACY, PREF, geometry, bounds, material_path
 
 HERE=Path(__file__).resolve().parent
@@ -24,6 +24,7 @@ def material(name,color):
 def populate_mesh(part,collection,materials,publish=False):
     mesh=bpy.data.meshes.new(part.name);obj=bpy.data.objects.new(part.name,mesh);collection.objects.link(obj)
     pivot,_=bounds([v for _,tri in part.faces for v in tri])
+    pivot=part.pivot or pivot
     obj.location=to_blender(pivot)
     faces=[];points=[];indices={};swatches=[];face_colors=[]
     for swatch,tri in part.faces:
@@ -75,21 +76,33 @@ def folder(scene,name):
 
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    main=bpy.context.scene;main.name="NEREID — twin-keel pressure works"
+    main=bpy.context.scene;main.name="NEREID вЂ” twin-keel pressure works"
     coatings={}
     for path in list((LEGACY/"Materials").glob("*.mat"))+[material_path("tissue")]:
         values=re.search(r"_BaseColor: {r: ([^,]+), g: ([^,]+), b: ([^,]+)",path.read_text())
         coatings[path.stem]=material(path.stem,[float(s) for s in values.groups()])
+        if path == material_path("tissue"):
+            shader=coatings[path.stem].node_tree.nodes.get("Principled BSDF")
+            shader.inputs["Metallic"].default_value=0
+            shader.inputs["Roughness"].default_value=.6
     swatches={key:coatings[name] for key,(name,_) in MATERIALS.items()}
     for key,m in swatches.items():m["nereid_swatch"]=key
     groups={}
     for p in production():
         if p.group not in groups:groups[p.group]=folder(main,p.group)
         populate_mesh(p,groups[p.group],swatches,True)
-    context=folder(main,"Reference — existing envelope and drives")
+    proxies=bpy.data.scenes.new("Mantle - distance proxies")
+    group=folder(proxies,"Sculpture reductions")
+    parts=[]
+    exposed_mantle(parts, "far")
+    for part in parts:
+        obj=populate_mesh(part,group,swatches)
+        obj["mantle_proxy"]=part.name
+        obj["unity_pivot"]=part.pivot
+    context=folder(main,"Reference вЂ” existing envelope and drives")
     for p in context_parts():populate_mesh(p,context,coatings).hide_select=True
     for idx,title in enumerate(["Twin-keel trawler","Portal station","Low towboat"]):
-        sc=bpy.data.scenes.new("Study — "+title);g=folder(sc,title)
+        sc=bpy.data.scenes.new("Study вЂ” "+title);g=folder(sc,title)
         for p in mockup(idx):populate_mesh(p,g,swatches)
     main.unit_settings.system='METRIC'
     for screen in bpy.data.screens:
@@ -135,7 +148,33 @@ def publish(check_only=False):
     for part,asset,pivot,order in pending:geometry(part,asset,pivot,order)
     print(f"Published {len(pending)} meshes; transforms, prefab overrides and material slots preserved.")
 
+def publish_proxies():
+    from Tripo.publish import export_far
+    parents=[scene for scene in bpy.data.scenes if any("mantle_proxy" in obj for obj in scene.objects)]
+    if len(parents)!=1:raise ValueError("Expected exactly one distance proxy scene.")
+    previous=bpy.context.window.scene
+    try:
+        bpy.context.window.scene=parents[0]
+        parts=[]
+        for obj in sorted(parents[0].objects,key=lambda item:item.get("mantle_proxy","")):
+            if "mantle_proxy" not in obj:continue
+            part=Part(obj["mantle_proxy"], "Distance");part.pivot=tuple(obj["unity_pivot"])
+            evaluated=obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            mesh=evaluated.to_mesh()
+            try:
+                mesh.calc_loop_triangles()
+                for tri in mesh.loop_triangles:
+                    part.faces.append(("tissue",tuple(to_unity(evaluated.matrix_world@mesh.vertices[i].co) for i in tri.vertices)))
+            finally:evaluated.to_mesh_clear()
+            parts.append(part)
+        if [p.name for p in parts]!=[f"Outer mantle lobe {i}" for i in range(1,7)]:
+            raise ValueError("Keep the six numbered mantle proxy slots in the source.")
+        export_far(parts)
+        print("Published 6 mantle distance proxies.")
+    finally:bpy.context.window.scene=previous
+
 if __name__=="__main__":
-    if "--check-publish" in sys.argv:publish(True)
+    if "--publish-mantle-proxies" in sys.argv:publish_proxies()
+    elif "--check-publish" in sys.argv:publish(True)
     elif "--publish-edits" in sys.argv:publish()
     else:build()
