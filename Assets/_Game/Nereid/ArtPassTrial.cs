@@ -9,6 +9,7 @@ using Stopwatch=System.Diagnostics.Stopwatch;
 using Raid.UI;
 using UnityEngine;
 using Unity.Profiling;
+using UnityEngine.Profiling;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
@@ -300,18 +301,39 @@ namespace Raid.Nereid
             }
         }
 
+        // Unity 6.5 reports the total in separate submission categories.
+        static readonly string[] DrawCounters = {
+            "Standard Draw Calls Count", "Standard Indirect Draw Calls Count",
+            "Standard Instanced Draw Calls Count", "SRP Batcher Draw Calls Count",
+            "BRG Draw Calls Count", "BRG Indirect Draw Calls Count",
+            "Null Geometry Draw Calls Count", "Null Geometry Indirect Draw Calls Count"
+        };
+
         static IEnumerator CountRenderedFrame(Sample sample)
         {
-            using var draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count", 1);
-            using var passes = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count", 1);
-            using var triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count", 1);
-            // Use complete gameplay frames after the screenshot's extra render request.
-            for (int i = 0; i < 5; i++) yield return new WaitForEndOfFrame();
-            sample.drawCalls = (int)draws.LastValue;
-            sample.setPassCalls = (int)passes.LastValue;
-            sample.renderedTriangles = (int)triangles.LastValue;
-            if (sample.drawCalls <= 0 || sample.renderedTriangles <= 0)
-                throw new InvalidOperationException("No render counters on the active graphics backend.");
+            bool wasEnabled = Profiler.GetAreaEnabled(ProfilerArea.Rendering);
+            Profiler.SetAreaEnabled(ProfilerArea.Rendering, true);
+            var recorders = new ProfilerRecorder[DrawCounters.Length];
+            try
+            {
+                for (int i = 0; i < recorders.Length; i++)
+                    recorders[i] = ProfilerRecorder.StartNew(ProfilerCategory.Render, DrawCounters[i]);
+                using var passes = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
+                using var triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
+                // The still capture also renders the camera. Let several ordinary frames replace its counters.
+                for (int i = 0; i < 5; i++) yield return null;
+                foreach (var recorder in recorders)
+                    if (recorder.Valid) sample.drawCalls += (int)recorder.LastValue;
+                sample.setPassCalls = (int)passes.LastValue;
+                sample.renderedTriangles = (int)triangles.LastValue;
+                if (sample.drawCalls <= 0 || sample.setPassCalls <= 0 || sample.renderedTriangles <= 0)
+                    throw new InvalidOperationException("The graphics backend did not supply the requested frame counters.");
+            }
+            finally
+            {
+                foreach (var recorder in recorders) recorder.Dispose();
+                Profiler.SetAreaEnabled(ProfilerArea.Rendering, wasEnabled);
+            }
         }
 
         IEnumerator Measure(Sample sample)
