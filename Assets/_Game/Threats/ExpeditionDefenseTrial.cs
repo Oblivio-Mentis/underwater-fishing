@@ -241,6 +241,36 @@ namespace Raid
             report.assaultP95FrameMs=samples[Mathf.Clamp(Mathf.CeilToInt(samples.Count*.95f)-1,0,samples.Count-1)];
         }
 
+        static async Awaitable SendTestMeal(RaidWorld world,bool full)
+        {
+            var team=world.Team;
+            if(team.gamePhase==GameCyclePhase.Night)
+            {
+                team.nightRemaining=.05f;
+                await Wait(()=>team.gamePhase==GameCyclePhase.Day,"dawn before the next meal");
+            }
+            if(team.gamePhase!=GameCyclePhase.Day)throw new InvalidOperationException("The meal fixture requires a fresh day.");
+            int cycle=team.feedingCycle;
+            // Bring the day to its deadline. The server opens the real feeding window on the next tick.
+            team.dayElapsed=team.dayMaxTime;
+            await Wait(()=>team.gamePhase==GameCyclePhase.Feeding,"adaptive feeding window");
+            int goal=full?team.cycleRequiredFood:Math.Max(1,team.cycleRequiredFood/3);
+            int carriedFood=team.offeringPoints;
+            int selected=0;
+            foreach(var fish in team.tank)
+            {
+                if(fish.IsSalvage || fish.offering<=0)continue;
+                fish.destination=CatchDestination.Feed;
+                selected+=team.FoodValue(fish,world.progression);
+                if(selected>=goal)break;
+            }
+            if(selected<goal || (!full && selected+carriedFood>=team.cycleRequiredFood) || !world.DispatchAdaptiveFeedingTrial())
+                throw new InvalidOperationException("The tank could not send the requested meal through the feeding pipe.");
+            await Wait(()=>team.gamePhase==GameCyclePhase.Night && team.feedingCycle==cycle+1,"feeding pipe drained and the meal evaluated",45);
+            if(team.feedingHistory[^1].actualFed!=selected+carriedFood)
+                throw new InvalidOperationException("Delivered food and the recorded meal differ.");
+        }
+
         static async Awaitable Play(Report report,string folder,int peers)
         {
             var world=RaidWorld.Instance;var team=world.Team;var d=world.threats;
@@ -254,24 +284,30 @@ namespace Raid
             var prefab=Nereid.NereidVessel.Active.GetComponentInChildren<Nereid.DefenseFieldView>();
             report.Check(prefab && prefab.GetComponentsInChildren<Collider>().Length==0,"The ship has an authored, passable field.");
             FishActor specimen=null;
-            foreach(var fish in FishActor.ServerSchool)if(fish && !fish.RequiresPartner){specimen=fish;break;}
+            foreach(var fish in FishActor.ServerSchool)if(fish && !fish.RequiresPartner && fish.offering>0){specimen=fish;break;}
             if(!specimen)throw new InvalidOperationException("No active fish specimen for the isolated catch manifest");
-            for(int i=1;i<=20;i++)team.Deposit(specimen.ToCargo(800000+i),world.progression);
+            long stockId=800000;
+            void Restock()
+            {
+                while(team.tank.Count<20)
+                    if(!team.Deposit(specimen.ToCargo(++stockId),world.progression))
+                        throw new InvalidOperationException("The reservoir could not hold the defense trial stock.");
+            }
+            Restock();
             ReportPhase("full meal",report,folder);
             int initial=team.RequiredFood(world.progression);
-            team.offeringPoints=initial;
-            team.hungerRemaining=.05f;
-            await Wait(()=>team.feedingCycle==1,"first completed meal");
+            await SendTestMeal(world,true);
             report.Check(!d.DefenseActive && team.RequiredFood(world.progression)>initial,"A complete meal prevents a raid and advances appetite only once.");
+            Restock();
             await Shot(folder,host,d,d.DefenseCenter,"01-field");
             await Awaitable.WaitForSecondsAsync(.75f);
             UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"01-field-pattern-motion.png"));
             await Broadside(folder,host,d);
             UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"00-feeding-window.png"));
             ReportPhase("underfed cycle",report,folder);
-            team.offeringPoints=team.RequiredFood(world.progression)/3;
-            team.hungerRemaining=.05f;
+            await SendTestMeal(world,false);
             await Wait(()=>d.Defense.phase==DefensePhase.Warning,"underfeeding warning");
+            Restock();
             report.Check(team.feedingCycle==2 && d.Defense.budget>0,"Partial feeding queues one raid for the finished meal.");
             report.Check(d.DefenseCountdown>44 && d.DefenseCountdown<=45.1f && !d.DefenseAlarm,
                 "The raid begins with a 45-second countdown and the ship awaits the incoming school.");
@@ -290,7 +326,7 @@ namespace Raid
             float wingRange=Nereid.DefenseAtmosphereView.Stock.handoffRadius;
             report.Check(departureRange is >=120 and <=151 && wingRange is >=28 and <=36,
                 $"The distant formation begins at {departureRange:F0} m and hands off its wing near {wingRange:F0} m.");
-            float interval=team.hungerRemaining;
+            float nightAtPreparation=team.nightRemaining;
             await Wait(()=>d.Defense.phase==DefensePhase.Encirclement,"school approach",d.defenseTuning.warningSeconds+4);
             await Awaitable.WaitForSecondsAsync(2f);
             int aimed=0, scanning=0;
@@ -337,7 +373,8 @@ namespace Raid
             report.Check(lighting.WorkLightGain<warningGain && assaultHaze>warningHaze &&
                 Mathf.Abs(assaultHaze-glassHaze)<.09f && Mathf.Abs(lighting.WorkLightGain-lighting.emergencyWorkLight)<.01f,
                 $"Lighting reaches emergency level smoothly at first contact (work lights {lighting.WorkLightGain:F3}, haze {assaultHaze:F2}).");
-            report.Check(team.hungerRemaining==interval,"The next meal timer stays parked during the event.");
+            report.Check(team.feedingCycle==2 && team.gamePhase==GameCyclePhase.Night && team.nightRemaining<nightAtPreparation,
+                "Night advances during the assault without evaluating a second meal.");
             ReportPhase("natural shield strike",report,folder);
             await Wait(()=>d.Defense.impact>0 && d.Defense.Ratio<1,"authentic monster hit",36);
             await Shot(folder,host,d,d.Defense.impactPoint,"03-impact");
@@ -374,7 +411,7 @@ namespace Raid
             await Wait(()=>!d.DefenseActive,"successful recovery",22);
             report.Check(team.tank.Count==20 && team.ongoingDefense==null && d.Defense.Ratio==1,"Successful defense keeps the manifest and restores the shield.");
             report.Check(d.DefenseBlackout>.9f,"The scene stays dark after the shield and gameplay have recovered.");
-            report.Check(team.hungerRemaining<interval || Mathf.Abs(team.hungerRemaining-interval)<.05f,"The clock restarts with a single next cycle.");
+            report.Check(team.feedingCycle==2 && team.feedingHistory.Count==2,"Restoring the field preserves both completed meals.");
 
             ReportPhase("breach and real theft",report,folder);
             host.Teleport(Nereid.NereidDeckNavigation.CrewSpawn(host.OwnerId,new Vector3(0,1.2f,1)));
