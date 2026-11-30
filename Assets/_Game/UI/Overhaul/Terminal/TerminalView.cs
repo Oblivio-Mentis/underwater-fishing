@@ -287,7 +287,7 @@ namespace Raid.UI
             bool wave=ctx.DefendingReservoir;
             UiKit.Set(feedingTime,FeedingCycleText.Status(view));
             feedingTime.color=view.gamePhase==GameCyclePhase.Feeding?UiTheme.Amber:UiTheme.Muted;
-            UiKit.Set(feedingState,view.gamePhase==GameCyclePhase.Night?"Улучшения доступны. Сон — на навигационном мониторе.":UiText.FoodProjection(view.offeringPoints,ctx.FoodRequired));
+            UiKit.Set(feedingState,view.gamePhase==GameCyclePhase.Night?"Улучшения доступны. Сон — в мастерской или на навигационном мониторе.":UiText.FoodProjection(view.offeringPoints,ctx.FoodRequired));
             feedingState.color=wave?UiTheme.Muted:view.offeringPoints>0?UiTheme.Green:UiTheme.Amber;
             UiKit.Set(feedingThreat,wave?UiText.WaveActiveTitle:"");
             feedingThreat.gameObject.SetActive(wave);

@@ -23,6 +23,7 @@ namespace Raid.Nereid
         readonly Dictionary<Material, Material> cladding = new();
         RaidWorld world;
         NereidAirlock airlock;
+        NereidShipLayout authoredRooms;
         internal NereidDeckExtension DeckExtension { get; private set; }
         CargoBasket basket;
         CargoLandingSilt landingSilt;
@@ -37,6 +38,7 @@ namespace Raid.Nereid
         void Awake()
         {
             Active=this;
+            authoredRooms=GetComponentInChildren<NereidShipLayout>();
             airlock=NereidAirlock.Install(transform);
             DeckExtension=NereidDeckExtension.Install(this);
             if (!authoredRail) InstallLegacyDressing();
@@ -63,8 +65,7 @@ namespace Raid.Nereid
         public bool ContainsSealed(Vector3 point)
         {
             if(airlock!=null&&airlock.Contains(point))return !airlock.IsSubmerged(point+Vector3.up*.6f);
-            var navigation=NereidDeckNavigation.Active;
-            if(navigation && navigation.rooms) return navigation.rooms.ContainsSealed(point);
+            if(authoredRooms) return authoredRooms.ContainsSealed(point);
             point=transform.InverseTransformPoint(point);
             if(DeckExtension!=null && NereidDeckExtension.TryGround(point,out _))return true;
             if(sealedRooms==null)return false;
@@ -74,9 +75,8 @@ namespace Raid.Nereid
         internal float HullDistanceSquared(Vector3 point)
         {
             float nearest = float.PositiveInfinity;
-            var navigation = NereidDeckNavigation.Active;
-            if (navigation && navigation.rooms)
-                foreach (var volume in navigation.rooms.dryCompartments)
+            if (authoredRooms)
+                foreach (var volume in authoredRooms.dryCompartments)
                     if (volume.room)
                         nearest = Mathf.Min(nearest, DistanceToRoom(volume.room, volume.localBounds, point));
             if (float.IsPositiveInfinity(nearest) && sealedRooms != null)
@@ -106,9 +106,8 @@ namespace Raid.Nereid
 
         internal Transform ObservationRoom()
         {
-            var navigation=NereidDeckNavigation.Active;
-            if(!navigation || !navigation.rooms)return null;
-            foreach(var volume in navigation.rooms.dryCompartments)
+            if(!authoredRooms)return null;
+            foreach(var volume in authoredRooms.dryCompartments)
                 if(volume.room && volume.room.name=="ObservationHall")return volume.room;
             return null;
         }

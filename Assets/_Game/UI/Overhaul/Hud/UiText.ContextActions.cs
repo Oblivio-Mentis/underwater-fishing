@@ -244,6 +244,10 @@ namespace Raid.UI
             var console=c.AimedConsole;
             if(!console)return new(Mark.Submarine,new(Key.E,"Открыть терминал"));
             if(console.kind==ShipConsoleKind.CargoControl)return Dispatch(c,false);
+            if(console.kind==ShipConsoleKind.Sleep)
+                return c.View?.gamePhase==GameCyclePhase.Night
+                    ? new(Mark.Submarine,new(Key.Left,"Пойти спать"))
+                    : new(Mark.Submarine,note:"Экипаж отдыхает ночью");
             if(console.IsMonitor)return new(Mark.Submarine,new(Key.Left,"Выбрать на экране"),note:console.Caption);
             bool feed=console.kind==ShipConsoleKind.Feed;
             if(!feed && console.kind!=ShipConsoleKind.Process)return new(Mark.Wrench,new(Key.Left,console.Caption));
