@@ -57,8 +57,9 @@ namespace Raid.Nereid.Editor
                 var mount=Node(group,side<0?"Port searchlight":"Starboard searchlight",new Vector3(side*7.39f,.62f,z));
                 mount.localRotation=Quaternion.LookRotation(new Vector3(side,.16f,0));
                 var lamp=controller.searchlights[index]=mount.gameObject.AddComponent<Light>();
-                lamp.type=LightType.Spot;lamp.color=new Color(.72f,.86f,1);lamp.range=46;
-                lamp.spotAngle=51;lamp.innerSpotAngle=28;lamp.lightUnit=UnityEngine.Rendering.LightUnit.Candela;
+                bool pencil=index%2==0;
+                lamp.type=LightType.Spot;lamp.color=pencil?new Color(.73f,.97f,.91f):new Color(.53f,.75f,.98f);lamp.range=46;
+                lamp.spotAngle=pencil?30:38;lamp.innerSpotAngle=pencil?14:19;lamp.lightUnit=UnityEngine.Rendering.LightUnit.Candela;
                 lamp.shadows=LightShadows.None;lamp.enabled=false;
                 MakeMesh(mount,"Projector housing",hood,housingMaterial);
                 var volume=controller.volumes[index++]=MakeMesh(mount,"Searchlight through the water",cone,beamMaterial);
@@ -70,7 +71,7 @@ namespace Raid.Nereid.Editor
                 var location=i<2?new Vector3(i==0?-3.8f:3.8f,3.8f,.12f):new Vector3(0,3.8f,3.32f);
                 var node=Node(group,"Observation deck red alarm "+(i+1),location);
                 var lamp=controller.alarmLights[i]=node.gameObject.AddComponent<Light>();
-                lamp.type=LightType.Point;lamp.color=new Color(1,.028f,.015f);lamp.range=7.5f;
+                lamp.type=LightType.Point;lamp.color=new Color(1,.12f,.035f);lamp.range=5f;
                 lamp.shadowStrength=0;lamp.lightUnit=UnityEngine.Rendering.LightUnit.Candela;lamp.enabled=false;
             }
         }

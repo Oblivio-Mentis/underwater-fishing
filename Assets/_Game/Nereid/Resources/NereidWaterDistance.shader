@@ -11,7 +11,7 @@ Shader "RAID/Nereid Water Distance"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "NereidWaterColumn.hlsl"
-            float _NereidTurbidity, _RaidConcealment;
+            float _NereidTurbidity;
             float3 _NereidReefClarity;
             struct Input {float3 pos:POSITION;};
             struct Vary {float4 clip:SV_POSITION;float3 dir:TEXCOORD0;};
@@ -45,8 +45,10 @@ Shader "RAID/Nereid Water Distance"
                 float fold=sin(surface.x*9+surface.y*5+t+.61*sin(surface.y*7-t*.47));
                 float lens=smoothstep(-.30,.84,fold)*(.57+.43*sin(surface.y*8-surface.x*4-t*.68));
                 half3 surfaceGlow=half3(.025,.068,.048)*pow(toward,4)*(.44+.56*lens)*upper*shallow;
-                half3 column=lerp(sky,WaterColumnColor(dir,_NereidReefClarity.x)+surfaceGlow,_NereidTurbidity);
-                return half4(lerp(column,half3(.003,.009,.017),saturate(_RaidConcealment)),1);
+                half3 outside=WaterColumnColor(dir,_NereidReefClarity.x)+surfaceGlow*(1.-_NereidWaterLight.y);
+                // Match the underwater background with the reef visible through the windows.
+                half3 column=lerp(sky,outside,saturate(_NereidTurbidity+_RaidDryHaze));
+                return half4(column,1);
             }
             ENDHLSL
         }

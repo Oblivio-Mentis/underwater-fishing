@@ -96,3 +96,7 @@ MonoBehaviour:
     bloomThreshold: 1.22
     clarityTop: {x: 0.0052, y: 1.015, z: 0.94, w: 0}
     clarityBottom: {x: 0.0079, y: 1.02, z: 0.97, w: 0}
+  defenseShelfTint: {r: 0.012, g: 0.046, b: 0.068, a: 1}
+  defenseRiftTint: {r: 0.005, g: 0.021, b: 0.038, a: 1}
+  defenseAddedExtinction: 0.0022
+  defenseAddedFog: 0.014

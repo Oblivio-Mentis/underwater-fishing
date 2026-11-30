@@ -184,12 +184,15 @@ namespace Raid
                 float density=Mathf.Lerp(state.fogTop,state.fogBottom,lowerWater);
                 float ink=threats && camera?threats.DefenseInkAt(camera.transform.position):0;
                 float murk=Mathf.Clamp01(concealment+ink*.55f);
-                RenderSettings.fogDensity=Mathf.Lerp(initialDensity,density+wetBlend*(concealment*.043f+ink*.16f),wetBlend);
-                var waterTint=Color.Lerp(Color.Lerp(state.tintTop,state.tintBottom,lowerWater),new Color(.006f,.013f,.021f),murk);
+                RenderSettings.fogDensity=Mathf.Lerp(initialDensity,density+wetBlend*(concealment*grading.defenseAddedFog+ink*.16f),wetBlend);
+                var nightTint=abyss?grading.defenseRiftTint:grading.defenseShelfTint;
+                var waterTint=Color.Lerp(Color.Lerp(state.tintTop,state.tintBottom,lowerWater),nightTint,concealment);
+                waterTint=Color.Lerp(waterTint,new Color(.004f,.009f,.014f),ink);
                 Shader.SetGlobalFloat("_RaidConcealment",murk*wetBlend);
                 // Custom reef and hull transmission follows the camera through the same layers.
                 var clarity=Vector4.Lerp(state.clarityTop,state.clarityBottom,lowerWater);
-                clarity.x=Mathf.Lerp(clarity.x,Mathf.Max(.013f,clarity.x),murk);
+                clarity.x+=concealment*grading.defenseAddedExtinction;
+                clarity.x=Mathf.Lerp(clarity.x,Mathf.Max(.015f,clarity.x),ink);
                 Shader.SetGlobalVector(ReefClarityShader,clarity);
                 // RenderSettings accepts a display-space colour. Our scattering shaders use scene radiance.
                 var fogTint=QualitySettings.activeColorSpace==ColorSpace.Linear?waterTint.gamma:waterTint;
@@ -220,7 +223,7 @@ namespace Raid
                 if(profile.TryGet<ColorAdjustments>(out var color))
                 {
                     float exposure=Mathf.Lerp(state.exposureTop,state.exposureBottom,lowerWater);
-                    color.postExposure.Override(Mathf.Lerp(deckState.exposureTop,exposure,gradeBlend)+fear*(.43f*breath-.06f)-cabinNight*.85f);
+                    color.postExposure.Override(Mathf.Lerp(deckState.exposureTop,exposure,gradeBlend)+fear*(.43f*breath-.06f)-cabinNight*.60f);
                     color.saturation.Override(Mathf.Lerp(deckState.saturationTop,Mathf.Lerp(state.saturationTop,state.saturationBottom,lowerWater),gradeBlend));
                     color.contrast.Override(Mathf.Lerp(deckState.contrastTop,Mathf.Lerp(state.contrastTop,state.contrastBottom,lowerWater),gradeBlend));
                 }
@@ -238,9 +241,9 @@ namespace Raid
         {
             var state=abyss?grading.Abyss:grading.Shallow;
             var clarity=state.clarityBottom;
-            clarity.x=Mathf.Lerp(clarity.x,Mathf.Max(.010f,clarity.x),haze);
+            clarity.x+=haze*grading.defenseAddedExtinction;
             Shader.SetGlobalVector(ReefClarityShader,clarity);
-            Shader.SetGlobalVector(WaterTintShader,(Vector4)Color.Lerp(state.tintBottom,new Color(.008f,.018f,.035f),haze));
+            Shader.SetGlobalVector(WaterTintShader,(Vector4)Color.Lerp(state.tintBottom,abyss?grading.defenseRiftTint:grading.defenseShelfTint,haze));
             Shader.SetGlobalFloat("_RaidConcealment",haze);
         }
 

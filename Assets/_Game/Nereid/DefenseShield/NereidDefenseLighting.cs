@@ -10,11 +10,13 @@ namespace Raid.Nereid
         const int LampCount=4;
         static readonly int Origins=Shader.PropertyToID("_RaidLampOrigins");
         static readonly int Directions=Shader.PropertyToID("_RaidLampDirections");
+        static readonly int Optics=Shader.PropertyToID("_RaidLampOptics");
+        static readonly int InnerCone=Shader.PropertyToID("_RaidLampInnerCos");
         static readonly int Activity=Shader.PropertyToID("_RaidLampsActive");
         [SerializeField] internal Light[] searchlights;
         [SerializeField] internal MeshRenderer[] volumes;
         [SerializeField] internal Light[] alarmLights;
-        [Min(0)] public float alarmIntensity=58;
+        [Min(0)] public float alarmIntensity=44;
         [Min(0)] public float searchIntensity=2150;
         [Min(15)] public float searchRange=190;
         [Min(1)] public float turnSpeed=96;
@@ -22,6 +24,9 @@ namespace Raid.Nereid
         [Range(.02f,.5f)] public float emergencyWorkLight=.12f;
         readonly Vector4[] origins=new Vector4[LampCount];
         readonly Vector4[] directions=new Vector4[LampCount];
+        readonly Vector4[] optics=new Vector4[LampCount];
+        readonly float[] lampGains=new float[LampCount];
+        Vector4 innerCos;
         readonly List<(Light source,float intensity)> workLights=new();
         readonly List<(Renderer renderer,int slot,Color color,MaterialPropertyBlock original)> lightPanels=new();
         MaterialPropertyBlock emissionBlock;
@@ -41,6 +46,10 @@ namespace Raid.Nereid
                 optical.SetFloat("_DefenseBeam",1);
                 volumes[i].SetPropertyBlock(optical);
                 var lamp=searchlights[i];
+                var tint=QualitySettings.activeColorSpace==ColorSpace.Linear?lamp.color.linear:lamp.color;
+                optics[i]=new Vector4(tint.r,tint.g,tint.b,Mathf.Cos(lamp.spotAngle*.5f*Mathf.Deg2Rad));
+                innerCos[i]=Mathf.Cos(lamp.innerSpotAngle*.5f*Mathf.Deg2Rad);
+                lampGains[i]=.54f;
                 lamp.range=Mathf.Max(lamp.range,searchRange);
                 var scale=lamp.transform.lossyScale;
                 float radius=lamp.range*Mathf.Tan(lamp.spotAngle*.5f*Mathf.Deg2Rad);
@@ -59,14 +68,17 @@ namespace Raid.Nereid
                 DefensePhase.Recovery => release,
                 _ => 0f
             };
-            float flash=.28f+.72f*Mathf.SmoothStep(0,1,.5f+.5f*Mathf.Cos((float)(clock%2.4)*Mathf.PI*2/2.4f));
             PresentWorkLights(darkness);
             float focusSide=transform.InverseTransformPoint(target).x<0?-1:1;
+            float alarmPhase=(float)(clock%2.8)*(2f*Mathf.PI/2.8f);
             foreach(var lamp in alarmLights)
             {
                 lamp.enabled=alert>.001f;
                 float signedSide=transform.InverseTransformPoint(lamp.transform.position).x*focusSide;
-                float bearing=Mathf.Lerp(.45f,1.13f,Mathf.InverseLerp(-2.6f,2.6f,signedSide));
+                float sideWeight=Mathf.InverseLerp(-3.8f,3.8f,signedSide);
+                float crest=.5f+.5f*Mathf.Cos(alarmPhase-(1-sideWeight)*2.4f);
+                float flash=Mathf.Lerp(.15f,1f,crest*crest);
+                float bearing=Mathf.Lerp(.28f,1f,sideWeight);
                 lamp.intensity=alarmIntensity*alert*flash*bearing;
             }
             float flankSide=transform.InverseTransformPoint(flankTarget).x<0?-1:1;
@@ -88,7 +100,9 @@ namespace Raid.Nereid
                 bool selected=power>.001f;
                 anyBeam|=selected;
                 lamp.enabled=selected;
-                lamp.intensity=searchIntensity*power;
+                float gain=lead?1f:flank?.82f:.54f;
+                lampGains[i]=Mathf.MoveTowards(lampGains[i],gain,Time.deltaTime*1.5f);
+                lamp.intensity=searchIntensity*power*lampGains[i];
                 volumes[i].enabled=selected&&depth;
                 Vector3 outward=transform.right*side;
                 float sweep=Mathf.Sin((float)clock*(i%2==0?.36f:.51f)+i*1.76f);
@@ -106,6 +120,8 @@ namespace Raid.Nereid
             Shader.SetGlobalFloat(Activity,anyBeam?1:0);
             Shader.SetGlobalVectorArray(Origins,origins);
             Shader.SetGlobalVectorArray(Directions,directions);
+            Shader.SetGlobalVectorArray(Optics,optics);
+            Shader.SetGlobalVector(InnerCone,innerCos);
         }
 
         void PresentWorkLights(float darkness)

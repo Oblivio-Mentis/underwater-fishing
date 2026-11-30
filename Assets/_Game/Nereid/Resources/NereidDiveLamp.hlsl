@@ -7,6 +7,11 @@ float4 _NereidLampOriginRange;
 float2 _NereidLampCone;
 float _RaidLampsActive;
 float4 _RaidLampOrigins[4],_RaidLampDirections[4];
+float4 _RaidLampOptics[4],_RaidLampInnerCos;
+float RaidLampCone(int lamp,float axis)
+{
+    return smoothstep(_RaidLampOptics[lamp].w,max(_RaidLampInnerCos[lamp],_RaidLampOptics[lamp].w+.00001),axis);
+}
 float RaidSearchBeam(float3 positionWS)
 {
     if(_RaidLampsActive<.5)return 0;
@@ -16,8 +21,8 @@ float RaidSearchBeam(float3 positionWS)
         float3 ray=positionWS-_RaidLampOrigins[i].xyz;
         float d2=max(.001,dot(ray,ray));
         float window=saturate(1-d2/max(.001,_RaidLampOrigins[i].w*_RaidLampOrigins[i].w));
-        float spot=smoothstep(.90,.973,dot(ray*rsqrt(d2),_RaidLampDirections[i].xyz));
-        light+=spot*window*_RaidLampDirections[i].w/(d2+115)*.44;
+        float spot=RaidLampCone(i,dot(ray*rsqrt(d2),_RaidLampDirections[i].xyz));
+        light+=spot*window*_RaidLampDirections[i].w/(d2+115)*.65;
     }
     return light;
 }

@@ -371,7 +371,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 21.940872, y: 21.940872, z: 46}
+  m_LocalScale: {x: 15.83907, y: 15.83907, z: 46}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 9195194107201812001}
@@ -692,11 +692,11 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 0.72, g: 0.86, b: 1, a: 1}
+  m_Color: {r: 0.53, g: 0.75, b: 0.98, a: 1}
   m_Intensity: 1
   m_Range: 46
-  m_SpotAngle: 51
-  m_InnerSpotAngle: 28
+  m_SpotAngle: 38
+  m_InnerSpotAngle: 19
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 0
@@ -1431,9 +1431,9 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 1, g: 0.028, b: 0.015, a: 1}
+  m_Color: {r: 1, g: 0.12, b: 0.035, a: 1}
   m_Intensity: 1
-  m_Range: 7.5
+  m_Range: 5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -1694,7 +1694,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 21.940872, y: 21.940872, z: 46}
+  m_LocalScale: {x: 15.83907, y: 15.83907, z: 46}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4265349223481906140}
@@ -2089,7 +2089,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 21.940872, y: 21.940872, z: 46}
+  m_LocalScale: {x: 12.325663, y: 12.325663, z: 46}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1370130128130641569}
@@ -2441,11 +2441,11 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 0.72, g: 0.86, b: 1, a: 1}
+  m_Color: {r: 0.53, g: 0.75, b: 0.98, a: 1}
   m_Intensity: 1
   m_Range: 46
-  m_SpotAngle: 51
-  m_InnerSpotAngle: 28
+  m_SpotAngle: 38
+  m_InnerSpotAngle: 19
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 0
@@ -2741,7 +2741,7 @@ MonoBehaviour:
   - {fileID: 50298624714738612}
   - {fileID: 1973018683380663903}
   - {fileID: 1839418849076570906}
-  alarmIntensity: 58
+  alarmIntensity: 44
   searchIntensity: 2150
   searchRange: 190
   turnSpeed: 96
@@ -2773,7 +2773,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 21.940872, y: 21.940872, z: 46}
+  m_LocalScale: {x: 12.325663, y: 12.325663, z: 46}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4028283884177726983}
@@ -3004,11 +3004,11 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 0.72, g: 0.86, b: 1, a: 1}
+  m_Color: {r: 0.73, g: 0.97, b: 0.91, a: 1}
   m_Intensity: 1
   m_Range: 46
-  m_SpotAngle: 51
-  m_InnerSpotAngle: 28
+  m_SpotAngle: 30
+  m_InnerSpotAngle: 14
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 0
@@ -3977,9 +3977,9 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 1, g: 0.028, b: 0.015, a: 1}
+  m_Color: {r: 1, g: 0.12, b: 0.035, a: 1}
   m_Intensity: 1
-  m_Range: 7.5
+  m_Range: 5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -4344,9 +4344,9 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 1, g: 0.028, b: 0.015, a: 1}
+  m_Color: {r: 1, g: 0.12, b: 0.035, a: 1}
   m_Intensity: 1
-  m_Range: 7.5
+  m_Range: 5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -4443,11 +4443,11 @@ Light:
   m_Enabled: 0
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 0.72, g: 0.86, b: 1, a: 1}
+  m_Color: {r: 0.73, g: 0.97, b: 0.91, a: 1}
   m_Intensity: 1
   m_Range: 46
-  m_SpotAngle: 51
-  m_InnerSpotAngle: 28
+  m_SpotAngle: 30
+  m_InnerSpotAngle: 14
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 0

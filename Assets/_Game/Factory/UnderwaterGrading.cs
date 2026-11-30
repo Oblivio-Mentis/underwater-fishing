@@ -74,6 +74,14 @@ namespace Raid
             clarityTop=new(.0052f,1.015f,.94f,0),clarityBottom=new(.0079f,1.02f,.97f,0)
         };
 
+        [Header("Water during base defense")]
+        [Tooltip("Scene-linear colour of the backlit shelf seen behind the attackers.")]
+        public Color defenseShelfTint=new(.012f,.046f,.068f);
+        [Tooltip("Scene-linear colour of the shaded water in the deep rift.")]
+        public Color defenseRiftTint=new(.005f,.021f,.038f);
+        [Min(0)] public float defenseAddedExtinction=.0022f;
+        [Min(0)] public float defenseAddedFog=.014f;
+
         public State Deck=>deck;
         public State Airlock=>airlock;
         public State Shallow=>shallow;

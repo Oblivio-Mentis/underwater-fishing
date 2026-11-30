@@ -66,9 +66,9 @@ half3 FaunaLampLight(float3 p,half3 n,half3 v,half3 pigment,half3 cool,half3 war
             float d2=max(dot(ray,ray),.001);
             half3 l=-ray*rsqrt(d2);
             half window=saturate(1-d2/max(.001,_RaidLampOrigins[j].w*_RaidLampOrigins[j].w));
-            half spot=smoothstep(.90,.973,dot(-l,_RaidLampDirections[j].xyz));
+            half spot=RaidLampCone(j,dot(-l,_RaidLampDirections[j].xyz));
             if(spot*window<=0)continue;
-            half3 flux=half3(.69,.89,1)*min(2.8,spot*window*_RaidLampDirections[j].w*.44/(d2+115));
+            half3 flux=_RaidLampOptics[j].rgb*min(2.8,spot*window*_RaidLampDirections[j].w*.65/(d2+115));
             result+=flux*pigment*(.12+.88*saturate(dot(n,l)));
             result+=FaunaLitCoat(n,v,l,flux,cool,warm,finish,membrane);
         }

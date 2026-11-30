@@ -47,7 +47,7 @@ Shader "RAID/Expedition/Pressure silt"
                 half core=smoothstep(1,.22,radius+grain*.12);
                 half mote=smoothstep(.45,.89,grain)*smoothstep(.79,.27,radius);
                 half visibility=smoothstep(.16,.57,viewDepth)*(1-smoothstep(16,35,viewDepth));
-                half beam=saturate(NereidBeam(i.world)+RaidSearchBeam(i.world));
+                half beam=saturate(NereidBeam(i.world));
                 half3 color=i.tint.rgb*(.36h+.46h*beam+.16h*mote);
                 return half4(color,i.tint.a*(core*.56h+mote*.40h)*soft*visibility*_Opacity);
             }
