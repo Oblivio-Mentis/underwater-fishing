@@ -89,12 +89,14 @@ namespace Raid
             Check(world.View.gamePhase==GameCyclePhase.Night && (world.View.feedingTimer==null || world.View.feedingTimer.hiddenFeedingTime==0),"Client receives night without hidden algorithm");
             Check(!FishActor.ServerSchool.Any(f=>f && f.IsFreeSwimming),"Night suppresses all free swimming fish");
             end=Time.realtimeSinceStartup+12;
-            while(world.threats && !(world.threats.Reef.HasEel && world.threats.Reef.HasKraken) && Time.realtimeSinceStartup<end)yield return null;
-            Check(world.threats && world.threats.Reef.HasEel && world.threats.Reef.HasKraken,"Night adds existing eel and kraken encounters");
+            while(world.threats && !world.threats.Reef.HasKraken && Time.realtimeSinceStartup<end)yield return null;
+            Check(world.threats && world.threats.Reef.HasKraken && !world.threats.Reef.HasClam &&
+                !world.threats.Reef.HasEel && !world.threats.ExtraNightEelActive,"Shallow night activates the Kraken and keeps the retired reef encounters absent");
             world.StageDeepNightFeedingTrial();
             end=Time.realtimeSinceStartup+15;
-            while(!(world.threats.Reef.HasEel && world.threats.Reef.HasKraken && world.threats.ExtraNightEelActive) && Time.realtimeSinceStartup<end)yield return null;
-            Check(world.CurrentDepth==2 && world.threats.Reef.HasEel && world.threats.Reef.HasKraken && world.threats.ExtraNightEelActive,"Deep night increases population with an additional existing NetEel controller");
+            while(!world.threats.Reef.HasKraken && Time.realtimeSinceStartup<end)yield return null;
+            Check(world.CurrentDepth==2 && world.threats.Reef.HasKraken && !world.threats.Reef.HasClam &&
+                !world.threats.Reef.HasEel && !world.threats.ExtraNightEelActive,"Deep night preserves the Kraken without primary or additional eel spawns");
             ScreenCapture.CaptureScreenshot(Path.Combine(Folder,"night.png"));
             var debugPanel=new Raid.UI.CheatPanel(Raid.UI.UiRoot.Instance);
             debugPanel.Open(DiverMotor.ServerDivers.First(d=>d && d.IsOwner));
@@ -115,7 +117,7 @@ namespace Raid
             yield return new WaitForSeconds(2);
             Check(world.View.gamePhase==GameCyclePhase.Day,"New day synchronizes to the client");
             Check(!world.Team.CanBuyUpgrades,"New day closes upgrade purchases");
-            Check(!world.threats.ExtraNightEelActive,"Dawn removes the additional night encounter");
+            Check(!world.threats.Reef.HasEel && !world.threats.ExtraNightEelActive,"Dawn keeps both eel populations absent");
             ScreenCapture.CaptureScreenshot(Path.Combine(Folder,"new-day.png"));
         }
     }

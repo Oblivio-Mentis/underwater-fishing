@@ -15919,7 +15919,7 @@ MonoBehaviour:
   shallows:
     anglerEnabled: 1
     raiderEnabled: 1
-    clamEnabled: 1
+    clamEnabled: 0
     eelEnabled: 0
     krakenEnabled: 0
     anglerTerritories:
@@ -15933,8 +15933,8 @@ MonoBehaviour:
   rift:
     anglerEnabled: 1
     raiderEnabled: 1
-    clamEnabled: 1
-    eelEnabled: 1
+    clamEnabled: 0
+    eelEnabled: 0
     krakenEnabled: 1
     anglerTerritories:
     - {fileID: 430756104}

@@ -39,7 +39,7 @@ namespace Raid
                     }
                     await WaitForPatrolTrial(()=>director.attackers.Count(a=>a.data.ocean)==5,26,()=>
                         $"Depth {tier}: {string.Join(", ",director.attackers.Where(a=>a.data.ocean).Select(a=>a.data.kind))}; " +
-                        $"kelp {director.kelpCover.Count}, ledges {director.reefLedges.Count}, NetEel {director.Reef.HasEel}.");
+                        $"kelp {director.kelpCover.Count}, ledges {director.reefLedges.Count}.");
                     var actors=director.attackers.Where(a=>a.data.ocean).ToArray();
                     var previous=actors.Select(a=>a.data.position).ToArray();
                     var travel=new float[actors.Length];
@@ -48,6 +48,8 @@ namespace Raid
                     for(int frame=0;frame<48;frame++)
                     {
                         await Awaitable.WaitForSecondsAsync(.25f);
+                        if(director.Reef.HasClam || director.Reef.HasEel || director.ExtraNightEelActive)
+                            throw new InvalidOperationException($"Depth {tier} spawned a retired reef encounter.");
                         for(int i=0;i<actors.Length;i++)
                         {
                             var a=actors[i].data;

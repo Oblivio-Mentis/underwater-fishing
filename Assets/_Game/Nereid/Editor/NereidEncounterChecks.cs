@@ -93,7 +93,7 @@ namespace Raid.Nereid.Editor
                 var predators = (SyncList<ThreatDirector.AttackerSnapshot>)Field(threats, "defenseActors").GetValue(threats);
                 var births = new Dictionary<DefenseSpecies, int>();
                 var legacy = (SyncVar<ThreatDirector.ThreatSnapshot>)Field(threats, "state").GetValue(threats);
-                float closestFish = float.PositiveInfinity, stalkerDistance = 0f, eelDistance = 0f;
+                float closestFish = float.PositiveInfinity, stalkerDistance = 0f;
                 yield return Wait($"Depth {depth} fills its habitats with the crew on board", () =>
                 {
                     int active = 0;
@@ -129,15 +129,10 @@ namespace Raid.Nereid.Editor
                             stalkerDistance = distance;
                         }
                     }
-                    if (eelDistance == 0f && threats.Reef.HasEel)
-                    {
-                        eelDistance = Mathf.Sqrt(ship.HullDistanceSquared(threats.Reef.Eel));
-                        if (eelDistance < ship.predatorArrivalClearance) throw new InvalidOperationException("Net eel arrived beside hull");
-                    }
-                    return active >= capacity && births.Count == 5 && stalkerDistance > 0 && (depth == 1 || eelDistance > 0);
-                }, 40, () => $"Depth {depth}: fish {fish.Count(f=>f.InHabitat)}/{capacity}; wild species {string.Join(", ",births.Keys)}; NetEel {threats.Reef.HasEel}");
-                passed.Add($"Depth {depth}: {capacity} fish across {zones.Count} habitats, closest arrival {closestFish:F1} m, {births.Count} distinct ocean patrols, Stalker {stalkerDistance:F1} m"
-                    + (depth == 2 ? $", Net eel {eelDistance:F1} m" : ""));
+                    CheckRetiredEncounters();
+                    return active >= capacity && births.Count == 5 && stalkerDistance > 0;
+                }, 40, () => $"Depth {depth}: fish {fish.Count(f=>f.InHabitat)}/{capacity}; wild species {string.Join(", ",births.Keys)}");
+                passed.Add($"Depth {depth}: {capacity} fish across {zones.Count} habitats, closest arrival {closestFish:F1} m, {births.Count} distinct ocean patrols, Stalker {stalkerDistance:F1} m");
                 var start = threats.AnglerPosition;
                 yield return Wait($"Depth {depth} Stalker swims on patrol", () => Vector3.Distance(start, threats.AnglerPosition) > 2f, 14);
             }
@@ -229,11 +224,7 @@ namespace Raid.Nereid.Editor
             Place(deck);
             yield return Wait("The Stalker returns to patrol without a second bite",()=>diver.IsInside && threats.AnglerPresent &&
                 threats.AnglerStage==ThreatDirector.HuntStage.Watching && threats.BiteSequence==bites+1,8);
-            yield return Wait("Bottom trap occupies its reef site",()=>threats.Reef.HasClam,15);
-            Place(ThreatDirector.ClamBed+Vector3.up*.21f);
-            yield return Wait("Bottom trap closes and holds",()=>diver.IsTrapped&&threats.Reef.ClamClosed);
-            diver.Rescue();
-            yield return Wait("Clam releases after server rescue",()=>!diver.IsTrapped&&!threats.Reef.ClamClosed);
+            CheckRetiredEncounters();
 
             Stage(2);
             yield return Wait("Depth two active",()=>threats.Reef.Active&&threats.Reef.Deep);
@@ -242,42 +233,11 @@ namespace Raid.Nereid.Editor
             yield return CheckUpperWater("Rift",UnderwaterGrading.Active.Abyss);
             if(RenderSettings.fogDensity<=shelfFog || Shader.GetGlobalVector("_NereidReefClarity").x<=shelfExtinction)
                 throw new InvalidOperationException("The Rift must have a shorter sightline than the shelf at the same height.");
+            // A cage damaged in a campaign saved with an eel must not recreate a wild eel.
+            threats.ReleaseCageAnimal("NetEel",diver.transform.position);
+            CheckRetiredEncounters();
             Place(deck);
-            yield return Wait("NetEel occupies its deep-water patrol",()=>threats.Reef.HasEel,15);
-            FillCreel(2);
-            int previousSlot=tool.ActiveSlot;
-            if(!(bool)typeof(HarpoonTool).GetMethod("StoreBall",Private).Invoke(tool,null))
-                throw new InvalidOperationException("Could not stage a ball in the remaining pocket.");
-            try
-            {
-                Place(threats.Reef.Eel+Vector3.forward*1.2f);
-                yield return Pause(1.7f);
-                if(threats.Reef.EelPhase!=0 || tool.CatchCount!=2 || !tool.HasFullCreel)
-                    throw new InvalidOperationException("Two fish and a pocketed ball must not attract an eel.");
-            }
-            finally
-            {
-                if(tool!=null && tool.IsServerInitialized)
-                {
-                    typeof(HarpoonTool).GetMethod("RemoveBall",Private).Invoke(tool,null);
-                    typeof(HarpoonTool).GetMethod("EquipSlot",Private).Invoke(tool,new object[]{previousSlot});
-                }
-            }
-            tool.DropCargo();
-            FillCreel();
-            Place(threats.Reef.Eel+Vector3.forward*1.2f);
-            yield return Wait("Eel warns with three pocket fish",()=>threats.Reef.EelPhase==1&&tool.CatchCount==3);
-            if(!tool.DropOneCatch())throw new InvalidOperationException("Could not drop the selected catch.");
-            yield return Wait("Dropped fish diverts eel",()=>threats.Reef.EelPhase==3&&tool.CatchCount==2);
-            Place(new Vector3(0,1.5f,0));
-            tool.DropCargo();Stage(2);
-            yield return Wait("Deep encounter restarted with a NetEel",()=>threats.Reef.Active&&threats.Reef.Deep&&threats.Reef.HasEel,15);
-            FillCreel();Place(threats.Reef.Eel+Vector3.forward*.85f);health=diver.Oxygen;
-            yield return Wait("Eel bites and steals exactly one fish",()=>tool.CatchCount==2&&diver.Oxygen<=health-6&&threats.Message.Contains("Сетевик"));
-            tool.DropCargo();
-
-            Stage(2);
-            yield return Wait("Rift reset with a Kraken",()=>threats.Reef.Deep&&threats.Reef.HasKraken,15);
+            yield return Wait("Rift has a Kraken",()=>threats.Reef.HasKraken,15);
             Place(ThreatDirector.Rift+new Vector3(0,3.1f,4.2f));
             Hoist();
             yield return Wait("Sustained winch telegraphs locked Kraken sweep",()=>threats.Reef.KrakenPhase==1,6);
@@ -381,19 +341,12 @@ namespace Raid.Nereid.Editor
             state.Oxygen=diver.tuning.oxygenCapacity;state.Stress=0;value.Value=state;
         }
 
-        static void FillCreel(int count=3)
+        static void CheckRetiredEncounters()
         {
-            var catches=UnityEngine.Object.FindObjectsByType<FishActor>().Where(f=>!f.RequiresPartner&&f.IsServerInitialized).Take(count).ToArray();
-            if(catches.Length<count)throw new InvalidOperationException("The eel fixture requires real pocket fish.");
-            foreach(var fish in catches)
-            {
-                fish.SetDepthActive(true);
-                // This encounter fixture stages cargo directly; fishing is exercised by the two-peer trial.
-                Field(tool,"_fish").SetValue(tool,fish);
-                var stow=typeof(HarpoonTool).GetMethod("StowCapture",Private);
-                if(!(bool)stow.Invoke(tool,new object[]{fish}))throw new InvalidOperationException("Fixture pocket refused catch.");
-            }
-            if(tool.CatchCount!=count)throw new InvalidOperationException("Fish did not occupy the expected real pockets.");
+            var view=threats.transform.Find("Fishing-ground encounters");
+            if(threats.Reef.HasClam || threats.Reef.HasEel || threats.ExtraNightEelActive ||
+                (view && (view.Find("Донный капкан") || view.Find("Сетевик"))))
+                throw new InvalidOperationException("The ordinary expedition spawned the retired clam or NetEel.");
         }
 
         static void Hoist()

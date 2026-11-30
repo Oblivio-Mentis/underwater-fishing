@@ -17,6 +17,7 @@ namespace Raid
         }
         internal static readonly Vector3[] DefaultEelPatrol = {new(45,-8.5f,-36),new(52,-9,-54),new(43,-8,-45),new(38,-8.3f,-34),new(41,-9,-29)};
         int EelPatrolCount=>SpawnLayout?.eelPatrol is {Length:>0} patrol?patrol.Length:DefaultEelPatrol.Length;
+        bool EelEnabled=>SpawnLayout?.eelEnabled==true;
         Vector3 EelPoint(int index)
         {
             var marker=ExpeditionLayout.At(SpawnLayout?.eelPatrol,index);
@@ -65,11 +66,18 @@ namespace Raid
             var reef=reefState.Value;
             reef.Active = true;
             reef.Deep = depthTier > 1;
-            bool seekClam=SpawnLayout?.clamEnabled!=false && !reef.HasClam;
+            bool clamEnabled=SpawnLayout?.clamEnabled==true;
+            if(!clamEnabled)reef.HasClam=false;
+            bool seekClam=clamEnabled && !reef.HasClam;
             bool night=w.IsNight;
-            if(!night && !(SpawnLayout?.eelEnabled??reef.Deep))reef.HasEel=false;
+            if(!EelEnabled && reef.HasEel)
+            {
+                reef.HasEel=false;
+                reef.EelPhase=0;
+                mainEel.target=null;
+            }
             if(!night && !(SpawnLayout?.krakenEnabled??reef.Deep))reef.HasKraken=false;
-            bool seekEel=(night || (SpawnLayout?.eelEnabled??reef.Deep)) && !reef.HasEel;
+            bool seekEel=EelEnabled && !reef.HasEel;
             bool seekKraken=(night || (SpawnLayout?.krakenEnabled??reef.Deep)) && !reef.HasKraken;
             if (Time.time >= reefArrivalAt && (seekClam || seekEel || seekKraken))
             {
@@ -83,7 +91,7 @@ namespace Raid
             clamCooldown-=dt;
             if(clampedDiver!=null)
             {
-                if(!CanHunt(clampedDiver)||!clampedDiver.IsTrapped||Vector3.Distance(clampedDiver.transform.position,reef.Clam)>3.4f*tuning.clamScale)
+                if(!reef.HasClam||!CanHunt(clampedDiver)||!clampedDiver.IsTrapped||Vector3.Distance(clampedDiver.transform.position,reef.Clam)>3.4f*tuning.clamScale)
                 {clampedDiver=null;clamCooldown=5;}
                 else
                 {

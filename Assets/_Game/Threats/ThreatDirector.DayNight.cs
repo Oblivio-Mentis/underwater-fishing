@@ -23,7 +23,7 @@ namespace Raid
         void TickNightEncounters(ref ThreatSnapshot main,float dt)
         {
             var world=RaidWorld.Instance;
-            if(!world || !world.IsNight || !world.progression.feeding.nightExtraEel)
+            if(!world || !world.IsNight || !EelEnabled || !world.progression.feeding.nightExtraEel)
             {
                 if(nightEelState.Value.Active)ResetNightEncounters();
                 return;

@@ -8,6 +8,7 @@ namespace Raid.Nereid
     {
         static readonly Color Armour=new(.19f,.25f,.229f),Soft=new(.152f,.079f,.119f),Pale=new(.66f,.66f,.46f),Dark=new(.061f,.104f,.137f);
         readonly List<Object> owned=new();
+        ThreatTuning tuning;
         Material skin,luminous,mud;
         Transform clamRoot,eel,kraken,warning,shadow;
         Transform krakenMantle,eelPhotophores;
@@ -22,12 +23,11 @@ namespace Raid.Nereid
 
         public void Build(ThreatTuning tuning)
         {
+            this.tuning=tuning;
             skin=Material("NereidReef","Reef fauna");luminous=Material("NereidReef","Photophores");
             skin.SetFloat("_Hide",1);luminous.SetFloat("_Glow",1.35f);
             mud=Material("NereidSilt","Silt bloom");
-            MakeClam();MakeEel();MakeKraken();
-            clamRoot.localScale=Vector3.one*tuning.clamScale;
-            eel.localScale=Vector3.one*tuning.eelScale;
+            MakeKraken();
             kraken.localScale=Vector3.one*tuning.krakenScale;
             // The warned strike area stays centred on the server snapshot.
             shadow.localScale=warning.localScale=Vector3.one/tuning.krakenScale;
@@ -236,13 +236,20 @@ namespace Raid.Nereid
 
         public void Present(ThreatDirector.ReefSnapshot state)
         {
-            float t=Time.time,blend=first?1:1-Mathf.Exp(-Time.deltaTime*9);
-            clamRoot.gameObject.SetActive(state.HasClam);
-            clamRoot.position = state.Clam;
+            float t=Time.time,blend=first||!kraken.gameObject.activeSelf?1:1-Mathf.Exp(-Time.deltaTime*9);
+            if(state.HasClam && !clamRoot)
+            {
+                MakeClam();
+                clamRoot.localScale=Vector3.one*tuning.clamScale;
+            }
+            if(clamRoot)
+            {
+                clamRoot.gameObject.SetActive(state.HasClam);
+                clamRoot.position=state.Clam;
+            }
             kraken.position = state.Kraken;
-            if (!eel.gameObject.activeSelf || (eel.position-state.Eel).sqrMagnitude>144f) blend=1;
             // Open bud: petals lie back near the sand and breathe. Closed: they fold up over the centre.
-            if(petals!=null)
+            if(state.HasClam && petals!=null)
                 for(int i=0;i<petals.Length;i++)
                 {
                     float breathe=Mathf.Sin(t*.85f+i*.9f)*3f;
@@ -250,7 +257,12 @@ namespace Raid.Nereid
                     petals[i].localRotation=Quaternion.Slerp(petals[i].localRotation,
                         Quaternion.Euler(state.ClamClosed?closedAngle:openAngle,0,0),1-Mathf.Exp(-Time.deltaTime*(state.ClamClosed?14:5)));
                 }
-            PresentEelOnly(state);
+            if(state.HasEel && !eel)
+            {
+                MakeEel();
+                eel.localScale=Vector3.one*tuning.eelScale;
+            }
+            if(eel)PresentEelOnly(state);
             kraken.gameObject.SetActive(state.HasKraken);
             if (state.HasKraken)
             {

@@ -29,7 +29,7 @@ MonoBehaviour:
     acceleratedDelay: 0.05
     nightThreatSpeed: 1.35
     nightEncounterRadius: 1.4
-    nightExtraEel: 1
+    nightExtraEel: 0
   cargoCapacity: 8
   reservoirCapacity: 24
   raisingSeconds: 8

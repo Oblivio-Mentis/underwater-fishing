@@ -204,7 +204,7 @@ namespace Raid.Editor
                 : new[]{new Vector3(48,-8,-62), new Vector3(56,-8,-77)};
             return new ExpeditionLayout.Depth
             {
-                eelEnabled=deep,krakenEnabled=deep,
+                krakenEnabled=deep,
                 anglerTerritories=territories.Select((point,i)=>Marker(group,$"Сталкер · зона {i+1}",point)).ToArray(),
                 raiderArrival=Marker(group,"Налётчик · прибытие",tuning.waveSpawn),
                 clamSite=Marker(group,"Моллюск · место на дне",tuning.clamAnchor),

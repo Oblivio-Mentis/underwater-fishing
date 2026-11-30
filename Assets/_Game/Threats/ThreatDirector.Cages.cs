@@ -107,7 +107,7 @@ namespace Raid
                 AnglerRecover(ref main, P.stunnedCooldown);
                 state.Value = main;
             }
-            else if (id == "NetEel" && !reefState.Value.HasEel)
+            else if (id == "NetEel" && EelEnabled && !reefState.Value.HasEel)
             {
                 var reef = reefState.Value;
                 reef.HasEel = true;
@@ -116,7 +116,8 @@ namespace Raid
                 DistractEel(ref reef,point+Vector3.forward*3,4);
                 reefState.Value = reef;
             }
-            else if(id=="NetEel" && RaidWorld.Instance && RaidWorld.Instance.IsNight && !nightEelState.Value.HasEel)
+            else if(id=="NetEel" && EelEnabled && RaidWorld.Instance && RaidWorld.Instance.IsNight &&
+                RaidWorld.Instance.progression.feeding.nightExtraEel && !nightEelState.Value.HasEel)
             {
                 var extra=new ReefSnapshot {Active=true,HasEel=true,Eel=point,EelHeading=Vector3.forward};
                 DistractEel(ref extra,point+Vector3.forward*3,4,extraEel);
