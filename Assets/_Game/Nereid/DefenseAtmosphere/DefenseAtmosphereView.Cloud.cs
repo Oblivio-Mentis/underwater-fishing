@@ -127,9 +127,10 @@ namespace Raid.Nereid
                 for(int member=0;member<followers;member++)
                 {
                     uint key=SlotKey(kind+31,swimmer*11+member+1);
-                    float stagger=(member+Unit(key+43))*.95f-2.8f;
-                    var offsetInBank=new Vector4((Unit(key+11)-.5f)*4.3f,(Unit(key+17)-.5f)*2.8f,
-                        stagger, .58f+Unit(key+23)*.49f);
+                    float size=Unit(key+23);
+                    float stagger=(Unit(key+43)-.5f)*5.7f;
+                    var offsetInBank=new Vector4((Unit(key+11)-.5f)*4.5f,(Unit(key+17)-.5f)*3.3f,
+                        stagger,.36f+.73f*size*size);
                     int first=points.Count;
                     for(int i=0;i<schoolPoints.Length;i++)
                     {
@@ -182,7 +183,7 @@ namespace Raid.Nereid
                     var swimming=SampleStroke(raidSeed,slot,pose,age,approach);
                     float emerge=phase==1?batch.swimmers[i].Emergence(warningReveal):1;
                     // Pack a fractional emergence value alongside the integral species index.
-                    swimming.z+=emerge*.80f;
+                    swimming.z+=SpeciesCount*batch.swimmers[i].Layer+emerge*.80f;
                     batch.motion[i]=swimming;
                 }
                 var block=batch.properties;
@@ -230,6 +231,7 @@ namespace Raid.Nereid
         {
             readonly int kind;
             readonly float azimuth, tide, fold, height, depth, size, lag, revealAt;
+            internal readonly int Layer;
 
             internal CloudSwimmer(int seed,int slot)
             {
@@ -238,10 +240,12 @@ namespace Raid.Nereid
                 // A progressive low-discrepancy winding still fills the sea when the art
                 // budget removes centres. Density and movement belong to the entire bank.
                 azimuth=Mathf.Repeat((slot-SlotCapacity)*.618033989f+.075f*(Unit(k+5)-.5f),1)*Tau;
+                float rank=Unit(k+71);
+                Layer=rank<.28f?0:rank<.63f?1:2;
                 tide=Unit(SlotKey(seed,73))*Tau;
                 fold=Unit(SlotKey(seed,91))*Tau;
-                height=(Unit(k+17)+Unit(k+31)-1)*.56f;
-                depth=(Unit(k+11)+Unit(k+29)-1)*.13f;
+                height=(Unit(k+17)+Unit(k+31)-1)*.76f;
+                depth=(Unit(k+11)+Unit(k+29)-1)*.115f;
                 size=Unit(k+43);
                 lag=Unit(k+47)*Tau;
                 revealAt=.015f+.16f*(.5f+.5f*Mathf.Cos(azimuth-tide))+.065f*size;
@@ -252,13 +256,14 @@ namespace Raid.Nereid
             internal OrbitPose Sample(in CloudPath path,float age,float orbitSpeed)
             {
                 float clock=age;
-                float turn=path.speed*orbitSpeed*.54f;
+                float turn=path.speed*orbitSpeed*(Layer==0?.59f:Layer==1?.47f:.395f);
                 var position=Position(in path,clock,path.retreat,turn);
                 var next=Position(in path,clock+CloudPath.Step,path.nextRetreat,turn);
                 var velocity=(next-position)/CloudPath.Step;
                 var outward=Vector3.ProjectOnPlane(position,Vector3.up).normalized;
                 float bank=Mathf.Clamp(Vector3.Cross(outward,velocity).y*.76f+10f*Mathf.Sin(clock*.52f+azimuth*3f+tide),-23,23);
-                float scale=path.bodyScale*Mathf.Lerp(1-path.sizeVariation,1+path.sizeVariation,size);
+                float tierSize=Layer==0?1.18f:Layer==1?.90f:.68f;
+                float scale=path.bodyScale*tierSize*Mathf.Lerp(1-path.sizeVariation,1+path.sizeVariation,size);
                 return new OrbitPose(path.center+position,velocity,scale,bank,kind);
             }
 
@@ -269,17 +274,22 @@ namespace Raid.Nereid
                 // Material moves through two compressed fronts. Their crests drift
                 // more slowly, so fish stream into the lip, fold over and peel away.
                 float u=azimuth+drift;
-                float lip=2*u-drift*.78f+tide;
-                float curl=3*u-drift*.51f+fold;
-                float bearing=u+path.compression*(.32f*Mathf.Sin(lip)+.070f*Mathf.Sin(curl));
+                float lip=2*u-drift*.78f+tide+Layer*.58f;
+                float curl=3*u-drift*.51f+fold+Layer*.37f;
+                float bearing=u+path.compression*(.37f*Mathf.Sin(lip)+.107f*Mathf.Sin(curl));
                 float crest=.5f-.5f*Mathf.Cos(lip);
-                float layer=height;
-                float radial=path.radius*(1.04f+depth+(.084f+.08f*layer)*Mathf.Sin(curl)+
-                    .056f*Mathf.Cos(lip)+.08f*layer)+spread*5.4f;
+                float fork=Mathf.SmoothStep(0,1,.5f+.55f*Mathf.Cos(2*bearing+tide-drift*.86f));
+                // These branches meet at the shoulder of the school, then diverge
+                // in depth and height. The water between them remains transparent.
+                float shelf=Layer==0?.94f:Layer==1?1.12f:1.40f;
+                float radial=path.radius*(shelf+depth+.065f*Mathf.Sin(curl)+.057f*Mathf.Cos(lip)+
+                    (.075f+.080f*fork)*height)+spread*5.4f;
                 radial+=Mathf.SmoothStep(15,0,Mathf.InverseLerp(-path.closing-WarningDrift,3,age));
-                float top=.48f+.29f*Mathf.Sin(u+tide)+.34f*Mathf.Sin(curl+.45f)+.21f*Mathf.Cos(lip);
-                float thickness=.44f+.78f*crest;
-                float rise=path.level+path.height*(top+layer*thickness)+.75f*Mathf.Sin(time*.62f+lag);
+                float silhouette=.49f+.32f*Mathf.Sin(bearing+tide)+.33f*Mathf.Sin(curl+.45f);
+                float branch=Layer==0?-.91f*fork:Layer==1?.26f*fork+.32f*Mathf.Sin(curl-1f):
+                    1.21f*fork+.26f*Mathf.Cos(bearing+fold);
+                float thickness=.52f+.91f*crest;
+                float rise=path.level+path.height*(silhouette+branch+height*thickness)+1.18f*Mathf.Sin(time*.48f+lag);
                 return (path.axis*Mathf.Cos(bearing)+path.cross*Mathf.Sin(bearing))*radial+
                     Vector3.up*(rise+Mathf.Min(12,spread*.86f));
             }
