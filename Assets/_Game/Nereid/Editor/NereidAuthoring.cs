@@ -468,19 +468,28 @@ namespace Raid.Nereid.Editor
             Mat("Nereid_Grate",new Color(.101f,.123f,.127f),.42f,.40f);
             Mat("Nereid_Rubber",new Color(.025f,.034f,.038f),.05f,.2f);
             Mat("Nereid_Lamp",new Color(1,.77f,.50f),.05f,.4f,2.45f);
-            Mat("Nereid_CreatureSkin",new Color(.34f,.295f,.226f),0,.245f);
-            Mat("Nereid_CreatureDark",new Color(.055f,.08f,.135f),.05f,.36f);
-            Mat("Nereid_CreatureGill",new Color(.21f,.09f,.145f),.02f,.48f);
+            Mat("Nereid_CreatureSkin",new Color(.290f,.205f,.132f),0,.145f);
+            Mat("Nereid_CreatureDark",new Color(.142f,.134f,.116f),0,.17f);
+            Mat("Nereid_CreatureGill",new Color(.28f,.188f,.135f),0,.17f);
             Mat("Nereid_CreatureIvory",new Color(.55f,.57f,.46f),.03f,.4f);
-            Mat("Nereid_CreatureEye",new Color(.9f,.34f,.07f),.05f,.48f,2);
-            foreach(string key in new[]{"Nereid_CreatureSkin","Nereid_CreatureDark","Nereid_CreatureGill"})
-            {var tissue=mats[key];tissue.shader=Shader.Find("RAID011/Living Tissue");tissue.SetFloat("_DetailStrength",.075f);tissue.SetFloat("_CavityDepth",.08f);tissue.SetColor("_VeinColor",new Color(.08f,.055f,.105f));EditorUtility.SetDirty(tissue);}
-            var hide=mats["Nereid_CreatureSkin"];
-            hide.shader=Shader.Find("RAID/NEREID/Bathyal hide");
-            hide.SetFloat("_CavityDepth",.36f);
-            hide.SetColor("_VeinColor",new Color(.105f,.105f,.083f));
-            hide.SetColor("_VentralColor",new Color(.52f,.285f,.165f));
-            EditorUtility.SetDirty(hide);
+            Mat("Nereid_CreatureEye",new Color(.51f,.29f,.092f),0,.38f);
+            void Coat(string key,Color marking,Color underside,float cavity)
+            {
+                var tissue=mats[key];
+                tissue.shader=Shader.Find("RAID/NEREID/Bathyal hide");
+                tissue.SetColor("_VeinColor",marking);
+                tissue.SetColor("_VentralColor",underside);
+                tissue.SetFloat("_CavityDepth",cavity);
+                EditorUtility.SetDirty(tissue);
+            }
+            Coat("Nereid_CreatureSkin",new(.092f,.085f,.062f),new(.48f,.255f,.141f),.36f);
+            Coat("Nereid_CreatureDark",new(.095f,.083f,.069f),new(.166f,.128f,.093f),.16f);
+            Coat("Nereid_CreatureGill",new(.17f,.1f,.073f),new(.30f,.188f,.119f),.18f);
+            var eye=mats["Nereid_CreatureEye"];
+            eye.shader=Shader.Find("RAID/NEREID/Bathyal iris");
+            eye.SetColor("_VeinColor",new Color(.129f,.08f,.05f));
+            eye.SetColor("_EmissionColor",new Color(.42f,.17f,.043f));
+            EditorUtility.SetDirty(eye);
             var glass=Mat("Nereid_Window",new Color(.1f,.24f,.28f,.12f),0,.72f);
             glass.shader=Shader.Find("RAID011/Factory Flow Glass");glass.SetColor("_BaseColor",new Color(.075f,.21f,.26f,.105f));glass.SetColor("_FlowColor",Color.black);EditorUtility.SetDirty(glass);
         }

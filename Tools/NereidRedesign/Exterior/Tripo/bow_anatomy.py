@@ -118,7 +118,7 @@ def prepare():
                         verts[ids[k]]=seat+n*(.055+(point[0]-c[0])*side*.94)
                 else:
                     if name.endswith('Dark'):
-                        vertical=(p[:,2]-c[2])*1.16
+                        vertical=-(p[:,2]-c[2])*1.16
                         aft=(p[:,1]-c[1])*2.25
                         deep=deep+.12
                     verts[ids]=dest+n*(.26+deep*1.52)[:,None]+up*vertical[:,None]+t*aft[:,None]
@@ -126,8 +126,15 @@ def prepare():
                 # Keep the gill petals behind the eye, seated on the newly expanded side bank.
                 z=29.65+(c[2]-25.16)*.92
                 y=5.21+.16*(z-30)
-                dest,n,up,t=surface(y,z,side);local=p-c
-                verts[ids]=dest+n*(.035+local[:,0]*side*.60)[:,None]+up*local[:,1,None]*.91+t*local[:,2,None]*1.05
+                local=p-c
+                max_height=max(.01,np.ptp(p[:,1])*.5)
+                for k,delta in enumerate(local):
+                    yy=y+delta[1]*.86
+                    zz=z+delta[2]*.76+.27*delta[1]
+                    seat,n,_,_=surface(yy,zz,side)
+                    taper=max(0.,1-(delta[1]/max_height)**2)
+                    inward=-.069+.105*taper+delta[0]*side*.19*taper
+                    verts[ids[k]]=seat+n*inward
             elif name.endswith('Skin') and len(ids)==774:
                 rings=p.reshape(-1,18,3);deformed=rings.copy()
                 for j,r in enumerate(rings[:9]):
@@ -168,7 +175,42 @@ def update_normals(part,points,original,polys):
     if additions:direct=np.vstack((direct,additions))
     normals.props[0]=array('d',direct.ravel());indices.props[0]=array(indices.props[0].typecode,ix)
 
-def publish(overrides=None,output=None):
+PIGMENT="Bathyal pigmentation"
+
+def pigment(points):
+    x,y,z=points.T
+    side=np.where(x<0,-.17,.14)
+    length=np.clip((z-17)/23,0,1)
+    wave=np.cos(z*1.28+y*.64+np.sin(z*.37+side)*.93+side)
+    stripe=smooth((wave-.22)/.63)
+    flank=np.clip((abs(x)-1.5)/3,0,1)*np.clip((y+.8)/4,0,1)
+    jaw=np.clip((6-y)/6,0,1)
+    return np.column_stack((np.clip(stripe*flank*.84+.19*np.clip((y-6)/5,0,1),0,1),
+        np.clip(jaw*.8+length**3*.46,0,1),np.clip(.55*stripe*flank+.20*(1-jaw),0,1),np.ones(len(x))))
+
+def colorfield(part):
+    return next((e for e in part.elems if e.id==b"LayerElementColor"),None)
+
+def write_pigment(part,values):
+    def prop(key,format,value):
+        return base.parse_fbx.FBXElem(key,[value],bytearray(format),[])
+    current=colorfield(part)
+    if current is None:
+        # Standard Blender FBX mapping: one direct color per vertex and a corner-to-vertex index.
+        indices=base.field(part,b"PolygonVertexIndex").props[0]
+        current=prop(b"LayerElementColor",b"I",0)
+        current.elems.extend([prop(b"Version",b"I",101),prop(b"Name",b"S",PIGMENT.encode()),
+                              prop(b"MappingInformationType",b"S",b"ByPolygonVertex"),
+                              prop(b"ReferenceInformationType",b"S",b"IndexToDirect"),
+                              prop(b"Colors",b"d",None),
+                              prop(b"ColorIndex",b"i",array(indices.typecode,(i if i>=0 else ~i for i in indices)))])
+        first_layer=base.field(part,b"Layer")
+        first_layer.elems.append(base.parse_fbx.FBXElem(b"LayerElement",[],bytearray(),[
+            prop(b"Type",b"S",b"LayerElementColor"),prop(b"TypedIndex",b"I",0)]))
+        part.elems.insert(part.elems.index(first_layer),current)
+    base.field(current,b"Colors").props[0]=array('d',np.clip(values,0,1).ravel())
+
+def publish(overrides=None,output=None,paint=None):
     root,version,geometry,fitted,polys=prepare()
     for name,points in fitted.items():
         part=geometry[name]
@@ -176,6 +218,19 @@ def publish(overrides=None,output=None):
         target=overrides[name] if overrides is not None else points
         if target.shape!=current.shape:raise ValueError("Preserve vertex count in "+name)
         update_normals(part,target,current,polys[name])
+    skin=geometry[NAMES[0]]
+    if paint is not None:write_pigment(skin,paint)
+    elif colorfield(skin) is None:write_pigment(skin,pigment(fitted[NAMES[0]]))
+    eyes=geometry["Nereid_CreatureEye"]
+    if colorfield(eyes) is None:
+        neutral=np.load(ARCHIVE)["Nereid_CreatureEye"]
+        coordinates=np.ones((len(neutral),4))
+        for ids in pieces(len(neutral),polys["Nereid_CreatureEye"]):
+            pp=neutral[ids]
+            coordinates[ids,0]=(pp[:,2]-pp[:,2].min())/np.ptp(pp[:,2])
+            coordinates[ids,1]=(pp[:,1]-pp[:,1].min())/np.ptp(pp[:,1])
+        write_pigment(eyes,coordinates)
+        base.field(colorfield(eyes),b"Name").props[0]=b"Iris coordinates"
     with base.encode_bin.FBXElem.enable_multithreading_cm():converted=base.encode(root)
     base.encode_bin.write(str(output or base.FBX),converted,version)
     return fitted
@@ -190,4 +245,9 @@ def from_scene():
         shape=o.data.shape_keys.key_blocks['Fitted bathyal anatomy']
         edits[name]=np.array([tuple(v.co) for v in shape.data])
     if set(edits)!=set(NAMES):raise ValueError("Expected all four fitted creature skin surfaces.")
-    publish(edits)
+    skin=next(o for o in view.objects if o.get("nereid_anatomy_mesh")==NAMES[0])
+    colors=skin.data.color_attributes.get(PIGMENT)
+    if colors is None or colors.domain!="POINT":raise ValueError("Keep the Bathyal pigmentation point color layer.")
+    raw=np.empty(len(colors.data)*4,dtype=np.float32)
+    colors.data.foreach_get("color",raw)
+    publish(edits,paint=raw.reshape((-1,4)))

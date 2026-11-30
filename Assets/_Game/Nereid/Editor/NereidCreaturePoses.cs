@@ -19,7 +19,7 @@ namespace Raid.Nereid.Editor
         // vertices of the repositioned short pair follow its new exterior articulation path.
         static readonly Vector3[] outerFeelers = new[]{new Vector3(5.45f,1,19.5f),new(8.9f,1.35f,20.6f),new(12.35f,2.85f,19.5f),new(15.3f,4.9f,17.3f),new(16.05f,5.45f,15.1f),new(15.65f,4.29f,14.11f),new(15.30f,3.55f,15.15f)};
 
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 4;
 
         void OnPostprocessModel(GameObject imported)
         {
@@ -28,7 +28,6 @@ namespace Raid.Nereid.Editor
             {
                 var mesh = filter.sharedMesh;
                 var vertices = mesh.vertices;
-                var pigments = filter.name.Contains("CreatureSkin") ? new Color32[vertices.Length] : null;
                 var feelers = mesh.uv2;
                 var breath = new Vector3[vertices.Length];
                 var sine = new Vector3[vertices.Length];
@@ -49,32 +48,15 @@ namespace Raid.Nereid.Editor
                     inhale += new Vector3(Mathf.Sign(p.x)*.31f,.13f,-.095f)*lateral;
                     inhale.y += .13f*chamber*chest;
                     breath[i] = inverse.MultiplyVector(inhale);
-                    if (pigments != null) pigments[i]=SkinPigment(p);
                     if(p.z>22) continue;
                     ArmPose(p,feelers.Length == vertices.Length && feelers[i].x > .5f,out Vector3 a,out Vector3 b);
                     sine[i]=inverse.MultiplyVector(a);
                     cosine[i]=inverse.MultiplyVector(b);
                 }
-                if (pigments != null) mesh.colors32 = pigments;
                 mesh.AddBlendShapeFrame("NereidInhale",100,breath,null,null);
                 mesh.AddBlendShapeFrame("NereidReach",100,sine,null,null);
                 mesh.AddBlendShapeFrame("NereidCurl",100,cosine,null,null);
             }
-        }
-
-        // Body-space drawing survives skin deformation and all light states without texture samples.
-        static Color32 SkinPigment(Vector3 p)
-        {
-            float side = p.x<0 ? -.17f : .14f;
-            float length = Mathf.InverseLerp(17,40,p.z);
-            float turn = p.z*1.28f+p.y*.64f+Mathf.Sin(p.z*.37f+side)*.93f+side;
-            float stripe = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.22f,.85f,Mathf.Cos(turn)));
-            float flank = Mathf.Clamp01((Mathf.Abs(p.x)-1.5f)/3f)*Mathf.Clamp01((p.y+.8f)/4f);
-            float jaw = Mathf.Clamp01((6-p.y)/6);
-            float pale = Mathf.Clamp01(jaw*.8f+Mathf.Pow(length,3)*.46f);
-            float marking = Mathf.Clamp01(stripe*flank*.84f+.19f*Mathf.Clamp01((p.y-6)/5));
-            float crease = Mathf.Clamp01(.55f*stripe*flank+.20f*(1-jaw));
-            return new Color(marking,pale,crease,1);
         }
 
         static void ArmPose(Vector3 point,bool outerFeeler,out Vector3 sine,out Vector3 cosine)

@@ -35,6 +35,7 @@ Shader "RAID/NEREID/Bathyal hide"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #define _SPECULAR_SETUP 1
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Assets/_Game/Materials/FacetNormal.hlsl"
             struct Varyings {float4 positionCS:SV_POSITION;float3 positionWS:TEXCOORD0;float3 positionOS:TEXCOORD1;half3 normalWS:TEXCOORD2;half fog:TEXCOORD3;half3 motif:TEXCOORD4;};
@@ -46,7 +47,7 @@ Shader "RAID/NEREID/Bathyal hide"
             }
             half4 frag(Varyings input):SV_Target
             {
-                half3 normal=FacetNormalWS(input.positionWS,input.normalWS);
+                half3 normal=SafeNormalize(lerp(normalize(input.normalWS),FacetNormalWS(input.positionWS,input.normalWS),.62));
                 half3 maps=saturate(input.motif);
                 half cavity=maps.b*_CavityDepth;
                 half3 viewDir=SafeNormalize(GetWorldSpaceViewDir(input.positionWS));
@@ -57,10 +58,10 @@ Shader "RAID/NEREID/Bathyal hide"
                 lighting.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(input.positionCS);lighting.shadowMask=half4(1,1,1,1);
                 // Coarse chromatophore bands and a warmer ventral zone are painted on the imported vertices.
                 half3 hide=lerp(_BaseColor.rgb,_VentralColor.rgb,maps.g*.79);
-                hide=lerp(hide,_VeinColor.rgb,maps.r*.81);
+                hide=lerp(hide,_VeinColor.rgb,maps.r*.94);
                 SurfaceData surface=(SurfaceData)0;
                 surface.albedo=hide*(1-cavity*.38);
-                surface.metallic=0;surface.specular=half3(.1,.085,.07);
+                surface.metallic=0;surface.specular=half3(.009,.008,.006);
                 surface.smoothness=saturate(_Smoothness-.08*maps.r+.06*maps.g);
                 surface.normalTS=half3(0,0,1);surface.occlusion=1-cavity*.48;surface.alpha=1;
                 half4 color=UniversalFragmentPBR(lighting,surface);
@@ -68,6 +69,11 @@ Shader "RAID/NEREID/Bathyal hide"
                 half grazing=pow(1-saturate(dot(normal,viewDir)),3);
                 half wrap=saturate((dot(normal,key.direction)+.65)/1.65);
                 color.rgb+=_VentralColor.rgb*.023*key.color*key.shadowAttenuation*grazing*wrap*(1-cavity);
+                // Chromatic compression prevents a cool work lamp from bleaching the entire flank.
+                half bright=max(max(color.r,color.g),color.b);
+                color.rgb=color.rgb/(1+.64*bright);
+                color.rgb*=lerp(half3(1,1,1),half3(1.03,.90,.76),saturate(bright)*.50);
+                color.rgb+=hide*.034*(1-cavity);
                 color.rgb=MixFog(color.rgb,input.fog);return color;
             }
             ENDHLSL

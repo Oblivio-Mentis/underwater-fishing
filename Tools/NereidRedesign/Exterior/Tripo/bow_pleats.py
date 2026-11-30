@@ -1,4 +1,4 @@
-﻿"""Shape the existing FBX skin in place. All five meshes keep their object IDs, UVs and rig topology."""
+"""Shape the existing FBX skin in place. All five meshes keep their object IDs, UVs and rig topology."""
 from array import array
 from pathlib import Path
 from math import atan2, cos, pi, sin, sqrt
@@ -114,12 +114,21 @@ def add_to_source():
     scene=bpy.data.scenes.new("Bow creature - living muscle relief")
     bpy.context.window.scene=scene
     try:
-        bpy.ops.import_scene.fbx(filepath=str(FBX),use_custom_normals=False)
+        bpy.ops.import_scene.fbx(filepath=str(FBX),use_custom_normals=False,colors_type="LINEAR")
         from Tripo import bow_anatomy
-        fitted=bow_anatomy.prepare()[3]
+        _,_,geometries,fitted,_=bow_anatomy.prepare()
         rest=np.load(bow_anatomy.ARCHIVE)
         for obj in scene.objects:
             if obj.name not in fitted:continue
+            if obj.name==SKIN:
+                layers=obj.data.color_attributes
+                old=layers.get(bow_anatomy.PIGMENT)
+                if old is not None:layers.remove(old)
+                colors=layers.new(bow_anatomy.PIGMENT,'FLOAT_COLOR','POINT')
+                native=bow_anatomy.colorfield(geometries[SKIN])
+                source=field(native,b"Colors").props[0] if native else bow_anatomy.pigment(fitted[SKIN]).ravel()
+                colors.data.foreach_set("color",np.asarray(source,dtype=np.float32))
+                layers.active_color=colors
             obj["nereid_anatomy_mesh"]=obj.name
             basis=obj.shape_key_add(name="Revision 01 rest")
             sculpted=obj.shape_key_add(name="Fitted bathyal anatomy")
@@ -127,7 +136,7 @@ def add_to_source():
                 basis.data[i].co=p
                 sculpted.data[i].co=q
             sculpted.value=1
-        swatches={"Skin":(.235,.162,.105),"Dark":(.061,.059,.047),"Gill":(.295,.125,.094),"Ivory":(.51,.39,.27),"Eye":(.94,.30,.06)}
+        swatches={"Skin":(.290,.205,.132),"Dark":(.142,.134,.116),"Gill":(.28,.188,.135),"Ivory":(.51,.39,.27),"Eye":(.51,.29,.092)}
         for obj in scene.objects:
             if obj.type!="MESH":continue
             for mat in obj.data.materials:

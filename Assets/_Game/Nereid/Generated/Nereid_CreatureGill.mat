@@ -21,7 +21,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Nereid_CreatureGill
-  m_Shader: {fileID: 4800000, guid: 9ab19c8523c140adb521fa3587a1feb6, type: 3}
+  m_Shader: {fileID: 4800000, guid: 4fce3b15280752ff93ebd068074b6d3f, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -101,7 +101,7 @@ Material:
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
     - _BumpScale: 1
-    - _CavityDepth: 0.08
+    - _CavityDepth: 0.18
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
     - _Cull: 2
@@ -120,7 +120,7 @@ Material:
     - _Parallax: 0.005
     - _QueueOffset: 0
     - _ReceiveShadows: 1
-    - _Smoothness: 0.48
+    - _Smoothness: 0.17
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 1
@@ -130,10 +130,11 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.21, g: 0.09, b: 0.145, a: 1}
+    - _VentralColor: {r: 0.3, g: 0.188, b: 0.119, a: 1}
+    - _BaseColor: {r: 0.28, g: 0.188, b: 0.135, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
-    - _VeinColor: {r: 0.08, g: 0.055, b: 0.105, a: 1}
+    - _VeinColor: {r: 0.17, g: 0.1, b: 0.073, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
