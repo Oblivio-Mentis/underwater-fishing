@@ -207,7 +207,6 @@ namespace Raid.Editor
                 krakenEnabled=deep,
                 anglerTerritories=territories.Select((point,i)=>Marker(group,$"Сталкер · зона {i+1}",point)).ToArray(),
                 raiderArrival=Marker(group,"Налётчик · прибытие",tuning.waveSpawn),
-                clamSite=Marker(group,"Моллюск · место на дне",tuning.clamAnchor),
                 krakenSite=deep?Marker(group,"Кракен · место на дне",tuning.krakenAnchor):null,
                 eelPatrol=deep?ThreatDirector.DefaultEelPatrol.Select((p,i)=>Marker(group,$"Угорь · патруль {i+1}",p)).ToArray():null
             };

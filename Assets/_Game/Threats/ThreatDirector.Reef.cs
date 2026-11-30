@@ -24,13 +24,11 @@ namespace Raid
             return marker?marker.position:DefaultEelPatrol[Mathf.Clamp(index,0,DefaultEelPatrol.Length-1)];
         }
         readonly RaycastHit[] huntHits = new RaycastHit[16];
-        public static Vector3 ClamBed => Instance && Instance.Reef.HasClam ? Instance.Reef.Clam : Instance && Instance.tuning ? Instance.ClamArrival : new Vector3(29,-15.9f,-33);
         public static Vector3 Rift => Instance && Instance.Reef.HasKraken ? Instance.Reef.Kraken : Instance && Instance.tuning ? Instance.KrakenArrival : new Vector3(48,-14,-50);
         readonly SyncVar<ReefSnapshot> reefState=new();
         public ReefSnapshot Reef => reefState.Value;
         const float ThinkPeriod=.12f;
         float reefArrivalAt, nextThink,krakenCharge,krakenClock;
-        DiverMotor clampedDiver;
         sealed class EelMemory
         {
             internal float cooldown,delay,blindTime,routeAt;
@@ -39,15 +37,14 @@ namespace Raid
             internal DiverMotor target;
         }
         EelMemory mainEel=new();
-        float clamCooldown;
         NereidFauna reefView;
         ReefEncounterAudio reefAudio;
         void ResetReef()
         {
             reefState.Value=default;
             ResetNightEncounters();
-            clampedDiver=null;mainEel.target=null;ResetAngler();
-            nextThink=mainEel.cooldown=mainEel.delay=clamCooldown=krakenClock=krakenCharge=0;
+            mainEel.target=null;ResetAngler();
+            nextThink=mainEel.cooldown=mainEel.delay=krakenClock=krakenCharge=0;
             reefArrivalAt=0; mainEel.blindTime=mainEel.routeAt=0;
             mainEel.waypoint=0;
         }
@@ -66,9 +63,9 @@ namespace Raid
             var reef=reefState.Value;
             reef.Active = true;
             reef.Deep = depthTier > 1;
-            bool clamEnabled=SpawnLayout?.clamEnabled==true;
-            if(!clamEnabled)reef.HasClam=false;
-            bool seekClam=clamEnabled && !reef.HasClam;
+            // Keep the legacy fields in the published snapshot for existing FishNet readers.
+            reef.HasClam=reef.ClamClosed=false;
+            reef.Clam=default;
             bool night=w.IsNight;
             if(!EelEnabled && reef.HasEel)
             {
@@ -79,34 +76,14 @@ namespace Raid
             if(!night && !(SpawnLayout?.krakenEnabled??reef.Deep))reef.HasKraken=false;
             bool seekEel=EelEnabled && !reef.HasEel;
             bool seekKraken=(night || (SpawnLayout?.krakenEnabled??reef.Deep)) && !reef.HasKraken;
-            if (Time.time >= reefArrivalAt && (seekClam || seekEel || seekKraken))
+            if (Time.time >= reefArrivalAt && (seekEel || seekKraken))
             {
                 reefArrivalAt = Time.time + 1;
-                if (seekClam) reef.HasClam = TryBottomSite(ClamArrival, tuning.clamArrivalRadius, 1.15f*tuning.clamScale, out reef.Clam);
                 if (seekKraken) reef.HasKraken = TryBottomSite(KrakenArrival, tuning.krakenArrivalRadius, 1.8f*tuning.krakenScale, out reef.Kraken);
                 if (seekEel && Time.time >= nextCagedEelArrival) reef.HasEel = TryEelEntry(ref reef);
             }
             bool winch=w.Team.hoistPhase==HoistPhase.Raising || w.Team.hoistPhase==HoistPhase.Returning;
             bool movingWinch=winch&&w.container!=null;
-            clamCooldown-=dt;
-            if(clampedDiver!=null)
-            {
-                if(!reef.HasClam||!CanHunt(clampedDiver)||!clampedDiver.IsTrapped||Vector3.Distance(clampedDiver.transform.position,reef.Clam)>3.4f*tuning.clamScale)
-                {clampedDiver=null;clamCooldown=5;}
-                else
-                {
-                    clampedDiver.DamageFromCreature(1.4f*dt);
-                    // Solo still gets the timed escape built into the diver. In co-op, a teammate can pry it open with F.
-                    if(DiverMotor.ServerDivers.Count>1)clampedDiver.Trap();
-                }
-            }
-            else if(reef.HasClam && clamCooldown<=0)
-            {
-                var target=Nearest(reef.Clam,1.7f*tuning.clamScale);
-                if(target!=null)
-                {target.Trap();clampedDiver=target;main.Message="Донный капкан захлопнулся. Напарник может разжать створки (F).";}
-            }
-            reef.ClamClosed=clampedDiver!=null;
             if (reef.HasEel) TickEel(ref reef,dt,ref main);
             TickNightEncounters(ref main,dt);
             if (reef.HasKraken) TickKraken(ref reef,dt,movingWinch,ref main);

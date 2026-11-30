@@ -6228,38 +6228,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 116796281}
   m_Mesh: {fileID: 4300000, guid: d19a1992a9aa4274db1d854676cb8e8b, type: 2}
---- !u!1 &117006553
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 117006554}
-  m_Layer: 0
-  m_Name: "\u041C\u043E\u043B\u043B\u044E\u0441\u043A \xB7 \u043C\u0435\u0441\u0442\u043E
-    \u043D\u0430 \u0434\u043D\u0435"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &117006554
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 117006553}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 29, y: -15.9, z: -33}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1856898321}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &120684681
 GameObject:
   m_ObjectHideFlags: 0
@@ -15919,7 +15887,6 @@ MonoBehaviour:
   shallows:
     anglerEnabled: 1
     raiderEnabled: 1
-    clamEnabled: 0
     eelEnabled: 0
     krakenEnabled: 0
     anglerTerritories:
@@ -15927,13 +15894,11 @@ MonoBehaviour:
     - {fileID: 1941813022}
     raiderArrival: {fileID: 1690184609}
     defenseApproaches: []
-    clamSite: {fileID: 117006554}
     krakenSite: {fileID: 0}
     eelPatrol: []
   rift:
     anglerEnabled: 1
     raiderEnabled: 1
-    clamEnabled: 0
     eelEnabled: 0
     krakenEnabled: 1
     anglerTerritories:
@@ -15941,7 +15906,6 @@ MonoBehaviour:
     - {fileID: 1941813122}
     raiderArrival: {fileID: 1532444249}
     defenseApproaches: []
-    clamSite: {fileID: 1690406860}
     krakenSite: {fileID: 1516614161}
     eelPatrol:
     - {fileID: 1993776617}
@@ -98640,38 +98604,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1856898321}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1690406859
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1690406860}
-  m_Layer: 0
-  m_Name: "\u041C\u043E\u043B\u043B\u044E\u0441\u043A \xB7 \u043C\u0435\u0441\u0442\u043E
-    \u043D\u0430 \u0434\u043D\u0435"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1690406860
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1690406859}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 29, y: -15.9, z: -33}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2136589265}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1691263537
 GameObject:
   m_ObjectHideFlags: 0
@@ -109399,7 +109331,6 @@ Transform:
   - {fileID: 459664090}
   - {fileID: 1941813022}
   - {fileID: 1690184609}
-  - {fileID: 117006554}
   m_Father: {fileID: 278476751}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1857034497
@@ -126815,7 +126746,6 @@ Transform:
   - {fileID: 430756104}
   - {fileID: 1941813122}
   - {fileID: 1532444249}
-  - {fileID: 1690406860}
   - {fileID: 1516614161}
   - {fileID: 1993776617}
   - {fileID: 1355676816}

@@ -41,9 +41,9 @@ namespace Raid.Editor
         Vector2 scroll;
         static readonly string[] Pages={"Объект","Спавн","Параметры"};
         static readonly (string field,string label)[] SpawnFields={
-            ("anglerEnabled","Сталкер"),("raiderEnabled","Налётчик"),("clamEnabled","Моллюск"),
+            ("anglerEnabled","Сталкер"),("raiderEnabled","Налётчик"),
             ("eelEnabled","Угорь"),("krakenEnabled","Кракен"),("raiderArrival","Прибытие налётчика"),
-            ("clamSite","Место моллюска"),("krakenSite","Место кракена"),
+            ("krakenSite","Место кракена"),
             ("anglerTerritories","Зоны сталкера"),("eelPatrol","Патруль угря"),("defenseApproaches","Заходы атакующих групп")
         };
 
@@ -174,7 +174,7 @@ namespace Raid.Editor
             var zones=layout.ForDepth(depth+1);
             var data=new SerializedObject(layout);
             var map=data.FindProperty(depth==0?"shallows":"rift");
-            EditorGUILayout.HelpBox("Выберите маркер и двигайте его инструментом Move. Моллюск и кракен привязываются к дну. Точка сталкера и патруль угря задают центр области прибытия.",MessageType.Info);
+            EditorGUILayout.HelpBox("Выберите маркер и двигайте его инструментом Move. Место кракена привязывается к дну. Точка сталкера и патруль угря задают центр области прибытия.",MessageType.Info);
             using(new EditorGUI.DisabledScope(Application.isPlaying))
             {
                 foreach(var (field,label) in SpawnFields)
@@ -189,22 +189,21 @@ namespace Raid.Editor
                 if(GUILayout.Button("+ Зона сталкера"))
                     zones.anglerTerritories=AddSpawn(layout,zones.anglerTerritories,"Сталкер",zones.raiderArrival);
                 if(zones.eelEnabled && GUILayout.Button("+ Участок патруля угря"))
-                    zones.eelPatrol=AddSpawn(layout,zones.eelPatrol,"Угорь",zones.krakenSite?zones.krakenSite:zones.clamSite);
+                    zones.eelPatrol=AddSpawn(layout,zones.eelPatrol,"Угорь",zones.krakenSite?zones.krakenSite:zones.raiderArrival);
             }
             using(new EditorGUILayout.HorizontalScope())
             using(new EditorGUI.DisabledScope(Application.isPlaying))
             {
                 if(zones.krakenEnabled && !zones.krakenSite && GUILayout.Button("+ Место кракена"))
-                    zones.krakenSite=AddSpawn(layout,null,"Кракен",zones.clamSite)[0];
+                    zones.krakenSite=AddSpawn(layout,null,"Кракен",zones.raiderArrival)[0];
                 if(GUILayout.Button("+ Заход стаи"))
                     zones.defenseApproaches=AddSpawn(layout,zones.defenseApproaches,"Заход стаи",zones.raiderArrival);
                 if(GUILayout.Button("+ Укрытие крабов"))
-                    layout.crabDens=AddSpawn(layout,layout.crabDens,"Укрытие крабов",zones.clamSite);
+                    layout.crabDens=AddSpawn(layout,layout.crabDens,"Укрытие крабов",zones.raiderArrival);
                 if(GUILayout.Button("+ Место находки"))
-                    layout.goshaJunkSites=AddSpawn(layout,layout.goshaJunkSites,"Находка Гоши",zones.clamSite);
+                    layout.goshaJunkSites=AddSpawn(layout,layout.goshaJunkSites,"Находка Гоши",zones.raiderArrival);
             }
             Pick("Налётчик",zones.raiderArrival);
-            Pick("Моллюск",zones.clamSite);
             Pick("Кракен",zones.krakenSite);
             foreach(var marker in zones.anglerTerritories??System.Array.Empty<Transform>())if(marker)Pick(marker.name,marker);
             foreach(var marker in zones.eelPatrol??System.Array.Empty<Transform>())if(marker)Pick(marker.name,marker);
@@ -296,7 +295,6 @@ namespace Raid.Editor
             foreach(var area in new[]{layout.shallows,layout.rift})
             {
                 DrawMarker(area.raiderArrival,new Color(1,.4f,.28f));
-                DrawMarker(area.clamSite,new Color(.9f,.77f,.4f));
                 DrawMarker(area.krakenSite,new Color(.95f,.45f,.7f));
                 foreach(var point in area.anglerTerritories??System.Array.Empty<Transform>())DrawMarker(point,Color.cyan);
                 var patrol=(area.eelPatrol??System.Array.Empty<Transform>()).Where(x=>x).ToArray();
