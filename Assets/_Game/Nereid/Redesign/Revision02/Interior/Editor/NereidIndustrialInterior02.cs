@@ -19,7 +19,11 @@ namespace Raid.Nereid.Editor
                 throw new InvalidOperationException("Industrial outfitting requires the stopped Nereid vessel scene.");
             BakeModules();
             var existing = vessel.Find(RootName);
-            if (existing) return existing;
+            if (existing)
+            {
+                MountFrames(vessel, existing);
+                return existing;
+            }
             var root = Group(vessel, RootName);
             var hall = Group(root, "01 Containment and specimen gallery");
             var shop = Group(root, "02 Harpoon fitting shop");
@@ -37,8 +41,30 @@ namespace Raid.Nereid.Editor
                     FrameSwitch(station, face, shop);
             }
             RetireLegacySurfaces(vessel);
+            MountFrames(vessel, root);
             EditorSceneManager.MarkSceneDirty(vessel.gameObject.scene);
             return root;
+        }
+
+        static void MountFrames(Transform vessel, Transform root)
+        {
+            // The display carrier can be raised or tilted by an artist. The guard follows
+            // the same physical face and keeps its world-space dimensions during installation.
+            foreach (var station in vessel.GetComponentsInChildren<ShipConsole>(false))
+            {
+                if (!station.screenAnchor || (!station.IsMonitor && station.kind != ShipConsoleKind.Sleep)) continue;
+                string label = station.IsMonitor ? station.kind + " | display seal" : "Sleep request | guarded operating face";
+                if (station.screenAnchor.Find(label)) continue;
+                foreach (Transform room in root)
+                {
+                    var bezel = room.Find(label);
+                    if (!bezel) continue;
+                    Undo.SetTransformParent(bezel, station.screenAnchor, "Seat instrument coaming");
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(bezel);
+                    EditorSceneManager.MarkSceneDirty(vessel.gameObject.scene);
+                    break;
+                }
+            }
         }
 
         static Transform Group(Transform parent, string name)

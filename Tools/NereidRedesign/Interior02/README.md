@@ -35,7 +35,7 @@ $models = "Assets/_Game/Nereid/Redesign/Revision02/Interior/Models"
 ```powershell
 $proof = "$env:TEMP/Nereid-Jaw-Reimport"
 & blender -b "$art/Catalog/NereidMachinery.blend" --python-exit-code 2 -P "$art/publish.py" -- --proof --output $proof
-& Unity -batchmode -nographics -noaudio -quit -projectPath (Get-Location).Path -executeMethod Raid.Nereid.Editor.NereidIndustrialReimport02.Verify -industrial-proof-dir $proof -logFile "$proof/unity.log"
+& Unity -batchmode -noaudio -quit -projectPath (Get-Location).Path -executeMethod Raid.Nereid.Editor.NereidIndustrialReimport02.Verify -industrial-proof-dir $proof -industrial-proof-images -logFile "$proof/unity.log"
 ```
 
-[Отчёт проверенного импорта](Catalog/UnityReimport.json) содержит размер неподвижной губки до и после, размеры соседней детали, четыре меша, пять общих материалов и GUID временного объекта.
+[Отчёт проверенного импорта](Catalog/UnityReimport.json) содержит размер неподвижной губки до и после, размеры соседней детали, четыре меша, пять общих материалов и GUID временного объекта. Две фотографии показывают одинаковую проекцию Unity Preview до и после замены FBX. [Исходная геометрия](Catalog/UnityJawBefore.png) · [Расширенная губка](Catalog/UnityJawAfter.png).

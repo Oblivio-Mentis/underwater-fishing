@@ -44,9 +44,12 @@ namespace Raid.Nereid.Editor
                 if (!AssetDatabase.CopyAsset(source, dst)) throw new IOException("Could not duplicate reference FBX");
                 Refresh(dst);
                 var original = Measure(dst);
+                bool images = Array.IndexOf(cmd, "-industrial-proof-images") >= 0;
+                if (images) Photograph(dst, Path.Combine(proof, "UnityJawBefore.png"));
                 File.Copy(altered, dst, true);
                 Refresh(dst);
                 var changed = Measure(dst);
+                if (images) Photograph(dst, Path.Combine(proof, "UnityJawAfter.png"));
                 var before = original.jaw;
                 var after = changed.jaw;
                 float stretch = Mathf.Max(after.x / before.x, after.y / before.y, after.z / before.z);
@@ -61,6 +64,53 @@ namespace Raid.Nereid.Editor
                 Debug.Log("NEREID INDUSTRIAL REIMPORT PASS. Widened authoring axis by " + stretch.ToString("F3"));
             }
             finally { AssetDatabase.DeleteAsset(root); }
+        }
+
+
+        static void Photograph(string asset, string file)
+        {
+            var preview = new PreviewRenderUtility();
+            Texture2D image = null;
+            bool asyncCompilation = ShaderUtil.allowAsyncCompilation;
+            try
+            {
+                ShaderUtil.allowAsyncCompilation = false;
+                var vise = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(asset));
+                preview.AddSingleGO(vise);
+                var bounds = vise.GetComponentsInChildren<MeshRenderer>().Select(r => r.bounds)
+                    .Aggregate((a, b) => { a.Encapsulate(b); return a; });
+                var camera = preview.camera;
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = new Color(.13f, .17f, .18f);
+                camera.orthographic = true;
+                camera.orthographicSize = .27f;
+                camera.transform.position = bounds.center + new Vector3(.61f, .45f, -.92f);
+                camera.transform.LookAt(bounds.center);
+                camera.nearClipPlane = .02f;
+                camera.farClipPlane = 4;
+                preview.ambientColor = new Color(.45f, .49f, .51f);
+                preview.lights[0].transform.rotation = Quaternion.Euler(33, -27, 0);
+                preview.lights[0].intensity = .93f;
+                preview.lights[0].color = new Color(1, .9f, .77f);
+                preview.lights[1].transform.rotation = Quaternion.Euler(43, 138, 0);
+                preview.lights[1].intensity = .64f;
+                preview.lights[1].color = new Color(.72f, .89f, 1);
+                // Warm the preview camera and its actual URP material variants on the first asset too.
+                for (int frame = 0; frame < 2; ++frame)
+                {
+                    if (image) UnityEngine.Object.DestroyImmediate(image);
+                    preview.BeginStaticPreview(new Rect(0, 0, 1000, 670));
+                    preview.Render(true);
+                    image = preview.EndStaticPreview();
+                }
+                File.WriteAllBytes(file, image.EncodeToPNG());
+            }
+            finally
+            {
+                if (image) UnityEngine.Object.DestroyImmediate(image);
+                ShaderUtil.allowAsyncCompilation = asyncCompilation;
+                preview.Cleanup();
+            }
         }
 
         static void Refresh(string asset)

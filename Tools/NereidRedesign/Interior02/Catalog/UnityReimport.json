@@ -2,7 +2,7 @@
     "passed": true,
     "original": {
         "fileHash": "7C70F951678E49743F8371DFBBD34ECD71B517903ECDE50594F91BA4F05B534E",
-        "modelGuid": "760bb1a0b746d034c973700ff942400c",
+        "modelGuid": "c1f8c18cf085b2b4294f7a9983ad9027",
         "jaw": {
             "x": 0.19900000095367433,
             "y": 0.2529098689556122,
@@ -24,7 +24,7 @@
     },
     "widerJaw": {
         "fileHash": "30C07470BC7E335BF5B4866C2E60EFD19093B23E2DFF9FAD14DFBBF5739B0AE2",
-        "modelGuid": "760bb1a0b746d034c973700ff942400c",
+        "modelGuid": "c1f8c18cf085b2b4294f7a9983ad9027",
         "jaw": {
             "x": 0.19900000095367433,
             "y": 0.2529098689556122,
