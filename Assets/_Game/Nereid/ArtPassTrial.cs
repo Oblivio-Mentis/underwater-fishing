@@ -255,8 +255,45 @@ namespace Raid.Nereid
 
         void CaptureImage(Mark mark)
         {
+            if (mark.prop == "deck-plan" || mark.prop == "bridge-plan")
+            {
+                CaptureDeckSection(mark);
+                return;
+            }
             if(mark.prop=="shoal")PrepareShoalStill?.Invoke(eye);
             UiQaProbe.CapturePeerCamera(Path.Combine(folder,mark.name+".png"));
+        }
+
+        // A horizontal camera clipping plane reveals the actual furnished decks.
+        // This is a review view only, with every physical object and light left active.
+        void CaptureDeckSection(Mark mark)
+        {
+            var ship = NereidVessel.Active.transform;
+            bool bridge = mark.prop == "bridge-plan";
+            float sectionY = bridge ? 6.60f : 2.36f;
+            float z = bridge ? -27.2f : -10.8f;
+            var pose = eye.transform;
+            var originalPosition = pose.position;
+            var originalRotation = pose.rotation;
+            float originalNear = eye.nearClipPlane;
+            float originalSize = eye.orthographicSize;
+            bool originalProjection = eye.orthographic;
+            try
+            {
+                Vector3 center = ship.TransformPoint(new Vector3(0, sectionY, z));
+                pose.SetPositionAndRotation(center + ship.up * 2f, Quaternion.LookRotation(-ship.up, ship.right));
+                eye.nearClipPlane = 2f;
+                eye.orthographic = true;
+                eye.orthographicSize = ship.TransformVector(Vector3.right * (bridge ? 5.25f : 12.50f)).magnitude;
+                UiQaProbe.CapturePeerCamera(Path.Combine(folder, mark.name + ".png"), 0, false);
+            }
+            finally
+            {
+                eye.nearClipPlane = originalNear;
+                eye.orthographicSize = originalSize;
+                eye.orthographic = originalProjection;
+                pose.SetPositionAndRotation(originalPosition, originalRotation);
+            }
         }
 
         IEnumerator Measure(Sample sample)

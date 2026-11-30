@@ -6148,6 +6148,37 @@ MonoBehaviour:
   _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
   _initializedTimestamp: 0
+--- !u!1 &109712729
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 109712730}
+  m_Layer: 0
+  m_Name: Audio socket - Separator
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &109712730
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 109712729}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 629525768}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &110489000
 GameObject:
   m_ObjectHideFlags: 0
@@ -11924,6 +11955,37 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!1 &215598515
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 215598516}
+  m_Layer: 0
+  m_Name: Audio socket - Monitor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &215598516
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 215598515}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 393654936}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &215716105
 GameObject:
   m_ObjectHideFlags: 0
@@ -12311,6 +12373,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 217759536}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &219089657
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 219089658}
+  m_Layer: 0
+  m_Name: Audio socket - Parcel mechanism
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &219089658
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 219089657}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1109274414}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &222588132
 GameObject:
   m_ObjectHideFlags: 0
@@ -14007,7 +14100,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 5244996286796412809, guid: 3008cfee02ecb9a4884b3774e9a58177, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1395045311}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 5868413170836159863, guid: 3008cfee02ecb9a4884b3774e9a58177, type: 3}
       insertIndex: -1
@@ -14016,6 +14112,11 @@ PrefabInstance:
 --- !u!4 &250010565 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 405643484293786917, guid: 3008cfee02ecb9a4884b3774e9a58177, type: 3}
+  m_PrefabInstance: {fileID: 250010564}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &250010566 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5244996286796412809, guid: 3008cfee02ecb9a4884b3774e9a58177, type: 3}
   m_PrefabInstance: {fileID: 250010564}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &250093933
@@ -21994,7 +22095,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 8974244826116018136, guid: 6e208007f90bcc641b155b3ace4b155d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 913986588}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6e208007f90bcc641b155b3ace4b155d, type: 3}
 --- !u!4 &364207523 stripped
@@ -22016,6 +22120,11 @@ MonoBehaviour:
 --- !u!4 &364207525 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2090046339771382779, guid: 6e208007f90bcc641b155b3ace4b155d, type: 3}
+  m_PrefabInstance: {fileID: 364207522}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &364207526 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8974244826116018136, guid: 6e208007f90bcc641b155b3ace4b155d, type: 3}
   m_PrefabInstance: {fileID: 364207522}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &365044882
@@ -24044,7 +24153,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 794908200249830051, guid: 0cba24d2bb08a4c468965c6ebd598503, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 215598516}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 1937854525852069665, guid: 0cba24d2bb08a4c468965c6ebd598503, type: 3}
       insertIndex: -1
@@ -24053,6 +24165,11 @@ PrefabInstance:
 --- !u!4 &393654935 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3499569140125945675, guid: 0cba24d2bb08a4c468965c6ebd598503, type: 3}
+  m_PrefabInstance: {fileID: 393654934}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &393654936 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 794908200249830051, guid: 0cba24d2bb08a4c468965c6ebd598503, type: 3}
   m_PrefabInstance: {fileID: 393654934}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &393796098
@@ -25171,6 +25288,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 405457711}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &406741927
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 406741928}
+  m_Layer: 0
+  m_Name: Audio socket - Separator
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &406741928
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 406741927}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1593204373}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &414491944
 GameObject:
   m_ObjectHideFlags: 0
@@ -26297,6 +26445,37 @@ MonoBehaviour:
   connectionVolume:
     m_Center: {x: 2.26, y: 0.38000005, z: -1}
     m_Extent: {x: 0.475, y: 0.475, z: 0.475}
+--- !u!1 &426177896
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 426177897}
+  m_Layer: 0
+  m_Name: Audio socket - Sea seal
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &426177897
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 426177896}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 567803831}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &426580991
 GameObject:
   m_ObjectHideFlags: 0
@@ -28079,6 +28258,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 914986620058938775, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
       insertIndex: -1
       addedObject: {fileID: 159757864}
+    - targetCorrespondingSourceObject: {fileID: 142018643222249711, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1344775907}
+    - targetCorrespondingSourceObject: {fileID: 2095573926645325534, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 655195107}
     - targetCorrespondingSourceObject: {fileID: 2226065860701643259, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
       insertIndex: -1
       addedObject: {fileID: 296298708}
@@ -28232,6 +28417,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 682814186691829744, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1109274414}
+    - targetCorrespondingSourceObject: {fileID: 5079439493212349799, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 574274806}
     - targetCorrespondingSourceObject: {fileID: 7237584216820237662, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
       insertIndex: -1
       addedObject: {fileID: 638560524}
@@ -28265,6 +28453,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 9191487401864339521, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1097450117}
+    - targetCorrespondingSourceObject: {fileID: 5507335309230838535, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1125037230}
+    - targetCorrespondingSourceObject: {fileID: 7786856803180169345, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 609924843}
+    - targetCorrespondingSourceObject: {fileID: 8218512470844060913, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 426177897}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 4190649313870637348, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
       insertIndex: -1
@@ -34538,6 +34735,36 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 564890210}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!4 &567803830 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5507335309230838535, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
+  m_PrefabInstance: {fileID: 457788937}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &567803831 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8218512470844060913, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
+  m_PrefabInstance: {fileID: 457788937}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &567803832 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7786856803180169345, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
+  m_PrefabInstance: {fileID: 457788937}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &567803833 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5079439493212349799, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
+  m_PrefabInstance: {fileID: 457788937}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &567803834 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2095573926645325534, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
+  m_PrefabInstance: {fileID: 457788937}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &567803835 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 142018643222249711, guid: 0d964e70bf52b7341a759f2e7816f231, type: 3}
+  m_PrefabInstance: {fileID: 457788937}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &568345359
 GameObject:
   m_ObjectHideFlags: 0
@@ -34817,6 +35044,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 572997043}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &574274805
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 574274806}
+  m_Layer: 0
+  m_Name: Audio socket - Hydraulic proof pump
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &574274806
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 574274805}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 567803833}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &576240046
 GameObject:
   m_ObjectHideFlags: 0
@@ -36444,6 +36702,68 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 608926722}
   m_Mesh: {fileID: 4300000, guid: b6768a2f3e6935b47a6c31778e6512f9, type: 2}
+--- !u!1 &609779065
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 609779066}
+  m_Layer: 0
+  m_Name: Audio socket - Inboard mill extraction truss
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &609779066
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 609779065}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1305500122}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &609924842
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 609924843}
+  m_Layer: 0
+  m_Name: Audio socket - Cabin seal
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &609924843
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 609924842}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 567803832}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &610226627
 GameObject:
   m_ObjectHideFlags: 0
@@ -37859,7 +38179,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0.535, z: -6.6713123}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 109712730}
   m_Father: {fileID: 678816525}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &630831602
@@ -39188,6 +39509,37 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!1 &655195106
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 655195107}
+  m_Layer: 0
+  m_Name: Audio socket - Starboard annular impeller
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &655195107
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 655195106}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 567803834}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &655293847
 GameObject:
   m_ObjectHideFlags: 0
@@ -43470,6 +43822,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 710014876}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &710675013
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 710675014}
+  m_Layer: 0
+  m_Name: Audio socket - Separator
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &710675014
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 710675013}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2038097355}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &716665088
 GameObject:
   m_ObjectHideFlags: 0
@@ -47802,7 +48185,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 2282581420807108947, guid: fb995224070f11d438c93d536ecc595a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1698422444}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 2449774324079864329, guid: fb995224070f11d438c93d536ecc595a, type: 3}
       insertIndex: -1
@@ -47811,6 +48197,11 @@ PrefabInstance:
 --- !u!4 &796292168 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4462387049156324642, guid: fb995224070f11d438c93d536ecc595a, type: 3}
+  m_PrefabInstance: {fileID: 796292167}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &796292169 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2282581420807108947, guid: fb995224070f11d438c93d536ecc595a, type: 3}
   m_PrefabInstance: {fileID: 796292167}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &796720857
@@ -53959,7 +54350,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0.87}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1288583664}
   m_Father: {fileID: 685931829}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &904164878
@@ -54586,6 +54978,37 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 457788943}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &913986587
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 913986588}
+  m_Layer: 0
+  m_Name: Audio socket - Recovery winch
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &913986588
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 913986587}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 364207526}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &914222233
 GameObject:
@@ -62496,10 +62919,7 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2286037994745523677, guid: e1ae50691dc02e044a9920218835cfaf, type: 3}
       insertIndex: -1
       addedObject: {fileID: 29248884}
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 1958855671152468198, guid: e1ae50691dc02e044a9920218835cfaf, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e1ae50691dc02e044a9920218835cfaf, type: 3}
 --- !u!4 &1021650850 stripped
 Transform:
@@ -67949,6 +68369,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1123054018}
   m_Mesh: {fileID: 4300000, guid: 1ba04386cea602d4aa31261cc26a1586, type: 2}
+--- !u!1 &1125037229
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1125037230}
+  m_Layer: 0
+  m_Name: Audio socket - Lock chamber
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1125037230
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1125037229}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 567803830}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1125942343
 GameObject:
   m_ObjectHideFlags: 0
@@ -73435,7 +73886,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0.535, z: -6.6713123}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1919112125}
   m_Father: {fileID: 1384324230}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1211200480
@@ -77626,6 +78078,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1540453875}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1288583663
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1288583664}
+  m_Layer: 0
+  m_Name: Audio socket - Living throat
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1288583664
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1288583663}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 903852113}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1291696216
 GameObject:
   m_ObjectHideFlags: 0
@@ -78272,7 +78755,13 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 244057709000639416, guid: 7810891e3af30df47b116bfd977f8c83, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1326448911}
+    - targetCorrespondingSourceObject: {fileID: 4636908754943352535, guid: 7810891e3af30df47b116bfd977f8c83, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 609779066}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 873334574895793793, guid: 7810891e3af30df47b116bfd977f8c83, type: 3}
       insertIndex: -1
@@ -78287,6 +78776,16 @@ PrefabInstance:
 --- !u!4 &1305500121 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7622326617418792579, guid: 7810891e3af30df47b116bfd977f8c83, type: 3}
+  m_PrefabInstance: {fileID: 1305500120}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1305500122 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4636908754943352535, guid: 7810891e3af30df47b116bfd977f8c83, type: 3}
+  m_PrefabInstance: {fileID: 1305500120}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1305500123 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 244057709000639416, guid: 7810891e3af30df47b116bfd977f8c83, type: 3}
   m_PrefabInstance: {fileID: 1305500120}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &1305987033
@@ -79826,6 +80325,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1325523297}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1326448910
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1326448911}
+  m_Layer: 0
+  m_Name: Audio socket - Outboard mill extraction truss
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1326448911
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1326448910}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1305500123}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1326843054
 GameObject:
   m_ObjectHideFlags: 0
@@ -81037,6 +81567,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1344100240}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1344775906
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1344775907}
+  m_Layer: 0
+  m_Name: Audio socket - Port annular impeller
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1344775907
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1344775906}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 567803835}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1346382360
 GameObject:
   m_ObjectHideFlags: 0
@@ -83509,6 +84070,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1393080884}
   m_Mesh: {fileID: 4300000, guid: ee821a899d1c28a439035a2b2a5ad75d, type: 2}
+--- !u!1 &1395045310
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1395045311}
+  m_Layer: 0
+  m_Name: Audio socket - Monitor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1395045311
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1395045310}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 250010566}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1396695065
 GameObject:
   m_ObjectHideFlags: 0
@@ -94792,7 +95384,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0.535, z: -6.6713123}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 406741928}
   m_Father: {fileID: 1216730527}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1593465465
@@ -101566,6 +102159,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1696998268}
   m_Mesh: {fileID: 4300000, guid: b6768a2f3e6935b47a6c31778e6512f9, type: 2}
+--- !u!1 &1698422443
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1698422444}
+  m_Layer: 0
+  m_Name: Audio socket - Monitor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1698422444
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1698422443}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 796292169}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1700577769
 GameObject:
   m_ObjectHideFlags: 0
@@ -116513,6 +117137,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1917977933}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1919112124
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1919112125}
+  m_Layer: 0
+  m_Name: Audio socket - Separator
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1919112125
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1919112124}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1210013731}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1919396115
 GameObject:
   m_ObjectHideFlags: 0
@@ -123880,7 +124535,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0.535, z: -6.6713123}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 710675014}
   m_Father: {fileID: 1256286642}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2038167283
@@ -130645,7 +131301,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 5467600002251166436, guid: e49a2713a4a710348be909799f5db59e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 219089658}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 4405059676541963355, guid: e49a2713a4a710348be909799f5db59e, type: 3}
       insertIndex: -1

@@ -44,6 +44,16 @@ namespace Raid.Nereid
                         throw new InvalidOperationException("Confirmed draft did not enter requested pipe.");
                     string name = new[]{"01-hoist-inlet","02-processing","03-feeding"}[segment];
                     string dir = Path.Combine(folder,name); Directory.CreateDirectory(dir);
+                    bool review = Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-transit-stills") >= 0;
+                    DiverMotor observer = review ? playerCamera.GetComponentInParent<DiverMotor>() : null;
+                    if (observer && segment < 2)
+                    {
+                        Vector3 viewpoint = segment == 0
+                            ? hull.InverseTransformPoint(model.position) + new Vector3(3.5f, 1.15f, -4.1f)
+                            : new Vector3(-3.58f, .55f, -11.23f);
+                        observer.Teleport(hull.TransformPoint(viewpoint));
+                    }
+                    bool captured = false;
                     int frame = 0;
                     float start = Time.time;
                     do
@@ -62,6 +72,17 @@ namespace Raid.Nereid
                             camera.transform.position = frame == 0 ? desired : Vector3.Lerp(camera.transform.position,desired,1-Mathf.Exp(-Time.deltaTime*9));
                             camera.transform.LookAt(focus,Vector3.up);
                         }
+                        if (observer && segment < 2 && !captured && model)
+                        {
+                            observer.LookAtConsole(model.position);
+                            bool inView = segment == 0 ? world.Team.hoistPhase == HoistPhase.Raising && frame > 20
+                                : world.FishRoute.elapsed > 7.36f;
+                            if (inView)
+                            {
+                                UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder, segment == 0 ? "N26.png" : "N16.png"));
+                                captured = true;
+                            }
+                        }
                         var old = RenderTexture.active;
                         try
                         {
@@ -74,6 +95,8 @@ namespace Raid.Nereid
                         frame++; index++;
                     } while (segment==0 ? (world.Team.hoistPhase is HoistPhase.Raising or HoistPhase.Unloading) :
                         (world.FishRoute.active || world.Team.tank.Exists(x => x.id==id)));
+                    if (observer && segment < 2 && !captured)
+                        throw new InvalidOperationException("Missed the owned-camera capture for " + name);
                     if(segment==0 && (shoal.ModelFor(ProcessId)!=first || shoal.ModelFor(FeedId)!=second))
                         throw new InvalidOperationException("Unloading replaced a displayed fish.");
                     File.WriteAllText(Path.Combine(dir,"take.txt"),$"{frame} consecutive game frames at 24 fps");
@@ -105,6 +128,10 @@ namespace Raid
         internal bool StartFilmDispatch(long id,bool feed)
         {
             var destination=feed ? CatchDestination.Feed : CatchDestination.Process;
+            // Advance the disposable day's clock to its scheduled feeding window.
+            // Dispatch itself still goes through the station's timing and stock rules.
+            if (feed && team.gamePhase == GameCyclePhase.Day)
+                TickAdaptiveFeeding(Mathf.Max(0, team.dayMaxTime - team.dayElapsed) + .1f);
             bool ok=ChooseFishRoute(id,destination) && CommitFishDispatch(destination);
             Publish(); return ok;
         }
