@@ -24,6 +24,7 @@ namespace Raid.Nereid.Editor
                     case "layout": NereidFunctionalRedesign.Install(vessel.transform); break;
                     case "interior": NereidRedesignInterior.Install(vessel.transform); break;
                     case "audio": NereidAudioMounts.Install(vessel.transform); EditorSceneManager.MarkSceneDirty(scene); break;
+                    case "bench-height": NereidFunctionalRedesign.LowerProcessingBenchesInOpenScene(); break;
                     case "validate": NereidFunctionalRedesign.ValidateInstalled(vessel.transform); break;
                     case "exterior": NereidExteriorInstall.Install(); break;
                     default: throw new ArgumentOutOfRangeException(nameof(operation), operation, "Unknown ship assembly");
