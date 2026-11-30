@@ -91,6 +91,7 @@ Shader "RAID/Nereid Wet Fauna"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Assets/_Game/Materials/FacetNormal.hlsl"
             #include "NereidFaunaFinish.hlsl"
+            #include "Assets/_Game/Nereid/Redesign/Revision02/Interior/NereidSpecimenInspection.hlsl"
             float3 _NereidReefClarity;
             struct V
             {
@@ -168,6 +169,11 @@ Shader "RAID/Nereid Wet Fauna"
                 body+=max(_Flash,UNITY_ACCESS_INSTANCED_PROP(FishPose,_FishFlash))*flankFlash*(pigment*.45+half3(.055,.090,.10));
                 // In the crate and machines use reflected fill to read the species, retaining the coat.
                 body=lerp(body,clamp(body,pigment*.46,pigment*1.42+.066+_EmissionColor.rgb*.50),_CargoLighting);
+                if (_CargoLighting > .5)
+                {
+                    body+=NereidTankLight(i.world,n,v,pigment,polish,_NereidTankPortPosition,_NereidTankPortDirection,_NereidTankPortRadiance);
+                    body+=NereidTankLight(i.world,n,v,pigment,polish,_NereidTankStarboardPosition,_NereidTankStarboardDirection,_NereidTankStarboardRadiance);
+                }
                 float3 delta=i.world-GetCameraPositionWS();
                 half3 submerged=NereidWaterFade(body,-v,dot(delta,delta),_NereidReefClarity.x);
                 return half4(lerp(MixFog(body,i.fog),submerged,_NereidTurbidity),1);

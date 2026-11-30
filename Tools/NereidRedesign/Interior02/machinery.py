@@ -117,6 +117,8 @@ def helmseat():
         seat.beam('CastEdge',(x,.17,.776),(x,-.079,.806),.039,.047)
         seat.plate('BootRubber',(x,-.088,.812),.091,.239,.052,(X,Y),.035)
     seat.made()
+    from watch_instruments import seat_cap
+    seat_cap(col)
     return col
 
 def wheelhouse():
@@ -175,5 +177,6 @@ def tank_light():
 
 def equipment():
     from architectural import jaw_quadrant, wall_panel, navhood, deck_tile
+    from watch_instruments import trace_recorder, azimuth
     return [bench(),vise(),fieldstrip(),locker(),bezel(),helmseat(),wheelhouse(),reaction_shoe(),tank_light(),
-            jaw_quadrant(),wall_panel(),navhood(),deck_tile()]
+            jaw_quadrant(),wall_panel(),navhood(),deck_tile(),trace_recorder(),azimuth()]

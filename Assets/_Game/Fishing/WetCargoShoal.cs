@@ -258,9 +258,12 @@ namespace Raid
             };
             if (!specimen && model.TryGetComponent(out CatchFishModel skin))
             {
+                skin.EnableSpecimenInspection();
                 skin.CargoPhase=FishBehaviour.Cruise;
                 if (item.dead) { skin.SetDead(); world.RememberBlastCatch(item.id); }
             }
+            else if (specimen && model.TryGetComponent<TripoSwimRig>(out var imported))
+                Nereid.NereidSpecimenInspection.MakeInspectable(imported.skin);
             if(specimen || item.dead)fish.Corpse=new WetPredatorRagdoll(model,seed);
             swimmers.Add(item.id,fish);
             return fish;

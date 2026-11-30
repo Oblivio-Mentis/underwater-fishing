@@ -22,6 +22,7 @@ namespace Raid.Nereid.Editor
             if (existing)
             {
                 MountFrames(vessel, existing);
+                InstallWatchStations(vessel, existing);
                 return existing;
             }
             var root = Group(vessel, RootName);
@@ -42,6 +43,7 @@ namespace Raid.Nereid.Editor
             }
             RetireLegacySurfaces(vessel);
             MountFrames(vessel, root);
+            InstallWatchStations(vessel, root);
             EditorSceneManager.MarkSceneDirty(vessel.gameObject.scene);
             return root;
         }
@@ -90,7 +92,7 @@ namespace Raid.Nereid.Editor
             return t;
         }
 
-        static void WorkingLight(Transform room, string name, Vector3 origin, Vector3 target, Color tint, float intensity, float range, float spread)
+        static Light WorkingLight(Transform room, string name, Vector3 origin, Vector3 target, Color tint, float intensity, float range, float spread)
         {
             var lamp = Group(room, name);
             lamp.localPosition = origin;
@@ -103,6 +105,7 @@ namespace Raid.Nereid.Editor
             light.spotAngle = spread;
             light.innerSpotAngle = spread * .56f;
             light.shadows = LightShadows.None;
+            return light;
         }
 
         static void FrameScreen(ShipConsole station, Transform room)

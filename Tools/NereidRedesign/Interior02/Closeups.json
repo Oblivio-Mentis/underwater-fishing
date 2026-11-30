@@ -1,0 +1,94 @@
+{
+  "cameras": [
+    {
+      "name": "Watch-helm-quarter",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": -0.91,
+        "y": 5.39,
+        "z": -27.36
+      },
+      "look": {
+        "x": -0.56,
+        "y": 5.94,
+        "z": -29.37
+      }
+    },
+    {
+      "name": "Watch-seat-and-gauges",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": -2.91,
+        "y": 5.38,
+        "z": -26.98
+      },
+      "look": {
+        "x": -1.65,
+        "y": 5.76,
+        "z": -28.71
+      }
+    },
+    {
+      "name": "Workshop-vice",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 1.89,
+        "y": 0.54,
+        "z": -10.33
+      },
+      "look": {
+        "x": 2.47,
+        "y": 1.07,
+        "z": -9.35
+      }
+    },
+    {
+      "name": "Workshop-harpoon",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 3.76,
+        "y": 0.55,
+        "z": -9.66
+      },
+      "look": {
+        "x": 3.76,
+        "y": 0.99,
+        "z": -8.6
+      }
+    },
+    {
+      "name": "Tank-live-crosslight",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": -0.42,
+        "y": 0.53,
+        "z": -2.31
+      },
+      "look": {
+        "x": 0.4,
+        "y": -2.11,
+        "z": -1.94
+      }
+    },
+    {
+      "name": "Tank-stock-oblique",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 1.86,
+        "y": 0.53,
+        "z": -3.15
+      },
+      "look": {
+        "x": -0.22,
+        "y": -2.36,
+        "z": -1.76
+      }
+    }
+  ]
+}

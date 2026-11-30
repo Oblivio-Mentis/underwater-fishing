@@ -8,8 +8,8 @@
 | --- | --- |
 | Обшивка, пол, проходки | PressureBay, ServiceDeck, DeckSill, DoggedHatch, CableRace, SplitSaddle, VaultHaunch |
 | Зал и резервуар | ContainmentQuadrant, GraftTrunnion, TankPrism |
-| Мастерская | CalibrationBench, PressureVise, HarpoonFieldstrip, PartsLocker |
-| Рубка | HelmWing, PilotSeat, SoundingRepeater |
+| Мастерская | CalibrationBench, PressureVise, HarpoonFieldstrip, PartsLocker, BenchLoadRecorder |
+| Рубка | HelmWing, PilotSeat, SoundingRepeater, CourseRepeater |
 | Общие приборы | PressureDial, MonitorCoaming, GuardLamp |
 
 У модулей общие материалы URP в `Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette`. Например, CastEdge отвечает за шлифованную кромку, BootRubber — за тёмную резину, HandleOchre — за рабочие рукоятки, GaugeGlaze — за приборное стекло. Каждый FBX имеет явные соответствия материалам Unity. Список деталей, используемых материалов и фактических треугольников после модификаторов содержится в [каталоге моделей](Catalog/Modules.json).

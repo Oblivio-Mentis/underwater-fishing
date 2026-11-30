@@ -10,6 +10,7 @@ Shader "RAID/Nereid Predator Hide"
         [Normal] _FineNormal("Fine relief",2D)="bump" {}
         _SurfaceMap("Occlusion, roughness, metal",2D)="white" {}
         [PerRendererData] _FishFlash("Catch glint",Float)=0
+        [PerRendererData] _SpecimenInspection("Catch reservoir inspection light",Float)=0
         [PerRendererData] _StripeTint("Fight tint",Color)=(0,0,0,0)
         _Tint("Pigment tint",Color)=(1,1,1,1)
         _RimColor("Cool wet facets",Color)=(.65,.78,.89,1)
@@ -36,10 +37,12 @@ Shader "RAID/Nereid Predator Hide"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "Assets/_Game/Threats/Resources/RemoraStretch.hlsl"
+        #include "Assets/_Game/Nereid/Redesign/Revision02/Interior/NereidSpecimenInspection.hlsl"
         CBUFFER_START(UnityPerMaterial)
         half4 _Tint,_RimColor,_FinLight,_MembraneKey;
         half _WaterReflection,_Finish,_RaidPromotion,_EncounterClearance;
         half4 _StripeTint,_LuminousTint; half _FishFlash,_LuminousStrength,_PigmentLift;
+        half _SpecimenInspection;
         float4 _RemoraJaw,_RemoraForward,_RemoraPull,_RaidSchoolStroke,_RaidSchoolForm;
         float4 _PeelGrip,_PeelTint,_PeelAnchor;
         float _PeelRadius;
@@ -166,6 +169,11 @@ Shader "RAID/Nereid Predator Hide"
                     body+=half3(.086,.18,.20)*t*grazing*grazing*sin(aft*3.14159);
                 }
                 body+=_FishFlash*half3(.32,.60,.65)+_LuminousTint.rgb*glow;
+                if (_SpecimenInspection > .5)
+                {
+                    body+=NereidTankLight(i.world,n,view,pigment,polished,_NereidTankPortPosition,_NereidTankPortDirection,_NereidTankPortRadiance);
+                    body+=NereidTankLight(i.world,n,view,pigment,polished,_NereidTankStarboardPosition,_NereidTankStarboardDirection,_NereidTankStarboardRadiance);
+                }
                 if(_PeelGrip.w>.002)
                 {
                     // Work on the unstretched skin; the same folds travel with the

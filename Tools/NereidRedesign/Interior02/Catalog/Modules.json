@@ -1,5 +1,22 @@
 [
   {
+    "module": "BenchLoadRecorder",
+    "parts": [
+      "Twin bobbin inspection carriage",
+      "Tension spindles witness tape and proof weights"
+    ],
+    "triangles": 2552,
+    "palette": [
+      "BilgeSteel",
+      "BootRubber",
+      "CastEdge",
+      "EnamelAtlantic",
+      "HandleOchre",
+      "LampBone",
+      "MarkingIvory"
+    ]
+  },
+  {
     "module": "CableRace",
     "parts": [
       "Perforated cable channel",
@@ -41,6 +58,24 @@
       "CastEdge",
       "EnamelAtlantic",
       "HandleOchre"
+    ]
+  },
+  {
+    "module": "CourseRepeater",
+    "parts": [
+      "Gimballed binnacle and glare brow",
+      "Etched azimuth rose and ship lubber line"
+    ],
+    "triangles": 1732,
+    "palette": [
+      "BilgeSteel",
+      "CastEdge",
+      "EnamelAtlantic",
+      "GaugeGlaze",
+      "HandleOchre",
+      "LampBone",
+      "MarkingIvory",
+      "SignalIce"
     ]
   },
   {
@@ -164,14 +199,17 @@
     "module": "PilotSeat",
     "parts": [
       "Seat height column and suspension yoke",
-      "Upholstered rolled cushions and side bolsters"
+      "Upholstered rolled cushions and side bolsters",
+      "Seat back anti-slip handholds and spine"
     ],
-    "triangles": 1292,
+    "triangles": 1928,
     "palette": [
       "BilgeSteel",
       "BootRubber",
       "CastEdge",
-      "EnamelAtlantic"
+      "EnamelAtlantic",
+      "HandleOchre",
+      "LampBone"
     ]
   },
   {

@@ -24,6 +24,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: EnamelAtlantic
     second: {fileID: 2100000, guid: 737c11fabba25bb1ab901fd72f491dda, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: HandleOchre
+    second: {fileID: 2100000, guid: ccc503a355e65f90b897f4462f7a0ee4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LampBone
+    second: {fileID: 2100000, guid: 88e3f783c0525afe83284d572389c353, type: 2}
   materials:
     materialImportMode: 1
     materialName: 0

@@ -13,7 +13,7 @@ namespace Raid.Nereid.Editor
         public const string Art = "Assets/_Game/Nereid/Redesign/Revision02/Interior";
         const string Modules = Art + "/Prefabs/";
         static readonly string[] Names = {
-            "CableRace", "CalibrationBench", "ContainmentQuadrant", "DeckSill", "DoggedHatch", "GraftTrunnion",
+            "BenchLoadRecorder", "CableRace", "CalibrationBench", "ContainmentQuadrant", "CourseRepeater", "DeckSill", "DoggedHatch", "GraftTrunnion",
             "GuardLamp", "HarpoonFieldstrip", "HelmWing", "MonitorCoaming", "PartsLocker", "PilotSeat",
             "PressureBay", "PressureDial", "PressureVise", "ServiceDeck", "SoundingRepeater", "SplitSaddle", "TankPrism", "VaultHaunch"
         };
