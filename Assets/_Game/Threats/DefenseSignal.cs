@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Raid
 {
@@ -37,44 +36,13 @@ namespace Raid
                 var skin=renderer as SkinnedMeshRenderer;
                 var mesh=skin?skin.sharedMesh:renderer.GetComponent<MeshFilter>()?.sharedMesh;
                 if(!mesh)continue;
-                var hull=mesh.isReadable?DroppedItemView.CreateOutlineHull(mesh):null;
-                if(skin && hull)
-                {
-                    hull.bindposes=mesh.bindposes;
-                    hull.boneWeights=mesh.boneWeights;
-                }
+                var hull=mesh.isReadable?DroppedItemView.CreateOutlineHull(mesh,skin):null;
                 signal.surfaces.Add(new Surface{
-                    skin=renderer,hull=hull,mask=MakePass(renderer,skin,hull?hull:mesh,mask),
-                    edge=MakePass(renderer,skin,hull?hull:mesh,edge)
+                    skin=renderer,hull=hull,mask=DroppedItemView.OutlinePart(renderer,hull?hull:mesh,mask,"Defense silhouette"),
+                    edge=DroppedItemView.OutlinePart(renderer,hull?hull:mesh,edge,"Defense silhouette")
                 });
             }
             return signal;
-        }
-
-        static Renderer MakePass(Renderer source,SkinnedMeshRenderer skin,Mesh mesh,Material material)
-        {
-            Renderer pass;
-            if(skin)
-            {
-                var node=new GameObject("Defense silhouette");
-                node.transform.SetParent(source.transform,false);
-                var baked=node.AddComponent<SkinnedMeshRenderer>();
-                baked.sharedMesh=mesh;
-                baked.bones=skin.bones;
-                baked.rootBone=skin.rootBone;
-                baked.localBounds=skin.localBounds;
-                baked.quality=skin.quality;
-                baked.shadowCastingMode=ShadowCastingMode.Off;
-                baked.receiveShadows=false;
-                baked.enabled=false;
-                pass=baked;
-            }
-            else pass=DroppedItemView.OutlinePart(source.transform,mesh,material);
-            pass.localBounds=source.localBounds;
-            var paints=new Material[mesh.subMeshCount];
-            System.Array.Fill(paints,material);
-            pass.sharedMaterials=paints;
-            return pass;
         }
 
         internal void Present(bool active,bool rescue=false,RemoraStretch stretch=default)

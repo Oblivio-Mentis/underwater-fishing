@@ -500,7 +500,8 @@ namespace Raid
         internal void TrialTickFishery(TechRig rig,float elapsed) => TickActiveRig(rig,elapsed);
         internal void PublishFisheryTrial() => Publish();
         internal bool TrialFishOutline(long id) => dropViews.TryGetValue(id,out var model) &&
-            model.GetComponentsInChildren<MeshRenderer>().Any(render=>render.name=="Proximity outline" && render.enabled);
+            model.GetComponentsInChildren<Renderer>().Any(render=>render.name=="Proximity outline" && render.enabled &&
+                render.sharedMaterial.HasProperty("_Ink") && render.sharedMaterial.GetColor("_Ink").r>.8f);
         internal bool VisibleFisheryTrialRig(int serial) => rigShells.TryGetValue(serial,out var shell) && shell && shell.gameObject.activeInHierarchy;
         internal bool TrialUseIndustry(TechRig rig,DiverMotor player,string action) => UseIndustrialRig(rig,player,action,player.AimDirection);
         internal void TrialTickIndustry(TechRig rig,float elapsed) => TickIndustrialRig(rig,elapsed);

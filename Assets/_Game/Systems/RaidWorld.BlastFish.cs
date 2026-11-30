@@ -135,29 +135,17 @@ namespace Raid
     sealed partial class DroppedItemView
     {
         static Material outlineMask,outlineEdge,outlineInk;
-        MeshRenderer[] corpseOutline;
+        Renderer[] corpseOutline;
         MaterialPropertyBlock outlineParameters;
         static readonly int OutlineOpacity=Shader.PropertyToID("_Opacity");
 
         void PresentDeadFish()
         {
             if(fishModel)fishModel.SetDead();
-            var surfaces=(carcass?carcass:fishModel.gameObject).GetComponentsInChildren<MeshRenderer>();
+            // Catch and assault prefabs can contain a weighted Tripo skin, native rigid
+            // meshes or both. Capture the source renderers before adding any outline passes.
+            var skins=(carcass?carcass:fishModel.gameObject).GetComponentsInChildren<Renderer>();
             var ink=new MaterialPropertyBlock();
-            foreach(var skin in surfaces)
-            {
-                var materials=skin.sharedMaterials;
-                for(int i=0;i<materials.Length;i++)
-                {
-                    if(!materials[i])continue;
-                    var color=materials[i].GetColor("_BaseColor");
-                    var grey=new Color(color.grayscale,color.grayscale,color.grayscale);
-                    ink.SetColor("_BaseColor",Color.Lerp(color,grey,.66f)*.77f);
-                    ink.SetColor("_EmissionColor",Color.Lerp(grey,new Color(.13f,.19f,.23f),.7f)*.22f);
-                    skin.SetPropertyBlock(ink,i);
-                }
-            }
-
             if(!outlineMask)
             {
                 var shader=Resources.Load<Shader>("RaidFishOutline");
@@ -167,16 +155,33 @@ namespace Raid
                 outlineInk=OutlinePass(shader,3.2f,new Color(.93f,1f,.99f,1),3004,false);
             }
             outlineParameters=new MaterialPropertyBlock();
-            corpseOutline=new MeshRenderer[surfaces.Length*3];
-            for(int i=0;i<surfaces.Length;i++)
+            var passes=new List<Renderer>(skins.Length*3);
+            foreach(var skin in skins)
             {
-                var skin=surfaces[i];
-                var mesh=CreateOutlineHull(skin.GetComponent<MeshFilter>().sharedMesh);
-                ownedMeshes.Add(mesh);
-                corpseOutline[i*3]=OutlinePart(skin.transform,mesh,outlineMask);
-                corpseOutline[i*3+1]=OutlinePart(skin.transform,mesh,outlineEdge);
-                corpseOutline[i*3+2]=OutlinePart(skin.transform,mesh,outlineInk);
+                var skinned=skin as SkinnedMeshRenderer;
+                var source=skinned?skinned.sharedMesh:skin.GetComponent<MeshFilter>()?.sharedMesh;
+                if(!source || !skin.enabled)continue;
+                var materials=skin.sharedMaterials;
+                for(int i=0;i<materials.Length;i++)
+                {
+                    var material=materials[i];
+                    if(!material || !material.HasProperty("_BaseColor"))continue;
+                    var color=material.GetColor("_BaseColor");
+                    var grey=new Color(color.grayscale,color.grayscale,color.grayscale);
+                    skin.GetPropertyBlock(ink,i);
+                    ink.SetColor("_BaseColor",Color.Lerp(color,grey,.66f)*.77f);
+                    ink.SetColor("_EmissionColor",Color.Lerp(grey,new Color(.13f,.19f,.23f),.7f)*.22f);
+                    skin.SetPropertyBlock(ink,i);
+                }
+
+                var hull=source.isReadable?CreateOutlineHull(source,skinned):null;
+                if(hull)ownedMeshes.Add(hull);
+                var mesh=hull?hull:source;
+                passes.Add(OutlinePart(skin,mesh,outlineMask,"Proximity outline"));
+                passes.Add(OutlinePart(skin,mesh,outlineEdge,"Proximity outline"));
+                passes.Add(OutlinePart(skin,mesh,outlineInk,"Proximity outline"));
             }
+            corpseOutline=passes.ToArray();
         }
 
         internal static Material OutlinePass(Shader shader,float width,Color ink,int queue,bool mask,int bit=8)
@@ -193,20 +198,37 @@ namespace Raid
             return material;
         }
 
-        internal static MeshRenderer OutlinePart(Transform skin,Mesh mesh,Material ink)
+        internal static Renderer OutlinePart(Renderer source,Mesh mesh,Material ink,string label)
         {
-            var part=new GameObject("Proximity outline");
-            part.transform.SetParent(skin,false);
-            part.AddComponent<MeshFilter>().sharedMesh=mesh;
-            var draw=part.AddComponent<MeshRenderer>();
-            draw.sharedMaterial=ink;
+            var part=new GameObject(label);
+            part.layer=source.gameObject.layer;
+            part.transform.SetParent(source.transform,false);
+            Renderer draw;
+            if(source is SkinnedMeshRenderer skin)
+            {
+                var pass=part.AddComponent<SkinnedMeshRenderer>();
+                pass.sharedMesh=mesh;
+                pass.bones=skin.bones;
+                pass.rootBone=skin.rootBone;
+                pass.quality=skin.quality;
+                draw=pass;
+            }
+            else
+            {
+                part.AddComponent<MeshFilter>().sharedMesh=mesh;
+                draw=part.AddComponent<MeshRenderer>();
+            }
+            draw.localBounds=source.localBounds;
+            var paints=new Material[mesh.subMeshCount];
+            System.Array.Fill(paints,ink);
+            draw.sharedMaterials=paints;
             draw.shadowCastingMode=ShadowCastingMode.Off;
             draw.receiveShadows=false;
             draw.enabled=false;
             return draw;
         }
 
-        internal static Mesh CreateOutlineHull(Mesh source)
+        internal static Mesh CreateOutlineHull(Mesh source,bool skinned)
         {
             var vertices=source.vertices;
             var normals=source.normals;
@@ -224,7 +246,12 @@ namespace Raid
                 if(smooth.sqrMagnitude>.0001f)normals[i]=smooth.normalized;
             }
             var result=new Mesh{name="Catch silhouette · welded normals",
-                vertices=vertices,normals=normals,triangles=source.triangles,bounds=source.bounds};
+                indexFormat=source.indexFormat,vertices=vertices,normals=normals,triangles=source.triangles,bounds=source.bounds};
+            if(skinned)
+            {
+                result.bindposes=source.bindposes;
+                result.boneWeights=source.boneWeights;
+            }
             var bounds=result.bounds;bounds.Expand(.25f);result.bounds=bounds;
             return result;
         }
