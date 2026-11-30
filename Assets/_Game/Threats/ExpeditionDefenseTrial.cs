@@ -854,28 +854,25 @@ namespace Raid
             var director=RaidWorld.Instance.threats;
             var ship=Nereid.NereidVessel.Active;
             var side=ship.transform.right;
-            var position=director.DefenseCenter+side*24+Vector3.up*2.2f;
-            var blast=position-side*13+Vector3.up*.9f;
+            Vector3 position=default,blast=default;
             bool byBed=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-bed-blast")>=0;
-            if(byBed)
+            bool framed=false;
+            int depth=RaidWorld.Instance.CurrentDepth;
+            for(int n=0;n<60 && !framed;n++)
             {
-                bool framed=false;
-                int depth=RaidWorld.Instance.CurrentDepth;
-                for(int n=0;n<48 && !framed;n++)
-                {
-                    Vector3 radial=Quaternion.Euler(0,n*30,0)*side;
-                    var outer=director.DefenseCenter+radial*(17+n/12*5);
-                    if(!MarineSpawn.Floor(depth,outer,out var floor))continue;
-                    var target=floor.point+Vector3.up*1.15f;
-                    var camera=target+radial*11+Vector3.up*3.7f;
-                    if(!MarineSpawn.InOpenWater(depth,target,.85f) || !MarineSpawn.InOpenWater(depth,camera,1.3f) ||
-                        !MarineSpawn.ClearLeg(camera,target,.48f,20))continue;
-                    blast=target;
-                    position=camera;
-                    framed=true;
-                }
-                if(!framed)throw new InvalidOperationException("No open view of the benthic charge");
+                Vector3 radial=Quaternion.Euler(0,n*30,0)*side;
+                var outer=director.DefenseCenter+radial*(17+n/12*5);
+                if(!MarineSpawn.Floor(depth,outer,out var floor))continue;
+                var target=byBed?floor.point+Vector3.up*1.15f:outer+Vector3.up*3.1f;
+                if(!byBed)target.y=Mathf.Max(target.y,floor.point.y+UnderwaterBlastLook.Active.suspensionRadius);
+                var camera=target+radial*(byBed?11:13)+Vector3.up*(byBed?3.7f:.65f);
+                if(!Raid.Vfx.WaterFx.WaterAt(target) || !MarineSpawn.InOpenWater(depth,target,.85f) ||
+                    !MarineSpawn.InOpenWater(depth,camera,1.3f) || !MarineSpawn.ClearLeg(camera,target,.48f,20))continue;
+                blast=target;
+                position=camera;
+                framed=true;
             }
+            if(!framed)throw new InvalidOperationException("No open view of a submerged charge");
             diver.Teleport(position-Vector3.up*.6f);
             await Awaitable.WaitForSecondsAsync(.4f);
             diver.LookAtConsole(blast);
