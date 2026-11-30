@@ -1,0 +1,283 @@
+[
+  {
+    "module": "CableRace",
+    "parts": [
+      "Perforated cable channel",
+      "Harness with saddle straps"
+    ],
+    "triangles": 792,
+    "palette": [
+      "BilgeSteel",
+      "BootRubber",
+      "CastEdge",
+      "EnamelAtlantic",
+      "HandleOchre"
+    ]
+  },
+  {
+    "module": "CalibrationBench",
+    "parts": [
+      "Cast open trestles",
+      "Machined bed and detachable swarf tray"
+    ],
+    "triangles": 1628,
+    "palette": [
+      "BilgeSteel",
+      "BootRubber",
+      "CastEdge",
+      "EnamelAtlantic"
+    ]
+  },
+  {
+    "module": "ContainmentQuadrant",
+    "parts": [
+      "Split toroidal jaw carrier",
+      "Contact shoes split keys and locking heads"
+    ],
+    "triangles": 1546,
+    "palette": [
+      "BilgeSteel",
+      "BootRubber",
+      "CastEdge",
+      "EnamelAtlantic",
+      "HandleOchre"
+    ]
+  },
+  {
+    "module": "DeckSill",
+    "parts": [
+      "Folded sole and drainage slots"
+    ],
+    "triangles": 1292,
+    "palette": [
+      "BilgeSteel",
+      "BootRubber",
+      "CastEdge",
+      "EnamelAtlantic"
+    ]
+  },
+  {
+    "module": "DoggedHatch",
+    "parts": [
+      "Pressed access lid",
+      "Lid hinge and captive dogs"
+    ],
+    "triangles": 1304,
+    "palette": [
+      "BilgeSteel",
+      "BootRubber",
+      "CastEdge",
+      "EnamelAtlantic",
+      "HandleOchre",
+      "LampBone"
+    ]
+  },
+  {
+    "module": "GraftTrunnion",
+    "parts": [
+      "Duplex containment clevis"
+    ],
+    "triangles": 964,
+    "palette": [
+      "BilgeSteel",
+      "CastEdge",
+      "EnamelAtlantic",
+      "HandleOchre"
+    ]
+  },
+  {
+    "module": "GuardLamp",
+    "parts": [
+      "Marine light alloy housing",
+      "Bent lamp guard"
+    ],
+    "triangles": 996,
+    "palette": [
+      "BilgeSteel",
+      "BootRubber",
+      "CastEdge",
+      "SignalAmber"
+    ]
+  },
+  {
+    "module": "HarpoonFieldstrip",
+    "parts": [
+      "Disassembled speargun barrel and action",
+      "Line drum and wound braided cord",
+      "Slotted carrier and spare spear points"
+    ],
+    "triangles": 5268,
+    "palette": [
+      "BilgeSteel",
+      "BootRubber",
+      "CastEdge",
+      "EnamelAtlantic",
+      "HandleOchre"
+    ]
+  },
+  {
+    "module": "HelmWing",
+    "parts": [
+      "Folded sloping chart pedestal",
+      "Survey chart enamelled linework"
+    ],
+    "triangles": 1784,
+    "palette": [
+      "BilgeSteel",
+      "BootRubber",
+      "CastEdge",
+      "EnamelAtlantic",
+      "GaugeGlaze",
+      "HandleOchre",
+      "MarkingIvory"
+    ]
+  },
+  {
+    "module": "MonitorCoaming",
+    "parts": [
+      "Machined display coaming"
+    ],
+    "triangles": 800,
+    "palette": [
+      "BilgeSteel",
+      "CastEdge",
+      "EnamelAtlantic"
+    ]
+  },
+  {
+    "module": "PartsLocker",
+    "parts": [
+      "Battered corners and cabinet carcase",
+      "Parts drawers lift latches and vent punch"
+    ],
+    "triangles": 1688,
+    "palette": [
+      "BilgeSteel",
+      "BootRubber",
+      "CastEdge",
+      "EnamelAtlantic",
+      "LampBone",
+      "ShadowBore"
+    ]
+  },
+  {
+    "module": "PilotSeat",
+    "parts": [
+      "Seat height column and suspension yoke",
+      "Upholstered rolled cushions and side bolsters"
+    ],
+    "triangles": 1292,
+    "palette": [
+      "BilgeSteel",
+      "BootRubber",
+      "CastEdge",
+      "EnamelAtlantic"
+    ]
+  },
+  {
+    "module": "PressureBay",
+    "parts": [
+      "Pressed double skin bulkhead plate"
+    ],
+    "triangles": 572,
+    "palette": [
+      "BilgeSteel",
+      "CastEdge",
+      "EnamelAtlantic"
+    ]
+  },
+  {
+    "module": "PressureDial",
+    "parts": [
+      "Liquid filled manometer casing",
+      "Instrument scale pointer and hub"
+    ],
+    "triangles": 1676,
+    "palette": [
+      "BilgeSteel",
+      "CastEdge",
+      "GaugeGlaze",
+      "HandleOchre",
+      "IndicatorVermilion",
+      "MarkingIvory"
+    ]
+  },
+  {
+    "module": "PressureVise",
+    "parts": [
+      "Vice - swivel body",
+      "FixedJaw",
+      "Sliding jaw and polished dovetail",
+      "Sliding tommy bar and spindle"
+    ],
+    "triangles": 1244,
+    "palette": [
+      "BilgeSteel",
+      "BootRubber",
+      "CastEdge",
+      "EnamelAtlantic",
+      "HandleOchre"
+    ]
+  },
+  {
+    "module": "ServiceDeck",
+    "parts": [
+      "Pull-up service floor pan"
+    ],
+    "triangles": 720,
+    "palette": [
+      "BilgeSteel",
+      "BootRubber",
+      "CastEdge",
+      "EnamelAtlantic"
+    ]
+  },
+  {
+    "module": "SoundingRepeater",
+    "parts": [
+      "Hooded engine order repeater housing"
+    ],
+    "triangles": 396,
+    "palette": [
+      "BilgeSteel",
+      "CastEdge",
+      "EnamelAtlantic"
+    ]
+  },
+  {
+    "module": "SplitSaddle",
+    "parts": [
+      "Flanged split pipe saddle"
+    ],
+    "triangles": 1056,
+    "palette": [
+      "BilgeSteel",
+      "CastEdge",
+      "EnamelAtlantic"
+    ]
+  },
+  {
+    "module": "TankPrism",
+    "parts": [
+      "Recessed glass-edge flood unit"
+    ],
+    "triangles": 368,
+    "palette": [
+      "BilgeSteel",
+      "CastEdge",
+      "SignalIce"
+    ]
+  },
+  {
+    "module": "VaultHaunch",
+    "parts": [
+      "Forged bracket web and flange"
+    ],
+    "triangles": 608,
+    "palette": [
+      "BilgeSteel",
+      "CastEdge",
+      "EnamelAtlantic"
+    ]
+  }
+]
