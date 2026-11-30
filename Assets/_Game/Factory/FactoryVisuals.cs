@@ -12,10 +12,17 @@ namespace Raid.Factory
         public Vector3[] processTube,feedTube;
         public Nereid.NereidPipeRoute processRoute,feedRoute;
         public Transform feedThroat, processorDrop, processorIntake, processorGrinder;
+        [System.Serializable]
+        public struct ProcessorLane
+        {
+            public Transform spout, landing, intake, cutter;
+        }
+        [Tooltip("Physical lanes in dispatch order. Each position follows its own conveyor.")]
+        public ProcessorLane[] processingLanes = System.Array.Empty<ProcessorLane>();
         public Renderer[] processGlass,feedGlass,belts;
         public Transform[] rollers;
         public Transform upperJaw,lowerJaw;
-        public Renderer processorLamp,mouthLamp;
+        public Renderer processorLamp,secondProcessorLamp,mouthLamp;
         public Material bubbleMaterial;
         public Mesh bubbleMesh;
         public float beltY=.91f;
@@ -156,7 +163,7 @@ namespace Raid.Factory
             treadBlock.SetVector(MapId,new Vector4(1,6,0,-t*.6f));if((!processRoute || batchActive&&!batchFeeding) && belts!=null)foreach(var belt in belts)if(belt!=null)belt.SetPropertyBlock(treadBlock);
             if((!processRoute || batchActive&&!batchFeeding) && rollers!=null)foreach(var roller in rollers)if(roller!=null)roller.localRotation=Quaternion.Euler(t*140,0,0)*Quaternion.Euler(0,0,90);
             float pulse=batchActive?.6f+.4f*Mathf.Sin(t*9):.08f;
-            if(processorLamp!=null){block.Clear();block.SetColor(EmissionId,new Color(1,.39f,.08f)*(batchActive&&!batchFeeding?3+3*pulse:.7f));processorLamp.SetPropertyBlock(block);}
+            if(processorLamp!=null){block.Clear();block.SetColor(EmissionId,new Color(1,.39f,.08f)*(batchActive&&!batchFeeding?3+3*pulse:.7f));processorLamp.SetPropertyBlock(block);if(secondProcessorLamp)secondProcessorLamp.SetPropertyBlock(block);}
             if(mouthLamp!=null){block.Clear();block.SetColor(EmissionId,new Color(.75f,.26f,.1f)*(batchActive&&batchFeeding?2+3*pulse:.4f));mouthLamp.SetPropertyBlock(block);}
             glassBlock.SetFloat(FlowId,batchActive&&!batchFeeding?1:0);if(processGlass!=null)foreach(var glass in processGlass)if(glass!=null)glass.SetPropertyBlock(glassBlock);
             glassBlock.SetFloat(FlowId,batchActive&&batchFeeding?1:0);if(feedGlass!=null)foreach(var glass in feedGlass)if(glass!=null)glass.SetPropertyBlock(glassBlock);

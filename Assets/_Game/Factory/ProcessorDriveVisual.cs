@@ -17,6 +17,8 @@ namespace Raid.Factory
         public Transform firstShaft,secondShaft;
         public Renderer batchLamp;
         public Outlet[] outlets=Array.Empty<Outlet>();
+        [Tooltip("Fractions discharged by this press: biomass, chitin, scrap and electronics (mask 1, 2, 4, 8).")]
+        public int dischargedFractions = 15;
         public Material beltFinish,rollerFinish;
 
         const float DischargeTime=.62f;
@@ -66,6 +68,7 @@ namespace Raid.Factory
             if(salvage)return;
             for(int i=0;i<outlets.Length;i++)
             {
+                if ((dischargedFractions & (1 << i)) == 0) continue;
                 int amount=i switch { 0=>granted.biomass,1=>granted.chitin,2=>granted.scrap,3=>granted.electronics,_=>0 };
                 if(amount<=0)continue;
                 var outlet=outlets[i];

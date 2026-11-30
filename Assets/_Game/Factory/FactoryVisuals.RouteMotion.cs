@@ -106,15 +106,31 @@ namespace Raid.Factory
         TransferPose ProcessPose(int index,float age,float seed,Vector3 outlet,Quaternion exit)
         {
             GrinderLane(index,out var drop,out var intake,out var grinder);
+            var bank = ProcessingLane(index);
+            float startFall = FishFlow.ProcessOutlet;
+            if (bank.spout)
+            {
+                var discharge = transform.InverseTransformPoint(bank.spout.position);
+                startFall += .36f;
+                if (age < startFall)
+                {
+                    float t = Mathf.InverseLerp(FishFlow.ProcessOutlet, startFall, age);
+                    var along = Facing(discharge - outlet, exit);
+                    return new TransferPose(Vector3.Lerp(outlet, discharge, t),
+                        Quaternion.Slerp(exit, along, Smooth(t)), .62f);
+                }
+                exit = Facing(discharge - outlet, exit);
+                outlet = discharge;
+            }
             float height=Mathf.Max(.02f,transform.TransformVector(outlet-drop).y);
-            float landedAt=Mathf.Min(7.32f,FishFlow.ProcessOutlet+Mathf.Sqrt(2*height/9.81f));
+            float landedAt=Mathf.Min(7.32f,startFall+Mathf.Sqrt(2*height/9.81f));
             var belt=Facing(intake-drop,exit);
             float turn=Mathf.Sin(seed)*68+(index%3==0?105:0);
             float roll=(index%3==0?-1:1)*(74+Mathf.Cos(seed)*26);
             var resting=belt*Quaternion.Euler(Mathf.Cos(seed)*10,turn,roll);
             if(age<landedAt)
             {
-                float fall=Mathf.InverseLerp(FishFlow.ProcessOutlet,landedAt,age);
+                float fall=Mathf.InverseLerp(startFall,landedAt,age);
                 var point=Vector3.Lerp(outlet,drop,fall);
                 point.y=Mathf.Lerp(outlet.y,drop.y,fall*fall);
                 var spin=exit*Quaternion.Euler(fall*200,Mathf.Sin(seed)*fall*72,Mathf.Cos(seed)*fall*158);
@@ -133,8 +149,23 @@ namespace Raid.Factory
                 Mathf.Lerp(1,.08f,Smooth(contact)));
         }
 
+        ProcessorLane ProcessingLane(int index)
+        {
+            int count = processingLanes?.Length ?? 0;
+            return count == 0 ? default : processingLanes[(int)((uint)(index + batchSeed) % (uint)count)];
+        }
+
         void GrinderLane(int index,out Vector3 drop,out Vector3 intake,out Vector3 grinder)
         {
+            var hardware = ProcessingLane(index);
+            if (hardware.landing && hardware.intake && hardware.cutter)
+            {
+                var side = hardware.landing.right * (.16f * Mathf.Sin(TransferSeed(index)));
+                drop = transform.InverseTransformPoint(hardware.landing.position + side);
+                intake = transform.InverseTransformPoint(hardware.intake.position + side);
+                grinder = transform.InverseTransformPoint(hardware.cutter.position + side);
+                return;
+            }
             int lane=(int)((uint)(index+batchSeed)%4);
             float x=beltX[lane]+Mathf.Sin(TransferSeed(index))*.18f;
             if(processorDrop && processorIntake && processorGrinder)

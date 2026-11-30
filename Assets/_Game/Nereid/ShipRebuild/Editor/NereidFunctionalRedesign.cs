@@ -43,8 +43,28 @@ namespace Raid.Nereid.Editor
                 station.transform.position = vessel.TransformPoint(new Vector3(4.55f, 0, -10.25f));
                 Mark(station.transform);
             }
+            InstallCorridorReturns(vessel);
             InstallConveyors(vessel);
             EditorSceneManager.MarkSceneDirty(vessel.gameObject.scene);
+        }
+
+        static void InstallCorridorReturns(Transform vessel)
+        {
+            const string returns = "Service corridor returns";
+            if (vessel.Find(returns)) return;
+            var root = Node(vessel, returns, Vector3.zero);
+            Undo.RegisterCreatedObjectUndo(root.gameObject, "Install service corridor returns");
+            var blue = Finish("Atlantic blue pressure steel");
+            var glass = Finish("Laminated observation glass");
+            foreach (int side in new[] { -1, 1 })
+            {
+                float rear = side < 0 ? -15.86f : -12.42f;
+                float x = side * 3.67f;
+                Box(root, "Return plinth", new(x,.39f,rear), new(4.53f,.78f,.11f), blue);
+                Box(root, "Sealed return light", new(x,1.65f,rear), new(4.53f,1.74f,.06f), glass);
+                Box(root, "Return lintel", new(x,3.00f,rear), new(4.53f,.96f,.11f), blue);
+                Box(root, "Hall reveal", new(side*1.65f,1.74f,-8.15f), new(.5f,3.48f,.11f), blue);
+            }
         }
 
         static partial void InstallConveyors(Transform vessel);

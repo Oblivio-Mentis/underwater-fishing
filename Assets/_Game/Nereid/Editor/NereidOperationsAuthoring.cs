@@ -38,7 +38,7 @@ namespace Raid.Nereid.Editor
             NereidDispatchAuthoring.Install();
             AlignOperatorStations(layout);
             foreach (var station in Object.FindObjectsByType<ShipConsole>())
-                if (!station.dispatchButton && !station.GetComponent<NereidInstrument>()) station.gameObject.SetActive(false);
+                if (station.kind != ShipConsoleKind.Sleep && !station.dispatchButton && !station.GetComponent<NereidInstrument>()) station.gameObject.SetActive(false);
             var factory = Object.FindAnyObjectByType<Factory.FactoryVisuals>();
             if (factory)
             {
