@@ -1,0 +1,94 @@
+{
+  "cameras": [
+    {
+      "name": "Workshop-doorway",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 2.06,
+        "y": 0.51,
+        "z": -10.57
+      },
+      "look": {
+        "x": 3.6,
+        "y": 0.63,
+        "z": -8.75
+      }
+    },
+    {
+      "name": "Workshop-working-position",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 3.45,
+        "y": 0.51,
+        "z": -9.39
+      },
+      "look": {
+        "x": 3.67,
+        "y": 0.58,
+        "z": -8.64
+      }
+    },
+    {
+      "name": "Workshop-from-screen",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 3.74,
+        "y": 0.51,
+        "z": -10.5
+      },
+      "look": {
+        "x": 3.51,
+        "y": 0.69,
+        "z": -8.57
+      }
+    },
+    {
+      "name": "Workshop-monitor-and-bench",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 2.9,
+        "y": 0.51,
+        "z": -10.87
+      },
+      "look": {
+        "x": 4.48,
+        "y": 0.93,
+        "z": -10.25
+      }
+    },
+    {
+      "name": "Bridge-general",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": -2.5,
+        "y": 5.36,
+        "z": -25.9
+      },
+      "look": {
+        "x": -0.23,
+        "y": 5.5,
+        "z": -29.18
+      }
+    },
+    {
+      "name": "Bridge-low-chair",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": -2.65,
+        "y": 5.35,
+        "z": -27.94
+      },
+      "look": {
+        "x": -1.6,
+        "y": 5.23,
+        "z": -28.68
+      }
+    }
+  ]
+}

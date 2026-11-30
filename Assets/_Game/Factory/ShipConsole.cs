@@ -47,13 +47,18 @@ namespace Raid
             if(station.dispatchButton)
                 return hit.collider==station.dispatchButton.hitFace && Vector3.Dot(ray.direction,station.screenAnchor.forward)>.12f ? station : null;
             if(!station.IsMonitor)return station;
-            var anchor=station.screenAnchor;
-            if(anchor==null || Vector3.Dot(ray.direction,anchor.forward)<=.015f)return null;
+            return station.MatchesDisplayPlane(ray,hit.distance)?station:null;
+        }
+
+        public bool MatchesDisplayPlane(Ray ray,float hitDistance)
+        {
+            var anchor=screenAnchor;
+            if(anchor==null || Vector3.Dot(ray.direction,anchor.forward)<=.015f)return false;
             var plane=new Plane(anchor.forward,anchor.position);
-            if(!plane.Raycast(ray,out var distance) || Mathf.Abs(distance-hit.distance)>.22f)return null;
+            if(!plane.Raycast(ray,out var distance) || Mathf.Abs(distance-hitDistance)>.22f)return false;
             var point=Quaternion.Inverse(anchor.rotation)*(ray.GetPoint(distance)-anchor.position);
-            Vector2 half=station.DisplaySize*.5f;
-            return Mathf.Abs(point.x)<=half.x && Mathf.Abs(point.y)<=half.y ? station : null;
+            Vector2 half=DisplaySize*.5f;
+            return Mathf.Abs(point.x)<=half.x && Mathf.Abs(point.y)<=half.y;
         }
         public static bool CanUseKind(DiverMotor diver, ShipConsoleKind kind)
         {
