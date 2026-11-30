@@ -34,7 +34,7 @@ namespace Raid
             public Vector3 position, forward, impactOffset, snatchPoint, tongueAim, remoraPull;
             public Vector3 velocity, shieldContact, remoraGrip, impactWorld;
             public bool shieldAttached, ocean;
-            public float scale, effort, fightRemaining;
+            public float scale, effort, fightRemaining, remoraPeel;
             public byte hookCount;
             public double poseAt, stolenAt, tongueGripAt, tongueReleasedAt, fightAt;
             public string stolenSpecies;

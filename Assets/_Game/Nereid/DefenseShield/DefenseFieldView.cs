@@ -18,6 +18,8 @@ namespace Raid.Nereid
         static readonly int RaiderContactCountProperty = Shader.PropertyToID("_RaiderContactCount");
         static readonly int RaiderPoints = Shader.PropertyToID("_RaiderPoints");
         static readonly int RaiderPressures = Shader.PropertyToID("_RaiderPressures");
+        static readonly int RaiderPeel = Shader.PropertyToID("_RaiderPeel");
+        static readonly int PeelTint = Shader.PropertyToID("_PeelTint");
         static readonly int FieldState = Shader.PropertyToID("_FieldState");
         static readonly int FieldRadii = Shader.PropertyToID("_FieldRadii");
         static readonly int BreakAxis = Shader.PropertyToID("_BreakAxis");
@@ -56,11 +58,12 @@ namespace Raid.Nereid
         {
             public int Id, Frame;
             public Vector4 Point;
-            public float Pressure, Strength;
+            public float Pressure, Strength, Pull, Peel;
         }
 
         readonly RaiderContact[] raiderContacts = new RaiderContact[MaxRaiderContacts];
         readonly Vector4[] raiderPoints = new Vector4[MaxRaiderContacts];
+        Color peelColor;
         internal int RaiderContactCount { get; private set; }
         readonly float[] impactTimes = { float.NegativeInfinity, float.NegativeInfinity, float.NegativeInfinity };
         MaterialPropertyBlock state;
@@ -173,7 +176,7 @@ namespace Raid.Nereid
             Apply(1, 1, 0, Vector3.zero, float.PositiveInfinity);
         }
 
-        internal void StageRaiderContact(int id, Vector3 world, float radius, float pressure)
+        internal void StageRaiderContact(int id, Vector3 world, float radius, float pressure,float pull,Color tint)
         {
             int slot = -1;
             for (int i = 0; i < raiderContacts.Length; i++)
@@ -186,32 +189,39 @@ namespace Raid.Nereid
             }
             if (slot < 0) return;
             ref var contact = ref raiderContacts[slot];
-            if (contact.Id != id) contact.Strength = 0;
+            if (contact.Id != id) {contact.Strength = 0; contact.Peel=0;}
             contact.Id = id;
             contact.Frame = Time.frameCount;
             var local = transform.InverseTransformPoint(world);
             contact.Point = new Vector4(local.x, local.y, local.z, radius);
             contact.Pressure = Mathf.Clamp01(pressure);
+            contact.Pull = Mathf.Clamp01(pull);
+            peelColor=tint;
         }
 
         void ApplyRaiderContacts(MaterialPropertyBlock block)
         {
             RaiderContactCount = 0;
             Vector4 pressures = default;
+            Vector4 pulls = default;
             for (int i = 0; i < raiderContacts.Length; i++)
             {
                 ref var contact = ref raiderContacts[i];
                 bool present = contact.Id != 0 && contact.Frame == Time.frameCount;
                 contact.Strength = Mathf.MoveTowards(contact.Strength, present ? contact.Pressure : 0,
                     Time.deltaTime * (present ? 9f : 5.5f));
+                contact.Peel=Mathf.Lerp(contact.Peel,present?contact.Pull:0,1-Mathf.Exp(-Time.deltaTime*14));
                 if (contact.Strength <= .001f) continue;
                 raiderPoints[RaiderContactCount] = contact.Point;
-                pressures[RaiderContactCount++] = contact.Strength;
+                pressures[RaiderContactCount] = contact.Strength;
+                pulls[RaiderContactCount++] = contact.Peel;
             }
             block.SetFloat(RaiderContactCountProperty, RaiderContactCount);
             if (RaiderContactCount == 0) return;
             block.SetVectorArray(RaiderPoints, raiderPoints);
             block.SetVector(RaiderPressures, pressures);
+            block.SetVector(RaiderPeel,pulls);
+            block.SetColor(PeelTint,peelColor);
         }
 
         /// <summary>Present the server's field state and most recent impact, with age in seconds.</summary>

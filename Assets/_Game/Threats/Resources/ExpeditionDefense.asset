@@ -42,6 +42,8 @@ MonoBehaviour:
   concealment: 0.85
   blackoutHoldSeconds: 6
   blackoutFadeSeconds: 9
+  remoraPeelTint: {r: 0.83, g: 0.31, b: 1.65, a: 1}
+  remoraPeelRadius: 0.71
   snatchSeconds: 0.44
   escapeSpeedMultiplier: 1.42
   escapeSightDistance: 42

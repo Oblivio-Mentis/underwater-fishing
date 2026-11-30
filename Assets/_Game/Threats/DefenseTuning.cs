@@ -46,6 +46,9 @@ namespace Raid
         [Range(0,1)] public float concealment=.85f;
         [Min(0)] public float blackoutHoldSeconds=6;
         [Min(.25f)] public float blackoutFadeSeconds=9;
+        [Header("Прилипала · отрыв гарпуном")]
+        [ColorUsage(false,true)] public Color remoraPeelTint=new(.83f,.31f,1.65f,1);
+        [Min(.1f), Tooltip("Радиус свечения на теле при полной тяге в долях масштаба модели.")] public float remoraPeelRadius=.71f;
         [Header("Captures")]
         [Min(.2f)] public float snatchSeconds=.44f;
         [Min(1)] public float escapeSpeedMultiplier=1.42f;

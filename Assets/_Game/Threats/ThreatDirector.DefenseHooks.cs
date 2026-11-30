@@ -65,6 +65,7 @@ namespace Raid
             a.progress*=.56f;
             a.data.remoraPull=Vector3.zero;
             a.data.remoraPullOwner=-1;
+            a.data.remoraPeel=0;
             a.data.fightPhase=FishBehaviour.None;
             a.data.effort=0;
             a.fight=null;
@@ -344,6 +345,10 @@ namespace Raid
         void UpdateRemoraPull(DefenseAttacker a,DefenseHook hook,float progress,float dt)
         {
             a.data.remoraPullOwner=hook!=null?hook.tool.Motor.OwnerId:-1;
+            float peel=0;
+            if(hook!=null && hook.tool.Reeling && hook.line.Loaded(hook.distance,hook.tool.tuning.slackAllowance))
+                peel=Mathf.Clamp01(.16f+.48f*hook.tension+.53f*progress);
+            a.data.remoraPeel=Mathf.MoveTowards(a.data.remoraPeel,peel,dt*(peel>a.data.remoraPeel?2.9f:2.15f));
             if(hook!=null)
             {
                 var grip=hook.contact.localPoint;

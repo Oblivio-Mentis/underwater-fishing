@@ -39,6 +39,7 @@ namespace Raid
             public Renderer[] remoraSkin;
             public MaterialPropertyBlock remoraMaterial;
             public RemoraStretch remora;
+            public float peelGlow;
             public readonly List<(Transform joint,Quaternion rest,Vector3 scale,float side,int index)> arms=new();
             public long stolen;
             public AttackerPose lastPose;
@@ -70,6 +71,9 @@ namespace Raid
         static readonly int InkDensity=Shader.PropertyToID("_Density");
         static readonly int InkSeed=Shader.PropertyToID("_FlowSeed");
         static readonly int EncounterClearance=Shader.PropertyToID("_EncounterClearance");
+        static readonly int PeelGrip=Shader.PropertyToID("_PeelGrip");
+        static readonly int PeelTint=Shader.PropertyToID("_PeelTint");
+        static readonly int PeelRadius=Shader.PropertyToID("_PeelRadius");
 
         DefenseFieldView LocateDefenseField()
         {
@@ -222,7 +226,7 @@ namespace Raid
             {
                 if(!actor.shieldAttached)continue;
                 float pressure=.69f+.27f*Mathf.Clamp01(actor.remoraPull.magnitude);
-                field.StageRaiderContact(actor.id,actor.shieldContact,.53f*actor.scale,pressure);
+                field.StageRaiderContact(actor.id,actor.shieldContact,.53f*actor.scale,pressure,actor.remoraPeel,defenseTuning.remoraPeelTint);
             }
         }
 
@@ -557,7 +561,7 @@ namespace Raid
             }
         }
 
-        static void PresentRemoraStretch(AttackerSnapshot actor,VisibleAttacker view,float blend)
+        void PresentRemoraStretch(AttackerSnapshot actor,VisibleAttacker view,float blend)
         {
             Vector3 jaw=view.root.TransformPoint(ShieldSnout(DefenseSpecies.Remora));
             Vector3 grip=view.root.TransformPoint(actor.remoraGrip);
@@ -572,11 +576,18 @@ namespace Raid
                     break;
                 }
             var stretch=RemoraStretch.Between(jaw,grip,pull);
+            bool attached=actor.shieldAttached || actor.ocean && actor.victim>=0;
+            view.peelGlow=Mathf.Lerp(view.peelGlow,attached?actor.remoraPeel:0,blend);
+            Vector3 point=stretch.Point(grip);
+            var spot=new Vector4(point.x,point.y,point.z,view.peelGlow);
             foreach(var part in view.remoraSkin)
             {
                 if(!part)continue;
                 part.GetPropertyBlock(view.remoraMaterial);
                 stretch.Apply(view.remoraMaterial);
+                view.remoraMaterial.SetVector(PeelGrip,spot);
+                view.remoraMaterial.SetColor(PeelTint,defenseTuning.remoraPeelTint);
+                view.remoraMaterial.SetFloat(PeelRadius,actor.scale*defenseTuning.remoraPeelRadius);
                 part.SetPropertyBlock(view.remoraMaterial);
             }
             view.remora=stretch;

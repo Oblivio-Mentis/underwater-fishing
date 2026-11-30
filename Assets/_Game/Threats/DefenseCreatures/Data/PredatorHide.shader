@@ -24,6 +24,9 @@ Shader "RAID/Nereid Predator Hide"
         [HideInInspector] _RemoraJaw("Remora jaw and length",Vector)=(0,0,0,0)
         [HideInInspector] _RemoraForward("Remora body direction",Vector)=(0,0,0,0)
         [HideInInspector] _RemoraPull("Remora pull displacement",Vector)=(0,0,0,0)
+        [PerRendererData] _PeelGrip("Harpoon contact and peel load",Vector)=(0,0,0,0)
+        [PerRendererData] _PeelRadius("Loaded tissue radius",Float)=1
+        [PerRendererData] _PeelTint("Loaded tissue emission",Color)=(.83,.31,1.65,1)
     }
     SubShader
     {
@@ -37,6 +40,8 @@ Shader "RAID/Nereid Predator Hide"
         half _WaterReflection,_Finish,_RaidPromotion,_EncounterClearance;
         half4 _StripeTint,_LuminousTint; half _FishFlash,_LuminousStrength,_PigmentLift;
         float4 _RemoraJaw,_RemoraForward,_RemoraPull,_RaidSchoolStroke,_RaidSchoolForm;
+        float4 _PeelGrip,_PeelTint;
+        float _PeelRadius;
         CBUFFER_END
 
         // The incoming pod uses the live painted mesh in its neutral pose. Let the
@@ -153,6 +158,16 @@ Shader "RAID/Nereid Predator Hide"
                     body+=half3(.086,.18,.20)*t*grazing*grazing*sin(aft*3.14159);
                 }
                 body+=_FishFlash*half3(.32,.60,.65)+_LuminousTint.rgb*glow;
+                if(_PeelGrip.w>.002)
+                {
+                    float3 offset=i.world-_PeelGrip.xyz;
+                    float radius=max(.05,_PeelRadius*lerp(.16,1,_PeelGrip.w));
+                    float r2=dot(offset,offset)/(radius*radius);
+                    half halo=exp2(-2.65*r2);
+                    half core=exp2(-14*r2);
+                    half fold=.62+.38*smoothstep(-.42,.72,dot(n,view));
+                    body+=_PeelTint.rgb*(_PeelGrip.w*(1.9*halo*fold+core));
+                }
                 half haze=max(_NereidTurbidity,_RaidDryHaze*smoothstep(4.,23.,sqrt(d2)));
                 half3 water=NereidWaterFade(body,-view,d2,_NereidReefClarity.x);
                 return half4(lerp(MixFog(body,i.fog),water,haze),1);
