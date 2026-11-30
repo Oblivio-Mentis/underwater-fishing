@@ -240,6 +240,9 @@ namespace Raid
                     host.LookAtConsole(focus());
                     await Awaitable.EndOfFrameAsync();
                 } while(Time.realtimeSinceStartup<ready);
+                if((name=="watch" && frame==196 || name=="02-outside" && frame==50) && BankPlates)
+                    UnityEngine.Object.FindFirstObjectByType<Nereid.DefenseAtmosphereView>()?.CaptureBankPlates(
+                        Path.Combine(root,"bank-"+name),host.GetComponentInChildren<Camera>());
                 if(name=="02-outside" && frame==50)
                 {
                     var camera=host.GetComponentInChildren<Camera>();
@@ -273,6 +276,7 @@ namespace Raid
             }
         }
         static readonly int CoverageId=Shader.PropertyToID("_RaidPromotion");
+        static readonly bool BankPlates=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-bank-plates")>=0;
     }
 
     public sealed partial class RaidWorld

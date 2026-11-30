@@ -3,6 +3,8 @@ Shader "RAID/Defense/Swarm Silhouette"
     Properties
     {
         _Tint ("Body colour multiplier", Color) = (1,1,1,1)
+        _SchoolAlbedo ("Tripo hide", 2D) = "gray" {}
+        [HDR] _SchoolIris ("Iris pigment", Color) = (1,.38,.12,1)
         [HideInInspector] _EyePass ("Eye surface", Float) = 0
         _EyeGlow ("Eye brightness", Range(0,3)) = 1.35
         _Fade ("Swarm visibility", Range(0,1)) = 1
@@ -33,8 +35,9 @@ Shader "RAID/Defense/Swarm Silhouette"
             #include "Assets/_Game/Materials/FacetNormal.hlsl"
             #include "Assets/_Game/Nereid/Resources/NereidWaterColumn.hlsl"
             #include "Assets/_Game/Nereid/Resources/NereidDiveLamp.hlsl"
+            TEXTURE2D(_SchoolAlbedo); SAMPLER(sampler_SchoolAlbedo);
             CBUFFER_START(UnityPerMaterial)
-            half4 _Tint;
+            half4 _Tint, _SchoolIris;
             half _EyeGlow, _Fade, _EyePass;
             float _Range;
             float4 _Billow, _Motion;
@@ -49,6 +52,7 @@ Shader "RAID/Defense/Swarm Silhouette"
                 float3 position : POSITION;
                 float3 normal : NORMAL;
                 half4 pigment : COLOR;
+                float2 uv : TEXCOORD0;
                 float4 bank : TEXCOORD1;
                 float4 neighbour : TEXCOORD2;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -66,6 +70,7 @@ Shader "RAID/Defense/Swarm Silhouette"
                 half emergence : TEXCOORD6;
                 half layer : TEXCOORD7;
                 float4 cheek : TEXCOORD8;
+                float2 uv : TEXCOORD9;
             };
 
             Varyings Vert(Attributes v)
@@ -76,6 +81,7 @@ Shader "RAID/Defense/Swarm Silhouette"
                 int index = (int)v.bank.x;
                 float4 motion=_Motion;
                 o.cheek=float4(v.position,v.bank.w<-1.5?1.:0.);
+                o.uv=v.uv;
                 o.emergence=1;
                 o.layer=0;
                 if(_CloudBatch>.5)
@@ -151,7 +157,7 @@ Shader "RAID/Defense/Swarm Silhouette"
                         // render scale. Only the very small core below is emissive.
                         float viewDepth=abs(TransformWorldToView(o.world).z);
                         float pixel=2.*viewDepth/(abs(UNITY_MATRIX_P._m11)*_ScaledScreenParams.y);
-                        float size=clamp(2.55*pixel,.25,1.68);
+                        float size=clamp(2.95*pixel,.25,1.85);
                         float3 right=UNITY_MATRIX_I_V._m00_m10_m20;
                         float3 vertical=UNITY_MATRIX_I_V._m01_m11_m21;
                         o.world+=(right*v.bank.y+vertical*v.bank.z)*size+view*.065;
@@ -179,7 +185,7 @@ Shader "RAID/Defense/Swarm Silhouette"
                     half halo=saturate(1-haloRadius)*falloff*limit*_Fade*i.visibility*smoothstep(.03,.50,i.emergence);
                     halo*=exp2(-d2*.000027)*lerp(1.,.18,i.layer*.5);
                     half lit=saturate(RaidSearchBeam(i.world)*3);
-                    half3 iris=lerp(half3(1.14,.22,.058),half3(1.48,.65,.19),lit);
+                    half3 iris=lerp(half3(1.34,.26,.064),_SchoolIris.rgb*1.67,.33)+lit*half3(.27,.27,.085);
                     half3 seaScatter=lerp(iris,half3(.105,.036,.034),saturate(haloRadius*2.8));
                     return half4(seaScatter*halo*_EyeGlow*i.beat,0);
                 }
@@ -229,13 +235,21 @@ Shader "RAID/Defense/Swarm Silhouette"
                     half3 middleFlank=column*.88+half3(.012,.043,.062)*(side*.62+dorsal*.54+.18);
                     half3 rearFlank=column*1.04+half3(.009,.027,.043)*(.45+.47*side+.22*dorsal);
                     half3 pelagic=lerp(lerp(nearFlank,middleFlank,saturate(veil*2)),rearFlank,saturate(veil*2-1));
-                    // Preserve the sampled pigment of the real Tripo cheek, teeth and
-                    // fins in the larger adults; the further school inherits the water tint.
-                    half pigmentValue=saturate(NereidLuminance(i.pigment));
-                    half3 tissue=lerp(half3(.62,.70,.77),half3(1.12,1.13,1.08),pigmentValue);
-                    half3 flash=half3(.13,.22,.24)*(.26+.74*scaleLight)*(.32+.68*spec);
-                    shadow=pelagic*lerp(1.,tissue,(.52+.32*i.visibility)*(1.-.53*veil))+
-                        flash*search*lerp(1.,.42,veil)+color*beam*.43;
+                    // All school LODs carry the UV islands from the painted Tripo animal.
+                    // Mip filtering keeps small markings coherent as the flank turns.
+                    half3 hide=SAMPLE_TEXTURE2D(_SchoolAlbedo,sampler_SchoolAlbedo,i.uv).rgb;
+                    half value=NereidLuminance(hide);
+                    half3 dye=hide/max(.022,value);
+                    half markings=smoothstep(.025,.37,value);
+                    half3 reflectance=max(.002,lerp(hide,dye*(.034+.32*markings),.44));
+                    half3 absorption=lerp(half3(.82,.97,1.03),half3(.52,.84,1.02),veil);
+                    half exposure=.34+.29*overhead+.25*scaleLight+.14*spec;
+                    half3 skin=reflectance*absorption*(exposure+search*.93+beam*.67);
+                    half3 flash=half3(.065,.13,.15)*(.19+.81*scaleLight)*(.24+.76*spec);
+                    // Far water veils the distant layer while the nearby flank retains
+                    // its own markings and the colour of its individual species.
+                    shadow=pelagic*(.27+.63*veil)+skin*lerp(1.05,.30,veil)+
+                        flash*search*lerp(1.,.35,veil);
                     // The retinal reflection belongs to the shaded cheek itself. Its
                     // prefiltered footprint survives projection even when the optical
                     // haze overlaps a foreground fin or this head is only a few pixels.
@@ -243,11 +257,11 @@ Shader "RAID/Defense/Swarm Silhouette"
                     {
                         float3 socket=i.cheek.x<0?_LeftEyeSocket.xyz:_RightEyeSocket.xyz;
                         float3 offset=i.cheek.xyz-socket;
-                        float2 footprint=clamp(fwidth(i.cheek.yz)*.86,float2(.075,.10),float2(.26,.32));
+                        float2 footprint=clamp(fwidth(i.cheek.yz)*.95,float2(.085,.12),float2(.27,.34));
                         float2 iris=offset.yz/footprint;
                         float surface=1.-smoothstep(.065,.21,abs(offset.x));
                         half lens=exp2(-1.7*dot(iris,iris))*surface*lerp(1.,.29,veil);
-                        shadow+=half3(1.21,.256,.061)*lens*_EyeGlow*i.beat;
+                        shadow+=lerp(half3(1.47,.28,.07),_SchoolIris.rgb*1.75,.33)*lens*_EyeGlow*i.beat;
                     }
                 }
                 half eyeFalloff=exp2(-d2*lerp(.000089,.000059,_CloudBatch));

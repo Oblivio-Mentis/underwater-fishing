@@ -224,7 +224,7 @@ namespace Raid.Editor
         static void AddEyes(Mesh mesh,Mesh reference)
         {
             var old=reference.vertices;var oldNormals=reference.normals;var oldColors=reference.colors;
-            var points=mesh.vertices.ToList();var normals=mesh.normals.ToList();var body=mesh.triangles;
+            var points=mesh.vertices.ToList();var normals=mesh.normals.ToList();var uv=mesh.uv.ToList();var body=mesh.triangles;
             var colors=points.Select(p=>Color.Lerp(new Color(.09f,.14f,.17f),new Color(.23f,.32f,.34f),
                 Mathf.InverseLerp(mesh.bounds.max.y,mesh.bounds.min.y,p.y))).ToList();
             var eyes=new List<int>();
@@ -249,9 +249,9 @@ namespace Raid.Editor
             foreach(int i in eyeIndices)
             {
                 eyes.Add(points.Count);points.Add(old[i]+offsets[old[i].x<0?0:1]);
-                normals.Add(oldNormals[i]);colors.Add(oldColors[i]);
+                normals.Add(oldNormals[i]);colors.Add(oldColors[i]);uv.Add(Vector2.zero);
             }
-            mesh.Clear();mesh.SetVertices(points);mesh.SetNormals(normals);mesh.SetColors(colors);
+            mesh.Clear();mesh.SetVertices(points);mesh.SetNormals(normals);mesh.SetColors(colors);mesh.SetUVs(0,uv);
             mesh.subMeshCount=2;mesh.SetTriangles(body,0);mesh.SetTriangles(eyes,1);mesh.RecalculateBounds();
         }
         static Vector3 FlankOffset(MeshCollider hull,Vector3 center,int side)

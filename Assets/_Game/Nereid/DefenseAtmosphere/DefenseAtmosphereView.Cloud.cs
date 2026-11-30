@@ -17,10 +17,20 @@ namespace Raid.Nereid
             // would reserve all the adults for only six of the 21 schools.
             return (slot/SchoolCount+3*(slot%SchoolCount))%7<2;
         }
+        static bool ReflectiveEyes(int kind,int swimmer)
+        {
+            int slot=swimmer*SpeciesCount+kind, school=slot%SchoolCount, tier=school%3;
+            int rank=slot/SchoolCount+school;
+            return tier==0?Principal(kind,swimmer) || rank%5==0:tier==1?rank%5==1:rank%9==3;
+        }
         static readonly int CloudBatchId=Shader.PropertyToID("_CloudBatch");
         static readonly int CloudPointsId=Shader.PropertyToID("_CloudPoints");
         static readonly int CloudHeadingsId=Shader.PropertyToID("_CloudHeadings");
         static readonly int CloudMotionId=Shader.PropertyToID("_CloudMotion");
+        static readonly int TripoPaint=Shader.PropertyToID("_PaintMap");
+        static readonly int TripoEye=Shader.PropertyToID("_LuminousTint");
+        static readonly int BankPaint=Shader.PropertyToID("_SchoolAlbedo");
+        static readonly int BankEye=Shader.PropertyToID("_SchoolIris");
         sealed class CloudBatch
         {
             public int count;
@@ -66,6 +76,7 @@ namespace Raid.Nereid
                     profile.cloudPrincipalMeshes[species]:null;
                 var combined=BuildCloudMesh(model,count,follower,followers,adult,species,out var sockets);
                 var node=new GameObject("Distant raid bank · "+ModelNames[species],typeof(MeshFilter),typeof(MeshRenderer));
+                node.layer=gameObject.layer;
                 node.transform.SetParent(transform,false);
                 node.GetComponent<MeshFilter>().sharedMesh=combined;
                 var renderer=node.GetComponent<MeshRenderer>();
@@ -82,6 +93,10 @@ namespace Raid.Nereid
                 cloud[species].properties.SetVector(Billow,new Vector4(SwimBeat[species],FinFlex[species],0,0));
                 cloud[species].properties.SetVector("_LeftEyeSocket",sockets[0]);
                 cloud[species].properties.SetVector("_RightEyeSocket",sockets[1]);
+                var skin=approachRigs[species] && approachRigs[species].skin?approachRigs[species].skin.sharedMaterial:null;
+                if(skin && skin.HasProperty(TripoPaint) && skin.GetTexture(TripoPaint) is Texture paint)
+                    cloud[species].properties.SetTexture(BankPaint,paint);
+                if(skin && skin.HasProperty(TripoEye))cloud[species].properties.SetColor(BankEye,skin.GetColor(TripoEye));
                 CloudCount+=count*(1+followers);
             }
         }
@@ -93,13 +108,16 @@ namespace Raid.Nereid
             var positions=source.vertices;
             var normals=source.normals;
             var paint=source.colors;
+            var surfaceUV=source.uv;
             var schoolPoints=followers>0?follower.vertices:null;
             var schoolNormals=followers>0?follower.normals:null;
             var schoolPaint=followers>0?follower.colors:null;
+            var schoolUV=followers>0?follower.uv:null;
             var schoolIndices=followers>0?follower.GetIndices(0):null;
             var adultPoints=adult?adult.vertices:null;
             var adultNormal=adult?adult.normals:null;
             var adultPaint=adult?adult.colors:null;
+            var adultUV=adult?adult.uv:null;
             var adultFaces=adult?adult.GetIndices(0):null;
             var origin=new Vector3[2];
             var outerSocket=new float[2];
@@ -119,18 +137,21 @@ namespace Raid.Nereid
             var points=new List<Vector3>(count*(positions.Length+8+(schoolPoints?.Length??0)*followers));
             var facing=new List<Vector3>(points.Capacity);
             var tint=new List<Color>(points.Capacity);
+            var texcoords=new List<Vector2>(points.Capacity);
             var instance=new List<Vector4>(points.Capacity);
             var formation=new List<Vector4>(points.Capacity);
             var hides=new List<int>(count*(body.Length+(schoolIndices?.Length??0)*followers));
             var pupils=new List<int>(count*eyes.Length);
             var halos=new List<int>(count*12);
-            void Body(int swimmer,Vector3[] verts,Vector3[] normals,Color[] paint,int[] triangles,Vector4 offset,int skin)
+            void Body(int swimmer,Vector3[] verts,Vector3[] normals,Color[] paint,Vector2[] uv,int[] triangles,Vector4 offset,int skin)
             {
                 int first=points.Count;
                 points.AddRange(verts);
                 facing.AddRange(normals);
                 if(paint.Length==verts.Length)tint.AddRange(paint);
                 else for(int i=0;i<verts.Length;i++)tint.Add(new Color(.14f,.21f,.23f));
+                if(uv.Length==verts.Length)texcoords.AddRange(uv);
+                else for(int i=0;i<verts.Length;i++)texcoords.Add(Vector2.zero);
                 var slot=new Vector4(swimmer,0,0,skin);
                 for(int i=0;i<verts.Length;i++)
                 {
@@ -143,17 +164,15 @@ namespace Raid.Nereid
             {
                 bool principal=Principal(kind,swimmer);
                 bool adultSkin=adult && principal;
-                int tier=((swimmer*SpeciesCount+kind)%SchoolCount)%3;
-                bool glint=principal && (tier==0 || tier==1 && (swimmer+kind)%3==0 ||
-                    tier==2 && (swimmer+2*kind)%7==0);
-                if(adultSkin)Body(swimmer,adultPoints,adultNormal,adultPaint,adultFaces,Vector4.zero,glint?-2:-1);
-                else Body(swimmer,positions,normals,paint,body,Vector4.zero,glint?-2:0);
+                bool glint=ReflectiveEyes(kind,swimmer);
+                if(adultSkin)Body(swimmer,adultPoints,adultNormal,adultPaint,adultUV,adultFaces,Vector4.zero,glint?-2:-1);
+                else Body(swimmer,positions,normals,paint,surfaceUV,body,Vector4.zero,glint?-2:0);
                 if(glint)foreach(int id in eyes)
                 {
                     pupils.Add(points.Count);
                     var pupil=positions[id];
                     pupil.x+=Mathf.Sign(pupil.x)*.027f;
-                    points.Add(pupil);facing.Add(normals[id]);tint.Add(paint[id]);
+                    points.Add(pupil);facing.Add(normals[id]);tint.Add(paint[id]);texcoords.Add(Vector2.zero);
                     instance.Add(new Vector4(swimmer,0,0,0));formation.Add(Vector4.zero);
                 }
                 for(int side=0;side<2;side++)
@@ -167,6 +186,7 @@ namespace Raid.Nereid
                         points.Add(lens);
                         facing.Add(side==0?Vector3.left:Vector3.right);
                         tint.Add(iris[side]/samples[side]);
+                        texcoords.Add(Vector2.zero);
                         instance.Add(new Vector4(swimmer,i%2==0?-1:1,i<2?-1:1,1));
                         formation.Add(Vector4.zero);
                     }
@@ -180,13 +200,14 @@ namespace Raid.Nereid
                     float stagger=(Unit(key+43)-.5f)*5.7f;
                     var offsetInBank=new Vector4((Unit(key+11)-.5f)*4.5f,(Unit(key+17)-.5f)*3.3f,
                         stagger,.36f+.73f*size*size);
-                    Body(swimmer,schoolPoints,schoolNormals,schoolPaint,schoolIndices,offsetInBank,0);
+                    Body(swimmer,schoolPoints,schoolNormals,schoolPaint,schoolUV,schoolIndices,offsetInBank,0);
                 }
             }
             var result=new Mesh{name=source.name+" · shoal bank",indexFormat=IndexFormat.UInt32,subMeshCount=3};
             result.SetVertices(points);
             result.SetNormals(facing);
             result.SetColors(tint);
+            result.SetUVs(0,texcoords);
             result.SetUVs(1,instance);
             result.SetUVs(2,formation);
             result.SetTriangles(hides,0,false);
