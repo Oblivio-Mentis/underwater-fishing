@@ -86,8 +86,8 @@ namespace Raid.Nereid
         {
             kraken=Node(transform,"Кракен",ThreatDirector.Rift);
             var body=new ReefGeometry();
-            body.Tube(new[]{new Vector3(0,-1.5f,1.1f),new(.1f,.4f,.6f),new(.1f,2.65f,-.6f),new(0,3.35f,-1.1f)},
-                new[]{1.15f,2.28f,1.18f,.08f},new Color(.148f,.105f,.18f),14,.89f);
+            // The rift animal lives below the substrate. Only its arms and
+            // eyes break the sand as the winch attracts a strike.
             for(int i=0;i<7;i++)
             {
                 float a=i*2*Mathf.PI/7;
@@ -96,10 +96,10 @@ namespace Raid.Nereid
                     new[]{.64f,.49f,.31f,.16f,.018f},new Color(.16f,.116f,.21f),10,.85f);
             }
             krakenMantle = Node(kraken,"Kraken mantle",Vector3.zero);
-            Part(krakenMantle,"Mantle over the rift",body,skin);
+            Part(krakenMantle,"Resting arms at the fissure",body,skin);
             var eyes=new ReefGeometry();
             for(int s=-1;s<=1;s+=2)
-                eyes.Tube(new[]{new Vector3(s*1.1f,.3f,-1.14f),new(s*1.33f,.39f,-1.42f),new(s*1.52f,.46f,-1.5f)},new[]{.04f,.19f,.03f},new Color(.86f,.28f,.055f),9,.5f);
+                eyes.Tube(new[]{new Vector3(s*1.1f,.08f,-1.14f),new(s*1.33f,.18f,-1.42f),new(s*1.52f,.23f,-1.5f)},new[]{.04f,.19f,.03f},new Color(.86f,.28f,.055f),9,.5f);
             Part(krakenMantle,"Rift eyes",eyes,luminous);
             strikingArm=new FlexibleBody(this,kraken,"Sweeping arm",25,.71f,new Color(.21f,.15f,.24f),skin);
 
