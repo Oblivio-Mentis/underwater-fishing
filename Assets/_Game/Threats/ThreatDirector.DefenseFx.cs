@@ -260,8 +260,8 @@ namespace Raid
             }
             WaterFx.EmitLive(WaterFxKind.FlankBubbleCluster,tip.position,axis,1,actor.velocity*.4f,
                 look.bubbleSize*Mathf.Clamp(span+thickness,.68f,2.2f),0,false,air);
-            FishingWake.Emit(tip.position,axis,view.root.forward,span*.60f*look.wakeWidth,span*look.wakeLength,
-                look.deflection*(surge?1.46f:.98f),look.duration*(surge?.94f:.64f),surge,look.wakeForm,look.travelSpeed,look.currentVisibility);
+            FishingWake.TailStroke(tip.position,axis,view.root.right*sign,actor.velocity,
+                span*(surge?.93f:.62f)*look.wakeWidth,surge?1.35f:.79f,surge);
         }
 
         // TearRemora is the single authoritative branch shared by pulling the pad off and lethal blast.

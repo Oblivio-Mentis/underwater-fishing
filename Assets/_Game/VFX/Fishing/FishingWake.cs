@@ -96,14 +96,20 @@ namespace Raid.Vfx
             if(power<=0)return;
             var look=FishingArt.Active;
             float span=Mathf.Clamp(radius*look.wakeWidth,.28f,2.1f);
-            float width=span*(1.7f+.62f*power);
-            Enqueue(fin,flow,flank,width,width*1.52f,look.deflection*(1.5f+power)*width,
-                look.duration*Mathf.Lerp(1.45f,2.1f,power),false,(int)AttackWaterMotion.TailRoll,
-                1,look.currentVisibility*(.95f+.62f*power),velocity*.11f,98f);
+            TailStroke(fin,flow,flank,velocity,span,power,false);
             var air=look.Air(1,false,.68f);
             air.count=power>.78f?2:1;
             WaterFx.Emit(WaterFxKind.ShoalBubbleCluster,fin,flow,power,velocity*.16f,
                 Mathf.Clamp(span*1.35f,.28f,1.24f)*look.bubbleSize,fishing:air);
+        }
+
+        internal static void TailStroke(Vector3 fin,Vector3 flow,Vector3 flank,Vector3 velocity,float span,float power,bool priority)
+        {
+            var look=FishingArt.Active;
+            float width=span*(1.7f+.62f*power);
+            Enqueue(fin,flow,flank,width,width*1.52f,look.deflection*(1.5f+power)*width,
+                look.duration*Mathf.Lerp(1.45f,2.1f,power),priority,(int)AttackWaterMotion.TailRoll,
+                1,look.currentVisibility*(.95f+.62f*power),velocity*.11f,98f);
         }
 
         internal static void SchoolRoll(Vector3 tail,Vector3 heading,Vector3 flank,float span,float strength)
