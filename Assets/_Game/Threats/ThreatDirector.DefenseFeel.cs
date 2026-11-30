@@ -46,10 +46,11 @@ namespace Raid
                 player.CameraImpulse.FieldImpact(snapshot.impactPoint,breach?1:snapshot.impactStrength,breach,age);
             if(field)
             {
-                Vector3 point=field.ContactWorld(snapshot.impactPoint);
-                Vector3 normal=(field.ContactWorld(snapshot.impactPoint,.2f)-point).normalized;
-                WaterFx.Emit(WaterFxKind.Energy,point,normal,breach?1:.65f);
-                WaterFx.Emit(WaterFxKind.TailWash,point,normal,breach?.93f:.44f);
+                Vector3 point=field.ContactFrame(snapshot.impactPoint,out var normal);
+                var tangent=Vector3.ProjectOnPlane(field.transform.forward,normal);
+                if(tangent.sqrMagnitude<.05f)tangent=Vector3.ProjectOnPlane(field.transform.right,normal);
+                ScatterContactWater(point+normal*.06f,normal,tangent.normalized,
+                    breach?1.65f:Mathf.Lerp(.48f,1.32f,Mathf.Clamp01(snapshot.impactStrength)),breach?1.28f:.96f);
                 if(breach)WaterFx.Ground(point,normal,.65f,1.7f);
             }
         }

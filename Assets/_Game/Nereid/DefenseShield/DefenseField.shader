@@ -154,8 +154,10 @@ Shader "RAID/Defense/Containment membrane"
                     float distance = RaiderDistance(local,_RaiderPoints[index]);
                     float pressure = _RaiderPressures[index];
                     float movement = .92+.08*sin(_Time.y*7.8+dot(_RaiderPoints[index].xyz,float3(2.3,4.1,3.2)));
-                    float ridge = (distance-.67)*6.4;
-                    float ring = exp2(-ridge*ridge);
+                    float3 delta=(local-_RaiderPoints[index].xyz)/max(.06,_RaiderPoints[index].w);
+                    float folds=sin(dot(delta,float3(5.4,2.8,-4.2))+.45*sin(_Time.y*3.6));
+                    float ridge = (distance-.60-.065*folds)*4.8;
+                    float ring = exp2(-ridge*ridge)*(.46+.54*smoothstep(-.72,.81,folds));
                     float centre = exp2(-3.8*distance*distance);
                     signal = max(signal,float2(centre,ring)*pressure*movement);
                 }
@@ -238,7 +240,7 @@ Shader "RAID/Defense/Containment membrane"
                 float2 grip = RaiderSeal(local);
                 float contact = grip.x*(.14+.32*grid)+grip.y*.26;
                 float joint = 1-smoothstep(1.0005,1.0105,abs(unit.z));
-                float accent = hit.x * .55 + hit.y * (.17 + grid * .43) + arc * .34 + surge*.26
+                float accent = hit.x * (.22+.16*grid) + hit.y * (.12 + grid * .38) + arc * .34 + surge*.23
                     + assembly * (.13 + grid * .22) + sillPower + seal*.39 + contact + fault*.51 + afterglow*.25;
                 float extinction = _NereidReefClarity.x;
                 float contrast = exp2(-d2 * max(extinction * .42, .0008));
@@ -246,7 +248,8 @@ Shader "RAID/Defense/Containment membrane"
 
                 half3 pigment = lerp(_FieldTint.rgb, _WarningTint.rgb, worn * .48 + critical * .42);
                 half3 radiance = pigment * (.52 + rim * .45 + grid * .36 + flow * .15)
-                    + lerp(pigment,half3(.82,1,1),.75) * (hit.x * 2.3 + hit.y * 1.18 + assembly * .68 + arc + sillPower * 2.4)
+                    + lerp(pigment,half3(.24,.82,.86),.67)*(hit.x*(.63+.48*grid)+hit.y*.78)
+                    + lerp(pigment,half3(.82,1,1),.75)*(assembly*.68+arc+sillPower*2.4)
                     + _PipeGlowTint.rgb*(seal*1.3+grip.x*(.3+.58*grid)+grip.y*.65)
                     + lerp(half3(.28,.89,1.10),half3(1.25,.39,.11),patch)*fault*1.9
                     + half3(.12,.69,.85)*afterglow;

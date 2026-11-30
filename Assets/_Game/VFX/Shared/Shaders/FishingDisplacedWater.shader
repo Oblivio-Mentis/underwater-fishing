@@ -50,6 +50,27 @@ Shader "RAID/VFX/Fishing Displaced Water"
                     float3 tangent=normalize(float3(side*perp*radius*3.25,1));
                     float3 right=normalize(cross(float3(0,1,0),tangent));
                     float sz=lerp(.008,.025,noise*noise)*smoothstep(-.05,.12,travel)*(1-smoothstep(.83,1.07,travel));
+                    float motion=_WakeFlow[k].z;
+                    if(motion>3.5)
+                    {
+                        float phi=6.283*(lane+.24*age)+seed;
+                        float2 spoke=float2(cos(phi),sin(phi));
+                        float ramp=saturate(travel);
+                        if(motion<5.5)
+                        {
+                            // Sediment rolls sideways off the bow and then up the flanks of the strike.
+                            center=spoke*(.18+.56*ramp)*float2(1,.75);
+                            z=.48-.76*ramp*ramp+noise*.11;
+                            tangent=normalize(float3(spoke,-.8*ramp));
+                        }
+                        else
+                        {
+                            float radial=motion<6.5?lerp(.58,.085,ramp):lerp(.10,.43,ramp);
+                            center=spoke*radial;
+                            tangent=normalize(float3(float2(-spoke.y,spoke.x)*radial,1));
+                        }
+                        right=normalize(cross(float3(0,1,0),tangent));
+                    }
                     proxy=float3(center,z)+sz*(right*v.proxy.x+cross(tangent,right)*v.proxy.y*.68+tangent*v.proxy.z*2.8);
                     o.shade=saturate(.55+.35*v.proxy.y+.15*v.proxy.x);
                 }
@@ -62,6 +83,29 @@ Shader "RAID/VFX/Fishing Displaced Water"
             float3 IntoVolume(float3 v,float4 x,float4 y,float4 z)
             {
                 return float3(dot(v,x.xyz)*x.w,dot(v,y.xyz)*y.w,dot(v,z.xyz)*z.w);
+            }
+
+            float3 AttackColumn(float3 p,float age,float seed,float shape)
+            {
+                float along=p.z;
+                // A split pressure shoulder crosses the nose; only isolated folds catch the light.
+                float2 q=p.xy+float2(.08*sin(along*3+seed),.06*cos(seed+age*3));
+                float radius2=dot(q,q);
+                float envelope=saturate(1.-dot(p,p));
+                if(shape<5.5)
+                {
+                    float fold=along+.94*radius2-.34;
+                    float shoulder=exp2(-13.*fold*fold)*smoothstep(.025,.27,radius2);
+                    float pockets=.45+.55*smoothstep(-.48,.80,sin(q.x*7.+seed+age*2.)+.48*cos(q.y*8.-age*4.));
+                    return float3(shoulder*pockets,.37*shoulder,shoulder*pockets*pockets*.42)*envelope;
+                }
+                float angle=along*(shape<6.5?2.2:3.6)+seed-age*3.8;
+                float2 axis=float2(cos(angle),sin(angle));
+                float radius=shape<6.5?lerp(.46,.10,along*.5+.5):lerp(.09,.45,along*.5+.5);
+                float2 core=q-radius*axis,back=q+radius*.82*axis;
+                float cut=.50+.50*smoothstep(-.6,.7,sin(along*7.-age*5.+seed));
+                return float3(exp2(-13.*dot(core,core))*cut,exp2(-10.*dot(back,back))*.52,
+                    exp2(-34.*dot(core,core))*cut)*envelope;
             }
 
             // Two uneven strands of entrained seawater curve through depth. Their cross-sections
@@ -139,6 +183,26 @@ Shader "RAID/VFX/Fishing Displaced Water"
                 if (flow.z>2.5) roll+=float2(.56*p.x,-.18*p.y)*(1-saturate(p.z*p.z));
                 float front=p.z-lerp(-.54,.52,t)+.32*dot(p.xy,p.xy)+.1*sin(p.x*3+seed);
                 float pressure=front*exp2(-10*front*front);
+                if(flow.z>3.5)
+                {
+                    if(flow.z<5.5)
+                    {
+                        float face=p.z+.94*dot(p.xy,p.xy)-.34;
+                        float skin=exp2(-4.5*face*face);
+                        roll=p.xy*skin*(flow.z<4.5?.62:1.28);
+                        pressure=.44*skin;
+                    }
+                    else if(flow.z<6.5)
+                    {
+                        roll=(-p.xy*.80+float2(-p.y,p.x)*.55)*(1.-saturate(p.z*p.z));
+                        pressure=.23;
+                    }
+                    else
+                    {
+                        roll=roll*.68+p.xy*(.27+.28*p.z);
+                        pressure=.46*exp2(-4.*dot(p.xy,p.xy));
+                    }
+                }
                 float envelope=(1-smoothstep(.22,1,dot(p,p)))*saturate((leave-enter)*sqrt(aa)*.78);
                 float gain=smoothstep(0,.10,t)*(1-smoothstep(.35,1,t));
                 float3 bendWS=(normalize(x.xyz)*(roll.x*2.5+p.x*pressure)+normalize(y.xyz)*(roll.y*2.5+p.y*pressure)
@@ -163,7 +227,10 @@ Shader "RAID/VFX/Fishing Displaced Water"
                 {
                     [unroll] for (int j=0;j<5;++j)
                     {
-                        float3 column=WaterColumn(q+d*lerp(enter,leave,(j+.5)*.2),t,seed,flow.z);
+                        float3 samplePoint=q+d*lerp(enter,leave,(j+.5)*.2);
+                        float3 column;
+                        if(flow.z>3.5)column=AttackColumn(samplePoint,t,seed,flow.z);
+                        else column=WaterColumn(samplePoint,t,seed,flow.z);
                         density+=column;
                         corePeak=max(corePeak,column.z);
                     }

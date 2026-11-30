@@ -14,6 +14,7 @@ namespace Raid
 
         static Material mask, edge;
         static readonly int Opacity=Shader.PropertyToID("_Opacity");
+        static readonly int Width=Shader.PropertyToID("_Width");
         readonly List<Surface> surfaces=new();
         MaterialPropertyBlock ink;
         bool showing;
@@ -26,7 +27,7 @@ namespace Raid
             if(!mask)
             {
                 mask=DroppedItemView.OutlinePass(shader,0,Color.clear,2995,true,16);
-                edge=DroppedItemView.OutlinePass(shader,2.7f,new Color(1.30f,.135f,.095f,.86f),3008,false,16);
+                edge=DroppedItemView.OutlinePass(shader,2f,new Color(1f,.105f,.074f,.86f),3008,false,16);
             }
             var signal=model.gameObject.AddComponent<DefenseSignal>();
             signal.ink=new MaterialPropertyBlock();
@@ -80,8 +81,12 @@ namespace Raid
         {
             if(!active && !showing)return;
             showing=active;
-            float beat=.5f+.5f*Mathf.Sin(Time.time*(rescue?9.5f:5f));
-            ink.SetFloat(Opacity,Mathf.Lerp(rescue?.71f:.58f,1,beat));
+            var camera=UnderwaterLook.Instance?UnderwaterLook.Instance.DiverCamera:null;
+            float far=camera?Mathf.InverseLerp(4f,20f,Vector3.Distance(transform.position,camera.transform.position)):1f;
+            float beat=.5f+.5f*Mathf.Sin(Time.time*(rescue?6f:3.6f));
+            float alpha=Mathf.Lerp(rescue?.57f:.29f,rescue?.92f:.78f,far);
+            ink.SetFloat(Opacity,alpha*Mathf.Lerp(.80f,1,beat));
+            float width=Mathf.Lerp(rescue?1.35f:.82f,rescue?2.65f:2.20f,far);
             stretch.Apply(ink);
             foreach(var part in surfaces)
             {
@@ -89,7 +94,9 @@ namespace Raid
                 part.mask.enabled=part.edge.enabled=enabled;
                 if(enabled)
                 {
+                    ink.SetFloat(Width,0);
                     part.mask.SetPropertyBlock(ink);
+                    ink.SetFloat(Width,width);
                     part.edge.SetPropertyBlock(ink);
                 }
             }

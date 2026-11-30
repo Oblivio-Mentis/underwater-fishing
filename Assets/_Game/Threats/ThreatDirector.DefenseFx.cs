@@ -1,13 +1,11 @@
 using System.Collections.Generic;
 using Raid.Vfx;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Raid
 {
     public sealed partial class ThreatDirector
     {
-        Material raidWakeMaterial;
         MaterialPropertyBlock predatorSkin;
         static readonly int PredatorFinish=Shader.PropertyToID("_PredatorFinish");
         readonly Dictionary<DefenseSpecies,Mesh> predatorCrests=new();
@@ -92,16 +90,6 @@ namespace Raid
             predatorCrests.Clear();
         }
 
-        Material PredatorWake()
-        {
-            if(!raidWakeMaterial)
-            {
-                var shader=Resources.Load<Shader>("PredatorWake");
-                if(shader)raidWakeMaterial=new Material(shader){name="Predator pressure in water"};
-            }
-            return raidWakeMaterial;
-        }
-
         void PresentRaiderWake(VisibleAttacker view,AttackerSnapshot actor,float pace)
         {
             bool openingPass=actor.group==1 && actor.slot>=0 && actor.pose==AttackerPose.Approach &&
@@ -125,11 +113,15 @@ namespace Raid
             {
                 if (actor.kind == DefenseSpecies.Abductor)
                 {
-                    if (cruising && view.previousJet < .62f && view.jet >= .62f &&
-                        view.waterRig.TryEmission(CreaturePart.JetOutlet,out var siphon,out _))
+                    bool loaded=actor.victim>=0 || actor.pose==AttackerPose.Tongue;
+                    if (view.sampledWater && (cruising || loaded) && view.previousJet < .62f && view.jet >= .62f &&
+                        view.waterRig.TryEmission(CreaturePart.JetOutlet,out var siphon,out var jet))
                     {
-                        FishingWake.RaiderPulse(siphon.position,siphon.direction,view.root.right,actor.velocity,
-                            actor.scale*.40f,(rushing?.93f:.55f)*Raid.Nereid.DefenseAtmosphereView.Stock.strokeWakeStrength);
+                        float width=Mathf.Clamp(siphon.area*3.2f,.14f,.82f);
+                        float power=(loaded?1.05f:rushing?.88f:.55f)*jet.intensity;
+                        FishingWake.PredatorImpulse(AttackWaterMotion.Exhaust,siphon.position,siphon.direction,
+                            view.root.right,width,width*(loaded?4.3f:3.4f),power,loaded?.64f:.51f);
+                        ContactAir(siphon.position,siphon.direction,actor.velocity*jet.inheritedVelocity,width*(loaded?2:1.45f),loaded?4:2);
                     }
                 }
                 else if(actor.hookCount>0 || (rushing || cruising) && pace>.19f) PresentSwimmingFlanks(view,actor);
@@ -138,53 +130,84 @@ namespace Raid
             else view.samplingHook=false;
         }
 
-        void BurstRaider(VisibleAttacker view,AttackerSnapshot actor,bool swimPulse=false,bool impact=false)
+        static void ContactAir(Vector3 point,Vector3 discharge,Vector3 inherited,float size,int count)
         {
-            bool contact=!swimPulse && (actor.pose is AttackerPose.Latch or AttackerPose.Tongue ||
-                actor.kind==DefenseSpecies.Stalker && actor.pose==AttackerPose.Retreat);
-            Vector3 origin=impact?actor.impactWorld:contact && view.mouth?view.mouth.position:
-                view.root.TransformPoint(swimPulse && actor.kind==DefenseSpecies.Abductor?new Vector3(0,-.25f,.23f):new Vector3(0,0,-1.06f));
-            Vector3 eject=impact?Vector3.zero:view.root.forward*(contact?2.6f:-3.2f);
-            int count=impact?actor.kind==DefenseSpecies.Rammer?42:27:swimPulse?actor.kind==DefenseSpecies.Abductor?18:9:
-                actor.pose==AttackerPose.Tongue?25:contact?20:actor.kind==DefenseSpecies.Rammer?42:25;
-            UnderwaterParticles.Bubbles(origin,eject,count,Mathf.Sqrt(actor.scale),impact?.43f:.27f*actor.scale);
+            var look=FishingArt.Active;
+            var air=look.Air(count,false,.78f);
+            air.speed*=1.25f;
+            WaterFx.Emit(WaterFxKind.ShoalBubbleCluster,point,discharge,1,inherited,
+                Mathf.Clamp(size,.25f,1.9f)*look.bubbleSize,.11f*size,false,air);
         }
 
-        void BeginPredatorImpact(VisibleAttacker view,AttackerSnapshot actor)
+        // Pressure escapes along the skin of the shield before it rolls back into open water.
+        // A hit on a diver uses the same two shoulders in the plane of the actual impact.
+        static void ScatterContactWater(Vector3 point,Vector3 normal,Vector3 flank,float size,float power)
         {
-            if(actor.kind is not (DefenseSpecies.Rammer or DefenseSpecies.Stalker) || !PredatorWake())return;
-            if(!view.impactRing)
+            for(int sign=-1;sign<=1;sign+=2)
             {
-                var node=new GameObject("Predator impact pressure wave");
-                node.transform.SetParent(view.root,false);
-                view.impactRing=node.AddComponent<LineRenderer>();
-                view.impactRing.sharedMaterial=raidWakeMaterial;
-                view.impactRing.loop=true;
-                view.impactRing.positionCount=32;
-                view.impactRing.shadowCastingMode=ShadowCastingMode.Off;
-                view.impactRing.receiveShadows=false;
+                float reach=sign<0?.94f:1.14f;
+                var outward=(flank*(sign*.90f)+normal*(sign<0?.44f:.62f)).normalized;
+                var origin=point+normal*(size*.07f)+flank*(sign*size*.10f);
+                FishingWake.PredatorImpulse(AttackWaterMotion.Impact,origin,outward,normal,
+                    size*.72f,size*reach,power,.66f+sign*.05f);
+                ContactAir(origin,outward,outward*(1.9f*power),size*(sign<0?.76f:.95f),sign<0?3:4);
             }
-            view.impactRing.enabled=true;
-            view.impactOrigin=actor.impactWorld;
-            view.impactSide=Vector3.Cross(Vector3.up,actor.forward).normalized;
-            if(view.impactSide.sqrMagnitude<.01f)view.impactSide=Vector3.right;
-            view.impactUp=Vector3.Cross(actor.forward,view.impactSide).normalized;
-            view.impactTime=Time.time;
         }
 
-        static void PresentPredatorImpact(VisibleAttacker view)
+        void PresentBowPressure(VisibleAttacker view,AttackerSnapshot actor,bool transition)
         {
-            var ring=view.impactRing;
-            if(!ring || !ring.enabled)return;
-            float age=(Time.time-view.impactTime)/.43f;
-            if(age>=1){ring.enabled=false;return;}
-            float reach=Mathf.Lerp(.31f,2.55f,1-Mathf.Pow(1-age,2));
-            ring.widthMultiplier=Mathf.Lerp(.22f,.025f,age);
-            ring.startColor=ring.endColor=new Color(.60f,.87f,.91f,.72f*(1-age)*(1-age));
-            for(int i=0;i<ring.positionCount;i++)
+            if(actor.kind!=DefenseSpecies.Rammer)return;
+            if(actor.pose!=AttackerPose.Windup && actor.pose!=AttackerPose.Strike)
             {
-                float theta=i*2*Mathf.PI/ring.positionCount;
-                ring.SetPosition(i,view.impactOrigin+(view.impactSide*Mathf.Cos(theta)+view.impactUp*Mathf.Sin(theta)*.79f)*reach);
+                view.bowPulse=0;
+                return;
+            }
+            int stage=3;
+            if(actor.pose==AttackerPose.Windup)
+            {
+                if(transition)view.bowPulse=0;
+                float age=(float)(DefenseClock-actor.poseAt)/Mathf.Max(.1f,defenseTuning.For(actor.kind)?.windup??1.2f);
+                stage=age>=.63f?2:age>=.15f?1:0;
+            }
+            if(stage<=view.bowPulse)return;
+            view.bowPulse=stage;
+            if(!view.sampledWater && actor.pose==AttackerPose.Strike)return;
+            if(!view.waterRig.TryEmission(CreaturePart.Head,out var head,out var binding))return;
+            float width=Mathf.Clamp(Mathf.Max(head.area*3.6f,actor.scale*.43f),.24f,1.3f);
+            Vector3 push=view.root.forward;
+            Vector3 nose=head.position+push*width*.25f;
+            FishingWake.PredatorImpulse(AttackWaterMotion.Compression,nose,push,view.root.right,
+                width*(.75f+.23f*stage),width*1.15f,binding.intensity*(.40f+.23f*stage),stage==3?.36f:.55f);
+            if(stage!=3)return;
+            ContactAir(nose,-push,actor.velocity*.34f,width,3);
+        }
+
+        void PresentPadFlow(VisibleAttacker view,AttackerSnapshot actor,bool transition)
+        {
+            if(!actor.shieldAttached || !fieldView || Defense.breached)return;
+            bool stroke=view.previousJet<.62f && view.jet>=.62f;
+            if(!transition && (!stroke || Time.time<view.nextIntake))return;
+            if(!view.waterRig.TryEmission(CreaturePart.SuctionPoint,out var mouth,out var pad))return;
+            view.nextIntake=Time.time+.94f;
+            Vector3 contact=fieldView.ContactFrame(actor.shieldContact,out var normal);
+            Vector3 tangent=Vector3.ProjectOnPlane(view.root.right,normal).normalized;
+            float pump=(float)(DefenseClock-actor.poseAt)*1.53f;
+            float side=((Mathf.FloorToInt(pump)+actor.id)&1)==0?1:-1;
+            float span=Mathf.Clamp(Mathf.Max(mouth.area*3.9f,actor.scale*.34f),.19f,.79f);
+            var rim=contact+normal*span*.27f+tangent*(side*span*.44f);
+            var start=rim+normal*span*.49f+tangent*(side*span*1.37f);
+            float pull=Mathf.Clamp01(actor.remoraPull.magnitude);
+            FishingWake.PredatorImpulse(AttackWaterMotion.Intake,start,(rim-start).normalized,normal,
+                span*.72f,Vector3.Distance(start,rim),(.70f+.48f*pull)*pad.intensity,.56f);
+            // Fluid leaves the opposite gill as a low, oblique leak, clear of the hull.
+            if(view.waterRig.TryEmission(CreaturePart.Gills,out var gill,out var outlet,side>0?0:1))
+            {
+                var eject=(Vector3.ProjectOnPlane(gill.direction,normal)+normal*.57f).normalized;
+                var point=gill.position;
+                if(Vector3.Dot(point-contact,normal)<span*.14f)point=contact+normal*span*.14f-tangent*(side*span*.66f);
+                FishingWake.PredatorImpulse(AttackWaterMotion.Exhaust,point,eject,normal,
+                    span*.33f,span*.84f,(.46f+.38f*pull)*outlet.intensity,.46f);
+                ContactAir(point,eject,eject*.69f,span*1.17f,2);
             }
         }
 
@@ -268,45 +291,63 @@ namespace Raid
         void PresentCreatureContacts(VisibleAttacker view, AttackerSnapshot actor)
         {
             bool transition=view.sampledWater && view.lastPose!=actor.pose;
-            void FromPart(CreaturePart part,float strength)
+            PresentBowPressure(view,actor,transition);
+            PresentPadFlow(view,actor,transition);
+            if(transition && actor.kind==DefenseSpecies.Stalker && actor.pose==AttackerPose.Strike)
             {
-                if(view.waterRig.TryEmission(part,out var socket,out var binding))
-                    WaterFx.Emit((WaterFxKind)binding.effect,socket.position,socket.direction,strength*binding.intensity,
-                        actor.velocity*binding.inheritedVelocity);
+                // The stalking fish banks off one pectoral as the jaw accelerates past it.
+                var fin=(view.turn<0 || view.turn==0 && (actor.id&1)==0)?CreaturePart.LeftPectoralFin:CreaturePart.RightPectoralFin;
+                if(view.waterRig.TryEmission(fin,out var blade,out var stroke))
+                {
+                    float size=Mathf.Clamp(blade.area*4f,.25f,.82f);
+                    FishingWake.PredatorImpulse(AttackWaterMotion.Exhaust,blade.position,blade.direction,view.root.up,
+                        size,size*2.8f,.81f*stroke.intensity,.54f);
+                    ContactAir(blade.position,blade.direction,actor.velocity*.25f,size*1.4f,2);
+                }
             }
-
-            if(actor.shieldAttached && fieldView)
+            if(transition && actor.pose==AttackerPose.Snatch && view.waterRig.TryEmission(CreaturePart.Mouth,out var jaw,out var gulp))
             {
-                Vector3 at=fieldView.ContactFrame(actor.shieldContact,out var normal);
-                view.lastContact=at;
-                if(transition && actor.pose==AttackerPose.Latch && view.waterRig.TryEmission(CreaturePart.SuctionPoint,out _,out var pad))
-                    WaterFx.Emit((WaterFxKind)pad.effect,at,normal,.55f*pad.intensity);
+                Vector3 from=actor.snatchPoint;
+                float distance=Vector3.Distance(jaw.position,from);
+                if(distance>.14f && distance<3f)
+                    FishingWake.PredatorImpulse(AttackWaterMotion.Intake,from,(jaw.position-from)/distance,view.root.right,
+                        Mathf.Clamp(jaw.area*4f,.18f,.60f),distance,.75f*gulp.intensity,.39f);
             }
-            if(transition && actor.pose==AttackerPose.Strike && actor.kind==DefenseSpecies.Rammer)
-                FromPart(CreaturePart.Head,.70f);
             if(view.sampledWater && actor.stolenId!=view.lastCargo && actor.stolenId>0)
-                FromPart(CreaturePart.Mouth,.65f);
-
+            {
+                if(view.waterRig.TryEmission(CreaturePart.Mouth,out var mouth,out var bite))
+                {
+                    float size=Mathf.Max(mouth.area*2.5f,.22f);
+                    ContactAir(mouth.position,-view.root.forward,actor.velocity*bite.inheritedVelocity,size*1.8f,3);
+                }
+                if(view.waterRig.TryEmission(CreaturePart.TailTip,out var tail,out var kick))
+                {
+                    float size=Mathf.Clamp(actor.scale*.37f,.25f,1.05f);
+                    var route=actor.velocity.sqrMagnitude>1?actor.velocity.normalized:view.root.forward;
+                    FishingWake.PredatorImpulse(AttackWaterMotion.Exhaust,tail.position,-route,view.root.right,
+                        size,size*2.9f,.94f*kick.intensity,.64f);
+                    ContactAir(tail.position,-route,actor.velocity*.16f,size*1.5f,4);
+                }
+            }
             if(actor.kind==DefenseSpecies.Abductor && view.tongue)
             {
                 if(view.tongue.TryTip(out var tip))
                 {
                     if(view.sampledWater && actor.victim>=0 && actor.victim!=view.lastVictim)
-                        WaterFx.Emit(WaterFxKind.Impact,tip,view.root.forward,.75f);
-                    if(transition && actor.pose==AttackerPose.Tongue)
-                        FromPart(CreaturePart.TongueRoot,.6f);
+                        ContactAir(tip,-view.root.forward,actor.velocity*.25f,.69f,3);
                     if(transition || !view.sampledWater)view.tongueWakeAt=tip;
                     if(actor.pose==AttackerPose.Tongue && view.sampledWater &&
                         (tip-view.tongueWakeAt).sqrMagnitude>1.25f && Time.time>=view.nextWake)
                     {
-                        WaterFx.Emit(WaterFxKind.TailWash,tip,(tip-view.tongueWakeAt).normalized,.4f);
+                        FishingWake.PredatorImpulse(AttackWaterMotion.Compression,tip,(tip-view.tongueWakeAt).normalized,
+                            view.root.right,.30f,.31f,.57f,.33f);
                         view.tongueWakeAt=tip;
-                        view.nextWake=Time.time+.10f;
+                        view.nextWake=Time.time+.27f;
                     }
                     view.lastTongueTip=tip;
                 }
                 if(view.sampledWater && view.lastVictim>=0 && actor.victim<0)
-                    WaterFx.Emit(WaterFxKind.BubbleBurst,view.lastTongueTip,-view.root.forward,.6f);
+                    ContactAir(view.lastTongueTip,-view.root.forward,Vector3.zero,.54f,3);
             }
             view.sampledWater=true;
             view.lastCargo=actor.stolenId;

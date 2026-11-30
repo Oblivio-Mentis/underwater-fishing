@@ -22,14 +22,13 @@ namespace Raid
             public Vector3 lastHookTip;
             public int hookStrokeSign, hookTug;
             public bool samplingHook;
-            public Vector3 lastContact, lastTongueTip, tongueWakeAt;
+            public Vector3 lastTongueTip, tongueWakeAt;
+            public float nextIntake;
+            public int bowPulse;
             public Vector3 wakeVelocity,wakeHeading;
             public float wakeTurbulence;
             public Vector3 swimFrom, swimTo, swimDeparture, swimArrival;
             public float swimReceived=-1, swimInterval=.115f;
-            public LineRenderer impactRing;
-            public Vector3 impactOrigin, impactSide, impactUp;
-            public float impactTime;
             public int contactSerial;
             public DefenseSignal signal;
             public SquidTongueView tongue;
@@ -195,20 +194,14 @@ namespace Raid
                     visibleAttackers[current.id]=visual;
                 }
                 UpdateAttackModel(current,visual);
-                if(visual.lastPose!=current.pose)
-                {
-                    if(current.pose is AttackerPose.Strike or AttackerPose.Latch or AttackerPose.Snatch or AttackerPose.Tongue ||
-                        current.kind==DefenseSpecies.Rammer && current.pose==AttackerPose.Windup)
-                        BurstRaider(visual,current);
-                }
                 if(visual.contactSerial!=current.contactSerial)
                 {
                     visual.contactSerial=current.contactSerial;
-                    BurstRaider(visual,current,impact:true);
-                    BeginPredatorImpact(visual,current);
+                    if(current.kind is DefenseSpecies.Rammer or DefenseSpecies.Stalker)
+                        ScatterContactWater(current.impactWorld,-visual.root.forward,visual.root.right,
+                            Mathf.Clamp(current.scale,.62f,1.55f),current.kind==DefenseSpecies.Rammer?1.15f:.72f);
                 }
                 PresentCreatureContacts(visual,current);
-                PresentPredatorImpact(visual);
                 PresentPromotion(visual);
                 bool danger=current.urgency!=DefenseUrgency.None && visual.handoffAt<0;
                 var local=UI.UiRoot.Instance?.Context?.Player;
@@ -755,7 +748,6 @@ namespace Raid
             inkViews.Clear();
             if(inkMaterial){Destroy(inkMaterial);inkMaterial=null;}
             if(atmosphere){Destroy(atmosphere.gameObject);atmosphere=null;}
-            if(raidWakeMaterial){Destroy(raidWakeMaterial);raidWakeMaterial=null;}
             ReleasePredatorCrests();
             ClearRaidPressure();
         }

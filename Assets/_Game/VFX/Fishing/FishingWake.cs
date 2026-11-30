@@ -3,6 +3,8 @@ using UnityEngine.Rendering;
 
 namespace Raid.Vfx
 {
+    internal enum AttackWaterMotion { Compression=4, Impact=5, Intake=6, Exhaust=7 }
+
     // World-space pressure packets. All fish share a single mesh submission and the camera's existing colour copy.
     [DefaultExecutionOrder(210)]
     public sealed class FishingWake : MonoBehaviour
@@ -13,7 +15,8 @@ namespace Raid.Vfx
         {
             public Vector3 center, heading, across, up;
             public float start, life, radius, length, bend, phase, travel, visibility;
-            public FishingWaterForm form;
+            public int form;
+            public Vector3 drift;
             public bool important;
         }
 
@@ -104,6 +107,21 @@ namespace Raid.Vfx
         public static void Emit(Vector3 point, Vector3 push, Vector3 fishForward, float radius, float length,
             float bend, float lifetime, bool priority, FishingWaterForm form=FishingWaterForm.Ribbon, float travel=1f, float visibility=.9f)
         {
+            Enqueue(point,push,fishForward,radius,length,bend,lifetime,priority,(int)form,travel,visibility,Vector3.zero,28f);
+        }
+
+        internal static void PredatorImpulse(AttackWaterMotion motion, Vector3 point, Vector3 flow, Vector3 flank,
+            float width, float depth, float strength, float seconds)
+        {
+            var look=FishingArt.Active;
+            var library=WaterFx.Library;
+            Enqueue(point,flow,flank,width*look.wakeWidth,depth,look.deflection*strength,seconds,false,
+                (int)motion,1,look.currentVisibility*strength,library?library.current:Vector3.zero,46f);
+        }
+
+        static void Enqueue(Vector3 point,Vector3 push,Vector3 fishForward,float radius,float length,float bend,
+            float lifetime,bool priority,int form,float travel,float visibility,Vector3 drift,float maxRange)
+        {
             if ((!optical && !current) || !WaterFx.PresentationEnabled || (bend <= 0 && visibility <= 0) || radius <= 0 || length <= 0 || lifetime <= 0 ||
                 !Application.isPlaying || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || !WaterFx.WaterAt(point)) return;
             if (!live)
@@ -114,22 +132,24 @@ namespace Raid.Vfx
                 live = new GameObject("Fishing water displacement").AddComponent<FishingWake>();
                 live.Initialize(material);
             }
-            live.Add(point, push, fishForward, radius, length, bend, lifetime, priority, form, travel, visibility);
+            live.Add(point,push,fishForward,radius,length,bend,lifetime,priority,form,travel,visibility,drift,maxRange);
         }
 
-        void Add(Vector3 point, Vector3 push, Vector3 fishForward, float radius, float length, float bend, float life, bool important, FishingWaterForm form, float travel, float visibility)
+        void Add(Vector3 point, Vector3 push, Vector3 fishForward, float radius, float length, float bend, float life, bool important, int form, float travel, float visibility,Vector3 drift,float maxRange)
         {
             if (!eye || !eye.isActiveAndEnabled) eye = Camera.main;
-            if (!eye || (eye.transform.position - point).sqrMagnitude > 28f*28f) return;
+            if (!eye || (eye.transform.position - point).sqrMagnitude > maxRange*maxRange) return;
             float now = Time.time, best = float.NegativeInfinity;
             int slot = -1, limit = important ? Capacity : Capacity - Reserve;
+            bool strike = form==(int)AttackWaterMotion.Compression || form==(int)AttackWaterMotion.Impact;
             for (int i = 0; i < limit; ++i)
             {
                 var old = packets[i];
                 if (old.life <= 0 || now >= old.start + old.life) { slot = i; break; }
                 if (old.important && !important) continue;
                 float fraction = (now - old.start) / old.life;
-                if ((important || fraction > .69f) && fraction - (old.important ? 1 : 0) > best)
+                bool ambientCanYield = strike && old.form<(int)AttackWaterMotion.Compression;
+                if ((important || ambientCanYield || fraction > .69f) && fraction - (old.important ? 1 : 0) > best)
                 { slot = i; best = fraction - (old.important ? 1 : 0); }
             }
             if (slot < 0) return;
@@ -140,7 +160,7 @@ namespace Raid.Vfx
             packets[slot] = new Vortex
             {
                 center=point, heading=z, across=x, up=Vector3.Cross(z,x), start=now, life=life,
-                radius=radius, length=length, bend=bend, phase=(++serial%29)*.83f, important=important, form=form, travel=Mathf.Max(.1f,travel), visibility=Mathf.Max(0,visibility)
+                radius=radius, length=length, bend=bend, phase=(++serial%29)*.83f, important=important, form=form, travel=Mathf.Max(.1f,travel), visibility=Mathf.Max(0,visibility), drift=drift
             };
             pending = true;
         }
@@ -160,11 +180,39 @@ namespace Raid.Vfx
                 float wide = p.radius * expand;
                 float deep = p.length * Mathf.Lerp(.64f, 1.17f, t);
                 var c = p.center + p.heading*p.length*(.19f + .76f*t*p.travel) + p.across*p.radius*t*.36f + Vector3.up*(.07f*t);
+                if(p.form>=(int)AttackWaterMotion.Compression)
+                {
+                    float advanced=t*(2-t);
+                    switch((AttackWaterMotion)p.form)
+                    {
+                        case AttackWaterMotion.Compression:
+                            wide=p.radius*Mathf.Lerp(.78f,1.12f,t);
+                            deep=p.length*Mathf.Lerp(.43f,.22f,t);
+                            c=p.center+p.heading*(p.length*.18f*t);
+                            break;
+                        case AttackWaterMotion.Impact:
+                            wide=p.radius*Mathf.Lerp(.27f,1.48f,advanced);
+                            deep=p.length*Mathf.Lerp(.25f,.50f,t);
+                            c=p.center+p.heading*(p.length*(.22f+.73f*advanced));
+                            break;
+                        case AttackWaterMotion.Intake:
+                            wide=p.radius*Mathf.Lerp(1f,.31f,t*t);
+                            deep=p.length*Mathf.Lerp(.29f,.14f,t);
+                            c=p.center+p.heading*(p.length*t*t);
+                            break;
+                        default: // Mantle jet or the first kick of a departing carrier.
+                            wide=p.radius*Mathf.Lerp(.56f,1.16f,t);
+                            deep=p.length*Mathf.Lerp(.38f,.70f,t);
+                            c=p.center+p.heading*(p.length*(.32f+advanced));
+                            break;
+                    }
+                    c+=p.drift*(t*p.life);
+                }
                 centers[i] = new Vector4(c.x,c.y,c.z,t);
                 across[i] = Axis(p.across,wide);
                 up[i] = Axis(p.up,wide*.78f);
                 headings[i] = Axis(p.heading,deep);
-                flow[i] = new Vector4(p.bend, p.phase, (int)p.form, p.visibility);
+                flow[i] = new Vector4(p.bend, p.phase, p.form, p.visibility);
                 var span = new Bounds(c,Vector3.one*(2*(wide*1.78f+deep)));
                 if (any) bounds.Encapsulate(span); else bounds=span;
                 any=true;
