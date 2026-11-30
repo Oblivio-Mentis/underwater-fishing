@@ -27,8 +27,9 @@ namespace Raid.Nereid
         readonly Vector4[] optics=new Vector4[LampCount];
         readonly float[] lampGains=new float[LampCount];
         Vector4 innerCos;
-        readonly List<(Light source,float intensity)> workLights=new();
-        readonly List<(Renderer renderer,int slot,Color color,MaterialPropertyBlock original)> lightPanels=new();
+        [Range(.30f,.9f)] public float cabinEmergencyGain=.65f;
+        readonly List<(Light source,float intensity,bool cabin)> workLights=new();
+        readonly List<(Renderer renderer,int slot,Color color,MaterialPropertyBlock original,bool cabin)> lightPanels=new();
         MaterialPropertyBlock emissionBlock;
         bool workLightsCached;
         static readonly int Emission=Shader.PropertyToID("_EmissionColor");
@@ -154,7 +155,7 @@ namespace Raid.Nereid
                 foreach(var lamp in ship.GetComponentsInChildren<Light>(true))
                     if(lamp && !lamp.transform.IsChildOf(transform) && lamp.type!=LightType.Directional &&
                        (!returns || !lamp.transform.IsChildOf(returns.transform)))
-                        workLights.Add((lamp,lamp.intensity));
+                        workLights.Add((lamp,lamp.intensity,ship.ContainsSealed(lamp.transform.position-ship.transform.up*.35f)));
                 var materials=new List<Material>();
                 foreach(var renderer in ship.GetComponentsInChildren<MeshRenderer>(true))
                 {
@@ -168,20 +169,21 @@ namespace Raid.Nereid
                         if(emission.maxColorComponent<.12f)continue;
                         var saved=new MaterialPropertyBlock();
                         renderer.GetPropertyBlock(saved,slot);
-                        lightPanels.Add((renderer,slot,emission,saved));
+                        lightPanels.Add((renderer,slot,emission,saved,ship.ContainsSealed(renderer.bounds.center)));
                     }
                 }
             }
             float gain=Mathf.Lerp(1,emergencyWorkLight,darkness);
             if(Mathf.Abs(gain-WorkLightGain)<.004f && gain<.999f || gain==1 && WorkLightGain==1)return;
             WorkLightGain=gain;
-            foreach(var lamp in workLights)if(lamp.source)lamp.source.intensity=lamp.intensity*gain;
+            float cabinGain = Mathf.Lerp(1,cabinEmergencyGain,darkness);
+            foreach(var lamp in workLights)if(lamp.source)lamp.source.intensity=lamp.intensity*(lamp.cabin?cabinGain:gain);
             foreach(var panel in lightPanels)
             {
                 if(!panel.renderer)continue;
                 if(gain>=.999f){panel.renderer.SetPropertyBlock(panel.original,panel.slot);continue;}
                 panel.renderer.GetPropertyBlock(emissionBlock,panel.slot);
-                emissionBlock.SetColor(Emission,panel.color*gain);
+                emissionBlock.SetColor(Emission,panel.color*(panel.cabin?cabinGain:gain));
                 panel.renderer.SetPropertyBlock(emissionBlock,panel.slot);
             }
             if(gain==1){workLightsCached=false;workLights.Clear();lightPanels.Clear();}
