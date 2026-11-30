@@ -157,6 +157,37 @@ namespace Raid
                         $"next hull+field {OutsideAttackEntry(a.data.kind,next,heading,a.data.scale)} " +
                         $"next scenery {SquidScenery.PredatorFits(a.data.kind,next,Quaternion.LookRotation(heading),a.data.scale,next-a.data.position)} " +
                         $"turnout {(a.turnoutUntil>DefenseClock)} run {a.latchLeg}/{a.latchLegCount} backout {a.latchBackout}";
+                    if(socket==Vector3.zero)
+                    {
+                        int hull=0,occupied=0,clear=0,sweep=0,viable=0;
+                        string obstruction="";Vector3 open=default;
+                        for(int k=0;k<21;k++)
+                        {
+                            int section=k%7;
+                            var direction=Quaternion.AngleAxis((section+1)/2*(section%2==0?-25:25),Vector3.up)*(a.data.position-DefenseCenter);
+                            if(k>=7)direction.y+=(k<14?-3.2f:2.2f);
+                            var site=FieldContact(DefenseCenter+direction);
+                            var body=ContactPosition(a.data,site,out var surface);
+                            var gate=LatchEntry(body,surface);
+                            if(!OutsideAttackEntry(a.data.kind,body,-surface,a.data.scale) || !OutsideAttackEntry(a.data.kind,gate,-surface,a.data.scale))hull++;
+                            else if(DefenseOccupied(body,null)||DefenseOccupied(gate,null))occupied++;
+                            else if(!DefensePathClear(gate,body))clear++;
+                            else if(!ClearPatrolLeg(a.data.kind,gate,body,-surface,a.data.scale))
+                            {
+                                sweep++;
+                                if(string.IsNullOrEmpty(obstruction))
+                                {
+                                    var rot=Quaternion.LookRotation(-surface);
+                                    var center=body+rot*Vector3.up*(.03f*a.data.scale);
+                                    var shapes=Physics.OverlapCapsule(center+surface*(1.11f*a.data.scale),center-surface*(.69f*a.data.scale),.4f*a.data.scale,
+                                        (Physics.DefaultRaycastLayers&~(1<<RaiderLayer))|(1<<SquidCover.QueryLayer),QueryTriggerInteraction.Ignore);
+                                    foreach(var shape in shapes)obstruction+=shape.name+"/";
+                                }
+                            }
+                            else{viable++;open=site;}
+                        }
+                        state+=$" projected hull={hull} occupied={occupied} ray={clear} body={sweep} viable={viable} last={open:F2} obstruction={obstruction}";
+                    }
                 }
                 if(victim)state+=$" target {a.target?.OwnerId} eligible {EligibleVictim(victim)} " +
                     $"mouth range {Vector3.Distance(SquidMouth(a.data),CaptiveChest(victim)):F2} " +
