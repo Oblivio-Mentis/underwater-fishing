@@ -8,14 +8,24 @@ namespace Raid
         readonly SyncVar<PassageMotion> machineryDoor = new();
         readonly SyncVar<PassageMotion> pumpDoor = new();
 
-        internal PassageMotion PassageState(PassageId id)
-            => id == PassageId.Machinery ? machineryDoor.Value : pumpDoor.Value;
+        readonly SyncVar<PassageMotion> researchDoor = new();
+        readonly SyncVar<PassageMotion> separationDoor = new();
+
+        SyncVar<PassageMotion> Passage(PassageId id) => id switch
+        {
+            PassageId.Machinery => machineryDoor,
+            PassageId.Pump => pumpDoor,
+            PassageId.Research => researchDoor,
+            PassageId.Separation => separationDoor,
+            _ => throw new System.ArgumentOutOfRangeException(nameof(id))
+        };
+
+        internal PassageMotion PassageState(PassageId id) => Passage(id).Value;
 
         internal void SetPassageState(PassageId id, PassageMotion motion)
         {
             if (!IsServerInitialized) return;
-            if (id == PassageId.Machinery) machineryDoor.Value = motion;
-            else pumpDoor.Value = motion;
+            Passage(id).Value = motion;
         }
     }
 }

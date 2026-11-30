@@ -107,7 +107,8 @@ namespace Raid
         {
             if (sender?.IsAuthenticated != true || sender.FirstObject == null || team == null || transitionRemaining > 0) return;
             var diver = sender.FirstObject.GetComponent<DiverMotor>();
-            if (!diver || diver.IsHelpless || !diver.IsInside || !ShipConsole.CanUseKind(diver, ShipConsoleKind.Depths)) return;
+            if (!diver || diver.IsHelpless || !diver.IsInside ||
+                !(ShipConsole.CanUseKind(diver, ShipConsoleKind.Sleep) || ShipConsole.CanUseKind(diver, ShipConsoleKind.Depths))) return;
             if (!team.TrySleep(progression, FeedingRoll)) return;
             ApplyCycleToHabitat();
             message.Value = "Новый день. Экипаж проснулся.";

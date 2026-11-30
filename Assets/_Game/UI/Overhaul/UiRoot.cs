@@ -591,7 +591,9 @@ namespace Raid.UI
             if(station!=null && !station.IsMonitor)
             {
                 station.dispatchButton?.Press(Context.Player);
-                if(station.kind==ShipConsoleKind.CargoControl)
+                if(station.kind==ShipConsoleKind.Sleep)
+                    Context.World.RequestSleep();
+                else if(station.kind==ShipConsoleKind.CargoControl)
                     Send(WorldAction.Hoist);
                 else ToggleFishRoute(station.kind==ShipConsoleKind.Feed);
                 return;

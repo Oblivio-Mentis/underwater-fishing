@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Raid.Nereid
 {
-    public enum PassageId : byte { Machinery, Pump }
+    public enum PassageId : byte { Machinery, Pump, Research, Separation }
 
     // A single server transition describes both leaves, including to a newly connected observer.
     public struct PassageMotion
