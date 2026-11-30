@@ -1,4 +1,5 @@
 using UnityEditor;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Raid.Nereid.Editor
@@ -19,7 +20,7 @@ namespace Raid.Nereid.Editor
         // vertices of the repositioned short pair follow its new exterior articulation path.
         static readonly Vector3[] outerFeelers = new[]{new Vector3(5.45f,1,19.5f),new(8.9f,1.35f,20.6f),new(12.35f,2.85f,19.5f),new(15.3f,4.9f,17.3f),new(16.05f,5.45f,15.1f),new(15.65f,4.29f,14.11f),new(15.30f,3.55f,15.15f)};
 
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 5;
 
         void OnPostprocessModel(GameObject imported)
         {
@@ -32,6 +33,11 @@ namespace Raid.Nereid.Editor
                 var breath = new Vector3[vertices.Length];
                 var sine = new Vector3[vertices.Length];
                 var cosine = new Vector3[vertices.Length];
+                bool skin=filter.name.Contains("CreatureSkin");
+                bool lowerLid=filter.name.Contains("CreatureGill");
+                bool tissue=skin || lowerLid || filter.name.Contains("CreatureDark");
+                var anatomy=tissue ? new List<Vector4>(vertices.Length) : null;
+                var lids=skin || lowerLid ? new Vector3[vertices.Length] : null;
                 var model = imported.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
                 var inverse = model.inverse;
                 for (int i = 0; i < vertices.Length; i++)
@@ -48,11 +54,32 @@ namespace Raid.Nereid.Editor
                     inhale += new Vector3(Mathf.Sign(p.x)*.31f,.13f,-.095f)*lateral;
                     inhale.y += .13f*chamber*chest;
                     breath[i] = inverse.MultiplyVector(inhale);
+                    if (tissue)
+                    {
+                        float side=Mathf.Sign(p.x);
+                        float flank=Mathf.Clamp01((Mathf.Abs(p.x)-1.7f)*.27f);
+                        float along=(p.z-16.0f)/24.0f+(p.y-5)*.012f+side*.009f;
+                        float saddle=Mathf.Exp(-Mathf.Pow((p.z-22.1f)/3.45f,2))*flank;
+                        anatomy.Add(new Vector4(along,flank,lateral,saddle));
+                        if (lids!=null)
+                        {
+                            float y=p.y-(side>0 ? 6.51f : 6.32f);
+                            float z=p.z-(side>0 ? 26.43f : 26.74f);
+                            float opening=Mathf.Clamp01(1-z*z/(1.68f*1.68f));
+                            float lidBand=lowerLid ? -y : y;
+                            float lid=opening*Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.03f,.30f,lidBand))*
+                                Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.3f,.62f,lidBand))*flank;
+                            lids[i]=inverse.MultiplyVector(new Vector3(side*.10f,
+                                lowerLid ? .13f : -.49f,-.04f)*lid);
+                        }
+                    }
                     if(p.z>22) continue;
                     ArmPose(p,feelers.Length == vertices.Length && feelers[i].x > .5f,out Vector3 a,out Vector3 b);
                     sine[i]=inverse.MultiplyVector(a);
                     cosine[i]=inverse.MultiplyVector(b);
                 }
+                if (anatomy!=null) mesh.SetUVs(2,anatomy);
+                if (lids!=null) mesh.AddBlendShapeFrame("NereidLids",100,lids,null,null);
                 mesh.AddBlendShapeFrame("NereidInhale",100,breath,null,null);
                 mesh.AddBlendShapeFrame("NereidReach",100,sine,null,null);
                 mesh.AddBlendShapeFrame("NereidCurl",100,cosine,null,null);

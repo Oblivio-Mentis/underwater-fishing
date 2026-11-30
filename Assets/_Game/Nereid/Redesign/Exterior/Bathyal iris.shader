@@ -5,6 +5,7 @@ Shader "RAID/NEREID/Bathyal iris"
         _BaseColor("Amber iris",Color)=(.51,.29,.092,1)
         _VeinColor("Dark limbus",Color)=(.129,.080,.050,1)
         _EmissionColor("Retinal glint",Color)=(.42,.17,.043,1)
+        [HideInInspector] _NereidMantleResponse("Inhale, meal, charge, release",Vector)=(0,-2,0,0)
         [HideInInspector] _NereidEyeResponse("Feeding response",Float)=1
     }
     SubShader
@@ -17,6 +18,7 @@ Shader "RAID/NEREID/Bathyal iris"
         half4 _VeinColor;
         half4 _EmissionColor;
         half _NereidEyeResponse;
+        half4 _NereidMantleResponse;
         CBUFFER_END
         struct Attributes {float4 positionOS:POSITION;float3 normalOS:NORMAL;half4 motif:COLOR;};
         ENDHLSL
@@ -59,7 +61,10 @@ Shader "RAID/NEREID/Bathyal iris"
                 half fibers=.48+.23*sin(19*angle+radius*5)+.13*cos(31*angle-radius*7);
                 half limbus=smoothstep(.64,.99,radius);
                 half pupilY=abs(uv.y-.08*uv.x*uv.x+.025);
-                half aperture=1-smoothstep(.115,.169,pupilY/max(.06,1-uv.x*uv.x/.68));
+                half mealBlink=1-smoothstep(.03,.44,abs(_NereidMantleResponse.y-.34));
+                half alert=saturate(_NereidMantleResponse.z+.64*_NereidMantleResponse.w);
+                half irisOpening=1+.49*mealBlink-.42*alert+.054*(_NereidMantleResponse.x-.5);
+                half aperture=1-smoothstep(.115,.169,pupilY/max(.045,irisOpening*(1-uv.x*uv.x/.68)));
                 aperture*=1-smoothstep(.74,.84,abs(uv.x));
                 half3 iris=lerp(_BaseColor.rgb*(.47+.62*fibers),_VeinColor.rgb,limbus);
                 SurfaceData surface=(SurfaceData)0;
