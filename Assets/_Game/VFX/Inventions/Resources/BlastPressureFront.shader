@@ -4,7 +4,7 @@ Shader "RAID/Underwater Pressure Front"
     {
         _Tint("Cavitation colour", Color) = (.51,.81,.91,.6)
         _Phase("Propagation", Range(0,1)) = 0
-        _Refraction("Displacement at 1080p (pixels)", Float) = 27
+        _Refraction("Displacement at 1080p (pixels)", Float) = 39
     }
     SubShader
     {
@@ -45,8 +45,8 @@ Shader "RAID/Underwater Pressure Front"
                 float rim=1-saturate(abs(viewCos));
                 float warp=sin(dot(n,float3(8,3,5))-_Phase*5)*sin(dot(n,float3(-2,7,3))+_Phase*3);
                 float band=rim+.042*warp;
-                float compression=exp2(-18*(band-.63)*(band-.63));
-                float release=exp2(-98*(band-.92)*(band-.92));
+                float compression=exp2(-13*(band-.58)*(band-.58));
+                float release=exp2(-74*(band-.88)*(band-.88));
                 float2 flow=TransformWorldToViewDir(n,false).xy;
                 #if UNITY_UV_STARTS_AT_TOP
                     flow.y*=-_ProjectionParams.x;
@@ -60,7 +60,8 @@ Shader "RAID/Underwater Pressure Front"
                 half3 scene=SampleSceneColor(refracted);
                 float glint=smoothstep(.78,.94,band)*(1-smoothstep(.96,1.04,band));
                 scene+=_Tint.rgb*(_Tint.a*.085*glint*(.75+.25*warp));
-                half opacity=(.77*compression+.62*release)*life*smoothstep(.005,.38,behind);
+                half opacity=(.95*compression+.70*release)*life*smoothstep(.005,.38,behind)
+                    *smoothstep(0,.12,abs(viewCos));
                 return half4(scene,saturate(opacity));
             }
             ENDHLSL

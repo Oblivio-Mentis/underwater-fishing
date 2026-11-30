@@ -15,7 +15,7 @@ namespace Raid
         [Min(0)] public float bedReach=3.2f;
         public Color frontColor=new(.51f,.81f,.91f,.60f);
         [Range(0,55), Tooltip("Background displacement at the passing front, in pixels at 1080p.")]
-        public float refractionPixels=27;
+        public float refractionPixels=39;
         public Color flashColor=new(1f,.91f,.72f,.82f);
         [Min(.02f)] public float flashSeconds=.16f;
         [Min(0)] public float flashIntensity=6.5f;
