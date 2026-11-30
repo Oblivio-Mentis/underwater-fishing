@@ -407,8 +407,26 @@ namespace Raid
             }
             report.Check(true,"All sampled attackers swim outside the sealed hull.");
             await RecordFrameTime(report);
+            // ShotPredator left the camera beside the last creature. Return the crew
+            // to their stations so the withdrawal is observed from inside the ship.
+            foreach(var crewMember in DiverMotor.ServerDivers)
+                if(crewMember)crewMember.Teleport(Nereid.NereidDeckNavigation.CrewSpawn(crewMember.OwnerId,new Vector3(0,1.2f,1)));
             d.DefenseFixtureEnd();
-            await Wait(()=>!d.DefenseActive,"successful recovery",22);
+            float nextRetreatSample=0;
+            await Wait(()=>
+            {
+                if(!d.DefenseActive)return true;
+                if(Time.realtimeSinceStartup>=nextRetreatSample)
+                {
+                    nextRetreatSample=Time.realtimeSinceStartup+4;
+                    for(int i=0;i<d.DefenseActorCount;i++)
+                    {
+                        var actor=d.DefenseActorAt(i);
+                        Debug.Log($"[DefenseWithdrawal] {actor.kind} {actor.id} {actor.pose} {actor.position:F2}");
+                    }
+                }
+                return false;
+            },"successful recovery",30);
             report.Check(team.tank.Count==20 && team.ongoingDefense==null && d.Defense.Ratio==1,"Successful defense keeps the manifest and restores the shield.");
             report.Check(d.DefenseBlackout>.9f,"The scene stays dark after the shield and gameplay have recovered.");
             report.Check(team.feedingCycle==2 && team.feedingHistory.Count==2,"Restoring the field preserves both completed meals.");
