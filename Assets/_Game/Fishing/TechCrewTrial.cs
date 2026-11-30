@@ -85,6 +85,37 @@ namespace Raid
             }
         }
 
+        bool StandAtCage(TechRig rig,DiverMotor carrier,out string diagnostic)
+        {
+            var body=local.GetComponent<CharacterController>();
+            float radius=body.radius+.025f,half=body.height*.5f;
+            float foot=carrier.transform.position.y-half;
+            var hull=Nereid.NereidVessel.Active;
+            int floors=0,clear=0,visible=0;
+            for(int ring=0;ring<3;ring++)for(int i=0;i<16;i++)
+            {
+                var approach=Quaternion.AngleAxis(22.5f*i,Vector3.up)*carrier.transform.right;
+                var p=rig.position+approach*(1.34f+.33f*ring);
+                var start=new Vector3(p.x,foot+.47f,p.z);
+                if(!Physics.Raycast(start,Vector3.down,out var floor,1f,~0,QueryTriggerInteraction.Ignore) ||
+                   floor.normal.y<.8f || Mathf.Abs(foot-floor.point.y)>.30f)continue;
+                floors++;
+                var at=floor.point+Vector3.up*(half+.07f)-local.transform.TransformVector(body.center);
+                var middle=at+local.transform.TransformVector(body.center);
+                var ends=Vector3.up*(half-body.radius);
+                if(hull && !hull.ContainsWalkingDeck(at) || Physics.OverlapCapsule(middle-ends,middle+ends,radius,~0,QueryTriggerInteraction.Ignore)
+                    .Any(c=>!c.transform.IsChildOf(local.transform)))continue;
+                clear++;
+                if(!RaidWorld.ReachableCageGrip(at+Vector3.up*.65f,rig,world.tuning.interactionRange,out var grip))continue;
+                visible++;
+                local.Teleport(at);local.LookAtConsole(grip);
+                diagnostic=$"floors={floors}, free={clear}, visible={visible}, stand={at:F2}, grip={grip:F2}";
+                return true;
+            }
+            diagnostic=$"floors={floors}, free={clear}, visible={visible}";
+            return false;
+        }
+
         IEnumerator Verify()
         {
             var stack=new Stack<IEnumerator>();
@@ -212,18 +243,18 @@ namespace Raid
             yield return Wait("all clients observed issuance",()=>All("issued-"));
             if(Host)
             {
-                // Select an unobstructed approach beside the cage for the helper's real carry RPC.
                 var rig=world.Team.rigs.Single(r=>r.serial==serial);
                 var carrier=DiverMotor.ServerDivers.Single(d=>d && d.OwnerId==PeerId);
-                Vector3 side=carrier.transform.right;
-                var candidates=new[]{ side,-side,-carrier.transform.forward,carrier.transform.forward };
-                foreach(var approach in candidates)
-                {
-                    var target=rig.position+approach*.95f-Vector3.up*.35f;
-                    if(Physics.Linecast(target+Vector3.up*.65f,rig.position,~0,QueryTriggerInteraction.Ignore))continue;
-                    local.Teleport(target);break;
-                }
-                yield return new WaitForSecondsRealtime(.5f);
+                if(!StandAtCage(rig,carrier,out var approach))
+                    throw new InvalidOperationException($"No reachable heavy cage grip at {rig.position:F2}, carrier {carrier.transform.position:F2}: {approach}");
+                yield return new WaitForSecondsRealtime(.44f);
+                var eye=local.transform.position+Vector3.up*.65f;
+                bool blocked=Physics.Linecast(eye,rig.position,out var hit,~0,QueryTriggerInteraction.Ignore);
+                bool exposed=RaidWorld.ReachableCageGrip(eye,rig,world.tuning.interactionRange,out var contact);
+                string center=blocked?hit.collider.name:"visible";
+                Debug.Log($"[TechCrew] Second hand: center={center}, exposed={exposed}, eye={eye:F2}, grip={contact:F2}, cage={rig.position:F2}, carrier={carrier.transform.position:F2}, {approach}");
+                if(!exposed)throw new InvalidOperationException("Physical cage grip became occluded after settling: "+center);
+                local.LookAtConsole(contact);
                 local.CmdTechUse(serial,"carry");
             }
             yield return Wait("second owner takes a handle",()=>world.View.rigs.Exists(r=>r.serial==serial && r.helperId>=0 && r.operatorId==PeerId));
