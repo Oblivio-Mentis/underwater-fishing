@@ -44,12 +44,14 @@ namespace Raid
             {
                 string campaign=Path.Combine(folder,"campaign.json");
                 int save=Array.IndexOf(args,"-raid-save");
-                if(save<0 || save+1>=args.Length || Path.GetFullPath(args[save+1])!=campaign || File.Exists(campaign) ||
+                bool inspectReef=Array.IndexOf(args,"-raid-inspect-industrial-reef")>=0;
+                if(save<0 || save+1>=args.Length || Path.GetFullPath(args[save+1])!=campaign || File.Exists(campaign) && !inspectReef ||
                     !int.TryParse(args[at+2],out int peers))throw new InvalidOperationException("A new isolated campaign and the crew size are required.");
                 await Wait(()=>RaidWorld.Instance && RaidWorld.Instance.NetworkObject && RaidWorld.Instance.IsServerInitialized && RaidWorld.Instance.Team!=null &&
                     RaidWorld.Instance.TravelRemaining<=0 && DiverMotor.ServerDivers.Count==peers && UI.UiRoot.Instance &&
                     UI.UiRoot.Instance.Context.Player!=null,"LAN crew",90);
-                if(Array.IndexOf(args,"-raid-water-devices")>=0)await DeviceOutlets(report,folder);
+                if(inspectReef)await InspectIndustrialReef(report,folder);
+                else if(Array.IndexOf(args,"-raid-water-devices")>=0)await DeviceOutlets(report,folder);
                 else if(Array.IndexOf(args,"-raid-blast-water")>=0)await BlastWater(report,folder);
                 else if(Array.IndexOf(args,"-raid-rammer-landing")>=0)
                 {

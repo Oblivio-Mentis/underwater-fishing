@@ -10,6 +10,31 @@ namespace Raid
         const int FilmSeed=44617;
         const int FilmFps=12;
 
+        static async Awaitable InspectIndustrialReef(Report report,string folder)
+        {
+            var world=RaidWorld.Instance;
+            var owner=UI.UiRoot.Instance.Context.Player;
+            for(int depth=1;depth<=2;depth++)
+            {
+                if(!world.StageDefenseFilmDepth(depth))throw new InvalidOperationException("Cannot enter survey depth");
+                await Awaitable.WaitForSecondsAsync(1);
+                var at=new Vector3(29,0,-33);
+                if(!MarineSpawn.Floor(depth,at,out var bed))throw new InvalidOperationException("No seabed at the inspection point.");
+                at.y=bed.point.y+.65f;
+                for(int i=0;i<2;i++)
+                {
+                    var eye=at+(i==0?new Vector3(-3,3,12):new Vector3(6,5,-5));
+                    owner.Teleport(eye-Vector3.up*.6f);
+                    float wait=Time.unscaledTime+.45f;
+                    do{owner.LookAtConsole(at);await Awaitable.NextFrameAsync();}while(Time.unscaledTime<wait);
+                    UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,$"reef-{depth}-{i}.png"),960,false);
+                }
+                report.Check(!GameObject.Find("Донный капкан") && !GameObject.Find("Petal hinge 0"),
+                    $"No shell trap or hinged valves in the expedition on depth {depth}.");
+            }
+            report.phase="done";
+        }
+
         static async Awaitable NaturalSorties(Report report,string folder)
         {
             var world=RaidWorld.Instance;
