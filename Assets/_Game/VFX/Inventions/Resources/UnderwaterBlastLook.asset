@@ -18,6 +18,7 @@ MonoBehaviour:
   bubbleScale: 1.1
   bedReach: 3.2
   frontColor: {r: 0.51, g: 0.81, b: 0.91, a: 0.6}
+  refractionPixels: 27
   flashColor: {r: 1, g: 0.91, b: 0.72, a: 0.82}
   flashSeconds: 0.16
   flashIntensity: 6.5

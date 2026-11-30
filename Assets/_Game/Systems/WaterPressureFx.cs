@@ -1,11 +1,13 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Raid
 {
     internal sealed class WaterPressureFx : MonoBehaviour
     {
-        static Material pressure;
+        static Material pressure,blastWater;
+        static readonly int Refraction=Shader.PropertyToID("_Refraction");
         static Mesh sphere,ring,funnel;
         static readonly int Tint=Shader.PropertyToID("_Tint"),Phase=Shader.PropertyToID("_Phase"),Mode=Shader.PropertyToID("_Mode");
         MaterialPropertyBlock properties;
@@ -104,9 +106,17 @@ namespace Raid
             if(!sphere)sphere=Shell("Spherical pressure front",false);
             if(!ring)ring=RingMesh();
             fx.surface=Surface(go.transform,"Объёмная ударная волна",sphere);
-
             fx.core=Surface(go.transform,"Вспышка",sphere);
             var art=UnderwaterBlastLook.Active;
+            if(!blastWater)blastWater=new Material(Resources.Load<Shader>("BlastPressureFront")){name="Refracting pressure front"};
+            if(fx.surface)fx.surface.sharedMaterial=blastWater;
+            var eye=UnderwaterLook.Instance ? UnderwaterLook.Instance.DiverCamera : null;
+            if(eye)
+            {
+                var data=eye.GetUniversalAdditionalCameraData();
+                data.requiresColorTexture=true;
+                data.requiresDepthTexture=true;
+            }
             var world=RaidWorld.Instance;
             if(world && MarineSpawn.Floor(world.CurrentDepth,at,out var bottom) &&
                 at.y>=bottom.point.y-.12f && at.y-bottom.point.y<=art.bedReach)
@@ -141,7 +151,12 @@ namespace Raid
                 core.transform.localScale=Vector3.one*Mathf.Lerp(.28f,2.15f,coreAge);
                 core.enabled=coreAge<1;
             }
-            Set(surface,properties,0,art.frontColor,phase);
+            if(surface)
+            {
+                surface.enabled=phase<1;
+                properties.SetFloat(Refraction,art.refractionPixels);
+                Set(surface,properties,0,art.frontColor,phase);
+            }
             Set(ground,properties,1,new Color(.31f,.78f,1.1f,.64f),phase);
             Set(core,properties,3,art.flashColor,coreAge);
         }

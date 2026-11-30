@@ -48,6 +48,7 @@ namespace Raid
                     RaidWorld.Instance.TravelRemaining<=0 && DiverMotor.ServerDivers.Count==peers && UI.UiRoot.Instance &&
                     UI.UiRoot.Instance.Context.Player!=null,"LAN crew",90);
                 if(Array.IndexOf(args,"-raid-water-devices")>=0)await DeviceOutlets(report,folder);
+                else if(Array.IndexOf(args,"-raid-blast-water")>=0)await BlastWater(report,folder);
                 else if(Array.IndexOf(args,"-raid-rammer-landing")>=0)
                 {
                     var director=RaidWorld.Instance.threats;
@@ -841,6 +842,31 @@ namespace Raid
                 report.Check(sawTug && maxNeedle>.08f,"The ordinary fishing needle loads and warns before a real predator tug.");
             else
                 report.Check(tool.HarpoonInHands,"Landing the rammer keeps the harpoon selected.");
+        }
+
+        static async Awaitable BlastWater(Report report,string folder)
+        {
+            var diver=UI.UiRoot.Instance.Context.Player;
+            var director=RaidWorld.Instance.threats;
+            var ship=Nereid.NereidVessel.Active;
+            var side=ship.transform.right;
+            var position=director.DefenseCenter+side*24+Vector3.up*2.2f;
+            var blast=position-side*13-Vector3.up*2;
+            diver.Teleport(position-Vector3.up*.6f);
+            diver.LookAtConsole(blast);
+            await Awaitable.WaitForSecondsAsync(.4f);
+            FisheryEffects.Play(blast,1);
+            var shell=GameObject.Find("Объёмная ударная волна").GetComponent<MeshRenderer>();
+            await Awaitable.WaitForSecondsAsync(.12f);
+            var block=new MaterialPropertyBlock();
+            shell.GetPropertyBlock(block);
+            report.Check(shell.isVisible && shell.sharedMaterial.shader.isSupported &&
+                block.GetFloat("_Refraction")>0,"The world-space pressure shell is visible in the player camera.");
+            UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"pressure-water.png"),960,false);
+            block.SetFloat("_Refraction",0);
+            shell.SetPropertyBlock(block);
+            UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"pressure-control.png"),960,false);
+            report.phase="done";
         }
 
         static async Awaitable PlaySolo(Report report,string folder)
