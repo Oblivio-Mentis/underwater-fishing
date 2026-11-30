@@ -190,12 +190,13 @@ Shader "RAID/Nereid Predator Hide"
                     half striae=smoothstep(.58,.96,fold)+.44*smoothstep(.77,.99,sideBranch)*(1-fold);
                     half coverage=1-smoothstep(.15,1.20,stretchDistance+.21*(1-fold));
                     half pigmentation=smoothstep(.018,.23,max(pigment.r,max(pigment.g,pigment.b)));
-                    half tissue=lerp(.36,1.,pigmentation);
+                    half tissue=lerp(.62,1.,pigmentation);
                     half light=coverage*load*tissue;
                     // Subsurface colour follows existing pigment, then peaks on stretched ridges.
                     body=lerp(body,body*half3(1.18,.76,1.24),light);
-                    body+=_PeelTint.rgb*light*(.19+.38*fold+.59*striae);
-                    body+=half3(.28,.14,.16)*light*striae*striae;
+                    half3 wetPigment=lerp(half3(.70,.67,.75),half3(1.,.94,1.),pigmentation);
+                    body+=_PeelTint.rgb*wetPigment*light*(.68+.18*fold+.23*striae);
+                    body+=half3(.19,.11,.12)*light*(.55+.45*striae);
                 }
                 half haze=max(_NereidTurbidity,_RaidDryHaze*smoothstep(4.,23.,sqrt(d2)));
                 half3 water=NereidWaterFade(body,-view,d2,_NereidReefClarity.x);
