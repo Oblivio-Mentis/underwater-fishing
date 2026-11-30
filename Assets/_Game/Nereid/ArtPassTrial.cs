@@ -262,6 +262,13 @@ namespace Raid.Nereid
             }
             if (mark.prop == "gloves" || mark.prop == "glove-grip")
             {
+                yield return Await("Owned hand pose", () =>
+                {
+                    if (inventory.ActiveSlot == slot) return true;
+                    inventory.SelectSlot(slot);
+                    return false;
+                }, 5);
+                yield return new WaitForSecondsRealtime(.55f);
                 var rig = eye.GetComponentInChildren<DiverAvatarRig>();
                 if (!rig || !rig.rightSleeve) throw new InvalidOperationException("Missing owned gloves");
                 var cloth = rig.rightSleeve.sharedMaterial;
