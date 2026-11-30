@@ -25,9 +25,10 @@ namespace Raid
             public int cost;
             public float combatScale;
             public float vitality, progress, windAim, latchTick, life, rescuePull, gripObstruction;
-            public float captureDistance, patrolStall;
+            public float captureDistance, patrolStall, fleeStall;
             public double until, nextRoute, captureUntil, captureStarted, recoilUntil, nextFleeSearch, nextSightTest, unseenSince=-1;
             public bool hasFleeRoute;
+            public double backingUntil;
             public bool counter, attached, ramHit, breachPursuit, breachPursuitUsed,seekingStock;
             public Vector3 goal, waypoint, pathGoal, exit, fleeGoal;
             public Vector3? stockApproach;

@@ -12,11 +12,12 @@ namespace Raid
             AttackerPose pose=carrying?AttackerPose.Carry:AttackerPose.Retreat;
             if(a.data.pose!=pose)
             {
+                a.attached=false;
                 SetPose(a,pose,0);
                 a.unseenSince=-1;
             }
             Vector3 origin=carrying?a.data.snatchPoint:DefenseCenter;
-            if(!a.hasFleeRoute && DefenseClock>=a.nextFleeSearch)
+            if(a.backingUntil<=DefenseClock && !a.hasFleeRoute && DefenseClock>=a.nextFleeSearch)
             {
                 a.nextFleeSearch=DefenseClock+.30;
                 a.hasFleeRoute=FindDefenseEscape(a,origin,out a.fleeGoal);
@@ -25,13 +26,38 @@ namespace Raid
             float age=(float)(DefenseClock-(carrying?a.data.stolenAt:a.data.poseAt));
             float sprint=carrying?defenseTuning.escapeSpeedMultiplier:1.10f;
             float speed=a.card.burstSpeed*sprint*Mathf.SmoothStep(.35f,1,age/.72f);
-            if(a.hasFleeRoute && (Steer(a,a.fleeGoal,speed,dt,true) ||
+            var previous=a.data.position;
+            if(a.backingUntil>DefenseClock)
+            {
+                var step=Vector3.MoveTowards(previous,a.fleeGoal,Mathf.Min(speed,4.5f)*dt);
+                if(OutsideAttackEntry(a.data.kind,step,a.data.forward,a.data.scale) &&
+                    SetAttackerPosition(a,step,a.data.forward))
+                    a.data.velocity=(step-previous)/Mathf.Max(.0001f,dt);
+                if((step-a.fleeGoal).sqrMagnitude<.04f)a.backingUntil=0;
+            }
+            else if(a.hasFleeRoute && (Steer(a,a.fleeGoal,speed,dt,true) ||
                 a.life%1.5f<dt && !DefenseSwimLegClear(a.data.position,a.fleeGoal,null,a)))
                 a.hasFleeRoute=false;
 
+            // An animal nose-first against the hull needs room to turn. Use the
+            // same fixed-heading clearance maneuver as reef patrols before resuming its sprint.
+            a.fleeStall=(a.data.position-previous).sqrMagnitude<dt*dt*.09f?a.fleeStall+dt:0;
+            if(a.fleeStall>.65f && DefenseClock>=a.backingUntil)
+            {
+                a.fleeStall=0;
+                a.hasFleeRoute=false;
+                var outward=(previous-origin).normalized;
+                var target=previous+outward*Mathf.Max(3.2f,a.data.scale*1.5f);
+                if(ClearPatrolLeg(a.data.kind,previous,target,a.data.forward,a.data.scale) ||
+                    TryPatrolRecovery(a.data.kind,previous,a.data.forward,target,a.data.scale,out target))
+                {
+                    a.fleeGoal=target;
+                    a.backingUntil=DefenseClock+1.4;
+                }
+            }
             float minimumEscapeAge=carrying?1.15f:defenseTuning.retreatSeconds;
             if(DefenseClock<a.nextSightTest || age<minimumEscapeAge ||
-                (a.data.position-origin).sqrMagnitude<25) return;
+                (a.data.position-origin).sqrMagnitude<25 && (carrying || age<2*minimumEscapeAge)) return;
             a.nextSightTest=DefenseClock+.15;
             Vector3 nose=a.data.position+a.data.forward*(.7f*a.data.scale);
             if(CrewSeesEscape(a.data.position) || CrewSeesEscape(nose))
