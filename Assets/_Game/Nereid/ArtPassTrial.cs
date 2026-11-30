@@ -8,6 +8,7 @@ using System.Runtime.InteropServices;
 using Stopwatch=System.Diagnostics.Stopwatch;
 using Raid.UI;
 using UnityEngine;
+using Unity.Profiling;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
@@ -29,6 +30,7 @@ namespace Raid.Nereid
             public string name;
             public int depth, samples;
             public long workingSetBytes;
+            public int drawCalls, setPassCalls, renderedTriangles;
             public Vector3 eye, direction;
             public bool inside;
             public double frameMedianMs, frameP95Ms, cpuMedianMs, cpuP95Ms, gpuMedianMs, gpuP95Ms;
@@ -247,6 +249,8 @@ namespace Raid.Nereid
             }
             CaptureImage(mark);
             var sample=new Sample{name=mark.name,depth=mark.depth,eye=eye.transform.position,direction=eye.transform.forward,inside=owner.IsInside};
+            if (mark.benchmark && Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-render-stats") >= 0)
+                yield return CountRenderedFrame(sample);
             if(mark.benchmark && Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-art-timing")>=0)
                 yield return Measure(sample);
             using(var process=System.Diagnostics.Process.GetCurrentProcess()) sample.workingSetBytes=process.WorkingSet64;
@@ -294,6 +298,20 @@ namespace Raid.Nereid
                 eye.orthographic = originalProjection;
                 pose.SetPositionAndRotation(originalPosition, originalRotation);
             }
+        }
+
+        static IEnumerator CountRenderedFrame(Sample sample)
+        {
+            using var draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count", 1);
+            using var passes = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count", 1);
+            using var triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count", 1);
+            // Use complete gameplay frames after the screenshot's extra render request.
+            for (int i = 0; i < 5; i++) yield return new WaitForEndOfFrame();
+            sample.drawCalls = (int)draws.LastValue;
+            sample.setPassCalls = (int)passes.LastValue;
+            sample.renderedTriangles = (int)triangles.LastValue;
+            if (sample.drawCalls <= 0 || sample.renderedTriangles <= 0)
+                throw new InvalidOperationException("No render counters on the active graphics backend.");
         }
 
         IEnumerator Measure(Sample sample)
