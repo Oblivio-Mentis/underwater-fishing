@@ -69,6 +69,7 @@ namespace Raid
         ulong presentedSlots, committedSlots;
         float committedAt;
         int presentedRaid;
+        int trackedFlank;
         internal int VisibleDefenseSwarm => atmosphere?atmosphere.VisibleCount:0;
         internal int DefenseCloudCount => atmosphere?atmosphere.CloudCount:0;
         static readonly int InkDensity=Shader.PropertyToID("_Density");
@@ -264,30 +265,38 @@ namespace Raid
         {
             if(snapshot.phase is DefensePhase.Idle or DefensePhase.Recovery)
             {
+                trackedFlank=0;
                 defenseLighting.Present(snapshot.phase,defenseLighting.Target,defenseLighting.Target,DefenseClock,DefenseBlackout,DefenseAge);
                 return;
             }
             Vector3 primary=DefenseApproachFocus;
             Vector3 secondary=SampleDefenseSlot(DefenseAtmosphereView.LeadSlots+2).Position;
-            if(snapshot.phase==DefensePhase.Assault)
+            if(snapshot.phase is DefensePhase.Assault or DefensePhase.Resolution)
             {
-                int firstGroup=int.MaxValue;
-                int flankGroup=int.MaxValue;
-                Vector3 center=DefenseCenter;
+                // The lead lamp stays with the forming sector and then with its live sortie.
+                // The other operator follows rescues first, even when the new wing is still offshore.
+                var center=DefenseCenter;
+                var bearing=(primary-center).normalized;
+                float best=float.NegativeInfinity;
+                int nextFlank=0;
                 foreach(var attacker in defenseActors)
-                    if(!attacker.ocean && attacker.group<firstGroup && attacker.pose!=AttackerPose.Retreat)
+                {
+                    if(attacker.ocean || attacker.pose==AttackerPose.Retreat && attacker.urgency==DefenseUrgency.None)continue;
+                    var point=attacker.position;
+                    if(attacker.urgency==DefenseUrgency.Rescue && visibleAttackers.TryGetValue(attacker.id,out var view) &&
+                        view.tongueVictim && view.tongueVictim.OwnerId==attacker.victim)
+                        point=CaptiveChest(view.tongueVictim);
+                    if((primary-point).sqrMagnitude<2.25f)continue;
+                    float separation=1f-Vector3.Dot(bearing,(point-center).normalized);
+                    float score=(int)attacker.urgency*3f+separation+(trackedFlank==attacker.id?.22f:0);
+                    if(score>best)
                     {
-                        primary=attacker.position;
-                        firstGroup=attacker.group;
+                        secondary=point;
+                        best=score;
+                        nextFlank=attacker.id;
                     }
-                var primaryBearing=Vector3.ProjectOnPlane(primary-center,Vector3.up);
-                foreach(var attacker in defenseActors)
-                    if(!attacker.ocean && attacker.group<flankGroup && attacker.group!=firstGroup && attacker.pose!=AttackerPose.Retreat &&
-                        Vector3.Angle(primaryBearing,Vector3.ProjectOnPlane(attacker.position-center,Vector3.up))>23)
-                    {
-                        secondary=attacker.position;
-                        flankGroup=attacker.group;
-                    }
+                }
+                trackedFlank=nextFlank;
             }
             defenseLighting.Present(snapshot.phase,primary,secondary,DefenseClock,DefenseBlackout,DefenseAge);
         }

@@ -82,6 +82,9 @@ namespace Raid.Nereid
                 lamp.intensity=alarmIntensity*alert*flash*bearing;
             }
             float flankSide=transform.InverseTransformPoint(flankTarget).x<0?-1:1;
+            int leadIndex=TrackingMount(target,focusSide);
+            int flankIndex=TrackingMount(flankTarget,flankSide);
+            if(flankIndex==leadIndex)flankIndex^=1;
             var eye=UnderwaterLook.Instance?UnderwaterLook.Instance.DiverCamera:Camera.main;
             bool depth=eye && eye.TryGetComponent<UniversalAdditionalCameraData>(out var data) && data.requiresDepthTexture;
             bool anyBeam=false;
@@ -90,8 +93,8 @@ namespace Raid.Nereid
                 var lamp=searchlights[i];
                 var axis=lamp.transform;
                 float side=i<2?-1:1;
-                bool lead=side==focusSide && i%2==0;
-                bool flank=side==flankSide && (focusSide==flankSide ? i%2==1 : i%2==0);
+                bool lead=i==leadIndex;
+                bool flank=i==flankIndex;
                 // The spotter picks up the front first. The other projectors fan out as it closes.
                 float ignition=lead?.12f:flank?.26f:.39f;
                 float power=Mathf.SmoothStep(0,1,Mathf.InverseLerp(ignition,.96f,darkness));
@@ -109,7 +112,7 @@ namespace Raid.Nereid
                 Vector3 scan=Quaternion.AngleAxis((i%2==0?-28:34)+sweep*22,Vector3.up)*outward;
                 Vector3 desired=scan*(searchRange*.72f)+Vector3.up*(1.8f+(i%2)*8+sweep*4);
                 Vector3 focus=lead?target:flankTarget;
-                if((lead || flank) && Vector3.Dot((focus-axis.position).normalized,outward)>.22f)
+                if((lead || flank) && CanTrack(i,side,focus))
                     desired=focus-axis.position;
                 if(selected && desired.sqrMagnitude>.01f)
                     axis.rotation=Quaternion.RotateTowards(axis.rotation,Quaternion.LookRotation(desired),turnSpeed*Time.deltaTime);
@@ -122,6 +125,22 @@ namespace Raid.Nereid
             Shader.SetGlobalVectorArray(Directions,directions);
             Shader.SetGlobalVectorArray(Optics,optics);
             Shader.SetGlobalVector(InnerCone,innerCos);
+        }
+
+        int TrackingMount(Vector3 focus,float side)
+        {
+            int stern=side<0?0:2;
+            return CanTrack(stern,side,focus)?stern:stern+1;
+        }
+
+        bool CanTrack(int index,float side,Vector3 focus)
+        {
+            Vector3 ray=(focus-searchlights[index].transform.position).normalized;
+            float outward=Vector3.Dot(ray,transform.right)*side;
+            // The bow and stern mounts can rake shallow angles along their own end of the hull.
+            // Beyond that sector the housing would throw its beam through the cabin.
+            float towardEnd=Vector3.Dot(ray,transform.forward)*(index%2==0?-1:1);
+            return outward>.10f || outward>-.12f && towardEnd>.77f;
         }
 
         void PresentWorkLights(float darkness)
