@@ -234,7 +234,9 @@ namespace Raid
             bool teamHook = RequiresPartner && lines.Count >= 2;
             bool soloTow = FishingLine.RequiresSoloTow(RequiresPartner, anyPaired || teamHook);
             state.SoloTow = soloTow;
-            if (tired && RequiresPartner && FishingLine.CanLandHeavy(anyPaired, lines.Count) && GripTiredFish()) return;
+            // At hand, each owner still needs an operated, wound and unobstructed line.
+            // Anglers on opposite flanks or with a little slack can hold the same exhausted fish.
+            if (tired && teamHook && GripTiredFish()) return;
             fightInput.Dt = dt;
             fightInput.Stamina01 = Mathf.Clamp01(state.Stamina / maxStamina);
             fightInput.Distance01 = Mathf.Clamp01(nearest / Mathf.Max(1, tuning.maxRange));

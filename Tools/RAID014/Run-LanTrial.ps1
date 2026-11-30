@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory)][string] $OutputDirectory,
     [int] $Port = 18149,
     [string] $ExistingTeamSave,
-    [ValidateSet('Tow', 'Hooks', 'Rescue', 'Break', 'Camera', 'Land')][string] $HeavyCase,
+    [ValidateSet('Tow', 'Hooks', 'Rescue', 'Break', 'Camera', 'Land', 'FlankLand')][string] $HeavyCase,
     [switch] $RecordSkills
 )
 $ErrorActionPreference = 'Stop'
