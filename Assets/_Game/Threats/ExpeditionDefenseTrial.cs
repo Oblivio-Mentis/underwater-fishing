@@ -63,6 +63,8 @@ namespace Raid
                     await LandHunter(folder,report,director,player,player.GetComponent<HarpoonTool>(),DefenseSpecies.Rammer);
                 }
                 else if(Array.IndexOf(args,"-raid-defense-surfaces")>=0)await SurfaceShots(report,folder);
+                else if(Array.IndexOf(args,"-raid-defense-counterplay")>=0)
+                    await Counterplay(report,folder,Array.IndexOf(args,"-raid-counter-remora")>=0);
                 else if(Array.IndexOf(args,"-raid-defense-film")>=0)await Film(report,folder,args);
                 else if(Array.IndexOf(args,"-raid-defense-sorties")>=0)await NaturalSorties(report,folder);
                 else if(Array.IndexOf(args,"-raid-defense-solo")>=0)await PlaySolo(report,folder);
@@ -842,13 +844,14 @@ namespace Raid
         }
 
         static async Awaitable LandHunter(string folder,Report report,ThreatDirector d,DiverMotor host,HarpoonTool tool,
-            DefenseSpecies species=DefenseSpecies.Stalker)
+            DefenseSpecies species=DefenseSpecies.Stalker,Action<int> onSpawned=null)
         {
             ReportPhase("fast hunt and landing",report,folder);
             tool.DefenseFixtureSelect(0);
             await Wait(()=>tool.ActiveSlot==0,"re-equip the harpoon");
             if(!d.DefenseFixtureOpenWaterDuel(species,host,8,out int hunter))
                 throw new InvalidOperationException("No clean entry for "+species);
+            onSpawned?.Invoke(hunter);
             await Awaitable.NextFrameAsync();
             if(d.TryDefenseAnchor(hunter,out var at))host.LookAtConsole(at);
             float aimDeadline=Time.realtimeSinceStartup+3f;
@@ -865,10 +868,10 @@ namespace Raid
             report.Check(tool.HasDefenseLine && tool.AttachedContact.defenseId==hunter,
                 "The ordinary harpoon attaches to a swimming predator.");
             UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,$"07-{species}-hunt.png"));
-            if(species==DefenseSpecies.Rammer && d.TryDefenseAnchor(hunter,out var body))
+            if(species==DefenseSpecies.Rammer && d.TryDefenseAnchor(hunter,out var body) && d.TryDefenseFight(hunter,out var ram))
             {
                 var side=Vector3.Cross(Vector3.up,(host.transform.position-body).normalized);
-                var beside=body+side*(d.DefenseActorAt(d.DefenseActorCount-1).scale*.62f+.55f);
+                var beside=body+side*(ram.scale*.62f+.55f);
                 host.Teleport(beside-Vector3.up*.60f);
                 host.LookAtConsole(body);
             }

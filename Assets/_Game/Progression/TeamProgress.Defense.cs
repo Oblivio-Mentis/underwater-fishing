@@ -3,6 +3,8 @@ using System.Collections.Generic;
 
 namespace Raid
 {
+    public enum RepelledThreat : byte { None, Rammer, LatchedRemora }
+
     [Serializable]
     public sealed class DefenseRecord
     {
@@ -10,6 +12,8 @@ namespace Raid
         public float deficit, mitigation, integrity;
         public bool breached, resolutionComplete, provoked;
         public int remainingCarriers;
+        public RepelledThreat repelled;
+        public float defendedBearing;
         public List<CatchItem> inTransit=new();
     }
 
@@ -44,7 +48,8 @@ namespace Raid
                 raid.lossLimit<0 || raid.lost<0 || raid.lost>raid.lossLimit || !float.IsFinite(raid.deficit) ||
                 raid.deficit<=0 || raid.deficit>1 || !float.IsFinite(raid.mitigation) || raid.mitigation<0 || raid.mitigation>1 ||
                 !float.IsFinite(raid.integrity) || raid.integrity<0 ||
-                raid.remainingCarriers<0 || raid.remainingCarriers>32 || raid.inTransit==null || raid.inTransit.Count+raid.lost>raid.lossLimit)
+                raid.remainingCarriers<0 || raid.remainingCarriers>32 || raid.inTransit==null || raid.inTransit.Count+raid.lost>raid.lossLimit ||
+                (byte)raid.repelled>(byte)RepelledThreat.LatchedRemora || !float.IsFinite(raid.defendedBearing))
                 throw new InvalidOperationException("Invalid raid checkpoint.");
             foreach(var item in raid.inTransit)
                 if(item==null || !item.IsValid || item.dispatchCommitted || item.IsSalvage || !delivered.Contains(item.id) || !stock.Add(item.id))

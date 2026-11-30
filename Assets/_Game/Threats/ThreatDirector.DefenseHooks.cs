@@ -262,6 +262,7 @@ namespace Raid
                     if(strongest==null)return true;
                 }
             }
+            RepelSortie(a);
             if(a.attached)TearRemora(a);
             RemoveAttacker(index,true,false,strongest.tool);
             return true;

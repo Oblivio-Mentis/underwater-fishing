@@ -58,6 +58,9 @@ namespace Raid
         bool ownsDefenseTuning;
         double nextGroupAt, nextActorSnapshot;
         double passDeadline;
+        readonly HashSet<int> repelledGroups=new();
+        readonly HashSet<int> withdrawingEscorts=new();
+        bool oppositeCounterFlank;
         int actorSerial, groupSerial;
         Vector3 fieldRadii=new(2.52f,1.28f,4.88f);
         Transform fieldAnchor;
@@ -193,6 +196,9 @@ namespace Raid
             nextActorSnapshot=0;
             groupSerial=0;
             passDeadline=0;
+            repelledGroups.Clear();
+            withdrawingEscorts.Clear();
+            oppositeCounterFlank=false;
             if(!withdrawing && !record.resolutionComplete)FishActor.ScatterFromDefense(DefenseCenter,19f,3.5f,depthTier);
             SetDefenseMessage(record.resolutionComplete?"Генераторы восстанавливают поле.":
                 record.breached?"Поле разрушено! Перехватите воров с рыбой.":withdrawing?"Стая отходит. Улов сохранён.":
@@ -329,6 +335,11 @@ namespace Raid
             current.phase=phase;
             current.phaseAt=DefenseClock;
             current.formingSortie=false;
+            if(phase==DefensePhase.Resolution && activeRaid!=null)
+            {
+                activeRaid.repelled=RepelledThreat.None;
+                activeRaid.defendedBearing=0;
+            }
             if(phase==DefensePhase.Recovery)current.blackoutFadeAt=current.phaseAt+defenseTuning.blackoutHoldSeconds;
             defenseState.Value=current;
             SetDefenseMessage(text);
@@ -394,7 +405,13 @@ namespace Raid
             {
                 if(i>=attackers.Count)continue;
                 var attacker=attackers[i];
-                TickAttacker(i,dt);
+                if(Defense.phase==DefensePhase.Assault && withdrawingEscorts.Contains(attacker.data.id) &&
+                    attacker.hooks.Count==0 && attacker.data.victim<0)
+                {
+                    attacker.life+=dt;
+                    TickDefenseEscape(i,attacker,dt,false);
+                }
+                else TickAttacker(i,dt);
                 if(attacker.collider && attacker.data.forward.sqrMagnitude>.001f)
                     attacker.collider.transform.rotation=Quaternion.LookRotation(attacker.data.forward);
             }
@@ -413,10 +430,48 @@ namespace Raid
             return activeRaid.budget-planned;
         }
 
-        enum Sortie { Breach, Infiltrate, Hunt }
+        enum Sortie { Breach, Infiltrate, Hunt, Probe }
+
+        // Award a break only for a landed catch. A snapped line, a free-swimming remora,
+        // a wild patrol or a casualty after the field fails cannot disorganise this wing.
+        void RepelSortie(DefenseAttacker landed)
+        {
+            if(activeRaid==null || !landed.sortieMember || landed.data.ocean || Defense.phase!=DefensePhase.Assault ||
+                Defense.breached || landed.hooks.Count==0)return;
+            var kind=landed.data.kind;
+            if(kind!=DefenseSpecies.Rammer && !(kind==DefenseSpecies.Remora && landed.attached))return;
+            if(!repelledGroups.Add(landed.data.group))return;
+            foreach(var wing in attackers)
+            {
+                if(wing==landed || !wing.sortieMember || wing.data.group!=landed.data.group || wing.attached ||
+                    wing.hooks.Count>0 || wing.data.victim>=0 || wing.catchItem!=null ||
+                    wing.data.pose is AttackerPose.Strike or AttackerPose.Tongue)continue;
+                withdrawingEscorts.Add(wing.data.id);
+                wing.finishedPass=true;
+                wing.counter=false;
+                wing.target=null;
+                SetPose(wing,AttackerPose.Retreat,0);
+                wing.unseenSince=-1;
+            }
+            // One bank change may be pending at a time; catching more fish never stacks the pause.
+            if(activeRaid.repelled!=RepelledThreat.None)return;
+            var bearing=Vector3.ProjectOnPlane((landed.attached?landed.data.shieldContact:landed.data.position)-DefenseCenter,Vector3.up);
+            if(bearing.sqrMagnitude<1f)bearing=landed.sortieBearing;
+            activeRaid.repelled=kind==DefenseSpecies.Rammer?RepelledThreat.Rammer:RepelledThreat.LatchedRemora;
+            activeRaid.defendedBearing=Mathf.Atan2(bearing.x,bearing.z)*Mathf.Rad2Deg;
+            oppositeCounterFlank=false;
+            nextGroupAt=Math.Max(nextGroupAt,DefenseClock+Mathf.Max(3.5f,defenseTuning.retreatSeconds));
+            var s=Defense;
+            s.formingSortie=false;
+            s.sortieAt=0;
+            defenseState.Value=s;
+            SetDefenseMessage("Заход сорван. Прикрытие отходит от борта!");
+        }
 
         Sortie SortieFor(int group)
         {
+            if(activeRaid.repelled==RepelledThreat.Rammer)return Sortie.Infiltrate;
+            if(activeRaid.repelled==RepelledThreat.LatchedRemora)return Sortie.Probe;
             if(group==1 || (group-1)%3==0)return Sortie.Breach;
             bool ambushFirst=(activeRaid.seed&1)!=0;
             return ((group-1)%3==1)==ambushFirst?Sortie.Hunt:Sortie.Infiltrate;
@@ -425,13 +480,15 @@ namespace Raid
         static DefenseSpecies SortieRole(Sortie plan,int rank)=>plan switch {
             Sortie.Breach=>rank switch {0=>DefenseSpecies.Rammer,1=>DefenseSpecies.Remora,2=>DefenseSpecies.Stalker,_=>DefenseSpecies.Rammer},
             Sortie.Infiltrate=>rank switch {0=>DefenseSpecies.Remora,1=>DefenseSpecies.Thief,2=>DefenseSpecies.Remora,_=>DefenseSpecies.Rammer},
+            Sortie.Probe=>rank==0?DefenseSpecies.Thief:DefenseSpecies.Stalker,
             _=>rank switch {0=>DefenseSpecies.Abductor,1=>DefenseSpecies.Stalker,2=>DefenseSpecies.Thief,_=>DefenseSpecies.Stalker}
         };
 
         void TickSorties(double now)
         {
             var snapshot=Defense;
-            if(groupSerial>0 && !snapshot.formingSortie)
+            bool responding=activeRaid.repelled!=RepelledThreat.None;
+            if((groupSerial>0 || responding) && !snapshot.formingSortie)
             {
                 // Wait for this shoal to make contact. A grapple or a latched remora is an
                 // ongoing player interaction, so it does not block the next free-swimming shoal.
@@ -448,14 +505,25 @@ namespace Raid
                 int slot=FindSortieFocus(groupSerial+1,out var focus);
                 nextGroupAt=now+Mathf.Lerp(defenseTuning.firstGroupGap,defenseTuning.lateGroupGap,
                     Mathf.Clamp01((activeRaid.budget-5f)/29f));
-                snapshot.sortieFocusSlot=slot;
+                // Hold the replacement sector in space while its swimmers orbit through it.
+                // A single moving silhouette could cross back into the sector the crew just defended.
+                snapshot.sortieFocusSlot=responding?-1:slot;
                 snapshot.sortieFocusPoint=focus;
                 snapshot.sortieAt=nextGroupAt;
                 snapshot.formingSortie=true;
                 defenseState.Value=snapshot;
+                if(responding)SetDefenseMessage("Стая перегруппировалась. Следите за прожектором на фланге!");
                 return;
             }
-            if(!LaunchGroup(now))nextGroupAt=now+1.25;
+            if(LaunchGroup(now))return;
+            if(responding)
+            {
+                // If this flank has become blocked, telegraph the alternative before releasing any swimmers.
+                oppositeCounterFlank=!oppositeCounterFlank;
+                snapshot.formingSortie=false;
+                defenseState.Value=snapshot;
+            }
+            nextGroupAt=now+1.25;
         }
 
         int FindSortieFocus(int group,out Vector3 fallback)
@@ -464,7 +532,13 @@ namespace Raid
             float turn=((group+activeRaid.seed)&1)==0?108:-128;
             var direction=Quaternion.AngleAxis(turn,Vector3.up)*previous;
             var plan=SortieFor(group);
-            if(plan==Sortie.Hunt)
+            if(activeRaid.repelled!=RepelledThreat.None)
+            {
+                float turnSign=((group+activeRaid.seed)&1)==0?1:-1;
+                if(oppositeCounterFlank)turnSign=-turnSign;
+                direction=Quaternion.AngleAxis(activeRaid.defendedBearing+turnSign*116f,Vector3.up)*Vector3.forward;
+            }
+            else if(plan==Sortie.Hunt)
             {
                 foreach(var diver in DiverMotor.ServerDivers)
                 {
@@ -482,13 +556,23 @@ namespace Raid
             {
                 if((Defense.promoted&(1UL<<slot))!=0)continue;
                 var position=SampleDefenseSlot(slot).Position-DefenseCenter;
+                if(!ClearOfDefendedSide(position))continue;
                 float alignment=Vector3.Dot(Vector3.ProjectOnPlane(position,Vector3.up).normalized,direction);
                 float score=alignment+(slot%DefenseAtmosphereView.SpeciesCount==(int)lead ? .22f : 0);
                 if(score<=best)continue;
                 best=score;
                 focus=slot;
             }
+            if(activeRaid.repelled!=RepelledThreat.None && focus>=0)fallback=SampleDefenseSlot(focus).Position;
             return focus;
+        }
+
+        bool ClearOfDefendedSide(Vector3 fromCenter,Vector3 announced=default)
+        {
+            if(activeRaid.repelled==RepelledThreat.None || activeRaid.breached || Defense.phase!=DefensePhase.Assault)return true;
+            float angle=Mathf.Atan2(fromCenter.x,fromCenter.z)*Mathf.Rad2Deg;
+            return Mathf.Abs(Mathf.DeltaAngle(activeRaid.defendedBearing,angle))>=65f &&
+                (announced==Vector3.zero || Vector3.Dot(Vector3.ProjectOnPlane(fromCenter,Vector3.up).normalized,announced)>.36f);
         }
 
         int SortieCapacity()
@@ -504,10 +588,13 @@ namespace Raid
             int group=groupSerial+1;
             int extra=Mathf.Max(0,cap-defenseTuning.baseActive)/Mathf.Max(1,defenseTuning.activePerExtraDiver);
             int size=Mathf.Min(defenseTuning.maximumGroup,cap-attackers.Count,2+extra+(group>1 && activeRaid.budget>=12?1:0));
-            int lane=group==1?raidRandom.Next(DefenseAtmosphereView.LeadSlots):Mathf.Max(0,Defense.sortieFocusSlot);
+            bool responding=activeRaid.repelled!=RepelledThreat.None;
+            bool opening=group==1 && !responding;
+            if(responding)size=Mathf.Min(size,2);
+            int lane=opening?raidRandom.Next(DefenseAtmosphereView.LeadSlots):Mathf.Max(0,Defense.sortieFocusSlot);
             var plan=SortieFor(group);
             int count=0,firstSlot=-1;
-            Vector3 focus=group==1?SampleDefenseSlot(lane).Position:DefenseApproachFocus;
+            Vector3 focus=opening?SampleDefenseSlot(lane).Position:DefenseApproachFocus;
             Vector3 bearing=Vector3.ProjectOnPlane(focus-DefenseCenter,Vector3.up).normalized;
             float travel=0;
             for(int i=0;i<size && AvailableBudget()>0;i++)
@@ -540,6 +627,13 @@ namespace Raid
             snapshot.formingSortie=false;
             snapshot.sortieAt=now;
             defenseState.Value=snapshot;
+            if(responding)
+            {
+                activeRaid.repelled=RepelledThreat.None;
+                activeRaid.defendedBearing=0;
+                SetDefenseMessage("Обход с фланга. Защищайте улов!");
+                RaidWorld.Instance?.ArchiveDefense();
+            }
             return true;
         }
 
@@ -551,6 +645,8 @@ namespace Raid
             {
                 if(card==null || card.cost<=0 || card.cost>remaining || activeRaid.budget<8 &&
                     card.kind is DefenseSpecies.Remora or DefenseSpecies.Abductor)continue;
+                if(activeRaid.repelled==RepelledThreat.Rammer && card.kind==DefenseSpecies.Rammer ||
+                    activeRaid.repelled==RepelledThreat.LatchedRemora && card.kind==DefenseSpecies.Remora)continue;
                 int count=0;
                 foreach(var actor in attackers)if(actor.data.kind==card.kind)count++;
                 if(count>=card.simultaneous)continue;
@@ -569,15 +665,17 @@ namespace Raid
                 int lead=DefenseAtmosphereView.LeadSlots;
                 // Promote visible bodies from one sector. Other legal entries remain available
                 // if that sector is obstructed or its matching silhouettes have been spent.
-                int passes=groupSerial==0 || bearing==Vector3.zero?1:2;
+                bool opening=groupSerial==0 && (activeRaid.breached || activeRaid.repelled==RepelledThreat.None);
+                int passes=opening || bearing==Vector3.zero?1:2;
                 for(int pass=0;pass<passes;pass++)
                 for(int i=0;i<count;i++)
                 {
-                    slot=groupSerial==0
+                    slot=opening
                         ? i<lead ? (lane+i)%lead : lead+(lane+i-lead)%(count-lead)
                         : (lane+i)%count;
                     if((Defense.promoted&(1UL<<slot))!=0 || slot%DefenseAtmosphereView.SpeciesCount!=(int)species)continue;
                     var pose=SampleDefenseSlot(slot);
+                    if(!ClearOfDefendedSide(pose.Position-center,bearing))continue;
                     if(passes>1 && pass==0 && Vector3.Dot(bearing,Vector3.ProjectOnPlane(pose.Position-center,Vector3.up).normalized)<.63f)continue;
                     if(!OutsideAttackEntry(species,pose.Position,pose.Forward,pose.Scale) ||
                         !MarineSpawn.InOpenWater(depthTier,pose.Position,.55f*pose.Scale) ||
@@ -592,7 +690,7 @@ namespace Raid
                 for(int i=0;i<authored.Length;i++)
                 {
                     var marker=authored[(i+lane)%authored.Length];
-                    if(marker && Vector3.Distance(marker.position,center)>=7 && MarineSpawn.InOpenWater(depthTier,marker.position,.4f) &&
+                    if(marker && ClearOfDefendedSide(marker.position-center,bearing) && Vector3.Distance(marker.position,center)>=7 && MarineSpawn.InOpenWater(depthTier,marker.position,.4f) &&
                         OutsideAttackEntry(species,marker.position,(center-marker.position).normalized,entryScale) &&
                         !CrewSeesEscape(marker.position,DefenseAtmosphereView.Stock.darkDrawingDistance) &&
                         ReefHabitats.CanArrive(marker.position,7,12) && FindPath(marker.position,FieldContact(marker.position),out _))
@@ -606,6 +704,7 @@ namespace Raid
                     ?Quaternion.AngleAxis(lane*29+attempt*137.5f,Vector3.up)*Vector3.forward
                     :Quaternion.AngleAxis(attempt*137.5f,Vector3.up)*bearing;
                 var candidate=center+direction*(27+attempt%3*9)+Vector3.up*(2+attempt%4*1.7f);
+                if(!ClearOfDefendedSide(candidate-center,bearing))continue;
                 if(!MarineSpawn.InOpenWater(depthTier,candidate,.7f) ||
                     !OutsideAttackEntry(species,candidate,(center-candidate).normalized,entryScale) ||
                     CrewSeesEscape(candidate,DefenseAtmosphereView.Stock.darkDrawingDistance) ||
