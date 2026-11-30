@@ -134,6 +134,20 @@ namespace Raid
                 report.checks.Add(FormattableString.Invariant($"Preparation at {d.SwarmAge:F1}s: blackout {d.DefenseBlackout:F3}, cabin {lighting.WorkLightGain:F3}."));
             }
             await Wait(()=>d.DefenseCountdown<20.8f,"first glints beyond the window",50);
+            if(Array.IndexOf(args,"-raid-watch-sortie")>=0)
+            {
+                // One diver, one window, no spawning or forced phase changes during the take.
+                Vector3 sight=d.DefenseApproachFocus,trackingSpeed=Vector3.zero;
+                await Clip(folder,"watch",37,host,()=>
+                {
+                    sight=Vector3.SmoothDamp(sight,d.DefenseApproachFocus,ref trackingSpeed,.7f,18,Time.unscaledDeltaTime);
+                    return sight;
+                });
+                report.Check(host.IsInside && d.Defense.wave>0,"The first live sortie departed while the camera stayed at the window.");
+                report.Check(d.Defense.impact>0 || d.Defense.integrity<record.integrity,"The same take continued through contact with the shield.");
+                report.phase="done";
+                return;
+            }
             await Clip(folder,"01-window",9,host,()=>windowFocus);
             await Wait(()=>d.DefenseCountdown<4.4f,"the wing banks away from the reserve",22);
 
