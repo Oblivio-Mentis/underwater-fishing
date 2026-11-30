@@ -39,6 +39,7 @@ Shader "RAID/Defense/Swarm Silhouette"
             float _Range;
             float4 _Billow, _Motion;
             float _CloudBatch;
+            float4 _LeftEyeSocket, _RightEyeSocket;
             float4 _CloudPoints[110], _CloudHeadings[110], _CloudMotion[110];
             CBUFFER_END
             float3 _NereidReefClarity;
@@ -64,6 +65,7 @@ Shader "RAID/Defense/Swarm Silhouette"
                 half visibility : TEXCOORD5;
                 half emergence : TEXCOORD6;
                 half layer : TEXCOORD7;
+                float4 cheek : TEXCOORD8;
             };
 
             Varyings Vert(Attributes v)
@@ -73,6 +75,7 @@ Shader "RAID/Defense/Swarm Silhouette"
                 float3 root = TransformObjectToWorld(float3(0,0,0));
                 int index = (int)v.bank.x;
                 float4 motion=_Motion;
+                o.cheek=float4(v.position,v.bank.w<-1.5?1.:0.);
                 o.emergence=1;
                 o.layer=0;
                 if(_CloudBatch>.5)
@@ -233,7 +236,19 @@ Shader "RAID/Defense/Swarm Silhouette"
                     half3 flash=half3(.13,.22,.24)*(.26+.74*scaleLight)*(.32+.68*spec);
                     shadow=pelagic*lerp(1.,tissue,(.52+.32*i.visibility)*(1.-.53*veil))+
                         flash*search*lerp(1.,.42,veil)+color*beam*.43;
-
+                    // The retinal reflection belongs to the shaded cheek itself. Its
+                    // prefiltered footprint survives projection even when the optical
+                    // haze overlaps a foreground fin or this head is only a few pixels.
+                    if(i.cheek.w>.5)
+                    {
+                        float3 socket=i.cheek.x<0?_LeftEyeSocket.xyz:_RightEyeSocket.xyz;
+                        float3 offset=i.cheek.xyz-socket;
+                        float2 footprint=clamp(fwidth(i.cheek.yz)*.86,float2(.075,.10),float2(.26,.32));
+                        float2 iris=offset.yz/footprint;
+                        float surface=1.-smoothstep(.065,.21,abs(offset.x));
+                        half lens=exp2(-1.7*dot(iris,iris))*surface*lerp(1.,.29,veil);
+                        shadow+=half3(1.21,.256,.061)*lens*_EyeGlow*i.beat;
+                    }
                 }
                 half eyeFalloff=exp2(-d2*lerp(.000089,.000059,_CloudBatch));
                 half3 lamp=lerp(half3(.46,.028,.022),half3(.98,.19,.052),_CloudBatch)*_EyeGlow*eyeFalloff*i.beat;
