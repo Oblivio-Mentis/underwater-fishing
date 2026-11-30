@@ -146,6 +146,9 @@ namespace Raid
                     "neither filling a stack nor equipping and returning a charge debits the shared treasury");
                 peer.Teleport(researchAt);
                 Mark("stack-terminal");
+                yield return Wait("server sees the returning operator aim at the research monitor",
+                    ()=>ShipConsole.CanUseKind(peer,ShipConsoleKind.SkillTree));
+                Mark("stack-monitor-aim");
                 yield return Wait("stack bought at the terminal",()=>world.View.TechRank("cage","stack")==1);
                 peer.Teleport(rackAt);
                 Mark("upgraded-rack");
@@ -196,6 +199,7 @@ namespace Raid
                 Mark("need-stack-research");
                 yield return Wait("second approach to research terminal",()=>Has("stack-terminal"));
                 yield return FaceStation(screen,researchAt,"operator at research terminal for stack upgrade");
+                yield return Wait("server confirmed the returning operator's research sight line",()=>Has("stack-monitor-aim"));
                 local.CmdTechBuy("cage","stack",0,world.View.teamRevision);
                 yield return Wait("stack upgraded on the server",()=>world.View.TechRank("cage","stack")==1);
                 int upgraded=world.View.TechStackLimit("cage");
