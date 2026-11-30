@@ -317,7 +317,11 @@ namespace Raid
             // Reset the fixture's shooting lane before the second shot. Waiting at the previous
             // inspection point can put the stationary first shooter beyond the 20 m line range.
             Send("slot",0);yield return Wait(()=>helper.ActiveSlot==0,4,"Partner could not re-equip harpoon.");
+            // Swimming after the fish keeps the spool slack, which prevents the helper's stabilisation being measured.
+            fishToFollow=null;
+            host.Motor.QaSwimToward(default,0);
             yield return VerifyGripAndFriendTether(heavy);
+            fishToFollow=heavy;
             yield return HookPeer(heavy);
             Require(host.HookedFish == heavy && heavy.HookCount == 2,
                 "Both lines must still be attached before staging the cooperative pull.");
@@ -792,6 +796,8 @@ namespace Raid
             Vector3 current=Vector3.ProjectOnPlane(host.FishingAnchor-center,Vector3.up).normalized;
             if(current.sqrMagnitude<.1f)current=Vector3.back;
             int mask=Physics.DefaultRaycastLayers;
+            Vector3 tetherPoint=center;
+            if(stretchLine && host.AttachedContact.Resolve(out _,out var point,out _,out _))tetherPoint=point;
             bool SeesFish(Vector3 eye)
                 => !Physics.Linecast(eye,center,out var hit,mask,QueryTriggerInteraction.Ignore) ||
                    hit.collider.GetComponentInParent<FishActor>()==fish;
@@ -800,7 +806,7 @@ namespace Raid
                 var outward=(Quaternion.AngleAxis(yaw,Vector3.up)*current+Vector3.up*.48f).normalized;
                 var lateral=Vector3.Cross(Vector3.up,outward).normalized;
                 float payout=stretchLine?Mathf.Clamp(host.LineLength+.4f,3.9f,host.tuning.maxRange-1.5f):3.9f;
-                Vector3 lead=center+outward*payout,support=lead+outward*2.3f+lateral*.65f;
+                Vector3 lead=tetherPoint+outward*payout,support=lead+outward*2.3f+lateral*.65f;
                 if(Physics.CheckSphere(lead,.85f,mask,QueryTriggerInteraction.Ignore) ||
                     Physics.CheckSphere(support,.85f,mask,QueryTriggerInteraction.Ignore) ||
                     !SeesFish(lead) || !SeesFish(support))continue;
