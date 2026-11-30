@@ -122,7 +122,7 @@ namespace Raid.Nereid
             return $"Four simultaneous cargo IDs [{specimen}], eight consumed once, biomass +{world.Team.biomass-startingBiomass}, {recorder.Frames} owned camera frames.";
         }
 
-        static int Locate(FactoryVisuals mill,Vector3 position,out float progress)
+        internal static int Locate(FactoryVisuals mill,Vector3 position,out float progress)
         {
             // Observe the actual nearest tread. The ordinary batch seed permutes lane order.
             int found=-1;

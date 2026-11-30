@@ -21,7 +21,7 @@ namespace Raid.Nereid
         [Serializable] sealed class Marks { public Mark[] cameras; }
         [Serializable] sealed class Mark
         {
-            public string name, station, prop;
+            public string name, station, prop, workload;
             public int depth;
             public Vector3 feet, look;
             public bool shipLocal, benchmark, mantleSequence;
@@ -34,6 +34,8 @@ namespace Raid.Nereid
             public int drawCalls, setPassCalls, renderedTriangles;
             public Vector3 eye, direction;
             public bool inside;
+            public double gameMedianMs, gameP95Ms;
+            public int gameSamples, minimumOccupancy;
             public double frameMedianMs, frameP95Ms, cpuMedianMs, cpuP95Ms, gpuMedianMs, gpuP95Ms;
         }
         [Serializable] sealed class Result
@@ -140,8 +142,9 @@ namespace Raid.Nereid
             eye=owner.GetComponentInChildren<Camera>();
             peer=DiverMotor.ServerDivers.FirstOrDefault(d=>d && !d.IsOwner);
             bool alarm = Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-art-alarm") >= 0;
-            if (world.threats && !alarm) world.threats.enabled=false;
-            world.StageArtStock();
+            bool liveDefense = marks.Any(m => m.workload == "defense");
+            if (world.threats && !alarm && !liveDefense) world.threats.enabled=false;
+            if (!marks.Any(m => m.workload == "mill")) world.StageArtStock();
             if (alarm)
             {
                 var director = world.threats;
@@ -287,15 +290,90 @@ namespace Raid.Nereid
                     cloth.SetFloat("_NearBounce", bounce);
                 }
             }
+            if (mark.workload == "flooded")
+            {
+                world.StageReviewFlood();
+                yield return Await("Flooded airlock at sea pressure", () => world.Airlock.Phase == AirlockPhase.OuterOpen && world.Airlock.Water >= .99f, 15);
+            }
+            if (mark.workload == "defense")
+            {
+                if (!world.threats.DefenseFixtureBegin(.7f, 6000)) throw new InvalidOperationException("Defense refused");
+                world.threats.DefenseFixtureForceAssault();
+                yield return Await("Live assault group", () => world.threats.DefenseActorCount >= 2, 35);
+            }
             if (mark.mantleSequence) yield return RecordMantle(mark);
             CaptureImage(mark);
             var sample=new Sample{name=mark.name,depth=mark.depth,eye=eye.transform.position,direction=eye.transform.forward,inside=owner.IsInside};
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-game-timing") >= 0)
+                yield return MeasureGame(mark, sample);
             if (mark.benchmark && Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-render-stats") >= 0)
                 yield return CountRenderedFrame(sample);
             if(mark.benchmark && Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-art-timing")>=0)
                 yield return Measure(sample);
             using(var process=System.Diagnostics.Process.GetCurrentProcess()) sample.workingSetBytes=process.WorkingSet64;
             result.views.Add(sample);Write();
+        }
+
+        IEnumerator MeasureGame(Mark mark, Sample sample)
+        {
+            // Time ordinary presented game frames. No extra camera submissions or readback in this loop.
+            const int batchSize = 8;
+            long first = 84013000;
+            var mill = mark.workload == "mill" ? FindAnyObjectByType<Factory.FactoryVisuals>() : null;
+            var shoal = mill ? FindAnyObjectByType<WetCargoShoal>() : null;
+            if (mark.workload == "mill" && (!mill || !shoal || mill.processingLanes.Length != 4))
+                throw new InvalidOperationException("Missing four processing lanes");
+            var frames = new List<double>();
+            var endFrame = new WaitForEndOfFrame();
+            int minimum = int.MaxValue;
+            bool lastQualified = false;
+            double started = Time.realtimeSinceStartupAsDouble, previous = started;
+            while (frames.Count < 180 && Time.realtimeSinceStartupAsDouble - started < 65)
+            {
+                if (mill && !world.FishRoute.active)
+                {
+                    first += batchSize;
+                    world.StageCatchWorks(first, batchSize);
+                    yield return null;
+                    if (!world.StartCatchWorks(first, batchSize)) throw new InvalidOperationException("Mill dispatch refused");
+                    lastQualified = false;
+                }
+                yield return endFrame;
+                double now = Time.realtimeSinceStartupAsDouble;
+                int occupancy = 0;
+                bool qualified = now-started > 1.5;
+                if (mill)
+                {
+                    int mask = 0;
+                    for (int i=0; i<batchSize; i++)
+                    {
+                        var body = shoal.ModelFor(first+i);
+                        if (!body) continue;
+                        int lane = CatchWorksReview.Locate(mill, body.position, out _);
+                        if (lane >= 0) mask |= 1 << lane;
+                    }
+                    qualified &= mask == 15;
+                    occupancy = 4;
+                }
+                else if (mark.workload == "flooded")
+                    qualified &= world.Airlock.Phase == AirlockPhase.OuterOpen && world.Airlock.Water >= .99f;
+                else if (mark.workload == "defense")
+                {
+                    occupancy = world.threats.DefenseActorCount;
+                    qualified &= world.threats.Defense.phase == DefensePhase.Assault && occupancy >= 2;
+                }
+                if (lastQualified && qualified)
+                {
+                    frames.Add((now-previous)*1000);
+                    minimum = Mathf.Min(minimum, occupancy);
+                }
+                previous = now;
+                lastQualified = qualified;
+            }
+            if (frames.Count < 30) throw new InvalidOperationException("Too few representative frames at "+mark.name+": "+frames.Count);
+            sample.gameSamples = frames.Count;
+            sample.minimumOccupancy = minimum;
+            (sample.gameMedianMs, sample.gameP95Ms) = Distribution(frames);
         }
 
         IEnumerator RecordMantle(Mark mark)
@@ -475,6 +553,12 @@ namespace Raid
 {
     public sealed partial class RaidWorld
     {
+        internal void StageReviewFlood()
+        {
+            var state = airlock.Value;
+            if (state.Request(true)) airlock.Value = state;
+        }
+
         internal void StageArtDepth(int tier)
         {
             pendingDepth=tier;
