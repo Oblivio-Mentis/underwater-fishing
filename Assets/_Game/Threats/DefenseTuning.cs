@@ -52,16 +52,25 @@ namespace Raid
         [Min(.45f)] public float soloEscapeSeconds=.95f;
         [Min(.25f)] public float inkRadius=4;
         [Min(.5f)] public float captiveCarrySpeed=3.8f, harpoonRangeMargin=1.4f;
-        [Min(2)] public float squidTongueRange=10.5f;
-        [Min(.1f)] public float squidTongueSeconds=.4f;
+        [Min(2)] public float squidTongueRange=23f;
+        [Min(.1f)] public float squidTongueSeconds=.52f;
+        [Min(.5f)] public float squidReelSpeed=6.2f;
+        [Min(.5f)] public float remoraStretchMetres=5.6f;
         [Min(1)] public float squidMinimumPullSeconds=5.6f;
         [Min(.1f)] public float rescuePullSeconds=.74f;
+        [Header("Open-ocean encounters")]
+        [Min(4)] public float oceanHuntRadius=14, oceanTerritoryRadius=31, oceanRamRunout=27;
+        [Min(1)] public float oceanRamSpeed=22, ramImpulse=19f, rammedLineTow=9.2f;
+        [Min(.1f)] public float oceanRemoraLungeSpeed=13, oceanRemoraDamagePerSecond=5;
+        [Min(.1f)] public float oceanBaitRange=6, oceanBaitReach=1.6f;
+        [Min(1)] public float oceanBaitEscapeSeconds=7;
+        [Min(1)] public float oceanRespawnSeconds=30;
         [Range(.3f,1)] public float small=.85f;
         [Range(1,2)] public float large=1.20f;
         [Range(0,1)] public float titanChance=.085f;
         [Min(0)] public int salvageBiomass=1, salvageOffering=1;
         public Species[] species={
-            new(){kind=DefenseSpecies.Rammer,cost=3,simultaneous=3,health=85,speed=5.8f,burstSpeed=12.5f,shieldDamage=10,diverDamage=28,windup=1.2f,cooldown=5.8f,fightSeconds=5.5f,counterChance=.48f},
+            new(){kind=DefenseSpecies.Rammer,cost=3,simultaneous=3,health=85,speed=5.8f,burstSpeed=16.2f,shieldDamage=10,diverDamage=28,windup=1.2f,cooldown=5.8f,fightSeconds=5.5f,counterChance=.48f},
             new(){kind=DefenseSpecies.Remora,cost=2,simultaneous=4,health=53,speed=4.6f,burstSpeed=6.2f,shieldDamage=1.5f,diverDamage=9,windup=.42f,cooldown=4.5f,fightSeconds=5.1f,counterChance=.15f,silhouetteScale=.92f},
             new(){kind=DefenseSpecies.Thief,cost=1,simultaneous=4,health=36,speed=7.7f,burstSpeed=10.2f,shieldDamage=1.5f,diverDamage=6,windup=.42f,cooldown=6.4f,fightSeconds=3.1f,counterChance=.08f,silhouetteScale=.75f},
             new(){kind=DefenseSpecies.Abductor,cost=3,simultaneous=2,health=91,speed=4.9f,burstSpeed=8.3f,shieldDamage=2.5f,diverDamage=19,windup=1.1f,cooldown=6.7f,fightSeconds=6.2f,counterChance=.5f,silhouetteScale=1.13f},

@@ -52,7 +52,11 @@ namespace Raid
         bool worldView;
         Transform muzzle,loadedBolt,reel,flightBolt,attached;
         Vector3 flightStart,tip,retractStart;
+        Vector3 sprayCursor,lastWound;
         HarpoonContact inFlightContact;
+        bool wetShot,woundShown;
+        float nextBleed;
+        int woundTug;
         Quaternion flightRotation;
         LineRenderer cable,legacy;
         Material ordinaryCable;
@@ -141,6 +145,9 @@ namespace Raid
             if(serverDirection.sqrMagnitude>.0001f&&Vector3.Dot(flightStart-origin,serverDirection.normalized)>=serverDirection.magnitude-.05f)
                 flightStart=Vector3.Lerp(origin,endpoint,.2f); // Close contact lies before the long camera viewmodel's muzzle.
             tip=flightStart;
+            sprayCursor=lastWound=flightStart;
+            wetShot=!tool.Motor.IsInside;
+            woundShown=false;nextBleed=0;woundTug=0;
             var direction=endpoint-flightStart;flightRotation=direction.sqrMagnitude>.001f?Quaternion.LookRotation(direction):muzzle.rotation;
             flightSeconds=Mathf.Lerp(minimumFlightSeconds,maximumFlightSeconds,Mathf.Clamp01(direction.magnitude/Mathf.Max(1,tool.tuning.maxRange)));
             membraneFraction=FieldTransit(flightStart,endpoint);
@@ -235,10 +242,14 @@ namespace Raid
                         WaterFx.Emit(WaterFxKind.MicroBubbles,wake,-path,.45f,scale:.75f);
                     }
                 }
+                if(wetShot)SprayFromTip();
                 if(t>=1)
                 {
                     HitSurface(struck,end,impactNormal);
                     Phase=attached!=null?CablePhase.Attached:CablePhase.AwaitingAttachment;phaseAt=now;
+                    var contact=confirmed?hit:inFlightContact;
+                    if(wetShot && IsBiological(contact) && contact.Resolve(out _,out var wound,out var surfaceNormal,out _))
+                        MarkWound(wound,surfaceNormal,now);
                 }
             }
             else if(Phase==CablePhase.AwaitingAttachment)
@@ -252,6 +263,7 @@ namespace Raid
                 flightRotation=Quaternion.LookRotation(targetDirection);
                 // Sink only the barb into the skin. The eye and cable stay on the exposed shaft.
                 SetBolt(tip-targetNormal*.008f,flightRotation);
+                if(wetShot && IsBiological(hit))PresentWound(targetPoint,targetNormal,now);
             }
             else if(Phase==CablePhase.Retracting)
             {
@@ -291,6 +303,54 @@ namespace Raid
                 cable.SetPropertyBlock(surface);
                 lastLength=length;
             }
+        }
+
+        void SprayFromTip()
+        {
+            var travel=tip-sprayCursor;
+            float distance=travel.magnitude;
+            if(distance<.155f)return;
+            var direction=travel/distance;
+            var side=Vector3.Cross(Vector3.up,direction).normalized;
+            float spacing=Mathf.Max(.155f,distance/86);
+            while(distance>=spacing)
+            {
+                sprayCursor+=direction*spacing;
+                distance-=spacing;
+                float wobble=Mathf.Sin(Vector3.Distance(flightStart,sprayCursor)*10f+AcceptedShotCount)*.033f;
+                var center=sprayCursor+side*wobble-direction*.075f;
+                UnderwaterParticles.Bubbles(center,-direction*.58f,2,.63f,.045f);
+                if(Random.value<.31f)UnderwaterParticles.Bubbles(center,-direction*.49f,1,.87f,.15f);
+            }
+        }
+
+        static bool IsBiological(HarpoonContact contact) => contact.target &&
+            (contact.defenseId>0 || !contact.ball && contact.target.TryGetComponent<FishActor>(out _));
+
+        void MarkWound(Vector3 position,Vector3 normal,float now)
+        {
+            woundShown=true;
+            lastWound=position;
+            nextBleed=now+.18f;
+            UnderwaterParticles.Blood(position+normal*.04f,normal*.63f,.72f,impact:true);
+            UnderwaterParticles.Bubbles(position+normal*.06f,normal*.60f,6,.66f,.13f);
+        }
+
+        void PresentWound(Vector3 position,Vector3 normal,float now)
+        {
+            if(!woundShown)MarkWound(position,normal,now);
+            if(!tool.TryFishingFight(out var fight))return;
+            if(fight.tugSequence!=woundTug)
+            {
+                woundTug=fight.tugSequence;
+                if(woundTug>0)UnderwaterParticles.Bubbles(position,normal*.78f,8,.77f,.25f);
+            }
+            if(now<nextBleed)return;
+            Vector3 travel=position-lastWound;
+            lastWound=position;
+            nextBleed=now+.19f;
+            if(travel.sqrMagnitude>.018f || fight.Surging || tool.Reeling)
+                UnderwaterParticles.Blood(position+normal*.044f,-travel*2.1f+normal*.23f,fight.Surging?.48f:.28f);
         }
 
         Vector3 MuzzlePoint() => muzzle!=null&&muzzle.gameObject.activeInHierarchy?muzzle.position:tool.transform.position+Vector3.up*.6f+tool.transform.right*.2f;

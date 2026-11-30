@@ -19,6 +19,8 @@ namespace Raid.Nereid
         float swallowAt=-10,releaseAt=-10,chargeUntil=-10,chargeDuration=.44f,severity=1;
         // RAID-018 one-shot impacts: a single kick per server-confirmed hook, tug or bite.
         float hitAt=-10, hitMetres, hitDegrees, hitDirection;
+        float kickAt=-10,kickStrength,kickSide;
+        bool secondKick;
         float blastAt=-10,blastStrength,blastSide;
         float fieldAt=-10,fieldStrength,fieldDuration;
         bool fieldBreak;
@@ -115,6 +117,17 @@ namespace Raid.Nereid
             hitDegrees=Mathf.Max(hitDegrees,Mathf.Max(0,degrees)*impulse);
             hitDirection=direction;hitAt=Time.unscaledTime;
         }
+
+        internal void FishingSideKick(float power,float direction)
+        {
+            if(Time.unscaledTime-kickAt<.85f || Random.value>.25f || uiShake<=.001f)return;
+            kickAt=Time.unscaledTime;
+            kickStrength=Mathf.Lerp(.65f,1,Mathf.Clamp01(power))*uiShake;
+            kickSide=Mathf.Abs(direction)>.1f?Mathf.Sign(direction):Random.value<.5f?-1:1;
+            secondKick=Random.value<.42f;
+        }
+
+        static float LateralPulse(float age,float duration) => age>0 && age<duration?Mathf.Sin(Mathf.PI*age/duration):0;
         static float uiShake
         {
             get { var ui=UI.UiRoot.Instance; return ui==null?1:Mathf.Clamp01(ui.Settings.hitImpulse*ui.Settings.cameraShake); }
@@ -165,6 +178,8 @@ namespace Raid.Nereid
             float amplitude=(release*.055f*Mathf.Pow(severity,.78f)+gulp*.006f+charge*.008f)*distance*shakeScale+strain*strain*.0075f*shakeScale;
             float hitAge=Time.unscaledTime-hitAt;
             float hit=hitAge>=0 && hitAge<.42f ? Mathf.Exp(-hitAge*7.5f) : 0;
+            float kickAge=Time.unscaledTime-kickAt;
+            float kick=kickSide*kickStrength*(LateralPulse(kickAge,.16f)-(secondKick?.74f*LateralPulse(kickAge-.17f,.19f):0));
             float blastAge=Time.unscaledTime-blastAt;
             float fieldAge=Time.unscaledTime-fieldAt;
             DisplayRefraction(blastAge,fieldAge);
@@ -179,18 +194,18 @@ namespace Raid.Nereid
                 float fraction=fieldAge/fieldDuration;
                 field=fieldStrength*uiShake*Mathf.Sin(fraction*Mathf.PI*2.5f)*Mathf.Pow(1-fraction,1.9f);
             }
-            if(amplitude<.00001f && hit<=0 && shock<=0 && grapple<=0 && Mathf.Abs(field)<.0001f)return;
+            if(amplitude<.00001f && hit<=0 && shock<=0 && grapple<=0 && Mathf.Abs(field)<.0001f && Mathf.Abs(kick)<.0001f)return;
             float t=Time.time;Vector3 noise=new Vector3(Mathf.Sin(t*47)+.35f*Mathf.Sin(t*79+.3f),Mathf.Sin(t*61+.7f)+.3f*Mathf.Sin(t*97),Mathf.Sin(t*37)*.35f)/1.35f;
             // DiverMotor has already written the live eye pose for this frame. Apply it once here.
             var eyeRotation=transform.localRotation;
             Vector3 fieldDirection=(transform.position-fieldPoint).normalized;
             float fieldSide=Vector3.Dot(transform.right,fieldDirection);
             CurrentOffset=noise*(amplitude+.077f*shock)+transform.parent.InverseTransformDirection(fieldDirection)*(field*(fieldBreak?.10f:.07f))
-                + eyeRotation * (Vector3.right*(hit*hitMetres*hitDirection) + Vector3.up*(hit*hitMetres*.35f)
+                + eyeRotation * (Vector3.right*(hit*hitMetres*hitDirection+kick*.046f) + Vector3.up*(hit*hitMetres*.35f)
                 + new Vector3(Mathf.Sin(t*10.5f)*.02f,.028f*escape,-.062f*escape)*grapple);
             Vector3 angles=new Vector3(noise.y,-noise.x,noise.z)*(amplitude*17+shock*6.7f)
                 + new Vector3(-hit*hitDegrees,hit*hitDegrees*hitDirection,hit*hitDegrees*.4f*hitDirection)
-                + shock*new Vector3(-4.4f,blastSide*2.6f,blastSide*3.2f)
+                + new Vector3(0,kick*2.1f,kick*.66f)+shock*new Vector3(-4.4f,blastSide*2.6f,blastSide*3.2f)
                 + field*new Vector3(-1.6f,fieldSide*1.85f,fieldSide*(fieldBreak?4.2f:2.6f))
                 + grapple*new Vector3(3.2f*brace-9*escape,1.95f*Mathf.Sin(t*7.8f),5.8f*Mathf.Sin(t*10.5f));
             var rotation=eyeRotation*Quaternion.Euler(angles);

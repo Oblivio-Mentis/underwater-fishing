@@ -52,11 +52,16 @@ namespace Raid
         private float waveArrivalAt, predatorCooldown, respawn, waveRemaining, stockCooldown, waveDeficit, patrolTime;
         public bool WaveActive => DefenseActive || state.Value.WaveActive;
         public string Message => state.Value.Message ?? "";
-        public HuntStage AnglerStage=>state.Value.AnglerStage;
-        public Vector3 AnglerPosition=>state.Value.PredatorPosition;
+        public HuntStage AnglerStage => TryGetOceanStalker(out var stalker) ? stalker.pose switch {
+            AttackerPose.Windup => HuntStage.Display, AttackerPose.Strike => HuntStage.Pursuit,
+            AttackerPose.Retreat or AttackerPose.Stagger => HuntStage.Recovery, _ => HuntStage.Watching
+        } : state.Value.AnglerStage;
+        public Vector3 AnglerPosition=>TryGetOceanStalker(out var stalker)?stalker.position:state.Value.PredatorPosition;
         public ReefPass ReefPassage => state.Value.AnglerStage == HuntStage.Survey ? state.Value.Passage : ReefPass.Open;
-        public Vector3 ReefHunterHeading=>state.Value.AnglerHeading;
-        public Vector3 ReefHunterDisplayPosition=>predatorView.position;
+        public Vector3 ReefHunterHeading=>TryGetOceanStalker(out var stalker)?stalker.forward:state.Value.AnglerHeading;
+        public Vector3 ReefHunterDisplayPosition=>TryGetOceanStalker(out var stalker)
+            ? visibleAttackers.TryGetValue(stalker.id,out var view) && view.root ? view.root.position : stalker.position
+            : predatorView.position;
 
         private void Awake()
         {
@@ -108,6 +113,7 @@ namespace Raid
         {
             if (!IsServerInitialized) return;
             depthTier = Mathf.Clamp(tier, 1, 2);
+            ClearOceanPredators();
             ResetReef();
             ThreatSnapshot next = state.Value;
             next.PredatorPosition = AnglerArrival;
@@ -156,8 +162,7 @@ namespace Raid
             if(Nereid.NereidVessel.Active!=null)
             {
                 TickReef(ref next,dt);
-                if(SpawnLayout?.anglerEnabled==false)next.PredatorHealth=0;
-                else if(reefState.Value.Active)TickAngler(ref next,dt);
+                TickOceanPredators(dt, ref next);
             }
             else TickPredator(ref next, dt);
             if (next.WaveActive && next.WaveAwaitingEntry && Time.time >= waveArrivalAt)

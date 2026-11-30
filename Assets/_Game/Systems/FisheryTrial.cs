@@ -510,10 +510,12 @@ namespace Raid
     {
         internal void StageFisheryTrialAngler(Vector3 p)
         {
-            var s=state.Value;
-            s.PredatorPosition=p;s.PredatorHealth=tuning.predatorHealth;
-            s.AnglerStage=HuntStage.Watching;anglerTarget=null;
-            state.Value=s;
+            var card = defenseTuning.For(DefenseSpecies.Stalker);
+            for (int i = attackers.Count - 1; i >= 0; i--)
+                if (attackers[i].data.ocean && attackers[i].data.kind == DefenseSpecies.Stalker)
+                    RemoveOceanPredator(i, false, false);
+            SpawnOceanPredator(card, p);
+            PublishAttackers();
         }
     }
 

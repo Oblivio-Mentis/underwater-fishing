@@ -91,6 +91,7 @@ namespace Raid
                         position = at, yaw = transform.eulerAngles.y, handDropped = true };
                     if (HoldingHeavyCatch ? !RemoveHeavy() : !EmptyPocket(ActiveSlot, false)) break;
                     world.RegisterDrop(item);
+                    world.threats?.OfferOceanBait(Motor,id);
                     placed = true;
                     break;
             }

@@ -127,6 +127,28 @@ namespace Raid
             looseFishMotion.Remove(id);
         }
 
+        internal bool TryOceanBait(long id,out DroppedItem item)
+        {
+            int index=DropIndex(id);
+            item=index<0?default:dropped[index];
+            return item.id>0 && item.kind==DroppedKind.Catch && item.handDropped && !item.spoiled &&
+                !item.crabCarried && item.depth==CurrentDepth && item.Fish && !CargoDispatch.ContainsDrop(this,item.position) &&
+                !(Nereid.NereidVessel.Active?.ContainsSealed(item.position)??false);
+        }
+
+        internal void FinishOceanBait(DroppedItem item,Vector3 position,bool lost)
+        {
+            if(lost || item.depth!=CurrentDepth)
+            {
+                ReleaseLoadedCatchOwner(item.id);
+                ForgetDefenseLoot(item.id);
+                return;
+            }
+            if(!CanRegisterDrop(item.id))return;
+            item.position=position;
+            RegisterDrop(item);
+        }
+
         internal Vector3 PlaceItem(DiverMotor diver,float radius=.17f,float clearance=.17f)
         {
             Vector3 eye = diver.transform.position + Vector3.up * .52f;
@@ -264,7 +286,7 @@ namespace Raid
                     if(!item.Fish)return false;
                     if(item.defenseSpecies>0)carcass=DefenseCreatureAssets.Model((DefenseSpecies)(item.defenseSpecies-1),transform);
                     if(!carcass)fishModel=CatchFishModel.Create(transform,item.Fish.SpeciesId,item.dead?item.id:0).GetComponent<CatchFishModel>();
-                    transform.localScale=Vector3.one*(carcass?.82f*Nereid.DefenseAtmosphereView.Stock.bodyScale:item.Fish.RequiresPartner?1.25f:.68f);
+                    transform.localScale=Vector3.one*(carcass?.82f*Nereid.DefenseAtmosphereView.Stock.bodyScale:item.Fish.RequiresPartner?2f:.68f);
                 }
                 built=true;
             }

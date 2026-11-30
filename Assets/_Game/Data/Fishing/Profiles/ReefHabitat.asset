@@ -15,46 +15,46 @@ MonoBehaviour:
   populationPerDepth: 20
   fishPerZone: 4
   zones:
-  - name: Boarding Reef
+  - name: Beyond the Limestone Gate
     depthTier: 1
     role: 0
     entrySchool: 0
     anchors:
-    - {x: 28, y: -5, z: -25}
-    - {x: 31, y: -5.5, z: -31}
-    - {x: 34, y: -6, z: -35}
-    - {x: 43, y: -7, z: -42}
-    - {x: 28, y: -7, z: -34}
-    radius: 3.5
-    ceiling: -2
+    - {x: 38, y: -8.4, z: -49}
+    - {x: 40, y: -9, z: -52}
+    - {x: 43, y: -10, z: -55}
+    - {x: 38, y: -10, z: -57}
+    radius: 2.6
+    ceiling: -5.5
     fallbackLane: 0.3
-  - name: Rift Approach
+  - name: Pale Sponge Garden
     depthTier: 2
     role: 1
     entrySchool: 0
     anchors:
-    - {x: 29, y: -6.2, z: -26}
-    - {x: 33, y: -7, z: -30}
-    - {x: 36, y: -8.5, z: -35}
-    - {x: 47, y: -8, z: -42}
-    - {x: 29, y: -8, z: -34}
-    radius: 3.5
-    ceiling: -3
+    - {x: -17, y: -8, z: 37}
+    - {x: -21, y: -9, z: 40}
+    - {x: -24, y: -10, z: 43}
+    - {x: -28, y: -10, z: 41}
+    radius: 2.6
+    ceiling: -5.5
     fallbackLane: 0.3
-  - name: Survey Wreck
+  - name: Outer Wreck Ribs
     depthTier: 1
     role: 2
+    entrySchool: 0
     anchors:
-    - {x: 36, y: -6.5, z: -12}
-    - {x: 31, y: -7, z: -19}
-    - {x: 25, y: -8, z: -19}
-    - {x: 27, y: -6, z: -14}
-    radius: 1.9
-    ceiling: -4
+    - {x: 54, y: -9, z: -62}
+    - {x: 58, y: -11, z: -64}
+    - {x: 55, y: -10, z: -70}
+    - {x: 53, y: -10, z: -67}
+    radius: 2.3
+    ceiling: -6
     fallbackLane: 0.3
   - name: Kelp Gate
     depthTier: 1
     role: 0
+    entrySchool: 0
     anchors:
     - {x: 42, y: -5, z: -35}
     - {x: 37, y: -5, z: -33}
@@ -67,6 +67,7 @@ MonoBehaviour:
   - name: Wreck Basin
     depthTier: 1
     role: 2
+    entrySchool: 0
     anchors:
     - {x: 53, y: -9, z: -60}
     - {x: 48, y: -12, z: -67}
@@ -79,6 +80,7 @@ MonoBehaviour:
   - name: Far Ridge
     depthTier: 1
     role: 1
+    entrySchool: 0
     anchors:
     - {x: 58, y: -10, z: -79}
     - {x: 54, y: -13, z: -84}
@@ -88,70 +90,73 @@ MonoBehaviour:
     radius: 3.2
     ceiling: -6
     fallbackLane: 0.3
-  - name: Port Survey
+  - name: Beyond the Survey Relay
     depthTier: 1
     role: 1
+    entrySchool: 0
     anchors:
-    - {x: -21, y: -8, z: -24}
-    - {x: -25, y: -8, z: -31}
-    - {x: -28, y: -7.5, z: -37}
-    - {x: -46, y: -8, z: -45}
-    - {x: -23, y: -9, z: -41}
-    - {x: -19, y: -8, z: -31}
-    radius: 3.0
-    ceiling: -5
-    fallbackLane: 0.3
-  - name: Bow Garden
-    depthTier: 1
-    role: 0
-    anchors:
-    - {x: -4, y: -8, z: 29}
-    - {x: -10, y: -9, z: 28}
-    - {x: -13, y: -9.3, z: 30}
-    - {x: -10, y: -10, z: 37}
-    - {x: -12, y: -9, z: 49}
-    - {x: -5, y: -8, z: 38}
-    radius: 2.2
+    - {x: -33, y: -9, z: -34}
+    - {x: -35, y: -8.53, z: -39}
+    - {x: -30, y: -10, z: -45}
+    - {x: -27, y: -11, z: -47}
+    - {x: -28, y: -9, z: -40}
+    radius: 2.5
     ceiling: -5.5
     fallbackLane: 0.3
-  - name: Moorings
+  - name: Outer Bow Garden
+    depthTier: 1
+    role: 0
+    entrySchool: 0
+    anchors:
+    - {x: -14, y: -8, z: 37}
+    - {x: -17, y: -9, z: 42}
+    - {x: -23, y: -9, z: 46}
+    - {x: -27, y: -9, z: 41}
+    - {x: -21, y: -8, z: 38}
+    radius: 2.3
+    ceiling: -5.5
+    fallbackLane: 0.3
+  - name: Far Broken Moorings
     depthTier: 1
     role: 1
+    entrySchool: 0
     anchors:
-    - {x: 24, y: -7, z: 3}
-    - {x: 26, y: -8, z: 8}
-    - {x: 28, y: -9, z: 14}
-    - {x: 44, y: -8, z: 18}
-    - {x: 23, y: -9, z: 19}
-    - {x: 22, y: -7, z: 11}
-    radius: 2.8
-    ceiling: -4.5
+    - {x: 34, y: -8, z: 25}
+    - {x: 36, y: -8, z: 26}
+    - {x: 38, y: -7.6, z: 28}
+    - {x: 44, y: -7.4, z: 20}
+    - {x: 42, y: -8, z: 21}
+    radius: 2.5
+    ceiling: -5
     fallbackLane: 0.3
   - name: Rift Lip
     depthTier: 2
     role: 0
+    entrySchool: 0
     anchors:
     - {x: 49, y: -7, z: -30}
     - {x: 44, y: -7, z: -36}
     - {x: 40, y: -8, z: -38}
     - {x: 37, y: -7, z: -35}
-    radius: 2.0
+    radius: 2
     ceiling: -4.5
     fallbackLane: 0.3
   - name: Upper Needles
     depthTier: 2
     role: 1
+    entrySchool: 0
     anchors:
     - {x: 50, y: -7.5, z: -43}
     - {x: 44, y: -7.9, z: -44.7}
     - {x: 41, y: -8.5, z: -48}
     - {x: 43.5, y: -7, z: -53}
-    radius: 3.0
+    radius: 3
     ceiling: -5
     fallbackLane: 0.3
   - name: Outer Seam
     depthTier: 2
     role: 2
+    entrySchool: 0
     anchors:
     - {x: 57, y: -12, z: -64}
     - {x: 55, y: -15, z: -67}
@@ -165,6 +170,7 @@ MonoBehaviour:
   - name: Lantern Fault
     depthTier: 2
     role: 2
+    entrySchool: 0
     anchors:
     - {x: 44, y: -24, z: -82}
     - {x: 47, y: -29, z: -88}
@@ -174,29 +180,29 @@ MonoBehaviour:
     radius: 2.2
     ceiling: -20
     fallbackLane: 0.3
-  - name: Mineral Basin
+  - name: Far Mineral Chimneys
     depthTier: 2
     role: 1
+    entrySchool: 0
     anchors:
-    - {x: 14, y: -14, z: 23}
-    - {x: 16, y: -17, z: 27}
-    - {x: 22, y: -17, z: 29}
-    - {x: 19, y: -15, z: 35}
-    - {x: 22, y: -15, z: 46}
-    - {x: 14, y: -16, z: 32}
-    radius: 3.0
-    ceiling: -11
+    - {x: 11, y: -14.4, z: 37}
+    - {x: 11, y: -14.4, z: 38}
+    - {x: 14, y: -11.78, z: 42}
+    - {x: 18, y: -13.4, z: 37}
+    - {x: 23, y: -15.24, z: 36}
+    radius: 2.8
+    ceiling: -10.5
     fallbackLane: 0.3
-  - name: Port Cut
+  - name: Lower Port Cut
     depthTier: 2
     role: 0
+    entrySchool: 0
     anchors:
-    - {x: -19, y: -12, z: -28}
-    - {x: -24, y: -17, z: -32}
-    - {x: -29, y: -21, z: -35}
-    - {x: -30, y: -22, z: -40}
-    - {x: -42, y: -19, z: -51}
-    - {x: -24, y: -18, z: -44}
-    radius: 2.2
-    ceiling: -9
+    - {x: -27, y: -17, z: -37}
+    - {x: -30, y: -19, z: -43}
+    - {x: -26, y: -20, z: -48}
+    - {x: -23, y: -19, z: -51}
+    - {x: -23, y: -17, z: -44}
+    radius: 2.3
+    ceiling: -10
     fallbackLane: 0.3

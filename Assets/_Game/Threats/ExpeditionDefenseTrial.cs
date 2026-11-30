@@ -276,13 +276,15 @@ namespace Raid
             report.Check(d.DefenseCountdown>44 && d.DefenseCountdown<=45.1f && !d.DefenseAlarm,
                 "The raid begins with a 45-second countdown and the ship awaits the incoming school.");
             await Shot(folder,host,d,d.Defense.approachStart,"01-countdown");
-            await Wait(()=>d.DefenseBlackout>.995f,"cabin night during the countdown",3);
             var lighting=prefab.GetComponentInChildren<Nereid.NereidDefenseLighting>();
+            report.Check(d.DefenseBlackout<.08f && lighting.WorkLightGain>.90f,
+                "The warning starts in normal cabin light.");
+            await Wait(()=>d.DefenseBlackout>=.43f,"midway through the incoming shadow",d.defenseTuning.warningSeconds+2);
             await SwarmFrame(folder,host,d,"01-preparation-cabin");
             float warningGain=lighting.WorkLightGain;
             float warningHaze=Shader.GetGlobalFloat("_RaidDryHaze");
-            report.Check(d.Defense.phase==DefensePhase.Warning && warningGain<.085f && warningHaze>.32f,
-                $"The dry cabin is already dark during the countdown (work lights {warningGain:F3}, haze {warningHaze:F2}).");
+            report.Check(d.Defense.phase==DefensePhase.Warning && warningGain is >.40f and <.72f && warningHaze is >.24f and <.62f,
+                $"Midway through preparation the dry cabin is in partial light (work lights {warningGain:F3}, haze {warningHaze:F2}).");
             var center=d.DefenseCenter;
             float departureRange=Vector3.ProjectOnPlane(d.Defense.approachStart-center,Vector3.up).magnitude;
             float wingRange=Nereid.DefenseAtmosphereView.Stock.handoffRadius;
@@ -331,9 +333,10 @@ namespace Raid
             report.Check(liveRange is >=26 and <=39 && firstAttacker.velocity.sqrMagnitude>.25f,
                 $"The live wing is already moving at handoff, {liveRange:F1} m from the submarine.");
             await SwarmFrame(folder,host,d,"03-assault-cabin");
-            report.Check(Mathf.Abs(lighting.WorkLightGain-warningGain)<.02f &&
-                Mathf.Abs(Shader.GetGlobalFloat("_RaidDryHaze")-warningHaze)<.025f,
-                "Cabin work lighting and sea haze stay at the same levels when the assault begins.");
+            float assaultHaze=Shader.GetGlobalFloat("_RaidDryHaze");
+            report.Check(lighting.WorkLightGain<warningGain && assaultHaze>warningHaze &&
+                Mathf.Abs(assaultHaze-glassHaze)<.09f && Mathf.Abs(lighting.WorkLightGain-lighting.emergencyWorkLight)<.01f,
+                $"Lighting reaches emergency level smoothly at first contact (work lights {lighting.WorkLightGain:F3}, haze {assaultHaze:F2}).");
             report.Check(team.hungerRemaining==interval,"The next meal timer stays parked during the event.");
             ReportPhase("natural shield strike",report,folder);
             await Wait(()=>d.Defense.impact>0 && d.Defense.Ratio<1,"authentic monster hit",36);

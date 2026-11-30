@@ -64,7 +64,7 @@ namespace Raid
         {
             label="Depth II — needle rift",
             sky=new(.092f,.15f,.186f),equator=new(.053f,.098f,.133f),ground=new(.028f,.059f,.076f),
-            tintTop=new(.013f,.036f,.059f),tintBottom=new(.009f,.027f,.052f),
+            tintTop=new(.013f,.056f,.07f),tintBottom=new(.009f,.039f,.056f),
             fogTop=.059f,fogBottom=.07f,
             exposureTop=.14f,exposureBottom=.04f,
             saturationTop=-6,saturationBottom=-9,

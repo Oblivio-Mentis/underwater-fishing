@@ -51,6 +51,8 @@ MonoBehaviour:
   hitAssistRadius: 0.16
   assistRange: 3
   assistBonus: 0.4
+  cooperationAlignment: 0.7
+  unsupportedBurstMultiplier: 3
   obstructionGrace: 1.5
   escapeRecoverySeconds: 2
   respawnSeconds: 10

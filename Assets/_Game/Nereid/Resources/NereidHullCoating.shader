@@ -124,8 +124,7 @@ Shader "RAID/Nereid Hull Coating"
                 half specular=max(0.,peak-.69);
                 if(specular>0.)steel*=(.69+specular/(1.+specular*.84))/peak;
                 float3 delta=i.position-GetCameraPositionWS();
-                float transmission=exp2(-dot(delta,delta)*_NereidReefClarity.x);
-                half3 submerged=lerp(WaterColumnColor(-lighting.viewDirectionWS),steel,transmission);
+                half3 submerged=NereidWaterFade(steel,-lighting.viewDirectionWS,dot(delta,delta),_NereidReefClarity.x);
                 return half4(lerp(MixFog(steel,i.fog),submerged,_NereidTurbidity),1);
             }
             ENDHLSL

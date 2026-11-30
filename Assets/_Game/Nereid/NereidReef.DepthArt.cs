@@ -281,7 +281,7 @@ namespace Raid.Nereid
             SurveyTrail(true,abyss.transform);
             Vector2[] vents={new(31.5f,-44.5f),new(43,-46.5f),new(53.5f,-53.5f),new(55.6f,-52.4f),new(50.5f,-66.5f)};
             foreach(var at in vents)Vent(rocks,glow,new Vector3(at.x,RiftHeight(at.x,at.y)-.09f,at.y));
-            Publish("Deep talus and extinct mineral vents",rocks,basalt,false,abyss.transform);
+            Publish("Deep talus and extinct mineral vents",rocks,basalt,false,abyss.transform,squidCover:true);
             Publish("Fissure vents and cold-light lantern colonies",glow,bioluminescence,false,abyss.transform)
                 .GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             var ground=Publish("Needle Rift floor and collision",bed,basalt,true,abyss.transform);

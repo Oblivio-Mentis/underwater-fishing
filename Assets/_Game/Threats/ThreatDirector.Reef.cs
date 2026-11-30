@@ -152,6 +152,8 @@ namespace Raid
             float nearest=main.WaveActive && !main.WaveAwaitingEntry?Vector3.Distance(eye,main.WavePosition):float.PositiveInfinity;
             if(r.Active)
             {
+                foreach(var actor in defenseActors)
+                    if(actor.ocean && (!engagedAnglerOnly || OceanThreatening(actor)))nearest=Mathf.Min(nearest,Vector3.Distance(eye,actor.position));
                 if(main.PredatorHealth>0 && (!engagedAnglerOnly || main.AnglerStage == HuntStage.Pursuit))
                     nearest=Mathf.Min(nearest,Vector3.Distance(eye,main.PredatorPosition));
                 if(r.HasEel)nearest=Mathf.Min(nearest,Vector3.Distance(eye,r.Eel));

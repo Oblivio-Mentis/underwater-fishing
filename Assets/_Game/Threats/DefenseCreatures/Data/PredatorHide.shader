@@ -18,6 +18,8 @@ Shader "RAID/Nereid Predator Hide"
         _Finish("Wet coat strength",Range(0,1))=.74
         _MembraneKey("Painted tissue mask (normalized vertex RGB, tolerance)",Vector)=(.55,.74,1,.13)
         [HideInInspector] _RaidPromotion("Raid swimmer appearing",Range(0,1))=1
+        [PerRendererData] _RaidSchoolStroke("Approach stroke, effort, species, amplitude",Vector)=(0,0,0,0)
+        [PerRendererData] _RaidSchoolForm("Tail Z, inverse body length and handoff",Vector)=(0,0,0,0)
         [HideInInspector] _EncounterClearance("First-person clearance",Float)=0
         [HideInInspector] _RemoraJaw("Remora jaw and length",Vector)=(0,0,0,0)
         [HideInInspector] _RemoraForward("Remora body direction",Vector)=(0,0,0,0)
@@ -34,16 +36,42 @@ Shader "RAID/Nereid Predator Hide"
         half4 _Tint,_RimColor,_FinLight,_MembraneKey;
         half _WaterReflection,_Finish,_RaidPromotion,_EncounterClearance;
         half4 _StripeTint,_LuminousTint; half _FishFlash,_LuminousStrength,_PigmentLift;
-        float4 _RemoraJaw,_RemoraForward,_RemoraPull;
+        float4 _RemoraJaw,_RemoraForward,_RemoraPull,_RaidSchoolStroke,_RaidSchoolForm;
         CBUFFER_END
+
+        // The incoming pod uses the live painted mesh in its neutral pose. Let the
+        // stroke travel aft along the body; use the same surface in both render passes.
+        float3 SwimApproach(float3 p)
+        {
+            if (_RaidSchoolStroke.z < .5) return p;
+            float aft=1-saturate((p.z-_RaidSchoolForm.x)*_RaidSchoolForm.y);
+            float phase=_RaidSchoolStroke.x;
+            float amplitude=_RaidSchoolStroke.y*_RaidSchoolStroke.w;
+            if (abs(_RaidSchoolStroke.z-4)<.25)
+            {
+                float squeeze=sin(phase)*amplitude;
+                // The mantle is aft of the beak. The forward arms follow with a lag.
+                p.xy*=1-squeeze*.27*aft;
+                p.z-=squeeze*.19*aft;
+                p.y+=sin(phase+aft*3)*amplitude*.30*(1-aft);
+            }
+            else
+            {
+                float mask=smoothstep(.18,1.,aft);
+                p.x+=sin(phase-aft*4.1)*mask*mask*amplitude;
+                p.y+=cos(phase-aft*3.4)*mask*amplitude*.15;
+            }
+            return p;
+        }
 
         void ClipSwimmer(float4 positionCS, float distanceToEye)
         {
-            if(_RaidPromotion<.9999 || _EncounterClearance>.01)
+            if(_RaidPromotion<.9999 || _EncounterClearance>.01 || _RaidSchoolForm.z>0)
             {
                 float keep=_EncounterClearance>.01?smoothstep(_EncounterClearance*.70,_EncounterClearance,distanceToEye):1;
                 float threshold=frac(52.9829189*frac(dot(floor(positionCS.xy),float2(.06711056,.00583715))));
                 clip(min(keep,_RaidPromotion)-threshold-.001);
+                if(_RaidSchoolForm.z>0)clip(threshold-_RaidSchoolForm.z);
             }
         }
         ENDHLSL
@@ -67,7 +95,7 @@ Shader "RAID/Nereid Predator Hide"
             Varyings Vert(Attributes i)
             {
                 Varyings o;
-                o.world=StretchRemora(TransformObjectToWorld(i.p),_RemoraJaw,_RemoraForward.xyz,_RemoraPull.xyz);
+                o.world=StretchRemora(TransformObjectToWorld(SwimApproach(i.p)),_RemoraJaw,_RemoraForward.xyz,_RemoraPull.xyz);
                 o.clip=TransformWorldToHClip(o.world);
                 o.normal=TransformObjectToWorldNormal(i.n);
                 o.uv=i.uv;
@@ -117,7 +145,7 @@ Shader "RAID/Nereid Predator Hide"
                 half polished=coat*_Finish*lerp(.47,1.,smoothstep(.04,.21,NereidLuminance(pigment)));
                 body += FaunaWaterReflection(n,view,pigment,_RimColor.rgb,_FinLight.rgb,i.skin.a,polished,depth) * _WaterReflection;
                 body+=FaunaLitCoat(n,view,key.direction,flux,_RimColor.rgb,_FinLight.rgb,polished,i.skin.a);
-                body+=FaunaLampLight(i.world,n,view,pigment,_RimColor.rgb,_FinLight.rgb,polished,i.skin.a)*_NereidTurbidity;
+                body+=FaunaLampLight(i.world,n,view,pigment,_RimColor.rgb,_FinLight.rgb,polished,i.skin.a)*saturate(_NereidTurbidity+_RaidLampsActive);
                 if(_RemoraJaw.w>0)
                 {
                     half t=saturate(length(_RemoraPull.xyz)*_RemoraJaw.w);
@@ -145,7 +173,7 @@ Shader "RAID/Nereid Predator Hide"
             Vary DepthVert(float3 p:POSITION)
             {
                 Vary o;
-                o.world=StretchRemora(TransformObjectToWorld(p),_RemoraJaw,_RemoraForward.xyz,_RemoraPull.xyz);
+                o.world=StretchRemora(TransformObjectToWorld(SwimApproach(p)),_RemoraJaw,_RemoraForward.xyz,_RemoraPull.xyz);
                 o.clip=TransformWorldToHClip(o.world);
                 return o;
             }

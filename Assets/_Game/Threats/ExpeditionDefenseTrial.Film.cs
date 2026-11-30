@@ -30,7 +30,6 @@ namespace Raid
             team.ongoingDefense=record;
             d.ResumeDefense(record);
             host.CameraImpulse.BeginBackgroundQa(60);
-            await Wait(()=>d.DefenseCountdown<20.8f,"film begins with the first glints beyond the window",50);
             ReportPhase("film observation window",report,folder);
             var vessel=Nereid.NereidVessel.Active;
             Vector3 bearing=Vector3.ProjectOnPlane(d.Defense.approachEnd-d.DefenseCenter,Vector3.up).normalized;
@@ -43,6 +42,20 @@ namespace Raid
             var camera=host.GetComponentInChildren<Camera>();
             if(!host.IsInside || Vector3.Distance(camera.transform.position,eyeAtWindow)>.32f)
                 throw new InvalidOperationException($"The diver did not settle at the observation window: eye {camera.transform.position:F2}, expected {eyeAtWindow:F2}");
+            var lightFrames=Path.Combine(folder,"00-preparation");
+            Directory.CreateDirectory(lightFrames);
+            var lighting=vessel.GetComponentInChildren<Nereid.NereidDefenseLighting>();
+            double duration=d.Defense.assaultAt-d.Defense.beginsAt;
+            for(int quarter=0;quarter<=2;quarter++)
+            {
+                double sampleAt=d.Defense.beginsAt+duration*quarter*.25;
+                await Wait(()=>d.DefenseClock>=sampleAt,"preparation light sample",Mathf.Max(3f,(float)duration));
+                host.LookAtConsole(windowFocus);
+                await Awaitable.EndOfFrameAsync();
+                UI.UiQaProbe.CapturePeerCamera(Path.Combine(lightFrames,$"{quarter:D2}.png"),864,false);
+                report.checks.Add(FormattableString.Invariant($"Preparation at {d.SwarmAge:F1}s: blackout {d.DefenseBlackout:F3}, cabin {lighting.WorkLightGain:F3}."));
+            }
+            await Wait(()=>d.DefenseCountdown<20.8f,"first glints beyond the window",50);
             await Clip(folder,"01-window",9,host,()=>windowFocus);
             await Wait(()=>d.DefenseCountdown<4.4f,"the wing banks away from the reserve",22);
 

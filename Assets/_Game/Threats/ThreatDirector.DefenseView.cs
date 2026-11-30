@@ -11,8 +11,9 @@ namespace Raid
         {
             public Transform root, body, tail, tip, left, right, jaw, mouth, cargo;
             public Quaternion tailRest,tipRest,leftRest,rightRest,jawRest,cargoRotation;
-            public Vector3 bodyRest, currentHeading,cargoOrigin;
-            public float phase, stroke, turn;
+            public Quaternion bodyRotation;
+            public Vector3 bodyRest, currentHeading,cargoOrigin,bodyOrigin,tailOrigin,tipOrigin;
+            public float phase, stroke, turn, jawAngle, jet, previousJet;
             public TrailRenderer[] wake;
             public CreatureVfxRig waterRig;
             public bool sampledWater;
@@ -23,6 +24,12 @@ namespace Raid
             public int hookStrokeSign, hookTug;
             public bool samplingHook;
             public Vector3 lastContact, lastTongueTip, tongueWakeAt;
+            public Vector3 wakeVelocity,wakeHeading;
+            public float wakeTurbulence;
+            public LineRenderer impactRing;
+            public Vector3 impactOrigin, impactSide, impactUp;
+            public float impactTime;
+            public int contactSerial;
             public DefenseSignal signal;
             public SquidTongueView tongue;
             public DiverMotor tongueVictim;
@@ -34,7 +41,7 @@ namespace Raid
             public Renderer[] remoraSkin;
             public MaterialPropertyBlock remoraMaterial;
             public RemoraStretch remora;
-            public readonly List<(Transform joint,Quaternion rest,float side,int index)> arms=new();
+            public readonly List<(Transform joint,Quaternion rest,Vector3 scale,float side,int index)> arms=new();
             public long stolen;
             public AttackerPose lastPose;
         }
@@ -66,6 +73,7 @@ namespace Raid
         internal int DefenseCloudCount => atmosphere?atmosphere.CloudCount:0;
         static readonly int InkDensity=Shader.PropertyToID("_Density");
         static readonly int InkSeed=Shader.PropertyToID("_FlowSeed");
+        static readonly int EncounterClearance=Shader.PropertyToID("_EncounterClearance");
 
         DefenseFieldView LocateDefenseField()
         {
@@ -121,7 +129,7 @@ namespace Raid
             foreach(var current in defenseActors)
             {
                 visibleIds.Add(current.id);
-                if(!visibleAttackers.TryGetValue(current.id,out var visual))
+                if(!visibleAttackers.TryGetValue(current.id,out var visual) || !visual.root)
                 {
                     var model=DefenseCreatureAssets.Model(current.kind,transform);
                     if(!model)continue;
@@ -147,12 +155,15 @@ namespace Raid
                     root.SetPositionAndRotation(start,rotation*Quaternion.AngleAxis(bank,Vector3.forward));
                     root.localScale=Vector3.one*current.scale;
                     visual=new VisibleAttacker{root=root,body=root.Find("Body"),tail=root.Find("Tail"),left=root.Find("FinLeft"),
-                        right=root.Find("FinRight"),jaw=root.Find("Jaw"),mouth=root.Find("MouthSocket"),lastPose=current.pose};
+                        right=root.Find("FinRight"),jaw=root.Find("Jaw"),mouth=root.Find("MouthSocket"),lastPose=current.pose,contactSerial=current.contactSerial};
                     visual.waterRig=CreatureVfxRig.GetOrBind(root,current.kind.ToString());
                     visual.tip=visual.tail?visual.tail.Find("TailTip"):null;
                     visual.tailRest=visual.tail?visual.tail.localRotation:Quaternion.identity;
                     visual.tipRest=visual.tip?visual.tip.localRotation:Quaternion.identity;
                     visual.bodyRest=visual.body?visual.body.localScale:Vector3.one;
+                    if(visual.body){visual.bodyRotation=visual.body.localRotation;visual.bodyOrigin=visual.body.localPosition;}
+                    if(visual.tail)visual.tailOrigin=visual.tail.localPosition;
+                    if(visual.tip)visual.tipOrigin=visual.tip.localPosition;
                     visual.currentHeading=root.forward;
                     visual.phase=stroke;
                     visual.handoffAt=introducedAt;
@@ -160,6 +171,7 @@ namespace Raid
                     visual.leftRest=visual.left?visual.left.localRotation:Quaternion.identity;
                     visual.rightRest=visual.right?visual.right.localRotation:Quaternion.identity;
                     visual.jawRest=visual.jaw?visual.jaw.localRotation:Quaternion.identity;
+                    SetPredatorSkin(root,current.kind);
                     if(current.kind==DefenseSpecies.Abductor)
                     {
                         visual.tongue=SquidTongueView.Attach(root);
@@ -175,14 +187,27 @@ namespace Raid
                         foreach(var skin in visual.remoraSkin)
                         {
                             var bounds=skin.localBounds;
-                            bounds.Expand(4.4f);
+                            bounds.Expand(2*defenseTuning.remoraStretchMetres/Mathf.Max(.35f,current.scale)+1);
                             skin.localBounds=bounds;
                         }
                     }
-                    visibleAttackers.Add(current.id,visual);
+                    visibleAttackers[current.id]=visual;
                 }
                 UpdateAttackModel(current,visual);
+                if(visual.lastPose!=current.pose)
+                {
+                    if(current.pose is AttackerPose.Strike or AttackerPose.Latch or AttackerPose.Snatch or AttackerPose.Tongue ||
+                        current.kind==DefenseSpecies.Rammer && current.pose==AttackerPose.Windup)
+                        BurstRaider(visual,current);
+                }
+                if(visual.contactSerial!=current.contactSerial)
+                {
+                    visual.contactSerial=current.contactSerial;
+                    BurstRaider(visual,current,impact:true);
+                    BeginPredatorImpact(visual,current);
+                }
                 PresentCreatureContacts(visual,current);
+                PresentPredatorImpact(visual);
                 PresentPromotion(visual);
                 bool danger=current.urgency!=DefenseUrgency.None && visual.handoffAt<0;
                 var local=UI.UiRoot.Instance?.Context?.Player;
@@ -192,7 +217,11 @@ namespace Raid
             }
             retiredViews.Clear();
             foreach(var pair in visibleAttackers)
-                if(!visibleIds.Contains(pair.Key)){Destroy(pair.Value.root.gameObject);retiredViews.Add(pair.Key);}
+                if(!visibleIds.Contains(pair.Key))
+                {
+                    if(pair.Value.root)Destroy(pair.Value.root.gameObject);
+                    retiredViews.Add(pair.Key);
+                }
             foreach(int id in retiredViews)visibleAttackers.Remove(id);
             PresentDefenseAtmosphere(snapshot);
         }
@@ -214,7 +243,7 @@ namespace Raid
             for(int i=0;i<group.childCount;i++)
             {
                 var arm=group.GetChild(i);
-                view.arms.Add((arm,arm.localRotation,side,i));
+                view.arms.Add((arm,arm.localRotation,arm.localScale,side,i));
             }
         }
 
@@ -239,9 +268,9 @@ namespace Raid
 
         void PresentDefenseSearchlights(DefenseSnapshot snapshot)
         {
-            if(!DefenseAlarm)
+            if(snapshot.phase is DefensePhase.Idle or DefensePhase.Recovery)
             {
-                defenseLighting.Present(false,DefenseCenter,DefenseCenter,DefenseClock,DefenseBlackout);
+                defenseLighting.Present(snapshot.phase,defenseLighting.Target,defenseLighting.Target,DefenseClock,DefenseBlackout,DefenseAge);
                 return;
             }
             Vector3 primary=DefenseApproachFocus;
@@ -252,21 +281,21 @@ namespace Raid
                 int flankGroup=int.MaxValue;
                 Vector3 center=DefenseCenter;
                 foreach(var attacker in defenseActors)
-                    if(attacker.group<firstGroup && attacker.pose!=AttackerPose.Retreat)
+                    if(!attacker.ocean && attacker.group<firstGroup && attacker.pose!=AttackerPose.Retreat)
                     {
                         primary=attacker.position;
                         firstGroup=attacker.group;
                     }
                 var primaryBearing=Vector3.ProjectOnPlane(primary-center,Vector3.up);
                 foreach(var attacker in defenseActors)
-                    if(attacker.group<flankGroup && attacker.group!=firstGroup && attacker.pose!=AttackerPose.Retreat &&
+                    if(!attacker.ocean && attacker.group<flankGroup && attacker.group!=firstGroup && attacker.pose!=AttackerPose.Retreat &&
                         Vector3.Angle(primaryBearing,Vector3.ProjectOnPlane(attacker.position-center,Vector3.up))>23)
                     {
                         secondary=attacker.position;
                         flankGroup=attacker.group;
                     }
             }
-            defenseLighting.Present(DefenseAlarm,primary,secondary,DefenseClock,DefenseBlackout);
+            defenseLighting.Present(snapshot.phase,primary,secondary,DefenseClock,DefenseBlackout,DefenseAge);
         }
 
         void PresentDefenseAtmosphere(DefenseSnapshot snapshot)
@@ -308,11 +337,19 @@ namespace Raid
             var vessel=NereidVessel.Active;
             float hullScale=snapshot.scale*(snapshot.kind==DefenseSpecies.Abductor?1.30f:1f);
             bool attached=snapshot.shieldAttached && !Defense.breached;
+            bool faceLatch=snapshot.ocean && snapshot.kind==DefenseSpecies.Remora && snapshot.victim>=0;
             Quaternion attachedRotation=Quaternion.identity;
+            bool facePinned=false;
             if(attached)
             {
                 next=ContactPosition(snapshot,snapshot.shieldContact,out var normal);
                 attachedRotation=Quaternion.LookRotation(-normal);
+            }
+            else if(faceLatch && ViewFaceLatch(snapshot,root.forward,blend,out var faceAt,out var faceRotation))
+            {
+                facePinned=true;
+                next=faceAt;
+                attachedRotation=faceRotation;
             }
             else if(vessel && !vessel.OutsideDefenseHull(next,snapshot.forward,hullScale))
                 next=snapshot.position;
@@ -343,18 +380,9 @@ namespace Raid
             float frequency=carrying?Mathf.Lerp(9,15,pace):
                 snapshot.pose is AttackerPose.Strike or AttackerPose.Fight?Mathf.Lerp(4,13,view.stroke):Mathf.Lerp(3.6f,9,pace);
             view.phase=Mathf.Repeat(view.phase+frame*frequency,Mathf.PI*2);
-            float tailWave=CatchFishModel.SwimWave(view.phase,.79f,view.stroke);
-            float tipWave=CatchFishModel.SwimWave(view.phase,1,view.stroke);
             float finWave=CatchFishModel.SwimWave(view.phase,.39f,view.stroke);
-            if(attached && snapshot.kind==DefenseSpecies.Remora)
-            {
-                float held=Mathf.Lerp(1,.26f,Mathf.Clamp01(snapshot.remoraPull.magnitude/1.25f));
-                tailWave*=held;
-                tipWave*=held;
-                finWave*=held;
-            }
             Quaternion rotation=root.rotation;
-            if(attached)
+            if(attached || facePinned)
             {
                 view.currentHeading=attachedRotation*Vector3.forward;
                 view.turn=0;
@@ -366,10 +394,16 @@ namespace Raid
                     Vector3.ProjectOnPlane(snapshot.forward,Vector3.up),Vector3.up);
                 view.turn=Mathf.Lerp(view.turn,Mathf.Clamp(yaw*1.75f,-28,28),blend);
                 view.currentHeading=Vector3.Slerp(view.currentHeading,snapshot.forward,blend);
-                var look=Quaternion.LookRotation(view.currentHeading)*Quaternion.Euler(0,0,-view.turn+finWave*8);
+                float bank=snapshot.kind==DefenseSpecies.Abductor?finWave*3:finWave*11;
+                var look=Quaternion.LookRotation(view.currentHeading)*Quaternion.Euler(0,0,-view.turn+bank);
                 rotation=Quaternion.Slerp(root.rotation,look,blend);
             }
-            if(!attached && !FitsOutsideShield(snapshot,next,rotation))
+            if(!attached && !facePinned && !FitsOutsideShield(snapshot,next,rotation))
+            {
+                next=snapshot.position;
+                rotation=Quaternion.LookRotation(snapshot.forward);
+            }
+            if(!attached && !facePinned && !SquidScenery.PredatorFits(snapshot.kind,next,rotation,snapshot.scale,next-root.position))
             {
                 next=snapshot.position;
                 rotation=Quaternion.LookRotation(snapshot.forward);
@@ -386,16 +420,10 @@ namespace Raid
                     _=>0
                 };
             float gripAge=carrying?Mathf.Max(0,(float)(DefenseClock-snapshot.stolenAt)):0;
-            var joints=CreatureAttackPose.Evaluate(snapshot.kind,snapshot.pose,poseAge,view.phase,view.turn,compression,
-                tailWave,tipWave,finWave,attached,carrying,bite,gripAge);
-            if(view.body)view.body.localScale=Vector3.Scale(view.bodyRest,joints.scale);
-            if(view.tail)view.tail.localRotation=view.tailRest*joints.tail;
-            if(view.tip)view.tip.localRotation=view.tipRest*joints.tip;
-            if(view.left)view.left.localRotation=view.leftRest*joints.left;
-            if(view.right)view.right.localRotation=view.rightRest*joints.right;
-            if(view.jaw)view.jaw.localRotation=view.jawRest*joints.jaw;
-            tipWave=joints.tipWave;
-            if(view.tongue)PresentSquid(snapshot,view,poseAge,tipWave);
+            float tipWave=CatchFishModel.SwimWave(view.phase,1,view.stroke);
+            PresentPredatorStroke(snapshot,view,pace,poseAge,compression,attached || faceLatch);
+            PresentPredatorJaw(snapshot,view,poseAge,bite,carrying);
+            if(view.tongue)PresentSquid(snapshot,view,poseAge,view.jet);
             if(view.remoraSkin!=null)PresentRemoraStretch(snapshot,view,blend);
             if(view.squidRig)
             {
@@ -416,7 +444,7 @@ namespace Raid
                         var world=RaidWorld.Instance;
                         if(world && world.container)raidCargoShoal=world.container.GetComponentInChildren<WetCargoShoal>();
                     }
-                    view.cargo=raidCargoShoal?raidCargoShoal.DetachRaidCatch(snapshot.stolenId):null;
+                    view.cargo=!snapshot.ocean && raidCargoShoal?raidCargoShoal.DetachRaidCatch(snapshot.stolenId):null;
                     view.cargoOrigin=snapshot.snatchPoint;
                     view.cargoRotation=mouth.rotation*Quaternion.Euler(31,64,52);
                     if(view.cargo)
@@ -443,6 +471,25 @@ namespace Raid
                 var orientation=mouth.rotation*Quaternion.Euler(wriggle*15,83+wriggle*12,13+wriggle*21+tipWave*4);
                 view.cargo.SetPositionAndRotation(grab,Quaternion.Slerp(view.cargoRotation,orientation,t));
             }
+        }
+
+        static bool ViewFaceLatch(AttackerSnapshot snapshot,Vector3 current,float blend,out Vector3 root,out Quaternion rotation)
+        {
+            var crew=UI.UiRoot.Instance?.Context?.Players;
+            if(crew!=null)
+            {
+                foreach(var diver in crew)
+                {
+                    if(!diver || diver.OwnerId!=snapshot.victim || diver.IsDead)continue;
+                    var aim=Quaternion.Euler(diver.ViewPitch,diver.transform.eulerAngles.y,0)*Vector3.forward;
+                    rotation=Quaternion.LookRotation(Vector3.Slerp(current,snapshot.forward,blend));
+                    root=CaptiveChest(diver)+aim*.18f-rotation*(ShieldSnout(DefenseSpecies.Remora)*snapshot.scale);
+                    return true;
+                }
+            }
+            root=default;
+            rotation=default;
+            return false;
         }
 
         void PresentSquid(AttackerSnapshot s,VisibleAttacker view,float poseAge,float wave)
@@ -477,29 +524,41 @@ namespace Raid
                 view.captiveCamera=firstPerson;
                 var properties=new MaterialPropertyBlock();
                 view.squidSkin.GetPropertyBlock(properties);
-                properties.SetFloat("_EncounterClearance",firstPerson?.91f:0);
+                properties.SetFloat(EncounterClearance,firstPerson?.91f:0);
                 view.squidSkin.SetPropertyBlock(properties);
             }
             view.tongue.Present(mouth,Vector3.Lerp(mouth,target,reach),captive,wrap,view.phase,firstPerson);
             if(view.jaw)
-                view.jaw.localRotation=view.jawRest*Quaternion.Euler(gripping?29+wave*4:firing?38:8+charge*34,0,0);
+                view.jaw.localRotation=view.jawRest*Quaternion.Euler(gripping?23+wave*7:firing?44:-12+charge*48,0,0);
             foreach(var arm in view.arms)
             {
-                float beat=Mathf.Sin(view.phase*.72f+arm.index*.81f+arm.side*.3f);
-                float fan=gripping?-9:firing?12:charge*17;
-                arm.joint.localRotation=arm.rest*Quaternion.Euler(beat*(gripping?6:16)+arm.index*fan*.53f,
-                    -arm.side*(fan+beat*6),arm.side*(beat*11+fan*.61f));
+                float phase=view.phase*.82f-arm.index*1.02f+arm.side*.46f;
+                float beat=Mathf.Sin(phase);
+                float kick=Mathf.Sin(phase-1.24f)*(.4f+.6f*wave);
+                float fan=gripping?-11:firing?32:Mathf.Lerp(35,-26,wave)+charge*18;
+                float curl=arm.index*(fan*.51f+10*beat);
+                arm.joint.localRotation=arm.rest*Quaternion.Euler(beat*(gripping?9:28)+curl,
+                    -arm.side*(fan+beat*14),arm.side*(kick*19+fan*.64f));
+                float extension=gripping?.95f:firing?1.14f:Mathf.Lerp(.84f,1.085f,wave)+.045f*beat;
+                arm.joint.localScale=arm.scale*extension;
             }
         }
 
         static void PresentRemoraStretch(AttackerSnapshot actor,VisibleAttacker view,float blend)
         {
-            var stretch=view.remora;
-            stretch.displacement=Vector3.Lerp(stretch.displacement,actor.remoraPull,blend);
-            if(stretch.displacement.sqrMagnitude<.00001f && actor.remoraPull.sqrMagnitude<.00001f)stretch.displacement=Vector3.zero;
-            stretch.direction=view.root.forward;
-            stretch.inverseLength=stretch.displacement.sqrMagnitude>0?RemoraStretch.InverseLength(actor.scale):0;
-            stretch.mouth=view.root.TransformPoint(ShieldSnout(DefenseSpecies.Remora));
+            Vector3 jaw=view.root.TransformPoint(ShieldSnout(DefenseSpecies.Remora));
+            Vector3 grip=view.root.TransformPoint(actor.remoraGrip);
+            Vector3 pull=Vector3.Lerp(view.remora.displacement,actor.remoraPull,blend);
+            float length=Mathf.Lerp(view.remora.displacement.magnitude,actor.remoraPull.magnitude,blend);
+            var crew=UI.UiRoot.Instance?.Context?.Players;
+            if(actor.remoraPullOwner>=0 && crew!=null)
+                foreach(var diver in crew)
+                {
+                    if(!diver || diver.OwnerId!=actor.remoraPullOwner || !diver.TryGetComponent<HarpoonTool>(out var tool))continue;
+                    pull=RemoraStretch.PullToward(jaw,grip,tool.FishingAnchor,length);
+                    break;
+                }
+            var stretch=RemoraStretch.Between(jaw,grip,pull);
             foreach(var part in view.remoraSkin)
             {
                 if(!part)continue;
@@ -580,6 +639,14 @@ namespace Raid
             if(front && rear)
             {
                 ink.front=front.transform;ink.rear=rear.transform;
+                var clearance=new MaterialPropertyBlock();
+                foreach(var fragment in new[]{front,rear})
+                {
+                    if(!fragment.TryGetComponent<MeshRenderer>(out var renderer))continue;
+                    renderer.GetPropertyBlock(clearance);
+                    clearance.SetFloat(EncounterClearance,1.45f);
+                    renderer.SetPropertyBlock(clearance);
+                }
             }
             return ink;
         }
@@ -596,6 +663,7 @@ namespace Raid
                 liveInk.Add(cloud.id);
                 var direction=cloud.forward.sqrMagnitude>.01f?-cloud.forward:Vector3.forward;
                 ink.root.SetPositionAndRotation(cloud.center,Quaternion.LookRotation(direction));
+                float tearSpan=Vector3.Distance(cloud.head,cloud.tail);
                 float fade=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(defenseTuning.inkSeconds-2,defenseTuning.inkSeconds,age));
                 for(int i=0;i<ink.lobes.Length;i++)
                 {
@@ -606,7 +674,7 @@ namespace Raid
                     lobe.transform.localPosition=new Vector3((i==1?-.56f:i==2?.64f:0)*spread,-.28f*spread+i*.41f*spread,
                         time*(i==0?.28f:.48f)+i*.16f*spread);
                     lobe.transform.localRotation=Quaternion.Euler(-18+i*17,6+i*34,time*(i==1?-21:15));
-                    lobe.transform.localScale=new Vector3(radius*.83f,radius*.65f,radius*1.40f);
+                    lobe.transform.localScale=new Vector3(radius*.83f,radius*.65f,radius*1.40f+tearSpan*.7f*spread);
                     inkProperties.SetFloat(InkDensity,Mathf.SmoothStep(0,1,time/.23f)*fade*(i==0?1:.71f));
                     inkProperties.SetFloat(InkSeed,cloud.id*.79f+i*2.17f);
                     lobe.SetPropertyBlock(inkProperties);
@@ -616,11 +684,15 @@ namespace Raid
                     float debris=Mathf.Clamp01(age/1.4f);
                     var forward=cloud.forward.sqrMagnitude>.01f?cloud.forward:Vector3.forward;
                     var rotation=Quaternion.LookRotation(forward);
-                    ink.front.SetPositionAndRotation(cloud.center+forward*debris*1.4f+Vector3.up*debris*.42f,
-                        rotation*Quaternion.Euler(debris*55,0,debris*38));
-                    ink.rear.SetPositionAndRotation(cloud.center-forward*debris*1.4f-Vector3.up*debris*.38f,
-                        rotation*Quaternion.Euler(-debris*42,0,-debris*60));
-                    ink.front.localScale=ink.rear.localScale=Vector3.one*(.68f*DefenseAtmosphereView.Stock.bodyScale)*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.50f,1,debris)));
+                    var peel=(cloud.tail-cloud.head).normalized;
+                    var headRotation=rotation*Quaternion.Euler(debris*55,0,debris*38);
+                    var tailRotation=rotation*Quaternion.Euler(-debris*42,0,-debris*60);
+                    float size=cloud.scale*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.55f,1,debris)));
+                    ink.front.SetPositionAndRotation(cloud.head-peel*debris*.85f+Vector3.up*debris*.42f-
+                        headRotation*(ShieldSnout(DefenseSpecies.Remora)*size),headRotation);
+                    ink.rear.SetPositionAndRotation(cloud.tail+peel*debris*.62f-Vector3.up*debris*.78f-
+                        tailRotation*(new Vector3(0,-.08f,-.65f)*size),tailRotation);
+                    ink.front.localScale=ink.rear.localScale=Vector3.one*size;
                 }
             }
             retiredInk.Clear();
@@ -645,6 +717,7 @@ namespace Raid
             if(inkMaterial){Destroy(inkMaterial);inkMaterial=null;}
             if(atmosphere){Destroy(atmosphere.gameObject);atmosphere=null;}
             if(raidWakeMaterial){Destroy(raidWakeMaterial);raidWakeMaterial=null;}
+            ReleasePredatorCrests();
             ClearRaidPressure();
         }
     }

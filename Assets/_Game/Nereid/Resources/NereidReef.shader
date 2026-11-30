@@ -4,6 +4,7 @@ Shader "RAID/Nereid Reef"
     {
         _Tint("Tint",Color)=(1,1,1,1)
         _Glow("Bioluminescence",Range(0,3))=0
+        _PredatorEye("Predator eye",Float)=0
         _Hide("Wet hide",Range(0,1))=0
         _BasaltLayers("Basalt layers",Range(0,1))=0
         [HDR] _CoralTipLight("Fluorescence of violet coral tips",Color)=(0,0,0,1)
@@ -20,6 +21,7 @@ Shader "RAID/Nereid Reef"
         [HideInInspector] _RemoraJaw("Remora jaw and length",Vector)=(0,0,0,0)
         [HideInInspector] _RemoraForward("Remora body direction",Vector)=(0,0,0,0)
         [HideInInspector] _RemoraPull("Remora pull displacement",Vector)=(0,0,0,0)
+        [HideInInspector] _PredatorFinish("Predator wet pigment",Vector)=(0,0,0,0)
     }
     SubShader
     {
@@ -38,9 +40,9 @@ Shader "RAID/Nereid Reef"
             #include "Assets/_Game/Threats/Resources/RemoraStretch.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float4 _Tint, _CoralTipLight;
-            float _Glow, _Hide, _BasaltLayers, _ReefRelief, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
+            float _Glow, _PredatorEye, _Hide, _BasaltLayers, _ReefRelief, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
             float4 _WreckDirection, _WreckLampOrigin;
-            float4 _RemoraJaw, _RemoraForward, _RemoraPull;
+            float4 _RemoraJaw, _RemoraForward, _RemoraPull, _PredatorFinish;
             CBUFFER_END
             #include "NereidDiveLamp.hlsl"
             #include "NereidWaterColumn.hlsl"
@@ -67,7 +69,7 @@ Shader "RAID/Nereid Reef"
                 return total;
             }
             struct Input {float3 pos:POSITION;float3 norm:NORMAL;half4 color:COLOR;};
-            struct Vary {float4 clip:SV_POSITION;float3 pos:TEXCOORD0;half3 norm:TEXCOORD1;half4 color:COLOR;half fog:TEXCOORD2;};
+            struct Vary {float4 clip:SV_POSITION;float3 pos:TEXCOORD0;half3 norm:TEXCOORD1;half4 color:COLOR;float3 local:TEXCOORD2;};
             Vary vert(Input v)
             {
                 Vary o;o.pos=StretchRemora(TransformObjectToWorld(v.pos),_RemoraJaw,_RemoraForward.xyz,_RemoraPull.xyz);
@@ -77,7 +79,7 @@ Shader "RAID/Nereid Reef"
                 // Bright violet is confined to terminal buds. Fittings and other pigments stay dark.
                 o.color.a=smoothstep(.35,.443,v.color.b)*smoothstep(.03,.074,v.color.b-v.color.r)
                     *smoothstep(.08,.15,v.color.b-v.color.g);
-                o.fog=ComputeFogFactor(o.clip.z);return o;
+                o.local=v.pos;return o;
             }
             float2 jitter(float2 v)
             {
@@ -139,14 +141,16 @@ Shader "RAID/Nereid Reef"
                 // (sun direction, shadowed shafts, wet gloss). A weak wrap from above keeps forms round.
                 half rift=max(step(.5,_Rift),NereidDeepWater(_NereidReefClarity.x));
                 Light key=GetMainLight(TransformWorldToShadowCoord(i.pos));
-                half sunlit=saturate(key.shadowAttenuation);
-                half patch=SurfacePatch(i.pos,time)*(1-rift);
+                half daylight=lerp(1,.18,_NereidWaterLight.y);
+                half sunlit=saturate(key.shadowAttenuation)*daylight;
+                half patch=SurfacePatch(i.pos,time)*(1-rift)*daylight;
                 half shaft=smoothstep(.03,.83,n.y)*sunlit*(1-rift);
                 half sun=saturate(dot(n,normalize(half3(-.49,.84,-.21))));
                 half wrap=saturate(n.y*.5+.5);
                 half skyAccess=lerp(.53,1.,sunlit);
                 half light=lerp(.32+.23*wrap+.52*sun*skyAccess+.12*saturate(dot(n,key.direction))*sunlit,
                     .40+.36*wrap*wrap,rift);
+                light*=lerp(1,.60,_NereidWaterLight.y);
                 // Directional colour reflected from the surface. Under ledges only the
                 // grazing blue light remains; the lamp still reaches into these shadows.
                 half edgeLight=saturate(sun*skyAccess+patch*.34);
@@ -154,7 +158,7 @@ Shader "RAID/Nereid Reef"
                 half3 base=i.color.rgb*_Tint.rgb;
                 if (_Rift > .5)
                 {
-                    half3 cool=NereidLuminance(base)*half3(.72,1.05,1.38);
+                    half3 cool=NereidLuminance(base)*half3(.63,1.08,1.25);
                     base=lerp(base,cool,.32);
                 }
                 else if (_BasaltLayers > .5)
@@ -199,7 +203,7 @@ Shader "RAID/Nereid Reef"
                     +base*half3(.66,.58,.42)*litPool*shaft;
                 rgb*=lerp(half3(.93,.96,1.02),half3(1.07,1.03,.95),sun*skyAccess*(1-rift));
                 // A cool top light so needle crowns and terrace edges keep a silhouette in the rift.
-                rgb+=half3(.030,.062,.098)*saturate(n.y)*saturate(n.y)*.85*rift;
+                rgb+=half3(.019,.056,.070)*saturate(n.y)*saturate(n.y)*.90*rift;
                 if(_Rift<.5)
                 {
                     // Caustics are a soft accent that fades out past working distance.
@@ -264,16 +268,40 @@ Shader "RAID/Nereid Reef"
                 closeColor+=_Hide*pool*rim*half3(.025,.092,.103);
                 half3 murk=NereidWaterFade(closeColor,view,d*d,_NereidReefClarity.x);
                 half3 workLight=base*HullIrradiance(i.pos,n)*.95;
-                half3 workTransmission=lerp(transmit,exp2(-d*_NereidReefClarity.z*half3(.14,.114,.10)),_NereidTurbidity);
+                half3 workTransmission=lerp(transmit,exp2(-d*_NereidReefClarity.z*half3(.089,.064,.055)),_NereidTurbidity);
                 half glassHaze=_RaidDryHaze*smoothstep(4,23,d);
                 half3 result=lerp(outside,murk,max(_NereidTurbidity,glassHaze))+workLight*workTransmission;
                 // A close mask lamp should still reveal the companion's shell markings.
                 if (_PigmentLightCap>0) result=min(result,base*_PigmentLightCap+.022+rgb*_Wreck*.38);
+                if(_PredatorFinish.w>0 && _Hide>.1)
+                {
+                    float2 skin=i.local.xz+float2(.35,.17)*i.local.y;
+                    half flecks=ReefNoise(skin*11+float2(4.1,2));
+                    half mottled=ReefNoise(skin*3.7)*.77+flecks*.23;
+                    half gloss=pow(saturate(dot(reflect(-normalize(float3(-.28,.88,-.31)),n),-view)),14);
+                    half lanternSpec=pow(face,8)*pool;
+                    half underlip=smoothstep(-.55,.36,i.local.y);
+                    half3 colour=_PredatorFinish.rgb;
+                    half3 sheen=colour*(gloss*.16+rim*(.07+underlip*.07)+lanternSpec*.23);
+                    half marks=ReefNoise(skin*5.0+_Time.y*float2(.66,.15));
+                    half chromatophore=smoothstep(.51,.82,mottled)*(.18+.82*marks);
+                    half strength=_PredatorFinish.w*_Hide*exp2(-d*d*.0028);
+                    result=result*lerp(1,.89+.22*mottled,strength*.74)+
+                        (sheen+colour*chromatophore*(.02+.09*pool))*strength;
+                }
                 if(_RemoraJaw.w>0)
                 {
                     half tension=saturate(length(_RemoraPull.xyz)*_RemoraJaw.w);
-                    half aft=saturate(dot(_RemoraJaw.xyz-i.pos,_RemoraForward.xyz)*_RemoraJaw.w);
+                    half aft=saturate(dot(i.pos-_RemoraJaw.xyz,_RemoraForward.xyz)*_RemoraJaw.w);
                     result+=half3(.086,.18,.20)*tension*rim*sin(aft*3.14159)*exp2(-d*d*.006);
+                }
+                if(_PredatorEye>.5)
+                {
+                    half iris=lerp(.51,.87,saturate(dot(n,-view)*.6+.4));
+                    half air=1-_NereidTurbidity;
+                    half visible=max(air,exp2(-d*d*.00085));
+                    result=lerp(WaterColumnColor(view,_NereidReefClarity.x)*.55,
+                        half3(.74,.034,.027)*iris,visible);
                 }
                 return half4(result,1);
             }
@@ -294,9 +322,9 @@ Shader "RAID/Nereid Reef"
             #include "Assets/_Game/Threats/Resources/RemoraStretch.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float4 _Tint, _CoralTipLight;
-            float _Glow, _Hide, _BasaltLayers, _ReefRelief, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
+            float _Glow, _PredatorEye, _Hide, _BasaltLayers, _ReefRelief, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
             float4 _WreckDirection, _WreckLampOrigin;
-            float4 _RemoraJaw, _RemoraForward, _RemoraPull;
+            float4 _RemoraJaw, _RemoraForward, _RemoraPull, _PredatorFinish;
             CBUFFER_END
             struct DepthInput {float3 position:POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID};
             struct DepthOutput {float4 clip:SV_POSITION; float3 world:TEXCOORD0;};

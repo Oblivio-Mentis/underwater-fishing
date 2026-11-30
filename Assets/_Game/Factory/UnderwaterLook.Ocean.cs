@@ -16,18 +16,21 @@ namespace Raid
         UnderwaterGrading grading;
         Light oceanFill;
         float oceanFillBase=1.5f;
+        bool oceanFillEnabled;
         int shownState;
         float predatorProximity, breathPhase;
         const float BeamCandela=245f;
         bool lampOn;
         float lampGain=.78f,targetLampGain=.78f,nextLampSample;
         Light diveLamp;
+        Light equipmentFill;
         static readonly int WaterShader=Shader.PropertyToID("_NereidTurbidity");
         static readonly int LampShader=Shader.PropertyToID("_NereidLampForward");
         static readonly int LampOriginShader=Shader.PropertyToID("_NereidLampOriginRange");
         static readonly int LampConeShader=Shader.PropertyToID("_NereidLampCone");
         static readonly int WaterTintShader=Shader.PropertyToID("_NereidWaterTint");
         static readonly int ReefClarityShader=Shader.PropertyToID("_NereidReefClarity");
+        static readonly int WaterLightShader=Shader.PropertyToID("_NereidWaterLight");
         public float WaterBlend=>wetBlend;
         internal Camera DiverCamera => camera;
         internal bool EyeSubmerged => IsEyeUnderwater();
@@ -44,7 +47,13 @@ namespace Raid
             deckGround=RenderSettings.ambientGroundColor;
             grading=UnderwaterGrading.Active;
             foreach(var light in FindObjectsByType<Light>(FindObjectsInactive.Exclude))
-                if(light!=null && light.name=="Ocean reflected fill"){oceanFill=light;oceanFillBase=light.intensity;break;}
+                if(light!=null && light.name=="Ocean reflected fill")
+                {
+                    oceanFill=light;
+                    oceanFillBase=light.intensity;
+                    oceanFillEnabled=light.enabled;
+                    break;
+                }
         }
 
         // The dry ship and the airlock keep their authored ambience; the sea states replace it.
@@ -70,6 +79,16 @@ namespace Raid
             diveLamp.renderMode=LightRenderMode.ForcePixel;
             diveLamp.lightUnit=UnityEngine.Rendering.LightUnit.Candela;
             diveLamp.shadows=LightShadows.None;diveLamp.intensity=BeamCandela;diveLamp.enabled=false;
+            var bounce=new GameObject("Reflected light on the diver's equipment");
+            bounce.transform.SetParent(node.transform,false);
+            bounce.transform.position=eye.TransformPoint(new Vector3(.42f,.11f,.06f));
+            equipmentFill=bounce.AddComponent<Light>();
+            equipmentFill.type=LightType.Point;
+            equipmentFill.range=1.05f;
+            equipmentFill.color=new Color(.98f,.92f,.86f);
+            equipmentFill.lightUnit=UnityEngine.Rendering.LightUnit.Candela;
+            equipmentFill.shadows=LightShadows.None;
+            equipmentFill.enabled=false;
             float outer=Mathf.Cos(.5f*diveLamp.spotAngle*Mathf.Deg2Rad);
             float inner=Mathf.Cos(.5f*diveLamp.innerSpotAngle*Mathf.Deg2Rad);
             Shader.SetGlobalVector(LampConeShader,new Vector4(outer,inner,0,0));
@@ -85,6 +104,8 @@ namespace Raid
                 lampOn=!lampOn;
 
             diveLamp.enabled=lampOn && viewed!=null && !viewed.IsDead && wetBlend>.04f;
+            equipmentFill.enabled=viewed && !viewed.IsDead && !viewed.RemoraOnFace && wetBlend>.04f;
+            equipmentFill.intensity=.18f*wetBlend;
             var lamp=diveLamp.transform;
             var pos=lamp.position;
             var dir=lamp.forward;
@@ -132,8 +153,10 @@ namespace Raid
                     :DiverMotor.NormalViewDistance;
                 if(camera.farClipPlane!=range)camera.farClipPlane=range;
             }
+            float blackout=threats?threats.DefenseBlackout:0;
             float concealment=threats?threats.DefenseConcealment:0;
             bool abyss=RaidWorld.Instance!=null && RaidWorld.Instance.CurrentDepth>=2;
+            Shader.SetGlobalVector(WaterLightShader,new Vector4(abyss?1:-1,blackout,0,0));
             float dryHaze=(1-wetBlend)*concealment;
             Shader.SetGlobalFloat("_RaidDryHaze",dryHaze);
             UpdateDiveLamp(wet);
@@ -145,11 +168,11 @@ namespace Raid
             var state=!wet&&inLock?grading.Airlock:abyss?grading.Abyss:grading.Shallow;
             float gradeBlend=wet?wetBlend:inLock?.65f:0f;
             ApplyAmbient(wet?state:grading.Deck,gradeBlend);
-            float cabinNight=(threats?threats.DefenseBlackout:0)*(1-wetBlend);
-            if(cabinNight>.001f)
+            float cabinNight=blackout*(1-wetBlend);
+            if(blackout>.001f)
             {
-                RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
-                float dim=Mathf.Lerp(1,.23f,cabinNight);
+                // Preserve enough light on nearby fins and hands to read their silhouettes against the dark water.
+                float dim=Mathf.Lerp(1,Mathf.Lerp(.28f,.67f,wetBlend),blackout);
                 RenderSettings.ambientSkyColor*=dim;
                 RenderSettings.ambientEquatorColor*=dim;
                 RenderSettings.ambientGroundColor*=dim;
@@ -169,7 +192,7 @@ namespace Raid
                 clarity.x=Mathf.Lerp(clarity.x,Mathf.Max(.013f,clarity.x),murk);
                 Shader.SetGlobalVector(ReefClarityShader,clarity);
                 // RenderSettings accepts a display-space colour. Our scattering shaders use scene radiance.
-                var fogTint=!abyss && QualitySettings.activeColorSpace==ColorSpace.Linear?waterTint.gamma:waterTint;
+                var fogTint=QualitySettings.activeColorSpace==ColorSpace.Linear?waterTint.gamma:waterTint;
                 RenderSettings.fogColor=Color.Lerp(initialColor,fogTint,wetBlend);
                 Shader.SetGlobalVector(WaterTintShader,(Vector4)waterTint);
                 if(camera!=null)camera.backgroundColor=RenderSettings.fogColor;
@@ -178,10 +201,11 @@ namespace Raid
             Shader.SetGlobalFloat(WaterShader,wetBlend);
             if(oceanFill!=null)
             {
-                // A flat 1.5-intensity fill erased every form in the shallows. On deck it stays;
-                // underwater the sea state decides how much skylight replaces it.
-                float target=wetBlend>0?state.oceanFill:Mathf.Lerp(oceanFillBase,state.oceanFill,gradeBlend);
-                oceanFill.intensity=target*Mathf.Lerp(1,.19f,cabinNight);
+                // The reflected light lifts the equipment silhouette while the helmet illuminates the central subject.
+                float dry=oceanFillEnabled?oceanFillBase:0;
+                float target=Mathf.Lerp(dry,state.oceanFill,wetBlend);
+                oceanFill.enabled=oceanFillEnabled || wetBlend>.01f;
+                oceanFill.intensity=target*Mathf.Lerp(1,Mathf.Lerp(.24f,.72f,wetBlend),blackout);
             }
             // Keep a continuous breathing rhythm as the animal approaches or retreats.
             float danger=wet && viewed!=null && !viewed.IsDead && threats!=null
@@ -231,11 +255,12 @@ namespace Raid
 
         void RestoreOceanSettings()
         {
+            Shader.SetGlobalVector(WaterLightShader,Vector4.zero);
             RenderSettings.ambientMode=deckAmbientMode;
             RenderSettings.ambientSkyColor=deckSky;
             RenderSettings.ambientEquatorColor=deckHorizon;
             RenderSettings.ambientGroundColor=deckGround;
-            if(oceanFill!=null)oceanFill.intensity=oceanFillBase;
+            if(oceanFill!=null){oceanFill.intensity=oceanFillBase;oceanFill.enabled=oceanFillEnabled;}
             if(appliedFog)ResetFog();
             Shader.SetGlobalFloat("_RaidDryHaze",0);
             Shader.SetGlobalFloat("_RaidConcealment",0);

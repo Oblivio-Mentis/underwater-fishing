@@ -1,3 +1,4 @@
+using Raid.Vfx;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -30,7 +31,15 @@ namespace Raid.Nereid
         [SerializeField] DefenseAtmosphereSettings settings;
 
         readonly Mesh[] meshes = new Mesh[SpeciesCount];
+        Vector3 siphonPoint, siphonDirection;
+        bool hasSiphon;
+        readonly TripoSwimRig[] approachRigs=new TripoSwimRig[SpeciesCount];
+        static readonly int SchoolStroke=Shader.PropertyToID("_RaidSchoolStroke");
+        static readonly int SchoolForm=Shader.PropertyToID("_RaidSchoolForm");
+        static readonly int Coverage=Shader.PropertyToID("_RaidPromotion");
+        MaterialPropertyBlock approachBlock;
         readonly MeshRenderer[] swimmers = new MeshRenderer[SlotCapacity];
+        readonly float[] nextSwimmerWake=new float[SlotCapacity];
         readonly MaterialPropertyBlock[,] blocks = new MaterialPropertyBlock[SpeciesCount,2];
         Material material;
         int raidSeed, phase;
@@ -55,6 +64,12 @@ namespace Raid.Nereid
         public DefenseAtmosphereSettings Settings => settings ? settings : Stock;
         public static int SwarmSlotCount => Mathf.Clamp(Stock.silhouetteCount, 35, SlotCapacity);
         public int VisibleCount { get; private set; }
+
+        // Keep the silhouettes and their promoted counterparts the same size during the handoff.
+        internal static float PredatorGrowth(DefenseSpecies species) => species switch {
+            DefenseSpecies.Rammer=>1.72f, DefenseSpecies.Thief=>1.49f,
+            DefenseSpecies.Abductor=>1.53f, DefenseSpecies.Stalker=>1.80f, _=>1f
+        };
 
         public readonly struct OrbitPose
         {
@@ -270,10 +285,12 @@ namespace Raid.Nereid
         {
             if (bound) return;
             bound = true;
+            approachBlock = new MaterialPropertyBlock();
             var profile = Settings;
             material = profile.silhouetteMaterial;
             for (int i = 0; i < SpeciesCount; i++)
             {
+                approachRigs[i]=DefenseCreatureAssets.Rig((DefenseSpecies)i);
                 if (profile.silhouetteMeshes != null && i < profile.silhouetteMeshes.Length)
                     meshes[i] = profile.silhouetteMeshes[i];
                 if (!meshes[i])
@@ -285,19 +302,40 @@ namespace Raid.Nereid
                 blocks[i,0] = new MaterialPropertyBlock();
                 blocks[i,1] = new MaterialPropertyBlock();
             }
+            var squid=approachRigs[(int)DefenseSpecies.Abductor];
+            var anatomy=CreaturePresentationProfile.Load("Abductor");
+            if(squid && anatomy)
+                foreach(var emitter in anatomy.anchors)
+                {
+                    if(emitter.part!=CreaturePart.JetOutlet || !emitter.enabled)continue;
+                    var socket=squid.transform.Find(emitter.bone);
+                    if(!socket)continue;
+                    siphonPoint=squid.transform.InverseTransformPoint(socket.TransformPoint(emitter.position));
+                    siphonDirection=squid.transform.InverseTransformDirection(
+                        socket.TransformDirection(Quaternion.Euler(emitter.euler)*Vector3.forward)).normalized;
+                    hasSiphon=true;
+                    break;
+                }
             if(!material)return;
             var pigmentAndEyes=new[]{material,material};
             var pigment=new[]{material};
             for(int i=0;i<swimmers.Length;i++)
             {
-                var mesh=meshes[i%SpeciesCount];
+                int kind=i%SpeciesCount;
+                var rig=approachRigs[kind];
+                var mesh=rig ? rig.skin.sharedMesh : meshes[kind];
                 if(!mesh)continue;
                 var node=new GameObject("Incoming silhouette "+(i+1),typeof(MeshFilter),typeof(MeshRenderer));
                 node.layer=gameObject.layer;
                 node.transform.SetParent(transform,false);
                 node.GetComponent<MeshFilter>().sharedMesh=mesh;
                 var renderer=swimmers[i]=node.GetComponent<MeshRenderer>();
-                renderer.sharedMaterials=mesh.subMeshCount>1?pigmentAndEyes:pigment;
+                if(rig) renderer.sharedMaterial=rig.skin.sharedMaterial;
+                else renderer.sharedMaterials=mesh.subMeshCount>1?pigmentAndEyes:pigment;
+                // The tip travels outside the resting mesh bounds on a hard turn.
+                var bounds=mesh.bounds;
+                bounds.Expand(Mathf.Max(.5f,bounds.size.z*.28f));
+                renderer.localBounds=bounds;
                 renderer.shadowCastingMode=ShadowCastingMode.Off;
                 renderer.receiveShadows=false;
                 renderer.lightProbeUsage=LightProbeUsage.Off;
@@ -359,20 +397,54 @@ namespace Raid.Nereid
                 Vector3 view = eye.WorldToViewportPoint(point);
                 if (view.z <= .01f || (view.z > 5f && (view.x < -.14f || view.x > 1.14f || view.y < -.18f || view.y > 1.18f)))
                 {swimmer.enabled=false;continue;}
-                if(vessel && !vessel.OutsideDefenseHull(point,heading,pose.Scale))
-                {swimmer.enabled=false;continue;}
                 Quaternion bank = Quaternion.LookRotation(heading) * Quaternion.AngleAxis(pose.Bank,Vector3.forward);
+                if(vessel && !vessel.OutsideDefenseHull(point,heading,pose.Scale) ||
+                    !SquidScenery.PredatorFits((DefenseSpecies)pose.Kind,point,bank,pose.Scale))
+                {swimmer.enabled=false;continue;}
                 swimmer.transform.SetPositionAndRotation(point,bank);
                 swimmer.transform.localScale=unit*pose.Scale;
                 float emerge=phase==1?SwimmerEmergence(raidSeed,i,i<LeadSlots?0:1+(i-LeadSlots)%(PodCount-1),warningReveal):1;
-                for(int surface=0;surface<Mathf.Min(meshes[pose.Kind].subMeshCount,2);surface++)
+                float handoff=handoffs!=null && handoffs[i]>0?Mathf.Clamp01((Time.time-handoffs[i])/HandoffSeconds):0;
+                var motion=SampleStroke(raidSeed,i,pose,orbitAge,agedApproach);
+                var rig=approachRigs[pose.Kind];
+                if(rig)
                 {
-                    var block=blocks[pose.Kind,surface];
-                    block.SetFloat(Fade,reveal*emerge);
-                    float handoff=handoffs!=null && handoffs[i]>0?Mathf.Clamp01((Time.time-handoffs[i])/HandoffSeconds):0;
-                    block.SetFloat(Handoff,handoff);
-                    block.SetVector(Motion,SampleStroke(raidSeed,i,pose,orbitAge,agedApproach));
-                    swimmer.SetPropertyBlock(block,surface);
+                    var bounds=rig.skin.sharedMesh.bounds;
+                    float amplitude=FinFlex[pose.Kind]*bounds.size.z*.79f;
+                    approachBlock.SetVector(SchoolStroke,new Vector4(motion.x,motion.y,pose.Kind+1,amplitude));
+                    approachBlock.SetVector(SchoolForm,new Vector4(bounds.min.z,1f/Mathf.Max(.01f,bounds.size.z),handoff,0));
+                    float rangeFade=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(range*.79f,range,Vector3.Distance(eye.transform.position,point)));
+                    approachBlock.SetFloat(Coverage,reveal*emerge*rangeFade);
+                    swimmer.SetPropertyBlock(approachBlock);
+                    if(handoff<=0 && reveal*emerge>.48f && (point-eye.transform.position).sqrMagnitude<42*42 &&
+                        Time.time>=nextSwimmerWake[i])
+                    {
+                        bool squid=pose.Kind==(int)DefenseSpecies.Abductor;
+                        float churn=Mathf.Clamp01(pose.Velocity.magnitude*.085f+Mathf.Abs(pose.Bank)*.019f);
+                        float sweep=Mathf.Sin(motion.x-4.1f);
+                        // A tail sheds a vortex near the end of each sweep, and the squid pumps on contraction.
+                        if(squid?hasSiphon && Mathf.Cos(motion.x)>.62f:Mathf.Abs(sweep)>.74f)
+                        {
+                            var localTail=new Vector3(bounds.center.x+sweep*amplitude*motion.y,bounds.center.y,bounds.min.z);
+                            var outlet=squid?siphonPoint:localTail;
+                            var lateral=bank*Vector3.right;
+                            var flow=squid?bank*siphonDirection:(-heading-lateral*(sweep*.48f)).normalized;
+                            FishingWake.SwimPulse(point+bank*(outlet*pose.Scale),flow,lateral,pose.Velocity,
+                                pose.Scale*Mathf.Lerp(.31f,.61f,churn),Mathf.Lerp(.40f,.86f,churn));
+                            nextSwimmerWake[i]=Time.time+Mathf.Lerp(.91f,.36f,churn);
+                        }
+                    }
+                }
+                else
+                {
+                    for(int surface=0;surface<Mathf.Min(meshes[pose.Kind].subMeshCount,2);surface++)
+                    {
+                        var block=blocks[pose.Kind,surface];
+                        block.SetFloat(Fade,reveal*emerge);
+                        block.SetFloat(Handoff,handoff);
+                        block.SetVector(Motion,motion);
+                        swimmer.SetPropertyBlock(block,surface);
+                    }
                 }
                 swimmer.enabled=true;
                 VisibleCount++;

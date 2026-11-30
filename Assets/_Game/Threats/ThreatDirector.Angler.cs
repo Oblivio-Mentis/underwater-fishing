@@ -26,7 +26,8 @@ namespace Raid
         float HunterRadius => P.bodyRadius * Nereid.DefenseAtmosphereView.Stock.bodyScale;
         float BiteRadius => P.biteRadius * Nereid.DefenseAtmosphereView.Stock.bodyScale;
         float AnglerScale => (depthTier > 1 ? P.deepSpeedMultiplier : 1)*NightSpeed;
-        public bool AnglerPresent => reefState.Value.Active && state.Value.PredatorHealth > 0;
+        public bool AnglerPresent => reefState.Value.Active && (Nereid.NereidVessel.Active
+            ? TryGetOceanStalker(out _) : state.Value.PredatorHealth > 0);
         public int BiteSequence => state.Value.BiteSequence;
         public int BiteVictim => state.Value.BiteVictim;
         public Vector3 BiteDirection => state.Value.BiteDirection;

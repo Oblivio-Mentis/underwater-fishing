@@ -235,7 +235,7 @@ namespace Raid
             _nextSend = Time.unscaledTime + Mathf.Max(0.02f, tuning.sendInterval);
             Vector2 move = controlling ? _move.ReadValue<Vector2>() : Vector2.zero;
             float vertical = walking ? (controlling&&_localJumpQueued?1f:0f) : controlling ? _rise.ReadValue<float>() - _sink.ReadValue<float>() : 0f;
-            bool sprint = controlling && _sprint.IsPressed();
+            bool sprint = walking && controlling && _sprint.IsPressed();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (!walking && !UI.UiInputGate.Blocked && Time.unscaledTime < qaMoveUntil) move = qaMove;
             if (!walking && !UI.UiInputGate.Blocked && Time.unscaledTime < qaSwimUntil &&
@@ -244,7 +244,6 @@ namespace Raid
                 LookAtConsole(qaSwimTarget);
                 move = Vector2.up;
                 vertical = 0;
-                sprint = true;
             }
 #endif
             SubmitInput(new Vector3(move.x, vertical, move.y), _yaw, _pitch, sprint);
@@ -326,8 +325,7 @@ namespace Raid
                 // Previous scenes and open water retain their original pitch-driven swimming.
                 Vector3 direction = Quaternion.Euler(_serverPitch, _serverYaw, 0f) * new Vector3(axes.x, 0f, axes.z);
                 direction = Vector3.ClampMagnitude(direction + Vector3.up * axes.y, 1f);
-                float speed = Mathf.Max(0f,tuning.swimSpeed)*equipmentPace*speedScale*(SpeedMultiplier+Mathf.Clamp(Personal(SkillLine.Fins),0,.45f))*
-                    (_serverSprint?Mathf.Max(1f,tuning.sprintMultiplier):1);
+                float speed = Mathf.Max(0f,tuning.swimSpeed)*equipmentPace*speedScale*(SpeedMultiplier+Mathf.Clamp(Personal(SkillLine.Fins),0,.45f));
                 if(skillEquipment?.HandsFull==true)speed*=Mathf.Lerp(.68f,1,Mathf.Clamp(Personal(SkillLine.CargoCarry),0,.65f));
                 bool inHatch=Nereid.NereidAirlock.Active?.Contains(transform.position)==true;
                 if(inHatch)dashUntil=0;
@@ -364,7 +362,7 @@ namespace Raid
             state.Yaw = _serverYaw;
             state.Pitch = _serverPitch;
             state.BodyRotation=transform.rotation;
-            state.Sprinting=_serverSprint && active && axes.sqrMagnitude>.04f && (state.Position-_previousPosition).sqrMagnitude>.000001f;
+            state.Sprinting=walking && _serverSprint && active && axes.sqrMagnitude>.04f && (state.Position-_previousPosition).sqrMagnitude>.000001f;
             state.Inside = IsSealedInterior(state.Position);
             state.Trapped = IsTrapped;
             TickExpeditionSkills(state.Inside,Time.fixedDeltaTime);
@@ -473,6 +471,8 @@ namespace Raid
             var state=_state.Value; state.Oxygen=Mathf.Max(state.Oxygen,tuning.rescueOxygen); _state.Value=state;
         }
 
+        float observedHealth=-1,pendingBlood,nextDamagePlume;
+
         private void LateUpdate()
         {
             if (!IsClientInitialized) return;
@@ -482,6 +482,22 @@ namespace Raid
                 transform.position = Vector3.Lerp(transform.position, _state.Value.Position, blend);
                 Quaternion rotation=IsDead?_state.Value.BodyRotation:Quaternion.Euler(0f,_state.Value.Yaw,0f);
                 transform.rotation = Quaternion.Slerp(transform.rotation, rotation, blend);
+            }
+            float health=Health;
+            float loss=observedHealth<0?0:Mathf.Max(0,observedHealth-health);
+            observedHealth=health;
+            if(IsInside)pendingBlood=0;
+            else
+            {
+                pendingBlood+=loss;
+                if(pendingBlood>.15f && Time.time>=nextDamagePlume)
+                {
+                    var side=transform.right*(IsOwner?.36f:.14f);
+                    var source=transform.position+side+transform.forward*.24f+Vector3.up*.32f;
+                    UnderwaterParticles.Blood(source,side+transform.forward*.12f,Mathf.Lerp(.37f,.86f,pendingBlood/13f),impact:pendingBlood>2.5f);
+                    pendingBlood=0;
+                    nextDamagePlume=Time.time+.43f;
+                }
             }
             if (IsOwner && _camera != null) UpdateOwnerView();
         }

@@ -17,6 +17,7 @@ namespace Raid.Nereid.Editor
         {
             public string label;
             public Func<bool> ready;
+            public Func<string> details;
             public float seconds;
         }
         sealed class SavedDiver
@@ -89,6 +90,9 @@ namespace Raid.Nereid.Editor
                 var seen = new HashSet<long>();
                 var zones = new HashSet<string>();
                 int capacity = Math.Min(fish.Length, fish.First().HabitatPopulationLimit);
+                var predators = (SyncList<ThreatDirector.AttackerSnapshot>)Field(threats, "defenseActors").GetValue(threats);
+                var births = new Dictionary<DefenseSpecies, int>();
+                var legacy = (SyncVar<ThreatDirector.ThreatSnapshot>)Field(threats, "state").GetValue(threats);
                 float closestFish = float.PositiveInfinity, stalkerDistance = 0f, eelDistance = 0f;
                 yield return Wait($"Depth {depth} fills its habitats with the crew on board", () =>
                 {
@@ -104,19 +108,35 @@ namespace Raid.Nereid.Editor
                         closestFish = Mathf.Min(closestFish, distance);
                         zones.Add(animal.HabitatName);
                     }
-                    if (stalkerDistance == 0f && threats.AnglerPresent)
+                    if (legacy.Value.PredatorHealth > 0 || threats.DefenseActorCount != 0)
+                        throw new InvalidOperationException("Duplicate legacy hunter or unexpected siege actor during ordinary patrol");
+                    foreach (var predator in predators)
                     {
-                        stalkerDistance = Mathf.Sqrt(ship.HullDistanceSquared(threats.AnglerPosition));
-                        if (stalkerDistance < ship.predatorArrivalClearance) throw new InvalidOperationException("Stalker arrived beside hull");
+                        if (!predator.ocean) throw new InvalidOperationException("Non-patrol actor in open water");
+                        if (births.TryGetValue(predator.kind, out var seenId))
+                        {
+                            if (seenId != predator.id) throw new InvalidOperationException($"Duplicate {predator.kind} patrol");
+                            continue;
+                        }
+                        float distance = Mathf.Sqrt(ship.HullDistanceSquared(predator.position));
+                        if (distance < ship.predatorArrivalClearance)
+                            throw new InvalidOperationException($"{predator.kind} arrived {distance:F1} m from the hull");
+                        births.Add(predator.kind, predator.id);
+                        if (predator.kind == DefenseSpecies.Stalker)
+                        {
+                            if (!threats.AnglerPresent || threats.AnglerPosition != predator.position)
+                                throw new InvalidOperationException("HUD hunter and world patrol disagree");
+                            stalkerDistance = distance;
+                        }
                     }
                     if (eelDistance == 0f && threats.Reef.HasEel)
                     {
                         eelDistance = Mathf.Sqrt(ship.HullDistanceSquared(threats.Reef.Eel));
                         if (eelDistance < ship.predatorArrivalClearance) throw new InvalidOperationException("Net eel arrived beside hull");
                     }
-                    return active >= capacity && stalkerDistance > 0 && (depth == 1 || eelDistance > 0);
-                }, 40);
-                passed.Add($"Depth {depth}: {capacity} fish across {zones.Count} habitats, closest arrival {closestFish:F1} m, Stalker {stalkerDistance:F1} m"
+                    return active >= capacity && births.Count == 5 && stalkerDistance > 0 && (depth == 1 || eelDistance > 0);
+                }, 40, () => $"Depth {depth}: fish {fish.Count(f=>f.InHabitat)}/{capacity}; wild species {string.Join(", ",births.Keys)}; NetEel {threats.Reef.HasEel}");
+                passed.Add($"Depth {depth}: {capacity} fish across {zones.Count} habitats, closest arrival {closestFish:F1} m, {births.Count} distinct ocean patrols, Stalker {stalkerDistance:F1} m"
                     + (depth == 2 ? $", Net eel {eelDistance:F1} m" : ""));
                 var start = threats.AnglerPosition;
                 yield return Wait($"Depth {depth} Stalker swims on patrol", () => Vector3.Distance(start, threats.AnglerPosition) > 2f, 14);
@@ -179,41 +199,31 @@ namespace Raid.Nereid.Editor
             yield return Wait("Wild stalker enters the shallow reef on patrol",
                 ()=>threats.AnglerPresent && !threats.Reef.Deep && threats.AnglerStage==ThreatDirector.HuntStage.Watching,10);
             int bites=threats.BiteSequence;
-            Place(AnglerWater(12f));
-            yield return Wait("Stalker surveys a distant diver without raising the fight overlay",()=>
-                threats.AnglerStage==ThreatDirector.HuntStage.Survey && threats.NearbyDanger(diver.transform.position, engagedAnglerOnly:true)==0 &&
-                UnderwaterLook.Instance.WaterBlend>.95f && RenderSettings.fogDensity>.03f && RenderSettings.fogDensity<.05f);
+            var deck=NereidDeckNavigation.CrewSpawn(0,new Vector3(1,1.1f,1));
+            Place(AnglerWater(9f));
+            yield return Wait("Shelf water uses the authored underwater sightline",()=>
+                UnderwaterLook.Instance.WaterBlend>.95f && RenderSettings.fogDensity>.03f && RenderSettings.fogDensity<.05f,6);
             float shelfFog=RenderSettings.fogDensity;
             float shelfExtinction=Shader.GetGlobalVector("_NereidReefClarity").x;
-            Place(NereidDeckNavigation.CrewSpawn(0,new Vector3(1,1.1f,1)));
-            yield return Wait("Shelter ends observation before a charge",
-                ()=>diver.IsInside && threats.AnglerStage==ThreatDirector.HuntStage.Recovery && threats.BiteSequence==bites);
-            Vector3 retreatFrom=threats.AnglerPosition;
-            yield return Wait("Living stalker swims away during recovery",
-                ()=>threats.AnglerPresent && threats.AnglerStage==ThreatDirector.HuntStage.Recovery &&
-                    (threats.AnglerPosition-retreatFrom).sqrMagnitude>.6f*.6f,6);
-            yield return Wait("Return to patrol without biting the sheltered target",
-                ()=>threats.AnglerStage==ThreatDirector.HuntStage.Watching && threats.BiteSequence==bites,threats.anglerProfile.surveyCooldown+2);
-            float health=diver.Oxygen;
-            Place(AnglerWater(3.6f));
-            yield return Wait("Stalker notices the diver and starts circling",()=>threats.AnglerStage==ThreatDirector.HuntStage.Circle);
-            yield return Wait("Stalker gives a display before contact",()=>threats.AnglerStage==ThreatDirector.HuntStage.Display,8);
-            yield return Wait("Stalker charges after its warning",()=>threats.AnglerStage==ThreatDirector.HuntStage.Pursuit);
-            yield return Wait("Swept bite removes oxygen exactly once",()=>diver.Oxygen<=health-10 && threats.BiteSequence==bites+1 && threats.Message.Contains("Сталкер"));
-            yield return Wait("Stalker overshoots past the diver after the bite",()=>threats.AnglerStage==ThreatDirector.HuntStage.Overshoot);
-            Place(new Vector3(1,1.1f,1));
-            yield return Wait("Stalker loses its prey in shelter and withdraws",()=>threats.AnglerStage==ThreatDirector.HuntStage.Recovery,6);
-            yield return Wait("Stalker returns to patrol",()=>threats.AnglerStage==ThreatDirector.HuntStage.Watching,8);
-            bites=threats.BiteSequence;
             Place(AnglerWater(3.8f));
-            yield return Wait("Patrolling Stalker circles a second time",()=>threats.AnglerStage==ThreatDirector.HuntStage.Circle);
-            yield return Wait("Second display",()=>threats.AnglerStage==ThreatDirector.HuntStage.Display,8);
-            yield return Wait("Lunge is committed before dodging",()=>threats.AnglerStage==ThreatDirector.HuntStage.Pursuit);
-            health=diver.Oxygen;
-            Place(AnglerWater(7.8f,diver.transform.position-threats.AnglerPosition));
-            yield return Wait("A sideways dodge avoids the committed lunge and the Stalker repositions",()=>
-                threats.AnglerStage is ThreatDirector.HuntStage.Overshoot or ThreatDirector.HuntStage.Circle or ThreatDirector.HuntStage.Recovery &&
-                threats.BiteSequence==bites && diver.Oxygen>health-8);
+            yield return Wait("Wild Stalker warns a reachable swimmer",()=>threats.AnglerStage==ThreatDirector.HuntStage.Display &&
+                threats.OceanAttackNear(diver.transform.position),10);
+            Place(deck);
+            yield return Wait("Entering shelter cancels the warned attack",()=>diver.IsInside &&
+                threats.AnglerStage==ThreatDirector.HuntStage.Recovery && threats.BiteSequence==bites,5);
+            yield return Wait("Stalker resumes patrol after the prey escapes",()=>threats.AnglerPresent &&
+                threats.AnglerStage==ThreatDirector.HuntStage.Watching && threats.BiteSequence==bites,9);
+            Place(AnglerWater(3.9f));
+            yield return Wait("Stalker winds up for a second encounter",()=>threats.AnglerStage==ThreatDirector.HuntStage.Display,10);
+            var chargeFrom=threats.AnglerPosition;
+            float health=diver.Health;
+            yield return Wait("Stalker lunges from its telegraph",()=>threats.AnglerStage==ThreatDirector.HuntStage.Pursuit ||
+                threats.BiteSequence==bites+1 && Vector3.Distance(chargeFrom,threats.AnglerPosition)>.35f,5);
+            yield return Wait("One Stalker bite hits the correct diver and damages the suit",()=>
+                threats.BiteSequence==bites+1 && threats.BiteVictim==diver.OwnerId && diver.Health<health,4);
+            Place(deck);
+            yield return Wait("The Stalker returns to patrol without a second bite",()=>diver.IsInside && threats.AnglerPresent &&
+                threats.AnglerStage==ThreatDirector.HuntStage.Watching && threats.BiteSequence==bites+1,8);
             Place(ThreatDirector.ClamBed+Vector3.up*.21f);
             yield return Wait("Bottom trap closes and holds",()=>diver.IsTrapped&&threats.Reef.ClamClosed);
             diver.Rescue();
@@ -307,22 +317,22 @@ namespace Raid.Nereid.Editor
                 Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
         }
 
-        static Vector3 AnglerWater(float distance, Vector3 awayFromAim=default)
+        static Vector3 AnglerWater(float distance)
         {
             var at=threats.AnglerPosition;
-            var forward=awayFromAim.sqrMagnitude>.1f ? Vector3.Cross(awayFromAim,Vector3.up).normalized : Vector3.forward;
-            for(int i=0;i<8;i++)
+            var forward=Vector3.ProjectOnPlane(threats.ReefHunterHeading,Vector3.up).normalized;
+            if(forward.sqrMagnitude<.01f)forward=Vector3.forward;
+            for(int i=0;i<16;i++)
             {
-                var direction=Quaternion.AngleAxis(i*45,Vector3.up)*forward;
-                if(awayFromAim.sqrMagnitude>.1f && Mathf.Abs(Vector3.Dot(direction,awayFromAim.normalized))>.38f)continue;
-                var point=at+direction*distance+Vector3.up*.1f;
-                if(NereidVessel.Active.ContainsSealed(point) || NereidAirlock.Active?.Contains(point)==true)continue;
-                if(Physics.CheckSphere(point,.48f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
-                if(!Physics.Linecast(at,point,out var hit,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) ||
-                    hit.collider.GetComponentInParent<DiverMotor>()!=null)
+                var direction=Quaternion.AngleAxis(i*22.5f,Vector3.up)*forward;
+                var chest=at+direction*distance;
+                var point=chest-Vector3.up*.60f;
+                if(!MarineSpawn.InOpenWater(world.CurrentDepth,point,.55f))continue;
+                int mask=Physics.DefaultRaycastLayers & ~(1<<ThreatDirector.RaiderLayer);
+                if(!Physics.SphereCast(at,.38f,direction,out _,distance,mask,QueryTriggerInteraction.Ignore))
                     return point;
             }
-            throw new InvalidOperationException("No open water for the Stalker encounter fixture.");
+            throw new InvalidOperationException("No open approach for the Stalker encounter");
         }
 
         static void Stage(int tier)
@@ -366,7 +376,7 @@ namespace Raid.Nereid.Editor
             typeof(RaidWorld).GetMethod("CompleteTravel",Private).Invoke(world,null);
             Physics.SyncTransforms();
         }
-        static Until Wait(string label,Func<bool> condition,float seconds=3)=>new(){label=label,ready=condition,seconds=seconds};
+        static Until Wait(string label,Func<bool> condition,float seconds=3,Func<string> details=null)=>new(){label=label,ready=condition,seconds=seconds,details=details};
         static Until Pause(float seconds)
         {
             float time=Time.time+seconds;return Wait(null,()=>Time.time>=time,seconds+2);
@@ -381,7 +391,7 @@ namespace Raid.Nereid.Editor
                 {
                     if(!waiting.ready())
                     {
-                        if(EditorApplication.timeSinceStartup>deadline)throw new TimeoutException(waiting.label??"Fixed tick timeout.");
+                        if(EditorApplication.timeSinceStartup>deadline)throw new TimeoutException(waiting.details?.Invoke()??waiting.label??"Fixed tick timeout.");
                         return;
                     }
                     if(waiting.label!=null)passed.Add(waiting.label);

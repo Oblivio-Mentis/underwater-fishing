@@ -266,6 +266,9 @@ namespace Raid.UI
             {
                 HudWarnings.Signal.Dead=>(p.Spectating?"Наблюдение · "+UiText.HudPlayerName(p.Spectating):p.IsConsumed?"Вас проглотил левиафан":"Водолаз погиб",
                     !p.IsConsumed && !p.CanRespawn && c.Players.Exists(other=>other && other!=p && !other.IsHelpless)?"Напарник может вас спасти":"",Mark.Helmet,false),
+                HudWarnings.Signal.Trap when p.RemoraOnFace && p.CanBreakRaidGrip=>("Присоска закрыла обзор","Удерживайте F, чтобы сорвать её с маски",Mark.Glove,true),
+                HudWarnings.Signal.Trap when p.RemoraOnFace=>("Присоска закрыла обзор","Напарнику нужно подцепить её гарпуном и смотать трос",Mark.Glove,true),
+                HudWarnings.Signal.Trap when p.ThiefHolding=>("Вор тащит вас","Выберите рыбу и выбросьте её на Q",Mark.Glove,true),
                 HudWarnings.Signal.Trap when p.CanBreakRaidGrip=>("Хищник держит вас","Удерживайте F, чтобы вырваться",Mark.Glove,true),
                 HudWarnings.Signal.Trap when p.RaidGripVisual!=0=>("Хищник тащит вас","Напарник может освободить вас",Mark.Glove,true),
                 HudWarnings.Signal.Trap=>("Костюм зажат","Напарник может разжать створки",Mark.Glove,true),

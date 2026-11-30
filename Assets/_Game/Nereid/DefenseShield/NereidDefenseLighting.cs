@@ -18,6 +18,8 @@ namespace Raid.Nereid
         [Min(0)] public float searchIntensity=2150;
         [Min(15)] public float searchRange=190;
         [Min(1)] public float turnSpeed=96;
+        [Tooltip("Fraction of normal cabin light retained during the assault.")]
+        [Range(.02f,.5f)] public float emergencyWorkLight=.12f;
         readonly Vector4[] origins=new Vector4[LampCount];
         readonly Vector4[] directions=new Vector4[LampCount];
         readonly List<(Light source,float intensity)> workLights=new();
@@ -46,37 +48,52 @@ namespace Raid.Nereid
             }
         }
 
-        public void Present(bool active,Vector3 target,Vector3 flankTarget,double clock,float darkness=0)
+        public void Present(DefensePhase phase,Vector3 target,Vector3 flankTarget,double clock,float darkness,float phaseAge)
         {
-            AlarmActive=active;Target=target;
-            float flash=.32f+.68f*Mathf.Pow(.5f+.5f*Mathf.Cos((float)(clock%1.4)*Mathf.PI*2/1.4f),1.65f);
-            PresentWorkLights(darkness,clock);
+            AlarmActive=phase is DefensePhase.Encirclement or DefensePhase.Assault or DefensePhase.Resolution;
+            Target=target;
+            float release=1f-Mathf.SmoothStep(0f,1f,phaseAge/2.8f);
+            float alert=phase switch {
+                DefensePhase.Encirclement => Mathf.SmoothStep(0,1,phaseAge/1.8f),
+                DefensePhase.Assault or DefensePhase.Resolution => 1f,
+                DefensePhase.Recovery => release,
+                _ => 0f
+            };
+            float flash=.28f+.72f*Mathf.SmoothStep(0,1,.5f+.5f*Mathf.Cos((float)(clock%2.4)*Mathf.PI*2/2.4f));
+            PresentWorkLights(darkness);
             float focusSide=transform.InverseTransformPoint(target).x<0?-1:1;
             foreach(var lamp in alarmLights)
             {
-                lamp.enabled=active;
+                lamp.enabled=alert>.001f;
                 float signedSide=transform.InverseTransformPoint(lamp.transform.position).x*focusSide;
                 float bearing=Mathf.Lerp(.45f,1.13f,Mathf.InverseLerp(-2.6f,2.6f,signedSide));
-                lamp.intensity=alarmIntensity*flash*bearing;
+                lamp.intensity=alarmIntensity*alert*flash*bearing;
             }
             float flankSide=transform.InverseTransformPoint(flankTarget).x<0?-1:1;
             var eye=UnderwaterLook.Instance?UnderwaterLook.Instance.DiverCamera:Camera.main;
             bool depth=eye && eye.TryGetComponent<UniversalAdditionalCameraData>(out var data) && data.requiresDepthTexture;
+            bool anyBeam=false;
             for(int i=0;i<searchlights.Length;i++)
             {
                 var lamp=searchlights[i];
                 var axis=lamp.transform;
-                bool selected=active;
-                lamp.enabled=selected;
-                lamp.intensity=searchIntensity;
-                volumes[i].enabled=selected&&depth;
                 float side=i<2?-1:1;
+                bool lead=side==focusSide && i%2==0;
+                bool flank=side==flankSide && (focusSide==flankSide ? i%2==1 : i%2==0);
+                // The spotter picks up the front first. The other projectors fan out as it closes.
+                float ignition=lead?.12f:flank?.26f:.39f;
+                float power=Mathf.SmoothStep(0,1,Mathf.InverseLerp(ignition,.96f,darkness));
+                if(phase==DefensePhase.Idle)power=0;
+                if(phase==DefensePhase.Recovery)power*=release;
+                bool selected=power>.001f;
+                anyBeam|=selected;
+                lamp.enabled=selected;
+                lamp.intensity=searchIntensity*power;
+                volumes[i].enabled=selected&&depth;
                 Vector3 outward=transform.right*side;
                 float sweep=Mathf.Sin((float)clock*(i%2==0?.36f:.51f)+i*1.76f);
                 Vector3 scan=Quaternion.AngleAxis((i%2==0?-28:34)+sweep*22,Vector3.up)*outward;
                 Vector3 desired=scan*(searchRange*.72f)+Vector3.up*(1.8f+(i%2)*8+sweep*4);
-                bool lead=side==focusSide && i%2==0;
-                bool flank=side==flankSide && (focusSide==flankSide ? i%2==1 : i%2==0);
                 Vector3 focus=lead?target:flankTarget;
                 if((lead || flank) && Vector3.Dot((focus-axis.position).normalized,outward)>.22f)
                     desired=focus-axis.position;
@@ -84,14 +101,14 @@ namespace Raid.Nereid
                     axis.rotation=Quaternion.RotateTowards(axis.rotation,Quaternion.LookRotation(desired),turnSpeed*Time.deltaTime);
                 var pos=axis.position;var direction=axis.forward;
                 origins[i]=new Vector4(pos.x,pos.y,pos.z,selected?lamp.range:0);
-                directions[i]=new Vector4(direction.x,direction.y,direction.z,selected?searchIntensity:0);
+                directions[i]=new Vector4(direction.x,direction.y,direction.z,selected?lamp.intensity:0);
             }
-            Shader.SetGlobalFloat(Activity,active?1:0);
+            Shader.SetGlobalFloat(Activity,anyBeam?1:0);
             Shader.SetGlobalVectorArray(Origins,origins);
             Shader.SetGlobalVectorArray(Directions,directions);
         }
 
-        void PresentWorkLights(float darkness,double clock)
+        void PresentWorkLights(float darkness)
         {
             if(darkness>.005f && !workLightsCached)
             {
@@ -118,9 +135,8 @@ namespace Raid.Nereid
                     }
                 }
             }
-            float gain=Mathf.Lerp(1,.065f,darkness);
-            gain*=1-darkness*.11f*Mathf.Pow(Mathf.Abs(Mathf.Sin((float)clock*4.37f)),12);
-            if(Mathf.Abs(gain-WorkLightGain)<.018f && gain<.999f || gain==1 && WorkLightGain==1)return;
+            float gain=Mathf.Lerp(1,emergencyWorkLight,darkness);
+            if(Mathf.Abs(gain-WorkLightGain)<.004f && gain<.999f || gain==1 && WorkLightGain==1)return;
             WorkLightGain=gain;
             foreach(var lamp in workLights)if(lamp.source)lamp.source.intensity=lamp.intensity*gain;
             foreach(var panel in lightPanels)
@@ -136,7 +152,11 @@ namespace Raid.Nereid
 
         void OnDisable()
         {
-            PresentWorkLights(0,0);
+            PresentWorkLights(0);
+            foreach(var lamp in searchlights)if(lamp)lamp.enabled=false;
+            foreach(var volume in volumes)if(volume)volume.enabled=false;
+            foreach(var alarm in alarmLights)if(alarm)alarm.enabled=false;
+            AlarmActive=false;
             Shader.SetGlobalFloat(Activity,0);
         }
     }

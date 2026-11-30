@@ -106,7 +106,7 @@ namespace Raid
                 {
                     rig.timer = 0;
                     int direction = (rig.cycle++ & 1) == 0 ? 1 : -1;
-                    if (threats && (threats.AnglerPosition-rig.position).sqrMagnitude < Fishery.trapPredatorDistance*Fishery.trapPredatorDistance)
+                    if (threats && threats.OceanPredatorNear(rig.position,Fishery.trapPredatorDistance))
                         rig.health = Mathf.Max(0,rig.health-Fishery.cageNearbyDamage/strength);
                     var pull = Vector3.right*(direction*Fishery.cageNearbyDamage);
                     RigUser(rig.operatorId)?.ApplyTetherMotion(pull);

@@ -131,7 +131,7 @@ namespace Raid.Nereid
 
             Transform parent=deep?abyss.transform:shoal.transform;
             Publish(label+" / landmarks",foundations,deep?basalt:rock,true,parent);
-            Publish(label+" / rock fragments and colonies",dressing,deep?basalt:rock,false,parent)
+            Publish(label+" / rock fragments and colonies",dressing,deep?basalt:rock,false,parent,squidCover:true)
                 .GetComponent<MeshRenderer>().shadowCastingMode=ShadowCastingMode.Off;
             Publish(label+" / lanterns",glow,bioluminescence,false,parent)
                 .GetComponent<MeshRenderer>().shadowCastingMode=ShadowCastingMode.Off;

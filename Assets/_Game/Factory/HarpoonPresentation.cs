@@ -95,7 +95,7 @@ namespace Raid
             var actor=owner.IsDead?owner.Spectating:owner;
             var uiRoot=UI.UiRoot.Instance;
             bool panelPress=actor!=null&&uiRoot!=null&&uiRoot.Page==UI.UiPage.Terminal&&hands.HasPanelPress(actor);
-            bool visible=(!UI.UiInputGate.Modal||panelPress)&&actor!=null&&!actor.IsDead;
+            bool visible=(!UI.UiInputGate.Modal||panelPress)&&actor!=null&&!actor.IsDead&&!actor.RemoraOnFace;
             if(actor!=viewed)
             {
                 viewed=actor;viewedTool=actor==null?null:actor.GetComponent<HarpoonTool>();

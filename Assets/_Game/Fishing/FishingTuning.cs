@@ -45,6 +45,8 @@ namespace Raid
         [Min(0), Tooltip("Radius of the forgiving sphere-cast used when the exact aim ray misses a fish.")] public float hitAssistRadius = .16f;
         public float assistRange = 3f;
         public float assistBonus = 0.4f;
+        [Range(-1f, 1f)] public float cooperationAlignment = 0.7f;
+        [Min(1f)] public float unsupportedBurstMultiplier = 3f;
         public float obstructionGrace = 1.5f;
         public float escapeRecoverySeconds = 2f;
         public float respawnSeconds = 10f;

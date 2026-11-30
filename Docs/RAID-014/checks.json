@@ -1,0 +1,25 @@
+﻿{
+    "assemblySha256":  "934FB2B0E2AE56EBE1574AD415A31237239F96C4BBC26121380DC3B7FA106F97",
+    "includedPullRequests":  [
+                                 7,
+                                 8,
+                                 9,
+                                 10,
+                                 11
+                             ],
+    "tests":  {
+                  "failed":  0,
+                  "total":  42,
+                  "passed":  42
+              },
+    "upstream":  "a3900cf37c924ef212aaa835964fd647cff80298",
+    "collision":  "passed: thin wall, body grazing, initial overlap, transformed ship, interior recovery, open hatch, released fish",
+    "date":  "2026-11-21",
+    "limits":  [
+                   "Test fixtures repositioned divers; predators paused for isolated fishing test",
+                   "Human game feel and Steam with separate accounts/devices not tested"
+               ],
+    "network":  "passed: editor host and independent Windows client over loopback",
+    "backupBranch":  "backup/before-upstream-20261121",
+    "build":  "Windows x64 Development, 0 errors, 0 warnings"
+}

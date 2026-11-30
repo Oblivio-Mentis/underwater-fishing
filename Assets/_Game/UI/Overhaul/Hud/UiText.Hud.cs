@@ -29,7 +29,7 @@ namespace Raid.UI
         public const string HudCargoEmpty="Доставьте улов, чтобы начать подъём";
         public const string HudLootPrompt="E — подобрать технический груз";
         public const string HudLootOccupied="Вы уже переносите технический груз";
-        public const string HudAssistPrompt="Удерживать E — помочь напарнику с тросом";
+        public const string HudAssistPrompt="ЛКМ — попасть гарпуном в ту же рыбу";
         public const string HudFishPrompt="ЛКМ — выстрелить гарпуном";
         public const string HudReelPrompt="Удерживать ЛКМ — подтягивать рыбу";
         public const string HudFishOccupied="Рыба уже зацеплена";

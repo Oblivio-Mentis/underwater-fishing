@@ -16,7 +16,7 @@ namespace Raid
             public FieldCondition condition;
             public int seed, budget, spent, wave, lost, returned, impact;
             public ulong promoted;
-            public float integrity, maximum, severity, impactStrength;
+            public float integrity, maximum, severity, impactStrength, initialBlackout;
             public double phaseAt, beginsAt, impactAt, assaultAt, blackoutFadeAt;
             public Vector3 impactPoint, approachStart, approachEnd;
             public bool breached, provoked;
@@ -25,15 +25,15 @@ namespace Raid
 
         public struct AttackerSnapshot
         {
-            public int id, victim, group, slot;
+            public int id, victim, group, slot, remoraPullOwner, contactSerial;
             public DefenseSpecies kind;
             public AttackerPose pose;
             public FishBehaviour fightPhase;
             public int fightTug;
             public DefenseUrgency urgency;
             public Vector3 position, forward, impactOffset, snatchPoint, tongueAim, remoraPull;
-            public Vector3 velocity, shieldContact;
-            public bool shieldAttached;
+            public Vector3 velocity, shieldContact, remoraGrip, impactWorld;
+            public bool shieldAttached, ocean;
             public float scale, effort, fightRemaining;
             public byte hookCount;
             public double poseAt, stolenAt, tongueGripAt, tongueReleasedAt, fightAt;
@@ -49,7 +49,8 @@ namespace Raid
         {
             public int id;
             public double at;
-            public Vector3 center, forward;
+            public Vector3 center, forward, head, tail;
+            public float scale;
         }
         readonly SyncList<InkCloud> inkClouds=new();
         int inkSerial;
@@ -63,21 +64,30 @@ namespace Raid
 
         public DefenseSnapshot Defense => defenseState.Value;
         public bool DefenseActive => Defense.phase!=DefensePhase.Idle;
-        public int DefenseActorCount => defenseActors.Count;
+        public int DefenseActorCount => DefenseActive?defenseActors.Count:0;
         public AttackerSnapshot DefenseActorAt(int index) => defenseActors[index];
         public float DefenseAge => Mathf.Max(0,(float)(DefenseClock-Defense.phaseAt));
         public float SwarmAge => Mathf.Max(0,(float)(DefenseClock-Defense.beginsAt));
         public float DefenseCountdown => Defense.phase is DefensePhase.Warning or DefensePhase.Encirclement
             ? Mathf.Max(0,(float)(Defense.assaultAt-DefenseClock)) : 0;
         public bool DefenseAlarm => Defense.phase is DefensePhase.Encirclement or DefensePhase.Assault or DefensePhase.Resolution;
-        public float DefenseBlackout => Defense.phase switch
+        public float DefenseBlackout
         {
-            DefensePhase.Warning or DefensePhase.Encirclement=>Mathf.SmoothStep(0,1,SwarmAge/.85f),
-            DefensePhase.Assault or DefensePhase.Resolution=>1,
-            _=>Defense.blackoutFadeAt>0
-                ?1-Mathf.SmoothStep(0,1,(float)(DefenseClock-Defense.blackoutFadeAt)/defenseTuning.blackoutFadeSeconds)
-                :0
-        };
+            get
+            {
+                var snapshot = Defense;
+                if (snapshot.phase is DefensePhase.Warning or DefensePhase.Encirclement)
+                {
+                    double duration = Math.Max(.01, snapshot.assaultAt - snapshot.beginsAt);
+                    float progress = (float)((DefenseClock - snapshot.beginsAt) / duration);
+                    return Mathf.SmoothStep(snapshot.initialBlackout, 1f, progress);
+                }
+                if (snapshot.phase is DefensePhase.Assault or DefensePhase.Resolution) return 1f;
+                if (snapshot.blackoutFadeAt <= 0 || !defenseTuning) return 0f;
+                float elapsed = (float)(DefenseClock - snapshot.blackoutFadeAt);
+                return 1f - Mathf.SmoothStep(0f, 1f, elapsed / Mathf.Max(.25f, defenseTuning.blackoutFadeSeconds));
+            }
+        }
         internal Vector3 DefenseApproachFocus => DefenseActive?SampleDefenseSlot(0).Position:DefenseCenter;
         public Vector3 DefenseCenter => fieldAnchor?fieldAnchor.position:
             NereidVessel.Active?NereidVessel.Active.transform.TransformPoint(new Vector3(0,-1.195f,-2)):tuning.reservoirPoint;
@@ -103,6 +113,7 @@ namespace Raid
         {
             foreach(var a in attackers){ReleaseVictim(a);ClearHooks(a,false);if(a.collider)Destroy(a.collider.gameObject);}
             attackers.Clear();defenseActors.Clear();inkClouds.Clear();activeRaid=null;
+            ResetOceanPopulation();
             defenseState.Value=new DefenseSnapshot{integrity=defenseTuning.maximumIntegrity,
                 maximum=defenseTuning.maximumIntegrity,blackoutFadeAt=blackoutFadeAt};
         }
@@ -147,6 +158,7 @@ namespace Raid
 
         void StartDefense(DefenseRecord record)
         {
+            ClearOceanPredators();
             activeRaid=record;
             raidRandom=new System.Random(record.seed ^ record.spent);
             double now=DefenseClock;
@@ -155,6 +167,7 @@ namespace Raid
                 seed=record.seed, budget=record.budget, spent=record.spent, lost=record.lost,
                 integrity=Mathf.Clamp(record.integrity,0,defenseTuning.maximumIntegrity),maximum=defenseTuning.maximumIntegrity,
                 severity=record.deficit, phase=record.resolutionComplete?DefensePhase.Recovery:record.breached?DefensePhase.Resolution:DefensePhase.Warning,
+                initialBlackout=DefenseBlackout,
                 breached=record.breached, provoked=record.provoked, beginsAt=now,phaseAt=now,
                 blackoutFadeAt=record.resolutionComplete?now+defenseTuning.blackoutHoldSeconds:0,
                 assaultAt=now+defenseTuning.warningSeconds+defenseTuning.encirclementSeconds,
@@ -309,9 +322,9 @@ namespace Raid
                 LocateDefenseField();
                 if(!fieldAnchor)fieldAnchor=vessel.authoredRail?vessel.authoredRail.aquarium:null;
             }
-            if(!DefenseActive || activeRaid==null)return;
             double now=DefenseClock;
             if(inkClouds.Count>0 && now-inkClouds[0].at>=defenseTuning.inkSeconds)inkClouds.RemoveAt(0);
+            if(!DefenseActive || activeRaid==null)return;
             var snapshot=Defense;
             float age=(float)(now-snapshot.phaseAt);
             switch(snapshot.phase)
@@ -484,6 +497,7 @@ namespace Raid
                 data.hookCount=(byte)actor.hooks.Count;
                 data.fightRemaining=1-Mathf.Clamp01(actor.progress/FightWork(actor));
                 data.urgency=actor.data.victim>=0?DefenseUrgency.Rescue:
+                    data.ocean?DefenseUrgency.None:
                     actor.catchItem!=null || actor.seekingStock?DefenseUrgency.Stock:
                     actor.attached || Defense.phase==DefensePhase.Assault && !actor.target && data.hookCount==0 &&
                     data.pose is AttackerPose.Approach or AttackerPose.Windup or AttackerPose.Strike

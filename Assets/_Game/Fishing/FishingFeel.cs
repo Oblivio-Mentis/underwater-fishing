@@ -87,7 +87,11 @@ namespace Raid
                     if(fight.Surging)
                     {
                         ui.PushFishingPunch(3.5f*Setting(s=>s.fishingCamera));
-                        if(camera)camera.Hit(.018f+.020f*fight.tug,2.4f,Mathf.Sign(local.x));
+                        if(camera)
+                        {
+                            camera.Hit(.018f+.020f*fight.tug,2.4f,Mathf.Sign(local.x));
+                            camera.FishingSideKick(fight.tug,local.x);
+                        }
                     }
                 }
                 if(camera)camera.SetStrain(strain*Setting(s=>s.cameraShake));
@@ -157,7 +161,11 @@ namespace Raid
                     // The kick follows the fish: it yanks the view toward the side the fish bolts to.
                     Vector3 toFish = fish.transform.position - owner.transform.position;
                     float side = Mathf.Sign(Vector3.Dot(owner.transform.right, toFish));
-                    if (camera != null) camera.Hit(.018f + .02f * Mathf.Clamp(fish.power, .5f, 3f) * .5f, 2.4f, side);
+                    if (camera != null)
+                    {
+                        camera.Hit(.018f + .02f * Mathf.Clamp(fish.power, .5f, 3f) * .5f, 2.4f, side);
+                        camera.FishingSideKick(fish.TugStrength,side);
+                    }
                 }
             }
             if (threats != null && threats.BiteSequence != biteSequence)

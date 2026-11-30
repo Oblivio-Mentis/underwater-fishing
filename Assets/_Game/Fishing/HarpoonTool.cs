@@ -342,7 +342,7 @@ namespace Raid
         private void FireServer()
         {
             if (HasBallLine || HasDefenseLine || (RaidWorld.Instance?.IsHoldingGosha(Motor)??false) || (RaidWorld.Instance?.GoshaKnocked(Motor)??false))return;
-            if (!OwnsHarpoon || HandsFull || tuning == null || ActiveSlot != 0 || AssistTarget != null || _fish != null || TetherActive || Motor.IsHelpless || Time.unscaledTime < _nextFire) return;
+            if (!OwnsHarpoon || HandsFull || tuning == null || ActiveSlot != 0 || AssistTarget != null || _fish != null || TetherActive || Motor.IsHelpless || Motor.RemoraOnFace || Time.unscaledTime < _nextFire) return;
             if(FishLoadTarget(out _,out _) && CargoDispatch.ServerSeesOpening(RaidWorld.Instance,Motor,Motor.AimDirection))return;
             _nextFire = Time.unscaledTime + Mathf.Max(0.1f, tuning.fireCooldown);
             Vector3 eye = transform.position + Vector3.up * 0.6f;
@@ -733,7 +733,7 @@ namespace Raid
                 var raid=ThreatDirector.Instance;
                 raidRescueWinding+=Time.fixedDeltaTime*Mathf.Max(.5f,ReelMultiplier);
                 if(!raid || raidRescueWinding<raid.defenseTuning.rescuePullSeconds)return;
-                raid.RescueDefenseVictim(target.Motor);
+                if(!raid.RescueDefenseVictim(target.Motor,harpoon:true))return;
                 raidRescueWinding=0;
             }
             float separation = Safe(friendTetherTuning.stopDistance, 1.8f, .8f, Mathf.Max(.8f, TetherMaxRange - .25f));
@@ -750,7 +750,15 @@ namespace Raid
         public static bool AimCast(FishingTuning tuning, Vector3 eye, Vector3 direction, out RaycastHit hit)
         {
             bool didHit=Physics.Raycast(eye, direction, out hit, tuning.maxRange, tuning.hitMask, QueryTriggerInteraction.Ignore);
-            if(didHit && hit.collider.GetComponentInParent<FishActor>()!=null) return true;
+            if(didHit && (hit.collider.GetComponentInParent<FishActor>()!=null ||
+                hit.collider.GetComponentInParent<DiverMotor>() is { IsTrapped:true }))return true;
+            if(didHit && hit.collider.gameObject.layer==ThreatDirector.RaiderLayer &&
+                ThreatDirector.Instance is { IsServerInitialized:true } raid &&
+                Physics.Raycast(eye,direction,out var rescue,Mathf.Min(tuning.maxRange,hit.distance+2.5f),
+                    tuning.hitMask&~(1<<ThreatDirector.RaiderLayer),QueryTriggerInteraction.Ignore) &&
+                rescue.collider.GetComponentInParent<DiverMotor>() is { IsTrapped:true } captive &&
+                raid.IsHeldBy(captive,hit.collider.transform) && SquidScenery.ClearTube(eye,rescue.point,.035f))
+            { hit=rescue;return true; }
             if(tuning.hitAssistRadius<=0) return didHit;
             if(Physics.SphereCast(eye, tuning.hitAssistRadius, direction, out var wide, tuning.maxRange, tuning.hitMask, QueryTriggerInteraction.Ignore)
                 && (wide.collider.GetComponentInParent<FishActor>()!=null && (!didHit || wide.distance<=hit.distance+tuning.hitAssistRadius)

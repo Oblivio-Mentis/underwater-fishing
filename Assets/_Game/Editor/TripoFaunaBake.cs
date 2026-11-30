@@ -228,13 +228,50 @@ namespace Raid.Editor
             var colors=points.Select(p=>Color.Lerp(new Color(.09f,.14f,.17f),new Color(.23f,.32f,.34f),
                 Mathf.InverseLerp(mesh.bounds.max.y,mesh.bounds.min.y,p.y))).ToList();
             var eyes=new List<int>();
-            foreach(int i in reference.GetIndices(1))
+            var eyeIndices=reference.GetIndices(1);
+            var offsets=new Vector3[2];
+            // The old rig supplies the markings. Align each patch to the new flank,
+            // or a bright eye can hang in open water beside a differently shaped head.
+            var guide=new GameObject("Shoal eye projection"){hideFlags=HideFlags.HideAndDontSave};
+            try
             {
-                eyes.Add(points.Count);points.Add(old[i]);normals.Add(oldNormals[i]);colors.Add(oldColors[i]);
+                var hull=guide.AddComponent<MeshCollider>();
+                hull.sharedMesh=mesh;
+                for(int side=0;side<2;side++)
+                {
+                    var patch=eyeIndices.Where(i=>(old[i].x>=0)==(side==1)).ToArray();
+                    if(patch.Length==0)continue;
+                    var center=patch.Aggregate(Vector3.zero,(sum,i)=>sum+old[i])/patch.Length;
+                    offsets[side]=FlankOffset(hull,center,side==0?-1:1);
+                }
+            }
+            finally {Object.DestroyImmediate(guide);}
+            foreach(int i in eyeIndices)
+            {
+                eyes.Add(points.Count);points.Add(old[i]+offsets[old[i].x<0?0:1]);
+                normals.Add(oldNormals[i]);colors.Add(oldColors[i]);
             }
             mesh.Clear();mesh.SetVertices(points);mesh.SetNormals(normals);mesh.SetColors(colors);
             mesh.subMeshCount=2;mesh.SetTriangles(body,0);mesh.SetTriangles(eyes,1);mesh.RecalculateBounds();
         }
+        static Vector3 FlankOffset(MeshCollider hull,Vector3 center,int side)
+        {
+            float length=hull.sharedMesh.bounds.size.z;
+            float outer=Mathf.Max(Mathf.Abs(hull.bounds.min.x),Mathf.Abs(hull.bounds.max.x))+1;
+            for(int ring=0;ring<22;ring++)
+            for(int step=0;step<(ring==0?1:16);step++)
+            {
+                float angle=step*Mathf.PI/8;
+                var at=new Vector3(0,center.y,center.z)+
+                    new Vector3(0,-Mathf.Sin(angle),Mathf.Cos(angle))*(ring*length*.013f);
+                if(!hull.Raycast(new Ray(at-Vector3.right*outer,Vector3.right),out var left,outer*2) ||
+                    !hull.Raycast(new Ray(at+Vector3.right*outer,Vector3.left),out var right,outer*2) ||
+                    left.point.x>=-length*.025f || right.point.x<=length*.025f)continue;
+                return (side<0?left.point:right.point)+Vector3.right*(side*.014f)-center;
+            }
+            return Vector3.zero;
+        }
+
         static Material Paint(string folder,string output,string species)
         {
             var mat=new Material(Shader.Find("RAID/Nereid Predator Hide"));

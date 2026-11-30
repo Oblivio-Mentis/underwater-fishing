@@ -26,7 +26,7 @@ namespace Raid
             float sprint=carrying?defenseTuning.escapeSpeedMultiplier:1.10f;
             float speed=a.card.burstSpeed*sprint*Mathf.SmoothStep(.35f,1,age/.72f);
             if(a.hasFleeRoute && (Steer(a,a.fleeGoal,speed,dt,true) ||
-                a.life%1.5f<dt && !DefensePathClear(a.data.position,a.fleeGoal)))
+                a.life%1.5f<dt && !DefenseSwimLegClear(a.data.position,a.fleeGoal,null,a)))
                 a.hasFleeRoute=false;
 
             float minimumEscapeAge=carrying?1.15f:defenseTuning.retreatSeconds;
@@ -59,7 +59,7 @@ namespace Raid
                 float reach=i<8?16:7;
                 var candidate=start+direction*reach+Vector3.up*((i%3) switch {0=>-.65f,1=>1.55f,_=>3.2f});
                 if(!MarineSpawn.InOpenWater(depthTier,candidate,defenseTuning.sceneryClearance+.15f) ||
-                    !DefensePathClear(start,candidate))continue;
+                    !DefenseSwimLegClear(start,candidate,null,a))continue;
                 float score=Vector3.Dot(direction,away)*2+reach*.03f+
                     (CrewSeesEscape(candidate)?0:5);
                 if(score<=best)continue;
@@ -67,7 +67,7 @@ namespace Raid
                 goal=candidate;
             }
             if(best>float.NegativeInfinity)return true;
-            return FindPath(start,a.exit,out goal) && (start-goal).sqrMagnitude>.35f;
+            return FindPath(start,a.exit,out goal,actor:a) && (start-goal).sqrMagnitude>.35f;
         }
 
         bool CrewSeesEscape(Vector3 point,float minimumRange=0)

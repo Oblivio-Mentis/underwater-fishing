@@ -3,6 +3,7 @@ import json
 import sys
 from pathlib import Path
 
+import bmesh
 import bpy
 from mathutils import Vector
 
@@ -140,9 +141,18 @@ def convert(path, destination, species):
     low.data = obj.data.copy()
     bpy.context.collection.objects.link(low)
     low.modifiers.clear()
+    # glTF stores separate vertices across UV charts and hard normals. Collapse
+    # on a welded copy; decimating the charts independently leaves loose triangles.
+    joined = bmesh.new()
+    try:
+        joined.from_mesh(low.data)
+        bmesh.ops.remove_doubles(joined, verts=list(joined.verts), dist=0.000001)
+        joined.to_mesh(low.data)
+    finally:
+        joined.free()
     lod = low.modifiers.new('Shoal silhouette', 'DECIMATE')
     # Hundreds of these can share one draw in the far swarm.
-    lod.ratio = min(1, (176 if 'Shoal' in species else 98) / max(1, len(obj.data.polygons)))
+    lod.ratio = min(1, 176 / max(1, len(low.data.polygons)))
     bpy.context.view_layer.objects.active = low
     bpy.ops.object.modifier_apply(modifier=lod.name)
     data['lod'] = geometry(low, arm, axes, False)

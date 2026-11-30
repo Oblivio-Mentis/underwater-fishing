@@ -53,6 +53,7 @@ namespace Raid.Nereid
             shownDepth = depth;
             shoal.SetActive(depth == 1);
             abyss.SetActive(depth == 2);
+            if(depth==2)EnsureDeepVegetation();
         }
     }
 }

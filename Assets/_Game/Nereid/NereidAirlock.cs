@@ -26,6 +26,8 @@ namespace Raid.Nereid
         float water,shownInner=1,shownOuter;
         bool receivedDoorPose;
         public float WaterHeight => transform.TransformPoint(Vector3.up*Level).y;
+        public Bounds ChamberBounds => new(new Vector3(OuterX*.5f,Height*.5f,0),
+            new Vector3(OuterX+.34f,Height+.36f,6.52f));
         public AirlockPad GetPad(int index) => index>=0&&index<pads.Length?pads[index]:null;
 
         public static NereidAirlock Install(Transform hull)

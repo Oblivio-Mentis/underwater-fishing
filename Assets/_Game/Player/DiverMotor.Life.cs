@@ -18,7 +18,7 @@ namespace Raid
         public bool IsDead => _state.Value.Dead;
         public bool IsConsumed => _state.Value.Consumed;
         public bool CanRespawn => IsDead && _state.Value.MayReturn;
-        public bool CanBeRescued => !IsConsumed && (IsHelpless || IsHypoxic || IsTrapped);
+        public bool CanBeRescued => !IsConsumed && (IsHelpless || !RemoraOnFace && !ThiefHolding && (IsHypoxic || IsTrapped));
         public bool IsSprinting => _state.Value.Sprinting;
         public float ViewPitch => IsOwner && !IsDead ? _pitch : _state.Value.Pitch;
         public int InteractionSequence => interactionSequence.Value;
@@ -216,6 +216,7 @@ namespace Raid
 
         void UpdateOwnerView()
         {
+            PresentRemoraMouth();
             if(IsDead)
             {
                 if(Spectating!=null && (!Spectating.IsClientInitialized || Spectating.IsHelpless))CycleSpectator();
