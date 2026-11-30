@@ -17,12 +17,12 @@ namespace Raid
         [Range(0,55), Tooltip("Background displacement at the passing front, in pixels at 1080p.")]
         public float refractionPixels=39;
         [Header("Suspended water and sediment")]
-        [Min(1)] public float suspensionRadius=9;
+        [Min(1)] public float suspensionRadius=10.8f;
         [Min(1)] public float suspensionSeconds=12;
         [Min(1)] public float seabedSuspensionSeconds=18;
         [Range(.1f,3)] public float opticalDensity=1.15f;
-        public Color suspendedWater=new(.090f,.185f,.185f);
-        public Color disturbedBed=new(.215f,.205f,.131f);
+        public Color suspendedWater=new(.19f,.35f,.37f);
+        public Color disturbedBed=new(.43f,.41f,.31f);
         public Color flashColor=new(1f,.91f,.72f,.82f);
         [Min(.02f)] public float flashSeconds=.16f;
         [Min(0)] public float flashIntensity=6.5f;

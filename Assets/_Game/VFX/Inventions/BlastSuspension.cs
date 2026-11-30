@@ -69,10 +69,11 @@ namespace Raid
             float bloom=1-Mathf.Exp(-age*1.85f);
             float spread=1-Mathf.Exp(-age*.30f);
             float radius=art.suspensionRadius*(.06f+bloom*.56f+spread*.38f);
-            float height=radius*Mathf.Lerp(.74f,.49f,sediment);
+            float settle=sediment*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.28f,.92f,t));
+            float height=radius*Mathf.Lerp(.74f,.49f,sediment)*(1-.42f*settle);
             float lift=Mathf.Lerp(spread*1.38f,bloom*height*.49f,sediment);
             transform.position=origin+drift*Mathf.Min(age,duration)+Vector3.up*lift;
-            transform.localScale=new Vector3(radius*1.06f,height,radius*.97f);
+            transform.localScale=new Vector3(radius*(1.06f+.17f*settle),height,radius*(.97f+.11f*settle));
             block.SetVector(Plume,new Vector4(age,seed,art.opticalDensity*bloom*(1-Mathf.SmoothStep(0,1,t)),sediment));
             block.SetFloat(Bed,floor);
             block.SetColor(WaterColor,art.suspendedWater);
