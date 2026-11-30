@@ -25,6 +25,8 @@ MonoBehaviour:
   clearDrawingDistance: 160
   darkDrawingDistance: 145
   eyeGlow: 1.52
+  schoolCurrentRadius: 8.5
+  schoolCurrentStrength: 1.24
   cloudCount: 510
   cloudFollowers: 6
   cloudBodyScale: 1.42

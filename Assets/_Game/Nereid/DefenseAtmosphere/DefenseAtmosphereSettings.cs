@@ -23,6 +23,9 @@ namespace Raid.Nereid
         [Min(10f)] public float clearDrawingDistance = 160f;
         [Min(10f)] public float darkDrawingDistance = 145f;
         [Range(0f,3f)] public float eyeGlow = 1.52f;
+        [Header("Water displaced by a passing school")]
+        [Min(.1f)] public float schoolCurrentRadius=8.5f;
+        [Range(0,3)] public float schoolCurrentStrength=1.24f;
         [Header("Distant living bank")]
         [Tooltip("Number of animated shoal centres shared by the GPU-rendered fish.")]
         [Range(100,550)] public int cloudCount=510;

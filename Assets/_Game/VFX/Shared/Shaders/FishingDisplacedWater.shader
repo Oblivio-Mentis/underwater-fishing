@@ -18,8 +18,8 @@ Shader "RAID/VFX/Fishing Displaced Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Assets/_Game/Nereid/Resources/NereidDiveLamp.hlsl"
 
-            float _RaidHideFishingOptics, _RaidHideFishingCurrent;
-            float4 _WakeCenter[20], _WakeAcross[20], _WakeUp[20], _WakeHeading[20], _WakeFlow[20];
+            float _RaidHideFishingOptics, _RaidHideFishingCurrent, _RaidHideSwarmWater;
+            float4 _WakeCenter[28], _WakeAcross[28], _WakeUp[28], _WakeHeading[28], _WakeFlow[28];
             struct Attributes { float3 proxy:POSITION; float2 slot:TEXCOORD0; };
             struct Varyings { float4 positionCS:SV_POSITION; float3 positionWS:TEXCOORD0; nointerpolation uint slot:TEXCOORD1; nointerpolation float grain:TEXCOORD2; half shade:TEXCOORD3; };
 
@@ -51,7 +51,19 @@ Shader "RAID/VFX/Fishing Displaced Water"
                     float3 right=normalize(cross(float3(0,1,0),tangent));
                     float sz=lerp(.008,.025,noise*noise)*smoothstep(-.05,.12,travel)*(1-smoothstep(.83,1.07,travel));
                     float motion=_WakeFlow[k].z;
-                    if(motion>3.5)
+                    if(motion>7.5)
+                    {
+                        // Entrained specks travel round an advecting, tilted loop.
+                        float phi=6.283*lane+age*(2.6+noise*.8)+seed;
+                        float2 spoke=float2(cos(phi),sin(phi));
+                        float r=.58+.10*sin(phi*3+seed)+.12*(noise-.5);
+                        center=spoke*r;
+                        z=.26*sin(phi+.65)+.18*cos(2*phi+seed)+.18*(noise-.5);
+                        tangent=normalize(float3(-spoke.y*r,spoke.x*r,.26*cos(phi+.65)));
+                        right=normalize(cross(float3(0,1,0),tangent)+float3(.0001,0,0));
+                        sz*=1.42;
+                    }
+                    else if(motion>3.5)
                     {
                         float phi=6.283*(lane+.24*age)+seed;
                         float2 spoke=float2(cos(phi),sin(phi));
@@ -76,13 +88,30 @@ Shader "RAID/VFX/Fishing Displaced Water"
                 }
                 o.positionWS=_WakeCenter[k].xyz+_WakeAcross[k].xyz*proxy.x+_WakeUp[k].xyz*proxy.y+_WakeHeading[k].xyz*proxy.z;
                 o.positionCS=TransformWorldToHClip(o.positionWS);
-                if (max(_WakeFlow[k].x,_WakeFlow[k].w)<=0) o.positionCS=float4(-2,-2,0,1);
+                if (max(_WakeFlow[k].x,_WakeFlow[k].w)<=0 || (_WakeFlow[k].z>7.5 && _RaidHideSwarmWater>.5)) o.positionCS=float4(-2,-2,0,1);
                 return o;
             }
 
             float3 IntoVolume(float3 v,float4 x,float4 y,float4 z)
             {
                 return float3(dot(v,x.xyz)*x.w,dot(v,y.xyz)*y.w,dot(v,z.xyz)*z.w);
+            }
+
+            // A detached vortex ring tilts with the stroke. Its returning side is
+            // displaced downstream, so it reads as a turning volume from every angle.
+            float3 TailColumn(float3 p,float age,float seed)
+            {
+                float radial=length(p.xy);
+                float2 spoke=p.xy/max(radial,.001);
+                float twist=spoke.x*spoke.y*2;
+                float2 crossSection=float2(radial-(.56+.10*twist),
+                    p.z-(.29*spoke.y+.15*twist+.11*sin(seed-age*2.5)*spoke.x));
+                float dist2=dot(crossSection*float2(1.,.83),crossSection);
+                float curl=exp2(-21*dist2);
+                float film=exp2(-78*dist2);
+                float patch=smoothstep(-.82,.65,spoke.x*sin(seed)+spoke.y*cos(seed)+.50*twist);
+                return float3(curl*(.22+.77*patch),curl*(.42-.32*patch),
+                    film*(.28+.72*patch)*(.75+.25*sin(p.z*13.+age*6.+seed)));
             }
 
             float3 AttackColumn(float3 p,float age,float seed,float shape)
@@ -183,7 +212,17 @@ Shader "RAID/VFX/Fishing Displaced Water"
                 if (flow.z>2.5) roll+=float2(.56*p.x,-.18*p.y)*(1-saturate(p.z*p.z));
                 float front=p.z-lerp(-.54,.52,t)+.32*dot(p.xy,p.xy)+.1*sin(p.x*3+seed);
                 float pressure=front*exp2(-10*front*front);
-                if(flow.z>3.5)
+                if(flow.z>7.5)
+                {
+                    float r=length(p.xy);
+                    float2 spoke=p.xy/max(r,.001);
+                    float axis=.29*spoke.y+.30*spoke.x*spoke.y;
+                    float2 section=float2(r-.56,p.z-axis);
+                    float swirl=exp2(-11.*dot(section,section));
+                    roll=(spoke*(-section.y*3.)+float2(-spoke.y,spoke.x)*.20)*swirl;
+                    pressure=section.x*3.2*swirl;
+                }
+                else if(flow.z>3.5)
                 {
                     if(flow.z<5.5)
                     {
@@ -229,7 +268,8 @@ Shader "RAID/VFX/Fishing Displaced Water"
                     {
                         float3 samplePoint=q+d*lerp(enter,leave,(j+.5)*.2);
                         float3 column;
-                        if(flow.z>3.5)column=AttackColumn(samplePoint,t,seed,flow.z);
+                        if(flow.z>7.5)column=TailColumn(samplePoint,t,seed);
+                        else if(flow.z>3.5)column=AttackColumn(samplePoint,t,seed,flow.z);
                         else column=WaterColumn(samplePoint,t,seed,flow.z);
                         density+=column;
                         corePeak=max(corePeak,column.z);
@@ -247,6 +287,15 @@ Shader "RAID/VFX/Fishing Displaced Water"
                 half3 water=scene*lerp(.57,.79,bright)+lerp(half3(.012,.045,.052),half3(.15,.31,.30),
                     saturate(bright*(.65+.35*lighting)+.18*lighting));
                 water+=half3(.062,.123,.115)*corePeak*lighting;
+                if(flow.z>7.5)
+                {
+                    float3 at=GetCameraPositionWS()+ray*mid;
+                    float lit=saturate(max(NereidBeam(at),RaidSearchBeam(at)*2));
+                    // Only the lit wrinkles brighten. Peripheral water absorbs light,
+                    // while the rolling core still bends the outline of distant rocks.
+                    water=scene*(.57+.33*bright)+half3(.020,.071,.087)*
+                        (bright+.55*corePeak)*(1+1.8*lit)+half3(.14,.26,.26)*lit*corePeak;
+                }
                 return half4((scene*optical*(1-scatter)+water*scatter)/alpha,alpha);
             }
             ENDHLSL

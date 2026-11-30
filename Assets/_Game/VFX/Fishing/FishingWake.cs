@@ -3,13 +3,14 @@ using UnityEngine.Rendering;
 
 namespace Raid.Vfx
 {
-    internal enum AttackWaterMotion { Compression=4, Impact=5, Intake=6, Exhaust=7 }
+    internal enum AttackWaterMotion { Compression=4, Impact=5, Intake=6, Exhaust=7, TailRoll=8, SchoolRoll=9 }
 
     // World-space pressure packets. All fish share a single mesh submission and the camera's existing colour copy.
     [DefaultExecutionOrder(210)]
     public sealed class FishingWake : MonoBehaviour
     {
-        const int Capacity = 20;
+        const int LocalCapacity = 20;
+        const int Capacity = LocalCapacity + 8;
         const int Reserve = 4;
         struct Vortex
         {
@@ -94,14 +95,23 @@ namespace Raid.Vfx
         {
             if(power<=0)return;
             var look=FishingArt.Active;
-            float width=Mathf.Clamp(radius*look.wakeWidth,.09f,1.05f);
-            Emit(fin,flow,flank,width,width*1.22f,look.deflection*power,
-                look.duration*Mathf.Lerp(.36f,.64f,power),false,FishingWaterForm.Crescent,
-                look.travelSpeed*.65f,look.currentVisibility*power*.30f);
+            float span=Mathf.Clamp(radius*look.wakeWidth,.28f,2.1f);
+            float width=span*(1.7f+.62f*power);
+            Enqueue(fin,flow,flank,width,width*1.52f,look.deflection*(1.5f+power)*width,
+                look.duration*Mathf.Lerp(1.45f,2.1f,power),false,(int)AttackWaterMotion.TailRoll,
+                1,look.currentVisibility*(.95f+.62f*power),velocity*.11f,98f);
             var air=look.Air(1,false,.68f);
             air.count=power>.78f?2:1;
             WaterFx.Emit(WaterFxKind.ShoalBubbleCluster,fin,flow,power,velocity*.16f,
-                Mathf.Clamp(width*1.35f,.28f,1.24f)*look.bubbleSize,fishing:air);
+                Mathf.Clamp(span*1.35f,.28f,1.24f)*look.bubbleSize,fishing:air);
+        }
+
+        internal static void SchoolRoll(Vector3 tail,Vector3 heading,Vector3 flank,float span,float strength)
+        {
+            var look=FishingArt.Active;
+            Enqueue(tail,-heading,flank,span,span*1.9f,look.deflection*span*1.52f,
+                3.65f,false,(int)AttackWaterMotion.SchoolRoll,1,look.currentVisibility*strength,
+                heading*(span*.15f),220);
         }
 
         public static void Emit(Vector3 point, Vector3 push, Vector3 fishForward, float radius, float length,
@@ -140,9 +150,10 @@ namespace Raid.Vfx
             if (!eye || !eye.isActiveAndEnabled) eye = Camera.main;
             if (!eye || (eye.transform.position - point).sqrMagnitude > maxRange*maxRange) return;
             float now = Time.time, best = float.NegativeInfinity;
-            int slot = -1, limit = important ? Capacity : Capacity - Reserve;
+            bool bank=form==(int)AttackWaterMotion.SchoolRoll;
+            int slot=-1, first=bank?LocalCapacity:0, limit=bank?Capacity:important?LocalCapacity:LocalCapacity-Reserve;
             bool strike = form==(int)AttackWaterMotion.Compression || form==(int)AttackWaterMotion.Impact;
-            for (int i = 0; i < limit; ++i)
+            for (int i = first; i < limit; ++i)
             {
                 var old = packets[i];
                 if (old.life <= 0 || now >= old.start + old.life) { slot = i; break; }
@@ -199,6 +210,12 @@ namespace Raid.Vfx
                             wide=p.radius*Mathf.Lerp(1f,.31f,t*t);
                             deep=p.length*Mathf.Lerp(.29f,.14f,t);
                             c=p.center+p.heading*(p.length*t*t);
+                            break;
+                        case AttackWaterMotion.TailRoll:
+                        case AttackWaterMotion.SchoolRoll:
+                            wide=p.radius*Mathf.Lerp(.46f,1.32f,advanced);
+                            deep=p.length*Mathf.Lerp(.61f,1.18f,t);
+                            c=p.center+p.heading*p.length*(.15f+.86f*advanced)+p.across*p.radius*(.24f*t);
                             break;
                         default: // Mantle jet or the first kick of a departing carrier.
                             wide=p.radius*Mathf.Lerp(.56f,1.16f,t);

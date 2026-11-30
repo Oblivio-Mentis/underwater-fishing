@@ -156,7 +156,7 @@ namespace Raid
             float blackout=threats?threats.DefenseBlackout:0;
             float concealment=threats?threats.DefenseConcealment:0;
             bool abyss=RaidWorld.Instance!=null && RaidWorld.Instance.CurrentDepth>=2;
-            Shader.SetGlobalVector(WaterLightShader,new Vector4(abyss?1:-1,blackout,0,0));
+            Shader.SetGlobalVector(WaterLightShader,new Vector4(abyss?1:-1,blackout,blackout*(1-grading.defenseReefDaylight),0));
             float dryHaze=(1-wetBlend)*concealment;
             Shader.SetGlobalFloat("_RaidDryHaze",dryHaze);
             UpdateDiveLamp(wet);
@@ -168,11 +168,11 @@ namespace Raid
             var state=!wet&&inLock?grading.Airlock:abyss?grading.Abyss:grading.Shallow;
             float gradeBlend=wet?wetBlend:inLock?.65f:0f;
             ApplyAmbient(wet?state:grading.Deck,gradeBlend);
-            float cabinNight=blackout*(1-wetBlend);
+
             if(blackout>.001f)
             {
                 // Preserve enough light on nearby fins and hands to read their silhouettes against the dark water.
-                float dim=Mathf.Lerp(1,Mathf.Lerp(.28f,.67f,wetBlend),blackout);
+                float dim=Mathf.Lerp(1,grading.defenseAmbientGain,blackout);
                 RenderSettings.ambientSkyColor*=dim;
                 RenderSettings.ambientEquatorColor*=dim;
                 RenderSettings.ambientGroundColor*=dim;
@@ -208,7 +208,7 @@ namespace Raid
                 float dry=oceanFillEnabled?oceanFillBase:0;
                 float target=Mathf.Lerp(dry,state.oceanFill,wetBlend);
                 oceanFill.enabled=oceanFillEnabled || wetBlend>.01f;
-                oceanFill.intensity=target*Mathf.Lerp(1,Mathf.Lerp(.24f,.72f,wetBlend),blackout);
+                oceanFill.intensity=target*Mathf.Lerp(1,grading.defenseFillGain,blackout);
             }
             // Keep a continuous breathing rhythm as the animal approaches or retreats.
             float danger=wet && viewed!=null && !viewed.IsDead && threats!=null
@@ -223,7 +223,7 @@ namespace Raid
                 if(profile.TryGet<ColorAdjustments>(out var color))
                 {
                     float exposure=Mathf.Lerp(state.exposureTop,state.exposureBottom,lowerWater);
-                    color.postExposure.Override(Mathf.Lerp(deckState.exposureTop,exposure,gradeBlend)+fear*(.43f*breath-.06f)-cabinNight*.60f);
+                    color.postExposure.Override(Mathf.Lerp(deckState.exposureTop,exposure,gradeBlend)+fear*(.43f*breath-.06f)-blackout*grading.defenseExposureStops);
                     color.saturation.Override(Mathf.Lerp(deckState.saturationTop,Mathf.Lerp(state.saturationTop,state.saturationBottom,lowerWater),gradeBlend));
                     color.contrast.Override(Mathf.Lerp(deckState.contrastTop,Mathf.Lerp(state.contrastTop,state.contrastBottom,lowerWater),gradeBlend));
                 }

@@ -263,6 +263,13 @@ namespace Raid
                     }
                 }
                 UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,$"{frame:D04}.png"),864,false);
+                if((name=="02-outside" && (frame==30 || frame==50 || frame==78)) || (name=="01-window" && frame==85))
+                {
+                    // Capture exactly the same view with just the detached raid water removed.
+                    Shader.SetGlobalFloat("_RaidHideSwarmWater",1);
+                    try{UI.UiQaProbe.CapturePeerCamera(Path.Combine(root,$"{name}-{frame:D4}-still-water.png"),864,false);}
+                    finally{Shader.SetGlobalFloat("_RaidHideSwarmWater",0);}
+                }
             }
         }
         static readonly int CoverageId=Shader.PropertyToID("_RaidPromotion");

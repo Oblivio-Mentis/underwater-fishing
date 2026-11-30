@@ -75,8 +75,14 @@ namespace Raid
         };
 
         [Header("Water during base defense")]
+        [Range(.05f,1f),Tooltip("Daylight left on unlit reef surfaces at the peak of the raid.")]
+        public float defenseReefDaylight=.23f;
+        [Range(.05f,1f)] public float defenseAmbientGain=.24f;
+        [Range(.05f,1f)] public float defenseFillGain=.21f;
+        [Range(0f,2f),Tooltip("Exposure reduction during a raid, in stops. HUD is unaffected.")]
+        public float defenseExposureStops=.80f;
         [Tooltip("Scene-linear colour of the backlit shelf seen behind the attackers.")]
-        public Color defenseShelfTint=new(.012f,.046f,.068f);
+        public Color defenseShelfTint=new(.007f,.030f,.048f);
         [Tooltip("Scene-linear colour of the shaded water in the deep rift.")]
         public Color defenseRiftTint=new(.005f,.021f,.038f);
         [Min(0)] public float defenseAddedExtinction=.0022f;

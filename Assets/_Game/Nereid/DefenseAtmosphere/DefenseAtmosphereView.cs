@@ -401,10 +401,45 @@ namespace Raid.Nereid
             if (phase == 0){HideSwarm();HideCloud();return;}
             BindAssets();
             PresentCloud(profile,orbitAge,agedApproach,retreat);
+            PresentBankCurrent(eye,profile);
             float reveal = phase == 1 ? Mathf.SmoothStep(0,1,warningReveal)
                 : phase == 5 ? 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f,4.4f,elapsed)) : 1;
             if (!material || reveal < .02f){HideSwarm();return;}
             RenderSwarm(profile,eye,orbitAge,agedApproach,retreat,reveal);
+        }
+
+        readonly float[] nextBankRoll=new float[SchoolCount];
+        float nextCurrentSample;
+        void PresentBankCurrent(Camera eye,DefenseAtmosphereSettings profile)
+        {
+            if(Time.time<nextCurrentSample || profile.schoolCurrentStrength<=0 || !cloudSeedReady)return;
+            nextCurrentSample=Time.time+.26f;
+            Vector3 eyeAt=eye.transform.position;
+            int best=-1;
+            float bestScore=0;
+            // The first 21 representatives cover each school once. The wake is anchored
+            // to its moving fish, including when the viewer turns or a new sortie starts.
+            for(int school=0;school<SchoolCount;school++)
+            {
+                var pod=cloud[school%SpeciesCount];int index=school/SpeciesCount;
+                if(pod==null || !pod.renderer.enabled || index>=pod.count || Time.time<nextBankRoll[school])continue;
+                float emerge=Mathf.Repeat(pod.motion[index].z,1f);
+                if(emerge<.33f)continue;
+                var point=(Vector3)pod.points[index];
+                var viewport=eye.WorldToViewportPoint(point);
+                if(viewport.z<12 || viewport.x<.015f || viewport.x>.985f || viewport.y<.05f || viewport.y>.96f)continue;
+                float score=(.85f+Mathf.Abs(pod.headings[index].w))/
+                    (20+Vector3.Distance(eyeAt,point)+45*Mathf.Abs(viewport.x-.5f));
+                if(score>bestScore){bestScore=score;best=school;}
+            }
+            if(best<0)return;
+            var group=cloud[best%SpeciesCount];int i=best/SpeciesCount;
+            var leader=group.points[i];var direction=(Vector3)group.headings[i];
+            var flank=Vector3.Cross(Vector3.up,direction).normalized*(Mathf.Sin(group.motion[i].x)>0?1:-1);
+            var tail=(Vector3)leader-direction*(1.2f*leader.w)+flank*(leader.w*.34f);
+            float span=profile.schoolCurrentRadius*Mathf.Clamp(leader.w/3f,.82f,1.48f);
+            FishingWake.SchoolRoll(tail,direction,flank,span,profile.schoolCurrentStrength);
+            nextBankRoll[best]=Time.time+1.85f;
         }
 
         void RenderSwarm(DefenseAtmosphereSettings profile,Camera eye,float orbitAge,float agedApproach,float retreat,float reveal)
