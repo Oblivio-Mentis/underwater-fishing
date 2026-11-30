@@ -197,7 +197,7 @@ namespace Raid.Nereid
         readonly struct CloudSwimmer
         {
             readonly int kind;
-            readonly float tier, angle, speed, phase, offset, radius, sway, scatter, depth, size;
+            readonly float tier, angle, speed, phase, offset, radius, sway, scatter, depth, size, braid;
 
             internal CloudSwimmer(int seed,int slot)
             {
@@ -208,11 +208,17 @@ namespace Raid.Nereid
                 angle=(PodBearings[pod]+(Unit(podKey+7)-.5f)*24)*Mathf.Deg2Rad;
                 speed=(pod==2 || pod==5 || pod==7?-1:1)*Mathf.Lerp(.72f,1.22f,Unit(podKey+37));
                 phase=Unit(podKey+31)*Tau;
-                offset=PhaseOffset(key,true,false);
-                radius=(Unit(key+19)-.5f)*12;
+                // Break the bank into small schools. Members of one school track
+                // the same bend in succession, leaving stretches of clear water between schools.
+                int local=slot-SlotCapacity;
+                int school=local/(SpeciesCount*PodCount);
+                uint schoolKey=SlotKey(seed,607+PodCount+pod+school*PodCount);
+                braid=Unit(schoolKey+13)*Tau;
+                offset=(Unit(schoolKey+17)-.5f)*4.8f-kind*.34f;
+                radius=(Unit(schoolKey+19)-.5f)*14+(Unit(key+19)-.5f)*4;
                 sway=Unit(key+59)*Tau;
-                scatter=(Unit(key+23)-.5f)*22;
-                depth=(Unit(key+29)-.5f)*10;
+                scatter=(Unit(schoolKey+23)-.5f)*34+(kind-2)*2.9f;
+                depth=(Unit(schoolKey+29)-.5f)*12+(Unit(key+29)-.5f)*3.5f;
                 size=Unit(key+17);
             }
 
@@ -235,10 +241,14 @@ namespace Raid.Nereid
                 float clock=Mathf.Max(0,age+path.closing+WarningDrift);
                 float radial=path.radius*(1.02f+tier*.33f)+11+6*Mathf.Sin(clock*.19f+phase)+
                     2.3f*Mathf.Sin(clock*.43f+phase)+Mathf.SmoothStep(20,0,Mathf.InverseLerp(-path.closing-WarningDrift,3,age));
-                radial+=radius+Mathf.Sin(age*.77f+sway)*2.4f;
-                radial+=spread*5.4f;
-                float bearing=angle+(turn*clock+.085f*Mathf.Sin(clock*.24f+phase))+scatter/Mathf.Max(radial,12);
-                float elevation=path.level-7+path.height*tier+3.9f*Mathf.Sin(clock*.13f+phase)+Mathf.Min(10,spread*.8f);
+                float bend=clock*.235f+braid;
+                radial+=radius+4.6f*Mathf.Sin(bend)+.73f*Mathf.Sin(clock*.61f+sway)+spread*5.4f;
+                // Integrating the changing pace keeps the bank moving forwards even
+                // between surges. The cohort climbs as its neighbours roll beneath it.
+                float travel=turn*(clock+1.45f*Mathf.Sin(clock*.30f+phase)+.71f*Mathf.Sin(bend));
+                float bearing=angle+travel+scatter/Mathf.Max(radial,12);
+                float elevation=path.level-7+path.height*tier+3.9f*Mathf.Sin(clock*.13f+phase)+
+                    3.4f*Mathf.Cos(bend)+.54f*Mathf.Sin(clock*.45f+sway)+Mathf.Min(10,spread*.8f);
                 return (path.axis*Mathf.Cos(bearing)+path.cross*Mathf.Sin(bearing))*radial+Vector3.up*(elevation+depth);
             }
         }
@@ -258,7 +268,6 @@ namespace Raid.Nereid
         void OnDestroy()
         {
             DisposeCloud();
-            DisposeCurrents();
         }
     }
 }

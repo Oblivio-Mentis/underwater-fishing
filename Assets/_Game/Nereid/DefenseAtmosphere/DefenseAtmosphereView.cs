@@ -91,18 +91,10 @@ namespace Raid.Nereid
         // independent of frame rate, view visibility, and the order in which peers connect.
         public static OrbitPose SampleSwimmer(int seed,int slot,float signalledAge,float closeSeconds,
             Vector3 center,Vector3 start,Vector3 end,float withdrawal=0,DefenseAtmosphereSettings profile=null)
-            => SampleShoal(seed,slot,signalledAge,closeSeconds,center,start,end,withdrawal,false,profile);
-
-        static OrbitPose SampleShoal(int seed,int slot,float age,float closing,Vector3 center,Vector3 start,
-            Vector3 end,float withdrawal,bool distant,DefenseAtmosphereSettings profile)
         {
             if(!profile)profile=Stock;
-            if(distant)
-            {
-                var bankPath=new CloudPath(center,end,closing,withdrawal,profile);
-                return new CloudSwimmer(seed,slot).Sample(in bankPath,age,profile.cloudOrbitSpeed);
-            }
             const float sampleStep=.10f;
+            float closing=Mathf.Max(.5f,closeSeconds);
             uint key=SlotKey(seed,slot);
             int pod=slot<LeadSlots?0:1+(slot-LeadSlots)%(PodCount-1);
             uint podKey=SlotKey(seed,pod+607);
@@ -111,13 +103,14 @@ namespace Raid.Nereid
             float initial=Mathf.Max(profile.orbitRadius+40,Vector3.ProjectOnPlane(start-center,Vector3.up).magnitude);
             float shelf=Mathf.Max(profile.orbitRadius,Vector3.ProjectOnPlane(end-center,Vector3.up).magnitude);
             float level=end.y-center.y;
-            float offset=PhaseOffset(key,false,pod==0);
-            float clock=age+offset;
-            int leadRun=LeadRun(slot);
-            var position=Path(clock,withdrawal,pod,leadRun,podKey,key,closing,initial,shelf,level,axis,profile);
-            var next=Path(clock+sampleStep,withdrawal>0?withdrawal+sampleStep:0,pod,leadRun,podKey,key,
+            int rank=pod==0?slot/3:(slot-LeadSlots)/(PodCount-1);
+            float lag=rank*(pod==0?.43f:.27f)+(Unit(key+41)-.5f)*.34f;
+            float clock=signalledAge-lag;
+            int lane=pod==0?LeadRun(slot):rank%3-1;
+            var position=Path(clock,withdrawal,pod,lane,rank,podKey,key,closing,initial,shelf,level,axis,profile);
+            var next=Path(clock+sampleStep,withdrawal>0?withdrawal+sampleStep:0,pod,lane,rank,podKey,key,
                 closing,initial,shelf,level,axis,profile);
-            var previous=Path(clock-sampleStep,Mathf.Max(0,withdrawal-sampleStep),pod,leadRun,podKey,key,
+            var previous=Path(clock-sampleStep,Mathf.Max(0,withdrawal-sampleStep),pod,lane,rank,podKey,key,
                 closing,initial,shelf,level,axis,profile);
             var velocity=(next-previous)/(2*sampleStep);
             float yaw=Vector3.SignedAngle(Vector3.ProjectOnPlane(position-previous,Vector3.up),
@@ -128,18 +121,17 @@ namespace Raid.Nereid
         }
 
         static uint SlotKey(int seed,int slot) => unchecked((uint)seed*0x9e3779b9u+(uint)slot*0x85ebca6bu);
-        static float PhaseOffset(uint key,bool distant,bool lead) => (Unit(key+41)-.5f)*(distant?3.4f:lead?.42f:1.4f);
         static float WithdrawalSpread(float age) => age>0?age-.9f*(1-Mathf.Exp(-age/.9f)):0;
 
-        static Vector3 Path(float age,float withdrawal,int pod,int leadRun,uint podKey,uint key,float closing,float initial,float shelf,
+        static Vector3 Path(float age,float withdrawal,int pod,int lane,int rank,uint podKey,uint key,float closing,float initial,float shelf,
             float level,Vector3 axis,DefenseAtmosphereSettings profile)
         {
             bool wing=pod==0;
             float tier=PodTiers[pod];
             float angle=(PodBearings[pod]+(Unit(podKey+7)-.5f)*(wing?4:24))*Mathf.Deg2Rad;
-            float individual=(Unit(key+19)-.5f)*5.6f;
-            float scatter=(Unit(key+23)-.5f)*4.6f;
-            float depth=(Unit(key+29)-.5f)*3.8f;
+            float individual=(Unit(key+19)-.5f)*2.6f+rank*.83f;
+            float scatter=(Unit(key+23)-.5f)*1.6f+lane*(3.7f+.55f*rank);
+            float depth=(Unit(key+29)-.5f)*2.0f+(rank%2==0?-1:1)*(1.35f+.24f*rank);
             float phase=Unit(podKey+31)*Tau;
             float turn=(pod==2 || pod==5 || pod==7?-1:1);
             float strength=Mathf.Lerp(.72f,1.22f,Unit(podKey+37));
@@ -181,16 +173,32 @@ namespace Raid.Nereid
             if(wing)
             {
                 // The fast pod peels into three offset runs before the server takes over.
-                int split=leadRun;
+                int split=lane;
                 float release=split*.67f;
                 float fork=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-6.4f+release,-.25f+release,age));
                 float sweep=Mathf.Sin(fork*Mathf.PI);
-                scatter+=split*(8.4f*fork+2.2f*sweep);
+                // Follow the rotating outside bank, fold inward shoulder first, then
+                // fan out into distinct passing lanes. Followers encounter the turn later.
+                float fold=Mathf.SmoothStep(0,1,Mathf.InverseLerp(approachStart,-2f,age));
+                float shoulder=1-fold;
+                angle+=turn*shoulder*(.21f*Mathf.Sin(age*.115f+phase)+.11f);
+                float dive=Mathf.Sin(fold*Mathf.PI);
+                height+=4.4f*shoulder-6.8f*dive;
+                scatter+=split*(5.9f*fork+2.8f*sweep);
+                radial+=3f*dive*Mathf.Cos(fold*Tau+phase);
                 height+=(2.0f-split*2.0f)*fork-2.4f*sweep*(split==0?1:.24f);
                 radial+=split*3.1f*fork;
             }
-            float spacing=wing?Mathf.SmoothStep(.25f,1,Mathf.InverseLerp(.65f,3.3f,Mathf.Abs(age))):1;
-            radial+=(individual+Mathf.Sin(age*.77f+Unit(key+59)*Tau)*.66f)*spacing;
+            else
+            {
+                // An outer pod tilts through a slower turn while its neighbours slip
+                // past on another level. The member's rank delays the same manoeuvre.
+                float bend=Mathf.Sin(bankAge*.23f+phase);
+                scatter+=3.6f*bend;
+                height+=2.7f*Mathf.Sin(bankAge*.21f+phase+.8f);
+                radial+=2.8f*Mathf.Sin(bankAge*.32f+phase);
+            }
+            radial+=individual+.36f*Mathf.Sin(bankAge*.76f+Unit(key+59)*Tau);
             if(withdrawal>0)
             {
                 float spread=WithdrawalSpread(withdrawal);
@@ -349,7 +357,7 @@ namespace Raid.Nereid
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
             var look = UnderwaterLook.Instance;
             Camera eye = look ? look.DiverCamera : Camera.main;
-            if (!eye || !eye.isActiveAndEnabled){HideSwarm();HideCloud();HideCurrents();return;}
+            if (!eye || !eye.isActiveAndEnabled){HideSwarm();HideCloud();return;}
             var profile = Settings;
             float now = Time.time;
             float interpolation = Mathf.Clamp(now-appliedAt,0,.10f);
@@ -358,10 +366,9 @@ namespace Raid.Nereid
             float agedApproach = approachAge+interpolation;
             float retreat = phase>=4?retreatElapsed+interpolation:0;
 
-            if (phase == 0){HideSwarm();HideCloud();HideCurrents();return;}
+            if (phase == 0){HideSwarm();HideCloud();return;}
             BindAssets();
             PresentCloud(profile,orbitAge,agedApproach,retreat);
-            PresentCurrents(profile,agedApproach,retreat);
             float reveal = phase == 1 ? Mathf.SmoothStep(0,1,warningReveal)
                 : phase == 5 ? 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f,4.4f,elapsed)) : 1;
             if (!material || reveal < .02f){HideSwarm();return;}
@@ -416,7 +423,7 @@ namespace Raid.Nereid
                     float rangeFade=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(range*.79f,range,Vector3.Distance(eye.transform.position,point)));
                     approachBlock.SetFloat(Coverage,reveal*emerge*rangeFade);
                     swimmer.SetPropertyBlock(approachBlock);
-                    if(handoff<=0 && reveal*emerge>.48f && (point-eye.transform.position).sqrMagnitude<42*42 &&
+                    if(profile.strokeWakeStrength>0 && handoff<=0 && reveal*emerge>.48f && (point-eye.transform.position).sqrMagnitude<74*74 &&
                         Time.time>=nextSwimmerWake[i])
                     {
                         bool squid=pose.Kind==(int)DefenseSpecies.Abductor;
@@ -429,9 +436,9 @@ namespace Raid.Nereid
                             var outlet=squid?siphonPoint:localTail;
                             var lateral=bank*Vector3.right;
                             var flow=squid?bank*siphonDirection:(-heading-lateral*(sweep*.48f)).normalized;
-                            FishingWake.SwimPulse(point+bank*(outlet*pose.Scale),flow,lateral,pose.Velocity,
-                                pose.Scale*Mathf.Lerp(.31f,.61f,churn),Mathf.Lerp(.40f,.86f,churn));
-                            nextSwimmerWake[i]=Time.time+Mathf.Lerp(.91f,.36f,churn);
+                            FishingWake.RaiderPulse(point+bank*(outlet*pose.Scale),flow,lateral,pose.Velocity,
+                                pose.Scale*Mathf.Lerp(.22f,.40f,churn),profile.strokeWakeStrength*Mathf.Lerp(.40f,.86f,churn));
+                            nextSwimmerWake[i]=Time.time+profile.strokeWakeSpacing*Mathf.Lerp(1.73f,1f,churn);
                         }
                     }
                 }
@@ -455,8 +462,14 @@ namespace Raid.Nereid
         {
             uint key=SlotKey(seed,slot);
             float rhythm=SwimBeat[pose.Kind]*Mathf.Lerp(.84f,1.16f,Unit(key+71));
-            float stroke=age*rhythm+Unit(key+73)*Tau+Mathf.Sin(age*.75f+Unit(key+79)*Tau)*.52f;
-            float effort=Mathf.Lerp(.49f,1.03f,Mathf.InverseLerp(.9f,8f,pose.Velocity.magnitude));
+            // Several tail beats drive a burst. On the following glide the body straightens
+            // and the tail almost rests, while its phase stays continuous for promotion.
+            float gait=age*(1.04f+Unit(key+89)*.48f)+Unit(key+79)*Tau;
+            float drive=.5f+.5f*Mathf.Sin(gait);
+            float stroke=age*rhythm+Unit(key+73)*Tau-.84f*Mathf.Cos(gait);
+            float turnLoad=Mathf.Clamp01(Mathf.Abs(pose.Bank)*.033f);
+            float effort=Mathf.Lerp(.40f,1.04f,Mathf.InverseLerp(.9f,9f,pose.Velocity.magnitude))*
+                Mathf.Lerp(.29f+.28f*turnLoad,1f,Mathf.SmoothStep(0,1,drive));
             float alertCenter=slot<LeadSlots?-5.35f+LeadRun(slot)*.67f+(slot/3)*.28f:-4.40f+Unit(key+97)*1.7f;
             float flash=approachTime-alertCenter;
             float recruitment=Mathf.Exp(-(flash*flash)*(slot<LeadSlots?7.5f:18f));
@@ -472,7 +485,6 @@ namespace Raid.Nereid
 
         void OnDisable()
         {
-            HideCurrents();
             HideCloud();
             HideSwarm();
         }

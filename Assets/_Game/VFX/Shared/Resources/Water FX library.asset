@@ -319,3 +319,25 @@ MonoBehaviour:
     fadeOut: 0.48
     curl: 0.045
     axes: {x: 1, y: 1, z: 1}
+  - name: Shoal bubble pockets
+    kind: 13
+    family: 0
+    material: {fileID: 2100000, guid: 290c8374e3964dde9c965be1d70313b9, type: 2}
+    mesh: {fileID: 4300000, guid: dedda38afd40467e926c1eaa1fb6ea4c, type: 2}
+    tint: {r: 0.54, g: 0.74, b: 0.77, a: 0.70}
+    needsWater: 1
+    count: 1
+    capacity: 48
+    visibleDistance: 74
+    size: {x: 0.22, y: 0.42}
+    lifetime: {x: 0.48, y: 0.91}
+    speed: {x: 0.16, y: 0.53}
+    spread: 0.34
+    inheritance: 0.56
+    drag: 1.12
+    rise: 0.31
+    current: 1
+    fadeIn: 0.08
+    fadeOut: 0.55
+    curl: 0.13
+    axes: {x: 1, y: 1, z: 1}

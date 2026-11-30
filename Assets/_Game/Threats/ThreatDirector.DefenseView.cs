@@ -14,18 +14,19 @@ namespace Raid
             public Quaternion bodyRotation;
             public Vector3 bodyRest, currentHeading,cargoOrigin,bodyOrigin,tailOrigin,tipOrigin;
             public float phase, stroke, turn, jawAngle, jet, previousJet;
-            public TrailRenderer[] wake;
             public CreatureVfxRig waterRig;
             public bool sampledWater;
             public int lastVictim=-1;
             public long lastCargo;
-            public float nextWake, nextHookWake, nextSwimPulse;
+            public float nextWake, nextHookWake;
             public Vector3 lastHookTip;
             public int hookStrokeSign, hookTug;
             public bool samplingHook;
             public Vector3 lastContact, lastTongueTip, tongueWakeAt;
             public Vector3 wakeVelocity,wakeHeading;
             public float wakeTurbulence;
+            public Vector3 swimFrom, swimTo, swimDeparture, swimArrival;
+            public float swimReceived=-1, swimInterval=.115f;
             public LineRenderer impactRing;
             public Vector3 impactOrigin, impactSide, impactUp;
             public float impactTime;
@@ -329,6 +330,32 @@ namespace Raid
             atmosphere.Apply(snapshot.seed,(int)snapshot.phase,DefenseAge,DefenseCenter,DefenseConcealment);
         }
 
+        // Network positions arrive roughly ten times a second. Interpolate the
+        // cruising body between samples and keep the contact poses on their anchors.
+        static Vector3 CruisePosition(AttackerSnapshot actor,VisibleAttacker view)
+        {
+            float now=Time.time;
+            bool fresh=view.swimReceived<0 || view.lastPose!=actor.pose || now-view.swimReceived>.36f;
+            if(fresh || view.swimTo!=actor.position)
+            {
+                var from=view.root.position;
+                if(!fresh)view.swimInterval=Mathf.Lerp(view.swimInterval,Mathf.Clamp(now-view.swimReceived,.055f,.19f),.45f);
+                // Limit the tangents to this segment so a stopped or abruptly turning
+                // fish cannot swing back out of its approach lane between two packets.
+                float tangentLimit=1.20f*Vector3.Distance(from,actor.position);
+                view.swimDeparture=Vector3.ClampMagnitude((fresh?actor.velocity:view.swimArrival)*view.swimInterval,tangentLimit);
+                view.swimArrival=actor.velocity;
+                view.swimFrom=from;
+                view.swimTo=actor.position;
+                view.swimReceived=now;
+            }
+            float t=Mathf.Clamp01((now-view.swimReceived)/view.swimInterval);
+            float t2=t*t,t3=t2*t;
+            var endTangent=Vector3.ClampMagnitude(view.swimArrival*view.swimInterval,1.20f*Vector3.Distance(view.swimFrom,view.swimTo));
+            return Vector3.LerpUnclamped(view.swimFrom,view.swimTo,3*t2-2*t3)+
+                (t3-2*t2+t)*view.swimDeparture+(t3-t2)*endTangent;
+        }
+
         void UpdateAttackModel(AttackerSnapshot snapshot,VisibleAttacker view)
         {
             var root=view.root;
@@ -338,6 +365,9 @@ namespace Raid
             float hullScale=snapshot.scale*(snapshot.kind==DefenseSpecies.Abductor?1.30f:1f);
             bool attached=snapshot.shieldAttached && !Defense.breached;
             bool faceLatch=snapshot.ocean && snapshot.kind==DefenseSpecies.Remora && snapshot.victim>=0;
+            if(!snapshot.ocean && !attached && snapshot.hookCount==0 && snapshot.pose is (AttackerPose.Approach or AttackerPose.Retreat))
+                next=CruisePosition(snapshot,view);
+            else view.swimReceived=-1;
             Quaternion attachedRotation=Quaternion.identity;
             bool facePinned=false;
             if(attached)
@@ -376,10 +406,19 @@ namespace Raid
                 AttackerPose.Fight=>fightingStroke,
                 _=>Mathf.Lerp(.20f,.84f,pace)
             };
+            bool freeSwim=!snapshot.ocean && !attached && !facePinned && snapshot.hookCount==0 &&
+                snapshot.pose is (AttackerPose.Approach or AttackerPose.Retreat);
+            float drive=1;
+            if(freeSwim)
+            {
+                float cycle=(float)(DefenseClock%3600)*(1.19f+.071f*(snapshot.id%5))+snapshot.id*2.37f;
+                drive=Mathf.SmoothStep(0,1,.5f+.5f*Mathf.Sin(cycle));
+                strength*=Mathf.Lerp(.30f,1,drive);
+            }
             view.stroke=Mathf.MoveTowards(view.stroke,strength,frame*4f);
             float frequency=carrying?Mathf.Lerp(9,15,pace):
                 snapshot.pose is AttackerPose.Strike or AttackerPose.Fight?Mathf.Lerp(4,13,view.stroke):Mathf.Lerp(3.6f,9,pace);
-            view.phase=Mathf.Repeat(view.phase+frame*frequency,Mathf.PI*2);
+            view.phase=Mathf.Repeat(view.phase+frame*frequency*Mathf.Lerp(.74f,1,drive),Mathf.PI*2);
             float finWave=CatchFishModel.SwimWave(view.phase,.39f,view.stroke);
             Quaternion rotation=root.rotation;
             if(attached || facePinned)
@@ -394,7 +433,7 @@ namespace Raid
                     Vector3.ProjectOnPlane(snapshot.forward,Vector3.up),Vector3.up);
                 view.turn=Mathf.Lerp(view.turn,Mathf.Clamp(yaw*1.75f,-28,28),blend);
                 view.currentHeading=Vector3.Slerp(view.currentHeading,snapshot.forward,blend);
-                float bank=snapshot.kind==DefenseSpecies.Abductor?finWave*3:finWave*11;
+                float bank=finWave*(snapshot.kind==DefenseSpecies.Abductor?3:freeSwim?4.5f:11);
                 var look=Quaternion.LookRotation(view.currentHeading)*Quaternion.Euler(0,0,-view.turn+bank);
                 rotation=Quaternion.Slerp(root.rotation,look,blend);
             }

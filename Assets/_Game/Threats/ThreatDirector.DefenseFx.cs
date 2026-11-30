@@ -110,7 +110,6 @@ namespace Raid
                 actor.pose==AttackerPose.Carry && (actor.stolenId>0 || actor.victim>=0) ||
                 actor.pose==AttackerPose.Retreat && (Defense.phase==DefensePhase.Resolution || actor.kind==DefenseSpecies.Rammer) ||
                 actor.pose==AttackerPose.Fight && actor.effort>.36f || openingPass;
-            bool pump=actor.kind is DefenseSpecies.Abductor or DefenseSpecies.Remora;
             bool cruising=pace>.12f && actor.pose is AttackerPose.Approach or AttackerPose.Retreat or AttackerPose.Carry;
 
             float dt=Mathf.Max(.002f,Time.deltaTime);
@@ -127,73 +126,16 @@ namespace Raid
                 if (actor.kind == DefenseSpecies.Abductor)
                 {
                     if (cruising && view.previousJet < .62f && view.jet >= .62f &&
-                        view.waterRig.TryEmission(CreaturePart.JetOutlet,out var siphon,out var jet))
+                        view.waterRig.TryEmission(CreaturePart.JetOutlet,out var siphon,out _))
                     {
-                        FishingWake.SwimPulse(siphon.position,siphon.direction,view.root.right,actor.velocity,
-                            actor.scale*.58f,rushing?1f:.58f);
-                        WaterFx.Emit((WaterFxKind)jet.effect,siphon.position,siphon.direction,jet.intensity*.64f,
-                            actor.velocity*jet.inheritedVelocity);
+                        FishingWake.RaiderPulse(siphon.position,siphon.direction,view.root.right,actor.velocity,
+                            actor.scale*.40f,(rushing?.93f:.55f)*Raid.Nereid.DefenseAtmosphereView.Stock.strokeWakeStrength);
                     }
                 }
-                else
-                {
-                    if(actor.hookCount>0 || (rushing || cruising) && pace>.19f) PresentSwimmingFlanks(view,actor);
-                    else view.samplingHook=false;
-                    if(actor.hookCount==0 && pace>.20f && Time.time>=view.nextSwimPulse &&
-                        view.waterRig.TrySample(CreaturePart.TailTip,out var caudal))
-                    {
-                        float force=Mathf.Clamp01(view.wakeTurbulence+.33f*pace);
-                        view.nextSwimPulse=Time.time+Mathf.Lerp(.90f,.34f,force);
-                        var flow=(-view.root.forward+view.root.right*(.52f*Mathf.Cos(view.phase))).normalized;
-                        FishingWake.SwimPulse(caudal.position,flow,view.root.right,actor.velocity,
-                            actor.scale*Mathf.Lerp(.30f,.55f,force),Mathf.Lerp(.40f,.97f,force));
-                    }
-                }
+                else if(actor.hookCount>0 || (rushing || cruising) && pace>.19f) PresentSwimmingFlanks(view,actor);
+                else view.samplingHook=false;
             }
             else view.samplingHook=false;
-            var style=actor.kind switch {
-                DefenseSpecies.Rammer=>(1.28f,.72f,.43f,new Color(.75f,.88f,.90f)),
-                DefenseSpecies.Remora=>(.72f,.35f,.34f,new Color(.54f,.77f,.70f)),
-                DefenseSpecies.Thief=>(1.00f,.39f,.35f,new Color(.59f,.79f,.82f)),
-                DefenseSpecies.Abductor=>(1.13f,.48f,.36f,new Color(.64f,.73f,.86f)),
-                _=>(1.19f,.47f,.42f,new Color(.68f,.83f,.91f))
-            };
-            if(view.wake==null && (rushing || cruising))
-            {
-                if(!PredatorWake())return;
-                view.wake=new TrailRenderer[2];
-                for(int i=0;i<view.wake.Length;i++)
-                {
-                    var node=new GameObject("Raider pressure trail");
-                    node.transform.SetParent(view.root,false);
-                    var trail=view.wake[i]=node.AddComponent<TrailRenderer>();
-                    trail.sharedMaterial=raidWakeMaterial;
-                    trail.time=style.Item1*(i==0?1:.73f);
-                    trail.minVertexDistance=.14f;
-                    trail.numCornerVertices=2;
-                    trail.textureMode=LineTextureMode.Stretch;
-                    trail.widthCurve=new AnimationCurve(new Keyframe(0,.29f),new Keyframe(.24f,.87f),new Keyframe(.67f,1),new Keyframe(1,.73f));
-                    trail.colorGradient=new Gradient{
-                        colorKeys=new[]{new GradientColorKey(style.Item4,0),new GradientColorKey(style.Item4*.51f,1)},
-                        alphaKeys=new[]{new GradientAlphaKey(style.Item3,0),new GradientAlphaKey(style.Item3*.45f,.45f),new GradientAlphaKey(0,1)}};
-                    trail.shadowCastingMode=ShadowCastingMode.Off;
-                    trail.receiveShadows=false;
-                }
-            }
-            if(view.wake==null)return;
-            for(int i=0;i<view.wake.Length;i++)
-            {
-                var trail=view.wake[i];
-                float side=i==0?-1:1;
-                float spacing=actor.kind==DefenseSpecies.Rammer?.46f:actor.kind==DefenseSpecies.Abductor?.16f:.29f;
-                float tail=actor.kind==DefenseSpecies.Abductor?-.44f:actor.kind==DefenseSpecies.Remora?-1.03f:-.90f;
-                float fan=pump?Mathf.Lerp(1.32f,.49f,view.jet):1;
-                trail.transform.localPosition=new Vector3(side*(spacing+.11f*Mathf.Sin(view.phase))*fan,.06f,tail);
-                float strength=Mathf.Lerp(.21f,1.42f,Mathf.Clamp01(view.wakeTurbulence*.89f+pace*.39f));
-                if(pump && !rushing)strength*=Mathf.Lerp(.24f,1.35f,view.jet);
-                trail.widthMultiplier=style.Item2*strength*actor.scale;
-                trail.emitting=!actor.shieldAttached && pace>.23f && (!pump || rushing || view.jet>.4f);
-            }
         }
 
         void BurstRaider(VisibleAttacker view,AttackerSnapshot actor,bool swimPulse=false,bool impact=false)
@@ -262,20 +204,27 @@ namespace Raid
             int sign=Mathf.Abs(sweep)>.12f ? (sweep>0?1:-1):0;
             bool stroke=sign!=0 && sign!=view.hookStrokeSign;
             if (sign!=0) view.hookStrokeSign=sign;
-            if (!surge && (!stroke || Time.time<view.nextHookWake || actor.fightPhase is FishBehaviour.Weakened or FishBehaviour.SurgeWindup)) return;
+            if (!surge && (!stroke || Time.time<view.nextHookWake || loaded && actor.fightPhase is (FishBehaviour.Weakened or FishBehaviour.SurgeWindup))) return;
             if (!view.waterRig.TrySample(CreaturePart.Body,out var body)) return;
-            view.nextHookWake=Time.time+(surge?.14f:loaded?.25f:.55f);
+            var water=Raid.Nereid.DefenseAtmosphereView.Stock;
+            view.nextHookWake=Time.time+(surge?.14f:loaded?.25f:water.strokeWakeSpacing*Mathf.Lerp(1.45f,1f,view.wakeTurbulence));
             float span=Mathf.Clamp(Vector3.Distance(body.position,root.position),.20f,2.2f);
+            var axis=(-view.root.forward-view.root.right*(sign*.62f)+view.root.up*.13f).normalized;
+            if(!loaded)
+            {
+                FishingWake.RaiderPulse(tip.position,axis,view.root.right*sign,actor.velocity,span*.46f,
+                    water.strokeWakeStrength*Mathf.Lerp(.44f,1f,view.wakeTurbulence));
+                return;
+            }
             float thickness=.27f*span;
             if (view.waterRig.TrySample(CreaturePart.Belly,out var belly))
                 thickness=Mathf.Clamp(Mathf.Abs(Vector3.Dot(body.position-belly.position,view.root.up))*.44f,.11f*span,.50f*span);
             var look=FishingArt.Active;
-            var axis=(-view.root.forward-view.root.right*(sign*.46f)+view.root.up*.13f).normalized;
             var air=look.Air(1,surge,.84f);
             air.count=1;
-            for (int j=0;j<(surge?3:loaded?2:1);j++)
+            for (int j=0;j<(surge?3:2);j++)
             {
-                float u=loaded?.32f+.28f*j:.63f;
+                float u=.32f+.28f*j;
                 for (int flank=-1;flank<=1;flank+=2)
                 {
                     float offset=u+flank*.045f;
@@ -283,7 +232,7 @@ namespace Raid
                     var surface=center+view.root.right*(flank*thickness*(1-.73f*u))+
                         view.root.up*(thickness*(.20f+u*.48f));
                     WaterFx.EmitLive(WaterFxKind.FlankBubbleCluster,surface,axis,1,actor.velocity*.85f,
-                        look.bubbleSize*(loaded?1f:.66f)*Mathf.Clamp(span*1.25f,.72f,2.1f)*(flank==sign?1f:.70f),0,false,air);
+                        look.bubbleSize*Mathf.Clamp(span*1.25f,.72f,2.1f)*(flank==sign?1f:.70f),0,false,air);
                 }
             }
             WaterFx.EmitLive(WaterFxKind.FlankBubbleCluster,tip.position,axis,1,actor.velocity*.4f,

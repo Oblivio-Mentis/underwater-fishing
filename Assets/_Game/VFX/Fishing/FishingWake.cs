@@ -85,6 +85,22 @@ namespace Raid.Vfx
                 Mathf.Clamp(radius*1.65f,.15f,1.6f)*look.bubbleSize,fishing:look.Air(1,false,.66f));
         }
 
+        // A swimming predator rolls up a compact vortex at the outer edge of the stroke.
+        // Its water and entrained bubbles detach in world space while the animal glides on.
+        internal static void RaiderPulse(Vector3 fin,Vector3 flow,Vector3 flank,Vector3 velocity,float radius,float power)
+        {
+            if(power<=0)return;
+            var look=FishingArt.Active;
+            float width=Mathf.Clamp(radius*look.wakeWidth,.09f,1.05f);
+            Emit(fin,flow,flank,width,width*1.22f,look.deflection*power,
+                look.duration*Mathf.Lerp(.36f,.64f,power),false,FishingWaterForm.Crescent,
+                look.travelSpeed*.65f,look.currentVisibility*power*.30f);
+            var air=look.Air(1,false,.68f);
+            air.count=power>.78f?2:1;
+            WaterFx.Emit(WaterFxKind.ShoalBubbleCluster,fin,flow,power,velocity*.16f,
+                Mathf.Clamp(width*1.35f,.28f,1.24f)*look.bubbleSize,fishing:air);
+        }
+
         public static void Emit(Vector3 point, Vector3 push, Vector3 fishForward, float radius, float length,
             float bend, float lifetime, bool priority, FishingWaterForm form=FishingWaterForm.Ribbon, float travel=1f, float visibility=.9f)
         {
