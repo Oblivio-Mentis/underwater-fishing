@@ -29,11 +29,17 @@ namespace Raid.Nereid
             int previousRate = Time.captureFramerate;
             try
             {
+                world.PrepareTransitFilm(ProcessId, FeedId);
+                double timeout = Time.realtimeSinceStartupAsDouble + 8;
+                while (!shoal.ModelFor(ProcessId) || !shoal.ModelFor(FeedId))
+                {
+                    if (Time.realtimeSinceStartupAsDouble >= timeout)
+                        throw new TimeoutException("The client did not receive both staged catches.");
+                    yield return null;
+                }
+                var first = shoal.ModelFor(ProcessId);
+                var second = shoal.ModelFor(FeedId);
                 Time.captureFramerate = 24;
-                world.PrepareTransitFilm(ProcessId,FeedId);
-                yield return new WaitForSeconds(.6f);
-                var first = shoal.ModelFor(ProcessId); var second = shoal.ModelFor(FeedId);
-                if (!first || !second) throw new InvalidOperationException("No physical models for the staged catches.");
                 if (!world.StartFilmHoist()) throw new InvalidOperationException("Hoist rejected loaded catches.");
                 int index = 0;
                 for(int segment=0;segment<3;segment++)
