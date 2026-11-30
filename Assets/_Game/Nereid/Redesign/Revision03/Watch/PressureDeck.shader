@@ -83,15 +83,16 @@ Shader "RAID/NEREID/Pressure-deck finish"
                 half pattern=lerp(1,lerp(.94,1.05,seed)*(1-_SeamDepth*seam)+.12*rim+.22*scratch*polish,floorWeight);
                 half anchor=lerp(1,contact,floorWeight*.69);
                 SurfaceData s=(SurfaceData)0;
-                s.albedo=_BaseColor.rgb*pattern*lerp(1,anchor,.56);s.metallic=saturate(_Metallic+.07*polish*floorWeight);
+                s.albedo=_BaseColor.rgb*pattern;s.metallic=saturate(_Metallic+.07*polish*floorWeight);
                 s.smoothness=saturate(_Smoothness+floorWeight*(.12*polish+.07*rim-.11*seam+.08*scratch));
-                s.normalTS=half3(0,0,1);s.occlusion=anchor;s.alpha=1;
+                s.normalTS=half3(0,0,1);s.occlusion=lerp(1,anchor,.60);s.alpha=1;
                 InputData input=(InputData)0;input.positionWS=i.world;input.normalWS=n;input.viewDirectionWS=GetWorldSpaceNormalizeViewDir(i.world);
                 input.shadowCoord=TransformWorldToShadowCoord(i.world);input.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.pos);
                 input.shadowMask=half4(1,1,1,1);input.vertexLighting=VertexLighting(i.world,n);
                 // Diffuse first bounce from the actual warm ceiling/cool bulkhead pair; no emissive floor.
                 half slope=saturate(dot(localN,normalize(half3(-.38,.80,.29)))*.5+.5);
-                input.bakedGI=SampleSH(n)+lerp(half3(.068,.097,.132),half3(.18,.145,.104),slope)*_Indirect*_NereidDryIndirect.x*anchor;
+                half3 fill=half3(.52,.60,.68)+lerp(half3(.12,.16,.21),half3(.32,.245,.125),slope);
+                input.bakedGI=SampleSH(n)+fill*_Indirect*_NereidDryIndirect.x;
                 half4 col=UniversalFragmentPBR(input,s);
                 return half4(MixFog(col.rgb,i.fog),1);
             }
