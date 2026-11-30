@@ -212,6 +212,45 @@ namespace Raid.UI
             }
         }
 
+        IEnumerator OpenNightShop(SkillId offer, PlayerProgress buyer)
+        {
+            var team=world.Team;
+            if(team.gamePhase==GameCyclePhase.Day)
+            {
+                // With the exact price available, the server must still reject a daylight purchase.
+                var original=team.Treasury;
+                team.Treasury=SkillTreeDefinition.Get(offer).Cost;
+                bool received=false,denied=false;
+                void Reply(bool accepted,string reason)
+                {
+                    received=true;
+                    denied=!accepted && reason.Contains("ноч",StringComparison.OrdinalIgnoreCase);
+                }
+                world.SkillResponded+=Reply;
+                try
+                {
+                    world.RequestSkill(offer,team.teamRevision,buyer.revision);
+                    yield return Wait("Day shop refuses a funded purchase",()=>received);
+                    Check("Day restriction debits neither the crew nor the buyer",
+                        denied && team.Treasury.Equals(SkillTreeDefinition.Get(offer).Cost) && !buyer.skills.Contains(offer));
+                }
+                finally { world.SkillResponded-=Reply; team.Treasury=original; }
+                // Advance the fixture's clock. The regular feeding and night transitions
+                // still run on the server and publish the shop state to both players.
+                team.dayElapsed=team.feedingTimer.hiddenFeedingTime;
+                yield return Wait("Server opens feeding before the night shift",()=>team.gamePhase==GameCyclePhase.Feeding);
+            }
+            if(team.gamePhase==GameCyclePhase.Feeding && !team.feedingStarted)
+            {
+                team.offeringPoints=Math.Max(team.offeringPoints,team.cycleRequiredFood);
+                Check("Expedition accepts the crew's prepared meal",
+                    team.TryStartFeeding(team.offeringPoints,world.progression));
+            }
+            yield return Wait("Both skill stations receive the active night shift",
+                ()=>team.gamePhase==GameCyclePhase.Night && world.View?.gamePhase==GameCyclePhase.Night &&
+                    RemoteTeam()?.gamePhase==GameCyclePhase.Night);
+        }
+
         IEnumerator RunTrial()
         {
             yield return Wait("Distinct connected Windows players with private progress",
@@ -226,7 +265,8 @@ namespace Raid.UI
                 },55);
             var a=world.Team.Player(world.ProgressKey(host));
             var b=world.Team.Player(world.ProgressKey(peer));
-            Check("Two distinct profile bindings",a!=b);
+            var registeredProfiles=new HashSet<string>(world.Team.players.Select(p=>p.key));
+            Check("Two distinct profile bindings",a!=b && registeredProfiles.Contains(a.key) && registeredProfiles.Contains(b.key));
             station=ShipConsole.Stations.Single(s=>s.kind==ShipConsoleKind.SkillTree);
             Check("One progression station, decorative workshop cannot receive commands",
                 !ShipConsole.Stations.Any(s=>s.kind==ShipConsoleKind.Workshop));
@@ -275,6 +315,7 @@ namespace Raid.UI
             }
             var cableI=SkillTreeDefinition.Id(SkillLine.Cable,1);
             Check("Fresh campaign treasury begins empty",world.Team.Treasury.Equals(default(MaterialCost)));
+            yield return OpenNightShop(cableI,a);
             yield return ClickHost("harpoon.cable.01");
             yield return AimHost(screen);
             UiQaProbe.CapturePeerCamera(Path.Combine(folder,"02-cable-no-materials-720.png"));
@@ -402,7 +443,10 @@ namespace Raid.UI
                     Mathf.Abs(peer.OxygenMultiplier-1.20f)<.002f && RemoteTeam()?.Treasury.Equals(before)==true;
             },24);
             Check("LAN reconnect preserves crew capacity, both profiles and wallet",
-                world.Team.Capacity(world.progression)==expectedCageCapacity && RemoteTeam().Capacity(world.progression)==expectedCageCapacity && world.Team.players.Count==2);
+                world.Team.Capacity(world.progression)==expectedCageCapacity && RemoteTeam().Capacity(world.progression)==expectedCageCapacity &&
+                world.Team.players.Count==registeredProfiles.Count && registeredProfiles.SetEquals(world.Team.players.Select(p=>p.key)) &&
+                world.Team.Player(a.key).skills.Contains(cableIII) && world.Team.Player(b.key).skills.Contains(oxygen.Id) &&
+                world.Team.Treasury.Equals(before));
             host.Teleport(new Vector3(0,1.2f,1));
             yield return new WaitForSecondsRealtime(.45f);
             world.RequestSkill(SkillTreeDefinition.Id(SkillLine.Reel,1),world.Team.teamRevision,a.revision);

@@ -46,7 +46,7 @@ switch ($Case) {
     }
     'Gosha' {
         $report = "$results/gosha-crew.json"
-        $hostArgs += @('-batchmode', '-raid-gosha-trial', $results, '-raid-gosha-peer', $peerDir)
+        $hostArgs += @('-batchmode', '-raid-gosha-crew', $results, '-raid-gosha-peer', $peerDir)
     }
     'Skills' {
         $report = "$results/skill-results.json"
