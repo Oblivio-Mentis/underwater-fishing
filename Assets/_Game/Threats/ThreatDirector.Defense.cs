@@ -645,7 +645,7 @@ namespace Raid
             {
                 if(card==null || card.cost<=0 || card.cost>remaining || activeRaid.budget<8 &&
                     card.kind is DefenseSpecies.Remora or DefenseSpecies.Abductor)continue;
-                if(activeRaid.repelled==RepelledThreat.Rammer && card.kind==DefenseSpecies.Rammer ||
+                if(activeRaid.repelled!=RepelledThreat.None && card.kind is (DefenseSpecies.Rammer or DefenseSpecies.Abductor) ||
                     activeRaid.repelled==RepelledThreat.LatchedRemora && card.kind==DefenseSpecies.Remora)continue;
                 int count=0;
                 foreach(var actor in attackers)if(actor.data.kind==card.kind)count++;

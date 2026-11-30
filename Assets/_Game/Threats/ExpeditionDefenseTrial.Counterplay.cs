@@ -58,6 +58,12 @@ namespace Raid
             float turn=Mathf.Abs(Mathf.DeltaAngle(checkpoint.defendedBearing,Mathf.Atan2(course.x,course.z)*Mathf.Rad2Deg));
             report.Check(turn>=64.9f && d.CountCounterplayWing(2)<=2 && d.DefenseClock+.15>=earliest,
                 FormattableString.Invariant($"The next wing crossed from {turn:F1} degrees off the defended sector and respected its warning."));
+            for(int i=0;i<d.DefenseActorCount;i++)
+            {
+                var fish=d.DefenseActorAt(i);
+                if(fish.group==2)report.Check(fish.kind is not (DefenseSpecies.Rammer or DefenseSpecies.Abductor) &&
+                    (!remora || fish.kind!=DefenseSpecies.Remora),"The flanking wing uses scouts and infiltrators.");
+            }
             report.Check(world.Team.ongoingDefense.repelled==RepelledThreat.None && d.Defense.budget==checkpoint.budget &&
                 d.Defense.spent<=checkpoint.budget,"The response was spent once within the original budget.");
             if(report.peers>1)
