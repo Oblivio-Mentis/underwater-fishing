@@ -104,7 +104,7 @@ namespace Raid.Nereid.Editor
             BakeDistanceMesh(edited.prefabContentsRoot);
         }
 
-        static void BakeDistanceMesh(GameObject root)
+        internal static void BakeDistanceMesh(GameObject root)
         {
             var previous = root.transform.Find(FarObject);
             var proxies = AssetDatabase.LoadAssetAtPath<Mesh>(MantleProxies);

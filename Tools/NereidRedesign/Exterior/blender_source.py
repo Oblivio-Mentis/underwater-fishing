@@ -9,6 +9,7 @@ import struct
 from mathutils import Vector,Quaternion
 from hull_forms import *
 from hull_art import production, exposed_mantle
+from industrial_refit import revision_parts
 from export_unity import ROOT, DEST, LEGACY, PREF, geometry, bounds, material_path
 
 HERE=Path(__file__).resolve().parent
@@ -91,6 +92,10 @@ def build():
     for p in production():
         if p.group not in groups:groups[p.group]=folder(main,p.group)
         populate_mesh(p,groups[p.group],swatches,True)
+    for p in revision_parts():
+        if p.group not in groups:groups[p.group]=folder(main,p.group)
+        obj=populate_mesh(p,groups[p.group],swatches,True)
+        obj["unity_mesh_folder"]="Industrial exterior refit Meshes"
     proxies=bpy.data.scenes.new("Mantle - distance proxies")
     group=folder(proxies,"Sculpture reductions")
     parts=[]
@@ -122,8 +127,11 @@ def publish(check_only=False):
     pending=[]
     for obj in bpy.context.scene.objects:
         if "unity_mesh" not in obj:continue
-        title=obj["unity_mesh"];asset=DEST/"Nereid pressure works Meshes"/(title+".asset")
-        if asset.parent!=(DEST/"Nereid pressure works Meshes") or not asset.is_file():raise ValueError(title)
+        title=obj["unity_mesh"]
+        directory=obj.get("unity_mesh_folder","Nereid pressure works Meshes")
+        if directory not in ["Nereid pressure works Meshes","Industrial exterior refit Meshes"]:raise ValueError(directory)
+        asset=DEST/directory/(title+".asset")
+        if asset.parent!=(DEST/directory) or not asset.is_file():raise ValueError(title)
         part=Part(title,"Source edits");deps=bpy.context.evaluated_depsgraph_get();evaluated=obj.evaluated_get(deps)
         mesh=evaluated.to_mesh()
         try:

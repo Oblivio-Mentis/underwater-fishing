@@ -6,10 +6,11 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from hull_art import production
+from industrial_refit import revision_parts
 from blender_source import to_blender
 
 def check_clearance():
-    solid={p.name for p in production() if p.solid}
+    solid={p.name for p in production()+revision_parts() if p.solid}
     scene=bpy.context.scene;vertices=[];polys=[]
     for obj in scene.objects:
         if obj.get("unity_mesh") not in solid:continue
@@ -32,6 +33,12 @@ def check_clearance():
         for x in seq(-5.65,5.65,17):add("stock well and shield",(x,-6.0,z),(x,-.32,z))
     for x in seq(-1.32,1.32,9):
         for y in seq(.41,2.62,8):add("Kraken feed corridor",(x,y,7.59),(x,y,13.91))
+    for x in seq(-1.42,1.42,12):
+        for z in seq(-4.39,-1.61,12):add("recovery cage shaft",(x,4.67,z),(x,10,z))
+    for sign in [-1,1]:
+        for z in [-4.73,-2,.73]:
+            for dz in [-.22,0,.22]:
+                for dy in [-.11,0,.11]:add("shield lens aperture",(sign*7.11,-.24+dy,z+dz),(sign*9,-.24+dy,z+dz))
     for name,paths_for_part in paths.items():
         hits=[]
         for a,b in paths_for_part:
