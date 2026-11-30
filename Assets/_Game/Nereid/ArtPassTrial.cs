@@ -139,8 +139,19 @@ namespace Raid.Nereid
             var marks=JsonUtility.FromJson<Marks>(File.ReadAllText(marksFile)).cameras;
             eye=owner.GetComponentInChildren<Camera>();
             peer=DiverMotor.ServerDivers.FirstOrDefault(d=>d && !d.IsOwner);
-            if(world.threats)world.threats.enabled=false;
+            bool alarm = Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-art-alarm") >= 0;
+            if (world.threats && !alarm) world.threats.enabled=false;
             world.StageArtStock();
+            if (alarm)
+            {
+                var director = world.threats;
+                if (!director || !director.DefenseFixtureBegin(.65f,12))
+                    throw new InvalidOperationException("Cannot stage a ship alarm in the disposable campaign.");
+                director.DefenseFixtureForceAssault();
+                director.DefenseFixturePauseGroups();
+                var lamps = FindAnyObjectByType<NereidDefenseLighting>();
+                yield return Await("Emergency lighting active", () => lamps && lamps.AlarmActive && lamps.WorkLightGain < .7f, 24);
+            }
             Application.runInBackground=true;
             QualitySettings.vSyncCount=0;Application.targetFrameRate=-1;
             result.gpu=SystemInfo.graphicsDeviceName;result.api=SystemInfo.graphicsDeviceType.ToString();
@@ -266,7 +277,7 @@ namespace Raid.Nereid
                 return;
             }
             if(mark.prop=="shoal")PrepareShoalStill?.Invoke(eye);
-            UiQaProbe.CapturePeerCamera(Path.Combine(folder,mark.name+".png"));
+            UiQaProbe.CaptureArtView(Path.Combine(folder,mark.name+".png"));
         }
 
         // A horizontal camera clipping plane reveals the actual furnished decks.

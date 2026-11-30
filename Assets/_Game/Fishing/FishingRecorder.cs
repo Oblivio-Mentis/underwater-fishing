@@ -41,6 +41,11 @@ namespace Raid
         public static FishingRecorder Begin(string directory, float seconds, int fps = 20, bool wallClock = false)
         {
             if (Active == null) Active = new GameObject("RAID-018 owned camera recorder").AddComponent<FishingRecorder>();
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-art-pairs") >= 0)
+            {
+                Active.width = 1920;
+                Active.height = 1080;
+            }
             Active.folder = Path.GetFullPath(directory);
             Directory.CreateDirectory(Active.folder);
             Active.interval = 1f / Mathf.Clamp(fps, 5, 30);

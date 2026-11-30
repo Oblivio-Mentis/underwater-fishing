@@ -85,7 +85,7 @@ namespace Raid.Nereid
                                 : world.FishRoute.elapsed > 6.48f;
                             if (inView)
                             {
-                                UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder, segment == 0 ? "N26.png" : "N16.png"));
+                                UI.UiQaProbe.CaptureArtView(Path.Combine(folder, segment == 0 ? "N26.png" : "N16.png"));
                                 captured = true;
                             }
                         }

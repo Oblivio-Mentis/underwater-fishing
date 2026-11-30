@@ -21,6 +21,8 @@ namespace Raid.Nereid.Editor
             {
                 switch (operation)
                 {
+                    case "pressure02": NereidPressureRefit.Install(vessel); NereidPressureRefit.Validate(vessel); break;
+                    case "outer02": NereidExteriorRevision02.Install(vessel); break;
                     case "layout": NereidFunctionalRedesign.Install(vessel.transform); break;
                     case "interior": NereidRedesignInterior.Install(vessel.transform); break;
                     case "audio": NereidAudioMounts.Install(vessel.transform); EditorSceneManager.MarkSceneDirty(scene); break;

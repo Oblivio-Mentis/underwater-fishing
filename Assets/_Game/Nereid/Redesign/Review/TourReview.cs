@@ -88,7 +88,8 @@ namespace Raid.Nereid
                 state.distance=0;lastPosition=owner.transform.position;
                 if(server)
                 {
-                    recording=FishingRecorder.Begin(Path.Combine(folder,"first-person"),300,8,true);
+                    int fps = Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-art-pairs") >= 0 ? 18 : 8;
+                    recording=FishingRecorder.Begin(Path.Combine(folder,"first-person"),300,fps,true);
                     if(!lockOnly)await Rooms();
                     else await ViaHall();
                     await LockHost();

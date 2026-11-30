@@ -81,7 +81,8 @@ namespace Raid.Nereid
             var doors=chamber.GetComponent<NereidPressureDoors>();
             Step(flooding?"Observe both doors seal and chamber flood":"Observe both doors seal and chamber drain");
             double deadline=Now+26;
-            bool captured=false;
+            bool captured=false, outletCaptured=false;
+            bool artwork = Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-art-pairs") >= 0;
             while(world.Airlock.Phase!=target)
             {
                 if(Now>deadline)throw new TimeoutException(ToString());
@@ -94,8 +95,18 @@ namespace Raid.Nereid
                     owner.TourDrive(Vector3.zero,center);
                     if((flooding?state.fill:state.drain) && Vector3.Dot(camera.transform.forward,(center-camera.transform.position).normalized)>.78f)
                     {
-                        UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,flooding?"chamber-filling.png":"chamber-draining.png"),960);
+                        UI.UiQaProbe.CaptureArtView(Path.Combine(folder,flooding?"chamber-filling.png":"chamber-draining.png"),960);
                         captured=true;
+                    }
+                }
+                else if (artwork && flooding && captured && !outletCaptured && stage.Water>.34f && stage.Water<.76f && doors.floodOutlet)
+                {
+                    Vector3 targetPoint=doors.floodOutlet.position + chamber.transform.TransformVector(new Vector3(0,-.48f,-.38f));
+                    owner.TourDrive(Vector3.zero,targetPoint);
+                    if (Vector3.Dot(camera.transform.forward,(targetPoint-camera.transform.position).normalized)>.98f)
+                    {
+                        UI.UiQaProbe.CaptureArtView(Path.Combine(folder,"discharge-and-foam.png"));
+                        outletCaptured=true;
                     }
                 }
                 else owner.TourDrive(Vector3.zero,chamber.transform.TransformPoint(new Vector3(flooding?3.5f:5.8f,1.22f,0)));

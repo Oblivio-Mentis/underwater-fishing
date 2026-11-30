@@ -11,6 +11,8 @@ namespace Raid.Nereid
         public static NereidVessel Active { get; private set; }
         public const float GalleryAftFoot=-6.75f, GalleryAftTop=-4.5f, GalleryBowTop=3f, GalleryBowFoot=5.45f;
         public Bounds[] sealedRooms;
+        [Tooltip("Designer-editable mouth opening used by the diver swallow check.")]
+        public NereidJawVolume jaws;
         [Header("Wildlife arrivals (metres from the hull)")]
         [Min(0)] public float fishArrivalClearance = 30f;
         [Min(0)] public float predatorArrivalClearance = 40f;
@@ -114,11 +116,7 @@ namespace Raid.Nereid
 
         public bool InsideJaws(Vector3 chest)
         {
-            Vector3 local=transform.InverseTransformPoint(chest);
-            if(local.z<7.72f || local.z>9.42f)return false;
-            float lateral=local.x/1.54f;
-            float vertical=(local.y-1.45f)/1.49f;
-            return lateral*lateral+vertical*vertical<1f;
+            return jaws ? jaws.Contains(chest) : NereidJawVolume.LegacyContains(transform.InverseTransformPoint(chest));
         }
 
         void LateUpdate()

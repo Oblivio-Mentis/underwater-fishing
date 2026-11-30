@@ -8,7 +8,7 @@ import time
 import uuid
 
 
-def run(player, output, crew):
+def run(player, output, crew, full_hd=False):
     player = player.resolve(strict=True)
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -20,6 +20,10 @@ def run(player, output, crew):
         "-screen-height", "720", "-job-worker-count", "2", "-raid-local-port", port,
         "-nereid-tour", str(output), "-nereid-tour-peers", str(crew),
     ]
+    if full_hd:
+        common[common.index("-screen-width") + 1] = "1920"
+        common[common.index("-screen-height") + 1] = "1080"
+        common.append("-nereid-art-pairs")
     startup = subprocess.STARTUPINFO()
     startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     startup.wShowWindow = subprocess.SW_HIDE
@@ -66,5 +70,6 @@ if __name__ == "__main__":
     parser.add_argument("player", type=Path)
     parser.add_argument("output", type=Path, help="New directory for the disposable campaign and footage")
     parser.add_argument("--crew", type=int, choices=(1, 2, 3, 4), default=4)
+    parser.add_argument("--full-hd", action="store_true", help="Record the art-review pairs in 1920x1080.")
     arguments = parser.parse_args()
-    run(arguments.player, arguments.output, arguments.crew)
+    run(arguments.player, arguments.output, arguments.crew, arguments.full_hd)

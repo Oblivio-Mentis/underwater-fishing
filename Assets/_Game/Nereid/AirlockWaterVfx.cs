@@ -4,13 +4,12 @@ using UnityEngine.Rendering;
 
 namespace Raid.Nereid
 {
-    // Local VFX for the pressure lock cycle: a hard jet and spray while the chamber floods,
+    // Local VFX for the pressure lock cycle: refractive discharge and spray while the chamber floods,
     // an intake vortex with streaks while it drains, and hanging mist after a cycle.
     // Purely visual, driven by the replicated airlock phase and level.
     public sealed class AirlockWaterVfx : MonoBehaviour
     {
-        static readonly Vector3 Outlet = new(2.4f, 3.08f, 2.66f);
-        static readonly Vector3 Intake = new(2.4f, .38f, 2.79f);
+        Vector3 Outlet, Intake;
         Transform root;
         ParticleSystem jet, spray, vortex, mist;
         ParticleSystem.EmissionModule jetEmission, sprayEmission, vortexEmission, mistEmission;
@@ -24,6 +23,9 @@ namespace Raid.Nereid
             go.transform.SetParent(chamber, false);
             var vfx = go.AddComponent<AirlockWaterVfx>();
             vfx.root = chamber;
+            var doors = chamber.GetComponent<NereidPressureDoors>();
+            vfx.Outlet = doors && doors.floodOutlet ? chamber.InverseTransformPoint(doors.floodOutlet.position) : PressureTransferFlow.DefaultOutlet;
+            vfx.Intake = doors && doors.drainIntake ? chamber.InverseTransformPoint(doors.drainIntake.position) : PressureTransferFlow.DefaultIntake;
             vfx.Build();
             return vfx;
         }
@@ -85,7 +87,7 @@ namespace Raid.Nereid
             main.startLifetime = new ParticleSystem.MinMaxCurve(.35f, .8f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(1.4f, 2.6f);
             main.startSize = new ParticleSystem.MinMaxCurve(.012f, .034f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(.66f, .86f, .88f, .75f), new Color(.86f, .97f, .98f, .9f));
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(.66f, .86f, .88f, .23f), new Color(.86f, .97f, .98f, .45f));
             main.maxParticles = 160;
             var shape = jet.shape; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 9; shape.radius = .05f; shape.rotation = new Vector3(78, 0, 0);
             var gravity = jet.limitVelocityOverLifetime; gravity.enabled = false;
@@ -138,16 +140,18 @@ namespace Raid.Nereid
             int mode = phase == AirlockPhase.Flooding ? 1 : phase == AirlockPhase.Draining ? -1 : 0;
             if(mode>0 && surfaceY>.33f && Time.time>=nextPockets)
             {
-                var entry=Intake;
-                entry.y=Mathf.Min(surfaceY-.15f,Intake.y);
+                var entry = surfaceY > Outlet.y ? Outlet + Vector3.back * .2f :
+                    new Vector3(Outlet.x, surfaceY - .07f, Outlet.z - 1.85f * PressureTransferFlow.FlightTime(Outlet.y - surfaceY));
                 WaterFx.Emit(WaterFxKind.LargeBubbles,root.TransformPoint(entry),root.up,.44f);
-                nextPockets=Time.time+.51f;
+                WaterFx.Emit(WaterFxKind.MicroBubbles, root.TransformPoint(entry), root.up, .46f);
+                nextPockets=Time.time+.44f;
             }
+            float airGap = mode > 0 ? Mathf.InverseLerp(-.05f, .27f, Outlet.y - surfaceY) : 0f;
+            jetEmission.rateOverTime = 13f * airGap;
+            sprayEmission.rateOverTime = 19f * airGap;
             if (mode == shownPhase) { FollowSurface(surfaceY, mode); return; }
             shownPhase = mode;
-            jetEmission.rateOverTime = mode > 0 ? 68 : 0;
-            sprayEmission.rateOverTime = mode > 0 ? 36 : 0;
-            vortexEmission.rateOverTime = mode < 0 ? 49 : 0;
+            vortexEmission.rateOverTime = mode < 0 ? 24 : 0;
             mistEmission.rateOverTime = mode != 0 ? 9 : 0;
             FollowSurface(surfaceY, mode);
         }
@@ -156,7 +160,7 @@ namespace Raid.Nereid
         {
             if (mode <= 0) return;
             float h = Mathf.Max(.05f, surfaceY);
-            var local = new Vector3(Outlet.x, Mathf.Min(h, Outlet.y), Outlet.z - Mathf.Max(0, Outlet.y - h) * .9f);
+            var local = new Vector3(Outlet.x, h, Outlet.z - 1.85f * PressureTransferFlow.FlightTime(Outlet.y - h));
             spray.transform.localPosition = local;
         }
 
