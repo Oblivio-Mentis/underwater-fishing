@@ -26,7 +26,7 @@ namespace Raid.Nereid
         }
 
         readonly CloudBatch[] cloud=new CloudBatch[SpeciesCount];
-        Material eyeGlow, glowHaze;
+        Material cloudBody, eyeGlow, glowHaze;
         int cloudSeed;
         bool cloudSeedReady;
         public int CloudCount {get;private set;}
@@ -34,7 +34,12 @@ namespace Raid.Nereid
         void BindCloud(DefenseAtmosphereSettings profile)
         {
             if(!material)return;
-            eyeGlow=new Material(material){name="Swarm · distant eyes"};
+            // The water, rock and hull have already drawn. Each emerging body can
+            // therefore transmit its actual background instead of stippling a few pixels.
+            cloudBody=new Material(material){name="Swarm · water-veiled bodies",renderQueue=(int)RenderQueue.Transparent-32};
+            cloudBody.SetInt("_SrcBlend",(int)BlendMode.SrcAlpha);
+            cloudBody.SetInt("_DstBlend",(int)BlendMode.OneMinusSrcAlpha);
+            eyeGlow=new Material(cloudBody){name="Swarm · distant eyes",renderQueue=(int)RenderQueue.Transparent-24};
             eyeGlow.SetFloat(EyePass,1);
             glowHaze=new Material(material){name="Swarm · luminous eye haze",renderQueue=(int)RenderQueue.Transparent-20};
             glowHaze.SetFloat(EyePass,2);
@@ -42,7 +47,7 @@ namespace Raid.Nereid
             glowHaze.SetInt("_DstBlend",(int)BlendMode.One);
             glowHaze.SetInt("_ZWrite",0);
             int total=Mathf.Clamp(profile.cloudCount,0,CloudCapacity*SpeciesCount);
-            var coats=new[]{material,eyeGlow,glowHaze};
+            var coats=new[]{cloudBody,eyeGlow,glowHaze};
             for(int species=0;species<SpeciesCount;species++)
             {
                 int count=(total+SpeciesCount-1-species)/SpeciesCount;
@@ -89,12 +94,14 @@ namespace Raid.Nereid
             var adultPaint=adult?adult.colors:null;
             var adultFaces=adult?adult.GetIndices(0):null;
             var origin=new Vector3[2];
+            var outerSocket=new float[2];
             var iris=new Color[2];
             var samples=new int[2];
             foreach(int index in eyes)
             {
                 int side=positions[index].x<0?0:1;
                 origin[side]+=positions[index];
+                outerSocket[side]=Mathf.Max(outerSocket[side],Mathf.Abs(positions[index].x));
                 iris[side]+=paint[index];
                 samples[side]++;
             }
@@ -127,20 +134,26 @@ namespace Raid.Nereid
                 bool adultSkin=adult && principal;
                 if(adultSkin)Body(swimmer,adultPoints,adultNormal,adultPaint,adultFaces,Vector4.zero,true);
                 else Body(swimmer,positions,normals,paint,body,Vector4.zero,false);
-                bool glint=principal && (swimmer+kind)%3!=1;
+                int tier=((swimmer*SpeciesCount+kind)%SchoolCount)%3;
+                bool glint=principal && (tier==0 || tier==1 && (swimmer+kind)%3==0 ||
+                    tier==2 && (swimmer+2*kind)%7==0);
                 if(glint)foreach(int id in eyes)
                 {
                     pupils.Add(points.Count);
-                    points.Add(positions[id]);facing.Add(normals[id]);tint.Add(paint[id]);
+                    var pupil=positions[id];
+                    pupil.x+=Mathf.Sign(pupil.x)*.027f;
+                    points.Add(pupil);facing.Add(normals[id]);tint.Add(paint[id]);
                     instance.Add(new Vector4(swimmer,0,0,0));formation.Add(Vector4.zero);
                 }
                 for(int side=0;side<2;side++)
                 {
                     if(!glint || samples[side]==0)continue;
                     int first=points.Count;
+                    var lens=origin[side]/samples[side];
+                    lens.x=(side==0?-1:1)*(outerSocket[side]+.018f);
                     for(int i=0;i<4;i++)
                     {
-                        points.Add(origin[side]/samples[side]);
+                        points.Add(lens);
                         facing.Add(side==0?Vector3.left:Vector3.right);
                         tint.Add(iris[side]/samples[side]);
                         instance.Add(new Vector4(swimmer,i%2==0?-1:1,i<2?-1:1,1));
@@ -246,7 +259,7 @@ namespace Raid.Nereid
         readonly struct CloudSwimmer
         {
             readonly int kind;
-            readonly float azimuth, tide, fold, height, depth, size, lag, revealAt, bend, along;
+            readonly float azimuth, tide, fold, height, depth, size, lag, revealAt, bend, along, climb;
             readonly bool principal;
             internal readonly int Layer;
 
@@ -259,6 +272,7 @@ namespace Raid.Nereid
                 Layer=school%3;
                 principal=Principal(kind,(slot-SlotCapacity)/SpeciesCount);
                 bend=Unit(leader+23)*Tau;
+                climb=school%4<2 ? .83f+.30f*Unit(leader+37) : -.19f;
                 along=(Unit(k+5)+Unit(k+13)-1)*.74f;
                 azimuth=Mathf.Repeat(school*.618033989f+.065f*(Unit(leader+5)-.5f),1)*Tau+along;
                 tide=Unit(SlotKey(seed,73))*Tau;
@@ -314,8 +328,12 @@ namespace Raid.Nereid
                 float silhouette=.49f+.32f*Mathf.Sin(bearing+tide)+.33f*Mathf.Sin(curl+.45f);
                 float branch=Layer==0?-.91f*fork:Layer==1?.26f*fork+.32f*Mathf.Sin(curl-1f):
                     1.21f*fork+.26f*Mathf.Cos(bearing+fold);
-                float thickness=.52f+.91f*crest;
-                float rise=path.level+path.height*(silhouette+branch+height*thickness)+5.8f*Mathf.Sin(turnBeat+.84f)+.88f*Mathf.Sin(time*.48f+lag);
+                // Some packs climb over the next with an arched leading edge. The
+                // neighbouring lanes stay low and leave a wedge of open water below.
+                float crown=1f-Mathf.Min(1f,Mathf.Abs(1.28f*along+.23f*Mathf.Sin(turnBeat*.60f)));
+                float upwelling=climb*(.51f+.84f*crown*crown)*(.83f+.17f*Mathf.Sin(turnBeat*.41f+bend));
+                float thickness=.57f+.98f*crest+.32f*Mathf.Max(0,upwelling);
+                float rise=path.level+path.height*(silhouette+branch+upwelling+height*thickness)+5.8f*Mathf.Sin(turnBeat+.84f)+.88f*Mathf.Sin(time*.48f+lag);
                 return (path.axis*Mathf.Cos(bearing)+path.cross*Mathf.Sin(bearing))*radial+
                     Vector3.up*(rise+Mathf.Min(12,spread*.86f));
             }
@@ -329,6 +347,7 @@ namespace Raid.Nereid
         void DisposeCloud()
         {
             foreach(var batch in cloud)if(batch?.mesh)Destroy(batch.mesh);
+            if(cloudBody)Destroy(cloudBody);
             if(eyeGlow)Destroy(eyeGlow);
             if(glowHaze)Destroy(glowHaze);
         }

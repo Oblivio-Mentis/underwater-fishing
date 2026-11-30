@@ -141,16 +141,17 @@ Shader "RAID/Defense/Swarm Silhouette"
                     {
                         float3 view=SafeNormalize(GetCameraPositionWS()-o.world);
                         float face=dot(view,forward);
-                        float bearing=.16+.84*smoothstep(-.22,.70,face);
-                        float sideways=smoothstep(-.41,.38,dot(view,o.normal));
+                        float bearing=.43+.57*smoothstep(-.53,.61,face);
+                        float sideways=smoothstep(-.48,.28,dot(view,o.normal));
                         o.visibility=bearing*lerp(sideways,1.,smoothstep(.58,.91,face));
-                        float travel=distance(o.world,GetCameraPositionWS());
-                        // Preserve a pinpoint pupil after projection; the surrounding
-                        // scattered light stays soft and fully depth-tested by the reef.
-                        float size=lerp(.32,.84,smoothstep(34,138,travel));
+                        // Cover a pixel even through the wheelhouse window at low
+                        // render scale. Only the very small core below is emissive.
+                        float viewDepth=abs(TransformWorldToView(o.world).z);
+                        float pixel=2.*viewDepth/(abs(UNITY_MATRIX_P._m11)*_ScaledScreenParams.y);
+                        float size=clamp(2.55*pixel,.25,1.68);
                         float3 right=UNITY_MATRIX_I_V._m00_m10_m20;
                         float3 vertical=UNITY_MATRIX_I_V._m01_m11_m21;
-                        o.world+=(right*v.bank.y+vertical*v.bank.z)*size+view*.045;
+                        o.world+=(right*v.bank.y+vertical*v.bank.z)*size+view*.065;
                     }
                 }
                 o.clip = TransformWorldToHClip(o.world);
@@ -171,19 +172,29 @@ Shader "RAID/Defense/Swarm Silhouette"
                 {
                     float haloRadius=dot(i.halo,i.halo);
                     // Keep a tight iris inside the scattered light at subpixel distances.
-                    half falloff=exp2(-8*haloRadius)*.16 + exp2(-33*haloRadius)*1.18;
-                    half halo=saturate(1-haloRadius)*falloff*limit*_Fade*i.visibility*smoothstep(.04,.65,i.emergence);
-                    halo*=exp2(-d2*.000039)*lerp(1.,.27,i.layer*.5);
+                    half falloff=exp2(-6.5*haloRadius)*.18 + exp2(-18*haloRadius)*1.35;
+                    half halo=saturate(1-haloRadius)*falloff*limit*_Fade*i.visibility*smoothstep(.03,.50,i.emergence);
+                    halo*=exp2(-d2*.000027)*lerp(1.,.18,i.layer*.5);
                     half lit=saturate(RaidSearchBeam(i.world)*3);
-                    half3 iris=lerp(half3(.68,.115,.038),half3(1.25,.57,.20),lit);
+                    half3 iris=lerp(half3(1.14,.22,.058),half3(1.48,.65,.19),lit);
                     half3 seaScatter=lerp(iris,half3(.105,.036,.034),saturate(haloRadius*2.8));
                     return half4(seaScatter*halo*_EyeGlow*i.beat,0);
                 }
-                // Depth-tested opaque fragments keep the finest brackets behind the hull and window frames.
+                // Distant packs have their own transparent depth-tested material.
+                // Use stable transparency for the school as it emerges from the haze.
                 half emergence=lerp(smoothstep(.28,.96,i.emergence),smoothstep(.04,.68,i.emergence),luminous);
                 half coverage = limit * smoothstep(2.5,5.6,distanceToEye) * _Fade * emergence;
-                float dither = frac(52.9829189 * frac(dot(floor(i.clip.xy), float2(.06711056,.00583715))));
-                clip(coverage - dither - .002);
+                half opacity=1;
+                if(_CloudBatch>.5)
+                {
+                    clip(coverage-.012);
+                    opacity=smoothstep(.008,.92,coverage);
+                }
+                else
+                {
+                    float dither=frac(52.9829189*frac(dot(floor(i.clip.xy),float2(.06711056,.00583715))));
+                    clip(coverage-dither-.002);
+                }
 
                 half3 n = FacetNormalWS(i.world,i.normal);
                 if(_CloudBatch>.5)n=SafeNormalize(lerp(n,i.normal,.44));
@@ -225,8 +236,8 @@ Shader "RAID/Defense/Swarm Silhouette"
 
                 }
                 half eyeFalloff=exp2(-d2*lerp(.000089,.000059,_CloudBatch));
-                half3 lamp=half3(.46,.028,.022)*_EyeGlow*eyeFalloff*i.beat;
-                return half4(lerp(shadow,lamp,luminous),1);
+                half3 lamp=lerp(half3(.46,.028,.022),half3(.98,.19,.052),_CloudBatch)*_EyeGlow*eyeFalloff*i.beat;
+                return half4(lerp(shadow,lamp,luminous),opacity);
             }
             ENDHLSL
         }
