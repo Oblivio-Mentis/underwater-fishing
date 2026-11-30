@@ -617,7 +617,7 @@ namespace Raid
                 var card=ChooseAttacker(role,AvailableBudget(),i==hunterRank);
                 bool hunter=quarry && card!=null && card.kind is (DefenseSpecies.Abductor or DefenseSpecies.Stalker);
                 if(card==null || !TryArrival(lane,card.kind,out var point,out var slot,bearing,
-                    (entry,index)=>TrySpawnAttacker(card,entry,index,group,false,planRamApproach:card.kind==DefenseSpecies.Rammer),hunter?quarry:null))continue;
+                    (entry,index)=>TrySpawnAttacker(card,entry,index,group,false),hunter?quarry:null))continue;
                 var actor=attackers[^1];
                 actor.sortieMember=true;
                 actor.sortieBearing=bearing;
@@ -723,7 +723,7 @@ namespace Raid
                     if(passes>1 && pass==0 && Vector3.Dot(bearing,Vector3.ProjectOnPlane(pose.Position-center,Vector3.up).normalized)<.63f)continue;
                     if(!OutsideAttackEntry(species,pose.Position,pose.Forward,pose.Scale) ||
                         !MarineSpawn.InOpenWater(depthTier,pose.Position,.55f*pose.Scale) ||
-                        species!=DefenseSpecies.Remora && !FindPath(pose.Position,FieldContact(pose.Position),out _) ||
+                        species is not (DefenseSpecies.Remora or DefenseSpecies.Rammer) && !FindPath(pose.Position,FieldContact(pose.Position),out _) ||
                         accept!=null && !accept(pose.Position,slot))continue;
                     point=pose.Position;return true;
                 }
@@ -739,7 +739,7 @@ namespace Raid
                         OutsideAttackEntry(species,marker.position,(center-marker.position).normalized,entryScale) &&
                         !CrewSeesEscape(marker.position,DefenseAtmosphereView.Stock.darkDrawingDistance) &&
                         ReefHabitats.CanArrive(marker.position,7,12) &&
-                        (species==DefenseSpecies.Remora || FindPath(marker.position,FieldContact(marker.position),out _)) &&
+                        (species is DefenseSpecies.Remora or DefenseSpecies.Rammer || FindPath(marker.position,FieldContact(marker.position),out _)) &&
                         (accept==null || accept(marker.position,-1)))
                     {point=marker.position;slot=-1;return true;}
                 }
@@ -755,7 +755,7 @@ namespace Raid
                 if(!MarineSpawn.InOpenWater(depthTier,candidate,.7f) ||
                     !OutsideAttackEntry(species,candidate,(center-candidate).normalized,entryScale) ||
                     CrewSeesEscape(candidate,DefenseAtmosphereView.Stock.darkDrawingDistance) ||
-                    species!=DefenseSpecies.Remora && !FindPath(candidate,FieldContact(candidate),out _) ||
+                    species is not (DefenseSpecies.Remora or DefenseSpecies.Rammer) && !FindPath(candidate,FieldContact(candidate),out _) ||
                     accept!=null && !accept(candidate,-1))continue;
                 point=candidate;slot=-1;return true;
             }
