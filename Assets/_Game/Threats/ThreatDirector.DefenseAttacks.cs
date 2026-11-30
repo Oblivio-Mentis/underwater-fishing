@@ -33,7 +33,7 @@ namespace Raid
             public bool sortieMember,finishedPass,openArrivalLane;
             public float arrivalBank;
             public int sortieRank;
-            public Vector3 sortieBearing;
+            public Vector3 sortieBearing, ramContact;
             public Vector3 latchMotionSample, latchMotionFacing, latchTurnout, rejectedLatch, latchStagingGate;
             public double latchSampleAt, latchSearchAt, nextLatchStaging, turnoutUntil, latchUnavailableAt=-1;
             public bool abandonedLatch;
@@ -63,7 +63,7 @@ namespace Raid
             public HashSet<DiverMotor> ramVictims;
         }
 
-        bool TrySpawnAttacker(DefenseTuning.Species card,Vector3 point,int slot,int group,bool large)
+        bool TrySpawnAttacker(DefenseTuning.Species card,Vector3 point,int slot,int group,bool large,bool planRamApproach=false)
         {
             float size=Mathf.Lerp(defenseTuning.small,defenseTuning.large,(float)raidRandom.NextDouble());
             if(large || AvailableBudget()>=card.cost+1 && activeRaid.budget>17 && raidRandom.NextDouble()<defenseTuning.titanChance)
@@ -79,7 +79,7 @@ namespace Raid
             // Especially at the plated fore and aft joins, an empty position and a
             // clear centre-line ray can lead into a pocket with no wet exit for this body.
             DefenseAttacker plan=null;
-            if(card.kind==DefenseSpecies.Remora)
+            if(card.kind==DefenseSpecies.Remora || planRamApproach)
             {
                 plan=new DefenseAttacker{card=card,data=new AttackerSnapshot{kind=card.kind,position=point,forward=heading,scale=scale}};
                 FreeLatchPoint(plan);
@@ -93,7 +93,15 @@ namespace Raid
                 actor.latchPath=plan.latchPath;
                 actor.latchLegCount=plan.latchLegCount;
                 actor.latchBackout=plan.latchBackout;
-                actor.data.shieldContact=plan.data.shieldContact;
+                if(planRamApproach)
+                {
+                    // The carrier and fairings cover parts of the mathematical membrane.
+                    // Keep the verified exposed cell and stop the approach at the outer gate
+                    // so the existing windup and full-speed striking stroke still play.
+                    actor.ramContact=plan.data.shieldContact;
+                    actor.latchLegCount--;
+                }
+                else actor.data.shieldContact=plan.data.shieldContact;
             }
             var s=Defense;if(slot>=0)s.promoted|=1UL<<slot;defenseState.Value=s;
             return true;
@@ -618,7 +626,8 @@ namespace Raid
 
             if(a.data.kind==DefenseSpecies.Remora && a.data.pose==AttackerPose.Approach && !a.target && !a.counter &&
                 RecoverLatchApproach(a,dt))return;
-            var contact=a.data.kind==DefenseSpecies.Remora?FreeLatchPoint(a):FieldContact(a.data.position);
+            var contact=a.data.kind==DefenseSpecies.Remora?FreeLatchPoint(a):
+                a.ramContact!=Vector3.zero && !a.counter?a.ramContact:FieldContact(a.data.position);
             var outwards=(contact-DefenseCenter).normalized;
             if(a.data.pose==AttackerPose.Retreat)
             {
@@ -969,6 +978,21 @@ namespace Raid
                     return;
                 }
                 if(settingLatch && !FollowLatchRun(a,dt))return;
+                if(!a.target && !a.counter && a.ramContact!=Vector3.zero && a.latchLeg<a.latchLegCount)
+                {
+                    if(a.latchLegCount==1)
+                    {
+                        // In an open lane the ram keeps its normal banking and school motion.
+                        var gate=a.latchPath[0];
+                        if((gate-a.data.position).sqrMagnitude>1.3f*1.3f)
+                        {
+                            Steer(a,gate,a.card.speed,dt,arrival:1.3f);
+                            return;
+                        }
+                        a.latchLeg++;
+                    }
+                    else if(!FollowLatchRun(a,dt))return;
+                }
                 Vector3 approach=settingLatch?LatchEntry(destination,approachNormal):destination;
                 if(a.sortieMember && !a.target && !settingLatch)
                 {

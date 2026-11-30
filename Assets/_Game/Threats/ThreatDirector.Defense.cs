@@ -617,7 +617,7 @@ namespace Raid
                 var card=ChooseAttacker(role,AvailableBudget(),i==hunterRank);
                 bool hunter=quarry && card!=null && card.kind is (DefenseSpecies.Abductor or DefenseSpecies.Stalker);
                 if(card==null || !TryArrival(lane,card.kind,out var point,out var slot,bearing,
-                    (entry,index)=>TrySpawnAttacker(card,entry,index,group,false),hunter?quarry:null))continue;
+                    (entry,index)=>TrySpawnAttacker(card,entry,index,group,false,planRamApproach:card.kind==DefenseSpecies.Rammer),hunter?quarry:null))continue;
                 var actor=attackers[^1];
                 actor.sortieMember=true;
                 actor.sortieBearing=bearing;
