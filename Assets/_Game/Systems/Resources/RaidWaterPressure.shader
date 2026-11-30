@@ -38,7 +38,7 @@ Shader "RAID/Water Pressure"
             }
             half4 Frag(Varyings i):SV_Target
             {
-                half rim=1.0h-abs(dot(normalize(i.normal),GetWorldSpaceNormalizeViewDir(i.positionWS)));
+                half rim=saturate(1.0h-abs(dot(normalize(i.normal),GetWorldSpaceNormalizeViewDir(i.positionWS))));
                 half alpha;
                 if(_Mode>2.5h)
                 {
