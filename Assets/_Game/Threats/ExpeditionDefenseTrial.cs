@@ -119,7 +119,7 @@ namespace Raid
                             guest.LookAtConsole(actor.hookCount>0?(Vector3)grip:actor.position);
                             if(grip.w<=report.peakPeel)continue;
                             if(report.peakPeel<.20f && grip.w>=.20f || report.peakPeel<.55f && grip.w>=.55f)
-                                UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,grip.w<.55f?"observer-low.png":"observer-high.png"),960,false);
+                                d.CapturePeelSkin(actor.id,Path.Combine(folder,grip.w<.55f?"observer-low.png":"observer-high.png"));
                             report.peakPeel=grip.w;
                             report.peakPeelRadius=radius;
                         }
@@ -724,10 +724,10 @@ namespace Raid
                         if(report.peakPeel<.20f && grip.w>=.20f)
                         {
                             report.firstPeelRadius=radius;
-                            UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"pull-low.png"),960,false);
+                            d.CapturePeelSkin(remora.id,Path.Combine(folder,"pull-low.png"));
                         }
                         if(report.peakPeel<.55f && grip.w>=.55f)
-                            UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"pull-high.png"),960,false);
+                            d.CapturePeelSkin(remora.id,Path.Combine(folder,"pull-high.png"));
                         report.peakPeel=grip.w;
                         report.peakPeelRadius=radius;
                     }

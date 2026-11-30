@@ -21,12 +21,17 @@ namespace Raid
                 var at=new Vector3(29,0,-33);
                 if(!MarineSpawn.Floor(depth,at,out var bed))throw new InvalidOperationException("No seabed at the inspection point.");
                 at.y=bed.point.y+.65f;
-                for(int i=0;i<4;i++)
+                for(int i=0;i<5;i++)
                 {
                     var target=i<2?at:ThreatDirector.Rift+Vector3.up;
                     var eye=i switch {0=>at+new Vector3(-3,3,12),1=>at+new Vector3(6,5,-5),
                         2=>new Vector3(37,at.y+4,-24),_=>target+new Vector3(-6,4,11)};
 
+                    if(i==4)
+                    {
+                        eye=new Vector3(22.07f,-8.94f,-16.40f);
+                        target=eye+Quaternion.Euler(2.56f,141.43f,0)*Vector3.forward*65;
+                    }
                     owner.Teleport(eye-Vector3.up*.6f);
                     float wait=Time.unscaledTime+.45f;
                     do{owner.LookAtConsole(target);await Awaitable.NextFrameAsync();}while(Time.unscaledTime<wait);

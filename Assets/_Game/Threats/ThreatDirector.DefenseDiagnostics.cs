@@ -250,6 +250,32 @@ namespace Raid
                 (s.Point(s.mouth)-s.mouth).sqrMagnitude<.00001f;
         }
 
+        internal void CapturePeelSkin(int id,string path)
+        {
+            UI.UiQaProbe.CapturePeerCamera(path,960,false);
+            if(!visibleAttackers.TryGetValue(id,out var view) || view.remoraSkin==null)return;
+            var saved=new System.Collections.Generic.List<(Renderer skin,MaterialPropertyBlock data)>();
+            try
+            {
+                foreach(var skin in view.remoraSkin)
+                {
+                    if(!skin || !skin.enabled || !skin.sharedMaterial || !skin.sharedMaterial.HasProperty(PeelGrip))continue;
+                    var original=new MaterialPropertyBlock();
+                    skin.GetPropertyBlock(original);
+                    saved.Add((skin,original));
+                    skin.GetPropertyBlock(view.remoraMaterial);
+                    view.remoraMaterial.SetVector(PeelGrip,Vector4.zero);
+                    skin.SetPropertyBlock(view.remoraMaterial);
+                }
+                // Same camera, same simulation frame. Only the skin emission is muted.
+                UI.UiQaProbe.CapturePeerCamera(System.IO.Path.ChangeExtension(path,"control.png"),960,false);
+            }
+            finally
+            {
+                foreach(var entry in saved)if(entry.skin)entry.skin.SetPropertyBlock(entry.data);
+            }
+        }
+
         internal bool SamplePeelGrip(int id,out Vector4 grip,out float radius)
         {
             grip=default;
