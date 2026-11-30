@@ -1,5 +1,6 @@
 """Draw orthographic plates from the editable mesh geometry (not concept painting)."""
 from pathlib import Path
+import sys
 from PIL import Image,ImageDraw,ImageFont
 from hull_forms import MATERIALS,average,sub,dot,unit,cross,mockup
 
@@ -37,5 +38,13 @@ def variants():
         draw.line((24,row+224,1171,row+224),fill=(45,65,68))
     return page
 if __name__=="__main__":
-    variants().save(Path(__file__).with_name("Silhouette-study.jpg"),quality=91)
-
+    if "--renders" in sys.argv:
+        inputs=Path(sys.argv[sys.argv.index("--renders")+1])
+        page=Image.new("RGB",(1400,890),(25,40,47));draw=ImageDraw.Draw(page)
+        for i,(name,label) in enumerate([("bow","Нос · подвеска живой мантии"),("stern","Корма · раздельные водомёты"),
+                                          ("starboard","Правый борт · шлюз и скулы"),("keel","Киль · открытая грузовая бухта")]):
+            x=(i%2)*700;y=(i//2)*445
+            frame=Image.open(inputs/(name+".png")).convert("RGB").resize((700,376),Image.Resampling.LANCZOS)
+            page.paste(frame,(x,y));draw.text((x+18,y+391),label,font=font(22),fill=(226,191,133))
+        page.save(Path(__file__).with_name("Exterior-views.jpg"),quality=91)
+    else:variants().save(Path(__file__).with_name("Silhouette-study.jpg"),quality=91)

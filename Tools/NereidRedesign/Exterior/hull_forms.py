@@ -11,6 +11,7 @@ MATERIALS = {
     "ochre": ("Faded safety ochre", (.93, .56, .18)),
     "seal": ("Recessed acoustic rubber", (.089, .12, .13)),
     "lamp": ("Amber flood lens", (1, .65, .26)),
+    "tissue": ("Rooted graft tissue", (.29, .12, .19)),
 }
 
 def add(a,b): return tuple(x+y for x,y in zip(a,b))
@@ -143,4 +144,3 @@ def mockup(choice):
     graft=module(p,"Organ suspension collar","Containment")
     graft.collar(0,1.5,10.1,11.6,5.14,4.20,.79,"ochre",steps=12)
     return p
-

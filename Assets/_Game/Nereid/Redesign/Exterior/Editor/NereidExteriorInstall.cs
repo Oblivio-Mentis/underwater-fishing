@@ -24,27 +24,23 @@ namespace Raid.Nereid.Editor
             if (Application.isPlaying) throw new InvalidOperationException("Exit Play Mode before installing the hull.");
             var artAsset = AssetDatabase.LoadAssetAtPath<GameObject>(Art);
             if (!artAsset) throw new FileNotFoundException("NEREID exterior prefab missing.", Art);
-            using (var source = new PrefabUtility.EditPrefabContentsScope(Art))
+            var hullAsset = AssetDatabase.LoadAssetAtPath<GameObject>(Hull);
+            if (!hullAsset) throw new FileNotFoundException("Pressure hull prefab missing.", Hull);
+            bool attached = FindMount(hullAsset.transform, Art) != null;
+            if (!artAsset.GetComponent<LODGroup>())
             {
+                using var source = new PrefabUtility.EditPrefabContentsScope(Art);
                 var root = source.prefabContentsRoot;
                 AddMarking(root, "Port", -1);
                 AddMarking(root, "Starboard", 1);
-                if (!root.GetComponent<LODGroup>()) BakeDistanceMesh(root);
+                BakeDistanceMesh(root);
             }
+            if (attached) return;
+            artAsset = AssetDatabase.LoadAssetAtPath<GameObject>(Art);
             using (var module = new PrefabUtility.EditPrefabContentsScope(Hull))
             {
                 var hull = module.prefabContentsRoot;
-                foreach (Transform child in hull.transform)
-                    if (PrefabUtility.GetCorrespondingObjectFromSource(child.gameObject) == artAsset) return;
-                Transform skin = null;
-                foreach (Transform child in hull.transform)
-                {
-                    if (PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(child.gameObject) == OldEnvelope)
-                    {
-                        skin = child;
-                        break;
-                    }
-                }
+                var skin = FindMount(hull.transform, OldEnvelope);
                 if (!skin) throw new InvalidOperationException("NereidOceanEnvelope is missing from PressureHull.");
                 var art = (GameObject)PrefabUtility.InstantiatePrefab(artAsset, hull.transform);
                 art.transform.SetLocalPositionAndRotation(skin.localPosition, skin.localRotation);
@@ -55,9 +51,18 @@ namespace Raid.Nereid.Editor
                     var ornament = skin.Find(name);
                     if (!ornament) continue;
                     var renderer = ornament.GetComponent<Renderer>();
-                    if (renderer) renderer.enabled = false;
+                    if (!renderer) continue;
+                    renderer.enabled = false;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
                 }
             }
+        }
+
+        static Transform FindMount(Transform hull, string prefab)
+        {
+            foreach (Transform child in hull)
+                if (PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(child.gameObject) == prefab) return child;
+            return null;
         }
 
         static void AddMarking(GameObject root, string side, int direction)

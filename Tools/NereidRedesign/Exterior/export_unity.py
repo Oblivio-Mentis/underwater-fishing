@@ -16,12 +16,15 @@ MESH=(LEGACY/"Meshes/Port bathysphere plating.asset").read_text()
 PREF=(LEGACY/"NereidOceanEnvelope.prefab").read_text()
 HEAD=PREF.split("--- !u!")[0]
 NAMESPACE=uuid.UUID("d24fc0de-f817-42aa-9ba3-3e659426c147")
-PAL={key:re.search(r"guid: (\w+)",(LEGACY/"Materials"/(value[0]+".mat.meta")).read_text())[1] for key,value in MATERIALS.items()}
+def material_path(key):
+    base=ROOT/"Assets/_Game/Nereid/Generated/Equipment" if key=="tissue" else LEGACY
+    return base/"Materials"/(MATERIALS[key][0]+".mat")
+PAL={key:re.search(r"guid: (\w+)",Path(str(material_path(key))+".meta").read_text())[1] for key in MATERIALS}
 TYPES={1:"GameObject",4:"Transform",33:"MeshFilter",23:"MeshRenderer",64:"MeshCollider"}
 TEMPL={t: re.search(r"(?ms)^--- !u!"+str(t)+r" &\d+\n(.*?)(?=^--- !u!|\Z)",PREF)[1] for t in TYPES}
 
 def guid(p): return uuid.uuid5(NAMESPACE,p.relative_to(ROOT).as_posix()).hex
-def write(p,s): p.write_text(s,encoding="utf-8",newline="\n")
+def write(p,s): p.write_text("\n".join(line.rstrip() for line in s.splitlines())+"\n",encoding="utf-8",newline="\n")
 def meta(p,kind):
     template={"folder":LEGACY/"Meshes.meta","mesh":LEGACY/"Meshes/Port bathysphere plating.asset.meta",
               "prefab":LEGACY/"NereidOceanEnvelope.prefab.meta","script":ROOT/"Assets/_Game/Nereid/ShipRebuild/Editor/OceanEnvelopeAuthoring.Appendages.cs.meta"}[kind]
@@ -37,8 +40,10 @@ def bounds(pts):
 def fieldline(s,name,value):
     return re.sub(r"(?m)^( +)"+name+r":.*$",lambda m:m[1]+name+": "+value,s,count=1)
 
-def geometry(p,asset):
-    center,ext=bounds([v for _,tri in p.faces for v in tri])
+def geometry(p,asset,pivot=None,slot_order=None):
+    all_points=[v for _,tri in p.faces for v in tri]
+    box_center,ext=bounds(all_points)
+    center=pivot if pivot is not None else box_center
     streams=defaultdict(list)
     for swatch,tri in p.faces:
         n=unit(cross(sub(tri[1],tri[0]),sub(tri[2],tri[0])))
@@ -49,6 +54,9 @@ def geometry(p,asset):
             uv=(sum(a*b for a,b in zip(loc,tangent))*.25,sum(a*b for a,b in zip(loc,bitan))*.25)
             streams[swatch].append(struct.pack("<12f",*loc,*n,*tangent,1,*uv))
     vertex_data=bytearray();indices=[];subs=[];count=0
+    if slot_order:
+        if set(slot_order)!=set(streams):raise ValueError("Keep submesh material slots when updating "+p.name)
+        streams={k:streams[k] for k in slot_order}
     for mat,points in streams.items():
         first=count;first_index=len(indices);positions=[];table={}
         for vertex in points:
@@ -64,7 +72,7 @@ def geometry(p,asset):
     s=re.sub(r"(?ms)^  m_SubMeshes:.*?^  m_Shapes:","  m_SubMeshes:\n"+"\n".join(subs)+"\n  m_Shapes:",s)
     s=fieldline(s,"m_IndexBuffer",struct.pack("<"+"H"*len(indices),*indices).hex())
     s=fieldline(s,"m_VertexCount",str(count));s=fieldline(s,"m_DataSize",str(len(vertex_data)));s=fieldline(s,"_typelessdata",vertex_data.hex())
-    s=re.sub(r"(?m)^  m_LocalAABB:\n    m_Center:.*\n    m_Extent:.*","  m_LocalAABB:\n    m_Center: "+vector((0,0,0))+"\n    m_Extent: "+vector(ext),s)
+    s=re.sub(r"(?m)^  m_LocalAABB:\n    m_Center:.*\n    m_Extent:.*","  m_LocalAABB:\n    m_Center: "+vector(sub(box_center,center))+"\n    m_Extent: "+vector(ext),s)
     write(asset,s);meta(asset,"mesh")
     return center,list(streams)
 
@@ -83,8 +91,14 @@ class Node:
 def prefab(path,parts,marks=False):
     directory(path.parent);meshdir=path.parent/(path.stem+" Meshes");directory(meshdir)
     nodes=[];groups={}
+    recorded={}
+    if path.exists():
+        for idx,name in re.findall(r"(?ms)^--- !u!1 &(\d+)\nGameObject:\n(?:(?!^---).)*?^  m_Name: (.+?)$",path.read_text()):
+            if int(idx)%100==1:recorded[name]=int(idx)//100
     def append(name,parent=None,**kwargs):
-        node=Node(name,parent,**kwargs,index=len(nodes)+1);nodes.append(node)
+        # Preserve prefab reference IDs when artists add a module or reorder collections.
+        index=recorded.get(name,1 if not parent else int(uuid.uuid5(NAMESPACE,path.stem+"/"+name).hex[:13],16))
+        node=Node(name,parent,**kwargs,index=index);nodes.append(node)
         if parent:parent.children.append(node)
         return node
     root=append(path.stem)

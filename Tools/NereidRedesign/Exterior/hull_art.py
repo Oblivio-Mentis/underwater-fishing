@@ -157,10 +157,57 @@ def dock(parts):
             lights.beam((x-s*.41,4.32,z),(x,4.21,z),.44,.40,"steel")
             lights.tube((x,4.21,z),(x+s*.09,4.17,z),.143,"lamp")
 
+def exposed_mantle(parts):
+    g="Kraken suspension cradle"
+    # Crown and flank lobes emerge between the metal shoes. The inner end embraces the living
+    # graft. The outer end retreats around the pressure nose, preserving the axial feeding bore.
+    for lobe,azimuth in enumerate([5,61,120,180,243,301]):
+        p=module(parts,"Outer mantle lobe "+str(lobe+1),g,True)
+        rows=[]
+        for i,(z,rx,ry,half_width) in enumerate([(9.52,5.41,3.80,.31),(10.69,5.06,3.71,.39),
+                (11.61,4.69,3.55,.46),(12.31,4.20,3.36,.47),(13.22,3.60,2.88,.43),
+                (13.91,2.91,2.54,.41),(14.39,2.10,1.91,.29)]):
+            twist=.10*sin(lobe*.81+i*.89)+i*.027
+            row=[]
+            for angle,width in [(-1,.83),(-.72,.995),(-.21,1.105),(.27,1.095),(.76,.993),(1,.83),(.48,.76),(-.44,.76)]:
+                a=azimuth*pi/180+twist+angle*half_width
+                row.append((cos(a)*rx*width,1.43+sin(a)*ry*width,z+.13*sin(lobe+i*.87+angle)))
+            rows.append(row)
+        p.loft(rows,"tissue")
+
+def upper_skin(parts,s,hand):
+    p=module(parts,hand+" shoulder shell leaves",hand+" pressure strake",True)
+    def roof(x,z):
+        bot,top=at(z,L),at(z,H);sill=max(-.31,bot+(top-bot)*.29)
+        brow=sill+(top-sill)*.76
+        return brow+(top-brow)*sqrt(max(0,1-(abs(x)/at(z,W))**2))
+    def lid(z0,z1,a,b,mat):
+        width=at((z0+z1)/2,W);x0=s*width*a;x1=s*width*b
+        corner=.44 if z1-z0>3 else .25;step=s*.28
+        outline=[(x0,z0+corner),(x0+step,z0),(x1-step,z0+.28),(x1,z0+corner+.28),
+                 (x1,z1-.63),(x1-step,z1-.15),(x0+step,z1),(x0,z1-.38)]
+        p.plate([(x,roof(x,z)+.028,z) for x,z in outline],(0,1,0),.20,.18,mat,"steel")
+    for z0,z1,mat in [(-15.73,-10.53,"petrol"),(-10.34,-6.22,"steel"),
+                       (-5.92,-.68,"petrol"),(-.27,4.47,"chalk"),(4.73,8.41,"petrol")]:
+        if s>0 and z0==-10.34:continue
+        lid(z0,z1,.52,.91,mat)
+    gallery=module(parts,hand+" aft shoulder induction",hand+" pressure strake",True)
+    for i in range(4):
+        z=-15.18+i*.85;x=s*4.79;y=roof(x,z)+.32
+        gallery.beam((x-s*.72,y+.12,z+.24),(x+s*.82,y-.19,z),.26,.21,"iron")
+    p=module(parts,hand+" keel wear strips",hand+" trim and landing gear")
+    for z0,z1 in [(-29.54,-24.13),(-23.88,-16.32),(-16.09,-8.08),(3.20,7.59)]:
+        row=[]
+        for z in [z0,(z0+z1)*.5,z1]:
+            w=at(z,W);low=at(z,L);row.append((z,s*w*.37,low+.18,.21,.17))
+        p.section(row,"steel")
+
 def production():
     parts=[]
     for s in [-1,1]:
         hand="Port" if s<0 else "Starboard"
         side_hull(parts,s,hand);machinery(parts,s,hand)
     command(parts); containment(parts); dock(parts)
+    exposed_mantle(parts)
+    for s in [-1,1]:upper_skin(parts,s,"Port" if s<0 else "Starboard")
     return parts
