@@ -240,7 +240,7 @@ namespace Raid
                     var camera=host.GetComponentInChildren<Camera>();
                     var props=new MaterialPropertyBlock();
                     using var log=new StreamWriter(Path.Combine(root,"approach-surfaces.tsv"));
-                    log.WriteLine("renderer\tshader\tx\ty\trange\tpromotion\tditherDistance\tschool\tlossyScale");
+                    log.WriteLine("renderer\tshader\tx\ty\trange\tpromotion\tditherDistance\tschool\tlossyScale\tworldPitch\tscreenPitch");
                     foreach(var renderer in UnityEngine.Object.FindObjectsByType<Renderer>())
                     {
                         var screen=camera.WorldToViewportPoint(renderer.bounds.center);
@@ -249,7 +249,12 @@ namespace Raid
                         string shader=renderer.sharedMaterial.shader.name;
                         if(!shader.Contains("Predator") && !shader.Contains("Swarm") && !shader.Contains("Fish"))continue;
                         renderer.GetPropertyBlock(props);
-                        log.WriteLine(FormattableString.Invariant($"{renderer.name}\t{shader}\t{screen.x:F3}\t{screen.y:F3}\t{screen.z:F2}\t{props.GetFloat(CoverageId):F3}\t{props.GetFloat("_EncounterClearance"):F2}\t{props.GetVector("_RaidSchoolForm")}\t{renderer.transform.lossyScale}"));
+                        var heading=renderer.transform.forward;
+                        var tip=camera.WorldToViewportPoint(renderer.bounds.center+heading);
+                        float worldPitch=Mathf.Asin(Mathf.Clamp(heading.y,-1f,1f))*Mathf.Rad2Deg;
+                        float screenPitch=Mathf.Atan2((tip.y-screen.y)*camera.pixelHeight,
+                            Mathf.Abs(tip.x-screen.x)*camera.pixelWidth)*Mathf.Rad2Deg;
+                        log.WriteLine(FormattableString.Invariant($"{renderer.name}\t{shader}\t{screen.x:F3}\t{screen.y:F3}\t{screen.z:F2}\t{props.GetFloat(CoverageId):F3}\t{props.GetFloat("_EncounterClearance"):F2}\t{props.GetVector("_RaidSchoolForm")}\t{renderer.transform.lossyScale}\t{worldPitch:F1}\t{screenPitch:F1}"));
                     }
                 }
                 UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,$"{frame:D04}.png"),864,false);

@@ -30,7 +30,8 @@ namespace Raid
             public bool hasFleeRoute;
             public double backingUntil;
             public bool counter, attached, ramHit, breachPursuit, breachPursuitUsed,seekingStock;
-            public bool sortieMember,finishedPass;
+            public bool sortieMember,finishedPass,openArrivalLane;
+            public float arrivalBank;
             public int sortieRank;
             public Vector3 sortieBearing;
             public Vector3 latchMotionSample, latchMotionFacing, latchTurnout, rejectedLatch, latchStagingGate;
@@ -336,15 +337,75 @@ namespace Raid
             return true;
         }
 
+        // Open-water arrivals pay for a change of depth with a longer swimming arc.
+        // Terminal runs and authoritatively planned remora socket corridors own their heading.
+        static float ArrivalSlope(DefenseSpecies kind)=>kind switch {
+            DefenseSpecies.Rammer=>.53f,
+            DefenseSpecies.Thief=>.39f,
+            DefenseSpecies.Abductor=>.34f,
+            _=>.47f
+        };
+
+        bool TryBankedArrival(DefenseAttacker a,Vector3 goal,DiverMotor prey,out Vector3 waypoint)
+        {
+            Vector3 from=a.data.position,offset=goal-from;
+            Vector3 flat=Vector3.ProjectOnPlane(offset,Vector3.up);
+            float horizontal=flat.magnitude,vertical=Mathf.Abs(offset.y),slope=ArrivalSlope(a.data.kind);
+            waypoint=default;
+            if(vertical<=Mathf.Max(2.0f,horizontal*slope))return false;
+
+            Vector3 radial=horizontal>.15f?flat/horizontal:-a.sortieBearing;
+            if(radial.sqrMagnitude<.5f)return false;
+            Vector3 tangent=Vector3.Cross(Vector3.up,radial);
+            if(a.arrivalBank==0)
+            {
+                float entryTurn=Vector3.Dot(a.data.forward,tangent);
+                a.arrivalBank=Mathf.Abs(entryTurn)>.24f?Mathf.Sign(entryTurn):((a.data.id&1)==0?1:-1);
+            }
+            float inward=Mathf.Clamp(horizontal*slope/vertical,.18f,1f);
+            float across=Mathf.Sqrt(1-inward*inward);
+            float run=Mathf.Min(6.5f,vertical/slope);
+            for(int i=0;i<2;i++)
+            {
+                float side=i==0?a.arrivalBank:-a.arrivalBank;
+                var course=radial*inward+tangent*(side*across)+Vector3.up*(Mathf.Sign(offset.y)*slope);
+                var bend=from+course*run;
+                if(!DefensePathClear(from,bend,prey) ||
+                    !ClearPatrolLeg(a.data.kind,from,bend,course.normalized,a.data.scale))continue;
+                waypoint=bend;
+                a.arrivalBank=side;
+                return true;
+            }
+            return false;
+        }
+
+        static Vector3 EaseArrivalPitch(Vector3 before,Vector3 next,float turn)
+        {
+            var flat=Vector3.ProjectOnPlane(next,Vector3.up);
+            if(flat.sqrMagnitude<.0001f)flat=Vector3.ProjectOnPlane(before,Vector3.up);
+            if(flat.sqrMagnitude<.0001f)return next;
+            float pitch=Mathf.MoveTowards(Mathf.Asin(Mathf.Clamp(before.y,-1,1)),
+                Mathf.Asin(Mathf.Clamp(next.y,-1,1)),turn);
+            return flat.normalized*Mathf.Cos(pitch)+Vector3.up*Mathf.Sin(pitch);
+        }
+
         bool Steer(DefenseAttacker a,Vector3 goal,float speed,float dt,bool mayCrossShield=false,
             DiverMotor prey=null,float arrival=.62f,Vector3 contactFacing=default)
         {
             if(a.data.kind is DefenseSpecies.Abductor or DefenseSpecies.Remora && a.data.pose!=AttackerPose.Strike)
                 speed*=Mathf.Lerp(.55f,1.64f,PredatorPump(a.data,DefenseClock));
+            bool freeArrival=a.sortieMember && !a.finishedPass && !a.data.ocean && !a.counter && !a.attached &&
+                a.data.pose==AttackerPose.Approach && a.data.shieldContact==Vector3.zero && a.hooks.Count==0 &&
+                Defense.phase==DefensePhase.Assault && !mayCrossShield && (goal-a.data.position).sqrMagnitude>36f;
             if(DefenseClock>=a.nextRoute || (a.data.position-a.waypoint).sqrMagnitude<.5f ||
-                (a.pathGoal-goal).sqrMagnitude>2.25f)
+                (a.pathGoal-goal).sqrMagnitude>2.25f || a.openArrivalLane && !freeArrival)
             {
-                FindPath(a.data.position,goal,out a.waypoint,prey,a);
+                a.openArrivalLane=freeArrival && TryBankedArrival(a,goal,prey,out a.waypoint);
+                if(!a.openArrivalLane)
+                {
+                    FindPath(a.data.position,goal,out a.waypoint,prey,a);
+                    a.openArrivalLane=freeArrival && a.waypoint==goal;
+                }
                 a.pathGoal=goal;
                 a.nextRoute=DefenseClock+.35;
             }
@@ -371,8 +432,15 @@ namespace Raid
                     intent=SchoolApproach(a,intent);
             }
             float turnRate=Mathf.Lerp(5.6f,3.15f,Mathf.InverseLerp(1f,11f,currentSpeed));
-            Vector3 heading=Vector3.RotateTowards(currentSpeed>.20f?a.data.velocity/currentSpeed:a.data.forward,
-                intent,turnRate*dt,0).normalized;
+            var before=currentSpeed>.20f?a.data.velocity/currentSpeed:a.data.forward;
+            bool sweeping=freeArrival && a.openArrivalLane;
+            if(sweeping)
+            {
+                float agility=a.data.kind==DefenseSpecies.Thief?2.7f:a.data.kind==DefenseSpecies.Abductor?1.55f:2.1f;
+                turnRate=Mathf.Min(turnRate,agility*(.90f+.065f*(a.data.id%4)));
+            }
+            Vector3 heading=Vector3.RotateTowards(before,intent,turnRate*dt,0).normalized;
+            if(sweeping)heading=EaseArrivalPitch(before,heading,turnRate*.42f*dt);
             float aligned=Mathf.InverseLerp(-.25f,.92f,Vector3.Dot(heading,intent));
             float stoppingSpeed=Mathf.Sqrt(2*accel*(committing?2.1f:1.45f)*distance);
             float desired=Mathf.Min(stoppingSpeed,speed)*Mathf.Lerp(.13f,1,aligned);
