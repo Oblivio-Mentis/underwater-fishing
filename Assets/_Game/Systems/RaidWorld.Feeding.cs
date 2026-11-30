@@ -112,6 +112,8 @@ namespace Raid
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             ValidatedRestRequest?.Invoke(diver,team.gamePhase);
 #endif
+            if (ShipConsole.CanUseKind(diver, ShipConsoleKind.Sleep))
+                ShowDispatchPress(ShipConsoleKind.Sleep,sender.ClientId);
             if (!team.TrySleep(progression, FeedingRoll)) return;
             ApplyCycleToHabitat();
             message.Value = "Новый день. Экипаж проснулся.";

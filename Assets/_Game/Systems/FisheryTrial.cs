@@ -470,7 +470,7 @@ namespace Raid
             report.netCatch=id;
             var vacuum=Stage("vacuum",ground);
             host.Teleport(ground+Vector3.back*6);peer.Teleport(ground+Vector3.right*6);
-            id=FishAt(vacuum.position+Vector3.up*TechRigShell.VacuumInletHeight+Vector3.left*.1f);
+            id=FishAt(vacuum.position+TechRigShell.MountedOffset("vacuum",Vector3.up*TechRigShell.VacuumInletHeight)+Vector3.left*.1f);
             for(int i=0;i<30 && vacuum.contents.Count==0;i++)world.TrialTickIndustry(vacuum,.1f);
             Check(vacuum.contents.Any(c=>c.id==id) && !sample.IsFreeSwimming && vacuum.operatorId<0 && vacuum.helperId<0,
                 "the installed vacuum captures a real fish at its intake with no operators nearby");
@@ -480,7 +480,7 @@ namespace Raid
                 net.position=ground+Vector3.back*7f;
                 vacuum.timer=30;
                 report.vacuumSerial=vacuum.serial;
-                report.vacuumOutlet=vacuum.position+TechRigShell.VacuumPoint(Vector3.up*.17f);
+                report.vacuumOutlet=vacuum.position+TechRigShell.MountedOffset("vacuum",TechRigShell.VacuumPoint(Vector3.up*.17f));
                 peer.Teleport(vacuum.position+Vector3.right*2f);
                 world.PublishFisheryTrial();
                 var guest=peer.GetComponent<HarpoonTool>();

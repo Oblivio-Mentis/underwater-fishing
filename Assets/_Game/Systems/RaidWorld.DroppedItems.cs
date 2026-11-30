@@ -279,7 +279,7 @@ namespace Raid
                 else if(item.kind==DroppedKind.Invention)
                 {
                     if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
-                        TechRigShell.BuildSaleSample(gameObject,item.invention,.39f);
+                        TechRigShell.BuildSaleSample(gameObject,item.invention,.39f * ExpeditionEquipmentArt.Size(item.invention, true));
                 }
                 else
                 {

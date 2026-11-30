@@ -137,6 +137,14 @@ namespace Raid.Nereid.Editor
             }
         }
 
+        public static void InstallRestSwitch()
+        {
+            using var prefab = new PrefabUtility.EditPrefabContentsScope(PartitionPrefab);
+            var station = prefab.prefabContentsRoot.GetComponentsInChildren<ShipConsole>(true)
+                .Single(s => s.kind == ShipConsoleKind.Sleep);
+            NereidDispatchAuthoring.FitRestKey(station);
+        }
+
         static void BuildSleepButton(Transform root)
         {
             var button = Node(root, "Crew rest request", new(4.54f, 0, -11.77f));
@@ -158,6 +166,7 @@ namespace Raid.Nereid.Editor
             var station = button.gameObject.AddComponent<ShipConsole>();
             station.kind = ShipConsoleKind.Sleep;
             station.screenAnchor = key;
+            NereidDispatchAuthoring.FitRestKey(station);
         }
 
         static Material Finish(string name)

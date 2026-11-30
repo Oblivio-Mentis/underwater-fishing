@@ -62,7 +62,7 @@ namespace Raid
                 if(!active)return;
                 var child=new GameObject("Vacuum intake current");
                 child.transform.SetParent(shell.transform,false);
-                child.transform.localPosition=VacuumInlet(rig)-rig.position;
+                child.transform.localPosition=Vector3.up*TechRigShell.VacuumInletHeight;
                 flow=child.AddComponent<VacuumIntakeFlow>();
             }
             flow.SetFlow(active,rig.progress);

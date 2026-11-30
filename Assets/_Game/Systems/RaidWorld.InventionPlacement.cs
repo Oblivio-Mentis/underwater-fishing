@@ -34,7 +34,7 @@ namespace Raid
         {
             hasSurface=false;
             var eye=diver.transform.position+Vector3.up*.6f;
-            var bounds=TechRigShell.EquipmentMesh(kind).bounds;
+            var bounds=TechRigShell.InstalledBounds(kind);
             var heading=Vector3.ProjectOnPlane(aim,Vector3.up);
             if(heading.sqrMagnitude<.01f)heading=diver.transform.forward;
             yaw=Quaternion.LookRotation(heading).eulerAngles.y;
@@ -137,7 +137,8 @@ namespace Raid
             }
             projectionProperties.SetColor("_Color",valid?new Color(.22f,1,.72f):new Color(1,.3f,.19f));
             projectionRenderer.SetPropertyBlock(projectionProperties);
-            placementProjection.transform.SetPositionAndRotation(at,Quaternion.Euler(0,yaw,0));
+            placementProjection.transform.localScale = Vector3.one * ExpeditionEquipmentArt.Size(kind);
+            placementProjection.transform.SetPositionAndRotation(at + Vector3.up * TechRigShell.MountLift(kind),Quaternion.Euler(0,yaw,0));
             placementProjection.SetActive(true);
         }
     }

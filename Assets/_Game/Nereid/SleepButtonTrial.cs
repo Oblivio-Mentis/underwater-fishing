@@ -130,6 +130,10 @@ namespace Raid
             result.hostOwner=host.OwnerId; result.buttonOwner=guest.OwnerId;
             world.ValidatedRestRequest += Observe;
             var button = ShipConsole.Stations.Single(s=>s && s.kind==ShipConsoleKind.Sleep);
+            var hardware = button.dispatchButton;
+            if (!hardware || !hardware.cap || !hardware.hitFace || hardware.palmContact != button.screenAnchor)
+                throw new InvalidOperationException("The sleep station has no working dispatch plunger.");
+            int hostObservedPresses = hardware.PressCount;
             var key = button.screenAnchor;
             guest.Teleport(key.position-key.forward*1.30f-Vector3.up*.6f);
             Physics.SyncTransforms();
@@ -143,7 +147,7 @@ namespace Raid
             int beforeInteraction=guest.InteractionSequence;
             yield return Send("reticle_click");
             yield return Wait("Day click reaches the server and leaves the crew awake",()=>
-                result.dayRequests==1 && guest.InteractionSequence==beforeInteraction &&
+                result.dayRequests==1 && hardware.PressCount==hostObservedPresses+1 && guest.InteractionSequence==beforeInteraction &&
                 world.Team.gamePhase==GameCyclePhase.Day && RemoteTeam()?.gamePhase==GameCyclePhase.Day);
 
             yield return Wait("Stock species available for the feeding fixture",()=>FishActor.ServerSchool.Any(f=>f && f.offering>0));
@@ -167,7 +171,7 @@ namespace Raid
             yield return Send("capture","sleep-switch-night.png");
             yield return Send("reticle_click");
             yield return Wait("One night click starts the same new day on the server and both clients",()=>
-                result.otherOwners==0 && result.nightRequests==1 && guest.InteractionSequence==beforeInteraction+1 && host.InteractionSequence==hostBefore &&
+                result.otherOwners==0 && hardware.PressCount==hostObservedPresses+2 && result.nightRequests==1 && guest.InteractionSequence==beforeInteraction+1 && host.InteractionSequence==hostBefore &&
                 world.Team.gamePhase==GameCyclePhase.Day && world.View?.gamePhase==GameCyclePhase.Day &&
                 RemoteTeam()?.gamePhase==GameCyclePhase.Day && world.Team.nightRemaining==0 && world.Team.dayElapsed<8);
         }

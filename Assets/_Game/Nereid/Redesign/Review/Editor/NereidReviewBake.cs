@@ -21,6 +21,9 @@ namespace Raid.Nereid.Editor
             {
                 switch (operation)
                 {
+                    case "bow03": NereidBowAndPipes03.Install(vessel.transform); NereidBowAndPipes03.Validate(vessel.transform); break;
+                    case "watch03": NereidWatchPolish03.Install(vessel.transform); break;
+                    case "controls03": ShipControls03.Install(vessel.transform); break;
                     case "shiplight02": ShipPhotometryInstall.Install(vessel.transform); break;
                     case "interior02": NereidIndustrialInterior02.Install(vessel.transform); break;
                     case "mill02": NereidMillRevision02.Install(vessel.transform); break;

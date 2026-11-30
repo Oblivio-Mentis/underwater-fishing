@@ -77,6 +77,31 @@ namespace Raid.Nereid.Editor
             var station=chassis.gameObject.AddComponent<ShipConsole>();
             station.kind=feed?ShipConsoleKind.Feed:ShipConsoleKind.Process;
             station.range=3.75f;
+            BuildPlunger(station, chassis);
+        }
+
+        internal static void FitRestKey(ShipConsole station)
+        {
+            if (!station || station.kind != ShipConsoleKind.Sleep || station.dispatchButton) return;
+            var post = station.transform;
+            var old = post.Find("Rest key");
+            if (old) old.gameObject.SetActive(false);
+            var plaque = post.Find("Switch engraving");
+            if (plaque) plaque.gameObject.SetActive(false);
+            var stand = post.Find("Service pedestal");
+            stand.localScale = new Vector3(.31f,.53f,.27f);
+            stand.localPosition = new Vector3(0,.37f,.12f);
+            post.Find("Protected switch case").localPosition = new Vector3(0,.65f,.05f);
+            var control = Pivot(post,"Crew rest • palm switch",new Vector3(0,.65f,-.06f));
+            control.localRotation = Quaternion.Euler(10,0,0);
+            control.localScale = Vector3.one * .5f;
+            BuildPlunger(station, control);
+        }
+
+        static void BuildPlunger(ShipConsole station, Transform chassis)
+        {
+            bool feed = station.kind == ShipConsoleKind.Feed;
+            bool rest = station.kind == ShipConsoleKind.Sleep;
             var metal = GetMaterial("Machined titanium");
             var frame = GetMaterial("Graphite forged frames");
             var signal = Signal(feed ? "Feed key amber" : "Process key cyan",feed ? new Color(1f,.31f,.075f) : new Color(.13f,.84f,.86f));
@@ -99,9 +124,24 @@ namespace Raid.Nereid.Editor
             Disk(cap,"Visible piston skirt",new Vector3(0,0,.044f),.411f,.147f,body);
             Disk(cap,"Palm pad",new Vector3(0,0,-.025f),.433f,.052f,frame);
             var contact = Pivot(cap,"Palm contact",new Vector3(0,0,-.055f));
-            var icon = Pivot(contact,feed?"Feed • toothed jaws":"Process • recovery cycle",Vector3.zero).gameObject;
-            icon.AddComponent<MeshFilter>().sharedMesh=Icon(feed);
-            icon.AddComponent<MeshRenderer>().sharedMaterial=ink;
+            if (rest)
+            {
+                var plate = Pivot(contact, "СОН • гравировка толкателя", new Vector3(0,0,-.0015f));
+                var faceText = plate.gameObject.AddComponent<TMPro.TextMeshPro>();
+                faceText.text = "СОН";
+                faceText.alignment = TMPro.TextAlignmentOptions.Center;
+                faceText.rectTransform.sizeDelta = new Vector2(.34f,.11f);
+                faceText.fontSize = 1;
+                faceText.fontStyle = TMPro.FontStyles.Bold;
+                faceText.color = new Color(.85f,.92f,.88f);
+                faceText.raycastTarget = false;
+            }
+            else
+            {
+                var icon = Pivot(contact,feed?"Feed • toothed jaws":"Process • recovery cycle",Vector3.zero).gameObject;
+                icon.AddComponent<MeshFilter>().sharedMesh=Icon(feed);
+                icon.AddComponent<MeshRenderer>().sharedMaterial=ink;
+            }
 
             // A stable strike target covers the cap throughout its travel. The screen and plinth cannot start the machine.
             var target = Pivot(chassis,"Dispatch strike area",new Vector3(0,0,-.334f));

@@ -552,7 +552,7 @@ namespace Raid
             int beforePickup=vacuum.contents.Count;
             Vector3 near=Vector3.ProjectOnPlane(vacuumObserver-vacuum.position,Vector3.up).normalized;
             host.Teleport(vacuum.position+near*2.3f+Vector3.up*.49f);
-            host.LookAtConsole(vacuum.position+TechRigShell.VacuumPoint(Vector3.up*.17f));
+            host.LookAtConsole(vacuum.position+TechRigShell.MountedOffset("vacuum",TechRigShell.VacuumPoint(Vector3.up*.17f)));
             await WaitRackUi(()=>SightCatchOutlet(host,host.AimDirection,team)?.serial==vacuum.serial,"aim at the vacuum output");
             await CaptureRackUi(folder,"14-vacuum-counter.png",.08f);
             try
