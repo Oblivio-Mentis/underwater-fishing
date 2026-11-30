@@ -144,6 +144,20 @@ namespace Raid
                     $"wet {FitsOutsideShield(a.data,a.data.position,Quaternion.LookRotation(a.data.forward))} " +
                     $"fit {FitsOutsideShield(a.data,fit,Quaternion.LookRotation(-normal))} " +
                     $"hull {Nereid.NereidVessel.Active.OutsideDefenseHull(fit,-normal,a.data.scale)}";
+                if(a.data.kind==DefenseSpecies.Remora)
+                {
+                    var socket=a.data.shieldContact;
+                    var landing=ContactPosition(a.data,socket!=Vector3.zero?socket:contact,out var outward);
+                    var entry=LatchEntry(landing,outward);
+                    var leg=a.waypoint-a.data.position;
+                    var heading=leg.sqrMagnitude>.0001f?leg.normalized:a.data.forward;
+                    var next=a.data.position+heading*.14f;
+                    state+=$" socket {socket:F2} entry {entry:F2} scale {a.data.scale:F2} " +
+                        $"entryLeg {DefenseSwimLegClear(a.data.position,entry,null,a)} " +
+                        $"next hull+field {OutsideAttackEntry(a.data.kind,next,heading,a.data.scale)} " +
+                        $"next scenery {SquidScenery.PredatorFits(a.data.kind,next,Quaternion.LookRotation(heading),a.data.scale,next-a.data.position)} " +
+                        $"turnout {(a.turnoutUntil>DefenseClock)}";
+                }
                 if(victim)state+=$" target {a.target?.OwnerId} eligible {EligibleVictim(victim)} " +
                     $"mouth range {Vector3.Distance(SquidMouth(a.data),CaptiveChest(victim)):F2} " +
                     $"line {TonguePathClear(SquidMouth(a.data),CaptiveChest(victim),victim)} " +

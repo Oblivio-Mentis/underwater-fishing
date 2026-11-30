@@ -33,6 +33,8 @@ namespace Raid
             public bool sortieMember,finishedPass;
             public int sortieRank;
             public Vector3 sortieBearing;
+            public Vector3 latchMotionSample, latchTurnout, rejectedLatch;
+            public double latchSampleAt, latchSearchAt, turnoutUntil;
             public Vector3 goal, waypoint, pathGoal, exit, fleeGoal;
             public Vector3? stockApproach;
             public DiverMotor target;
@@ -217,6 +219,9 @@ namespace Raid
         bool DefenseSwimLegClear(Vector3 from,Vector3 to,DiverMotor prey,DefenseAttacker actor,bool ignoreSwimmers=false)
         {
             var leg=to-from;
+            if(actor!=null && !actor.data.ocean && actor.data.kind==DefenseSpecies.Remora && !Defense.breached && leg.sqrMagnitude>.001f)
+                return DefensePathClear(from,to,prey,ignoreSwimmers) &&
+                    ClearPatrolLeg(actor.data.kind,from,to,leg.normalized,actor.data.scale);
             return (actor==null || !actor.data.ocean || MarineSpawn.WithinExpedition(to,actor.data.scale)) &&
                 DefensePathClear(from,to,prey,ignoreSwimmers) && (actor==null || leg.sqrMagnitude<=.001f ||
                 SquidScenery.PredatorFits(actor.data.kind,to,Quaternion.LookRotation(leg),actor.data.scale,leg));
@@ -485,6 +490,8 @@ namespace Raid
                 return;
             }
 
+            if(a.data.kind==DefenseSpecies.Remora && a.data.pose==AttackerPose.Approach && !a.target && !a.counter &&
+                RecoverLatchApproach(a,dt))return;
             var contact=a.data.kind==DefenseSpecies.Remora?FreeLatchPoint(a):FieldContact(a.data.position);
             var outwards=(contact-DefenseCenter).normalized;
             if(a.data.pose==AttackerPose.Retreat)
@@ -537,14 +544,17 @@ namespace Raid
         {
             if(a.data.shieldContact!=Vector3.zero)return a.data.shieldContact;
             var along=a.data.position-DefenseCenter;
-
-            for(int i=0;i<11;i++)
+            if(a.data.pose!=AttackerPose.Approach || DefenseClock<a.latchSearchAt)return FieldContact(a.data.position);
+            a.latchSearchAt=DefenseClock+.38;
+            Vector3 viable=default;
+            for(int i=0;i<21;i++)
             {
                 int sector=i%7;
                 float angle=(sector+1)/2*(sector%2==0?-25:25);
                 var bearing=Quaternion.AngleAxis(angle,Vector3.up)*along;
-                if(i>=7)bearing.y+=((i%2)*2-1)*2.2f;
+                if(i>=7)bearing.y+=(i<14?-3.2f:2.2f);
                 var at=FieldContact(DefenseCenter+bearing);
+                if(a.rejectedLatch!=Vector3.zero && (at-a.rejectedLatch).sqrMagnitude<1.1f)continue;
                 bool taken=false;
                 foreach(var other in attackers)
                 {
@@ -564,12 +574,56 @@ namespace Raid
                     !ship.OutsideDefenseHull(entry,-normal,a.data.scale))) ||
                     !FitsOutsideShield(a.data,pose,facing) || !FitsOutsideShield(a.data,entry,facing) ||
                     DefenseOccupied(pose,null) || DefenseOccupied(entry,null) ||
-                    !DefensePathClear(entry,pose) || !DefensePathClear(a.data.position,entry) ||
+                    !DefensePathClear(entry,pose) ||
                     !ClearPatrolLeg(a.data.kind,entry,pose,-normal,a.data.scale))continue;
-                if(a.data.pose==AttackerPose.Approach)a.data.shieldContact=at;
-                return at;
+                // A clear centre line can run through a side wall of the force field.
+                // Prefer a socket with room for the whole fish coming from this side.
+                if(DefenseSwimLegClear(a.data.position,entry,null,a)){viable=at;break;}
+                if(viable==Vector3.zero && FindPath(a.data.position,entry,out _,actor:a))viable=at;
             }
-            return FieldContact(a.data.position);
+            a.data.shieldContact=viable;
+            return viable!=Vector3.zero?viable:FieldContact(a.data.position);
+        }
+
+        bool RecoverLatchApproach(DefenseAttacker a,float dt)
+        {
+            var pos=a.data.position;
+            double now=DefenseClock;
+            if(now<a.turnoutUntil)
+            {
+                // Back out without swinging the tail across the membrane. Resume turning
+                // only after there is enough water between the body and the hull.
+                var next=Vector3.MoveTowards(pos,a.latchTurnout,a.card.speed*dt);
+                if(OutsideAttackEntry(a.data.kind,next,a.data.forward,a.data.scale) &&
+                    DefensePathClear(pos,next) && SetAttackerPosition(a,next,a.data.forward))
+                    a.data.velocity=(next-pos)/Mathf.Max(.0001f,dt);
+                else a.turnoutUntil=0;
+                if((next-a.latchTurnout).sqrMagnitude<.02f)a.turnoutUntil=0;
+                a.latchSampleAt=0;
+                return true;
+            }
+            if(now<a.latchSampleAt)return false;
+            bool stalled=a.latchSampleAt>0 && (pos-a.latchMotionSample).sqrMagnitude<.12f*.12f;
+            a.latchMotionSample=pos;
+            a.latchSampleAt=now+.65;
+            if(!stalled)return false;
+            a.rejectedLatch=a.data.shieldContact;
+            a.data.shieldContact=default;
+            a.latchSearchAt=0;a.nextRoute=0;
+            var at=FieldContact(pos);
+            ContactPosition(a.data,at,out var normal);
+            var tangent=Vector3.Cross(Vector3.up,normal);
+            if(tangent.sqrMagnitude<.01f)tangent=Vector3.Cross(a.data.forward,normal);
+            tangent.Normalize();
+            for(int i=0;i<9;i++)
+            {
+                var away=normal+tangent*((i%3)-1)*.78f+Vector3.up*(i<3?-.42f:i<6?.30f:-.9f);
+                var goal=pos+away.normalized*(i<6?2.4f+a.data.scale:1.1f);
+                if(!ClearPatrolLeg(a.data.kind,pos,goal,a.data.forward,a.data.scale) || !DefensePathClear(pos,goal))continue;
+                a.latchTurnout=goal;a.turnoutUntil=now+1.5;
+                return true;
+            }
+            return false;
         }
 
         static Vector3 LatchEntry(Vector3 pose,Vector3 normal) => pose+normal*1.52f;
@@ -632,6 +686,11 @@ namespace Raid
                 }
                 float trigger=a.data.kind==DefenseSpecies.Rammer?4.8f:a.data.kind==DefenseSpecies.Stalker?3.1f:a.target?3.1f:1.65f;
                 bool settingLatch=a.data.kind==DefenseSpecies.Remora && !a.target && a.data.shieldContact!=Vector3.zero;
+                if(a.data.kind==DefenseSpecies.Remora && !a.target && !settingLatch)
+                {
+                    Steer(a,destination+approachNormal*(2f+a.data.scale),a.card.speed*.8f,dt);
+                    return;
+                }
                 Vector3 approach=settingLatch?LatchEntry(destination,approachNormal):destination;
                 if(a.sortieMember && !a.target && !settingLatch)
                 {
