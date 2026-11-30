@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 namespace Raid.Nereid.Editor
 {
     /// <summary>One-time, undoable installation onto existing fishing and ship sockets in a stopped scene.</summary>
-    public static class NereidMillRevision02
+    public static partial class NereidMillRevision02
     {
         const string Root = "Assets/_Game/Nereid/Redesign/Revision02/Mill/";
         const string Installed = "Revision 02 catch works and crew fittings";
@@ -29,7 +29,11 @@ namespace Raid.Nereid.Editor
         {
             if (Application.isPlaying || !vessel || !vessel.gameObject.scene.IsValid())
                 throw new InvalidOperationException("The NEREID vessel must be in a stopped scene.");
-            if (vessel.Find(Installed)) return;
+            if (vessel.Find(Installed) is Transform existing && existing)
+            {
+                Finish(vessel,existing.GetComponent<CatchMillMotion>());
+                return;
+            }
             var scene = vessel.gameObject.scene;
             var mill = Object.FindObjectsByType<FactoryVisuals>().Single(f => f.gameObject.scene == scene);
             var layout = Object.FindObjectsByType<ExpeditionLayout>().Single(f => f.gameObject.scene == scene);
@@ -130,6 +134,7 @@ namespace Raid.Nereid.Editor
                 lamp.type=LightType.Spot;lamp.color=new Color(1,.66f,.35f);lamp.intensity=4.2f;
                 lamp.range=3.4f;lamp.spotAngle=85;lamp.innerSpotAngle=38;lamp.shadows=LightShadows.None;
                 Undo.RegisterCreatedObjectUndo(lightGo,"Fit berth reading lamp");
+                Finish(vessel,motion);
                 EditorSceneManager.MarkSceneDirty(scene);
                 Undo.CollapseUndoOperations(undo);
             }

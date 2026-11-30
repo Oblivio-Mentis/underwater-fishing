@@ -4,6 +4,7 @@
 its named meshes and all object transforms as stable native Unity prefabs and mesh assets.
 """
 import sys
+sys.dont_write_bytecode=True
 from pathlib import Path
 import re
 import bpy
@@ -11,7 +12,7 @@ from mathutils import Vector
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from forms import Part
-import plant,crew,companion,export_unity as unity
+import plant,crew,companion,tower,export_unity as unity
 
 DEST=unity.ROOT/"Assets/_Game/Nereid/Redesign/Revision02/Mill"
 SOURCE=HERE/"Nereid catch works.blend"
@@ -19,6 +20,8 @@ MODELS={"Catch conveyor cassette":plant.lane,"Replaceable belt flight":plant.fli
         "Two lane separation head":plant.press,"Split pressure spout":plant.inlet,
         "Fraction inspection tray":plant.tray,"Crew dressing tackle":crew.locker,
         "Inspection bench tooling":crew.service,"Emergency air cradle":crew.bottles,
+        "Raised separation portal":tower.head,"Open gravity distributor":tower.distributor,
+        "Personal dressing canopy":crew.crew_hood,"Quilted berth alcove":companion.headboard,
         "Deck supply vendor trim":crew.vendor,"Companion watch berth":companion.bedding}
 PAINT={"blue":("Petrol marine enamel",(.12,.30,.34)),"iron":("Atlantic blue pressure steel",(.23,.34,.39)),
        "frame":("Graphite forged frames",(.085,.13,.155)),"rubber":("Reinforced hose rubber",(.068,.078,.085)),

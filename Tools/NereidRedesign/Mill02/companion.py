@@ -12,7 +12,13 @@ def bedding():
     for rx,rz,h in stations:
         rows.append([(cos(t)*rx,h+.011*sin(5*t+.37)+.009*sin(8*t),sin(t)*rz)
                      for t in (i*pi/12 for i in range(24))])
-    cushion.loft(rows,lambda j,k:"cloth" if k==1 else "canvas")
+    # The centre dips lower than the lip; its concave top still faces the ceiling.
+    for k,(a,b) in enumerate(zip(rows,rows[1:])):
+        for i in range(24):
+            j=(i+1)%24;t=(i+.5)*pi/12
+            hint=(cos(t),.2,sin(t)) if k<2 else (0,1,0)
+            cushion.face("cloth" if k==1 else "canvas",[a[i],a[j],b[j],b[i]],hint)
+    cushion.face("canvas",rows[-1],(0,1,0))
     for i in range(24):
         t=2*pi*i/24
         a=(.502*cos(t),.284+.01*sin(5*t),.612*sin(t))
@@ -38,8 +44,12 @@ def bedding():
                [(.15,.16,.013),(.194,.196,.036),(.184,.182,.133),(.155,.154,.14),(.133,.133,.057)]],
               lambda j,k:["rubber","alloy","iron","alloy"][k])
     toy=part(out,"Knotted cord and cork float","Personal effects")
-    pipe(toy,[(-.45,.06,.885),(-.50,.059,.842),(-.49,.07,.799),(-.456,.074,.81),(-.445,.062,.842),(-.48,.071,.858),(-.52,.06,.817),(-.61,.054,.777)],.021,"cloth")
-    disc(toy,(-.62,.057,.771),(.81,.03,.58),[(-.086,.015,"iron"),(-.056,.053,"ochre"),(.003,.058,"ochre"),(.054,.044,"ivory"),(.069,.016,"ivory")],10)
+    rope=[(-.326,.322,.119),(-.305,.347,.152),(-.307,.357,.218),(-.352,.340,.243),
+          (-.402,.327,.232),(-.410,.337,.179),(-.361,.357,.163),(-.313,.348,.177),(-.329,.328,.226),
+          (-.386,.316,.255),(-.415,.302,.300)]
+    pipe(toy,rope,.026,"cloth")
+    disc(toy,(-.439,.325,.343),(-.23,.08,.91),[(-.133,.025,"frame"),(-.097,.073,"ochre"),
+         (-.066,.088,"ochre"),(.018,.092,"ivory"),(.041,.086,"ochre"),(.103,.048,"ochre"),(.124,.018,"frame")],12)
     sling=part(out,"Lined salvage pockets at real den slots","Personal effects")
     for sign in [-1,1]:
         z=sign*.428
@@ -48,4 +58,34 @@ def bedding():
         for x in [-.30,.30]:
             pipe(sling,[(x,.263,z-sign*.064),(x,.308,z),(x*.89,.315,z+sign*.083)],.016,"alloy")
         sling.beam((-.259,.312,z+sign*.08),(.26,.312,z+sign*.08),.023,.029,"blue")
+    return out
+
+def headboard():
+    out=[];shell=part(out,"Curved alcove back and stitch board","Berth frame")
+    # Loft along the wall; the sculpted near cheeks stay below the bed's viewline.
+    footprint=[(-.70,.09),(-.70,.75),(-.59,1.04),(-.39,1.19),(.39,1.19),(.618,1.04),(.715,.748),(.715,.090)]
+    panel(shell,footprint,"X",.525,.067,"blue","iron")
+    panel(shell,[(-.595,.42),(-.586,.72),(-.46,.904),(-.32,.985),(.31,.985),(.477,.903),(.585,.722),(.584,.414)],
+          "X",.515,-.044,"cloth","frame")
+    for z in [-.51,-.255,0,.255,.51]:
+        shell.beam((.462,.462,z),(.466,.775,z*.87),.018,.027,"canvas")
+    tag=part(out,"Enamel berth name and buoy badge","Personal effects")
+    panel(tag,[(-.485,.96),(-.492,1.049),(-.405,1.169),(.38,1.169),(.493,1.081),(.489,.964),(.398,.911),(-.379,.911)],
+          "X",.449,-.037,"ochre","iron")
+    panel(tag,[(-.412,.975),(-.43,1.037),(-.357,1.126),(.351,1.126),(.413,1.067),(.393,.976)],
+          "X",.407,-.018,"frame","alloy")
+    patch=part(out,"Forward blanket hem and quilt diamonds","Bedding")
+    for j in range(-3,4):
+        z=j*.126
+        pts=[(-.376,.277,z),(-.266,.281,z+.065),(-.152,.268,z+.011),(-.251,.277,z-.065)]
+        # Keep the real centre clear for Gosha and the existing collectible sockets.
+        patch.face("cloth",pts,(0,1,0))
+    for s in [-1,1]:
+        patch.beam((-.337,.173,s*.461),(-.436,.218,s*.347),.066,.072,"ochre")
+    lantern=part(out,"Arched crown and frosted bunk light","Reading light")
+    for z in [-.51,.51]:
+        pipe(lantern,[(.553,.92,z),(.552,1.158,z),(.472,1.270,z),(.245,1.270,z),(.171,1.215,z)],.033,"alloy")
+    pipe(lantern,[(.17,1.218,-.52),(.17,1.218,.52)],.045,"frame")
+    body(lantern,(.168,1.183,0),(.102,.074,.846),"blue")
+    body(lantern,(.158,1.142,0),(.080,.028,.768),"warm")
     return out

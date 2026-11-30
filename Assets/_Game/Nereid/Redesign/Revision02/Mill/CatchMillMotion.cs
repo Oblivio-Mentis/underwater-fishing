@@ -16,6 +16,8 @@ namespace Raid.Nereid
         public FactoryVisuals factory;
         public Track[] tracks = Array.Empty<Track>();
         public Transform[] driveFans = Array.Empty<Transform>();
+        public Transform[] drawRolls = Array.Empty<Transform>();
+        public Transform[] flywheels = Array.Empty<Transform>();
         [Min(.1f)] public float beltSpeed = 1.95f;
         [Min(.1f)] public float axleSeparation = 2.79f;
         [Min(.01f)] public float drumRadius = .096f;
@@ -64,6 +66,10 @@ namespace Raid.Nereid
                     flight.SetLocalPositionAndRotation(new Vector3(0, y, z),Quaternion.AngleAxis(pitch,Vector3.right));
                 }
             }
+            foreach (var drawRoll in drawRolls)
+                if (drawRoll) drawRoll.localRotation = Quaternion.AngleAxis(-seconds * 195, Vector3.right);
+            foreach (var wheel in flywheels)
+                if (wheel) wheel.localRotation = Quaternion.AngleAxis(seconds * 286, Vector3.forward);
             foreach (var fan in driveFans)
                 if (fan) fan.localRotation = Quaternion.AngleAxis(seconds * 490, Vector3.forward);
         }

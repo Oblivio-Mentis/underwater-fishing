@@ -84,3 +84,25 @@ def vendor():
         rule.beam((s*.61,1.037,.074),(s*.54,1.099,.074),.034,.036,"ochre")
         rule.beam((s*.51,1.037,.074),(s*.44,1.099,.074),.034,.036,"ochre")
     return out
+
+
+def crew_hood():
+    out=[];housing=part(out,"Numbered canopy and service backbone","Watch identifier")
+    panel(housing,[(-.535,2.233),(-.556,2.482),(-.483,2.704),(-.358,2.760),(.373,2.760),(.516,2.665),(.551,2.414),(.507,2.241)],
+          "Z",-.315,.715,"blue","iron")
+    panel(housing,[(-.463,2.390),(-.481,2.558),(-.374,2.686),(.318,2.686),(.442,2.641),(.477,2.513),(.417,2.385)],
+          "Z",.406,.027,"ivory","frame")
+    body(housing,(.122,2.358,.433),(.62,.065,.039),"frame")
+    for p in [-.442,-.37,-.30]:
+        housing.beam((p,2.262,.410),(p+.052,2.348,.413),.032,.023,"ochre")
+    hardware=part(out,"Cabinet flying braces and inspection strip","Outfitting")
+    for s in [-1,1]:
+        panel(hardware,[(-.25,2.284),(-.254,2.56),(.327,2.43),(.484,2.28),(.408,2.183),(.02,2.177)],"X",s*.505,s*.04,"frame","iron")
+    body(hardware,(0,2.183,.380),(.805,.072,.161),"frame")
+    body(hardware,(0,2.146,.421),(.721,.023,.081),"warm")
+    for n in range(5):body(hardware,(-.339+.17*n,2.145,.423),(.020,.028,.087),"iron")
+    shoulder=part(out,"Emergency grab and working airline","Service")
+    pipe(shoulder,[(.516,1.94,.344),(.512,1.870,.448),(.516,1.753,.523),(.516,1.281,.523),(.512,1.218,.471),(.513,1.15,.346)],.029,"ochre")
+    disc(shoulder,(.51,1.946,.353),(0,0,1),[(0,.075,"frame"),(.023,.082,"alloy"),(.045,.055,"ochre")],8)
+    pipe(shoulder,[(.516,2.02,.27),(.516,2.12,.22),(.48,2.174,.12),(.379,2.184,-.068)],.022,"rubber")
+    return out
