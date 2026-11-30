@@ -20,7 +20,7 @@ namespace Raid.Nereid.Editor
         // vertices of the repositioned short pair follow its new exterior articulation path.
         static readonly Vector3[] outerFeelers = new[]{new Vector3(5.45f,1,19.5f),new(8.9f,1.35f,20.6f),new(12.35f,2.85f,19.5f),new(15.3f,4.9f,17.3f),new(16.05f,5.45f,15.1f),new(15.65f,4.29f,14.11f),new(15.30f,3.55f,15.15f)};
 
-        public override uint GetVersion() => 5;
+        public override uint GetVersion() => 6;
 
         void OnPostprocessModel(GameObject imported)
         {
@@ -58,7 +58,9 @@ namespace Raid.Nereid.Editor
                     {
                         float side=Mathf.Sign(p.x);
                         float flank=Mathf.Clamp01((Mathf.Abs(p.x)-1.7f)*.27f);
-                        float along=(p.z-16.0f)/24.0f+(p.y-5)*.012f+side*.009f;
+                        // Curved timing lines bend around the cheeks and broad sac at different depths.
+                        float fold=.055f*Mathf.Sin(p.y*.57f+Mathf.Abs(p.x)*.41f+p.z*.28f+side*.35f);
+                        float along=(p.z-16.0f)/24.0f+(p.y-5)*.017f+side*.016f+fold;
                         float saddle=Mathf.Exp(-Mathf.Pow((p.z-22.1f)/3.45f,2))*flank;
                         anatomy.Add(new Vector4(along,flank,lateral,saddle));
                         if (lids!=null)

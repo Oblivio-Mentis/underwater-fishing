@@ -36,13 +36,26 @@ namespace Raid.Nereid
                 local.x*=side;
                 var point=transform.TransformPoint(local);
                 if((viewer.transform.position-point).sqrMagnitude>waterRange*waterRange || !WaterFx.WaterAt(point)) continue;
-                Vector3 direction=transform.TransformDirection(new Vector3(side*(.24f+.09f*stage),
-                    .22f+.13f*stage,.89f)).normalized;
+                float curl=(side<0 ? -.07f : .08f)+stage*.11f;
+                Vector3 direction=transform.TransformDirection(new Vector3(side*(.23f+curl),
+                    .16f+.15f*stage+curl*.30f,.91f)).normalized;
                 Vector3 cross=transform.TransformDirection(new Vector3(side,.3f,-.14f));
                 float power=strength*waterResponse;
-                FishingWake.PredatorImpulse(releaseDue ? AttackWaterMotion.Exhaust : AttackWaterMotion.TailRoll,
-                    point,direction,cross,Mathf.Lerp(.67f,2.05f,Mathf.Clamp01(power)),1.8f+power*2.0f,
-                    power*1.26f,.86f+power*.38f);
+                if(releaseDue)
+                {
+                    // Each slit releases a different section of an open fan; a tubular jet would
+                    // project an isolated, bright ring past the silhouette in the bow spotlights.
+                    var look=FishingArt.Active;
+                    float span=(1.16f+.24f*stage)*Mathf.Sqrt(power);
+                    FishingWake.Emit(point,direction,cross,span,span*(2.17f+.27f*stage),
+                        look.deflection*power*1.14f,.87f+.19f*stage,false,
+                        stage==1 ? FishingWaterForm.Crescent : FishingWaterForm.Fan,
+                        .94f+.14f*stage,look.currentVisibility*power*.83f);
+                }
+                else
+                    FishingWake.PredatorImpulse(AttackWaterMotion.TailRoll,point,direction,cross,
+                        Mathf.Lerp(.67f,2.05f,Mathf.Clamp01(power)),1.8f+power*2,
+                        power*1.26f,.86f+power*.38f);
                 var air=new FishingWaterStyle { count=releaseDue ? 3 : mealDue ? 2 : 1, contrast=1.12f,
                     lifetime=1.22f, speed=1.08f };
                 WaterFx.Emit(WaterFxKind.FlankBubbleCluster,point,direction,Mathf.Clamp(power,.12f,1.65f),

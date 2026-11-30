@@ -8,7 +8,7 @@ Shader "RAID/NEREID/Bathyal hide"
         _Smoothness("Wet surface",Range(0,1))=.4
         _CavityDepth("Cavity darkening",Range(0,1))=0
         _FeedFlush("Feeding chromatophores",Color)=(.93,.48,.21,1)
-        _AlarmFlush("Irritated chromatophores",Color)=(.83,.19,.095,1)
+        _AlarmFlush("Irritated chromatophores",Color)=(.83,.295,.14,1)
         _ResponseStrength("Activity intensity", Range(0,2))=1
         [Toggle] _AttachmentTissue("Collar tendon",Float)=0
         [HideInInspector] _NereidMantleResponse("Inhale, meal, charge, release",Vector)=(0,-2,0,0)
@@ -69,7 +69,7 @@ Shader "RAID/NEREID/Bathyal hide"
                 hide=lerp(hide,_VeinColor.rgb,maps.r*.94);
                 // The baked channels follow skinned tissue and name the sockets where it meets the hull.
                 half attachment=_AttachmentTissue;
-                half along=lerp(input.anatomy.x,.19,attachment);
+                half along=lerp(input.anatomy.x+(maps.r-.5)*.034,.19,attachment);
                 half flank=max(input.anatomy.y,attachment);
                 half gill=input.anatomy.z;
                 half saddle=max(input.anatomy.w,attachment);
@@ -78,21 +78,25 @@ Shader "RAID/NEREID/Bathyal hide"
                 half charge=_NereidMantleResponse.z;
                 half firing=_NereidMantleResponse.w;
                 half meal=1-smoothstep(.055,.245,abs(along-(mealPhase*1.28-.10)));
-                half alarm=(1-smoothstep(.08,.32,abs(along-(_NereidAlarmTravel*1.48-.14))))*firing;
+                half alarmDistance=along-(_NereidAlarmTravel*1.46-.13);
+                half alarm=(1-smoothstep(.03,.29,abs(alarmDistance)))*firing;
                 // Pigment opens in asymmetric islands already painted by the artist.
-                half grain=lerp(.28,1,smoothstep(.15,.73,maps.r+.30*maps.b));
+                half grain=lerp(.21,.96,smoothstep(.13,.81,maps.r+.27*maps.b));
+                // Sparse islands change first; the surrounding tissue follows with a darker stain.
+                half afterglow=(1-smoothstep(.05,.38,abs(alarmDistance+.17)))*firing*(1-grain);
                 grain=lerp(grain,.82,attachment);
                 half flush=flank*meal*grain;
                 half tension=charge*(.22*flank+.54*gill+.35*saddle)+alarm*max(flank,.33)*grain;
                 half ventilated=(gill*.084+saddle*.025)*inhale;
                 half relief=saturate((flush*.76+tension*.82+ventilated)*_ResponseStrength);
                 half3 pigment=lerp(_FeedFlush.rgb,_AlarmFlush.rgb,saturate(tension*2.0));
-                hide=lerp(hide,pigment,relief*.80);
+                hide=lerp(hide,hide*half3(1.32,.79,.73),afterglow*flank*.54);
+                hide=lerp(hide,pigment,relief*.72);
                 SurfaceData surface=(SurfaceData)0;
                 surface.albedo=hide*(1-cavity*.38);
                 surface.metallic=0;surface.specular=half3(.009,.008,.006);
                 surface.smoothness=saturate(_Smoothness-.08*maps.r+.06*maps.g);
-                surface.emission=pigment*relief*(.13+.18*max(meal,alarm));
+                surface.emission=pigment*relief*(.112+.126*max(meal,alarm));
                 surface.normalTS=half3(0,0,1);surface.occlusion=1-cavity*.48;surface.alpha=1;
                 half4 color=UniversalFragmentPBR(lighting,surface);
                 Light key=GetMainLight(lighting.shadowCoord);
