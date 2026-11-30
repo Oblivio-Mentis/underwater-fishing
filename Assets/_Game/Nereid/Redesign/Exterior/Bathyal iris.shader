@@ -5,6 +5,7 @@ Shader "RAID/NEREID/Bathyal iris"
         _BaseColor("Amber iris",Color)=(.51,.29,.092,1)
         _VeinColor("Dark limbus",Color)=(.129,.080,.050,1)
         _EmissionColor("Retinal glint",Color)=(.42,.17,.043,1)
+        [HideInInspector] _NereidEyeResponse("Feeding response",Float)=1
     }
     SubShader
     {
@@ -15,6 +16,7 @@ Shader "RAID/NEREID/Bathyal iris"
         half4 _BaseColor;
         half4 _VeinColor;
         half4 _EmissionColor;
+        half _NereidEyeResponse;
         CBUFFER_END
         struct Attributes {float4 positionOS:POSITION;float3 normalOS:NORMAL;half4 motif:COLOR;};
         ENDHLSL
@@ -65,7 +67,7 @@ Shader "RAID/NEREID/Bathyal iris"
                 surface.specular=half3(.020,.017,.013);surface.smoothness=.38;
                 surface.normalTS=half3(0,0,1);surface.occlusion=1;surface.alpha=1;
                 half ring=(1-smoothstep(.08,.22,abs(radius-.54)))*(1-aperture);
-                surface.emission=min(_EmissionColor.rgb,half3(1.2,.55,.14))*(.009+.038*fibers)*ring;
+                surface.emission=_EmissionColor.rgb*(.024+.099*fibers)*ring*_NereidEyeResponse;
                 half4 color=UniversalFragmentPBR(lighting,surface);
                 // Deep water retains a narrow amber iris ring around the dark horizontal pupil.
                 color.rgb+=surface.albedo*.055+_BaseColor.rgb*ring*.035;
