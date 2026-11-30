@@ -36,7 +36,10 @@ namespace Raid
         [Min(1)] public float baseBudget=14, lateBudgetCap=96;
         [Range(0,2)] public float appetiteExponent=.54f, crewMultiplier=.34f;
         [Min(1)] public int baseActive=6, activePerExtraDiver=2, maximumActive=14, maximumGroup=5;
-        [Min(.1f)] public float firstGroupGap=3.9f, lateGroupGap=2.6f, maximumAssaultSeconds=104;
+        [Tooltip("Time between a pass breaking off and the next shoal leaving its sector. Large raids use the shorter interval.")]
+        [Min(.1f)] public float firstGroupGap=6.5f, lateGroupGap=4.5f, maximumAssaultSeconds=104;
+        [Tooltip("Time allowed for a shoal to turn and commit once it has covered the distance from its orbit.")]
+        [Min(1)] public float sortieContactSeconds=7;
         [Min(4)] public float arrivalDistance=21, sceneryClearance=.32f;
         [Min(8)] public float schoolTravelDistance=96;
         [Min(0)] public float schoolHeight=3.7f;

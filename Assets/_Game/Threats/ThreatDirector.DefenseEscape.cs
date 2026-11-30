@@ -35,7 +35,7 @@ namespace Raid
                     a.data.velocity=(step-previous)/Mathf.Max(.0001f,dt);
                 if((step-a.fleeGoal).sqrMagnitude<.04f)a.backingUntil=0;
             }
-            else if(a.hasFleeRoute && (Steer(a,a.fleeGoal,speed,dt,true) ||
+            else if(a.hasFleeRoute && (Steer(a,a.fleeGoal,speed,dt,Defense.breached) ||
                 a.life%1.5f<dt && !DefenseSwimLegClear(a.data.position,a.fleeGoal,null,a)))
                 a.hasFleeRoute=false;
 

@@ -31,8 +31,9 @@ MonoBehaviour:
   activePerExtraDiver: 2
   maximumActive: 14
   maximumGroup: 5
-  firstGroupGap: 3.9
-  lateGroupGap: 2.6
+  firstGroupGap: 6.5
+  lateGroupGap: 4.5
+  sortieContactSeconds: 7
   maximumAssaultSeconds: 104
   arrivalDistance: 21
   sceneryClearance: 0.32

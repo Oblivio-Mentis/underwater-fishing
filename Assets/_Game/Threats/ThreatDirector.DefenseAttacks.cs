@@ -30,6 +30,9 @@ namespace Raid
             public bool hasFleeRoute;
             public double backingUntil;
             public bool counter, attached, ramHit, breachPursuit, breachPursuitUsed,seekingStock;
+            public bool sortieMember,finishedPass;
+            public int sortieRank;
+            public Vector3 sortieBearing;
             public Vector3 goal, waypoint, pathGoal, exit, fleeGoal;
             public Vector3? stockApproach;
             public DiverMotor target;
@@ -443,6 +446,33 @@ namespace Raid
                 TickWithdrawal(index,a,dt);
                 return;
             }
+            if(a.sortieMember && !a.attached && !a.counter && a.data.pose!=AttackerPose.Stagger)
+            {
+                if(a.finishedPass)
+                {
+                    // A robber waits just off the hull for the shield to open. Other
+                    // swimmers bank away and can still be hooked during their exit.
+                    if(a.data.kind==DefenseSpecies.Thief && a.life<24 && a.data.pose!=AttackerPose.Fight)
+                        ScreenShield(a,dt);
+                    else TickDefenseEscape(index,a,dt,false);
+                    return;
+                }
+                if(a.sortieRank>0 && a.data.pose==AttackerPose.Approach && a.life<a.sortieRank*.57f)
+                {
+                    // Keep the wing's momentum while the leader turns first.
+                    Steer(a,a.goal,a.card.speed,dt);
+                    return;
+                }
+                if(a.data.kind==DefenseSpecies.Abductor && a.data.pose==AttackerPose.Approach && !EligibleVictim(a.target))
+                {
+                    if(DefenseClock>=a.nextOceanThink)
+                    {
+                        a.target=ChooseDefenseVictim(a,SquidDetectionRange);
+                        a.nextOceanThink=DefenseClock+.28;
+                    }
+                    if(!a.target){ScreenShield(a,dt);return;}
+                }
+            }
             if(a.life>43+Defense.budget*.45f && a.data.pose!=AttackerPose.Retreat)SetPose(a,AttackerPose.Retreat,4);
             if(a.data.pose==AttackerPose.Retreat && a.life>43+Defense.budget*.45f)
             {
@@ -470,6 +500,18 @@ namespace Raid
                 return;
             }
             TickStrike(a,contact,outwards,dt);
+        }
+
+        void ScreenShield(DefenseAttacker a,float dt)
+        {
+            bool squid=a.data.kind==DefenseSpecies.Abductor;
+            float side=(a.data.id&1)==0?1:-1;
+            float turn=side*(Mathf.Sin(a.life*(squid?.23f:.39f))*(squid?23f:43f)+13f);
+            float radius=squid?defenseTuning.squidTongueRange*.85f:9.5f+a.data.scale;
+            var bearing=Quaternion.AngleAxis(turn,Vector3.up)*a.sortieBearing;
+            var point=DefenseCenter+bearing*radius+Vector3.up*(squid?2.6f:-1.9f);
+            if(a.data.pose!=AttackerPose.Approach)SetPose(a,AttackerPose.Approach,0);
+            Steer(a,point,a.card.speed*(squid?.85f:1f),dt);
         }
 
         bool TickBreachPursuit(DefenseAttacker a,float dt)
@@ -591,6 +633,17 @@ namespace Raid
                 float trigger=a.data.kind==DefenseSpecies.Rammer?4.8f:a.data.kind==DefenseSpecies.Stalker?3.1f:a.target?3.1f:1.65f;
                 bool settingLatch=a.data.kind==DefenseSpecies.Remora && !a.target && a.data.shieldContact!=Vector3.zero;
                 Vector3 approach=settingLatch?LatchEntry(destination,approachNormal):destination;
+                if(a.sortieMember && !a.target && !settingLatch)
+                {
+                    // The ram takes the shortest run. Its wing follows the outer rail
+                    // on an offset arc, then converges for the final unobstructed strike.
+                    float distance=Vector3.Distance(approach,a.data.position);
+                    float bend=Mathf.Sin(Mathf.PI*Mathf.InverseLerp(4,28,distance));
+                    float side=(a.sortieRank&1)==0?-1:1;
+                    var flank=Vector3.Cross(Vector3.up,a.sortieBearing);
+                    float width=a.data.kind==DefenseSpecies.Rammer?.8f:a.data.kind==DefenseSpecies.Thief?4.7f:3.3f;
+                    approach+=flank*(width*bend*side)+Vector3.up*(bend*(a.data.kind==DefenseSpecies.Thief?-1.35f:.65f));
+                }
                 float entryRadius=settingLatch?.48f:trigger;
                 if((approach-a.data.position).sqrMagnitude>entryRadius*entryRadius)
                 {
@@ -700,6 +753,7 @@ namespace Raid
                     if(fits)
                     {
                         a.goal=a.data.shieldContact;a.latchTick=0;a.attached=true;
+                        a.finishedPass=a.sortieMember;
                         SetPose(a,AttackerPose.Latch,0);
                         return;
                     }
@@ -711,6 +765,7 @@ namespace Raid
                     if(a.data.kind==DefenseSpecies.Rammer)a.data.velocity=normal*(a.card.burstSpeed*.31f);
                 }
             }
+            if(a.sortieMember)a.finishedPass=true;
             a.counter=false;a.target=null;
             Vector3 sweepAway=Vector3.Cross(Vector3.up,normal)*((a.data.id%2==0?1:-1)*2.2f);
             a.goal=a.data.position+normal*(a.data.kind==DefenseSpecies.Stalker?8f:4.4f)+sweepAway+
