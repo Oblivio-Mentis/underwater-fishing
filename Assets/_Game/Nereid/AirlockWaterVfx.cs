@@ -75,8 +75,19 @@ namespace Raid.Nereid
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             renderer.sortMode = ParticleSystemSortMode.Distance;
-            ps.Play();
             return ps;
+        }
+
+        // Unity simulates each XYZ triplet in one curve mode. Inactive axes must
+        // use TwoConstants as well, even when both ends of their range are zero.
+        static void PressureVelocity(ParticleSystem system,float minimum,float maximum,float spinMin=0,float spinMax=0)
+        {
+            var module=system.velocityOverLifetime;
+            var zero=new ParticleSystem.MinMaxCurve(0,0);
+            module.space=ParticleSystemSimulationSpace.Local;
+            module.x=zero;module.y=new ParticleSystem.MinMaxCurve(minimum,maximum);module.z=zero;
+            module.orbitalX=zero;module.orbitalY=new ParticleSystem.MinMaxCurve(spinMin,spinMax);module.orbitalZ=zero;
+            module.enabled=true;
         }
 
         void Build()
@@ -91,7 +102,7 @@ namespace Raid.Nereid
             main.maxParticles = 160;
             var shape = jet.shape; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 9; shape.radius = .05f; shape.rotation = new Vector3(78, 0, 0);
             var gravity = jet.limitVelocityOverLifetime; gravity.enabled = false;
-            var velocity = jet.velocityOverLifetime; velocity.enabled = true; velocity.y = new ParticleSystem.MinMaxCurve(-4.2f, -2.4f); velocity.space = ParticleSystemSimulationSpace.Local;
+            PressureVelocity(jet,-4.2f,-2.4f);
             var drag = jet.forceOverLifetime; drag.enabled = true; drag.space = ParticleSystemSimulationSpace.Local; drag.y = new ParticleSystem.MinMaxCurve(0, 0);
             jetEmission = jet.emission; jetEmission.rateOverTime = 0;
 
@@ -104,8 +115,7 @@ namespace Raid.Nereid
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(.72f, .9f, .91f, .55f), new Color(.94f, .99f, .99f, .8f));
             main.maxParticles = 120;
             shape = spray.shape; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 55; shape.radius = .12f; shape.rotation = new Vector3(-90, 0, 0);
-            velocity = spray.velocityOverLifetime; velocity.enabled = true; velocity.space = ParticleSystemSimulationSpace.Local;
-            velocity.y = new ParticleSystem.MinMaxCurve(.2f, 1.2f);
+            PressureVelocity(spray,.2f,1.2f);
             sprayEmission = spray.emission; sprayEmission.rateOverTime = 0;
 
             // Draining: a rotating vortex ring and upward streaks over the intake.
@@ -117,9 +127,7 @@ namespace Raid.Nereid
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(.6f, .82f, .85f, .5f), new Color(.9f, .98f, .99f, .75f));
             main.maxParticles = 110;
             shape = vortex.shape; shape.shapeType = ParticleSystemShapeType.Circle; shape.radius = .17f; shape.radiusThickness = .4f;
-            velocity = vortex.velocityOverLifetime; velocity.enabled = true; velocity.space = ParticleSystemSimulationSpace.Local;
-            velocity.orbitalY = new ParticleSystem.MinMaxCurve(2.8f, 4.4f);
-            velocity.y = new ParticleSystem.MinMaxCurve(-.5f, -.1f);
+            PressureVelocity(vortex,-.5f,-.1f,2.8f,4.4f);
             vortexEmission = vortex.emission; vortexEmission.rateOverTime = 0;
 
             // Thin hanging mist in the chamber during and shortly after a cycle.
@@ -131,8 +139,9 @@ namespace Raid.Nereid
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(.55f, .7f, .72f, .05f), new Color(.7f, .84f, .85f, .12f));
             main.maxParticles = 40;
             shape = mist.shape; shape.shapeType = ParticleSystemShapeType.Box; shape.scale = new Vector3(7.4f, 1.6f, 5.4f);
-            velocity = mist.velocityOverLifetime; velocity.enabled = true; velocity.y = .04f;
+            var velocity = mist.velocityOverLifetime; velocity.y = .04f; velocity.enabled = true;
             mistEmission = mist.emission; mistEmission.rateOverTime = 0;
+            jet.Play();spray.Play();vortex.Play();mist.Play();
         }
 
         public void Present(AirlockPhase phase, float surfaceY)
