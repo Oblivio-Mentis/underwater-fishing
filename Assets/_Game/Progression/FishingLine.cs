@@ -28,6 +28,12 @@ namespace Raid
         public bool Loaded(float distance, float slack) => distance + slack >= PaidOut;
         public void Slip(float distance) => PaidOut = Mathf.Max(PaidOut, distance);
 
+        public void TakeUpSlack(float distance, float speed, float dt)
+        {
+            if(distance<PaidOut && dt>0 && speed>0)
+                PaidOut=Mathf.MoveTowards(PaidOut,Mathf.Max(0,distance),speed*dt);
+        }
+
         public void Wind(float distance, float slack, float speed, float dt)
         {
             if (!Loaded(distance, slack) || dt <= 0 || speed <= 0) return;

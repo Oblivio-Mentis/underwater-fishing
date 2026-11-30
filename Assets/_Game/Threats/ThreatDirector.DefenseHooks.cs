@@ -173,8 +173,14 @@ namespace Raid
                 float cable=1+world.SkillFactor(tool.Motor,SkillLine.Cable);
                 float teamwork=(a.hooks.Count>1 || tool.IsAssisted)?1.28f+world.SkillFactor(tool.Motor,SkillLine.SyncPull):1;
                 float jawLoad=planted?1.27f:1;
+                float reel=Mathf.Clamp(tool.ReelMultiplier,.5f,2.2f);
+                float reelSpeed=tool.tuning.reelSpeed*1.58f*reel*teamwork;
                 bool winding=tool.Reeling && hook.obstructed<=0 && hook.line.Loaded(hook.distance,tool.tuning.slackAllowance);
-                if(!winding)hook.line.Slip(hook.distance);
+                if(!winding)
+                {
+                    if(tool.Reeling && hook.obstructed<=0)hook.line.TakeUpSlack(hook.distance,reelSpeed,dt);
+                    else hook.line.Slip(hook.distance);
+                }
                 float resistance=rescuing?.065f:brain.Weakened?.055f:.13f+1.03f*surge;
                 hook.tension=Mathf.Clamp01(hook.tension+(winding
                     ? resistance*jawLoad*a.combatScale*dt/(cable*teamwork)
@@ -194,8 +200,7 @@ namespace Raid
                     tool.Motor.ApplyTetherMotion(-lineDirection*dt*heave*defenseTuning.rammedLineTow*(1-damp)*(tool.IsAssisted?.44f:1));
                 }
                 if(!winding){tool.UpdateFishingLine(hook.line.PaidOut,hook.tension);continue;}
-                float reel=Mathf.Clamp(tool.ReelMultiplier,.5f,2.2f);
-                hook.line.Wind(hook.distance,tool.tuning.slackAllowance,tool.tuning.reelSpeed*1.58f*reel*teamwork,dt);
+                hook.line.Wind(hook.distance,tool.tuning.slackAllowance,reelSpeed,dt);
                 tool.UpdateFishingLine(hook.line.PaidOut,hook.tension);
                 if(surge>.1f && a.data.kind==DefenseSpecies.Abductor)
                 {
@@ -243,12 +248,35 @@ namespace Raid
             a.progress+=dt*combined*Mathf.Lerp(1,.71f,surge);
             if(!a.attached)SwimAgainstLine(a,strongest,brain,combined,dt);
             if(a.progress<needed)return true;
-            float reach=Mathf.Max(PredatorHandReach,strongest.tool.tuning.captureRange);
-            if(!a.attached && (brain.Surging || !strongest.line.AtHand(
-                Vector3.Distance(strongest.tool.FishingAnchor,strongest.anchor),reach,.48f)))return true;
+            if(!a.attached)
+            {
+                if(brain.Surging)return true;
+                // With two divers, the near flank may be at the second diver's hand.
+                // The embedded barb can be on the other side of a large rammer.
+                if(!CanLandPredator(a,strongest))
+                {
+                    strongest=null;
+                    foreach(var hook in a.hooks)
+                        if(CanLandPredator(a,hook)){strongest=hook;break;}
+                    if(strongest==null)return true;
+                }
+            }
             if(a.attached)TearRemora(a);
             RemoveAttacker(index,true,false,strongest.tool);
             return true;
+        }
+
+        bool CanLandPredator(DefenseAttacker a,DefenseHook hook)
+        {
+            if(!hook.tool.Reeling || hook.obstructed>0)return false;
+            float reach=Mathf.Max(PredatorHandReach,hook.tool.tuning.captureRange);
+            var hand=hook.tool.FishingAnchor;
+            foreach(var shape in a.hitShapes)
+            {
+                var grip=shape.ClosestPoint(hand);
+                if(hook.line.AtHand(Vector3.Distance(grip,hand),reach,.48f) && ClearDefenseLine(hand,grip,hook.tool.Motor))return true;
+            }
+            return false;
         }
 
         bool TickHookedRam(DefenseAttacker a,float dt)
@@ -381,13 +409,15 @@ namespace Raid
             var candidate=before+heading*distance;
             var intent=winding>0 && !brain.Surging?(away+side*(sway*.29f)).normalized:heading;
             var facing=Vector3.RotateTowards(a.data.forward,intent,(brain.Surging?6.6f:4.2f)*dt,0).normalized;
-            if(distance>.001f && OutsideAttackEntry(a.data.kind,candidate,facing,a.data.scale) &&
-                !DefenseOccupied(candidate,tool.Motor))
+            a.data.velocity=Vector3.zero;
+            if(distance>.001f && !DefenseOccupied(candidate,tool.Motor))
             {
-                a.data.velocity=(candidate-before)/Mathf.Max(.001f,dt);
-                SetAttackerPosition(a,candidate,facing);
+                bool moved=OutsideAttackEntry(a.data.kind,candidate,facing,a.data.scale) && SetAttackerPosition(a,candidate,facing);
+                if(!moved && winding>0 && !brain.Surging && OutsideAttackEntry(a.data.kind,candidate,a.data.forward,a.data.scale))
+                    moved=SetAttackerPosition(a,candidate,a.data.forward);
+                if(moved)a.data.velocity=(candidate-before)/Mathf.Max(.001f,dt);
             }
-            if((a.data.position-before).sqrMagnitude<motion.sqrMagnitude*.1f && DefenseClock>=a.nextFightDeflection)
+            if(!brain.Weakened && (a.data.position-before).sqrMagnitude<motion.sqrMagnitude*.1f && DefenseClock>=a.nextFightDeflection)
             {
                 brain.Deflect();
                 a.nextFightDeflection=DefenseClock+.45f;

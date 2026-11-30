@@ -100,7 +100,7 @@ namespace Raid
                     slot=slot,victim=-1,group=group,ocean=ocean,remoraPullOwner=-1},
                 card=card,cost=cost,combatScale=scale/(ocean?DefenseAtmosphereView.PredatorGrowth(card.kind):DefenseAtmosphereView.Stock.bodyScale),
                 vitality=vitality,collider=hit,exit=point,
-                hitShapes=ocean || card.kind==DefenseSpecies.Abductor?go.GetComponents<Collider>():null,
+                hitShapes=go.GetComponents<Collider>(),
                 ramVictims=card.kind==DefenseSpecies.Rammer?new HashSet<DiverMotor>():null
             };
             go.transform.localScale=Vector3.one*a.data.scale;
