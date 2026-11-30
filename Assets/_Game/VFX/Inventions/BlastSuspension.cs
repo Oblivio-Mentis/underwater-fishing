@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Raid.Vfx;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -17,9 +18,12 @@ namespace Raid
         MaterialPropertyBlock block;
         Vector3 origin,drift;
         float floor,sediment,duration,age,fadeAge,seed;
+        float nextDebris=.22f;
+        int debrisPulse;
 
         internal static void Emit(Vector3 point,Mesh sphere,UnderwaterBlastLook look,float bedHeight)
         {
+            if(!WaterFx.WaterAt(point))return;
             foreach(var existing in clouds)
             {
                 if((point-existing.origin).sqrMagnitude>look.suspensionRadius*look.suspensionRadius*.10f)continue;
@@ -79,6 +83,16 @@ namespace Raid
             block.SetColor(WaterColor,art.suspendedWater);
             block.SetColor(SiltColor,art.disturbedBed);
             surface.SetPropertyBlock(block);
+            if(age<nextDebris || t>.62f)return;
+            nextDebris=age+Mathf.Lerp(.31f,.84f,t);
+            float azimuth=seed+debrisPulse++*2.39996f;
+            var outward=new Vector3(Mathf.Cos(azimuth),0,Mathf.Sin(azimuth));
+            var outlet=transform.position+outward*(radius*(.29f+.20f*Mathf.Sin(azimuth*1.7f)));
+            bool mineral=sediment>.48f && debrisPulse%3!=0;
+            if(mineral)outlet.y=Mathf.Max(floor+.13f,outlet.y-height*.36f);
+            var current=outward*(.82f*(1-t))+Vector3.up*(mineral?.18f:.54f);
+            WaterFx.Emit(mineral?WaterFxKind.Silt:WaterFxKind.MicroBubbles,outlet,current,.55f*(1-t),
+                current,.48f,radius*.20f);
         }
 
         void OnDestroy()=>clouds.Remove(this);
