@@ -88,8 +88,22 @@ namespace Raid
                 return 1f - Mathf.SmoothStep(0f, 1f, elapsed / Mathf.Max(.25f, defenseTuning.blackoutFadeSeconds));
             }
         }
-        internal Vector3 DefenseApproachFocus => !DefenseActive?DefenseCenter:
-            Defense.sortieFocusSlot<0?Defense.sortieFocusPoint:SampleDefenseSlot(Defense.sortieFocusSlot).Position;
+        internal Vector3 DefenseApproachFocus
+        {
+            get
+            {
+                var raid=Defense;
+                if(raid.phase==DefensePhase.Idle)return DefenseCenter;
+                if(raid.phase==DefensePhase.Assault && !raid.formingSortie && raid.wave>0)
+                {
+                    foreach(var actor in defenseActors)
+                        if(actor.group==raid.wave && !actor.ocean && actor.pose!=AttackerPose.Retreat)
+                            return actor.position;
+                    return raid.sortieFocusPoint;
+                }
+                return raid.sortieFocusSlot<0?raid.sortieFocusPoint:SampleDefenseSlot(raid.sortieFocusSlot).Position;
+            }
+        }
         public Vector3 DefenseCenter => fieldAnchor?fieldAnchor.position:
             NereidVessel.Active?NereidVessel.Active.transform.TransformPoint(new Vector3(0,-1.195f,-2)):tuning.reservoirPoint;
         public double DefenseClock => !NetworkObject || TimeManager==null?Time.timeAsDouble:
@@ -164,10 +178,11 @@ namespace Raid
             raidRandom=new System.Random(record.seed ^ record.spent);
             double now=DefenseClock;
             SelectDefenseApproach(record.seed,out var approachStart,out var approachEnd);
+            bool withdrawing=record.breached || record.spent>=record.budget;
             defenseState.Value=new DefenseSnapshot {
                 seed=record.seed, budget=record.budget, spent=record.spent, lost=record.lost,
                 integrity=Mathf.Clamp(record.integrity,0,defenseTuning.maximumIntegrity),maximum=defenseTuning.maximumIntegrity,
-                severity=record.deficit, phase=record.resolutionComplete?DefensePhase.Recovery:record.breached?DefensePhase.Resolution:DefensePhase.Warning,
+                severity=record.deficit, phase=record.resolutionComplete?DefensePhase.Recovery:withdrawing?DefensePhase.Resolution:DefensePhase.Warning,
                 initialBlackout=DefenseBlackout,
                 breached=record.breached, provoked=record.provoked, beginsAt=now,phaseAt=now,
                 blackoutFadeAt=record.resolutionComplete?now+defenseTuning.blackoutHoldSeconds:0,
@@ -178,8 +193,10 @@ namespace Raid
             nextActorSnapshot=0;
             groupSerial=0;
             passDeadline=0;
-            if(!record.breached && !record.resolutionComplete)FishActor.ScatterFromDefense(DefenseCenter,19f,3.5f,depthTier);
-            SetDefenseMessage(record.provoked?"Рёв кракена. Стая идёт к подлодке!":"Кракен голоден. Возвращайтесь к подлодке!");
+            if(!withdrawing && !record.resolutionComplete)FishActor.ScatterFromDefense(DefenseCenter,19f,3.5f,depthTier);
+            SetDefenseMessage(record.resolutionComplete?"Генераторы восстанавливают поле.":
+                record.breached?"Поле разрушено! Перехватите воров с рыбой.":withdrawing?"Стая отходит. Улов сохранён.":
+                record.provoked?"Рёв кракена. Стая идёт к подлодке!":"Кракен голоден. Возвращайтесь к подлодке!");
         }
 
         void SelectDefenseApproach(int seed,out Vector3 start,out Vector3 end)
@@ -443,7 +460,7 @@ namespace Raid
 
         int FindSortieFocus(int group,out Vector3 fallback)
         {
-            Vector3 previous=Vector3.ProjectOnPlane(DefenseApproachFocus-DefenseCenter,Vector3.up).normalized;
+            Vector3 previous=Vector3.ProjectOnPlane(Defense.sortieFocusPoint-DefenseCenter,Vector3.up).normalized;
             float turn=((group+activeRaid.seed)&1)==0?108:-128;
             var direction=Quaternion.AngleAxis(turn,Vector3.up)*previous;
             var plan=SortieFor(group);
