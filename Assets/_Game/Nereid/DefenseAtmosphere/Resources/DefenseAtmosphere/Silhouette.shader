@@ -90,16 +90,24 @@ Shader "RAID/Defense/Swarm Silhouette"
                 float beat=motion.x+memberStep, effort=motion.y;
                 float shell=saturate(.54-v.position.z);
                 float fin=saturate(abs(v.position.x)-.18);
-                float tail=sin(beat+v.position.z*4.7)*shell*shell;
-                v.position.x+=tail*_Billow.y*effort;
-                v.position.y+=cos(beat*.82+abs(v.position.x)*2.9)*fin*_Billow.y*.43*effort;
                 if(abs(motion.z-3)<.25)
                 {
-                    // A squid takes water into its mantle and pulses. Keep this
-                    // silhouette distinct from the fish driving with their tails.
-                    float contract=.057*sin(beat)*saturate(1-shell)*effort;
-                    v.position.xy*=1+contract;
-                    v.position.z-=contract*.24;
+                    // The squid's mantle takes in water and contracts. Its arm tips
+                    // trail the change of course with a delayed, independent curl.
+                    float jet=sin(beat);
+                    float reach=saturate(.45+v.position.z);
+                    float delay=beat-reach*2.7+v.position.x*3.5;
+                    v.position.xy*=1.-.12*jet*shell*effort;
+                    v.position.z-=.12*jet*shell*effort;
+                    v.position.xy+=float2(sin(delay),cos(delay*.89))*.094*reach*reach*effort;
+                }
+                else
+                {
+                    bool sucker=abs(motion.z-1)<.25;
+                    float drive=sucker?.69:abs(motion.z)<.25?.80:1.18;
+                    float tail=sin(beat+v.position.z*(sucker?5.5:4.4))*shell*shell;
+                    v.position.x+=tail*_Billow.y*effort*drive;
+                    v.position.y+=cos(beat*.82+abs(v.position.x)*2.9)*fin*_Billow.y*.43*effort;
                 }
                 if(_CloudBatch>.5 && v.neighbour.w>0)
                 {
@@ -117,7 +125,7 @@ Shader "RAID/Defense/Swarm Silhouette"
                 o.world = TransformObjectToWorld(v.position);
                 o.normal = TransformObjectToWorldNormal(v.normal);
                 o.halo=v.bank.yz;
-                o.visibility=1;
+                o.visibility=v.bank.w<-.5?1:0;
                 if(_CloudBatch>.5)
                 {
                     float4 heading=_CloudHeadings[index];
@@ -132,12 +140,14 @@ Shader "RAID/Defense/Swarm Silhouette"
                     if(v.bank.w>.5)
                     {
                         float3 view=SafeNormalize(GetCameraPositionWS()-o.world);
-                        float bearing=.48+.52*smoothstep(-.50,.35,dot(view,forward));
-                        o.visibility=bearing*smoothstep(-.48,.32,dot(view,o.normal));
+                        float face=dot(view,forward);
+                        float bearing=.16+.84*smoothstep(-.22,.70,face);
+                        float sideways=smoothstep(-.41,.38,dot(view,o.normal));
+                        o.visibility=bearing*lerp(sideways,1.,smoothstep(.58,.91,face));
                         float travel=distance(o.world,GetCameraPositionWS());
                         // Preserve a pinpoint pupil after projection; the surrounding
                         // scattered light stays soft and fully depth-tested by the reef.
-                        float size=lerp(.26,1.05,smoothstep(34,138,travel));
+                        float size=lerp(.32,.84,smoothstep(34,138,travel));
                         float3 right=UNITY_MATRIX_I_V._m00_m10_m20;
                         float3 vertical=UNITY_MATRIX_I_V._m01_m11_m21;
                         o.world+=(right*v.bank.y+vertical*v.bank.z)*size+view*.045;
@@ -176,6 +186,7 @@ Shader "RAID/Defense/Swarm Silhouette"
                 clip(coverage - dither - .002);
 
                 half3 n = FacetNormalWS(i.world,i.normal);
+                if(_CloudBatch>.5)n=SafeNormalize(lerp(n,i.normal,.44));
                 half edge = saturate(1 - abs(dot(n,view)));
                 half overhead = saturate(dot(n, half3(-.32,.90,-.28))*.55+.45);
                 half3 pigment = i.pigment * _Tint.rgb;
@@ -204,8 +215,13 @@ Shader "RAID/Defense/Swarm Silhouette"
                     half3 middleFlank=column*.88+half3(.012,.043,.062)*(side*.62+dorsal*.54+.18);
                     half3 rearFlank=column*1.04+half3(.009,.027,.043)*(.45+.47*side+.22*dorsal);
                     half3 pelagic=lerp(lerp(nearFlank,middleFlank,saturate(veil*2)),rearFlank,saturate(veil*2-1));
-                    half3 flash=half3(.15,.25,.28)*(.26+.74*scaleLight)*(.32+.68*spec);
-                    shadow=pelagic+flash*search*lerp(1.,.42,veil)+color*beam*.43;
+                    // Preserve the sampled pigment of the real Tripo cheek, teeth and
+                    // fins in the larger adults; the further school inherits the water tint.
+                    half pigmentValue=saturate(NereidLuminance(i.pigment));
+                    half3 tissue=lerp(half3(.62,.70,.77),half3(1.12,1.13,1.08),pigmentValue);
+                    half3 flash=half3(.13,.22,.24)*(.26+.74*scaleLight)*(.32+.68*spec);
+                    shadow=pelagic*lerp(1.,tissue,(.52+.32*i.visibility)*(1.-.53*veil))+
+                        flash*search*lerp(1.,.42,veil)+color*beam*.43;
 
                 }
                 half eyeFalloff=exp2(-d2*lerp(.000089,.000059,_CloudBatch));

@@ -7,6 +7,10 @@ namespace Raid.Nereid
     public sealed partial class DefenseAtmosphereView
     {
         const int CloudCapacity=110;
+        const int SchoolCount=21;
+        // Suckers travel in schools; large ambush predators hunt in loose pairs.
+        static readonly int[] SchoolSizes={4,6,3,1,1};
+        static bool Principal(int kind,int swimmer)=>(swimmer*3+kind*2)%7<2;
         static readonly int CloudBatchId=Shader.PropertyToID("_CloudBatch");
         static readonly int CloudPointsId=Shader.PropertyToID("_CloudPoints");
         static readonly int CloudHeadingsId=Shader.PropertyToID("_CloudHeadings");
@@ -46,8 +50,10 @@ namespace Raid.Nereid
                 if(!model || model.subMeshCount<2 || count<=0)continue;
                 var follower=profile.cloudFollowerMeshes!=null && species<profile.cloudFollowerMeshes.Length?
                     profile.cloudFollowerMeshes[species]:null;
-                int followers=follower?Mathf.Clamp(profile.cloudFollowers,0,8):0;
-                var combined=BuildCloudMesh(model,count,follower,followers,species);
+                int followers=follower?Mathf.Clamp(Mathf.RoundToInt(profile.cloudFollowers*SchoolSizes[species]/6f),0,8):0;
+                var adult=profile.cloudPrincipalMeshes!=null && species<profile.cloudPrincipalMeshes.Length?
+                    profile.cloudPrincipalMeshes[species]:null;
+                var combined=BuildCloudMesh(model,count,follower,followers,adult,species);
                 var node=new GameObject("Distant raid bank · "+ModelNames[species],typeof(MeshFilter),typeof(MeshRenderer));
                 node.transform.SetParent(transform,false);
                 node.GetComponent<MeshFilter>().sharedMesh=combined;
@@ -67,7 +73,7 @@ namespace Raid.Nereid
             }
         }
 
-        static Mesh BuildCloudMesh(Mesh source,int count,Mesh follower,int followers,int kind)
+        static Mesh BuildCloudMesh(Mesh source,int count,Mesh follower,int followers,Mesh adult,int kind)
         {
             var body=source.GetIndices(0);
             var eyes=source.GetIndices(1);
@@ -78,6 +84,10 @@ namespace Raid.Nereid
             var schoolNormals=followers>0?follower.normals:null;
             var schoolPaint=followers>0?follower.colors:null;
             var schoolIndices=followers>0?follower.GetIndices(0):null;
+            var adultPoints=adult?adult.vertices:null;
+            var adultNormal=adult?adult.normals:null;
+            var adultPaint=adult?adult.colors:null;
+            var adultFaces=adult?adult.GetIndices(0):null;
             var origin=new Vector3[2];
             var iris=new Color[2];
             var samples=new int[2];
@@ -96,22 +106,37 @@ namespace Raid.Nereid
             var hides=new List<int>(count*(body.Length+(schoolIndices?.Length??0)*followers));
             var pupils=new List<int>(count*eyes.Length);
             var halos=new List<int>(count*12);
+            void Body(int swimmer,Vector3[] verts,Vector3[] normals,Color[] paint,int[] triangles,Vector4 offset,bool adultSkin)
+            {
+                int first=points.Count;
+                points.AddRange(verts);
+                facing.AddRange(normals);
+                if(paint.Length==verts.Length)tint.AddRange(paint);
+                else for(int i=0;i<verts.Length;i++)tint.Add(new Color(.14f,.21f,.23f));
+                var slot=new Vector4(swimmer,0,0,adultSkin?-1:0);
+                for(int i=0;i<verts.Length;i++)
+                {
+                    instance.Add(slot);
+                    formation.Add(offset);
+                }
+                foreach(int index in triangles)hides.Add(first+index);
+            }
             for(int swimmer=0;swimmer<count;swimmer++)
             {
-                int offset=points.Count;
-                points.AddRange(positions);
-                facing.AddRange(normals);
-                tint.AddRange(paint);
-                for(int i=0;i<positions.Length;i++)
+                bool principal=Principal(kind,swimmer);
+                bool adultSkin=adult && principal;
+                if(adultSkin)Body(swimmer,adultPoints,adultNormal,adultPaint,adultFaces,Vector4.zero,true);
+                else Body(swimmer,positions,normals,paint,body,Vector4.zero,false);
+                bool glint=principal && (swimmer+kind)%3!=1;
+                if(glint)foreach(int id in eyes)
                 {
-                    instance.Add(new Vector4(swimmer,0,0,0));
-                    formation.Add(Vector4.zero);
+                    pupils.Add(points.Count);
+                    points.Add(positions[id]);facing.Add(normals[id]);tint.Add(paint[id]);
+                    instance.Add(new Vector4(swimmer,0,0,0));formation.Add(Vector4.zero);
                 }
-                foreach(int id in body)hides.Add(offset+id);
-                foreach(int id in eyes)pupils.Add(offset+id);
                 for(int side=0;side<2;side++)
                 {
-                    if(samples[side]==0)continue;
+                    if(!glint || samples[side]==0)continue;
                     int first=points.Count;
                     for(int i=0;i<4;i++)
                     {
@@ -131,16 +156,7 @@ namespace Raid.Nereid
                     float stagger=(Unit(key+43)-.5f)*5.7f;
                     var offsetInBank=new Vector4((Unit(key+11)-.5f)*4.5f,(Unit(key+17)-.5f)*3.3f,
                         stagger,.36f+.73f*size*size);
-                    int first=points.Count;
-                    for(int i=0;i<schoolPoints.Length;i++)
-                    {
-                        points.Add(schoolPoints[i]);
-                        facing.Add(schoolNormals[i]);
-                        tint.Add(schoolPaint.Length==schoolPoints.Length?schoolPaint[i]:new Color(.14f,.21f,.23f));
-                        instance.Add(new Vector4(swimmer,0,0,0));
-                        formation.Add(offsetInBank);
-                    }
-                    foreach(int index in schoolIndices)hides.Add(first+index);
+                    Body(swimmer,schoolPoints,schoolNormals,schoolPaint,schoolIndices,offsetInBank,false);
                 }
             }
             var result=new Mesh{name=source.name+" · shoal bank",indexFormat=IndexFormat.UInt32,subMeshCount=3};
@@ -230,18 +246,21 @@ namespace Raid.Nereid
         readonly struct CloudSwimmer
         {
             readonly int kind;
-            readonly float azimuth, tide, fold, height, depth, size, lag, revealAt;
+            readonly float azimuth, tide, fold, height, depth, size, lag, revealAt, bend, along;
+            readonly bool principal;
             internal readonly int Layer;
 
             internal CloudSwimmer(int seed,int slot)
             {
                 kind=slot%SpeciesCount;
                 uint k=SlotKey(seed,slot);
-                // A progressive low-discrepancy winding still fills the sea when the art
-                // budget removes centres. Density and movement belong to the entire bank.
-                azimuth=Mathf.Repeat((slot-SlotCapacity)*.618033989f+.075f*(Unit(k+5)-.5f),1)*Tau;
-                float rank=Unit(k+71);
-                Layer=rank<.28f?0:rank<.63f?1:2;
+                int school=(slot-SlotCapacity)%SchoolCount;
+                uint leader=SlotKey(seed,school+371);
+                Layer=school%3;
+                principal=Principal(kind,(slot-SlotCapacity)/SpeciesCount);
+                bend=Unit(leader+23)*Tau;
+                along=(Unit(k+5)+Unit(k+13)-1)*.74f;
+                azimuth=Mathf.Repeat(school*.618033989f+.065f*(Unit(leader+5)-.5f),1)*Tau+along;
                 tide=Unit(SlotKey(seed,73))*Tau;
                 fold=Unit(SlotKey(seed,91))*Tau;
                 height=(Unit(k+17)+Unit(k+31)-1)*.76f;
@@ -263,7 +282,9 @@ namespace Raid.Nereid
                 var outward=Vector3.ProjectOnPlane(position,Vector3.up).normalized;
                 float bank=Mathf.Clamp(Vector3.Cross(outward,velocity).y*.76f+10f*Mathf.Sin(clock*.52f+azimuth*3f+tide),-23,23);
                 float tierSize=Layer==0?1.18f:Layer==1?.90f:.68f;
-                float scale=path.bodyScale*tierSize*Mathf.Lerp(1-path.sizeVariation,1+path.sizeVariation,size);
+                float anatomy=kind==3?1.47f:kind==4?1.25f:kind==0?1.12f:.90f;
+                float scale=path.bodyScale*tierSize*anatomy*(principal?1.40f:.90f)*
+                    Mathf.Lerp(1-path.sizeVariation,1+path.sizeVariation,size);
                 return new OrbitPose(path.center+position,velocity,scale,bank,kind);
             }
 
@@ -276,7 +297,11 @@ namespace Raid.Nereid
                 float u=azimuth+drift;
                 float lip=2*u-drift*.78f+tide+Layer*.58f;
                 float curl=3*u-drift*.51f+fold+Layer*.37f;
-                float bearing=u+path.compression*(.37f*Mathf.Sin(lip)+.107f*Mathf.Sin(curl));
+                float turnBeat=time*.34f+bend-along*2;
+                // Groups overtake, shear outward and turn across the observer.
+                // Followers bank into the same turn a little later than their leaders.
+                float bearing=u+path.compression*(.37f*Mathf.Sin(lip)+.107f*Mathf.Sin(curl))+
+                    .135f*Mathf.Sin(turnBeat);
                 float crest=.5f-.5f*Mathf.Cos(lip);
                 float fork=Mathf.SmoothStep(0,1,.5f+.55f*Mathf.Cos(2*bearing+tide-drift*.86f));
                 // These branches meet at the shoulder of the school, then diverge
@@ -284,12 +309,13 @@ namespace Raid.Nereid
                 float shelf=Layer==0?.94f:Layer==1?1.12f:1.40f;
                 float radial=path.radius*(shelf+depth+.065f*Mathf.Sin(curl)+.057f*Mathf.Cos(lip)+
                     (.075f+.080f*fork)*height)+spread*5.4f;
+                radial+=9.4f*Mathf.Cos(turnBeat)+4f*Mathf.Cos(curl+.42f*turnBeat);
                 radial+=Mathf.SmoothStep(15,0,Mathf.InverseLerp(-path.closing-WarningDrift,3,age));
                 float silhouette=.49f+.32f*Mathf.Sin(bearing+tide)+.33f*Mathf.Sin(curl+.45f);
                 float branch=Layer==0?-.91f*fork:Layer==1?.26f*fork+.32f*Mathf.Sin(curl-1f):
                     1.21f*fork+.26f*Mathf.Cos(bearing+fold);
                 float thickness=.52f+.91f*crest;
-                float rise=path.level+path.height*(silhouette+branch+height*thickness)+1.18f*Mathf.Sin(time*.48f+lag);
+                float rise=path.level+path.height*(silhouette+branch+height*thickness)+5.8f*Mathf.Sin(turnBeat+.84f)+.88f*Mathf.Sin(time*.48f+lag);
                 return (path.axis*Mathf.Cos(bearing)+path.cross*Mathf.Sin(bearing))*radial+
                     Vector3.up*(rise+Mathf.Min(12,spread*.86f));
             }

@@ -46,6 +46,8 @@ namespace Raid.Nereid
         public Mesh[] silhouetteMeshes = new Mesh[5];
         [Tooltip("Distant closed low-detail bodies, in the same species order.")]
         public Mesh[] cloudFollowerMeshes = new Mesh[5];
+        [Tooltip("Higher-detail silhouettes used for the large, widely spaced adults of each species.")]
+        public Mesh[] cloudPrincipalMeshes = new Mesh[5];
 
     }
 }

@@ -49,3 +49,9 @@ MonoBehaviour:
   - {fileID: 4300000, guid: 1da54bbedf6b5973a272ff3a4c63b036, type: 2}
   - {fileID: 4300000, guid: 55a77f263a52595e81900ebf54e2c151, type: 2}
   - {fileID: 4300000, guid: d8a02339638a511a9ee3551b7ab656f3, type: 2}
+  cloudPrincipalMeshes:
+  - {fileID: 4300000, guid: 36c5b21ec0d3587da441a8dc11d4d795, type: 2}
+  - {fileID: 4300000, guid: 04763c02533d5999b2375fb0cedfd8da, type: 2}
+  - {fileID: 4300000, guid: 6d1ecbce37405cc2a45e0cbecded2a6a, type: 2}
+  - {fileID: 4300000, guid: 6bd0a40c2cc056daada4cfab86c4ef5e, type: 2}
+  - {fileID: 4300000, guid: 38e5ae02c8b25684877575cab4fd6141, type: 2}
