@@ -141,13 +141,37 @@ namespace Raid
             await Wait(()=>d.Defense.phase==DefensePhase.Assault,"film assault",10);
             d.DefenseFixturePauseGroups();
             d.DefenseFixtureSpawn(DefenseSpecies.Remora,false,12,9);
-            await Wait(()=>d.Defense.impact>0,"film shield contact",24);
-            Vector3 contact=d.Defense.impactPoint;
-            WatchField(host,d,contact,8);
-            await Clip(folder,"03-shield",3,host,()=>contact);
+            int latched=0;
+            Vector3 contact=default,head=default;
+            await Wait(()=>
+            {
+                for(int i=0;i<d.DefenseActorCount;i++)
+                {
+                    var actor=d.DefenseActorAt(i);
+                    if(!actor.shieldAttached || !d.DefenseFixtureContact(actor.id,out _,out contact))continue;
+                    head=actor.position;
+                    latched=actor.id;
+                    return true;
+                }
+                return false;
+            },"a visible jaw planted on the shield",32);
+            Vector3 focus=Vector3.Lerp(contact,head,.56f);
+            var outward=(head-contact).normalized;
+            bool sideView=false;
+            for(int i=0;i<24 && !sideView;i++)
+            {
+                int sign=(i%2==0)?1:-1;
+                float angle=(54-(i/2%4)*12)*sign;
+                var eye=focus+(Quaternion.AngleAxis(angle,Vector3.up)*outward)*7+Vector3.up*(.6f-i/8);
+                if(!MarineSpawn.InOpenWater(depth,eye,.82f) || !ClearFrame(eye,head))continue;
+                host.Teleport(eye-Vector3.up*.6f);
+                sideView=true;
+            }
+            if(!sideView)WatchField(host,d,focus,8);
+            await Clip(folder,"03-shield",3,host,()=>
+                d.TryDefenseSurface(latched,out var skin)?Vector3.Lerp(contact,skin.position,.56f):focus);
             d.DefenseFixtureSetIntegrity(0);
-            contact=d.Defense.impactPoint;
-            await Clip(folder,"04-breach",4,host,()=>contact);
+            await Clip(folder,"04-breach",4,host,()=>focus);
             report.Check(world.CurrentDepth==depth && d.Defense.breached,
                 $"Seed {FilmSeed} on Depth {depth}: window, exterior, contact and breach recorded.");
             report.phase="done";
