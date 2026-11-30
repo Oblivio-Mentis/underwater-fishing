@@ -161,12 +161,9 @@ namespace Raid
                     {
                         int hull=0,occupied=0,clear=0,sweep=0,viable=0;
                         string obstruction="";Vector3 open=default;
-                        for(int k=0;k<21;k++)
+                        for(int k=0;k<LatchSocketCount;k++)
                         {
-                            int section=k%7;
-                            var direction=Quaternion.AngleAxis((section+1)/2*(section%2==0?-25:25),Vector3.up)*(a.data.position-DefenseCenter);
-                            if(k>=7)direction.y+=(k<14?-3.2f:2.2f);
-                            var site=FieldContact(DefenseCenter+direction);
+                            var site=LatchSocket(a,k);
                             var body=ContactPosition(a.data,site,out var surface);
                             var gate=LatchEntry(body,surface);
                             if(!OutsideAttackEntry(a.data.kind,body,-surface,a.data.scale) || !OutsideAttackEntry(a.data.kind,gate,-surface,a.data.scale))hull++;

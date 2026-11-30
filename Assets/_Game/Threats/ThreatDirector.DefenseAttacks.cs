@@ -33,8 +33,9 @@ namespace Raid
             public bool sortieMember,finishedPass;
             public int sortieRank;
             public Vector3 sortieBearing;
-            public Vector3 latchMotionSample, latchTurnout, rejectedLatch;
-            public double latchSampleAt, latchSearchAt, turnoutUntil;
+            public Vector3 latchMotionSample, latchMotionFacing, latchTurnout, rejectedLatch;
+            public double latchSampleAt, latchSearchAt, turnoutUntil, latchUnavailableAt=-1;
+            public bool abandonedLatch;
             public Vector3[] latchPath;
             public int latchLeg, latchLegCount;
             public bool latchBackout;
@@ -454,6 +455,7 @@ namespace Raid
                 TickWithdrawal(index,a,dt);
                 return;
             }
+            if(a.abandonedLatch){TickDefenseEscape(index,a,dt,false);return;}
             if(a.sortieMember && !a.attached && !a.counter && a.data.pose!=AttackerPose.Stagger)
             {
                 if(a.finishedPass)
@@ -543,19 +545,32 @@ namespace Raid
             return true;
         }
 
+        const int LatchSocketCount=41;
+
+        Vector3 LatchSocket(DefenseAttacker a,int index)
+        {
+            if(index==0 || !fieldView)return FieldContact(a.data.position);
+            var field=fieldView.transform;
+            var local=field.InverseTransformPoint(a.data.position);
+            int i=index-1;
+            float side=(local.x<0?-1:1)*((i/5&1)==0?1:-1);
+            float station=((i%5) switch {0=>.83f,1=>.44f,2=>0,3=>-.44f,_=>-.83f})*(local.z<0?-1:1);
+            float depth=(i/10) switch {0=>.52f,1=>.30f,2=>.73f,_=>.90f};
+            // Pick the actual exposed flank. Projecting a distant swimmer onto
+            // this roughly rectangular field mostly selects the plated fore/aft join.
+            var section=new Vector3(side*DefenseFieldView.BeamAtDepth(depth,station),
+                -depth*DefenseFieldView.DepthAt(station),station);
+            return field.TransformPoint(Vector3.up*fieldView.RimHeight+Vector3.Scale(section,fieldView.EnvelopeScale));
+        }
+
         Vector3 FreeLatchPoint(DefenseAttacker a)
         {
             if(a.data.shieldContact!=Vector3.zero)return a.data.shieldContact;
-            var along=a.data.position-DefenseCenter;
             if(a.data.pose!=AttackerPose.Approach || DefenseClock<a.latchSearchAt)return FieldContact(a.data.position);
             a.latchSearchAt=DefenseClock+.38;
-            for(int i=0;i<21;i++)
+            for(int i=0;i<LatchSocketCount;i++)
             {
-                int sector=i%7;
-                float angle=(sector+1)/2*(sector%2==0?-25:25);
-                var bearing=Quaternion.AngleAxis(angle,Vector3.up)*along;
-                if(i>=7)bearing.y+=(i<14?-3.2f:2.2f);
-                var at=FieldContact(DefenseCenter+bearing);
+                var at=LatchSocket(a,i);
                 if(a.rejectedLatch!=Vector3.zero && (at-a.rejectedLatch).sqrMagnitude<1.1f)continue;
                 bool taken=false;
                 foreach(var other in attackers)
@@ -580,7 +595,15 @@ namespace Raid
                     !ClearPatrolLeg(a.data.kind,entry,pose,-normal,a.data.scale))continue;
                 if(!PlanLatchRun(a,entry,normal))continue;
                 a.data.shieldContact=at;
+                a.latchUnavailableAt=-1;
                 return at;
+            }
+            if(a.latchUnavailableAt<0)a.latchUnavailableAt=DefenseClock;
+            else if(DefenseClock-a.latchUnavailableAt>=9)
+            {
+                a.abandonedLatch=true;
+                a.finishedPass=true;
+                SetPose(a,AttackerPose.Retreat,0);
             }
             return FieldContact(a.data.position);
         }
@@ -680,8 +703,10 @@ namespace Raid
                 return true;
             }
             if(now<a.latchSampleAt)return false;
-            bool stalled=a.latchSampleAt>0 && (pos-a.latchMotionSample).sqrMagnitude<.12f*.12f;
+            bool stalled=a.latchSampleAt>0 && (pos-a.latchMotionSample).sqrMagnitude<.12f*.12f &&
+                Vector3.Dot(a.latchMotionFacing,a.data.forward)>.986f;
             a.latchMotionSample=pos;
+            a.latchMotionFacing=a.data.forward;
             a.latchSampleAt=now+.65;
             if(!stalled)return false;
             a.rejectedLatch=a.data.shieldContact;
@@ -692,9 +717,10 @@ namespace Raid
             var tangent=Vector3.Cross(Vector3.up,normal);
             if(tangent.sqrMagnitude<.01f)tangent=Vector3.Cross(a.data.forward,normal);
             tangent.Normalize();
-            for(int i=0;i<9;i++)
+            for(int i=0;i<20;i++)
             {
-                var away=normal+tangent*((i%3)-1)*.78f+Vector3.up*(i<3?-.42f:i<6?.30f:-.9f);
+                var away=i<9?normal+tangent*((i%3)-1)*.78f+Vector3.up*(i<3?-.42f:i<6?.30f:-.9f):
+                    Quaternion.AngleAxis((i-9)*36f,Vector3.up)*Vector3.forward+Vector3.down*(i==19?3f:1.5f);
                 var goal=pos+away.normalized*(i<6?2.4f+a.data.scale:1.1f);
                 if(!ClearPatrolLeg(a.data.kind,pos,goal,a.data.forward,a.data.scale) || !DefensePathClear(pos,goal))continue;
                 a.latchTurnout=goal;a.turnoutUntil=now+1.5;
