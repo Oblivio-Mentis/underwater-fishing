@@ -1,249 +1,246 @@
 {
-    "before": {
-        "status": "passed",
-        "vesselScale": 2.0,
-        "controllerHeight": 1.7999999523162842,
-        "controllerDiameter": 0.699999988079071,
-        "standingEyeHeight": 1.5,
-        "protectedPassageWidth": 0.9200000166893005,
-        "furniture": [
-            {
-                "equipment": "Workshop worktop",
-                "height": 1.8420000076293946,
-                "width": 5.6999993324279789,
-                "depth": 1.7659988403320313,
-                "assemblyHeight": 1.8309999704360963
-            },
-            {
-                "equipment": "Vice jaw top",
-                "height": 2.7581400871276857,
-                "width": 1.8257473707199097,
-                "depth": 1.2686277627944947,
-                "assemblyHeight": 1.0440700054168702
-            },
-            {
-                "equipment": "Port seat contact",
-                "height": 1.6629600524902344,
-                "width": 1.4236749410629273,
-                "depth": 1.5522615909576417,
-                "assemblyHeight": 3.1278905868530275
-            },
-            {
-                "equipment": "Port chart working surface",
-                "height": 2.0564537048339845,
-                "width": 3.9184014797210695,
-                "depth": 1.7404835224151612,
-                "assemblyHeight": 2.163003921508789
-            },
-            {
-                "equipment": "Starboard seat contact",
-                "height": 1.6629600524902344,
-                "width": 1.4236748218536378,
-                "depth": 1.5522615909576417,
-                "assemblyHeight": 3.1278905868530275
-            },
-            {
-                "equipment": "Starboard chart working surface",
-                "height": 2.0564537048339845,
-                "width": 3.9184012413024904,
-                "depth": 1.7404835224151612,
-                "assemblyHeight": 2.163003921508789
-            }
-        ],
-        "displays": [
-            {
-                "station": "Depths",
-                "width": 2.640000104904175,
-                "height": 1.75,
-                "centreAboveDeck": 1.5,
-                "eyeDistance": 2.480001211166382,
-                "clearFaceSamples": 9,
-                "clearRenderedSamples": 8,
-                "requestedSamples": 9,
-                "inRange": true,
-                "clearStandingSpace": true,
-                "firstObstruction": "",
-                "firstVisualObstruction": "Keycap / Sloping operator deck (sample 3)"
-            },
-            {
-                "station": "Reservoir",
-                "width": 3.319999933242798,
-                "height": 1.9800000190734864,
-                "centreAboveDeck": 1.5800000429153443,
-                "eyeDistance": 2.481289863586426,
-                "clearFaceSamples": 7,
-                "clearRenderedSamples": 6,
-                "requestedSamples": 9,
-                "inRange": true,
-                "clearStandingSpace": true,
-                "firstObstruction": "Reservoir | instrument-side reference drawers/Fixed furniture clearance at -0,488,-0,488",
-                "firstVisualObstruction": "Keyboard surround / Sloping operator deck (sample 3)"
-            },
-            {
-                "station": "SkillTree",
-                "width": 2.6399996280670168,
-                "height": 1.75,
-                "centreAboveDeck": 1.5199999809265137,
-                "eyeDistance": 2.4800806045532228,
-                "clearFaceSamples": 7,
-                "clearRenderedSamples": 7,
-                "requestedSamples": 9,
-                "inRange": true,
-                "clearStandingSpace": true,
-                "firstObstruction": "SkillTree | instrument-side reference drawers/Fixed furniture clearance at 0,488,-0,488",
-                "firstVisualObstruction": "Battered corners and cabinet carcase / PartsLocker (sample 6)"
-            }
-        ],
-        "palmControls": [
-            {
-                "equipment": "CargoControl",
-                "height": 1.3100357055664063,
-                "faceWidth": 0.42899999022483828,
-                "faceHeight": 0.012000000104308129
-            },
-            {
-                "equipment": "Feed",
-                "height": 1.3396676778793336,
-                "faceWidth": 0.4450001120567322,
-                "faceHeight": 0.027000008150935174
-            },
-            {
-                "equipment": "Process",
-                "height": 1.3396676778793336,
-                "faceWidth": 0.4450001120567322,
-                "faceHeight": 0.027000008150935174
-            },
-            {
-                "equipment": "Sleep",
-                "height": 1.7000000476837159,
-                "faceWidth": 0.440000057220459,
-                "faceHeight": 0.23000000417232514
-            }
-        ],
-        "checks": []
-    },
-    "after": {
-        "status": "passed",
-        "vesselScale": 2.0,
-        "controllerHeight": 1.7999999523162842,
-        "controllerDiameter": 0.699999988079071,
-        "standingEyeHeight": 1.5,
-        "protectedPassageWidth": 0.9200000166893005,
-        "furniture": [
-            {
-                "equipment": "Workshop worktop",
-                "height": 0.9394199848175049,
-                "width": 3.24899959564209,
-                "depth": 0.8565101623535156,
-                "assemblyHeight": 0.9338099956512451
-            },
-            {
-                "equipment": "Vice jaw top",
-                "height": 1.2872999906539918,
-                "width": 0.6271653771400452,
-                "depth": 0.4357893466949463,
-                "assemblyHeight": 0.35864996910095217
-            },
-            {
-                "equipment": "Port seat contact",
-                "height": 0.47704029083251955,
-                "width": 0.6192404627799988,
-                "depth": 0.662552535533905,
-                "assemblyHeight": 1.0992612838745118
-            },
-            {
-                "equipment": "Port chart working surface",
-                "height": 1.0539321899414063,
-                "width": 1.927600622177124,
-                "depth": 0.854701042175293,
-                "assemblyHeight": 1.1085395812988282
-            },
-            {
-                "equipment": "Starboard seat contact",
-                "height": 0.47704029083251955,
-                "width": 0.6192404627799988,
-                "depth": 0.662552535533905,
-                "assemblyHeight": 1.0992612838745118
-            },
-            {
-                "equipment": "Starboard chart working surface",
-                "height": 1.0539321899414063,
-                "width": 1.927600383758545,
-                "depth": 0.8547011613845825,
-                "assemblyHeight": 1.1085395812988282
-            }
-        ],
-        "displays": [
-            {
-                "station": "Depths",
-                "width": 3.3199996948242189,
-                "height": 2.1500000953674318,
-                "centreAboveDeck": 1.9300003051757813,
-                "eyeDistance": 2.4579038619995119,
-                "clearFaceSamples": 9,
-                "clearRenderedSamples": 9,
-                "requestedSamples": 9,
-                "inRange": true,
-                "clearStandingSpace": true,
-                "firstObstruction": "",
-                "firstVisualObstruction": ""
-            },
-            {
-                "station": "Reservoir",
-                "width": 3.859999179840088,
-                "height": 2.299999952316284,
-                "centreAboveDeck": 1.9800000190734864,
-                "eyeDistance": 2.7128028869628908,
-                "clearFaceSamples": 9,
-                "clearRenderedSamples": 9,
-                "requestedSamples": 9,
-                "inRange": true,
-                "clearStandingSpace": true,
-                "firstObstruction": "",
-                "firstVisualObstruction": ""
-            },
-            {
-                "station": "SkillTree",
-                "width": 3.200000286102295,
-                "height": 2.0999999046325685,
-                "centreAboveDeck": 1.9299999475479127,
-                "eyeDistance": 2.4579057693481447,
-                "clearFaceSamples": 9,
-                "clearRenderedSamples": 9,
-                "requestedSamples": 9,
-                "inRange": true,
-                "clearStandingSpace": true,
-                "firstObstruction": "",
-                "firstVisualObstruction": ""
-            }
-        ],
-        "palmControls": [
-            {
-                "equipment": "CargoControl",
-                "height": 1.3100357055664063,
-                "faceWidth": 0.42899999022483828,
-                "faceHeight": 0.012000000104308129
-            },
-            {
-                "equipment": "Feed",
-                "height": 1.3396676778793336,
-                "faceWidth": 0.4450001120567322,
-                "faceHeight": 0.027000008150935174
-            },
-            {
-                "equipment": "Process",
-                "height": 1.3396676778793336,
-                "faceWidth": 0.4450001120567322,
-                "faceHeight": 0.027000008150935174
-            },
-            {
-                "equipment": "Sleep",
-                "height": 1.2400000095367432,
-                "faceWidth": 0.2342870831489563,
-                "faceHeight": 0.14595529437065125
-            }
-        ],
-        "checks": []
-    },
-    "secondInstallPreservesMeasurements": true
+  "before": {
+    "status": "passed",
+    "vesselScale": 2.0,
+    "controllerHeight": 1.7999999523162842,
+    "controllerDiameter": 0.699999988079071,
+    "standingEyeHeight": 1.5,
+    "protectedPassageWidth": 0.9200000166893005,
+    "furniture": [
+      {
+        "equipment": "Workshop worktop",
+        "height": 1.8420000076293945,
+        "width": 5.6999993324279785,
+        "depth": 1.7659988403320312,
+        "assemblyHeight": 1.8309999704360962
+      },
+      {
+        "equipment": "Vice jaw top",
+        "height": 2.7581400871276855,
+        "width": 1.8257473707199097,
+        "depth": 1.2686277627944946,
+        "assemblyHeight": 1.0440700054168701
+      },
+      {
+        "equipment": "Port seat contact",
+        "height": 1.6629600524902344,
+        "width": 1.4236749410629272,
+        "depth": 1.5522615909576416,
+        "assemblyHeight": 3.1278905868530273
+      },
+      {
+        "equipment": "Port chart working surface",
+        "height": 2.0564537048339844,
+        "width": 3.9184014797210693,
+        "depth": 1.7404835224151611,
+        "assemblyHeight": 2.163003921508789
+      },
+      {
+        "equipment": "Starboard seat contact",
+        "height": 1.6629600524902344,
+        "width": 1.4236748218536377,
+        "depth": 1.5522615909576416,
+        "assemblyHeight": 3.1278905868530273
+      },
+      {
+        "equipment": "Starboard chart working surface",
+        "height": 2.0564537048339844,
+        "width": 3.9184012413024902,
+        "depth": 1.7404835224151611,
+        "assemblyHeight": 2.163003921508789
+      }
+    ],
+    "displays": [
+      {
+        "station": "Depths",
+        "width": 2.640000104904175,
+        "height": 1.75,
+        "centreAboveDeck": 1.5,
+        "eyeDistance": 2.480001211166382,
+        "clearFaceSamples": 9,
+        "clearRenderedSamples": 8,
+        "requestedSamples": 9,
+        "inRange": true,
+        "clearStandingSpace": true,
+        "firstObstruction": "",
+        "firstVisualObstruction": "Keycap / Sloping operator deck (sample 3)"
+      },
+      {
+        "station": "Reservoir",
+        "width": 3.319999933242798,
+        "height": 1.9800000190734863,
+        "centreAboveDeck": 1.5800000429153442,
+        "eyeDistance": 2.481289863586426,
+        "clearFaceSamples": 7,
+        "clearRenderedSamples": 6,
+        "requestedSamples": 9,
+        "inRange": true,
+        "clearStandingSpace": true,
+        "firstObstruction": "Reservoir | instrument-side reference drawers/Fixed furniture clearance at -0,488,-0,488",
+        "firstVisualObstruction": "Keyboard surround / Sloping operator deck (sample 3)"
+      },
+      {
+        "station": "SkillTree",
+        "width": 2.6399996280670166,
+        "height": 1.75,
+        "centreAboveDeck": 1.5199999809265137,
+        "eyeDistance": 2.4800806045532227,
+        "clearFaceSamples": 7,
+        "clearRenderedSamples": 7,
+        "requestedSamples": 9,
+        "inRange": true,
+        "clearStandingSpace": true,
+        "firstObstruction": "SkillTree | instrument-side reference drawers/Fixed furniture clearance at 0,488,-0,488",
+        "firstVisualObstruction": "Battered corners and cabinet carcase / PartsLocker (sample 6)"
+      }
+    ],
+    "palmControls": [
+      {
+        "equipment": "CargoControl",
+        "height": 1.3100357055664062,
+        "faceWidth": 0.42899999022483826
+      },
+      {
+        "equipment": "Feed",
+        "height": 1.3396676778793335,
+        "faceWidth": 0.4450001120567322
+      },
+      {
+        "equipment": "Process",
+        "height": 1.3396676778793335,
+        "faceWidth": 0.4450001120567322
+      },
+      {
+        "equipment": "Sleep",
+        "height": 1.7000000476837158,
+        "faceWidth": 0.440000057220459,
+        "faceHeight": 0.23000000417232513
+      }
+    ],
+    "checks": []
+  },
+  "after": {
+    "status": "passed",
+    "vesselScale": 2.0,
+    "controllerHeight": 1.7999999523162842,
+    "controllerDiameter": 0.699999988079071,
+    "standingEyeHeight": 1.5,
+    "protectedPassageWidth": 0.9200000166893005,
+    "furniture": [
+      {
+        "equipment": "Workshop worktop",
+        "height": 0.9394199848175049,
+        "width": 3.24899959564209,
+        "depth": 0.8565101623535156,
+        "assemblyHeight": 0.9338099956512451
+      },
+      {
+        "equipment": "Vice jaw top",
+        "height": 1.2872999906539917,
+        "width": 0.6271653771400452,
+        "depth": 0.4357893466949463,
+        "assemblyHeight": 0.35864996910095215
+      },
+      {
+        "equipment": "Port seat contact",
+        "height": 0.47704029083251953,
+        "width": 0.6192404627799988,
+        "depth": 0.662552535533905,
+        "assemblyHeight": 1.0992612838745117
+      },
+      {
+        "equipment": "Port chart working surface",
+        "height": 1.0539321899414062,
+        "width": 1.927600622177124,
+        "depth": 0.854701042175293,
+        "assemblyHeight": 1.1085395812988281
+      },
+      {
+        "equipment": "Starboard seat contact",
+        "height": 0.47704029083251953,
+        "width": 0.6192404627799988,
+        "depth": 0.662552535533905,
+        "assemblyHeight": 1.0992612838745117
+      },
+      {
+        "equipment": "Starboard chart working surface",
+        "height": 1.0539321899414062,
+        "width": 1.927600383758545,
+        "depth": 0.8547011613845825,
+        "assemblyHeight": 1.1085395812988281
+      }
+    ],
+    "displays": [
+      {
+        "station": "Depths",
+        "width": 3.3199996948242188,
+        "height": 2.1500000953674316,
+        "centreAboveDeck": 1.9300003051757812,
+        "eyeDistance": 2.4579038619995117,
+        "clearFaceSamples": 9,
+        "clearRenderedSamples": 9,
+        "requestedSamples": 9,
+        "inRange": true,
+        "clearStandingSpace": true,
+        "firstObstruction": "",
+        "firstVisualObstruction": ""
+      },
+      {
+        "station": "Reservoir",
+        "width": 3.859999179840088,
+        "height": 2.299999952316284,
+        "centreAboveDeck": 1.9800000190734863,
+        "eyeDistance": 2.7128028869628906,
+        "clearFaceSamples": 9,
+        "clearRenderedSamples": 9,
+        "requestedSamples": 9,
+        "inRange": true,
+        "clearStandingSpace": true,
+        "firstObstruction": "",
+        "firstVisualObstruction": ""
+      },
+      {
+        "station": "SkillTree",
+        "width": 3.200000286102295,
+        "height": 2.0999999046325684,
+        "centreAboveDeck": 1.9299999475479126,
+        "eyeDistance": 2.4579057693481445,
+        "clearFaceSamples": 9,
+        "clearRenderedSamples": 9,
+        "requestedSamples": 9,
+        "inRange": true,
+        "clearStandingSpace": true,
+        "firstObstruction": "",
+        "firstVisualObstruction": ""
+      }
+    ],
+    "palmControls": [
+      {
+        "equipment": "CargoControl",
+        "height": 1.3100357055664062,
+        "faceWidth": 0.42899999022483826,
+        "faceHeight": 0.4290001094341278
+      },
+      {
+        "equipment": "Feed",
+        "height": 1.3396676778793335,
+        "faceWidth": 0.4450001120567322,
+        "faceHeight": 0.44500020146369934
+      },
+      {
+        "equipment": "Process",
+        "height": 1.3396676778793335,
+        "faceWidth": 0.4450001120567322,
+        "faceHeight": 0.44500020146369934
+      },
+      {
+        "equipment": "Sleep",
+        "height": 1.340000033378601,
+        "faceWidth": 0.4450001120567322,
+        "faceHeight": 0.44500017166137695
+      }
+    ],
+    "checks": []
+  },
+  "secondInstallPreservesMeasurements": true
 }
