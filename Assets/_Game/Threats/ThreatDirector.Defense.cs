@@ -25,7 +25,7 @@ namespace Raid
 
         public struct AttackerSnapshot
         {
-            public int id, victim, group, slot, remoraPullOwner, contactSerial;
+            public int id, victim, group, slot, remoraPullOwner, contactSerial, huntedOwnerPlusOne;
             public DefenseSpecies kind;
             public AttackerPose pose;
             public FishBehaviour fightPhase;
@@ -499,7 +499,7 @@ namespace Raid
                         a.hooks.Count>0 || a.data.victim>=0)continue;
                     if(now<passDeadline || a.data.pose is AttackerPose.Strike or AttackerPose.Windup or AttackerPose.Tongue)
                         approaching=true;
-                    else a.finishedPass=true;
+                    else if(!IsPursuingExposedDiver(a) || a.life>38f)a.finishedPass=true;
                 }
                 if(approaching || AvailableBudget()<=0 || attackers.Count>=SortieCapacity()){nextGroupAt=now+.40;return;}
                 int slot=FindSortieFocus(groupSerial+1,out var focus);
@@ -596,12 +596,24 @@ namespace Raid
             int count=0,firstSlot=-1;
             Vector3 focus=opening?SampleDefenseSlot(lane).Position:DefenseApproachFocus;
             Vector3 bearing=Vector3.ProjectOnPlane(focus-DefenseCenter,Vector3.up).normalized;
+            // An exposed diver gives one swimmer a hunting role. A repelled wing still
+            // obeys its lighter counter-flank plan and a sheltered crew draws the normal raid.
+            var quarry=responding?null:ExposedCrewNear(DefenseCenter);
+            int hunterRank=-1;
+            var hunterCard=defenseTuning.For(DefenseSpecies.Abductor);
+            if(hunterCard==null || AvailableBudget()<hunterCard.cost)hunterCard=defenseTuning.For(DefenseSpecies.Stalker);
+            var ram=defenseTuning.For(DefenseSpecies.Rammer);
+            if(quarry && hunterCard!=null && AvailableBudget()>=hunterCard.cost &&
+                !attackers.Exists(x=>!x.finishedPass && x.data.kind==hunterCard.kind))
+                hunterRank=opening && size>1 && ram!=null && AvailableBudget()>=ram.cost+hunterCard.cost+1 ? 1:0;
             float travel=0;
             for(int i=0;i<size && AvailableBudget()>0;i++)
             {
-                var card=ChooseAttacker(SortieRole(plan,i),AvailableBudget());
+                var role=i==hunterRank?hunterCard.kind:SortieRole(plan,i);
+                var card=ChooseAttacker(role,AvailableBudget(),i==hunterRank);
+                bool hunter=quarry && card!=null && card.kind is (DefenseSpecies.Abductor or DefenseSpecies.Stalker);
                 if(card==null || !TryArrival(lane,card.kind,out var point,out var slot,bearing,
-                    (entry,index)=>TrySpawnAttacker(card,entry,index,group,false)))continue;
+                    (entry,index)=>TrySpawnAttacker(card,entry,index,group,false),hunter?quarry:null))continue;
                 var actor=attackers[^1];
                 actor.sortieMember=true;
                 actor.sortieBearing=bearing;
@@ -637,14 +649,14 @@ namespace Raid
             return true;
         }
 
-        DefenseTuning.Species ChooseAttacker(DefenseSpecies wanted,int remaining)
+        DefenseTuning.Species ChooseAttacker(DefenseSpecies wanted,int remaining,bool hunting=false)
         {
             DefenseTuning.Species fallback=null;
             int eligible=0;
             foreach(var card in defenseTuning.species)
             {
                 if(card==null || card.cost<=0 || card.cost>remaining || activeRaid.budget<8 &&
-                    card.kind is DefenseSpecies.Remora or DefenseSpecies.Abductor)continue;
+                    (card.kind==DefenseSpecies.Remora || card.kind==DefenseSpecies.Abductor && !hunting))continue;
                 if(activeRaid.repelled!=RepelledThreat.None && card.kind is (DefenseSpecies.Rammer or DefenseSpecies.Abductor) ||
                     activeRaid.repelled==RepelledThreat.LatchedRemora && card.kind==DefenseSpecies.Remora)continue;
                 int count=0;
@@ -657,7 +669,7 @@ namespace Raid
         }
 
         bool TryArrival(int lane,DefenseSpecies species,out Vector3 point,out int slot,Vector3 bearing=default,
-            System.Func<Vector3,int,bool> accept=null)
+            System.Func<Vector3,int,bool> accept=null,DiverMotor huntingNear=null)
         {
             Vector3 center=DefenseCenter;
             if(Defense.phase==DefensePhase.Assault)
@@ -667,7 +679,34 @@ namespace Raid
                 // Promote visible bodies from one sector. Other legal entries remain available
                 // if that sector is obstructed or its matching silhouettes have been spent.
                 bool opening=groupSerial==0 && (activeRaid.breached || activeRaid.repelled==RepelledThreat.None);
-                int passes=opening || bearing==Vector3.zero?1:2;
+                if(huntingNear)
+                {
+                    // Use an existing swimmer on the diver's side of the boat, ideally beyond
+                    // tongue range so the crew sees the approach. Never materialise it at the prey.
+                    float best=float.PositiveInfinity;
+                    int nearest=-1;
+                    var chest=CaptiveChest(huntingNear);
+                    for(int i=0;i<count;i++)
+                    {
+                        if((Defense.promoted&(1UL<<i))!=0 || i%DefenseAtmosphereView.SpeciesCount!=(int)species)continue;
+                        var swimmer=SampleDefenseSlot(i);
+                        float distance=Vector3.Distance(swimmer.Position,chest);
+                        var offShip=Vector3.ProjectOnPlane(chest-center,Vector3.up).normalized;
+                        float seaward=Vector3.Dot(offShip,(swimmer.Position-chest).normalized);
+                        float score=Mathf.Abs(distance-defenseTuning.squidTongueRange*1.55f)+Mathf.Max(0,.35f-seaward)*18;
+                        if(score>=best || distance>RaidSearchRadius || !ClearDefenseLine(swimmer.Position,chest,huntingNear) ||
+                            !TongueOutsideShield(swimmer.Position,chest) || !OutsideAttackEntry(species,swimmer.Position,swimmer.Forward,swimmer.Scale) ||
+                            !MarineSpawn.InOpenWater(depthTier,swimmer.Position,.55f*swimmer.Scale))continue;
+                        nearest=i;best=score;
+                    }
+                    if(nearest>=0)
+                    {
+                        var p=SampleDefenseSlot(nearest).Position;
+                        if(accept==null || accept(p,nearest)){slot=nearest;point=p;return true;}
+                    }
+                    bearing=Vector3.ProjectOnPlane(chest-center,Vector3.up).normalized;
+                }
+                int passes=opening && !huntingNear || bearing==Vector3.zero?1:2;
                 for(int pass=0;pass<passes;pass++)
                 for(int i=0;i<count;i++)
                 {
@@ -728,6 +767,7 @@ namespace Raid
                 var data=actor.data;
                 data.shieldAttached=actor.attached;
                 data.hookCount=(byte)actor.hooks.Count;
+                data.huntedOwnerPlusOne=IsPursuingExposedDiver(actor)?actor.target.OwnerId+1:0;
                 data.fightRemaining=1-Mathf.Clamp01(actor.progress/FightWork(actor));
                 data.urgency=actor.data.victim>=0?DefenseUrgency.Rescue:
                     data.ocean?DefenseUrgency.None:
@@ -739,6 +779,14 @@ namespace Raid
                 else defenseActors.Add(data);
             }
             while(defenseActors.Count>attackers.Count)defenseActors.RemoveAt(defenseActors.Count-1);
+        }
+
+        internal bool RaidHunterTargets(int owner)
+        {
+            if(Defense.phase!=DefensePhase.Assault)return false;
+            foreach(var actor in defenseActors)
+                if(actor.huntedOwnerPlusOne==owner+1)return true;
+            return false;
         }
 
         internal bool TryDefenseFight(int id,out AttackerSnapshot target)

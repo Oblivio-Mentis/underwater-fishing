@@ -151,6 +151,29 @@ namespace Raid
             diver && diver.IsServerInitialized && !diver.IsDead && !diver.IsInside && !diver.IsHelpless &&
             !diver.IsTrapped && !diver.CheatNoclip;
 
+        float RaidSearchRadius=>Mathf.Max(defenseTuning.squidTongueRange*2.8f,DefenseAtmosphereView.Stock.orbitRadius*1.25f);
+
+        bool ExposedDiver(DiverMotor diver)=>EligibleVictim(diver) && !ReefHabitats.InShelter(CaptiveChest(diver)) &&
+            !ShieldContains(CaptiveChest(diver)) && MarineSpawn.WithinExpedition(diver.transform.position);
+
+        DiverMotor ExposedCrewNear(Vector3 from)
+        {
+            DiverMotor best=null;
+            float nearest=float.PositiveInfinity;
+            foreach(var diver in DiverMotor.ServerDivers)
+            {
+                if(!ExposedDiver(diver) || !diver.CanBeRaidCaptive)continue;
+                float distance=(diver.transform.position-from).sqrMagnitude;
+                if(distance<nearest){nearest=distance;best=diver;}
+            }
+            return best;
+        }
+
+        bool IsPursuingExposedDiver(DefenseAttacker a)=>a.sortieMember && !a.finishedPass && a.hooks.Count==0 &&
+            a.data.kind is (DefenseSpecies.Abductor or DefenseSpecies.Stalker) &&
+            a.data.pose is (AttackerPose.Approach or AttackerPose.Windup or AttackerPose.Tongue or AttackerPose.Strike) &&
+            ExposedDiver(a.target);
+
         DiverMotor ChooseDefenseVictim(DefenseAttacker a,float range)
         {
             DiverMotor choice=null;
@@ -161,7 +184,8 @@ namespace Raid
                     a.data.ocean && a.data.kind is (DefenseSpecies.Remora or DefenseSpecies.Thief)) && !diver.CanBeRaidCaptive)continue;
                 Vector3 point=diver.transform.position+Vector3.up*.55f;
                 float score=Vector3.Distance(a.data.position,point);
-                if(a.data.ocean && (score>range || ReefHabitats.InShelter(diver.transform.position) || ShieldContains(point)))continue;
+                if(a.data.ocean && (score>range || ReefHabitats.InShelter(diver.transform.position) || ShieldContains(point)) ||
+                    a.sortieMember && (score>range || !ExposedDiver(diver) || !TongueOutsideShield(a.data.position,point)))continue;
                 if(a.data.kind==DefenseSpecies.Stalker || a.data.kind==DefenseSpecies.Abductor)
                 {
                     var tool=diver.GetComponent<HarpoonTool>();
@@ -557,14 +581,15 @@ namespace Raid
                     Steer(a,a.goal,a.card.speed,dt);
                     return;
                 }
-                if(a.data.kind==DefenseSpecies.Abductor && a.data.pose==AttackerPose.Approach && !EligibleVictim(a.target))
+                if(a.data.kind is (DefenseSpecies.Abductor or DefenseSpecies.Stalker) && a.data.pose==AttackerPose.Approach)
                 {
-                    if(DefenseClock>=a.nextOceanThink)
+                    if(!ExposedDiver(a.target))a.target=null;
+                    if(!a.target && DefenseClock>=a.nextOceanThink)
                     {
-                        a.target=ChooseDefenseVictim(a,SquidDetectionRange);
-                        a.nextOceanThink=DefenseClock+.28;
+                        a.target=ChooseDefenseVictim(a,RaidSearchRadius);
+                        a.nextOceanThink=DefenseClock+.32;
                     }
-                    if(!a.target){ScreenShield(a,dt);return;}
+                    if(!a.target && a.data.kind==DefenseSpecies.Abductor){ScreenShield(a,dt);return;}
                 }
             }
             if(a.life>43+Defense.budget*.45f && a.data.pose!=AttackerPose.Retreat)SetPose(a,AttackerPose.Retreat,4);

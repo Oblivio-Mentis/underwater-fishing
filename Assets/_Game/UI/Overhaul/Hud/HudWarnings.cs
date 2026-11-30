@@ -128,7 +128,9 @@ namespace Raid.UI
         internal static bool AttackNearby(UiContext c)
         {
             var t=c.Threats;
-            if(!t || !t.Reef.Active)return false;
+            if(!t)return false;
+            if(t.RaidHunterTargets(c.Player.OwnerId))return true;
+            if(!t.Reef.Active)return false;
             Vector3 here=c.Player.transform.position;
             if(ReefHabitats.InShelter(here))return false;
             var r=t.Reef;

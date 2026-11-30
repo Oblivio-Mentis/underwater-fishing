@@ -66,6 +66,7 @@ namespace Raid
                 else if(Array.IndexOf(args,"-raid-defense-counterplay")>=0)
                     await Counterplay(report,folder,Array.IndexOf(args,"-raid-counter-remora")>=0);
                 else if(Array.IndexOf(args,"-raid-defense-film")>=0)await Film(report,folder,args);
+                else if(Array.IndexOf(args,"-raid-natural-diver-hunt")>=0)await NaturalDiverHunt(report,folder);
                 else if(Array.IndexOf(args,"-raid-defense-sorties")>=0)await NaturalSorties(report,folder);
                 else if(Array.IndexOf(args,"-raid-defense-solo")>=0)await PlaySolo(report,folder);
                 else if(Array.IndexOf(args,"-raid-defense-combat")>=0)await PlayCombat(report,folder,peers);
