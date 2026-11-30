@@ -635,10 +635,10 @@ namespace Raid
                 foreach(var peer in DiverMotor.ServerDivers)
                 {
                     if(peer==host)continue;
-                    Vector3 side=Vector3.Cross(Vector3.up,outward).normalized;
+                    Vector3 observerSide=Vector3.Cross(Vector3.up,outward).normalized;
                     for(int i=0;i<12;i++)
                     {
-                        Vector3 point=remora.position+Quaternion.AngleAxis(i*30,Vector3.up)*(outward+side)*5+Vector3.up*.48f;
+                        Vector3 point=remora.position+Quaternion.AngleAxis(i*30,Vector3.up)*(outward+observerSide)*5+Vector3.up*.48f;
                         if(!MarineSpawn.InOpenWater(world.CurrentDepth,point,.7f) ||
                             !MarineSpawn.ClearLeg(point,remora.position,.12f,Vector3.Distance(point,remora.position)-1.5f))continue;
                         peer.Teleport(point);
