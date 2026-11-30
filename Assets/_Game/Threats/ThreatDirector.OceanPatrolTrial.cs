@@ -84,7 +84,14 @@ namespace Raid
 
         static async Awaitable PatrolAstern(RaidWorld world,ThreatDirector director,List<string> result)
         {
-            var diver=UI.UiRoot.Instance.Context.Player;
+            DiverMotor diver=null;
+            await WaitForPatrolTrial(()=>
+            {
+                director=world.threats;
+                if(!director || !director.IsServerInitialized || !Nereid.NereidDeckNavigation.Active)return false;
+                diver=DiverMotor.ServerDivers.FirstOrDefault(player=>player && player.IsServerInitialized && player.IsOwner);
+                return diver && world.TravelRemaining<=0;
+            },30,()=>"The local host diver and authored deck did not finish loading.");
             var safe=Nereid.NereidDeckNavigation.CrewSpawn(0,diver.transform.position);
             diver.Teleport(safe);
             DefenseAttacker stalker=null;
