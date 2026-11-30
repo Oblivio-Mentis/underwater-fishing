@@ -118,7 +118,10 @@ namespace Raid
                 data.requiresDepthTexture=true;
             }
             var world=RaidWorld.Instance;
-            if(world && MarineSpawn.Floor(world.CurrentDepth,at,out var bottom) &&
+            RaycastHit bottom=default;
+            bool hasBed=world && MarineSpawn.Floor(world.CurrentDepth,at,out bottom);
+            BlastSuspension.Emit(at,sphere,art,hasBed?bottom.point.y:at.y-100);
+            if(hasBed &&
                 at.y>=bottom.point.y-.12f && at.y-bottom.point.y<=art.bedReach)
             {
                 fx.ground=Surface(go.transform,"Кольцо давления",ring);
