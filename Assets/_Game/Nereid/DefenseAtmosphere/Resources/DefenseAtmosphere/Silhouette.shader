@@ -112,10 +112,12 @@ Shader "RAID/Defense/Swarm Silhouette"
                     if(v.bank.w>.5)
                     {
                         float3 view=SafeNormalize(GetCameraPositionWS()-o.world);
-                        float bearing=.36+.64*smoothstep(-.40,.42,dot(view,forward));
-                        o.visibility=bearing*smoothstep(-.33,.44,dot(view,o.normal));
+                        float bearing=.48+.52*smoothstep(-.50,.35,dot(view,forward));
+                        o.visibility=bearing*smoothstep(-.48,.32,dot(view,o.normal));
                         float travel=distance(o.world,GetCameraPositionWS());
-                        float size=lerp(.23,1.13,smoothstep(38,147,travel));
+                        // Preserve a pinpoint pupil after projection; the surrounding
+                        // scattered light stays soft and fully depth-tested by the reef.
+                        float size=lerp(.32,1.52,smoothstep(34,138,travel));
                         float3 right=UNITY_MATRIX_I_V._m00_m10_m20;
                         float3 vertical=UNITY_MATRIX_I_V._m01_m11_m21;
                         o.world+=(right*v.bank.y+vertical*v.bank.z)*size+view*.045;
@@ -139,11 +141,13 @@ Shader "RAID/Defense/Swarm Silhouette"
                 {
                     float haloRadius=dot(i.halo,i.halo);
                     // Keep a tight iris inside the scattered light at subpixel distances.
-                    half falloff=exp2(-8*haloRadius)*.25 + exp2(-49*haloRadius)*1.46;
+                    half falloff=exp2(-7*haloRadius)*.27 + exp2(-30*haloRadius)*1.48;
                     half halo=saturate(1-haloRadius)*falloff*limit*_Fade*i.visibility*smoothstep(.04,.65,i.emergence);
-                    halo*=exp2(-d2*.000055);
-                    half3 seaScatter=lerp(half3(.45,.038,.025),half3(.095,.025,.030),saturate(haloRadius*2.8));
-                    return half4(seaScatter*halo*_EyeGlow*i.beat*.62,0);
+                    halo*=exp2(-d2*.000039);
+                    half lit=saturate(RaidSearchBeam(i.world)*3);
+                    half3 iris=lerp(half3(.68,.115,.038),half3(1.25,.57,.20),lit);
+                    half3 seaScatter=lerp(iris,half3(.105,.036,.034),saturate(haloRadius*2.8));
+                    return half4(seaScatter*halo*_EyeGlow*i.beat,0);
                 }
                 // Depth-tested opaque fragments keep the finest brackets behind the hull and window frames.
                 half emergence=lerp(smoothstep(.28,.96,i.emergence),smoothstep(.04,.68,i.emergence),luminous);
