@@ -18,14 +18,20 @@ namespace Raid
             if(card==null)return false;
             var center=DefenseCenter;
             float shape=Mathf.Max(defenseTuning.small,defenseTuning.large)*card.silhouetteScale*Nereid.DefenseAtmosphereView.Stock.bodyScale*(large?1.16f:1f);
+            // The squid approaches from open water and turns outside the hull.
+            // Stage it on the same outer lanes as the incoming wave.
+            bool outerLane=species==DefenseSpecies.Abductor;
+            if(outerLane)distance=Mathf.Max(distance,defenseTuning.squidTongueRange);
             for(int shell=0;shell<4;shell++)
             for(int i=0;i<24;i++)
             {
                 float angle=(i*15+group*38)*Mathf.Deg2Rad;
                 float radius=distance+shell*2.25f;
-                var at=center+new Vector3(Mathf.Sin(angle)*radius,-1.8f,Mathf.Cos(angle)*radius);
+                float height=outerLane?2+shell*1.7f:-1.8f;
+                var at=center+new Vector3(Mathf.Sin(angle)*radius,height,Mathf.Cos(angle)*radius);
                 if(!OutsideAttackEntry(species,at,(center-at).normalized,shape))continue;
-                if(!MarineSpawn.InOpenWater(depthTier,at,.4f) || !DefensePathClear(at,FieldContact(at)))continue;
+                if(!MarineSpawn.InOpenWater(depthTier,at,.4f))continue;
+                if(outerLane ? !FindPath(at,FieldContact(at),out _) : !DefensePathClear(at,FieldContact(at)))continue;
                 if(!TrySpawnAttacker(card,at,-1,group,large))continue;
                 PublishAttackers();
                 return true;
