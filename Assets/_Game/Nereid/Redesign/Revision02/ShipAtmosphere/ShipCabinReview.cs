@@ -20,7 +20,7 @@ namespace Raid.Nereid
             var path=Path.GetFullPath(args[i+1]);Directory.CreateDirectory(Path.GetDirectoryName(path));
             var review=new GameObject("Ship optics review").AddComponent<ShipCabinReview>();
             review.file=new StreamWriter(path){AutoFlush=true};
-            review.file.WriteLine("time,eyeX,eyeY,eyeZ,region,water,dry,phase,alert,watchGrade,battleGrade,visibleMotes");
+            review.file.WriteLine("time,eyeX,eyeY,eyeZ,region,water,dry,phase,alert,watchGrade,battleGrade,visibleMotes,activeVents,nearestVent,playingVents");
         }
         void LateUpdate()
         {
@@ -30,14 +30,21 @@ namespace Raid.Nereid
             var look=UnderwaterLook.Instance;
             if(!rig || !look || !look.DiverCamera)return;
             Vector3 at=look.DiverCamera.transform.position;
-            int particles=0;
-            foreach(var vent in rig.ventilation)if(vent)particles+=vent.particleCount;
+            int particles=0,playing=0;
+            float nearest=float.MaxValue;
+            foreach(var vent in rig.ventilation)
+            {
+                if(!vent)continue;
+                particles+=vent.particleCount;
+                if(vent.isPlaying)playing++;
+                nearest=Mathf.Min(nearest,Vector3.Distance(at,vent.transform.position));
+            }
             var airlock=NereidAirlock.Active;
             string place=airlock && airlock.Contains(at) ? (airlock.IsSubmerged(at)?"lock-water":"lock-air")
                 : rig.vessel.ContainsSealed(at)?"ship":"ocean";
             var threat=ThreatDirector.Instance;
             string phase=threat?threat.Defense.phase.ToString():"idle";
-            file.WriteLine(FormattableString.Invariant($"{Time.time:F3},{at.x:F2},{at.y:F2},{at.z:F2},{place},{look.WaterBlend:F3},{rig.DryWeight:F3},{phase},{rig.AlarmWeight:F3},{rig.watchGrade.weight:F3},{rig.battleGrade.weight:F3},{particles}"));
+            file.WriteLine(FormattableString.Invariant($"{Time.time:F3},{at.x:F2},{at.y:F2},{at.z:F2},{place},{look.WaterBlend:F3},{rig.DryWeight:F3},{phase},{rig.AlarmWeight:F3},{rig.watchGrade.weight:F3},{rig.battleGrade.weight:F3},{particles},{rig.ActiveVents},{nearest:F2},{playing}"));
         }
         void OnDestroy()=>file?.Dispose();
     }

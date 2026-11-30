@@ -20,6 +20,24 @@ namespace Raid.Nereid
 
         static readonly int Signal=Shader.PropertyToID("_NereidCabinSignal");
         float nextVent;
+        bool[] ventRunning;
+        public int ActiveVents {get;private set;}
+
+        void Awake()
+        {
+            ventRunning=new bool[ventilation.Length];
+            for(int i=0;i<ventilation.Length;i++)
+            {
+                var vent=ventilation[i];
+                if(!vent)continue;
+                // Admission is bounded by the sealed hull and distance below. Automatic
+                // renderer culling can otherwise freeze an empty emitter before its first birth.
+                var settings=vent.main;
+                settings.cullingMode=ParticleSystemCullingMode.AlwaysSimulate;
+                vent.Stop(false,ParticleSystemStopBehavior.StopEmittingAndClear);
+            }
+        }
+
         void LateUpdate()
         {
             var look=UnderwaterLook.Instance;
@@ -50,18 +68,33 @@ namespace Raid.Nereid
             Shader.SetGlobalVector(Signal,new Vector4(signal,AlarmWeight,(float)(clock/3.4%1),DryWeight));
             if(Time.unscaledTime<nextVent)return;
             nextVent=Time.unscaledTime+.24f;
-            foreach(var vent in ventilation)
+            ActiveVents=0;
+            for(int i=0;i<ventilation.Length;i++)
             {
+                var vent=ventilation[i];
                 if(!vent)continue;
                 bool show=eye && DryWeight>.06f && (vent.transform.position-eye.transform.position).sqrMagnitude < visibleVentRange*visibleVentRange;
-                if(show && !vent.isEmitting)vent.Play(false);
-                if(!show && vent.isEmitting)vent.Stop(false,ParticleSystemStopBehavior.StopEmittingAndClear);
+                if(show)ActiveVents++;
+                if(show==ventRunning[i])continue;
+                ventRunning[i]=show;
+                if(show)
+                {
+                    // A grille is already circulating air when the observer enters its room.
+                    // Seed separate ages along its real cone, then let native emission continue.
+                    vent.Stop(false,ParticleSystemStopBehavior.StopEmittingAndClear);
+                    vent.Emit(2);
+                    vent.Simulate(.68f,false,false,false);
+                    vent.Emit(1);
+                    vent.Play(false);
+                }
+                else vent.Stop(false,ParticleSystemStopBehavior.StopEmittingAndClear);
             }
         }
 
         void OnDisable()
         {
-            DryWeight=0;AlarmWeight=0;
+            DryWeight=0;AlarmWeight=0;ActiveVents=0;
+            if(ventRunning!=null)System.Array.Clear(ventRunning,0,ventRunning.Length);
             if(watchGrade)watchGrade.weight=0;
             if(battleGrade)battleGrade.weight=0;
             foreach(var vent in ventilation)if(vent)vent.Stop(false,ParticleSystemStopBehavior.StopEmittingAndClear);

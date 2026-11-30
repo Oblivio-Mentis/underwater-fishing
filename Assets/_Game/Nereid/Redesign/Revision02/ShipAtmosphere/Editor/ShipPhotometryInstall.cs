@@ -103,7 +103,7 @@ namespace Raid.Nereid.Editor
             main.startLifetime=new ParticleSystem.MinMaxCurve(2.1f,5.1f);
             main.startRotation=new ParticleSystem.MinMaxCurve(0,Mathf.PI);
             main.startColor=new ParticleSystem.MinMaxGradient(new Color(.82f,.84f,.81f,.41f),new Color(1,.89f,.73f,.68f));
-            main.cullingMode=ParticleSystemCullingMode.Pause;
+            main.cullingMode=ParticleSystemCullingMode.AlwaysSimulate;
             var emission=ps.emission;emission.rateOverTime=2.2f;
             var shape=ps.shape;shape.shapeType=ParticleSystemShapeType.Cone;shape.radius=.16f;shape.angle=18;
             var noise=ps.noise;noise.enabled=true;noise.quality=ParticleSystemNoiseQuality.Low;noise.strength=.061f;noise.frequency=.39f;noise.scrollSpeed=.10f;
