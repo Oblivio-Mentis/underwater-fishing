@@ -1,0 +1,157 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Raid.Nereid.Editor
+{
+    public static class NereidExteriorInstall
+    {
+        const string ArtDirectory = "Assets/_Game/Nereid/Redesign/Exterior";
+        const string Art = ArtDirectory + "/Nereid pressure works.prefab";
+        const string FarMesh = ArtDirectory + "/Nereid outer works distance mesh.asset";
+        const string Hull = "Assets/_Game/Nereid/ShipRebuild/Prefabs/Hull/PressureHull.prefab";
+        const string OldEnvelope = "Assets/_Game/Nereid/ShipRebuild/OceanEnvelope/NereidOceanEnvelope.prefab";
+        const string Font = "Assets/_Game/UI/Overhaul/Fonts/PTSans-SDF.asset";
+        const string FarObject = "Distant silhouette";
+
+        [MenuItem("RAID/NEREID/Exterior/Install twin-keel pressure works")]
+        public static void Install()
+        {
+            if (Application.isPlaying) throw new InvalidOperationException("Exit Play Mode before installing the hull.");
+            var artAsset = AssetDatabase.LoadAssetAtPath<GameObject>(Art);
+            if (!artAsset) throw new FileNotFoundException("NEREID exterior prefab missing.", Art);
+            using (var source = new PrefabUtility.EditPrefabContentsScope(Art))
+            {
+                var root = source.prefabContentsRoot;
+                AddMarking(root, "Port", -1);
+                AddMarking(root, "Starboard", 1);
+                if (!root.GetComponent<LODGroup>()) BakeDistanceMesh(root);
+            }
+            using (var module = new PrefabUtility.EditPrefabContentsScope(Hull))
+            {
+                var hull = module.prefabContentsRoot;
+                foreach (Transform child in hull.transform)
+                    if (PrefabUtility.GetCorrespondingObjectFromSource(child.gameObject) == artAsset) return;
+                Transform skin = null;
+                foreach (Transform child in hull.transform)
+                {
+                    if (PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(child.gameObject) == OldEnvelope)
+                    {
+                        skin = child;
+                        break;
+                    }
+                }
+                if (!skin) throw new InvalidOperationException("NereidOceanEnvelope is missing from PressureHull.");
+                var art = (GameObject)PrefabUtility.InstantiatePrefab(artAsset, hull.transform);
+                art.transform.SetLocalPositionAndRotation(skin.localPosition, skin.localRotation);
+                art.transform.localScale = skin.localScale;
+                // Retire three visual overlays. Old pressure surfaces, lights, drive rotors and colliders stay in service.
+                foreach (var name in new[] {"Port enamel designation", "Starboard enamel designation", "Folded command sensor blade"})
+                {
+                    var ornament = skin.Find(name);
+                    if (!ornament) continue;
+                    var renderer = ornament.GetComponent<Renderer>();
+                    if (renderer) renderer.enabled = false;
+                }
+            }
+        }
+
+        static void AddMarking(GameObject root, string side, int direction)
+        {
+            var socket = root.transform.Find("Hull markings/" + side + " registration");
+            if (!socket || socket.GetComponentInChildren<TMP_Text>(true)) return;
+            var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Font);
+            if (!font) throw new FileNotFoundException("Dock registration typeface missing.", Font);
+            var plate = new GameObject("Painted registration", typeof(TextMeshPro));
+            plate.transform.SetParent(socket, false);
+            plate.transform.localRotation = Quaternion.LookRotation(Vector3.left * direction, Vector3.up);
+            var label = plate.GetComponent<TextMeshPro>();
+            label.font = font;
+            label.fontSharedMaterial = font.material;
+            label.text = "NEREID";
+            label.fontStyle = FontStyles.Bold;
+            label.fontSize = 10.5f;
+            label.characterSpacing = 7;
+            label.alignment = TextAlignmentOptions.Center;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.color = new Color32(231, 212, 158, 255);
+            label.rectTransform.sizeDelta = new Vector2(7, 2.02f);
+        }
+
+        [MenuItem("RAID/NEREID/Exterior/Rebake distant silhouette after art edits")]
+        static void UpdateDistanceMesh()
+        {
+            if (Application.isPlaying) return;
+            if (!EditorUtility.DisplayDialog("NEREID exterior", "Replace the distant silhouette with the current pressure works meshes and materials?", "Rebake", "Cancel")) return;
+            using var edited = new PrefabUtility.EditPrefabContentsScope(Art);
+            BakeDistanceMesh(edited.prefabContentsRoot);
+        }
+
+        static void BakeDistanceMesh(GameObject root)
+        {
+            var previous = root.transform.Find(FarObject);
+            if (previous) UnityEngine.Object.DestroyImmediate(previous.gameObject);
+            var close = new List<Renderer>();
+            var ordered = new List<Material>();
+            var buckets = new Dictionary<Material, List<CombineInstance>>();
+            var toRoot = root.transform.worldToLocalMatrix;
+            foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
+            {
+                if (filter.GetComponent<TMP_Text>()) continue;
+                var renderer = filter.GetComponent<MeshRenderer>();
+                var mesh = filter.sharedMesh;
+                if (!mesh || !renderer || !renderer.enabled) continue;
+                close.Add(renderer);
+                var mats = renderer.sharedMaterials;
+                for (int i = 0; i < mesh.subMeshCount && i < mats.Length; i++)
+                {
+                    var mat = mats[i];
+                    if (!mat) continue;
+                    if (!buckets.TryGetValue(mat, out var elements))
+                    {
+                        buckets.Add(mat, elements = new List<CombineInstance>());
+                        ordered.Add(mat);
+                    }
+                    elements.Add(new CombineInstance {mesh = mesh, subMeshIndex = i, transform = toRoot * filter.transform.localToWorldMatrix});
+                }
+            }
+            var submeshes = new List<CombineInstance>();
+            var temporary = new List<Mesh>();
+            try
+            {
+                foreach (var mat in ordered)
+                {
+                    var mesh = new Mesh {indexFormat = IndexFormat.UInt32};
+                    temporary.Add(mesh);
+                    mesh.CombineMeshes(buckets[mat].ToArray(), true, true);
+                    submeshes.Add(new CombineInstance {mesh = mesh, transform = Matrix4x4.identity});
+                }
+                var combined = AssetDatabase.LoadAssetAtPath<Mesh>(FarMesh);
+                bool create = !combined;
+                if (create) combined = new Mesh {name = "Nereid distant pressure works"};
+                combined.indexFormat = IndexFormat.UInt32;
+                combined.CombineMeshes(submeshes.ToArray(), false, false);
+                if (create) AssetDatabase.CreateAsset(combined, FarMesh);
+                else EditorUtility.SetDirty(combined);
+                var go = new GameObject(FarObject, typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(root.transform, false);
+                go.GetComponent<MeshFilter>().sharedMesh = combined;
+                var far = go.GetComponent<MeshRenderer>();
+                far.sharedMaterials = ordered.ToArray();
+                var group = root.GetComponent<LODGroup>();
+                if (!group) group = root.AddComponent<LODGroup>();
+                group.SetLODs(new[] {new LOD(.70f, close.ToArray()), new LOD(.003f, new Renderer[] {far})});
+                group.RecalculateBounds();
+                AssetDatabase.SaveAssets();
+            }
+            finally
+            {
+                foreach (var mesh in temporary) UnityEngine.Object.DestroyImmediate(mesh);
+            }
+        }
+    }
+}
