@@ -486,7 +486,8 @@ namespace Raid
                     !ship.OutsideDefenseHull(entry,-normal,a.data.scale))) ||
                     !FitsOutsideShield(a.data,pose,facing) || !FitsOutsideShield(a.data,entry,facing) ||
                     DefenseOccupied(pose,null) || DefenseOccupied(entry,null) ||
-                    !DefensePathClear(entry,pose) || !DefensePathClear(a.data.position,entry))continue;
+                    !DefensePathClear(entry,pose) || !DefensePathClear(a.data.position,entry) ||
+                    !ClearPatrolLeg(a.data.kind,entry,pose,-normal,a.data.scale))continue;
                 if(a.data.pose==AttackerPose.Approach)a.data.shieldContact=at;
                 return at;
             }
@@ -494,6 +495,20 @@ namespace Raid
         }
 
         static Vector3 LatchEntry(Vector3 pose,Vector3 normal) => pose+normal*1.52f;
+
+        bool SwimIntoLatch(DefenseAttacker a,Vector3 position,Vector3 normal,float speed,float dt)
+        {
+            // The disc lands flush against the surface. A free-swimming turn at
+            // this distance sweeps the tail into the hull and overshoots the socket.
+            var previous=a.data.position;
+            var facing=Vector3.RotateTowards(a.data.forward,-normal,dt*7.2f,0).normalized;
+            var next=Vector3.MoveTowards(previous,position,speed*dt);
+            if(!OutsideAttackEntry(a.data.kind,next,facing,a.data.scale) ||
+                !DefensePathClear(previous,next) || DefenseOccupied(next,null) ||
+                !SetAttackerPosition(a,next,facing))return false;
+            a.data.velocity=(next-previous)/Mathf.Max(dt,.0001f);
+            return (next-position).sqrMagnitude<.01f && Vector3.Dot(facing,-normal)>.98f;
+        }
 
         void PrepareAttackStroke(DefenseAttacker a,Vector3 look,float dt,Vector3 contactFacing=default)
         {
@@ -585,8 +600,10 @@ namespace Raid
             Vector3 normal=outwards;
             Vector3 destinationAtImpact=strikingField?ContactPosition(a.data,a.data.shieldContact,out normal):a.goal;
             float speed=strikingField && a.data.kind==DefenseSpecies.Remora?a.card.burstSpeed*.7f:a.card.burstSpeed;
-            bool close=Steer(a,destinationAtImpact,speed,dt,prey:a.target,arrival:strikingField?.24f:.62f,
-                contactFacing:strikingField?-normal:default);
+            bool close=strikingField && a.data.kind==DefenseSpecies.Remora?
+                SwimIntoLatch(a,destinationAtImpact,normal,speed,dt):
+                Steer(a,destinationAtImpact,speed,dt,prey:a.target,arrival:strikingField?.24f:.62f,
+                    contactFacing:strikingField?-normal:default);
             if(a.data.kind==DefenseSpecies.Rammer && a.target==null && !a.ramHit)
             {
                 var sweep=a.data.position-prior;
@@ -627,11 +644,11 @@ namespace Raid
                 var vessel=NereidVessel.Active;
                 bool fits=(!vessel || vessel.OutsideDefenseHull(destinationAtImpact,-normal,a.data.scale)) &&
                     DefensePathClear(a.data.position,destinationAtImpact) &&
-                    FitsOutsideShield(a.data,destinationAtImpact,Quaternion.LookRotation(-normal));
+                    FitsOutsideShield(a.data,destinationAtImpact,Quaternion.LookRotation(-normal)) &&
+                    SetAttackerPosition(a,destinationAtImpact,-normal);
                 if(!fits && now<a.until)return;
                 if(fits)
                 {
-                    SetAttackerPosition(a,destinationAtImpact,-normal);
                     a.data.velocity=Vector3.zero;
                 }
                 if(a.data.kind==DefenseSpecies.Remora)
