@@ -33,8 +33,6 @@ namespace Raid
             public DefenseSignal signal;
             public SquidTongueView tongue;
             public DiverMotor tongueVictim;
-            public Renderer[] arrivingSkin;
-            public float handoffAt=-1;
             public SkinnedMeshRenderer squidSkin;
             public TripoSwimRig squidRig;
             public bool captiveCamera;
@@ -63,9 +61,6 @@ namespace Raid
         Material inkMaterial;
         MaterialPropertyBlock inkProperties;
         DefenseAtmosphereView atmosphere;
-        static readonly int RaidPromotion=Shader.PropertyToID("_RaidPromotion");
-        readonly float[] slotHandoffs=new float[DefenseAtmosphereView.SlotCapacity];
-        MaterialPropertyBlock promotionBlock;
         ulong presentedSlots, committedSlots;
         float committedAt;
         int presentedRaid;
@@ -124,7 +119,6 @@ namespace Raid
             {
                 presentedRaid=snapshot.seed;
                 presentedSlots=committedSlots=0;
-                System.Array.Clear(slotHandoffs,0,slotHandoffs.Length);
             }
             visibleIds.Clear();
             foreach(var current in defenseActors)
@@ -137,8 +131,7 @@ namespace Raid
                     var root=model.transform;
                     var start=current.position;
                     var heading=current.forward;
-                    float bank=0, stroke=current.id*2.17f, introducedAt=-1;
-                    Renderer[] arrivingSkin=null;
+                    float bank=0, stroke=current.id*2.17f, effort=0;
                     if(current.slot>=0 && (presentedSlots&(1UL<<current.slot))==0)
                     {
                         var swimmer=SampleDefenseSlot(current.slot);
@@ -147,9 +140,12 @@ namespace Raid
                             start=swimmer.Position;
                             heading=swimmer.Forward;
                             bank=swimmer.Bank;
-                            stroke=DefenseAtmosphereView.SampleStroke(snapshot.seed,current.slot,swimmer,SwarmAge).x;
-                            introducedAt=slotHandoffs[current.slot]=Time.time;
-                            arrivingSkin=root.GetComponentsInChildren<Renderer>();
+                            var motion=DefenseAtmosphereView.SampleStroke(snapshot.seed,current.slot,swimmer,SwarmAge,
+                                (float)(DefenseClock-snapshot.assaultAt));
+                            stroke=motion.x;
+                            effort=motion.y;
+                            if(root.TryGetComponent<TripoSwimRig>(out var rig))
+                                rig.ContinueApproach(DefenseAtmosphereView.ApproachStroke((int)current.kind,rig.skin.sharedMesh.bounds,motion));
                         }
                     }
                     Quaternion rotation=heading.sqrMagnitude>.01f?Quaternion.LookRotation(heading):Quaternion.identity;
@@ -167,8 +163,7 @@ namespace Raid
                     if(visual.tip)visual.tipOrigin=visual.tip.localPosition;
                     visual.currentHeading=root.forward;
                     visual.phase=stroke;
-                    visual.handoffAt=introducedAt;
-                    visual.arrivingSkin=arrivingSkin;
+                    visual.stroke=effort;
                     visual.leftRest=visual.left?visual.left.localRotation:Quaternion.identity;
                     visual.rightRest=visual.right?visual.right.localRotation:Quaternion.identity;
                     visual.jawRest=visual.jaw?visual.jaw.localRotation:Quaternion.identity;
@@ -203,8 +198,7 @@ namespace Raid
                             Mathf.Clamp(current.scale,.62f,1.55f),current.kind==DefenseSpecies.Rammer?1.15f:.72f);
                 }
                 PresentCreatureContacts(visual,current);
-                PresentPromotion(visual);
-                bool danger=current.urgency!=DefenseUrgency.None && visual.handoffAt<0;
+                bool danger=current.urgency!=DefenseUrgency.None;
                 var local=UI.UiRoot.Instance?.Context?.Player;
                 if(local && current.victim==local.OwnerId)danger=false;
                 if(danger && !visual.signal)visual.signal=DefenseSignal.Attach(visual.root);
@@ -239,25 +233,6 @@ namespace Raid
             {
                 var arm=group.GetChild(i);
                 view.arms.Add((arm,arm.localRotation,arm.localScale,side,i));
-            }
-        }
-
-        void PresentPromotion(VisibleAttacker view)
-        {
-            if(view.handoffAt<0)return;
-            float progress=Mathf.Clamp01((Time.time-view.handoffAt)/DefenseAtmosphereView.HandoffSeconds);
-            promotionBlock??=new MaterialPropertyBlock();
-            foreach(var part in view.arrivingSkin)
-            {
-                if(!part)continue;
-                part.GetPropertyBlock(promotionBlock);
-                promotionBlock.SetFloat(RaidPromotion,progress);
-                part.SetPropertyBlock(promotionBlock);
-            }
-            if(progress>=1)
-            {
-                view.handoffAt=-1;
-                view.arrivingSkin=null;
             }
         }
 
@@ -320,15 +295,12 @@ namespace Raid
                 committedSlots=snapshot.promoted;
                 committedAt=Time.time;
             }
-            ulong transitioning=0;
             foreach(var a in defenseActors)
             {
-                if(a.slot<0 || !visibleAttackers.TryGetValue(a.id,out var view))continue;
-                if(view.handoffAt>=0)transitioning|=1UL<<a.slot;
-                else presentedSlots|=1UL<<a.slot;
+                if(a.slot>=0 && visibleAttackers.ContainsKey(a.id))presentedSlots|=1UL<<a.slot;
             }
-            if(Time.time-committedAt>.35f)presentedSlots|=committedSlots&~transitioning;
-            atmosphere.SetPromotedSlots(presentedSlots,slotHandoffs);
+            if(Time.time-committedAt>.35f)presentedSlots|=committedSlots;
+            atmosphere.SetPromotedSlots(presentedSlots);
             atmosphere.Apply(snapshot.seed,(int)snapshot.phase,DefenseAge,DefenseCenter,DefenseConcealment);
         }
 

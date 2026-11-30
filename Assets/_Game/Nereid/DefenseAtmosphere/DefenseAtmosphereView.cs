@@ -10,7 +10,6 @@ namespace Raid.Nereid
         internal const int SpeciesCount = 5;
         internal const int SlotCapacity = 60;
         internal const int LeadSlots = 10;
-        internal const float HandoffSeconds = .18f;
         const int PodCount = 8;
         internal const float WarningDrift = 15f;
         static readonly float[] PodBearings = { 0, -36, 52, -77, 97, 143, -142, 177 };
@@ -25,7 +24,6 @@ namespace Raid.Nereid
         static readonly int Range = Shader.PropertyToID("_Range");
         static readonly int Billow = Shader.PropertyToID("_Billow");
         static readonly int Motion = Shader.PropertyToID("_Motion");
-        static readonly int Handoff = Shader.PropertyToID("_Handoff");
         static DefenseAtmosphereSettings stock;
 
         [SerializeField] DefenseAtmosphereSettings settings;
@@ -48,7 +46,6 @@ namespace Raid.Nereid
         Vector3 approachStart, approachEnd;
         float approachAge, approachSeconds, warningReveal, retreatElapsed, recoveryEntry;
         ulong promoted;
-        float[] handoffs;
         bool hasSwarmClock, bound;
 
         public static DefenseAtmosphereSettings Stock
@@ -254,11 +251,10 @@ namespace Raid.Nereid
             clockFrame = Time.frameCount;
         }
 
-        public void SetPromotedSlots(ulong mask,float[] startedAt)
-        {
-            promoted=mask;
-            handoffs=startedAt;
-        }
+        public void SetPromotedSlots(ulong mask) => promoted=mask;
+
+        internal static Vector4 ApproachStroke(int kind,Bounds bounds,Vector4 motion) =>
+            new(motion.x,motion.y,kind+1,FinFlex[kind]*bounds.size.z*.79f);
 
         public void SetApproach(Vector3 start,Vector3 end,float age,float closing,float anticipation)
         {
@@ -411,19 +407,19 @@ namespace Raid.Nereid
                 swimmer.transform.SetPositionAndRotation(point,bank);
                 swimmer.transform.localScale=unit*pose.Scale;
                 float emerge=phase==1?SwimmerEmergence(raidSeed,i,i<LeadSlots?0:1+(i-LeadSlots)%(PodCount-1),warningReveal):1;
-                float handoff=handoffs!=null && handoffs[i]>0?Mathf.Clamp01((Time.time-handoffs[i])/HandoffSeconds):0;
                 var motion=SampleStroke(raidSeed,i,pose,orbitAge,agedApproach);
                 var rig=approachRigs[pose.Kind];
                 if(rig)
                 {
                     var bounds=rig.skin.sharedMesh.bounds;
-                    float amplitude=FinFlex[pose.Kind]*bounds.size.z*.79f;
-                    approachBlock.SetVector(SchoolStroke,new Vector4(motion.x,motion.y,pose.Kind+1,amplitude));
-                    approachBlock.SetVector(SchoolForm,new Vector4(bounds.min.z,1f/Mathf.Max(.01f,bounds.size.z),handoff,0));
+                    var stroke=ApproachStroke(pose.Kind,bounds,motion);
+                    float amplitude=stroke.w;
+                    approachBlock.SetVector(SchoolStroke,stroke);
+                    approachBlock.SetVector(SchoolForm,new Vector4(bounds.min.z,1f/Mathf.Max(.01f,bounds.size.z),0,0));
                     float rangeFade=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(range*.79f,range,Vector3.Distance(eye.transform.position,point)));
                     approachBlock.SetFloat(Coverage,reveal*emerge*rangeFade);
                     swimmer.SetPropertyBlock(approachBlock);
-                    if(profile.strokeWakeStrength>0 && handoff<=0 && reveal*emerge>.48f && (point-eye.transform.position).sqrMagnitude<74*74 &&
+                    if(profile.strokeWakeStrength>0 && reveal*emerge>.48f && (point-eye.transform.position).sqrMagnitude<74*74 &&
                         Time.time>=nextSwimmerWake[i])
                     {
                         bool squid=pose.Kind==(int)DefenseSpecies.Abductor;
@@ -448,7 +444,6 @@ namespace Raid.Nereid
                     {
                         var block=blocks[pose.Kind,surface];
                         block.SetFloat(Fade,reveal*emerge);
-                        block.SetFloat(Handoff,handoff);
                         block.SetVector(Motion,motion);
                         swimmer.SetPropertyBlock(block,surface);
                     }

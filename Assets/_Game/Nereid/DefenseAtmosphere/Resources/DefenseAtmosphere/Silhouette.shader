@@ -9,7 +9,6 @@ Shader "RAID/Defense/Swarm Silhouette"
         _Range ("Dissolve distance", Float) = 47
         _Billow ("Swim speed and flexibility", Vector) = (5,.22,0,0)
         [HideInInspector] _CloudBatch ("Batched bank", Float) = 0
-        [HideInInspector] _Handoff ("Leave for live swimmer", Range(0,1)) = 0
         [HideInInspector] _Motion ("Stroke, effort, species, pigment", Vector) = (0,1,0,1)
         [HideInInspector] _SrcBlend ("Source blend", Float) = 1
         [HideInInspector] _DstBlend ("Destination blend", Float) = 0
@@ -39,7 +38,7 @@ Shader "RAID/Defense/Swarm Silhouette"
             half _EyeGlow, _Fade, _EyePass;
             float _Range;
             float4 _Billow, _Motion;
-            float _CloudBatch, _Handoff;
+            float _CloudBatch;
             float4 _CloudPoints[110], _CloudHeadings[110], _CloudMotion[110];
             CBUFFER_END
             float3 _NereidReefClarity;
@@ -175,7 +174,6 @@ Shader "RAID/Defense/Swarm Silhouette"
                 half coverage = limit * smoothstep(2.5,5.6,distanceToEye) * _Fade * emergence;
                 float dither = frac(52.9829189 * frac(dot(floor(i.clip.xy), float2(.06711056,.00583715))));
                 clip(coverage - dither - .002);
-                if(_Handoff>0)clip(dither-_Handoff);
 
                 half3 n = FacetNormalWS(i.world,i.normal);
                 half edge = saturate(1 - abs(dot(n,view)));

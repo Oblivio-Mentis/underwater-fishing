@@ -19,7 +19,7 @@ Shader "RAID/Nereid Predator Hide"
         _MembraneKey("Painted tissue mask (normalized vertex RGB, tolerance)",Vector)=(.55,.74,1,.13)
         [HideInInspector] _RaidPromotion("Raid swimmer appearing",Range(0,1))=1
         [PerRendererData] _RaidSchoolStroke("Approach stroke, effort, species, amplitude",Vector)=(0,0,0,0)
-        [PerRendererData] _RaidSchoolForm("Tail Z, inverse body length and handoff",Vector)=(0,0,0,0)
+        [PerRendererData] _RaidSchoolForm("Tail Z and inverse body length",Vector)=(0,0,0,0)
         [HideInInspector] _EncounterClearance("First-person clearance",Float)=0
         [HideInInspector] _RemoraJaw("Remora jaw and length",Vector)=(0,0,0,0)
         [HideInInspector] _RemoraForward("Remora body direction",Vector)=(0,0,0,0)
@@ -66,12 +66,11 @@ Shader "RAID/Nereid Predator Hide"
 
         void ClipSwimmer(float4 positionCS, float distanceToEye)
         {
-            if(_RaidPromotion<.9999 || _EncounterClearance>.01 || _RaidSchoolForm.z>0)
+            if(_RaidPromotion<.9999 || _EncounterClearance>.01)
             {
                 float keep=_EncounterClearance>.01?smoothstep(_EncounterClearance*.70,_EncounterClearance,distanceToEye):1;
                 float threshold=frac(52.9829189*frac(dot(floor(positionCS.xy),float2(.06711056,.00583715))));
                 clip(min(keep,_RaidPromotion)-threshold-.001);
-                if(_RaidSchoolForm.z>0)clip(threshold-_RaidSchoolForm.z);
             }
         }
         ENDHLSL

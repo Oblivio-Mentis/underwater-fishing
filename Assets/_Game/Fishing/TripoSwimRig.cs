@@ -20,6 +20,39 @@ namespace Raid
         BoneWeight[] skinWeights;
         Vector3[] contactVertices;
         int[] bodyTriangles,tailTriangles;
+        Vector4 entryStroke;
+        float entryTime,entryMinZ,entryInvLength;
+
+        internal void ContinueApproach(Vector4 motion)
+        {
+            entryStroke=motion;
+            entryTime=Time.time;
+            var bounds=skin.sharedMesh.bounds;
+            entryMinZ=bounds.min.z;
+            entryInvLength=1f/Mathf.Max(.01f,bounds.size.z);
+        }
+
+        // Match the incoming school's vertex bend at the joints, then transition into
+        // the combat rig while drawing one opaque skin throughout the turn.
+        Vector3 EntryPoint(Vector3 p,float phase)
+        {
+            float aft=1-Mathf.Clamp01((p.z-entryMinZ)*entryInvLength);
+            float amplitude=entryStroke.y*entryStroke.w;
+            if(entryStroke.z==4)
+            {
+                float squeeze=Mathf.Sin(phase)*amplitude*aft;
+                p.x*=1-squeeze*.27f;
+                p.y=p.y*(1-squeeze*.27f)+Mathf.Sin(phase+aft*3)*amplitude*.30f*(1-aft);
+                p.z-=squeeze*.19f;
+            }
+            else
+            {
+                float mask=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.18f,1,aft));
+                p.x+=Mathf.Sin(phase-aft*4.1f)*mask*mask*amplitude;
+                p.y+=Mathf.Cos(phase-aft*3.4f)*mask*amplitude*.15f;
+            }
+            return p;
+        }
 
         internal bool TryContact(bool tail,int triangle,Vector3 barycentric,out Vector3 point,out Vector3 normal)
         {
@@ -39,6 +72,10 @@ namespace Raid
         void LateUpdate()
         {
             if (poseDrivers.Length==0) return;
+            float elapsed=Time.time-entryTime;
+            if(entryStroke.z>0 && elapsed>=.22f)entryStroke=default;
+            float blend=entryStroke.z>0?Mathf.SmoothStep(0,1,elapsed/.22f):1;
+            float phase=entryStroke.x+elapsed*5.5f;
             for (int i=0;i<joints.Length;i++)
             {
                 var driver=poseDrivers[i];
@@ -51,6 +88,14 @@ namespace Raid
                     float wave=Mathf.Sin(delay)*mantleEffort*flex;
                     position+=transform.TransformVector(new Vector3(wave*.19f,Mathf.Cos(delay)*mantleEffort*flex*.12f,0));
                     facing*=Quaternion.Euler(-wave*9,wave*14,0);
+                }
+                if(blend<1)
+                {
+                    var bind=bindPoints[i];
+                    var p=EntryPoint(bind,phase);
+                    var tangent=EntryPoint(bind+Vector3.forward*.02f,phase)-p;
+                    position=Vector3.Lerp(transform.TransformPoint(p),position,blend);
+                    facing=Quaternion.Slerp(transform.rotation*Quaternion.LookRotation(tangent,Vector3.up),facing,blend);
                 }
                 joints[i].SetPositionAndRotation(position,facing);
             }
