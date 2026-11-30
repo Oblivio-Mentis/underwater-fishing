@@ -90,7 +90,7 @@ namespace Raid
                 savePath=Path.Combine(Path.GetDirectoryName(absolute),"raid019-"+Guid.NewGuid().ToString("N")+".json");
             }
             try { team=File.Exists(savePath)?TeamSave.Load(savePath,progression):new TeamProgress(progression); }
-            catch(Exception e) { saveFailed=true; team=new TeamProgress(progression); message.Value="Сохранение несовместимо или повреждено. Запустите новую кампанию из Start-New-Campaign.cmd"; Debug.LogError("[RAID Save] "+e.Message); }
+            catch(Exception e) { saveFailed=true; team=new TeamProgress(progression); message.Value="РЎРѕС…СЂР°РЅРµРЅРёРµ РЅРµСЃРѕРІРјРµСЃС‚РёРјРѕ РёР»Рё РїРѕРІСЂРµР¶РґРµРЅРѕ. Р—Р°РїСѓСЃС‚РёС‚Рµ РЅРѕРІСѓСЋ РєР°РјРїР°РЅРёСЋ РёР· Start-New-Campaign.cmd"; Debug.LogError("[RAID Save] "+e.Message); }
             pendingDepth=team.expeditionDepth;
             feedingRandom=MarineSpawn.NewStream(271828);
             feedingRoll=FeedingRoll;
@@ -107,7 +107,7 @@ namespace Raid
             StartDroppedViews();
             WetCargoShoal.Attach(this);
             snapshot.OnChange+=OnSnapshot;
-            OnSnapshot("",snapshot.Value,false);
+            OnSnapshot("",snapshot.Value,IsServerInitialized);
             interact=new InputAction("Use",InputActionType.Button,"<Keyboard>/e"); interact.Enable();
         }
         public override void OnStopServer()
@@ -119,7 +119,9 @@ namespace Raid
         public override void OnStopClient() { ClearVendingAim();ClearRackParcelViews();StopTechPresentation();StopCrabViews();StopDroppedViews();HideGosha();snapshot.OnChange-=OnSnapshot; interact?.Dispose(); interact=null; localDiver=null; LocalProgress=null; }
         private void OnSnapshot(string oldValue,string newValue,bool server)
         {
-            if(string.IsNullOrEmpty(newValue)) return;
+            // A host already consumed the authoritative callback. FishNet also delivers
+            // its earlier serialized value back through the local client callback.
+            if ((!server && IsServerInitialized) || string.IsNullOrEmpty(newValue)) return;
             view=JsonUtility.FromJson<TeamProgress>(newValue);
             if(rackDisplay)rackDisplay.RefreshLabels(view);
             ApplyLocalTuning();
@@ -174,7 +176,7 @@ namespace Raid
             if(previousHoist!=team.hoistPhase)
             {
                 if(team.hoistPhase==HoistPhase.Returning && team.cargo.Count>0)
-                    message.Value=$"Клеть возвращает остаток груза: {team.cargo.Count} шт.";
+                    message.Value=$"РљР»РµС‚СЊ РІРѕР·РІСЂР°С‰Р°РµС‚ РѕСЃС‚Р°С‚РѕРє РіСЂСѓР·Р°: {team.cargo.Count} С€С‚.";
                 Publish();
                 Save();
             }
@@ -299,7 +301,7 @@ namespace Raid
                     if(threats && threats.WaveActive){Respond(sender,requestId,false,"defense");return;}
                     int chosen=action==WorldAction.DiveOne?1:2;
                     if(chosen==CurrentDepth || !team.CanVisitDepth(chosen) || !AllInside() || team.hoistPhase!=HoistPhase.Loading || team.cargo.Count>0) break;
-                    pendingDepth=chosen; transitionRemaining=tuning.transitionSeconds; message.Value="Changing depth…"; success=true; break;
+                    pendingDepth=chosen; transitionRemaining=tuning.transitionSeconds; message.Value="Changing depthвЂ¦"; success=true; break;
                 case WorldAction.Process: success=factory?ChooseFishRoute(id,CatchDestination.Process):ProcessDeliveredFish(id); break;
                 case WorldAction.Feed:
                     if(factory)success=ChooseFishRoute(id,CatchDestination.Feed);
@@ -443,9 +445,9 @@ namespace Raid
             GUILayout.BeginArea(new Rect(Screen.width-420,16,400,Screen.height-160),GUI.skin.box);
             GUILayout.Label("DEPTH "+depth.Value);
             GUILayout.Label(message.Value);
-            GUILayout.Label("B "+view.biomass+" · Chitin "+view.chitin+" · Scrap "+view.scrap+" · Electronics "+view.electronics);
-            GUILayout.Label("Lifetime "+view.lifetimeCatch+" · Tank "+view.tank.Count+" · Food "+view.offering+" · Hunger "+view.hungerRemaining.ToString("F0")+"s");
-            GUILayout.Label("Cargo "+view.CargoUsed+"/"+view.Capacity(progression)+" · "+view.hoistPhase+" "+view.hoistRemaining.ToString("F0"));
+            GUILayout.Label("B "+view.biomass+" В· Chitin "+view.chitin+" В· Scrap "+view.scrap+" В· Electronics "+view.electronics);
+            GUILayout.Label("Lifetime "+view.lifetimeCatch+" В· Tank "+view.tank.Count+" В· Food "+view.offering+" В· Hunger "+view.hungerRemaining.ToString("F0")+"s");
+            GUILayout.Label("Cargo "+view.CargoUsed+"/"+view.Capacity(progression)+" В· "+view.hoistPhase+" "+view.hoistRemaining.ToString("F0"));
             if(threats!=null) GUILayout.Label(threats.Message);
             bool nearCargo=Vector3.Distance(localDiver.transform.position,CargoLoadingPosition)<tuning.interactionRange;
             bool nearTerminal=CanUseTerminal;
@@ -454,13 +456,13 @@ namespace Raid
                 if(GUILayout.Button("Load carried catch [E]")) Command(WorldAction.LoadCargo,0);
                 if(GUILayout.Button("Start hoist")) Command(WorldAction.Hoist,0);
             }
-            if(nearTerminal) GUILayout.Label("[E] Reservoir terminal · Esc opens cursor");
+            if(nearTerminal) GUILayout.Label("[E] Reservoir terminal В· Esc opens cursor");
             if(nearTerminal && showTerminal)
             {
                 GUI.enabled=CurrentDepth!=1;
-                if(GUILayout.Button("Depth 1 · Biomass / Scrap · light threats")) Command(WorldAction.DiveOne,0);
+                if(GUILayout.Button("Depth 1 В· Biomass / Scrap В· light threats")) Command(WorldAction.DiveOne,0);
                 GUI.enabled=CurrentDepth!=2 && view.CanVisitDepth(2);
-                if(GUILayout.Button("Depth 2 · Chitin / Electronics · dangerous predator")) Command(WorldAction.DiveTwo,0);
+                if(GUILayout.Button("Depth 2 В· Chitin / Electronics В· dangerous predator")) Command(WorldAction.DiveTwo,0);
                 GUI.enabled=true;
                 if(!view.CanVisitDepth(2)) GUILayout.Label("Depth 2 requires Hull I");
                 for(int i=0;i<Mathf.Min(view.tank.Count,8);i++)

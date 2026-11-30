@@ -83,6 +83,8 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _ContactShade: 0.72
+    - _NearBounce: 0.43
     - _CrewWaterFill: 0.95
     - _EdgeReflection: 0.42
     - _AddPrecomputedVelocity: 0

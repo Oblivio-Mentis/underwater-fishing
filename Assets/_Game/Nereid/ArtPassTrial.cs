@@ -24,7 +24,7 @@ namespace Raid.Nereid
             public string name, station, prop;
             public int depth;
             public Vector3 feet, look;
-            public bool shipLocal, benchmark;
+            public bool shipLocal, benchmark, mantleSequence;
         }
         [Serializable] sealed class Sample
         {
@@ -177,7 +177,8 @@ namespace Raid.Nereid
             Vector3 feet=mark.shipLocal?hull.TransformPoint(mark.feet):mark.feet;
             Vector3 look=mark.shipLocal?hull.TransformPoint(mark.look):mark.look;
             var inventory=owner.GetComponent<HarpoonTool>();
-            if(inventory.ActiveSlot!=0)inventory.SelectSlot(0);
+            int slot = mark.prop == "gloves" ? 1 : 0;
+            if (inventory.ActiveSlot != slot) inventory.SelectSlot(slot);
             ShipConsole station=null;
             FishActor featured=null;
             if(!string.IsNullOrEmpty(mark.station))
@@ -259,6 +260,27 @@ namespace Raid.Nereid
                     throw new InvalidOperationException($"Equipped fingers stayed at bind pose: hands {firstPerson:F1}, crew {thirdPerson:F1} degrees.");
                 Debug.Log($"[NEREID DIVER] Live harpoon grip, right finger rotation from bind pose: hands {firstPerson:F1}, crew {thirdPerson:F1} degrees.");
             }
+            if (mark.prop == "gloves" || mark.prop == "glove-grip")
+            {
+                var rig = eye.GetComponentInChildren<DiverAvatarRig>();
+                if (!rig || !rig.rightSleeve) throw new InvalidOperationException("Missing owned gloves");
+                var cloth = rig.rightSleeve.sharedMaterial;
+                var shade = cloth.GetFloat("_ContactShade");
+                var bounce = cloth.GetFloat("_NearBounce");
+                if (shade <= 0) throw new InvalidOperationException("Glove contact shading is off");
+                try
+                {
+                    cloth.SetFloat("_ContactShade", 0);
+                    cloth.SetFloat("_NearBounce", .57f);
+                    UiQaProbe.CaptureArtView(Path.Combine(folder, mark.name + "-Flat.png"));
+                }
+                finally
+                {
+                    cloth.SetFloat("_ContactShade", shade);
+                    cloth.SetFloat("_NearBounce", bounce);
+                }
+            }
+            if (mark.mantleSequence) yield return RecordMantle(mark);
             CaptureImage(mark);
             var sample=new Sample{name=mark.name,depth=mark.depth,eye=eye.transform.position,direction=eye.transform.forward,inside=owner.IsInside};
             if (mark.benchmark && Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-render-stats") >= 0)
@@ -267,6 +289,34 @@ namespace Raid.Nereid
                 yield return Measure(sample);
             using(var process=System.Diagnostics.Process.GetCurrentProcess()) sample.workingSetBytes=process.WorkingSet64;
             result.views.Add(sample);Write();
+        }
+
+        IEnumerator RecordMantle(Mark mark)
+        {
+            var skin = FindAnyObjectByType<NereidCreatureMotion>();
+            if (!skin) throw new InvalidOperationException("Missing animated bow creature");
+            var recorder = FishingRecorder.Begin(Path.Combine(folder, mark.name + "-motion"), 20, 24, true);
+            void Photograph(string name) =>
+                UiQaProbe.CaptureArtView(Path.Combine(folder, mark.name + "-" + name + ".png"));
+            try
+            {
+                skin.PreviewMantleForArtReview("idle");
+                yield return new WaitForSecondsRealtime(2);
+                Photograph("Rest");
+                skin.PreviewMantleForArtReview("feed");
+                yield return new WaitForSecondsRealtime(.45f);
+                Photograph("Swallow");
+                yield return new WaitForSecondsRealtime(1.8f);
+                skin.PreviewMantleForArtReview("charge");
+                yield return new WaitForSecondsRealtime(.9f);
+                Photograph("Irritation");
+                skin.PreviewMantleForArtReview("anger");
+                yield return new WaitForSecondsRealtime(.55f);
+                Photograph("Discharge");
+                yield return new WaitForSecondsRealtime(2);
+            }
+            finally { FishingRecorder.Stop(); }
+            yield return Await("Flush bow recording", () => recorder.Drained, 10);
         }
 
         void CaptureImage(Mark mark)

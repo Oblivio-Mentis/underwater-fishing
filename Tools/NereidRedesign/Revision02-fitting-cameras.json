@@ -1,0 +1,124 @@
+{
+  "cameras": [
+    {
+      "name": "Berth-bed",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 3.4,
+        "y": 0.48,
+        "z": 3.85
+      },
+      "look": {
+        "x": 5.03,
+        "y": 0.44,
+        "z": 3.03
+      }
+    },
+    {
+      "name": "Mill-heads",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": -3.575,
+        "y": 0.48,
+        "z": -9.23
+      },
+      "look": {
+        "x": -3.575,
+        "y": 0.78,
+        "z": -12.59
+      }
+    },
+    {
+      "name": "Port-rise",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": -23,
+        "y": 24,
+        "z": -11
+      },
+      "look": {
+        "x": 0,
+        "y": 1,
+        "z": -8
+      }
+    },
+    {
+      "name": "Starboard-rise",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 26,
+        "y": 20,
+        "z": -10
+      },
+      "look": {
+        "x": 0,
+        "y": 1,
+        "z": -8
+      }
+    },
+    {
+      "name": "Stern-rise",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": -5.4,
+        "y": 13.4,
+        "z": -49
+      },
+      "look": {
+        "x": 0,
+        "y": 1,
+        "z": -13
+      }
+    },
+    {
+      "name": "Bow-rise",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 8.5,
+        "y": 13,
+        "z": 32
+      },
+      "look": {
+        "x": 0,
+        "y": 1,
+        "z": -8
+      }
+    },
+    {
+      "name": "Press-wheel",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": -3.52,
+        "y": 0.48,
+        "z": -12.84
+      },
+      "look": {
+        "x": -4.79,
+        "y": 0.86,
+        "z": -14.37
+      }
+    },
+    {
+      "name": "Gosha-cushion",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 3.93,
+        "y": 0.47,
+        "z": 3.44
+      },
+      "look": {
+        "x": 5.04,
+        "y": 0.54,
+        "z": 3.03
+      }
+    }
+  ]
+}

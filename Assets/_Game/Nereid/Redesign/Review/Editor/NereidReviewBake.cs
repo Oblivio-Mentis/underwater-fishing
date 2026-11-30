@@ -21,6 +21,8 @@ namespace Raid.Nereid.Editor
             {
                 switch (operation)
                 {
+                    case "interior02": NereidIndustrialInterior02.Install(vessel.transform); break;
+                    case "mill02": NereidMillRevision02.Install(vessel.transform); break;
                     case "pressure02": NereidPressureRefit.Install(vessel); NereidPressureRefit.Validate(vessel); break;
                     case "outer02": NereidExteriorRevision02.Install(vessel); break;
                     case "layout": NereidFunctionalRedesign.Install(vessel.transform); break;

@@ -108,7 +108,7 @@ namespace Raid.Nereid
                     if(!captured && seen.All(id=>id!=0))
                     {
                         host.LookAtConsole(target);
-                        UiQaProbe.CapturePeerCamera(Path.Combine(folder,"N16.png"));
+                        UiQaProbe.CaptureArtView(Path.Combine(folder,"N16.png"));
                         specimen=string.Join(", ",seen);captured=true;
                     }
                 }

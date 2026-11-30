@@ -17,6 +17,7 @@ Shader "RAID/Faceted Expedition Equipment"
         _EdgeReflection("Wet alloy edge reflection",Range(0,1))=.42
         _CrewWaterFill("Open-water reflection on distant suit",Range(0,1))=0
         _NearBounce("Near-camera diffuse fill", Range(0,1)) = .57
+        _ContactShade("Glove seams and recessed fittings", Range(0,1)) = 0
         [HideInInspector] _Cull("Cull", Float) = 2
         [HideInInspector] _ZWrite("ZWrite", Float) = 1
     }
@@ -42,7 +43,7 @@ Shader "RAID/Faceted Expedition Equipment"
             CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor;
             half4 _Rubber, _Fabric, _Steel, _LightSteel, _Safety, _Bronze, _Visor;
-            half _FacetWeight, _Metallic, _Smoothness, _NearBounce, _Casing, _EdgeReflection, _CrewWaterFill;
+            half _FacetWeight, _Metallic, _Smoothness, _NearBounce, _Casing, _EdgeReflection, _CrewWaterFill, _ContactShade;
             CBUFFER_END
 
             float _NereidTurbidity;
@@ -59,6 +60,7 @@ Shader "RAID/Faceted Expedition Equipment"
                 half fog:TEXCOORD3;
                 half3 vertexLight:TEXCOORD4;
                 half2 finish:TEXCOORD5;
+                half cavity:TEXCOORD6;
             };
             half3 PartColour(int paint, out half2 finish)
             {
@@ -83,6 +85,7 @@ Shader "RAID/Faceted Expedition Equipment"
                 o.clip=TransformWorldToHClip(o.world);
                 int paint=(int)round(v.paint.r*(255./32.));
                 o.pigment=PartColour(paint, o.finish);
+                o.cavity=v.paint.g * _ContactShade;
                 o.fog=ComputeFogFactor(o.clip.z);
                 o.vertexLight=VertexLighting(o.world,o.normal);
                 return o;
@@ -96,14 +99,18 @@ Shader "RAID/Faceted Expedition Equipment"
                 surface.metallic=saturate(_Metallic*i.finish.x);
                 surface.smoothness=saturate(_Smoothness+i.finish.y);
                 surface.normalTS=half3(0,0,1);
-                surface.occlusion=1;
+                surface.occlusion=1-.66*i.cavity;
                 surface.alpha=1;
                 InputData light=(InputData)0;
                 light.positionWS=i.world;
                 light.positionCS=i.clip;
                 light.normalWS=n;
                 light.viewDirectionWS=SafeNormalize(GetWorldSpaceViewDir(i.world));
-                light.shadowCoord=TransformWorldToShadowCoord(i.world);
+                #if defined(_MAIN_LIGHT_SHADOWS_SCREEN) && !defined(_SURFACE_TYPE_TRANSPARENT)
+                    light.shadowCoord=float4(GetNormalizedScreenSpaceUV(i.clip),0,1);
+                #else
+                    light.shadowCoord=TransformWorldToShadowCoord(i.world);
+                #endif
                 light.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.clip);
                 // Near the helmet the probe often samples black. Water above and light
                 // reflected off the suit give the foreground a broad, directional fill.
@@ -122,7 +129,7 @@ Shader "RAID/Faceted Expedition Equipment"
                 half cone=smoothstep(_NereidLampCone.x,max(_NereidLampCone.y,_NereidLampCone.x+.001),
                     dot(lampToPart*rsqrt(r2),_NereidLampForward.xyz));
                 float irradiance=_NereidLampForward.w*cone/r2;
-                half3 bounce=light.bakedGI*surface.albedo;
+                half3 bounce=light.bakedGI*surface.albedo*surface.occlusion;
                 lit=min(lit,bounce)+max(0.,lit-bounce)/(1.+irradiance*.55);
                 // Broad neoprene stays matte. The lamp and the overhead water pick out
                 // a small band on machined rails, wrist hardware and the edges of the spool.
@@ -143,6 +150,9 @@ Shader "RAID/Faceted Expedition Equipment"
                 half3 suit = surface.albedo * (.18 + .92*facingWater);
                 half3 glass = half3(.15,.33,.40)*(.35+skyReflection*skyReflection)*(visor+.46*metal);
                 lit += (suit+glass) * visibleWater * lerp(1.,.16,depth);
+                // Direct light still reaches the open knuckles. Seams under the cuff
+                // and between the fingers scatter much less reflected lamp light.
+                lit *= 1-.18*i.cavity;
                 half peak=max(lit.r,max(lit.g,lit.b));
                 // In the central cone of another diver's lamp irradiance can rise by
                 // orders of magnitude. Compress in pigment space so dark neoprene
