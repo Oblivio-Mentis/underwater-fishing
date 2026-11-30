@@ -122,6 +122,27 @@ namespace Raid
             Vector3 arrival=d.DefenseCenter+bearing*55+Vector3.up*3.8f;
             if(!d.TryDefenseWindow(d.Defense.approachEnd,d.Defense.approachStart,out var eyeAtWindow))
                 throw new InvalidOperationException("No window with a clear line to the approaching shoal");
+            if(Array.IndexOf(args,"-raid-grade-plates")>=0)
+            {
+                var reefEye=new Vector3(24.69f,-9.09f,-18.10f);
+                for(int sample=0;sample<2;sample++)
+                {
+                    if(sample==1)await Wait(()=>d.DefenseCountdown<3,"blackout on the approaching wing",55);
+                    for(int station=0;station<3;station++)
+                    {
+                        Vector3 eye=station<2?eyeAtWindow:reefEye;
+                        Vector3 target=station switch {0=>d.Defense.approachEnd,
+                            1=>eyeAtWindow-bearing*8+vessel.transform.forward*3.5f,_=>new Vector3(43,-14,-49)};
+                        host.Teleport(eye-Vector3.up*.60f);
+                        float end=Time.unscaledTime+.56f;
+                        do{host.LookAtConsole(target);await Awaitable.EndOfFrameAsync();}while(Time.unscaledTime<end);
+                        report.Check(host.IsInside==(station<2),$"Station {station} has the intended water state.");
+                        UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,$"grade-{station}-{sample}.png"),960,false);
+                    }
+                }
+                report.phase="done";
+                return;
+            }
             host.Teleport(eyeAtWindow-Vector3.up*.60f);
             await Awaitable.WaitForSecondsAsync(.24f);
             var windowFocus=Vector3.Lerp(d.Defense.approachEnd,d.Defense.approachStart,.43f);
