@@ -29,7 +29,6 @@ namespace Raid.Editor
                 if(current.goshaJunkSites==null || current.goshaJunkSites.Length==0)
                 {
                     Undo.RecordObject(current,"Migrate encounter defaults");
-                    if(!current.shallows.krakenSite)current.shallows.krakenEnabled=false;
                     if(current.shallows.eelPatrol==null || current.shallows.eelPatrol.Length==0)current.shallows.eelEnabled=false;
                     InstallJunkSites(current,vessel.transform,Find<GoshaReceiver>(),Find<NereidPressureDoors>());
                 }
@@ -204,10 +203,8 @@ namespace Raid.Editor
                 : new[]{new Vector3(48,-8,-62), new Vector3(56,-8,-77)};
             return new ExpeditionLayout.Depth
             {
-                krakenEnabled=deep,
                 anglerTerritories=territories.Select((point,i)=>Marker(group,$"Сталкер · зона {i+1}",point)).ToArray(),
                 raiderArrival=Marker(group,"Налётчик · прибытие",tuning.waveSpawn),
-                krakenSite=deep?Marker(group,"Кракен · место на дне",tuning.krakenAnchor):null,
                 eelPatrol=deep?ThreatDirector.DefaultEelPatrol.Select((p,i)=>Marker(group,$"Угорь · патруль {i+1}",p)).ToArray():null
             };
         }

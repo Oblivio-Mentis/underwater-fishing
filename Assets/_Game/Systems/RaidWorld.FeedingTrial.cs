@@ -88,15 +88,15 @@ namespace Raid
             yield return new WaitForSeconds(2);
             Check(world.View.gamePhase==GameCyclePhase.Night && (world.View.feedingTimer==null || world.View.feedingTimer.hiddenFeedingTime==0),"Client receives night without hidden algorithm");
             Check(!FishActor.ServerSchool.Any(f=>f && f.IsFreeSwimming),"Night suppresses all free swimming fish");
-            end=Time.realtimeSinceStartup+12;
-            while(world.threats && !world.threats.Reef.HasKraken && Time.realtimeSinceStartup<end)yield return null;
-            Check(world.threats && world.threats.Reef.HasKraken && !world.threats.Reef.HasClam &&
-                !world.threats.Reef.HasEel && !world.threats.ExtraNightEelActive,"Shallow night activates the Kraken and keeps the retired reef encounters absent");
+            yield return new WaitForSeconds(1.3f);
+            Check(world.threats && world.threats.Reef.Active && !world.threats.Reef.Deep &&
+                !world.threats.HasRetiredRiftCreature() && !world.threats.Reef.HasClam &&
+                !world.threats.Reef.HasEel && !world.threats.ExtraNightEelActive,"Shallow night leaves retired encounters absent");
             world.StageDeepNightFeedingTrial();
-            end=Time.realtimeSinceStartup+15;
-            while(!world.threats.Reef.HasKraken && Time.realtimeSinceStartup<end)yield return null;
-            Check(world.CurrentDepth==2 && world.threats.Reef.HasKraken && !world.threats.Reef.HasClam &&
-                !world.threats.Reef.HasEel && !world.threats.ExtraNightEelActive,"Deep night preserves the Kraken without primary or additional eel spawns");
+            yield return new WaitForSeconds(1.3f);
+            Check(world.CurrentDepth==2 && world.threats.Reef.Active && world.threats.Reef.Deep &&
+                !world.threats.HasRetiredRiftCreature() && !world.threats.Reef.HasClam &&
+                !world.threats.Reef.HasEel && !world.threats.ExtraNightEelActive,"Deep night leaves retired encounters absent");
             ScreenCapture.CaptureScreenshot(Path.Combine(Folder,"night.png"));
             var debugPanel=new Raid.UI.CheatPanel(Raid.UI.UiRoot.Instance);
             debugPanel.Open(DiverMotor.ServerDivers.First(d=>d && d.IsOwner));

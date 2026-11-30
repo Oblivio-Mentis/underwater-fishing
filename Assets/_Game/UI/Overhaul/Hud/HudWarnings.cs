@@ -60,9 +60,8 @@ namespace Raid.UI
                 var reef=threats.Reef;
                 float facing=0;
                 bool eel=reef.Deep && reef.EelPhase>=2 && (reef.Eel-p.transform.position).sqrMagnitude<4*4;
-                bool kraken=reef.Deep && reef.KrakenPhase==2 && (reef.Sweep-p.transform.position).sqrMagnitude<5*5;
                 if(eel)facing=Vector3.Dot(p.transform.right,(reef.Eel-p.transform.position).normalized);
-                if(eel || kraken){hurtUntil=now+1.7f;hurtSide=facing;}
+                if(eel){hurtUntil=now+1.7f;hurtSide=facing;}
             }
             lastAir=p.Oxygen;lastHealth=p.Health;
             if(p.IsInside)airBand=0;
@@ -135,8 +134,7 @@ namespace Raid.UI
             if(ReefHabitats.InShelter(here))return false;
             var r=t.Reef;
             return t.OceanAttackNear(here,c.Player.OwnerId) || ((t.AnglerStage == ThreatDirector.HuntStage.Pursuit) && (here-t.AnglerPosition).sqrMagnitude<13f*13f)
-                || (r.Deep && r.EelPhase==2 && (here-r.Eel).sqrMagnitude<7f*7f)
-                || (r.Deep && r.KrakenPhase==1 && (here-r.Sweep).sqrMagnitude<4.3f*4.3f);
+                || (r.Deep && r.EelPhase==2 && (here-r.Eel).sqrMagnitude<7f*7f);
         }
         internal void Animate()
         {

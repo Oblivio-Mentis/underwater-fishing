@@ -29,10 +29,7 @@ namespace Raid.Nereid
         {
             var threats=ThreatDirector.Instance;
             if(threats==null)return 0;
-            float danger=threats.NearbyDanger(p);
-            var r=threats.Reef;
-            if(r.HasKraken)danger=Mathf.Max(danger,1-Mathf.InverseLerp(2.7f,6f,Vector3.Distance(p,ThreatDirector.Rift)));
-            return danger;
+            return threats.NearbyDanger(p);
         }
 
         internal static float RiskLimit(float caution)=>.805f-.40f*Mathf.Clamp01(caution);

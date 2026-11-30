@@ -37,8 +37,27 @@ namespace Raid
                     do{owner.LookAtConsole(target);await Awaitable.NextFrameAsync();}while(Time.unscaledTime<wait);
                     UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,$"reef-{depth}-{i}.png"),960,false);
                 }
-                report.Check(!GameObject.Find("Донный капкан") && !GameObject.Find("Petal hinge 0") && !GameObject.Find("Mantle over the rift"),
+                report.Check(!GameObject.Find("Донный капкан") && !GameObject.Find("Petal hinge 0"),
                     $"No shell trap or hinged valves in the expedition on depth {depth}.");
+                var team=world.Team;
+                var period=team.gamePhase;
+                float elapsed=team.dayElapsed,remaining=team.nightRemaining;
+                foreach(bool night in new[]{false,true})
+                {
+                    team.gamePhase=night?GameCyclePhase.Night:GameCyclePhase.Day;
+                    team.dayElapsed=0;
+                    team.nightRemaining=60;
+                    await Awaitable.WaitForSecondsAsync(1.6f);
+                    report.Check(world.IsNight==night && world.threats.Reef.Active && world.threats.Reef.Deep==(depth==2) &&
+                        !world.threats.HasRetiredRiftCreature(),
+                        $"Depth {depth} {(night?"night":"day")}: no rift creature, inactive mesh, silt or sweep.");
+                }
+                team.gamePhase=period;
+                team.dayElapsed=elapsed;
+                team.nightRemaining=remaining;
+                report.Check(world.expeditionLayout && world.expeditionLayout.chargeAperture &&
+                    UnityEngine.Object.FindAnyObjectByType<Nereid.NereidFeedingReaction>(FindObjectsInactive.Include),
+                    "The separate ship mouth and its feeding reaction are present.");
             }
             report.phase="done";
         }

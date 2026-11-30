@@ -237,21 +237,14 @@ namespace Raid.Nereid.Editor
             threats.ReleaseCageAnimal("NetEel",diver.transform.position);
             CheckRetiredEncounters();
             Place(deck);
-            yield return Wait("Rift has a Kraken",()=>threats.Reef.HasKraken,15);
             Place(ThreatDirector.Rift+new Vector3(0,3.1f,4.2f));
             Hoist();
-            yield return Wait("Sustained winch telegraphs locked Kraken sweep",()=>threats.Reef.KrakenPhase==1,6);
-            health=diver.Oxygen;
-            yield return Wait("Exposed target takes Kraken sweep",()=>threats.Reef.KrakenPhase==2&&diver.Oxygen<=health-22&&threats.Message.Contains("Кракен"),4);
-
-            Stage(2);
-            yield return Wait("Rift reset for escape with a Kraken",()=>threats.Reef.Deep&&threats.Reef.HasKraken,15);
-            Place(ThreatDirector.Rift+new Vector3(0,3.1f,4.2f));
-            Hoist();
-            yield return Wait("Second sweep telegraphs",()=>threats.Reef.KrakenPhase==1,6);
-            health=diver.Oxygen;Vector3 locked=threats.Reef.Sweep;
-            Place(locked+Vector3.forward*7.3f);
-            yield return Wait("Swimming out of the locked area avoids hit",()=>threats.Reef.KrakenPhase==2&&Vector3.Distance(locked,threats.Reef.Sweep)<.1f&&diver.Oxygen>health-8,4);
+            var watching=Time.time+6;
+            yield return Wait("A cargo hoist over the former lair leaves the seabed clear",()=>
+            {
+                CheckRetiredEncounters();
+                return Time.time>=watching;
+            },10);
         }
 
         static bool LandscapeReady(bool deep)
@@ -344,9 +337,9 @@ namespace Raid.Nereid.Editor
         static void CheckRetiredEncounters()
         {
             var view=threats.transform.Find("Fishing-ground encounters");
-            if(threats.Reef.HasClam || threats.Reef.HasEel || threats.ExtraNightEelActive ||
+            if(threats.HasRetiredRiftCreature() || threats.Reef.HasClam || threats.Reef.HasEel || threats.ExtraNightEelActive ||
                 (view && (view.Find("Донный капкан") || view.Find("Сетевик"))))
-                throw new InvalidOperationException("The ordinary expedition spawned the retired clam or NetEel.");
+                throw new InvalidOperationException("The ordinary expedition spawned a retired rift kraken, clam or NetEel.");
         }
 
         static void Hoist()

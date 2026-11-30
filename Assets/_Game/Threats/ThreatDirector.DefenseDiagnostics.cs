@@ -11,6 +11,16 @@ namespace Raid
         string debugAppetite="60", debugCycle="0";
         bool debugLarge;
 
+        public bool HasRetiredRiftCreature()
+        {
+            var state=Reef;
+            if(state.HasKraken || state.KrakenPhase!=0 || state.Sweep!=default || state.Kraken!=default)return true;
+            foreach(var part in GetComponentsInChildren<Transform>(true))
+                if(part.name is "Кракен" or "Kraken mantle" or "Mantle over the rift" or "Resting arms at the fissure" or
+                    "Rift eyes" or "Sweeping arm" or "Rising silt" or "Sweep shadow")return true;
+            return false;
+        }
+
         internal bool DefenseFixtureSpawn(DefenseSpecies species,bool large,int group,float distance)
         {
             if(!IsServerInitialized || Defense.phase!=DefensePhase.Assault || attackers.Count>=defenseTuning.maximumActive)return false;

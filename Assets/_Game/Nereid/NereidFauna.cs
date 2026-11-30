@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Raid.Nereid
 {
@@ -8,31 +7,13 @@ namespace Raid.Nereid
     {
         static readonly Color Pale=new(.66f,.66f,.46f),Dark=new(.061f,.104f,.137f);
         readonly List<Object> owned=new();
-        ThreatTuning tuning;
-        Material skin,luminous,mud;
-        Transform eel,kraken,warning,shadow;
-        Transform krakenMantle,eelPhotophores;
-        FlexibleBody eelBody,strikingArm;
+        Material skin,luminous;
+        Transform eel,eelPhotophores;
+        FlexibleBody eelBody;
         TripoSwimRig eelRig;
         Vector3[] eelPath;
-        ParticleSystem silt;
-        byte previousKraken;
-        bool first;
         bool firstEel=true;
         float nextEelStroke;
-
-        public void Build(ThreatTuning tuning)
-        {
-            this.tuning=tuning;
-            skin=Material("NereidReef","Reef fauna");luminous=Material("NereidReef","Photophores");
-            skin.SetFloat("_Hide",1);luminous.SetFloat("_Glow",1.35f);
-            mud=Material("NereidSilt","Silt bloom");
-            MakeKraken();
-            kraken.localScale=Vector3.one*tuning.krakenScale;
-            // The warned strike area stays centred on the server snapshot.
-            shadow.localScale=warning.localScale=Vector3.one/tuning.krakenScale;
-            first=true;
-        }
 
         Material Material(string shader,string name)
         {
@@ -82,55 +63,12 @@ namespace Raid.Nereid
             eelPhotophores = Part(eel,"Hunting photophores",eyes,luminous);
         }
 
-        void MakeKraken()
-        {
-            kraken=Node(transform,"Кракен",ThreatDirector.Rift);
-            var body=new ReefGeometry();
-            // The rift animal lives below the substrate. Only its arms and
-            // eyes break the sand as the winch attracts a strike.
-            for(int i=0;i<7;i++)
-            {
-                float a=i*2*Mathf.PI/7;
-                Vector3 d=new(Mathf.Cos(a),0,Mathf.Sin(a)),side=Vector3.Cross(d,Vector3.up);
-                body.Tube(new[]{d*1.3f,d*2.8f+Vector3.down*.76f,d*4.4f+side*.8f+Vector3.down*1.5f,d*5.7f+side*.93f+Vector3.down*.9f,d*6.3f+side*.48f+Vector3.down*.45f},
-                    new[]{.64f,.49f,.31f,.16f,.018f},new Color(.16f,.116f,.21f),10,.85f);
-            }
-            krakenMantle = Node(kraken,"Kraken mantle",Vector3.zero);
-            Part(krakenMantle,"Resting arms at the fissure",body,skin);
-            var eyes=new ReefGeometry();
-            for(int s=-1;s<=1;s+=2)
-                eyes.Tube(new[]{new Vector3(s*1.1f,.08f,-1.14f),new(s*1.33f,.18f,-1.42f),new(s*1.52f,.23f,-1.5f)},new[]{.04f,.19f,.03f},new Color(.86f,.28f,.055f),9,.5f);
-            Part(krakenMantle,"Rift eyes",eyes,luminous);
-            strikingArm=new FlexibleBody(this,kraken,"Sweeping arm",25,.71f,new Color(.21f,.15f,.24f),skin);
-
-            warning=Node(kraken,"Rising silt",Vector3.zero);
-            silt=warning.gameObject.AddComponent<ParticleSystem>();
-            silt.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main=silt.main;main.playOnAwake=false;main.loop=true;main.startColor=new ParticleSystem.MinMaxGradient(new Color(.27f,.31f,.23f,.66f),new Color(.49f,.45f,.31f,.39f));
-            main.startLifetime=new ParticleSystem.MinMaxCurve(1.1f,1.8f);main.startSpeed=new ParticleSystem.MinMaxCurve(.45f,1.4f);main.startSize=new ParticleSystem.MinMaxCurve(.65f,1.5f);main.maxParticles=75;main.simulationSpace=ParticleSystemSimulationSpace.World;
-            var emission=silt.emission;emission.rateOverTime=30;
-            var shape=silt.shape;shape.shapeType=ParticleSystemShapeType.Cone;shape.radius=2.25f;shape.angle=19;shape.rotation=new Vector3(-90,0,0);
-            var col=silt.colorOverLifetime;col.enabled=true;
-            var gradient=new Gradient();gradient.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.white,1)},
-                new[]{new GradientAlphaKey(0,0),new GradientAlphaKey(.85f,.2f),new GradientAlphaKey(0,1)});col.color=gradient;
-            silt.GetComponent<ParticleSystemRenderer>().sharedMaterial=mud;
-            shadow=Node(kraken,"Sweep shadow",Vector3.zero);
-            var patch=new Mesh{name="Rift shadow"};
-            patch.vertices=new[]{new Vector3(-3.7f,0,-3.7f),new(3.7f,0,-3.7f),new(3.7f,0,3.7f),new(-3.7f,0,3.7f)};
-            patch.uv=new[]{Vector2.zero,Vector2.right,Vector2.one,Vector2.up};
-            var ink=new Color(.018f,.035f,.042f,.85f);patch.colors=new[]{ink,ink,ink,ink};
-            patch.triangles=new[]{0,2,1,0,3,2};patch.RecalculateBounds();owned.Add(patch);
-            shadow.gameObject.AddComponent<MeshFilter>().sharedMesh=patch;
-            var shade=shadow.gameObject.AddComponent<MeshRenderer>();shade.sharedMaterial=mud;shade.shadowCastingMode=ShadowCastingMode.Off;
-            shadow.gameObject.SetActive(false);
-        }
-
         internal void BuildEelOnly(ThreatTuning tuning)
         {
             skin=Material("NereidReef","Night eel skin");
             luminous=Material("NereidReef","Night eel photophores");
             skin.SetFloat("_Hide",1);luminous.SetFloat("_Glow",1.35f);
-            MakeEel();eel.localScale=Vector3.one*tuning.eelScale;first=true;
+            MakeEel();eel.localScale=Vector3.one*tuning.eelScale;
         }
         internal void PresentEelOnly(ThreatDirector.ReefSnapshot state)
         {
@@ -171,59 +109,6 @@ namespace Raid.Nereid
                 if (eelPhotophores) eelPhotophores.localScale = Vector3.one * (state.EelPhase == 1 ? 1 + .12f * Mathf.Sin(t*14) : 1);
             }
             firstEel=false;
-        }
-
-        public void Present(ThreatDirector.ReefSnapshot state)
-        {
-            float t=Time.time,blend=first||!kraken.gameObject.activeSelf?1:1-Mathf.Exp(-Time.deltaTime*9);
-            kraken.position = state.Kraken;
-            if(state.HasEel && !eel)
-            {
-                MakeEel();
-                eel.localScale=Vector3.one*tuning.eelScale;
-            }
-            if(eel)PresentEelOnly(state);
-            kraken.gameObject.SetActive(state.HasKraken);
-            if (state.HasKraken)
-            {
-                float breath = Mathf.Sin(t * .9f) * .035f;
-                float emerge = state.KrakenPhase == 1 ? .72f : state.KrakenPhase == 2 ? 1f : 0;
-                krakenMantle.localPosition = Vector3.Lerp(krakenMantle.localPosition,Vector3.up * (emerge * 1.2f + breath),blend);
-                krakenMantle.localScale = new Vector3(1 + breath,1 - breath * .5f,1 + breath);
-
-                Vector3 rest=new(-4.2f,.15f,3.45f);
-                Vector3 destination=state.KrakenPhase is 1 or 2?kraken.InverseTransformPoint(state.Sweep):rest;
-                if(state.KrakenPhase==1)destination=Vector3.Lerp(rest,destination,.38f)+Vector3.up*1.8f;
-                if(state.KrakenPhase==2)destination+=Vector3.up*.33f;
-                var oldTip=strikingArm.Path[strikingArm.Count-1];
-                var tip=first?rest:Vector3.Lerp(oldTip,destination,1-Mathf.Exp(-Time.deltaTime*(state.KrakenPhase==2?13:4)));
-                for(int i=0;i<strikingArm.Count;i++)
-                {
-                    float u=i/(float)(strikingArm.Count-1);
-                    strikingArm.Path[i]=Vector3.Lerp(Vector3.forward,tip,u)+Vector3.up*Mathf.Sin(u*Mathf.PI)*(1.1f+tip.magnitude*.12f)+Vector3.right*Mathf.Sin(u*4+t*1.5f)*.48f*u;
-                }
-                strikingArm.Deform();
-                if(previousKraken!=state.KrakenPhase)
-                {
-                    if(state.KrakenPhase==1)
-                    {
-                        warning.position=new Vector3(state.Sweep.x,-16.8f,state.Sweep.z);
-                        var start=state.Sweep+Vector3.up*.1f;
-                        float closest=float.PositiveInfinity;
-                        foreach(var hit in Physics.RaycastAll(start,Vector3.down,40,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
-                        {
-                            if(hit.distance>=closest || hit.collider.GetComponentInParent<DiverMotor>()!=null || hit.normal.y<.45f)continue;
-                            closest=hit.distance;warning.position=hit.point+hit.normal*.12f;
-                            shadow.rotation=Quaternion.FromToRotation(Vector3.up,hit.normal);
-                        }
-                        shadow.position=warning.position;shadow.gameObject.SetActive(true);
-                        silt.Play();
-                    }
-                    else if(state.KrakenPhase!=2){silt.Stop();shadow.gameObject.SetActive(false);}
-                }
-            }
-            if (!state.HasKraken && shadow.gameObject.activeSelf) { silt.Stop(); shadow.gameObject.SetActive(false); }
-            previousKraken=state.KrakenPhase;first=false;
         }
 
         sealed class FlexibleBody

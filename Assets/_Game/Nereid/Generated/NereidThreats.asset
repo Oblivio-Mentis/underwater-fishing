@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: NereidThreats
   m_EditorClassIdentifier: Assembly-CSharp::Raid.ThreatTuning
   eelScale: 2
-  krakenScale: 1.8
   predatorSpawn: {x: 50, y: -13, z: -69}
   waveSpawn: {x: 28, y: 1.5, z: -28}
   airlockWaypoint: {x: 12, y: 1.5, z: -28}

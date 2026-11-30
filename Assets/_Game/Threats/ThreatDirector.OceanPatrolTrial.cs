@@ -50,7 +50,7 @@ namespace Raid
                     for(int frame=0;frame<48;frame++)
                     {
                         await Awaitable.WaitForSecondsAsync(.25f);
-                        if(director.Reef.HasClam || director.Reef.HasEel || director.ExtraNightEelActive)
+                        if(director.Reef.HasKraken || director.Reef.KrakenPhase!=0 || director.Reef.HasClam || director.Reef.HasEel || director.ExtraNightEelActive)
                             throw new InvalidOperationException($"Depth {tier} spawned a retired reef encounter.");
                         for(int i=0;i<actors.Length;i++)
                         {

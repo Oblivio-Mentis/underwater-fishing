@@ -24,11 +24,11 @@ namespace Raid
             return marker?marker.position:DefaultEelPatrol[Mathf.Clamp(index,0,DefaultEelPatrol.Length-1)];
         }
         readonly RaycastHit[] huntHits = new RaycastHit[16];
-        public static Vector3 Rift => Instance && Instance.Reef.HasKraken ? Instance.Reef.Kraken : Instance && Instance.tuning ? Instance.KrakenArrival : new Vector3(48,-14,-50);
+        public static Vector3 Rift => new(48,-14,-50);
         readonly SyncVar<ReefSnapshot> reefState=new();
         public ReefSnapshot Reef => reefState.Value;
         const float ThinkPeriod=.12f;
-        float reefArrivalAt, nextThink,krakenCharge,krakenClock;
+        float reefArrivalAt, nextThink;
         sealed class EelMemory
         {
             internal float cooldown,delay,blindTime,routeAt;
@@ -37,6 +37,7 @@ namespace Raid
             internal DiverMotor target;
         }
         EelMemory mainEel=new();
+        GameObject reefGroup;
         NereidFauna reefView;
         ReefEncounterAudio reefAudio;
         void ResetReef()
@@ -44,7 +45,7 @@ namespace Raid
             reefState.Value=default;
             ResetNightEncounters();
             mainEel.target=null;ResetAngler();
-            nextThink=mainEel.cooldown=mainEel.delay=krakenClock=krakenCharge=0;
+            nextThink=mainEel.cooldown=mainEel.delay=0;
             reefArrivalAt=0; mainEel.blindTime=mainEel.routeAt=0;
             mainEel.waypoint=0;
         }
@@ -66,27 +67,22 @@ namespace Raid
             // Keep the legacy fields in the published snapshot for existing FishNet readers.
             reef.HasClam=reef.ClamClosed=false;
             reef.Clam=default;
-            bool night=w.IsNight;
+            reef.HasKraken=false;
+            reef.KrakenPhase=0;
+            reef.Kraken=reef.Sweep=default;
             if(!EelEnabled && reef.HasEel)
             {
                 reef.HasEel=false;
                 reef.EelPhase=0;
                 mainEel.target=null;
             }
-            if(!night && !(SpawnLayout?.krakenEnabled??reef.Deep))reef.HasKraken=false;
-            bool seekEel=EelEnabled && !reef.HasEel;
-            bool seekKraken=(night || (SpawnLayout?.krakenEnabled??reef.Deep)) && !reef.HasKraken;
-            if (Time.time >= reefArrivalAt && (seekEel || seekKraken))
+            if(EelEnabled && !reef.HasEel && Time.time>=reefArrivalAt && Time.time>=nextCagedEelArrival)
             {
-                reefArrivalAt = Time.time + 1;
-                if (seekKraken) reef.HasKraken = TryBottomSite(KrakenArrival, tuning.krakenArrivalRadius, 1.8f*tuning.krakenScale, out reef.Kraken);
-                if (seekEel && Time.time >= nextCagedEelArrival) reef.HasEel = TryEelEntry(ref reef);
+                reefArrivalAt=Time.time+1;
+                reef.HasEel=TryEelEntry(ref reef);
             }
-            bool winch=w.Team.hoistPhase==HoistPhase.Raising || w.Team.hoistPhase==HoistPhase.Returning;
-            bool movingWinch=winch&&w.container!=null;
             if (reef.HasEel) TickEel(ref reef,dt,ref main);
             TickNightEncounters(ref main,dt);
-            if (reef.HasKraken) TickKraken(ref reef,dt,movingWinch,ref main);
             reefState.Value=reef;
         }
 
@@ -114,22 +110,6 @@ namespace Raid
             return false;
         }
 
-        bool TryBottomSite(Vector3 anchor, float spread, float radius, out Vector3 site)
-        {
-            site = default;
-            for (int i = 0; i < 20; i++)
-            {
-                var candidate = anchor + MarineSpawn.Scatter(anglerRandom, spread);
-                if (!MarineSpawn.Floor(depthTier, candidate, out var floor) || floor.normal.y < .88f) continue;
-                var centre = floor.point + Vector3.up * (radius + .25f);
-                if (!ReefHabitats.CanArrive(centre, 7, 12) || FishActor.InCage(centre) ||
-                    Physics.CheckSphere(centre, radius, obstacleMask, QueryTriggerInteraction.Ignore)) continue;
-                site = floor.point;
-                return true;
-            }
-            return false;
-        }
-
         public float NearbyDanger(Vector3 eye, bool engagedAnglerOnly=false)
         {
             var r=reefState.Value;
@@ -143,7 +123,6 @@ namespace Raid
                     nearest=Mathf.Min(nearest,Vector3.Distance(eye,main.PredatorPosition));
                 if(r.HasEel)nearest=Mathf.Min(nearest,Vector3.Distance(eye,r.Eel));
                 if(nightEelState.Value.HasEel)nearest=Mathf.Min(nearest,Vector3.Distance(eye,nightEelState.Value.Eel));
-                if(r.KrakenPhase!=0)nearest=Mathf.Min(nearest,Vector3.Distance(eye,r.Sweep));
             }
             return 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(2,13,nearest));
         }
@@ -250,31 +229,6 @@ namespace Raid
             reef.Eel = step;
         }
 
-        void TickKraken(ref ReefSnapshot reef,float dt,bool winch,ref ThreatSnapshot main)
-        {
-            if(reef.KrakenPhase==0)
-            {
-                krakenCharge=winch?krakenCharge+dt:Mathf.Max(0,krakenCharge-dt*.45f);
-                if(krakenCharge<2.7f)return;
-                var target=NearestVisible(reef.Kraken+Vector3.up*2,22);
-                if(target==null)return;
-                // Lock the strike area when the shadow appears. Swimming away or behind cover remains effective.
-                reef.Sweep=target.transform.position;
-                reef.KrakenPhase=1;krakenClock=2;krakenCharge=0;return;
-            }
-            krakenClock-=dt;
-            if(krakenClock>0)return;
-            if(reef.KrakenPhase==1)
-            {
-                foreach(var diver in DiverMotor.ServerDivers)
-                    if(CanPursue(diver) && Vector3.Distance(diver.transform.position,reef.Sweep)<3.7f && ClearTo(reef.Kraken+Vector3.up*2,diver))
-                    {diver.DamageFromCreature(26);diver.ApplyExternalMotion((diver.transform.position-reef.Kraken).normalized*1.5f);main.Message="Кракен ударил в открытом проходе.";}
-                reef.KrakenPhase=2;krakenClock=.85f;
-            }
-            else if(reef.KrakenPhase==2){reef.KrakenPhase=3;krakenClock=6;}
-            else reef.KrakenPhase=0;
-        }
-
         bool StrikeReef(Vector3 origin,Vector3 direction)
         {
             if(StrikeNightEel(origin,direction))return true;
@@ -364,22 +318,26 @@ namespace Raid
         void ShowReef()
         {
             ShowNightEncounters();
-            if(reefView==null && reefState.Value.Active)
+            var reef=reefState.Value;
+            if(!reefGroup && reef.Active && (reef.HasEel || P.waterBed))
             {
-                var group=new GameObject("Fishing-ground encounters");
-                group.transform.SetParent(transform,true);
-                reefView=group.AddComponent<NereidFauna>();reefView.Build(tuning);
-                if (P.waterBed)
+                reefGroup=new GameObject("Fishing-ground encounters");
+                reefGroup.transform.SetParent(transform,true);
+                if(P.waterBed)
                 {
-                    reefAudio = group.AddComponent<ReefEncounterAudio>();
+                    reefAudio=reefGroup.AddComponent<ReefEncounterAudio>();
                     reefAudio.Bind(P);
                 }
             }
-            if(reefView!=null)
+            if(!reefGroup)return;
+            reefGroup.SetActive(reef.Active);
+            if(!reef.Active)return;
+            if(reef.HasEel && !reefView)
             {
-                reefView.gameObject.SetActive(reefState.Value.Active);
-                if(reefState.Value.Active)reefView.Present(reefState.Value);
+                reefView=reefGroup.AddComponent<NereidFauna>();
+                reefView.BuildEelOnly(tuning);
             }
+            if(reefView)reefView.PresentEelOnly(reef);
         }
     }
 }

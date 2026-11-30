@@ -13,7 +13,6 @@ namespace Raid
         Vector3 AnglerArrival => SpawnLayout?.anglerTerritories is {Length:>0} points && points[0]
             ?points[0].position:tuning.predatorSpawn;
         Vector3 RaiderArrival => SpawnLayout?.raiderArrival is Transform marker && marker?marker.position:tuning.waveSpawn;
-        Vector3 KrakenArrival => SpawnLayout?.krakenSite is Transform marker && marker?marker.position:tuning.krakenAnchor;
         public Vector3[] factoryWaveRoute;
         public static ThreatDirector Instance { get; private set; }
         public event Action<float> StockAttacked;
