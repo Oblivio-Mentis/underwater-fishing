@@ -339,6 +339,8 @@ namespace Raid
                 intent=Quaternion.AngleAxis(Mathf.Sin(rhythm)*5.5f,Vector3.up)*intent;
                 intent=(intent+Vector3.up*(Mathf.Sin(rhythm*.74f)*.06f)).normalized;
                 speed*=.96f+.08f*Mathf.Cos(rhythm);
+                if(!a.data.ocean && !a.target && (previous-DefenseCenter).sqrMagnitude>100)
+                    intent=SchoolApproach(a,intent);
             }
             float turnRate=Mathf.Lerp(5.6f,3.15f,Mathf.InverseLerp(1f,11f,currentSpeed));
             Vector3 heading=Vector3.RotateTowards(currentSpeed>.20f?a.data.velocity/currentSpeed:a.data.forward,
@@ -375,6 +377,40 @@ namespace Raid
 
             a.data.velocity=heading*Mathf.Min(pace,span/Mathf.Max(.0001f,dt));
             return SetAttackerPosition(a,candidate,facing) && (goal-candidate).sqrMagnitude<arrival*arrival;
+        }
+
+        Vector3 SchoolApproach(DefenseAttacker a,Vector3 course)
+        {
+            Vector3 spacing=Vector3.zero,alignment=Vector3.zero;
+            int neighbors=0;
+            foreach(var other in attackers)
+            {
+                if(other==a || other.data.pose!=AttackerPose.Approach || other.data.ocean)continue;
+                var offset=a.data.position-other.data.position;
+                float distance2=offset.sqrMagnitude;
+                if(distance2>100 || distance2<.001f)continue;
+                float distance=Mathf.Sqrt(distance2);
+                float gap=1.2f*(a.data.scale+other.data.scale);
+                if(distance<gap)
+                    spacing+=offset*((1-distance/gap)/distance);
+                if(a.data.group==other.data.group && Vector3.Dot(course,other.data.forward)>.35f)
+                {alignment+=other.data.forward;neighbors++;}
+            }
+            var bend=Vector3.ClampMagnitude(spacing,1)*.9f;
+            if(neighbors>0)bend+=alignment*(.22f/neighbors);
+            return (course+Vector3.ProjectOnPlane(bend,course)).normalized;
+        }
+
+        bool ShieldLaneBusy(DefenseAttacker a,Vector3 contact)
+        {
+            foreach(var other in attackers)
+            {
+                if(other==a || other.target || other.data.shieldContact==Vector3.zero ||
+                    other.data.pose is not (AttackerPose.Windup or AttackerPose.Strike))continue;
+                float spacing=1.15f*(a.data.scale+other.data.scale);
+                if((other.data.shieldContact-contact).sqrMagnitude<spacing*spacing)return true;
+            }
+            return false;
         }
 
         void TickAttacker(int index,float dt)
@@ -565,6 +601,14 @@ namespace Raid
                             Vector3.Distance(destination,a.data.position)*.28f));
                     }
                     Steer(a,approach,a.card.speed,dt,prey:a.target,contactFacing:-approachNormal);
+                    return;
+                }
+                if(!a.target && ShieldLaneBusy(a,contact))
+                {
+                    var tangent=Vector3.Cross(Vector3.up,approachNormal);
+                    float side=(a.data.id&1)==0?1:-1;
+                    var turn=approach+approachNormal*(2.8f+.45f*a.data.scale)+tangent*(side*2.6f);
+                    Steer(a,turn,a.card.speed*.80f,dt);
                     return;
                 }
                 a.goal=destination;
