@@ -108,7 +108,11 @@ namespace Raid.Nereid.Editor
             }
             internal void Store()
             {
-                foreach(var piece in sections)piece.Store(Meshes+"/"+name+"/"+piece.node.name+".asset");
+                foreach (var piece in sections)
+                {
+                    piece.Store(Meshes + "/" + name + "/" + piece.node.name + ".asset");
+                    GameObjectUtility.SetStaticEditorFlags(piece.node.gameObject, StaticEditorFlags.BatchingStatic);
+                }
             }
             internal void Sign(string id,string label,Vector3 at,Vector3 normal,float width,float height,Material plate)
             {

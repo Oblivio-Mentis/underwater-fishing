@@ -110,6 +110,8 @@ namespace Raid.Nereid.Editor
                 var renderer = filter.GetComponent<MeshRenderer>();
                 var mesh = filter.sharedMesh;
                 if (!mesh || !renderer || !renderer.enabled) continue;
+                GameObjectUtility.SetStaticEditorFlags(filter.gameObject,
+                    GameObjectUtility.GetStaticEditorFlags(filter.gameObject) | StaticEditorFlags.BatchingStatic);
                 close.Add(renderer);
                 var mats = renderer.sharedMaterials;
                 for (int i = 0; i < mesh.subMeshCount && i < mats.Length; i++)

@@ -50,7 +50,7 @@ namespace Raid.Nereid
                     {
                         Vector3 viewpoint = segment == 0
                             ? hull.InverseTransformPoint(model.position) + new Vector3(3.5f, 1.15f, -4.1f)
-                            : new Vector3(-3.58f, .55f, -11.23f);
+                            : new Vector3(-3.54f, .48f, -10.05f);
                         observer.Teleport(hull.TransformPoint(viewpoint));
                     }
                     bool captured = false;
@@ -76,7 +76,7 @@ namespace Raid.Nereid
                         {
                             observer.LookAtConsole(model.position);
                             bool inView = segment == 0 ? world.Team.hoistPhase == HoistPhase.Raising && frame > 20
-                                : world.FishRoute.elapsed > 7.36f;
+                                : world.FishRoute.elapsed > 6.48f;
                             if (inView)
                             {
                                 UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder, segment == 0 ? "N26.png" : "N16.png"));
