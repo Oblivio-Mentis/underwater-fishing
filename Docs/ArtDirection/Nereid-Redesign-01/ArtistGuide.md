@@ -20,6 +20,15 @@
 
 Крупная живая голова с глазами принадлежит объекту `Complete bow creature / Nereid_CreatureSkin`. Для неё откройте в исходнике сцену `Bow creature - living muscle relief`. На коже отредактируйте ключ формы `Attached muscle pleats` и опубликуйте через `--publish-bow-skin`. Его исходное положение хранится в `Unfolded mantle`. Позы дыхания и движения щупалец Unity запекает при импорте FBX. Цвет и степень блеска основной головы меняются в проектном `Nereid_CreatureSkin.mat`.
 
+**Источники.** Игровой FBX лежит в `Assets/_Game/Nereid/Art/Creature/Nereid_BowCreature.fbx`, GUID `22f093cebd036ae4f8bfa3d4f943e3d2`. Основная кожа использует `Assets/_Game/Nereid/Generated/Nereid_CreatureSkin.mat`, GUID `9cadf05fde2b2c046aa8e169c442c0b8`. Шесть наружных долей используют `Assets/_Game/Nereid/Generated/Equipment/Materials/Rooted graft tissue.mat`, GUID `bc7398c894640ba419d99f8c223d8861`. Материалы назначены раздельно. Импортёр `NereidCreaturePoses` запекает движения `NereidInhale`, `NereidReach` и `NereidCurl`. Компонент `NereidCreatureMotion` управляет ими при дыхании, глотании и реакции на заряд.
+
+Исходная генерация хранится как `Tools/NereidRedesign/Exterior/Tripo/Mantle-source.glb`, проверенная SHA-256 `8c086731dbf5887adf9eb9b143578e982d8b5670ef8dbe7b2d85e40d289b370e`. Посадка складок на сечения живой головы и публикация правок описаны в `Tripo/bow_pleats.py`. У головы сохраняйте порядок вершин FBX. Команды запускаются от корня проекта, после сохранения исходника Blender.
+
+```powershell
+blender -b Tools/NereidRedesign/Exterior/Nereid-exterior.blend --python-exit-code 1 -P Tools/NereidRedesign/Exterior/blender_source.py -- --publish-bow-skin
+blender -b Tools/NereidRedesign/Exterior/Nereid-exterior.blend --python-exit-code 1 -P Tools/NereidRedesign/Exterior/blender_source.py -- --publish-mantle-proxies
+```
+
 ## Интерьер, таблички и свет
 
 Шесть комнат оформлены префабами в `Assets/_Game/Nereid/Redesign/Interior/Prefabs`. Их экземпляры собраны под `NEREID | Interior outfitting`. Внутри каждой комнаты деталь имеет собственное имя и MeshFilter. Поверхности можно перекрашивать и переставлять без повторной генерации. Для изменения вершин в стороннем DCC можно экспортировать выбранный меш доступным в студии способом и назначить отредактированный ассет обратно через MeshFilter.

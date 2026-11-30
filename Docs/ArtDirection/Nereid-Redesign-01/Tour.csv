@@ -1,0 +1,138 @@
+﻿Владелец,Этап,"Часы процесса, с",X,Y,Z,На ногах,Внутри,Кислород,Доля воды
+host,Wait for crew,5.941,-3.00,0.49,1.50,True,True,240.0,0.000
+host,See graft restraints,7.585,3.26,0.49,-4.80,True,True,240.0,0.000
+host,Observe tank and feeding junction,9.229,3.26,0.49,-4.80,True,True,240.0,0.000
+host,Tank aft walkway,10.315,3.26,0.49,-4.98,True,True,240.0,0.000
+host,Hall center crossover,11.400,3.22,0.49,-7.02,True,True,240.0,0.000
+host,Through main pressure arch,13.036,0.06,0.49,-7.21,True,True,240.0,0.000
+host,Workshop glass door,14.301,0.00,0.49,-9.82,True,True,240.0,0.000
+host,At physical skills monitor,15.414,2.09,0.49,-9.94,True,True,240.0,0.000
+host,Resolve skills monitor through reticle,16.319,3.49,0.49,-10.23,True,True,240.0,0.000
+host,Aim at harpoon skill sector,16.871,3.49,0.49,-10.23,True,True,240.0,0.000
+host,Leave workshop through same door,17.420,3.49,0.49,-10.23,True,True,240.0,0.000
+host,Service corridor,18.339,1.87,0.49,-9.96,True,True,240.0,0.000
+host,Enter mill door,19.255,0.09,0.49,-9.94,True,True,240.0,0.000
+host,Between production pairs,20.534,-2.32,0.49,-9.95,True,True,240.0,0.000
+host,Four cutter lanes,21.258,-3.45,0.49,-9.99,True,True,240.0,0.000
+host,Leave mill,22.536,-3.41,0.49,-9.99,True,True,240.0,0.000
+host,Main service land,23.260,-2.17,0.49,-9.94,True,True,240.0,0.000
+host,Equipment door,24.357,-0.09,0.49,-9.99,True,True,240.0,0.000
+host,Vending and expedition equipment,27.638,0.00,0.49,-16.87,True,True,240.0,0.000
+host,Companionway foot,28.543,0.00,0.49,-16.87,True,True,240.0,0.000
+host,Climb bridge stairs,29.999,-2.51,0.64,-17.80,True,True,240.0,0.000
+host,Bridge landing,33.278,-2.58,5.34,-24.95,True,True,240.0,0.000
+host,Panoramic navigation watch,34.002,-2.58,5.34,-25.98,True,True,240.0,0.000
+host,Stair return,35.455,-2.58,5.34,-25.98,True,True,240.0,0.000
+host,Descend companionway,36.176,-2.58,5.34,-24.87,True,True,240.0,0.000
+host,Cross to gear deck center,39.625,-2.49,0.49,-17.58,True,True,240.0,0.000
+host,enter crew 1,40.894,-0.07,0.49,-17.00,True,True,240.0,0.000
+host,enter crew 2,48.875,-0.03,0.49,-16.99,True,True,240.0,0.000
+host,enter crew 3,57.781,-0.03,0.49,-16.99,True,True,240.0,0.000
+host,Rack passage to transfer,67.257,-0.03,0.49,-16.90,True,True,240.0,0.000
+host,Cross transfer bay,68.704,0.13,0.49,-14.16,True,True,240.0,0.000
+host,Cross cabin gate,70.878,4.80,0.49,-14.08,True,True,240.0,0.000
+host,Along central chamber aisle,71.963,6.78,0.50,-14.00,True,True,240.0,0.000
+host,Chamber station 0,73.234,9.23,0.50,-14.04,True,True,240.0,0.000
+host,Four watch positions in the lock,73.777,9.29,0.50,-14.74,True,True,240.0,0.000
+host,Aim at inlet control,74.865,9.29,0.50,-14.74,True,True,240.0,0.000
+host,Observe both doors seal and chamber flood,75.777,9.29,0.50,-14.74,True,True,240.0,0.000
+host,sea crew 1,83.236,9.29,0.50,-14.74,False,False,238.6,1.000
+host,sea crew 2,87.060,9.29,0.50,-14.74,False,False,234.8,1.000
+host,sea crew 3,90.704,9.29,0.50,-14.74,False,False,231.2,1.000
+host,Leave the pressure station,94.152,9.29,0.51,-14.67,False,False,227.7,1.000
+host,Approach open sea sill,94.694,9.33,0.58,-14.07,False,False,227.2,1.000
+host,Swim across outer door,95.061,9.68,0.59,-14.01,False,False,226.8,1.000
+host,Ocean muster 0,95.967,10.89,0.60,-14.00,False,False,225.9,1.000
+host,Ocean looking back at the sponson,97.246,12.58,0.83,-15.28,False,False,224.6,1.000
+host,return crew 1,98.725,12.59,0.83,-15.28,False,False,223.2,1.000
+host,return crew 2,102.736,12.59,0.83,-15.28,False,False,219.1,1.000
+host,return crew 3,106.199,13.03,0.83,-14.40,False,False,215.7,1.000
+host,Approach from sea,109.653,13.05,0.68,-14.71,False,False,212.2,1.000
+host,Return across sea sill,110.753,10.83,0.61,-14.04,False,False,211.1,1.000
+host,Along central chamber aisle,111.477,9.73,0.60,-14.00,False,False,210.4,1.000
+host,Chamber station 0,112.937,7.19,0.50,-14.00,False,False,208.9,1.000
+host,Aim at drain control,113.665,7.11,0.50,-13.28,False,False,208.2,1.000
+host,Observe both doors seal and chamber drain,114.211,7.11,0.50,-13.28,False,False,207.7,1.000
+host,deck crew 1,122.243,7.11,0.50,-13.28,True,True,240.0,0.000
+host,deck crew 2,125.155,7.11,0.50,-13.28,True,True,240.0,0.000
+host,deck crew 3,128.613,7.11,0.50,-13.28,True,True,240.0,0.000
+host,Dry side of chamber,132.779,7.11,0.50,-13.28,True,True,240.0,0.000
+host,Walk through cabin gate,133.323,6.67,0.50,-13.94,True,True,240.0,0.000
+host,Clear the transverse passage,134.051,5.31,0.49,-14.00,True,True,240.0,0.000
+host,Dry muster 0,134.954,3.96,0.49,-14.34,True,True,240.0,0.000
+host,Return to the lit deck,135.332,3.91,0.49,-14.81,True,True,240.0,0.000
+peer-1,Wait for crew,1.109,-0.94,0.50,-6.89,True,True,240.0,0.000
+peer-1,Hold for enter,1.833,-0.92,0.49,-7.16,True,True,240.0,0.000
+peer-1,Guest aft crossover,35.030,-0.92,0.49,-7.16,True,True,240.0,0.000
+peer-1,Guest main arch,35.571,-0.01,0.49,-7.10,True,True,240.0,0.000
+peer-1,Rack passage to transfer,36.836,0.00,0.49,-9.83,True,True,240.0,0.000
+peer-1,Cross transfer bay,38.824,0.00,0.49,-14.04,True,True,240.0,0.000
+peer-1,Cross cabin gate,41.169,4.91,0.49,-14.08,True,True,240.0,0.000
+peer-1,Along central chamber aisle,42.074,6.68,0.50,-14.00,True,True,240.0,0.000
+peer-1,Chamber station 1,42.614,7.65,0.50,-14.00,True,True,240.0,0.000
+peer-1,Hold for sea,43.154,7.66,0.50,-14.64,True,True,240.0,0.000
+peer-1,Leave the pressure station,77.436,7.64,0.50,-14.63,False,False,238.7,1.000
+peer-1,Approach open sea sill,77.978,7.67,0.59,-13.99,False,False,238.1,1.000
+peer-1,Swim across outer door,79.061,9.69,0.59,-14.00,False,False,237.1,1.000
+peer-1,Ocean muster 1,79.784,10.88,0.60,-14.00,False,False,236.3,1.000
+peer-1,Hold for return,81.228,13.37,0.84,-14.44,False,False,234.9,1.000
+peer-1,Approach from sea,92.782,13.47,0.85,-14.46,False,False,223.3,1.000
+peer-1,Return across sea sill,94.410,10.93,0.60,-14.00,False,False,221.7,1.000
+peer-1,Along central chamber aisle,95.132,9.68,0.60,-14.00,False,False,220.9,1.000
+peer-1,Chamber station 1,96.216,7.73,0.51,-14.00,False,False,219.9,1.000
+peer-1,Hold for deck,96.756,7.64,0.50,-14.62,False,False,219.3,1.000
+peer-1,Dry side of chamber,116.423,7.57,0.50,-14.58,True,True,240.0,0.000
+peer-1,Walk through cabin gate,116.963,6.66,0.50,-14.02,True,True,240.0,0.000
+peer-1,Clear the transverse passage,117.690,5.23,0.49,-14.00,True,True,240.0,0.000
+peer-1,Dry muster 1,118.775,3.14,0.49,-14.11,True,True,240.0,0.000
+peer-1,Wait for crew sign-off,119.318,3.17,0.49,-14.83,True,True,240.0,0.000
+peer-2,Wait for crew,1.112,-1.78,0.49,-6.89,True,True,240.0,0.000
+peer-2,Hold for enter,1.836,-1.84,0.49,-7.16,True,True,240.0,0.000
+peer-2,Guest aft crossover,43.145,-1.78,0.49,-7.16,True,True,240.0,0.000
+peer-2,Guest main arch,44.046,0.04,0.49,-7.10,True,True,240.0,0.000
+peer-2,Rack passage to transfer,45.490,0.00,0.49,-10.00,True,True,240.0,0.000
+peer-2,Cross transfer bay,47.298,0.00,0.49,-13.98,True,True,240.0,0.000
+peer-2,Cross cabin gate,49.644,4.87,0.49,-14.08,True,True,240.0,0.000
+peer-2,Along central chamber aisle,50.548,6.65,0.50,-14.00,True,True,240.0,0.000
+peer-2,Chamber station 2,51.449,8.41,0.50,-14.00,True,True,240.0,0.000
+peer-2,Hold for sea,51.810,8.43,0.50,-13.40,True,True,240.0,0.000
+peer-2,Leave the pressure station,81.243,8.36,0.50,-13.20,False,False,234.9,1.000
+peer-2,Approach open sea sill,81.784,8.36,0.59,-13.97,False,False,234.3,1.000
+peer-2,Swim across outer door,82.687,9.77,0.59,-14.00,False,False,233.4,1.000
+peer-2,Ocean muster 2,83.409,10.93,0.60,-14.00,False,False,232.7,1.000
+peer-2,Hold for return,84.852,13.38,0.84,-13.56,False,False,231.3,1.000
+peer-2,Approach from sea,96.760,13.48,0.85,-13.54,False,False,219.3,1.000
+peer-2,Return across sea sill,98.205,11.09,0.61,-13.98,False,False,217.9,1.000
+peer-2,Along central chamber aisle,99.109,9.67,0.60,-14.00,False,False,217.0,1.000
+peer-2,Chamber station 2,99.832,8.45,0.52,-14.00,False,False,216.3,1.000
+peer-2,Hold for deck,100.373,8.35,0.52,-13.37,False,False,215.7,1.000
+peer-2,Dry side of chamber,119.325,8.28,0.50,-13.27,True,True,240.0,0.000
+peer-2,Walk through cabin gate,120.226,6.61,0.50,-14.01,True,True,240.0,0.000
+peer-2,Clear the transverse passage,120.948,5.22,0.49,-14.00,True,True,240.0,0.000
+peer-2,Dry muster 2,122.215,2.48,0.49,-14.08,True,True,240.0,0.000
+peer-2,Wait for crew sign-off,122.757,2.42,0.49,-14.81,True,True,240.0,0.000
+peer-3,Wait for crew,1.116,-2.63,0.49,-6.89,True,True,240.0,0.000
+peer-3,Hold for enter,1.837,-2.76,0.49,-7.16,True,True,240.0,0.000
+peer-3,Guest aft crossover,51.813,-2.76,0.49,-7.16,True,True,240.0,0.000
+peer-3,Guest main arch,53.258,0.03,0.49,-7.12,True,True,240.0,0.000
+peer-3,Rack passage to transfer,54.520,0.00,0.49,-9.84,True,True,240.0,0.000
+peer-3,Cross transfer bay,56.504,0.00,0.49,-14.02,True,True,240.0,0.000
+peer-3,Cross cabin gate,58.854,4.88,0.49,-14.08,True,True,240.0,0.000
+peer-3,Along central chamber aisle,59.757,6.65,0.50,-14.00,True,True,240.0,0.000
+peer-3,Chamber station 3,61.022,9.17,0.50,-14.00,True,True,240.0,0.000
+peer-3,Hold for sea,61.382,9.15,0.50,-13.34,True,True,240.0,0.000
+peer-3,Leave the pressure station,84.847,9.11,0.50,-13.20,False,False,231.3,1.000
+peer-3,Approach open sea sill,85.389,9.11,0.59,-13.97,False,False,230.7,1.000
+peer-3,Swim across outer door,85.930,9.77,0.59,-14.02,False,False,230.1,1.000
+peer-3,Ocean muster 3,86.651,10.92,0.60,-14.00,False,False,229.5,1.000
+peer-3,Hold for return,88.273,13.37,0.84,-12.69,False,False,227.8,1.000
+peer-3,Approach from sea,100.369,13.48,0.85,-12.63,False,False,215.7,1.000
+peer-3,Return across sea sill,101.999,11.01,0.60,-13.98,False,False,214.1,1.000
+peer-3,Along central chamber aisle,102.902,9.67,0.59,-14.00,False,False,213.2,1.000
+peer-3,Chamber station 3,103.263,9.20,0.52,-14.00,False,False,212.8,1.000
+peer-3,Hold for deck,103.805,9.11,0.50,-13.34,False,False,212.3,1.000
+peer-3,Dry side of chamber,122.768,9.12,0.50,-13.22,True,True,240.0,0.000
+peer-3,Walk through cabin gate,124.030,6.68,0.50,-13.99,True,True,240.0,0.000
+peer-3,Clear the transverse passage,124.751,5.24,0.49,-14.00,True,True,240.0,0.000
+peer-3,Dry muster 3,126.553,1.67,0.49,-14.10,True,True,240.0,0.000
+peer-3,Wait for crew sign-off,127.095,1.71,0.49,-14.96,True,True,240.0,0.000
