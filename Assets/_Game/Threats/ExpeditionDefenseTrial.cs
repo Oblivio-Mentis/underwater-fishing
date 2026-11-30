@@ -562,7 +562,8 @@ namespace Raid
             d.DefenseFixtureForceAssault();d.DefenseFixturePauseGroups();
             ReportPhase("latch and harpoon",report,folder);
             bool titan=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-titan-latch")>=0;
-            if(!d.DefenseFixtureSpawn(DefenseSpecies.Remora,titan,1,8))throw new InvalidOperationException("No remora entry");
+            bool opposite=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-opposite-latch")>=0;
+            if(!d.DefenseFixtureSpawn(DefenseSpecies.Remora,titan,opposite?9:1,opposite?9:8))throw new InvalidOperationException("No remora entry");
             float nextMotionLog=0;
             await Wait(()=>
             {
