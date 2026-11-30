@@ -399,8 +399,14 @@ namespace Raid
             report.Check(firstAttacker.slot>=0 && (d.Defense.promoted&(1UL<<firstAttacker.slot))!=0,
                 "The first active attacker continues from an existing swarm swimmer.");
             float liveRange=Vector3.ProjectOnPlane(firstAttacker.position-center,Vector3.up).magnitude;
-            report.Check(liveRange is >=26 and <=39 && firstAttacker.velocity.sqrMagnitude>.25f,
-                $"The live wing is already moving at handoff, {liveRange:F1} m from the submarine.");
+            var raid=d.Defense;
+            var departing=Nereid.DefenseAtmosphereView.SampleSwimmer(raid.seed,firstAttacker.slot,
+                (float)(raid.sortieAt-raid.assaultAt),d.defenseTuning.encirclementSeconds,center,raid.approachStart,raid.approachEnd);
+            float handoffError=Vector3.Distance(departing.Position,firstAttacker.position);
+            float stepAllowance=.7f+Mathf.Max(0,(float)(d.DefenseClock-raid.sortieAt))*departing.Velocity.magnitude;
+            report.Check(liveRange>wingRange*.72f && liveRange<departureRange && handoffError<=stepAllowance &&
+                firstAttacker.velocity.sqrMagnitude>.25f && Vector3.Dot(departing.Forward,firstAttacker.velocity.normalized)>.65f,
+                $"The active attacker takes over its moving slot at {liveRange:F1} m, displacement {handoffError:F2} m.");
             await SwarmFrame(folder,host,d,"03-assault-cabin");
             float assaultHaze=Shader.GetGlobalFloat("_RaidDryHaze");
             report.Check(lighting.WorkLightGain<warningGain && assaultHaze>warningHaze &&
