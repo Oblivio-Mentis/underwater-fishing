@@ -123,6 +123,7 @@ namespace Raid.Nereid.Editor
             Move(factory.processorGrinder, lanes[1].cutter.position);
             factory.processingLanes = lanes;
             Mark(factory);
+            LowerProcessingBenches(vessel, factory);
         }
 
         static void AddDistributionChute(Transform kit, Vector3 start, Vector3 end)
