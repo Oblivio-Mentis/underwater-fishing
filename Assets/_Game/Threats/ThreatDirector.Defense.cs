@@ -136,6 +136,8 @@ namespace Raid
                 maximum=defenseTuning.maximumIntegrity,blackoutFadeAt=blackoutFadeAt};
         }
 
+        partial void ApplyNextTrialSeed(ref int seed);
+
         internal bool BeginDefense(HungerReport report,bool provoked=false)
         {
             var world=RaidWorld.Instance;
@@ -145,8 +147,10 @@ namespace Raid
             foreach(var diver in DiverMotor.ServerDivers)if(diver && !diver.IsDead)crew++;
             int budget=defenseTuning.Budget(report.deficit,report.required,world.progression.foodRequired*TeamProgress.FoodScale,crew,report.mitigation);
             if(budget<=0)return false;
+            int seed=UnityEngine.Random.Range(1,int.MaxValue);
+            ApplyNextTrialSeed(ref seed);
             var record=new DefenseRecord{
-                seed=UnityEngine.Random.Range(1,int.MaxValue),budget=budget,appetite=report.required,deficit=report.deficit,
+                seed=seed,budget=budget,appetite=report.required,deficit=report.deficit,
                 mitigation=report.mitigation,integrity=defenseTuning.maximumIntegrity,provoked=provoked
             };
             world.Team.ongoingDefense=record;
