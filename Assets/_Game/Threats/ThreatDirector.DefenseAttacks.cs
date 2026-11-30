@@ -35,6 +35,9 @@ namespace Raid
             public Vector3 sortieBearing;
             public Vector3 latchMotionSample, latchTurnout, rejectedLatch;
             public double latchSampleAt, latchSearchAt, turnoutUntil;
+            public Vector3[] latchPath;
+            public int latchLeg, latchLegCount;
+            public bool latchBackout;
             public Vector3 goal, waypoint, pathGoal, exit, fleeGoal;
             public Vector3? stockApproach;
             public DiverMotor target;
@@ -546,7 +549,6 @@ namespace Raid
             var along=a.data.position-DefenseCenter;
             if(a.data.pose!=AttackerPose.Approach || DefenseClock<a.latchSearchAt)return FieldContact(a.data.position);
             a.latchSearchAt=DefenseClock+.38;
-            Vector3 viable=default;
             for(int i=0;i<21;i++)
             {
                 int sector=i%7;
@@ -576,13 +578,88 @@ namespace Raid
                     DefenseOccupied(pose,null) || DefenseOccupied(entry,null) ||
                     !DefensePathClear(entry,pose) ||
                     !ClearPatrolLeg(a.data.kind,entry,pose,-normal,a.data.scale))continue;
-                // A clear centre line can run through a side wall of the force field.
-                // Prefer a socket with room for the whole fish coming from this side.
-                if(DefenseSwimLegClear(a.data.position,entry,null,a)){viable=at;break;}
-                if(viable==Vector3.zero && FindPath(a.data.position,entry,out _,actor:a))viable=at;
+                if(!PlanLatchRun(a,entry,normal))continue;
+                a.data.shieldContact=at;
+                return at;
             }
-            a.data.shieldContact=viable;
-            return viable!=Vector3.zero?viable:FieldContact(a.data.position);
+            return FieldContact(a.data.position);
+        }
+
+        bool PlanLatchRun(DefenseAttacker a,Vector3 entry,Vector3 normal)
+        {
+            // The entry lies just in front of the membrane. Align in open water
+            // before entering that last metre; the tail needs space to swing.
+            var start=a.data.position;
+            float clearance=Mathf.Max(3,a.data.scale*1.55f);
+            var outer=entry+normal*clearance;
+            a.latchPath??=new Vector3[4];
+            a.latchPath[0]=outer;
+            a.latchPath[1]=entry;
+            if(CheckLatchRun(a,2,false))return true;
+            var near=FieldContact(start);
+            ContactPosition(a.data,near,out var fromNormal);
+            // Two exposed faces meet at a wet corner. Back straight out of the
+            // first face if needed, round that corner, then enter the other face.
+            for(int i=0;i<6;i++)
+            {
+                var back=start+fromNormal*(clearance+(i%3)*1.55f);
+                var corner=outer+fromNormal*Mathf.Max(clearance,Vector3.Dot(back-outer,fromNormal)+1);
+                corner.y=Mathf.Min(back.y,outer.y)-(i/2)*1.65f;
+                int count=0;
+                bool reverse=(i&1)==0;
+                if(reverse)a.latchPath[count++]=back;
+                a.latchPath[count++]=corner;
+                a.latchPath[count++]=outer;
+                a.latchPath[count++]=entry;
+                if(CheckLatchRun(a,count,reverse))return true;
+            }
+            return false;
+        }
+
+        bool CheckLatchRun(DefenseAttacker a,int count,bool reverse)
+        {
+            var point=a.data.position;
+            var facing=a.data.forward;
+            for(int i=0;i<count;i++)
+            {
+                var end=a.latchPath[i];
+                var leg=end-point;
+                if(leg.sqrMagnitude<.01f)continue;
+                var direction=i==0 && reverse?facing:leg.normalized;
+                int turns=Mathf.CeilToInt(Vector3.Angle(facing,direction)/28f);
+                for(int j=1;j<=turns;j++)
+                {
+                    var turn=Vector3.Slerp(facing,direction,j/(float)turns).normalized;
+                    if(!OutsideAttackEntry(a.data.kind,point,turn,a.data.scale) ||
+                        !SquidScenery.PredatorFits(a.data.kind,point,Quaternion.LookRotation(turn),a.data.scale))return false;
+                }
+                if(!DefensePathClear(point,end) || !ClearPatrolLeg(a.data.kind,point,end,direction,a.data.scale))return false;
+                point=end;
+                facing=direction;
+            }
+            a.latchLeg=0;
+            a.latchLegCount=count;
+            a.latchBackout=reverse;
+            return true;
+        }
+
+        bool FollowLatchRun(DefenseAttacker a,float dt)
+        {
+            if(a.latchLeg>=a.latchLegCount)return true;
+            var from=a.data.position;
+            var leg=a.latchPath[a.latchLeg]-from;
+            a.waypoint=a.latchPath[a.latchLeg];
+            if(leg.sqrMagnitude<.025f){a.latchLeg++;return a.latchLeg>=a.latchLegCount;}
+            var direction=leg.normalized;
+            bool reverse=a.latchBackout && a.latchLeg==0;
+            var facing=reverse?a.data.forward:Vector3.RotateTowards(a.data.forward,direction,dt*5.8f,0).normalized;
+            float pace=Mathf.MoveTowards(a.data.velocity.magnitude,a.card.speed,dt*SwimmingAcceleration(a.data.kind));
+            var step=reverse || Vector3.Dot(facing,direction)>.98f?Mathf.Min(leg.magnitude,pace*dt):0;
+            var next=from+direction*step;
+            if(OutsideAttackEntry(a.data.kind,next,facing,a.data.scale) && DefensePathClear(from,next) &&
+                SetAttackerPosition(a,next,facing))
+                a.data.velocity=(next-from)/Mathf.Max(.0001f,dt);
+            return false;
         }
 
         bool RecoverLatchApproach(DefenseAttacker a,float dt)
@@ -691,6 +768,7 @@ namespace Raid
                     Steer(a,destination+approachNormal*(2f+a.data.scale),a.card.speed*.8f,dt);
                     return;
                 }
+                if(settingLatch && !FollowLatchRun(a,dt))return;
                 Vector3 approach=settingLatch?LatchEntry(destination,approachNormal):destination;
                 if(a.sortieMember && !a.target && !settingLatch)
                 {

@@ -156,7 +156,7 @@ namespace Raid
                         $"entryLeg {DefenseSwimLegClear(a.data.position,entry,null,a)} " +
                         $"next hull+field {OutsideAttackEntry(a.data.kind,next,heading,a.data.scale)} " +
                         $"next scenery {SquidScenery.PredatorFits(a.data.kind,next,Quaternion.LookRotation(heading),a.data.scale,next-a.data.position)} " +
-                        $"turnout {(a.turnoutUntil>DefenseClock)}";
+                        $"turnout {(a.turnoutUntil>DefenseClock)} run {a.latchLeg}/{a.latchLegCount} backout {a.latchBackout}";
                 }
                 if(victim)state+=$" target {a.target?.OwnerId} eligible {EligibleVictim(victim)} " +
                     $"mouth range {Vector3.Distance(SquidMouth(a.data),CaptiveChest(victim)):F2} " +
