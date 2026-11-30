@@ -79,14 +79,14 @@ def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     main=bpy.context.scene;main.name="NEREID вЂ” twin-keel pressure works"
     coatings={}
-    for path in list((LEGACY/"Materials").glob("*.mat"))+[material_path("tissue")]:
+    tendon=DEST/"Saddle tendon.mat"
+    for path in [*(LEGACY/"Materials").glob("*.mat"),tendon]:
         values=re.search(r"_BaseColor: {r: ([^,]+), g: ([^,]+), b: ([^,]+)",path.read_text())
         coatings[path.stem]=material(path.stem,[float(s) for s in values.groups()])
-        if path == material_path("tissue"):
-            shader=coatings[path.stem].node_tree.nodes.get("Principled BSDF")
-            shader.inputs["Metallic"].default_value=0
-            shader.inputs["Roughness"].default_value=.6
-    swatches={key:coatings[name] for key,(name,_) in MATERIALS.items()}
+    shader=coatings[tendon.stem].node_tree.nodes.get("Principled BSDF")
+    shader.inputs["Metallic"].default_value=0
+    shader.inputs["Roughness"].default_value=.79
+    swatches={key:coatings[tendon.stem if key=="tissue" else name] for key,(name,_) in MATERIALS.items()}
     for key,m in swatches.items():m["nereid_swatch"]=key
     groups={}
     for p in production():

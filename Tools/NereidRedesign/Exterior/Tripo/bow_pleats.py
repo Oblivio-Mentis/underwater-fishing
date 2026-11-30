@@ -108,6 +108,32 @@ def publish(points,path=FBX):
     delta=np.linalg.norm(points-neutral_rings().reshape(-1,3),axis=1)
     print(f"Attached muscle relief: {sum(delta>.001)} skin vertices; maximum {delta.max():.2f} m; topology unchanged.")
 
+def skin_preview(mat):
+    """Expose FBX pigment as three labelled mixing controls in Blender's Material Preview."""
+    mat.use_nodes=True
+    nodes=mat.node_tree.nodes
+    link=mat.node_tree.links.new
+    surface=nodes.get("Principled BSDF")
+    surface.location=(480,160)
+    surface.inputs["Roughness"].default_value=.85
+    attr=nodes.new("ShaderNodeVertexColor");attr.layer_name="Bathyal pigmentation"
+    attr.label="Bathyal pigmentation";attr.location=(-780,160)
+    split=nodes.new("ShaderNodeSeparateColor");split.location=(-560,160)
+    link(attr.outputs["Color"],split.inputs["Color"])
+    def mix(label,location,amount,channel,base,tissue):
+        node=nodes.new("ShaderNodeMixRGB");node.label=label;node.location=location
+        weight=nodes.new("ShaderNodeMath");weight.operation='MULTIPLY'
+        weight.location=(location[0]-180,location[1]+140)
+        weight.inputs[1].default_value=amount
+        link(channel,weight.inputs[0]);link(weight.outputs[0],node.inputs[0])
+        if isinstance(base,tuple):node.inputs[1].default_value=(*base,1)
+        else:link(base,node.inputs[1])
+        node.inputs[2].default_value=(*tissue,1)
+        return node.outputs["Color"]
+    ventral=mix("Ventral tissue",(-210,80),.79,split.outputs["Green"],(.290,.205,.132),(.48,.255,.141))
+    band=mix("Flank markings",(75,200),.94,split.outputs["Red"],ventral,(.092,.085,.062))
+    link(band,surface.inputs["Base Color"])
+
 def add_to_source():
     import bpy
     previous=bpy.context.window.scene
@@ -141,7 +167,9 @@ def add_to_source():
             if obj.type!="MESH":continue
             for mat in obj.data.materials:
                 for end,color in swatches.items():
-                    if mat.name.startswith("Nereid_Creature"+end):mat.diffuse_color=(*color,1)
+                    if mat.name.startswith("Nereid_Creature"+end):
+                        mat.diffuse_color=(*color,1)
+                        if end=="Skin":skin_preview(mat)
     finally:bpy.context.window.scene=previous
 
 def publish_source():
