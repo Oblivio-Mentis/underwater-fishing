@@ -248,13 +248,13 @@ Shader "RAID/Nereid Reef"
                 half3 transmit=exp(-range*float3(.031,.019,.014));
                 half3 water=half3(.010,.071,.098);
                 // The school eclipses the shelf. Local helmet and ship beams are added below.
-                half daylight=1.-_NereidWaterLight.z;
-                half3 outside=(rgb*transmit+water*(1-transmit))*daylight;
+                half raidAmbient=1.-_NereidWaterLight.z;
+                half3 outside=(rgb*transmit+water*(1-transmit))*raidAmbient;
                 float pool=NereidBeam(i.pos);
                 float face=abs(dot(n,-view));
                 float rim=(1.-face)*(1.-face);
                 float wrapped=.32+.68*face;
-                half3 lit=rgb*_NereidReefClarity.y*daylight+i.color.a*_CoralTipLight.rgb;
+                half3 lit=rgb*_NereidReefClarity.y*raidAmbient+i.color.a*_CoralTipLight.rgb;
                 if(_Sand>.5)
                 {
                     // Sand under the key compresses towards .75 luminance; it never goes to white.
