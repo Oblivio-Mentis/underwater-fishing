@@ -880,6 +880,7 @@ namespace Raid
             await Awaitable.WaitForSecondsAsync(.4f);
             diver.LookAtConsole(blast);
             await Awaitable.EndOfFrameAsync();
+            report.Check(Raid.Vfx.WaterFx.WaterAt(blast),"The charge is immersed in the water column.");
             UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"clear-water.png"),960,false);
             // Capture the sub-second effect at regular simulation steps; render the
             // optical control in the same frame, with identical particles and camera.
@@ -910,6 +911,9 @@ namespace Raid
             }
             finally{Time.captureDeltaTime=oldCapture;}
             float elapsed=28f/36;
+            var cloud=UnityEngine.Object.FindAnyObjectByType<BlastSuspension>();
+            report.Check(cloud && cloud.GetComponent<MeshRenderer>().sharedMaterial.shader.isSupported,
+                "The player renders a local volume after the pressure front.");
             foreach(float sample in new[]{1.5f,3f,6f,10f,15f,20f})
             {
                 await Awaitable.WaitForSecondsAsync(sample-elapsed);
@@ -917,7 +921,15 @@ namespace Raid
                 diver.LookAtConsole(blast);
                 await Awaitable.EndOfFrameAsync();
                 UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,$"suspension-{sample*10:000}.png"),960,false);
+                if(sample==3 || sample==6)
+                {
+                    var surface=cloud.GetComponent<MeshRenderer>();
+                    surface.enabled=false;
+                    try{UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,$"clear-control-{sample:0}.png"),960,false);}
+                    finally{surface.enabled=true;}
+                }
             }
+            report.Check(!cloud,"The disturbed water clears after the configured lifetime.");
             report.phase="done";
         }
 
