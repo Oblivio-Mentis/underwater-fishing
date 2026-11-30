@@ -104,6 +104,8 @@ def build():
     for idx,title in enumerate(["Twin-keel trawler","Portal station","Low towboat"]):
         sc=bpy.data.scenes.new("Study вЂ” "+title);g=folder(sc,title)
         for p in mockup(idx):populate_mesh(p,g,swatches)
+    from Tripo.bow_pleats import add_to_source
+    add_to_source()
     main.unit_settings.system='METRIC'
     for screen in bpy.data.screens:
         for area in screen.areas:
@@ -174,7 +176,10 @@ def publish_proxies():
     finally:bpy.context.window.scene=previous
 
 if __name__=="__main__":
-    if "--publish-mantle-proxies" in sys.argv:publish_proxies()
+    if "--publish-bow-skin" in sys.argv:
+        from Tripo.bow_pleats import publish_source
+        publish_source()
+    elif "--publish-mantle-proxies" in sys.argv:publish_proxies()
     elif "--check-publish" in sys.argv:publish(True)
     elif "--publish-edits" in sys.argv:publish()
     else:build()
