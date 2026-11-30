@@ -219,6 +219,12 @@ namespace Raid
             return "actor unavailable";
         }
 
+        internal Collider DefenseFixtureBody(int id)
+        {
+            foreach(var a in attackers)if(a.data.id==id)return a.collider;
+            return null;
+        }
+
         internal bool DefenseFixtureContact(int id,out float gap,out Vector3 anchor)
         {
             gap=float.PositiveInfinity;

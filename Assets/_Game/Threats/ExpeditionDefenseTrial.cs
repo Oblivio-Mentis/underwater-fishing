@@ -602,9 +602,51 @@ namespace Raid
             await Wait(()=>d.DefenseFixtureContact(remora.id,out _,out _),"remora jaw centered on a lit shield cell",3);
             d.DefenseFixtureContact(remora.id,out _,out var firstAnchor);
             var outward=(remora.position-firstAnchor).normalized;
-            host.Teleport(remora.position+outward*2.8f-Vector3.up*.48f);
-            host.LookAtConsole(remora.position);
-            await Awaitable.WaitForSecondsAsync(.16f);
+            // Use a diver-sized spot outside the current body. A fixed centre offset
+            // put the camera inside the capsule of a fully grown remora.
+            var body=d.DefenseFixtureBody(remora.id);
+            report.Check(body!=null,"The attached remora has an authoritative hittable body.");
+            Physics.SyncTransforms();
+            var oldEye=remora.position+outward*2.8f+Vector3.up*.12f;
+            float oldGap=Vector3.Distance(oldEye,body.ClosestPoint(oldEye));
+            Vector3 aimPoint=default;
+            bool clearShot=false;
+            var tail=-remora.forward;
+            var broadside=Vector3.Cross(Vector3.up,tail).normalized;
+            for(int i=0;i<12;i++)
+            {
+                float yaw=((i%6+1)/2)*(i%2==0?-24:24)*Mathf.Deg2Rad;
+                var axis=(tail*Mathf.Cos(yaw)+broadside*Mathf.Sin(yaw)).normalized;
+                var eye=remora.position+axis*(1.235f*remora.scale+(i<6?1.7f:3.2f));
+                var feet=eye-Vector3.up*.6f;
+                if(!MarineSpawn.InOpenWater(world.CurrentDepth,feet,.60f) ||
+                    !MarineSpawn.InOpenWater(world.CurrentDepth,eye,.40f))continue;
+                var skin=body.ClosestPoint(eye);
+                if((skin-eye).sqrMagnitude<1 || !HarpoonTool.AimCast(tool.tuning,eye,(skin-eye).normalized,out var first) ||
+                    first.collider!=body)continue;
+                host.Teleport(feet);
+                aimPoint=first.point;
+                clearShot=true;
+                break;
+            }
+            report.Check(clearShot,$"An outside firing position sees the remora's skin first. Previous eye clearance {oldGap:F2} m.");
+            string firstHit="open water";
+            var aimDeadline=Time.realtimeSinceStartup+2.5f;
+            clearShot=false;
+            while(Time.realtimeSinceStartup<aimDeadline)
+            {
+                host.LookAtConsole(aimPoint);
+                await Awaitable.NextFrameAsync();
+                var eye=host.transform.position+Vector3.up*.6f;
+                Physics.SyncTransforms();
+                if(!HarpoonTool.AimCast(tool.tuning,eye,host.AimDirection,out var hit))continue;
+                firstHit=hit.collider.name;
+                if(hit.collider!=body)continue;
+                Debug.Log($"[RemoraAim] previous eye clearance {oldGap:F2} m; current {Vector3.Distance(eye,body.ClosestPoint(eye)):F2} m; first hit {firstHit} at {hit.distance:F2} m.");
+                clearShot=true;
+                break;
+            }
+            report.Check(clearShot,"The actual server aim reaches the remora before scenery. First hit "+firstHit+".");
             tool.DefenseFixtureFire();
             await Wait(()=>tool.HasDefenseLine && tool.AttachedContact.defenseId==remora.id,"server validated the shot into the remora",3);
             await Wait(()=>GameObject.Find("Line tension") && tool.TryHookedDefense(out var fight) &&
