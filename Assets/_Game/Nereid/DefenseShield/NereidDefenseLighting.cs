@@ -150,8 +150,10 @@ namespace Raid.Nereid
                 var ship=GetComponentInParent<NereidVessel>();
                 if(!ship)return;
                 workLightsCached=true;
+                var returns=ship.GetComponentInChildren<NereidWatchLighting03>(true);
                 foreach(var lamp in ship.GetComponentsInChildren<Light>(true))
-                    if(lamp && !lamp.transform.IsChildOf(transform) && lamp.type!=LightType.Directional)
+                    if(lamp && !lamp.transform.IsChildOf(transform) && lamp.type!=LightType.Directional &&
+                       (!returns || !lamp.transform.IsChildOf(returns.transform)))
                         workLights.Add((lamp,lamp.intensity));
                 var materials=new List<Material>();
                 foreach(var renderer in ship.GetComponentsInChildren<MeshRenderer>(true))

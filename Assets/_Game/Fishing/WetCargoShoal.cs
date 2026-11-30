@@ -387,7 +387,7 @@ namespace Raid
             float caught=Mathf.SmoothStep(0,1,age/.42f);
             fish.Model.SetPositionAndRotation(factory.transform.TransformPoint(pose.Position),
                 Quaternion.Slerp(fish.ExitRotation,rotation,caught));
-            fish.Model.localScale=Vector3.one*(fish.Size/Mathf.Max(.01f,reservoir.lossyScale.x)*pose.Scale);
+            fish.Model.localScale=pose.BodyAspect*(fish.Size/Mathf.Max(.01f,reservoir.lossyScale.x)*pose.Scale);
             return true;
         }
 

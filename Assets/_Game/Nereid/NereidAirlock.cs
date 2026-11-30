@@ -56,6 +56,9 @@ namespace Raid.Nereid
             NereidSurfaceFinish.Apply(floor,NereidSurfaceFinish.Surface.Deck);
             authored=GetComponent<NereidPressureDoors>();
             if(authored) authored.Bind();
+            var rig=GetComponentInParent<NereidVessel>()?.GetComponentInChildren<NereidWatchLighting03>(true);
+            if(rig && rig.lockDeck)floor=rig.lockDeck;
+            if(rig && rig.lockWall)steel=rig.lockWall;
             BuildChamber();
             BuildGate(false);BuildGate(true);
             if(authored)

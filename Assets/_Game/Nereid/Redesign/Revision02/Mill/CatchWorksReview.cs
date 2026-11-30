@@ -73,6 +73,9 @@ namespace Raid.Nereid
             host.LookAtConsole(target);
             var recorder=FishingRecorder.Begin(Path.Combine(folder,"frames"),45,24,true);
             int startingBiomass=world.Team.biomass;
+            float leftLoad=0,rightLoad=0,peakSpeed=0,coastTravel=0;
+            bool runUp=false,coast=false;
+            string mechanical="";
             if(!world.StartCatchWorks(First,Count))throw new InvalidOperationException("The ordinary separation confirmation rejected the batch.");
             bool captured=false;
             string specimen="";
@@ -87,6 +90,14 @@ namespace Raid.Nereid
                 {
                     if(Now>timeout)throw new TimeoutException("The running production batch stopped advancing.");
                     await Awaitable.NextFrameAsync();
+                    if(mill.workingDrive)
+                    {
+                        float speed=assembly.Speed;
+                        peakSpeed=Mathf.Max(peakSpeed,speed);
+                        runUp|=speed>.04f && speed<.96f && mill.Elapsed<1.2f;
+                        leftLoad=Mathf.Max(leftLoad,assembly.BankLoad(0));
+                        rightLoad=Mathf.Max(rightLoad,assembly.BankLoad(1));
+                    }
                     var seen=new long[4];
                     for(int i=0;i<Count;i++)
                     {
@@ -113,13 +124,28 @@ namespace Raid.Nereid
                     }
                 }
             }
+            if(mill.workingDrive)
+            {
+                var start=assembly.ShaftSeconds;
+                timeout=Now+8;
+                while(assembly.Speed>.001f && Now<timeout)
+                {
+                    coast|=assembly.Speed>.03f && assembly.Speed<.92f;
+                    await Awaitable.NextFrameAsync();
+                }
+                coastTravel=assembly.ShaftSeconds-start;
+                mechanical=FormattableString.Invariant($" Run-up={runUp}, peak={peakSpeed:F2}, pressure banks={leftLoad:F2}/{rightLoad:F2}, organic/rinse strikes={mill.OrganicStrikes}/{mill.RinseStrikes}, coast shaft seconds={coastTravel:F3}, rest={assembly.Speed:F3}.");
+                if(!runUp || peakSpeed<.99f || leftLoad<.45f || rightLoad<.45f || mill.OrganicStrikes<4 ||
+                   mill.RinseStrikes<4 || !coast || coastTravel<.12f || assembly.Speed>.001f)
+                    throw new InvalidOperationException("Mill drive observations:"+mechanical);
+            }
             FishingRecorder.Stop();
             timeout=Now+5;
             while(!recorder.Drained && Now<timeout)await Awaitable.NextFrameAsync();
             if(!captured || movingMask!=15 || recorder.Frames<8 || world.Team.tank.Count!=0 ||
                world.Team.biomass<=startingBiomass)
                 throw new InvalidOperationException($"Four lanes visible={captured}, four moved={movingMask}, frames={recorder.Frames}, stock={world.Team.tank.Count}, biomass={world.Team.biomass-startingBiomass}.");
-            return $"Four simultaneous cargo IDs [{specimen}], eight consumed once, biomass +{world.Team.biomass-startingBiomass}, {recorder.Frames} owned camera frames.";
+            return $"Four simultaneous cargo IDs [{specimen}], eight consumed once, biomass +{world.Team.biomass-startingBiomass}, {recorder.Frames} owned camera frames."+mechanical;
         }
 
         internal static int Locate(FactoryVisuals mill,Vector3 position,out float progress)

@@ -9,8 +9,12 @@ namespace Raid.Factory
             public readonly Vector3 Position;
             public readonly Quaternion Rotation;
             public readonly float Scale;
-            internal TransferPose(Vector3 position,Quaternion rotation,float scale)
-            { Position=position;Rotation=rotation;Scale=scale; }
+            public readonly Vector3 BodyAspect;
+            internal TransferPose(Vector3 position,Quaternion rotation,float scale,float pressure=0)
+            {
+                Position=position;Rotation=rotation;Scale=scale;
+                BodyAspect=new Vector3(1+.065f*pressure,1-.32f*pressure,1+.11f*pressure);
+            }
         }
 
         internal float FishAtMouth
@@ -140,13 +144,46 @@ namespace Raid.Factory
             {
                 float since=age-landedAt, settle=Mathf.Exp(-since*12)*Mathf.Abs(Mathf.Sin(since*21));
                 var point=Vector3.Lerp(drop,intake,Mathf.InverseLerp(landedAt,FishFlow.GrindAt,age))+Vector3.up*(settle*.12f);
-                return new TransferPose(point,resting*Quaternion.Euler(settle*14,0,settle*20),1);
+                float approach=workingDrive?Smooth(Mathf.InverseLerp(FishFlow.GrindAt-.24f,FishFlow.GrindAt,age)):0;
+                var nose=Quaternion.Slerp(resting,belt*Quaternion.Euler(0,turn*.53f,roll),approach*.65f);
+                return new TransferPose(point,nose*Quaternion.Euler(settle*14,0,settle*20),1);
             }
             float contact=Mathf.InverseLerp(FishFlow.GrindAt,FishSeconds,age);
+            if(workingDrive)
+            {
+                float first=BitePulse(contact,.22f,.20f), second=BitePulse(contact,.64f,.24f);
+                float pull=.32f*Smooth(contact/.28f)+.68f*Smooth((contact-.43f)/.57f);
+                float side=Mathf.Cos(seed)>=0?1:-1;
+                var caught=Quaternion.Slerp(resting,belt*Quaternion.Euler(0,turn*.53f,roll),.65f);
+                var rollToNip=Quaternion.Slerp(caught,belt*Quaternion.Euler(0,0,roll*.46f),pull);
+                var folded=rollToNip*Quaternion.Euler(first*-27+second*41,side*(first*17-second*10),side*(first*23-second*38));
+                float scale=1-.70f*Smooth((contact-.54f)/.46f);
+                // Hold the head at the rolling nip; the tail of the same catch pitches and falls.
+                var head=Vector3.Lerp(intake,grinder,pull)+(rollToNip*Vector3.forward-folded*Vector3.forward)*(.24f*scale);
+                return new TransferPose(head+Vector3.up*(first*.025f+second*.035f),folded,scale,Mathf.Max(first*.72f,second));
+            }
             float jerk=Mathf.Sin(contact*31+seed)*Mathf.Sin(contact*Mathf.PI);
             var pulled=Vector3.Lerp(intake,grinder,contact*contact)+belt*new Vector3(jerk*.11f,Mathf.Abs(jerk)*.23f,0);
             return new TransferPose(pulled,resting*Quaternion.Euler(jerk*43,contact*81,jerk*38),
                 Mathf.Lerp(1,.08f,Smooth(contact)));
+        }
+
+        static float BitePulse(float t,float peak,float width) => 1-Smooth(Mathf.Abs(t-peak)/width);
+
+        internal float CutterLoad(int bank,float elapsed)
+        {
+            float window=FishSeconds-FishFlow.GrindAt;
+            int first=FishFlow.Started(elapsed-FishSeconds,batchCount);
+            int end=FishFlow.Started(elapsed-FishFlow.GrindAt,batchCount);
+            float load=0;
+            for(int i=first;i<end;i++)
+            {
+                int lane=(int)((uint)(i+batchSeed)%4);
+                if(lane/2!=bank)continue;
+                float t=(elapsed-FishFlow.LaunchAt(i)-FishFlow.GrindAt)/window;
+                load=Mathf.Max(load,Mathf.Max(BitePulse(t,.22f,.20f)*.75f,BitePulse(t,.64f,.24f)));
+            }
+            return load;
         }
 
         ProcessorLane ProcessingLane(int index)

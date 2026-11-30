@@ -44,9 +44,9 @@ namespace Raid.Factory
                 world=RaidWorld.Instance;
                 if(world!=null)world.ProcessingFinished+=Payout;
             }
-            if(factory!=null && factory.IsProcessing)
+            if(factory && (factory.IsProcessing || (factory.workingDrive && factory.workingDrive.Speed>0)))
             {
-                float angle=factory.Elapsed*158f;
+                float angle=(factory.workingDrive?factory.workingDrive.ShaftSeconds:factory.Elapsed)*158f;
                 firstShaft.localRotation=firstRest*Quaternion.AngleAxis(angle,Vector3.right);
                 secondShaft.localRotation=secondRest*Quaternion.AngleAxis(-angle,Vector3.right);
             }

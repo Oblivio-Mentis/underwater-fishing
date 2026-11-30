@@ -22,10 +22,75 @@ namespace Raid.Nereid
         [Min(.1f)] public float axleSeparation = 2.79f;
         [Min(.01f)] public float drumRadius = .096f;
 
+        [Min(.05f)] public float runUp=.72f, coastDown=1.2f;
+        [Min(0)] public float pressureShoeTravel=.046f;
+        public float ShaftSeconds {get;private set;}
+        public float Speed {get;private set;}
+        readonly float[] bankLoads=new float[2];
+        Vector3[] rest;
+        bool powered;
+        int lastSeed;
+        float coastAt, coastSpeed, origin, startSpeed;
+        static float Curve(float t) => t*t*(3-2*t);
+        static float Integral(float age,float duration)
+        {
+            float t=Mathf.Clamp01(age/duration);
+            return duration*t*t*t*(1-.5f*t)+Mathf.Max(0,age-duration);
+        }
+        public float BankLoad(int bank) => bankLoads[bank];
+
+        void Awake()
+        {
+            rest=new Vector3[drawRolls.Length];
+            for(int i=0;i<rest.Length;i++)if(drawRolls[i])rest[i]=drawRolls[i].localPosition;
+        }
+
+        // The server timestamp fixes run-up and tooth timing even for a late observer.
+        // A power cut keeps the inertia of the currently visible axle into the next start.
+        internal void Advance()
+        {
+            bool running=factory && factory.IsProcessing;
+            float age=running?factory.Elapsed:0;
+            if(running)
+            {
+                if(!powered || lastSeed!=factory.BatchVisualSeed)
+                {
+                    origin=ShaftSeconds;startSpeed=Speed;
+                    lastSeed=factory.BatchVisualSeed;powered=true;
+                }
+                float ramp=Mathf.Max(.05f,runUp);
+                ShaftSeconds=origin+startSpeed*age+(1-startSpeed)*Integral(age,ramp);
+                Speed=Mathf.Lerp(startSpeed,1,Curve(Mathf.Clamp01(age/ramp)));
+            }
+            else
+            {
+                if(powered)
+                {
+                    origin=ShaftSeconds;coastAt=Time.time;coastSpeed=Speed;powered=false;
+                }
+                float coast=Mathf.Max(.05f,coastDown);
+                float elapsed=Mathf.Clamp(Time.time-coastAt,0,coast);
+                ShaftSeconds=origin+coastSpeed*(elapsed-Integral(elapsed,coast));
+                Speed=coastSpeed*(1-Curve(elapsed/coast));
+            }
+            for(int bank=0;bank<bankLoads.Length;bank++)bankLoads[bank]=running?factory.CutterLoad(bank,age):0;
+        }
+
         void LateUpdate()
         {
-            if (factory && factory.IsProcessing) Pose(factory.Elapsed);
+            if(!factory)return;
+            if(!factory.workingDrive)
+            {
+                if(factory.IsProcessing)Pose(factory.Elapsed);
+                return;
+            }
+            if(!powered && Speed<=0 && !wasMoving)return;
+            Pose(ShaftSeconds);
+            for(int i=0;i<drawRolls.Length && i<bankLoads.Length;i++)
+                if(drawRolls[i])drawRolls[i].localPosition=rest[i]+Vector3.up*(pressureShoeTravel*bankLoads[i]);
+            wasMoving=powered || Speed>.0001f;
         }
+        bool wasMoving;
 
         public void Pose(float seconds)
         {
