@@ -33,8 +33,8 @@ namespace Raid
             public bool sortieMember,finishedPass;
             public int sortieRank;
             public Vector3 sortieBearing;
-            public Vector3 latchMotionSample, latchMotionFacing, latchTurnout, rejectedLatch;
-            public double latchSampleAt, latchSearchAt, turnoutUntil, latchUnavailableAt=-1;
+            public Vector3 latchMotionSample, latchMotionFacing, latchTurnout, rejectedLatch, latchStagingGate;
+            public double latchSampleAt, latchSearchAt, nextLatchStaging, turnoutUntil, latchUnavailableAt=-1;
             public bool abandonedLatch;
             public Vector3[] latchPath;
             public int latchLeg, latchLegCount;
@@ -74,9 +74,25 @@ namespace Raid
             if(card.kind==DefenseSpecies.Remora && !OutsideAttackEntry(card.kind,point,heading,scale))return false;
             if(card.kind==DefenseSpecies.Abductor && !SquidSpawnClear(point,heading,scale) ||
                 !SquidScenery.PredatorFits(card.kind,point,Quaternion.LookRotation(heading),scale))return false;
+            // Especially at the plated fore and aft joins, an empty position and a
+            // clear centre-line ray can lead into a pocket with no wet exit for this body.
+            DefenseAttacker plan=null;
+            if(card.kind==DefenseSpecies.Remora)
+            {
+                plan=new DefenseAttacker{card=card,data=new AttackerSnapshot{kind=card.kind,position=point,forward=heading,scale=scale}};
+                FreeLatchPoint(plan);
+                if(plan.data.shieldContact==Vector3.zero)return false;
+            }
             int cost=card.cost+(size>defenseTuning.large && AvailableBudget()>card.cost?1:0);
-            CreateAttacker(card,point,heading,scale,slot,group,cost,card.health*size,
+            var actor=CreateAttacker(card,point,heading,scale,slot,group,cost,card.health*size,
                 slot>=0?swimmer.Velocity:Vector3.zero,false);
+            if(plan!=null)
+            {
+                actor.latchPath=plan.latchPath;
+                actor.latchLegCount=plan.latchLegCount;
+                actor.latchBackout=plan.latchBackout;
+                actor.data.shieldContact=plan.data.shieldContact;
+            }
             var s=Defense;if(slot>=0)s.promoted|=1UL<<slot;defenseState.Value=s;
             return true;
         }
@@ -467,7 +483,7 @@ namespace Raid
                     else TickDefenseEscape(index,a,dt,false);
                     return;
                 }
-                if(a.sortieRank>0 && a.data.pose==AttackerPose.Approach && a.life<a.sortieRank*.57f)
+                if(a.sortieRank>0 && a.data.shieldContact==Vector3.zero && a.data.pose==AttackerPose.Approach && a.life<a.sortieRank*.57f)
                 {
                     // Keep the wing's momentum while the leader turns first.
                     Steer(a,a.goal,a.card.speed,dt);
@@ -568,6 +584,8 @@ namespace Raid
             if(a.data.shieldContact!=Vector3.zero)return a.data.shieldContact;
             if(a.data.pose!=AttackerPose.Approach || DefenseClock<a.latchSearchAt)return FieldContact(a.data.position);
             a.latchSearchAt=DefenseClock+.38;
+            float closestGate=float.PositiveInfinity;
+            a.latchStagingGate=default;
             for(int i=0;i<LatchSocketCount;i++)
             {
                 var at=LatchSocket(a,i);
@@ -593,6 +611,10 @@ namespace Raid
                     DefenseOccupied(pose,null) || DefenseOccupied(entry,null) ||
                     !DefensePathClear(entry,pose) ||
                     !ClearPatrolLeg(a.data.kind,entry,pose,-normal,a.data.scale))continue;
+                var gate=entry+normal*LatchTurnClearance(a);
+                if(!DefensePathClear(gate,entry) || !ClearPatrolLeg(a.data.kind,gate,entry,-normal,a.data.scale))continue;
+                float distance=(gate-a.data.position).sqrMagnitude;
+                if(distance<closestGate){closestGate=distance;a.latchStagingGate=gate;}
                 if(!PlanLatchRun(a,entry,normal))continue;
                 a.data.shieldContact=at;
                 a.latchUnavailableAt=-1;
@@ -608,12 +630,21 @@ namespace Raid
             return FieldContact(a.data.position);
         }
 
+        static float LatchTurnClearance(DefenseAttacker a)=>Mathf.Max(3,a.data.scale*1.55f);
+
+        float LatchKeelDepth(DefenseAttacker a)
+        {
+            float keel=fieldView?fieldView.transform.TransformPoint(Vector3.down*fieldView.DepthBelowCenter).y:
+                DefenseCenter.y-fieldRadii.y;
+            return keel-a.data.scale*1.4f-.45f;
+        }
+
         bool PlanLatchRun(DefenseAttacker a,Vector3 entry,Vector3 normal)
         {
             // The entry lies just in front of the membrane. Align in open water
             // before entering that last metre; the tail needs space to swing.
             var start=a.data.position;
-            float clearance=Mathf.Max(3,a.data.scale*1.55f);
+            float clearance=LatchTurnClearance(a);
             var outer=entry+normal*clearance;
             a.latchPath??=new Vector3[4];
             a.latchPath[0]=outer;
@@ -623,6 +654,22 @@ namespace Raid
             ContactPosition(a.data,near,out var fromNormal);
             // Two exposed faces meet at a wet corner. Back straight out of the
             // first face if needed, round that corner, then enter the other face.
+            var keel=Mathf.Min(start.y,outer.y,LatchKeelDepth(a));
+            var flank=Vector3.ProjectOnPlane(outer-DefenseCenter,Vector3.up).normalized;
+            for(int i=0;i<4;i++)
+            {
+                // Descend with the current attitude until the nose and tail clear the
+                // adjoining armor. Traverse below the keel, then ascend outside the flank.
+                var descent=start+flank*((i%2)*clearance);
+                descent.y=keel-i/2*clearance;
+                var traverse=outer;
+                traverse.y=descent.y;
+                a.latchPath[0]=descent;
+                a.latchPath[1]=traverse;
+                a.latchPath[2]=outer;
+                a.latchPath[3]=entry;
+                if(CheckLatchRun(a,4,true))return true;
+            }
             for(int i=0;i<6;i++)
             {
                 var back=start+fromNormal*(clearance+(i%3)*1.55f);
@@ -729,6 +776,27 @@ namespace Raid
             return false;
         }
 
+        void StageBelowLatch(DefenseAttacker a)
+        {
+            if(DefenseClock<a.nextLatchStaging)return;
+            a.nextLatchStaging=DefenseClock+.38;
+            var from=a.data.position;
+            var nextGate=a.latchStagingGate;
+            if(from.y>LatchKeelDepth(a)+.45f)nextGate.y=LatchKeelDepth(a);
+            var towards=(nextGate-from).normalized;
+            var side=Vector3.Cross(Vector3.up,towards).normalized;
+            for(int i=0;i<6;i++)
+            {
+                var direction=i==0?towards:i==1?Vector3.down:(towards+side*(i%2==0?1:-1)*(i<4?1f:2.2f)).normalized;
+                var step=from+direction*Mathf.Min(2.7f,Vector3.Distance(from,nextGate));
+                if((step-nextGate).sqrMagnitude>=(from-nextGate).sqrMagnitude ||
+                    !DefensePathClear(from,step) || !ClearPatrolLeg(a.data.kind,from,step,a.data.forward,a.data.scale))continue;
+                a.latchTurnout=step;
+                a.turnoutUntil=DefenseClock+1.3;
+                return;
+            }
+        }
+
         static Vector3 LatchEntry(Vector3 pose,Vector3 normal) => pose+normal*1.52f;
 
         bool SwimIntoLatch(DefenseAttacker a,Vector3 position,Vector3 normal,float speed,float dt)
@@ -791,7 +859,8 @@ namespace Raid
                 bool settingLatch=a.data.kind==DefenseSpecies.Remora && !a.target && a.data.shieldContact!=Vector3.zero;
                 if(a.data.kind==DefenseSpecies.Remora && !a.target && !settingLatch)
                 {
-                    Steer(a,destination+approachNormal*(2f+a.data.scale),a.card.speed*.8f,dt);
+                    if(a.latchStagingGate!=Vector3.zero && now>=a.turnoutUntil)
+                        StageBelowLatch(a);
                     return;
                 }
                 if(settingLatch && !FollowLatchRun(a,dt))return;

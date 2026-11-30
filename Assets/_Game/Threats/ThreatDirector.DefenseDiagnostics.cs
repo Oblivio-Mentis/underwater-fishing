@@ -18,6 +18,30 @@ namespace Raid
             if(card==null)return false;
             var center=DefenseCenter;
             float shape=Mathf.Max(defenseTuning.small,defenseTuning.large)*card.silhouetteScale*Nereid.DefenseAtmosphereView.Stock.bodyScale*(large?1.16f:1f);
+            if(species==DefenseSpecies.Remora && fieldView)
+            {
+                // Look down the requested end of the open bay, as an incoming swimmer
+                // would. Distance from the centre can place the fixture behind the armor.
+                float end=Mathf.Cos(group*38*Mathf.Deg2Rad)>=0?1:-1;
+                float firstSide=Mathf.Sin(group*38*Mathf.Deg2Rad)>=0?1:-1;
+                for(int i=0;i<8;i++)
+                {
+                    float side=firstSide*(i%2==0?1:-1);
+                    float station=end*(i<4?.83f:.58f);
+                    float depth=(i/2)%2==0?.50f:.70f;
+                    var section=new Vector3(side*Nereid.DefenseFieldView.BeamAtDepth(depth,station),
+                        -depth*Nereid.DefenseFieldView.DepthAt(station),station);
+                    var site=fieldView.transform.TransformPoint(Vector3.up*fieldView.RimHeight+
+                        Vector3.Scale(section,fieldView.EnvelopeScale));
+                    var body=ContactPosition(new AttackerSnapshot{kind=species,scale=shape},site,out var outward);
+                    var point=body+outward*distance+fieldView.transform.forward*(end*distance*.70f);
+                    if(!MarineSpawn.InOpenWater(depthTier,point,.55f*shape) ||
+                        !TrySpawnAttacker(card,point,-1,group,large))continue;
+                    PublishAttackers();
+                    return true;
+                }
+                return false;
+            }
             // The squid approaches from open water and turns outside the hull.
             // Stage it on the same outer lanes as the incoming wave.
             bool outerLane=species==DefenseSpecies.Abductor;

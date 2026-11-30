@@ -600,8 +600,8 @@ namespace Raid
             for(int i=0;i<size && AvailableBudget()>0;i++)
             {
                 var card=ChooseAttacker(SortieRole(plan,i),AvailableBudget());
-                if(card==null || !TryArrival(lane,card.kind,out var point,out var slot,bearing) ||
-                    !TrySpawnAttacker(card,point,slot,group,false))continue;
+                if(card==null || !TryArrival(lane,card.kind,out var point,out var slot,bearing,
+                    (entry,index)=>TrySpawnAttacker(card,entry,index,group,false)))continue;
                 var actor=attackers[^1];
                 actor.sortieMember=true;
                 actor.sortieBearing=bearing;
@@ -656,7 +656,8 @@ namespace Raid
             return fallback;
         }
 
-        bool TryArrival(int lane,DefenseSpecies species,out Vector3 point,out int slot,Vector3 bearing=default)
+        bool TryArrival(int lane,DefenseSpecies species,out Vector3 point,out int slot,Vector3 bearing=default,
+            System.Func<Vector3,int,bool> accept=null)
         {
             Vector3 center=DefenseCenter;
             if(Defense.phase==DefensePhase.Assault)
@@ -679,7 +680,8 @@ namespace Raid
                     if(passes>1 && pass==0 && Vector3.Dot(bearing,Vector3.ProjectOnPlane(pose.Position-center,Vector3.up).normalized)<.63f)continue;
                     if(!OutsideAttackEntry(species,pose.Position,pose.Forward,pose.Scale) ||
                         !MarineSpawn.InOpenWater(depthTier,pose.Position,.55f*pose.Scale) ||
-                        !FindPath(pose.Position,FieldContact(pose.Position),out _))continue;
+                        species!=DefenseSpecies.Remora && !FindPath(pose.Position,FieldContact(pose.Position),out _) ||
+                        accept!=null && !accept(pose.Position,slot))continue;
                     point=pose.Position;return true;
                 }
             }
@@ -693,7 +695,9 @@ namespace Raid
                     if(marker && ClearOfDefendedSide(marker.position-center,bearing) && Vector3.Distance(marker.position,center)>=7 && MarineSpawn.InOpenWater(depthTier,marker.position,.4f) &&
                         OutsideAttackEntry(species,marker.position,(center-marker.position).normalized,entryScale) &&
                         !CrewSeesEscape(marker.position,DefenseAtmosphereView.Stock.darkDrawingDistance) &&
-                        ReefHabitats.CanArrive(marker.position,7,12) && FindPath(marker.position,FieldContact(marker.position),out _))
+                        ReefHabitats.CanArrive(marker.position,7,12) &&
+                        (species==DefenseSpecies.Remora || FindPath(marker.position,FieldContact(marker.position),out _)) &&
+                        (accept==null || accept(marker.position,-1)))
                     {point=marker.position;slot=-1;return true;}
                 }
             }
@@ -708,7 +712,8 @@ namespace Raid
                 if(!MarineSpawn.InOpenWater(depthTier,candidate,.7f) ||
                     !OutsideAttackEntry(species,candidate,(center-candidate).normalized,entryScale) ||
                     CrewSeesEscape(candidate,DefenseAtmosphereView.Stock.darkDrawingDistance) ||
-                    !FindPath(candidate,FieldContact(candidate),out _))continue;
+                    species!=DefenseSpecies.Remora && !FindPath(candidate,FieldContact(candidate),out _) ||
+                    accept!=null && !accept(candidate,-1))continue;
                 point=candidate;slot=-1;return true;
             }
             point=default;slot=-1;
