@@ -180,7 +180,7 @@ namespace Raid
                                     var rot=Quaternion.LookRotation(-surface);
                                     var center=body+rot*Vector3.up*(.03f*a.data.scale);
                                     var shapes=Physics.OverlapCapsule(center+surface*(1.11f*a.data.scale),center-surface*(.69f*a.data.scale),.4f*a.data.scale,
-                                        (Physics.DefaultRaycastLayers&~(1<<RaiderLayer))|(1<<SquidCover.QueryLayer),QueryTriggerInteraction.Ignore);
+                                        (Physics.DefaultRaycastLayers&~(1<<RaiderLayer))|(1<<Nereid.SquidCover.QueryLayer),QueryTriggerInteraction.Ignore);
                                     foreach(var shape in shapes)obstruction+=shape.name+"/";
                                 }
                             }
