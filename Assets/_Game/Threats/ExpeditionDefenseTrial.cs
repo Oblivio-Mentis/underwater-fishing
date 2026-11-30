@@ -16,6 +16,7 @@ namespace Raid
             public int sorties, regroupMask;
             public long cagedPredator, deliveredPredator;
             public float minimumIntegrity=100, assaultMeanFrameMs, assaultP95FrameMs;
+            public float peakPeel,firstPeelRadius,peakPeelRadius;
             public List<string> checks=new();
             public void Check(bool valid,string description)
             {
@@ -89,6 +90,8 @@ namespace Raid
         {
             var report=new Report();
             WetCargoShoal shoal=null;
+            bool filmPeel=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-observe-peel")>=0;
+            string folder=Path.GetDirectoryName(path);
             float expires=Time.realtimeSinceStartup+260;
             while(Time.realtimeSinceStartup<expires)
             {
@@ -104,6 +107,18 @@ namespace Raid
                     report.recovered=Mathf.Max(report.recovered,s.returned);
                     report.minimumIntegrity=Mathf.Min(report.minimumIntegrity,s.integrity);
                     for(int i=0;i<d.DefenseActorCount;i++)report.species|=1<<(int)d.DefenseActorAt(i).kind;
+                    if(filmPeel && UI.UiRoot.Instance?.Context?.Player is DiverMotor guest)
+                        for(int i=0;i<d.DefenseActorCount;i++)
+                        {
+                            var actor=d.DefenseActorAt(i);
+                            if(!actor.shieldAttached || !d.SamplePeelGrip(actor.id,out var grip,out var radius))continue;
+                            guest.LookAtConsole(actor.hookCount>0?(Vector3)grip:actor.position);
+                            if(grip.w<=report.peakPeel)continue;
+                            if(report.peakPeel<.20f && grip.w>=.20f || report.peakPeel<.55f && grip.w>=.55f)
+                                UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,grip.w<.55f?"observer-low.png":"observer-high.png"),960,false);
+                            report.peakPeel=grip.w;
+                            report.peakPeelRadius=radius;
+                        }
                     if(!shoal && world.container)shoal=world.container.GetComponentInChildren<WetCargoShoal>();
                     var view=world.View;
                     if(shoal && view!=null)
@@ -116,7 +131,7 @@ namespace Raid
                     }
                     Write(path,report);
                 }
-                await Awaitable.WaitForSecondsAsync(.24f);
+                await Awaitable.WaitForSecondsAsync(filmPeel?.065f:.24f);
             }
         }
 
@@ -563,6 +578,7 @@ namespace Raid
             ReportPhase("latch and harpoon",report,folder);
             bool titan=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-titan-latch")>=0;
             bool opposite=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-opposite-latch")>=0;
+            bool filmPeel=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-peel-only")>=0;
             if(!d.DefenseFixtureSpawn(DefenseSpecies.Remora,titan,opposite?9:1,opposite?9:8))throw new InvalidOperationException("No remora entry");
             float nextMotionLog=0;
             await Wait(()=>
@@ -614,6 +630,22 @@ namespace Raid
             }
             await Awaitable.NextFrameAsync();
             UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"07-remora-at-rest.png"));
+            if(filmPeel)
+            {
+                foreach(var peer in DiverMotor.ServerDivers)
+                {
+                    if(peer==host)continue;
+                    Vector3 side=Vector3.Cross(Vector3.up,outward).normalized;
+                    for(int i=0;i<12;i++)
+                    {
+                        Vector3 point=remora.position+Quaternion.AngleAxis(i*30,Vector3.up)*(outward+side)*5+Vector3.up*.48f;
+                        if(!MarineSpawn.InOpenWater(world.CurrentDepth,point,.7f) ||
+                            !MarineSpawn.ClearLeg(point,remora.position,.12f,Vector3.Distance(point,remora.position)-1.5f))continue;
+                        peer.Teleport(point);
+                        break;
+                    }
+                }
+            }
             float stretchDeadline=Time.realtimeSinceStartup+2;
             float extension=0;
             while(!d.DefenseFixtureStretch(remora.id,tool.FishingAnchor,out extension) &&
@@ -638,6 +670,22 @@ namespace Raid
                 if(tool.LineTension>.73f)winding=false;
                 if(tool.LineTension<.42f)winding=true;
                 tool.DefenseFixtureWind(winding);
+                if(filmPeel && d.SamplePeelGrip(remora.id,out var grip,out var radius))
+                {
+                    host.LookAtConsole(grip);
+                    if(grip.w>report.peakPeel)
+                    {
+                        if(report.peakPeel<.20f && grip.w>=.20f)
+                        {
+                            report.firstPeelRadius=radius;
+                            UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"pull-low.png"),960,false);
+                        }
+                        if(report.peakPeel<.55f && grip.w>=.55f)
+                            UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"pull-high.png"),960,false);
+                        report.peakPeel=grip.w;
+                        report.peakPeelRadius=radius;
+                    }
+                }
                 await Awaitable.NextFrameAsync();
             }
             tool.DefenseFixtureWind(false);
@@ -648,6 +696,15 @@ namespace Raid
             await Awaitable.WaitForSecondsAsync(.36f);
             if(waterAudit)report.Check(waterAudit.InkBursts==initialInk+1,"Exactly one water ink burst follows the actual tear.");
             UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"07-remora-ink.png"));
+            if(filmPeel)
+            {
+                report.Check(report.peakPeel>=.55f && report.firstPeelRadius>0 && report.peakPeelRadius>report.firstPeelRadius*1.3f,
+                    FormattableString.Invariant($"Loaded violet tissue grew from {report.firstPeelRadius:F2}m to {report.peakPeelRadius:F2}m."));
+                var peer=JsonUtility.FromJson<Report>(File.ReadAllText(Path.Combine(folder,"guest.json")));
+                report.Check(peer.peakPeel>=.55f,"The independent observer rendered the same loaded grip.");
+                report.phase="done";
+                return;
+            }
             await LandHunter(folder,report,d,host,tool);
 
             ReportPhase("captive rescue",report,folder);

@@ -220,6 +220,22 @@ namespace Raid
                 (s.Point(s.mouth)-s.mouth).sqrMagnitude<.00001f;
         }
 
+        internal bool SamplePeelGrip(int id,out Vector4 grip,out float radius)
+        {
+            grip=default;
+            radius=0;
+            if(!visibleAttackers.TryGetValue(id,out var view) || view.remoraSkin==null)return false;
+            foreach(var part in view.remoraSkin)
+            {
+                if(!part || !part.enabled || !part.sharedMaterial || !part.sharedMaterial.HasProperty(PeelGrip))continue;
+                part.GetPropertyBlock(view.remoraMaterial);
+                grip=view.remoraMaterial.GetVector(PeelGrip);
+                radius=view.remoraMaterial.GetFloat(PeelRadius)*Mathf.Lerp(.16f,1,grip.w);
+                return true;
+            }
+            return false;
+        }
+
         internal void DefenseFixtureSetIntegrity(float integrity)
         {
             if(!IsServerInitialized || Defense.phase!=DefensePhase.Assault)return;
