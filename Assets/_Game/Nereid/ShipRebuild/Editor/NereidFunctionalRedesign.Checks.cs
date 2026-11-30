@@ -111,6 +111,22 @@ namespace Raid.Nereid.Editor
                 factory.processingLanes.Select(l => l.spout).Distinct().Count() == 2 &&
                 factory.processingLanes.Select(l => l.landing.parent).Distinct().Count() == 4,
                 "Two distribution spouts must feed four distinct working conveyor and cutter contact paths.");
+            var skids=vessel.Find("Separation manifold and support skids");
+            if (skids && skids.Find(LowPressFittings))
+            {
+                foreach (var lane in factory.processingLanes)
+                {
+                    var tread=factory.belts.Single(r=>r && r.transform.IsChildOf(lane.landing.parent));
+                    var collider=lane.landing.parent.Find("Belt underframe").GetComponent<BoxCollider>();
+                    var sample=tread.bounds.center;
+                    Require(collider && collider.enabled && collider.Raycast(new Ray(sample+vessel.up*.2f,-vessel.up),
+                        out var top,.3f) && Mathf.Abs(Vector3.Dot(top.point-sample,vessel.up))<.055f,
+                        "Solid contact must meet the exposed tread on " + lane.landing.parent.name);
+                    var shaft=lane.spout.GetComponentInParent<ProcessorDriveVisual>().firstShaft;
+                    Require(Mathf.Abs(Vector3.Dot(lane.cutter.position-shaft.position,vessel.up))<.04f,
+                        "The fish and debris contact must meet the moving shaft of " + lane.landing.parent.name);
+                }
+            }
             var mills = factory.GetComponentsInChildren<ProcessorDriveVisual>();
             Require(mills.Length == 2 && (mills[0].dischargedFractions & mills[1].dischargedFractions) == 0 &&
                 (mills[0].dischargedFractions | mills[1].dischargedFractions) == 15,
