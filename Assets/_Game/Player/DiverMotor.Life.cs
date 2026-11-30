@@ -9,6 +9,7 @@ namespace Raid
     public sealed partial class DiverMotor
     {
         static readonly List<DiverMotor> ClientCrew = new();
+        internal static IReadOnlyList<DiverMotor> VisibleCrew => ClientCrew;
         readonly SyncVar<int> interactionSequence = new();
         Rigidbody deathBody;
         Vector3 deathAnchor;

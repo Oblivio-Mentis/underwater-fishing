@@ -369,6 +369,19 @@ namespace Raid.UI
             return rect.TransformPoint(location);
         }
 
+        // Paired review stills use the same transform, exposure and simulation tick.
+        internal static void CaptureArtView(string path, int width = 0)
+        {
+            bool paired = Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-art-pairs") >= 0;
+            CapturePeerCamera(path, paired ? 1920 : width);
+            if (paired)
+            {
+                string clean = Path.Combine(Path.GetDirectoryName(path), "Clean");
+                Directory.CreateDirectory(clean);
+                CapturePeerCamera(Path.Combine(clean, Path.GetFileName(path)), 1920, false);
+            }
+        }
+
         public static void CapturePeerCamera(string path,int imageWidth=0,bool showHud=true)
         {
             if(SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null)

@@ -14,6 +14,7 @@ namespace Raid.Nereid
         readonly float radius;
         readonly int sides;
         Vector3 side;
+        float accumulatedTravel;
 
         internal PipeSkin(float radius, int sides, Material frame, Material enamel)
         {
@@ -26,7 +27,7 @@ namespace Raid.Nereid
         internal void Section(List<Vector3> points,int start,int steps,Material surface,PipeSection section)
         {
             int previous = -1;
-            float travel = 0;
+            float travel=accumulatedTravel;
             for (int j=0; j<=steps; j++)
             {
                 int i=start+j;
@@ -43,7 +44,9 @@ namespace Raid.Nereid
                 if (j < steps) travel+=Vector3.Distance(p,points[i+1]);
             }
 
-            Vector3 direction=(points[start+1]-points[start]).normalized;
+            accumulatedTravel=travel;
+            // Use the very same tangent as the adjoining glass, including the approach to an elbow.
+            Vector3 direction=Vector3.Cross(frames[start].lateral,frames[start].up).normalized;
             if(direction.sqrMagnitude>.1f)
             {
                 if(start==0) SocketCollar(points[start],direction);
@@ -59,7 +62,15 @@ namespace Raid.Nereid
             direction=(points[mid+1]-points[mid-1]).normalized;
             if (direction.sqrMagnitude < .1f) return;
             var at=points[mid];
-            if (section==PipeSection.ElbowFlange) Collar(at,direction,radius*1.04f,frame);
+            if (section==PipeSection.ElbowFlange && Vector3.Distance(points[start],at)>radius)
+            {
+                // Rib the first and last part of the curved casting, perpendicular to the local pipe axis.
+                foreach(int index in new[]{start+steps/3,start+2*steps/3})
+                {
+                    var f=frames[index];
+                    Collar(f.centre,Vector3.Cross(f.lateral,f.up),radius*1.006f,frame);
+                }
+            }
             if (section==PipeSection.Hanger)
             {
                 Collar(at,direction,radius,frame);
@@ -94,7 +105,7 @@ namespace Raid.Nereid
             var seat=at+intoPipe*(r*.11f);
             var shoulder=at+intoPipe*(r*.34f);
             var taper=at+intoPipe*(r*.55f);
-            int inner=Ring(face,tangent,bitangent,r*.87f,0);
+            int inner=Ring(face,tangent,bitangent,r*.96f,0);
             int edge=Ring(face,tangent,bitangent,r*1.22f,.2f);
             int back=Ring(seat,tangent,bitangent,r*1.22f,.3f);
             int seal=Ring(shoulder,tangent,bitangent,r*1.10f,.45f);
@@ -154,12 +165,17 @@ namespace Raid.Nereid
         {
             var a=Basis(axis);
             var b=Vector3.Cross(axis,a);
-            float depth=r*.14f;
-            int inner=Ring(at-axis*depth,a,b,r*.985f,0);
-            int lip=Ring(at-axis*depth,a,b,r*1.12f,.1f);
-            int back=Ring(at+axis*depth,a,b,r*1.12f,.2f);
-            int rim=Ring(at+axis*depth,a,b,r*.985f,.3f);
-            Join(inner,lip,material); Join(lip,back,material); Join(back,rim,material);
+            // Machined double lip with a recessed packing line, clasped onto the same tube.
+            int edge=Ring(at-axis*(r*.25f),a,b,r*.995f,0);
+            int shoulder=Ring(at-axis*(r*.18f),a,b,r*1.095f,.07f);
+            int jaw=Ring(at-axis*(r*.045f),a,b,r*1.095f,.20f);
+            int sealA=Ring(at-axis*(r*.037f),a,b,r*1.043f,.21f);
+            int sealB=Ring(at+axis*(r*.037f),a,b,r*1.043f,.27f);
+            int lip=Ring(at+axis*(r*.045f),a,b,r*1.095f,.28f);
+            int back=Ring(at+axis*(r*.18f),a,b,r*1.095f,.41f);
+            int end=Ring(at+axis*(r*.25f),a,b,r*.995f,.48f);
+            Join(edge,shoulder,material);Join(shoulder,jaw,material);Join(jaw,sealA,material);
+            Join(sealA,sealB,enamel);Join(sealB,lip,material);Join(lip,back,material);Join(back,end,material);
         }
 
         void Wheel(Vector3 at,Vector3 normal,float r,Material material)

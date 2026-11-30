@@ -1,10 +1,10 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('Fishing', 'HeavyReplay', 'Tug', 'Gosha', 'Water', 'Skills')][string] $Case,
+    [Parameter(Mandatory)][ValidateSet('Fishing', 'HeavyReplay', 'Tug', 'Gosha', 'Water', 'Skills', 'Sleep')][string] $Case,
     [Parameter(Mandatory)][string] $Player,
     [Parameter(Mandatory)][string] $OutputDirectory,
     [int] $Port = 18149,
     [string] $ExistingTeamSave,
-    [ValidateSet('Tow', 'Hooks', 'Rescue', 'Break', 'Camera', 'Land')][string] $HeavyCase,
+    [ValidateSet('Tow', 'Hooks', 'Rescue', 'Break', 'Camera', 'Land', 'FlankLand')][string] $HeavyCase,
     [switch] $RecordSkills
 )
 $ErrorActionPreference = 'Stop'
@@ -46,12 +46,16 @@ switch ($Case) {
     }
     'Gosha' {
         $report = "$results/gosha-crew.json"
-        $hostArgs += @('-batchmode', '-raid-gosha-trial', $results, '-raid-gosha-peer', $peerDir)
+        $hostArgs += @('-batchmode', '-raid-gosha-crew', $results, '-raid-gosha-peer', $peerDir)
     }
     'Skills' {
         $report = "$results/skill-results.json"
         $hostArgs += @('-batchmode', '-raid-skills-trial', $results, '-raid-skills-peer', $peerDir)
         if ($RecordSkills) { $hostArgs += '-raid-record-skills' }
+    }
+    'Sleep' {
+        $report = "$results/sleep.json"
+        $hostArgs += @('-batchmode', '-nereid-sleep-test', $results, '-nereid-sleep-peer', $peerDir)
     }
     'Water' {
         $report = "$results/environment.json"

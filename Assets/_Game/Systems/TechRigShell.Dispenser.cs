@@ -34,6 +34,22 @@ namespace Raid
             return sample;
         }
 
+        // An installed device scales about its mounting feet, including in existing saves.
+        internal static float MountLift(string kind)
+        {
+            return (1f - ExpeditionEquipmentArt.Size(kind)) * EquipmentMesh(kind).bounds.min.y;
+        }
+
+        internal static Bounds InstalledBounds(string kind)
+        {
+            float scale = ExpeditionEquipmentArt.Size(kind);
+            var bounds = EquipmentMesh(kind).bounds;
+            return new Bounds(bounds.center * scale + Vector3.up * MountLift(kind), bounds.size * scale);
+        }
+
+        internal static Vector3 MountedOffset(string kind, Vector3 localPoint) =>
+            localPoint * ExpeditionEquipmentArt.Size(kind) + Vector3.up * MountLift(kind);
+
         internal static void BuildSaleSample(GameObject target,string kind,float width)
         {
             Materials();

@@ -8,6 +8,8 @@ using System.Runtime.InteropServices;
 using Stopwatch=System.Diagnostics.Stopwatch;
 using Raid.UI;
 using UnityEngine;
+using Unity.Profiling;
+using UnityEngine.Profiling;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
@@ -19,18 +21,21 @@ namespace Raid.Nereid
         [Serializable] sealed class Marks { public Mark[] cameras; }
         [Serializable] sealed class Mark
         {
-            public string name, station, prop;
+            public string name, station, prop, workload;
             public int depth;
             public Vector3 feet, look;
-            public bool shipLocal, benchmark;
+            public bool shipLocal, benchmark, mantleSequence;
         }
         [Serializable] sealed class Sample
         {
             public string name;
             public int depth, samples;
             public long workingSetBytes;
+            public int drawCalls, setPassCalls, renderedTriangles;
             public Vector3 eye, direction;
             public bool inside;
+            public double gameMedianMs, gameP95Ms;
+            public int gameSamples, minimumOccupancy;
             public double frameMedianMs, frameP95Ms, cpuMedianMs, cpuP95Ms, gpuMedianMs, gpuP95Ms;
         }
         [Serializable] sealed class Result
@@ -136,8 +141,20 @@ namespace Raid.Nereid
             var marks=JsonUtility.FromJson<Marks>(File.ReadAllText(marksFile)).cameras;
             eye=owner.GetComponentInChildren<Camera>();
             peer=DiverMotor.ServerDivers.FirstOrDefault(d=>d && !d.IsOwner);
-            if(world.threats)world.threats.enabled=false;
-            world.StageArtStock();
+            bool alarm = Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-art-alarm") >= 0;
+            bool liveDefense = marks.Any(m => m.workload == "defense");
+            if (world.threats && !alarm && !liveDefense) world.threats.enabled=false;
+            if (!marks.Any(m => m.workload == "mill")) world.StageArtStock();
+            if (alarm)
+            {
+                var director = world.threats;
+                if (!director || !director.DefenseFixtureBegin(.65f,12))
+                    throw new InvalidOperationException("Cannot stage a ship alarm in the disposable campaign.");
+                director.DefenseFixtureForceAssault();
+                director.DefenseFixturePauseGroups();
+                var lamps = FindAnyObjectByType<NereidDefenseLighting>();
+                yield return Await("Emergency lighting active", () => lamps && lamps.AlarmActive && lamps.WorkLightGain < .7f, 24);
+            }
             Application.runInBackground=true;
             QualitySettings.vSyncCount=0;Application.targetFrameRate=-1;
             result.gpu=SystemInfo.graphicsDeviceName;result.api=SystemInfo.graphicsDeviceType.ToString();
@@ -163,7 +180,8 @@ namespace Raid.Nereid
             Vector3 feet=mark.shipLocal?hull.TransformPoint(mark.feet):mark.feet;
             Vector3 look=mark.shipLocal?hull.TransformPoint(mark.look):mark.look;
             var inventory=owner.GetComponent<HarpoonTool>();
-            if(inventory.ActiveSlot!=0)inventory.SelectSlot(0);
+            int slot = mark.prop == "gloves" ? 1 : 0;
+            if (inventory.ActiveSlot != slot) inventory.SelectSlot(slot);
             ShipConsole station=null;
             FishActor featured=null;
             if(!string.IsNullOrEmpty(mark.station))
@@ -245,18 +263,223 @@ namespace Raid.Nereid
                     throw new InvalidOperationException($"Equipped fingers stayed at bind pose: hands {firstPerson:F1}, crew {thirdPerson:F1} degrees.");
                 Debug.Log($"[NEREID DIVER] Live harpoon grip, right finger rotation from bind pose: hands {firstPerson:F1}, crew {thirdPerson:F1} degrees.");
             }
+            if (mark.prop == "gloves" || mark.prop == "glove-grip")
+            {
+                yield return Await("Owned hand pose", () =>
+                {
+                    if (inventory.ActiveSlot == slot) return true;
+                    inventory.SelectSlot(slot);
+                    return false;
+                }, 5);
+                yield return new WaitForSecondsRealtime(.55f);
+                var rig = eye.GetComponentInChildren<DiverAvatarRig>();
+                if (!rig || !rig.rightSleeve) throw new InvalidOperationException("Missing owned gloves");
+                var cloth = rig.rightSleeve.sharedMaterial;
+                var shade = cloth.GetFloat("_ContactShade");
+                var bounce = cloth.GetFloat("_NearBounce");
+                if (shade <= 0) throw new InvalidOperationException("Glove contact shading is off");
+                try
+                {
+                    cloth.SetFloat("_ContactShade", 0);
+                    cloth.SetFloat("_NearBounce", .57f);
+                    UiQaProbe.CaptureArtView(Path.Combine(folder, mark.name + "-Flat.png"));
+                }
+                finally
+                {
+                    cloth.SetFloat("_ContactShade", shade);
+                    cloth.SetFloat("_NearBounce", bounce);
+                }
+            }
+            if (mark.workload == "flooded")
+            {
+                world.StageReviewFlood();
+                yield return Await("Flooded airlock at sea pressure", () => world.Airlock.Phase == AirlockPhase.OuterOpen && world.Airlock.Water >= .99f, 15);
+            }
+            if (mark.workload == "defense")
+            {
+                if (!world.threats.DefenseFixtureBegin(.7f, 6000)) throw new InvalidOperationException("Defense refused");
+                world.threats.DefenseFixtureForceAssault();
+                yield return Await("Live assault group", () => world.threats.DefenseActorCount >= 2, 35);
+            }
+            if (mark.mantleSequence) yield return RecordMantle(mark);
             CaptureImage(mark);
             var sample=new Sample{name=mark.name,depth=mark.depth,eye=eye.transform.position,direction=eye.transform.forward,inside=owner.IsInside};
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-game-timing") >= 0)
+                yield return MeasureGame(mark, sample);
+            if (mark.benchmark && Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-render-stats") >= 0)
+                yield return CountRenderedFrame(sample);
             if(mark.benchmark && Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-art-timing")>=0)
                 yield return Measure(sample);
             using(var process=System.Diagnostics.Process.GetCurrentProcess()) sample.workingSetBytes=process.WorkingSet64;
             result.views.Add(sample);Write();
         }
 
+        IEnumerator MeasureGame(Mark mark, Sample sample)
+        {
+            // Time ordinary presented game frames. No extra camera submissions or readback in this loop.
+            const int batchSize = 8;
+            long first = 84013000;
+            var mill = mark.workload == "mill" ? FindAnyObjectByType<Factory.FactoryVisuals>() : null;
+            var shoal = mill ? FindAnyObjectByType<WetCargoShoal>() : null;
+            if (mark.workload == "mill" && (!mill || !shoal || mill.processingLanes.Length != 4))
+                throw new InvalidOperationException("Missing four processing lanes");
+            var frames = new List<double>();
+            var endFrame = new WaitForEndOfFrame();
+            int minimum = int.MaxValue;
+            bool lastQualified = false;
+            double started = Time.realtimeSinceStartupAsDouble, previous = started;
+            while (frames.Count < 180 && Time.realtimeSinceStartupAsDouble - started < 65)
+            {
+                if (mill && !world.FishRoute.active)
+                {
+                    first += batchSize;
+                    world.StageCatchWorks(first, batchSize);
+                    yield return null;
+                    if (!world.StartCatchWorks(first, batchSize)) throw new InvalidOperationException("Mill dispatch refused");
+                    lastQualified = false;
+                }
+                yield return endFrame;
+                double now = Time.realtimeSinceStartupAsDouble;
+                int occupancy = 0;
+                bool qualified = now-started > 1.5;
+                if (mill)
+                {
+                    int mask = 0;
+                    for (int i=0; i<batchSize; i++)
+                    {
+                        var body = shoal.ModelFor(first+i);
+                        if (!body) continue;
+                        int lane = CatchWorksReview.Locate(mill, body.position, out _);
+                        if (lane >= 0) mask |= 1 << lane;
+                    }
+                    qualified &= mask == 15;
+                    occupancy = 4;
+                }
+                else if (mark.workload == "flooded")
+                    qualified &= world.Airlock.Phase == AirlockPhase.OuterOpen && world.Airlock.Water >= .99f;
+                else if (mark.workload == "defense")
+                {
+                    occupancy = world.threats.DefenseActorCount;
+                    qualified &= world.threats.Defense.phase == DefensePhase.Assault && occupancy >= 2;
+                }
+                if (lastQualified && qualified)
+                {
+                    frames.Add((now-previous)*1000);
+                    minimum = Mathf.Min(minimum, occupancy);
+                }
+                previous = now;
+                lastQualified = qualified;
+            }
+            if (frames.Count < 30) throw new InvalidOperationException("Too few representative frames at "+mark.name+": "+frames.Count);
+            sample.gameSamples = frames.Count;
+            sample.minimumOccupancy = minimum;
+            (sample.gameMedianMs, sample.gameP95Ms) = Distribution(frames);
+        }
+
+        IEnumerator RecordMantle(Mark mark)
+        {
+            var skin = FindAnyObjectByType<NereidCreatureMotion>();
+            if (!skin) throw new InvalidOperationException("Missing animated bow creature");
+            var recorder = FishingRecorder.Begin(Path.Combine(folder, mark.name + "-motion"), 20, 24, true);
+            void Photograph(string name) =>
+                UiQaProbe.CaptureArtView(Path.Combine(folder, mark.name + "-" + name + ".png"));
+            try
+            {
+                skin.PreviewMantleForArtReview("idle");
+                yield return new WaitForSecondsRealtime(2);
+                Photograph("Rest");
+                skin.PreviewMantleForArtReview("feed");
+                yield return new WaitForSecondsRealtime(.45f);
+                Photograph("Swallow");
+                yield return new WaitForSecondsRealtime(1.8f);
+                skin.PreviewMantleForArtReview("charge");
+                yield return new WaitForSecondsRealtime(.9f);
+                Photograph("Irritation");
+                skin.PreviewMantleForArtReview("anger");
+                yield return new WaitForSecondsRealtime(.55f);
+                Photograph("Discharge");
+                yield return new WaitForSecondsRealtime(2);
+            }
+            finally { FishingRecorder.Stop(); }
+            yield return Await("Flush bow recording", () => recorder.Drained, 10);
+        }
+
         void CaptureImage(Mark mark)
         {
+            if (mark.prop == "deck-plan" || mark.prop == "bridge-plan")
+            {
+                CaptureDeckSection(mark);
+                return;
+            }
             if(mark.prop=="shoal")PrepareShoalStill?.Invoke(eye);
-            UiQaProbe.CapturePeerCamera(Path.Combine(folder,mark.name+".png"));
+            UiQaProbe.CaptureArtView(Path.Combine(folder,mark.name+".png"));
+        }
+
+        // A horizontal camera clipping plane reveals the actual furnished decks.
+        // This is a review view only, with every physical object and light left active.
+        void CaptureDeckSection(Mark mark)
+        {
+            var ship = NereidVessel.Active.transform;
+            bool bridge = mark.prop == "bridge-plan";
+            float sectionY = bridge ? 6.60f : 2.36f;
+            float z = bridge ? -27.2f : -10.8f;
+            var pose = eye.transform;
+            var originalPosition = pose.position;
+            var originalRotation = pose.rotation;
+            float originalNear = eye.nearClipPlane;
+            float originalSize = eye.orthographicSize;
+            bool originalProjection = eye.orthographic;
+            try
+            {
+                Vector3 center = ship.TransformPoint(new Vector3(0, sectionY, z));
+                pose.SetPositionAndRotation(center + ship.up * 2f, Quaternion.LookRotation(-ship.up, ship.right));
+                eye.nearClipPlane = 2f;
+                eye.orthographic = true;
+                eye.orthographicSize = ship.TransformVector(Vector3.right * (bridge ? 5.25f : 12.50f)).magnitude;
+                UiQaProbe.CapturePeerCamera(Path.Combine(folder, mark.name + ".png"), 0, false);
+            }
+            finally
+            {
+                eye.nearClipPlane = originalNear;
+                eye.orthographicSize = originalSize;
+                eye.orthographic = originalProjection;
+                pose.SetPositionAndRotation(originalPosition, originalRotation);
+            }
+        }
+
+        // Unity 6.5 reports the total in separate submission categories.
+        static readonly string[] DrawCounters = {
+            "Standard Draw Calls Count", "Standard Indirect Draw Calls Count",
+            "Standard Instanced Draw Calls Count", "SRP Batcher Draw Calls Count",
+            "BRG Draw Calls Count", "BRG Indirect Draw Calls Count",
+            "Null Geometry Draw Calls Count", "Null Geometry Indirect Draw Calls Count"
+        };
+
+        static IEnumerator CountRenderedFrame(Sample sample)
+        {
+            bool wasEnabled = Profiler.GetAreaEnabled(ProfilerArea.Rendering);
+            Profiler.SetAreaEnabled(ProfilerArea.Rendering, true);
+            var recorders = new ProfilerRecorder[DrawCounters.Length];
+            try
+            {
+                for (int i = 0; i < recorders.Length; i++)
+                    recorders[i] = ProfilerRecorder.StartNew(ProfilerCategory.Render, DrawCounters[i]);
+                using var passes = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
+                using var triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
+                // The still capture also renders the camera. Let several ordinary frames replace its counters.
+                for (int i = 0; i < 5; i++) yield return null;
+                foreach (var recorder in recorders)
+                    if (recorder.Valid) sample.drawCalls += (int)recorder.LastValue;
+                sample.setPassCalls = (int)passes.LastValue;
+                sample.renderedTriangles = (int)triangles.LastValue;
+                if (sample.drawCalls <= 0 || sample.setPassCalls <= 0 || sample.renderedTriangles <= 0)
+                    throw new InvalidOperationException("The graphics backend did not supply the requested frame counters.");
+            }
+            finally
+            {
+                foreach (var recorder in recorders) recorder.Dispose();
+                Profiler.SetAreaEnabled(ProfilerArea.Rendering, wasEnabled);
+            }
         }
 
         IEnumerator Measure(Sample sample)
@@ -330,6 +553,12 @@ namespace Raid
 {
     public sealed partial class RaidWorld
     {
+        internal void StageReviewFlood()
+        {
+            var state = airlock.Value;
+            if (state.Request(true)) airlock.Value = state;
+        }
+
         internal void StageArtDepth(int tier)
         {
             pendingDepth=tier;

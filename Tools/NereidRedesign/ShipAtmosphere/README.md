@@ -1,0 +1,11 @@
+# NEREID sealed-deck lighting
+
+Run **RAID → NEREID Revision 02 → Install ship lighting and atmosphere** in the stopped expedition scene, or call `Raid.Nereid.Editor.ShipPhotometryInstall.Install(vessel.transform)` and save the scene. Select **Dry ship atmosphere and passage lights** under the vessel to adjust both grades, the waterline blend, the two practical spotlights, lenses and vent volumes. The operation preserves manual edits on subsequent runs.
+
+`Sealed watch.asset` and `Action stations.asset` are native URP Volume Profiles. Their lift, gamma, gain and split tone combine with the current ocean and raid profile. The baseline global continues to own bloom, fog, exposure and the existing defense blackout. Deck influence uses the actual viewing camera, sealed hull and measured lock waterline. The HUD remains on its normal rendering path.
+
+The darker forward cove has a single short-range soft-shadow key on the painted pressure frames, hands and floor. Its distant counterpart is shadowless. Seven small waylights along the lower service passage move from a subdued green-grey to amber during buildup, then carry a slow red pulse by section on the replicated raid clock. Only two small dust pockets emit, up to twelve particles each, close to their own grille and a dry observer.
+
+**Deck safety lights.blend** contains the split metal housings, milk glass, braces and prismatic lenses. Change a mesh in its Blender scene, save, and publish with `blender -b --python Tools/NereidRedesign/ShipAtmosphere/watchlight.py -- --publish`. Use `--inspect` to reopen and independently inspect the saved master. Use `--build` only to regenerate the .blend from the supplied geometry source.
+
+Append `-nereid-ship-light-review <absolute-CSV-path>` to an existing development host or client tour to trace the actual camera region, wet blend, both native volume weights, defense state and particle count. Use a distinct CSV per process. A corridor walking shot from vessel-local (0, .48, -10.20) toward (0, .88, -13.68) includes both section lights. For an opposing warm-key shot, stand at (.36, .48, -10.84) looking toward (.90, .98, -8.72). In the airlock, watch the same door and window before and after the rising water passes eye height.

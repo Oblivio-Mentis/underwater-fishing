@@ -1,0 +1,47 @@
+{
+    "passed": true,
+    "original": {
+        "fileHash": "7C70F951678E49743F8371DFBBD34ECD71B517903ECDE50594F91BA4F05B534E",
+        "modelGuid": "c1f8c18cf085b2b4294f7a9983ad9027",
+        "jaw": {
+            "x": 0.19900000095367433,
+            "y": 0.2529098689556122,
+            "z": 0.29600000381469729
+        },
+        "slidingBody": {
+            "x": 0.36000001430511477,
+            "y": 0.25295764207839968,
+            "z": 0.2930000126361847
+        },
+        "materials": [
+            "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/BilgeSteel.mat",
+            "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/BootRubber.mat",
+            "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/CastEdge.mat",
+            "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/EnamelAtlantic.mat",
+            "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/HandleOchre.mat"
+        ],
+        "partCount": 4
+    },
+    "widerJaw": {
+        "fileHash": "30C07470BC7E335BF5B4866C2E60EFD19093B23E2DFF9FAD14DFBBF5739B0AE2",
+        "modelGuid": "c1f8c18cf085b2b4294f7a9983ad9027",
+        "jaw": {
+            "x": 0.19900000095367433,
+            "y": 0.2529098689556122,
+            "z": 0.4380800127983093
+        },
+        "slidingBody": {
+            "x": 0.36000001430511477,
+            "y": 0.25295764207839968,
+            "z": 0.2930000126361847
+        },
+        "materials": [
+            "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/BilgeSteel.mat",
+            "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/BootRubber.mat",
+            "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/CastEdge.mat",
+            "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/EnamelAtlantic.mat",
+            "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/HandleOchre.mat"
+        ],
+        "partCount": 4
+    }
+}

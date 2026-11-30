@@ -224,6 +224,11 @@ namespace Raid
             skinDirty=true;
         }
 
+        internal void EnableSpecimenInspection()
+        {
+            if (importedRig) Nereid.NereidSpecimenInspection.MakeInspectable(importedRig.skin,skinProperties);
+        }
+
         internal void SetSkinTint(Color color,float blend)
         {
             if(importedRig)

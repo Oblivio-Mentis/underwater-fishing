@@ -24,6 +24,7 @@ Shader "RAID/Pressure Lock Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float4 _Shallow, _Deep, _Foam, _PumpDisturbance;
+            float4 _LockCrewContacts[4];
             float _Refraction, _WaveScale;
             CBUFFER_END
             struct A {float4 positionOS:POSITION;};
@@ -74,6 +75,23 @@ Shader "RAID/Pressure Lock Water"
                 // Refract the opaque scene through the ripples. Where the offset would pull a
                 // nearer object across the surface, fall back to the straight sample.
                 float surfaceDepth=LinearEyeDepth(i.positionCS.z,_ZBufferParams);
+                float crewFoam = 0;
+                float2 crewBend = 0;
+                [unroll] for (int j=0;j<4;j++)
+                {
+                    float4 contact = _LockCrewContacts[j];
+                    float2 offset = i.world.xz-contact.xy;
+                    float rr = dot(offset,offset);
+                    if (contact.z>.008 && rr<2.25)
+                    {
+                        float radius = max(.02,sqrt(rr));
+                        float ring = sin(radius*21.-t*6.8+contact.w+.35*sin(offset.x*9.+offset.y*3.));
+                        float envelope = contact.z*smoothstep(.13,.31,radius)*(1.-smoothstep(.3,1.5,radius));
+                        crewBend += offset/radius * ring * envelope*.12;
+                        crewFoam += smoothstep(.70,.99,ring)*envelope*.27;
+                    }
+                }
+                n=normalize(n+float3(crewBend.x,0,crewBend.y));
                 float2 bend=n.xz*_Refraction*saturate(2.5/surfaceDepth);
                 float2 uvR=uv+bend;
                 float behindR=LinearEyeDepth(SampleSceneDepth(uvR),_ZBufferParams);
@@ -88,8 +106,8 @@ Shader "RAID/Pressure Lock Water"
 
                 float fres=pow(1.-saturate(dot(n,view)),4.);
                 float3 lamp=normalize(float3(.18,1.,-.22));
-                float spec=pow(saturate(dot(reflect(-lamp,n),view)),110.)*1.6;
-                float sheen=pow(saturate(dot(reflect(-lamp,n),view)),9.)*.22;
+                float spec=pow(saturate(dot(reflect(-lamp,n),view)),105.)*.76;
+                float sheen=pow(saturate(dot(reflect(-lamp,n),view)),13.)*.11;
 
                 // Foam: on the chamber walls and the pump contact, plus faint crest lines.
                 float edge=1.-saturate(thickness/.16);
@@ -98,10 +116,10 @@ Shader "RAID/Pressure Lock Water"
                 float2 fromPump=i.world.xz-_PumpDisturbance.xy;
                 float r=length(fromPump);
                 float localPump=(1.-smoothstep(.12,1.05,r))*abs(drive);
-                float foam=edge*.75+crest*.18*(1.-absorb);
+                float foam=edge*(.34+.24*saturate(.5+.5*sin(i.world.z*13.+t*2.2)))+crest*.13*(1.-absorb)+crewFoam;
                 if(localPump>.001)
                 {
-                    float phase=r*31.-t*12.;
+                    float phase=r*27.-t*10.+sin(fromPump.x*8.+fromPump.y*4.-t*2.)*.57;
                     if(drive<0.)phase=r*21.+atan2(fromPump.y,fromPump.x+.00001)*3.+t*7.;
                     float rings=smoothstep(.32,.95,sin(phase+.42*sin(9.*fromPump.x+5.*t)));
                     float center=1.-smoothstep(.05,.24,r);
@@ -115,8 +133,8 @@ Shader "RAID/Pressure Lock Water"
                     // Looking up from inside the flood: a mirror-silver ceiling at grazing angles,
                     // the dry chamber visible straight above, lamp caustics wobbling across it.
                     float tir=pow(1.-saturate(dot(n,view)),2.2);
-                    float3 ceiling=lerp(scene,float3(.55,.70,.71),tir*.85);
-                    float caustic=pow(saturate(.5+.5*sin(i.world.x*9.+t*2.3)*sin(i.world.z*7.-t*1.7)),6.)*.35;
+                    float3 ceiling=lerp(scene*float3(.87,.96,.96),float3(.24,.43,.46),tir*.67);
+                    float caustic=pow(saturate(.5+.5*sin(i.world.x*9.+t*2.3)*sin(i.world.z*7.-t*1.7)),7.)*.14;
                     color=ceiling+caustic+spec*.5;
                     color=lerp(color,_Foam.rgb,foam*.5);
                     return half4(color,1.);

@@ -66,7 +66,8 @@ namespace Raid.Nereid.Editor
                   rail.davit.drum && rail.davit.sheave, "The cargo basket is served by the articulated deck crane.");
             var cargoClearance=TransitClearanceChecks.Cargo(rail);
             Check(cargoClearance.Count==0,"Cargo route clearance: "+string.Join("; ",cargoClearance));
-            var lines=Object.FindObjectsByType<NereidPipeRoute>();
+            var lines=Object.FindObjectsByType<NereidPipeRoute>()
+                .Where(p=>p.Circuit is PipeCircuit.Cargo or PipeCircuit.Processing or PipeCircuit.Feeding).ToArray();
             Check(lines.Length==3 && lines.Select(p=>p.line).Distinct().Count()==3,"Three uniquely assigned pipelines.");
             foreach(var line in lines)
             {
@@ -75,8 +76,11 @@ namespace Raid.Nereid.Editor
             }
             var instruments=layout.GetComponentsInChildren<NereidInstrument>();
             var stations=Object.FindObjectsByType<ShipConsole>();
+            var vessel=layout.GetComponentInParent<NereidVessel>();
+            bool redesigned=vessel.transform.Find("Research and separation bulkheads");
+            int consoleCount=redesigned?7:6;
             Check(instruments.Length==3 && instruments.All(i=>i.console && i.console.IsMonitor) &&
-                  stations.Length==6 && stations.Select(s=>s.kind).Distinct().Count()==6,
+                  stations.Length==consoleCount && stations.Select(s=>s.kind).Distinct().Count()==consoleCount,
                 "Three crew displays: reservoir, navigation and upgrades. Three action keys are independent.");
             var discharge=stations.Single(s=>s.kind==ShipConsoleKind.Process);
             var feeding=stations.Single(s=>s.kind==ShipConsoleKind.Feed);
@@ -109,6 +113,7 @@ namespace Raid.Nereid.Editor
                 Check(hit && contact.collider.GetComponentInParent<ShipConsole>()==console,
                     "Reticle reaches "+console.kind+"; first collider "+(hit?contact.collider.name:"none"));
             }
+            if(redesigned)NereidFunctionalRedesign.ValidateInstalled(vessel.transform);
             string temporary=AssetDatabase.GenerateUniqueAssetPath("Assets/_Game/Scenes/ModularEditCheck.unity");
             try
             {

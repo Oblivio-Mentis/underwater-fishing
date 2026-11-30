@@ -45,7 +45,10 @@ namespace Raid
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-raid-gosha-trial") >= 0) StartTrial();
+            var args = Environment.GetCommandLineArgs();
+            bool standalone = Array.IndexOf(args, "-raid-gosha-hunt") >= 0;
+            bool legacyStandalone = Array.IndexOf(args, "-raid-gosha-trial") >= 0 && Array.IndexOf(args, "-raid-gosha-peer") < 0;
+            if (standalone || legacyStandalone) StartTrial();
         }
 
 #if UNITY_EDITOR
@@ -64,7 +67,8 @@ namespace Raid
             go.AddComponent<GoshaHuntTrial>();
         }
 
-        void Awake() => StartCoroutine(Drive());
+        // RaidSession applies the command-line port and registers its host callbacks in Start.
+        IEnumerator Start() { yield return null; yield return Drive(); }
 
         // Exceptions from the checks end the run as a recorded failure instead of an unhandled log line.
         IEnumerator Drive()

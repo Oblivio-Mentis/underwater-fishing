@@ -10,8 +10,8 @@
   ],
   "unity_bounds_max": [
     17.672069549560547,
-    13.266120910644531,
-    39.5
+    18.988082885742188,
+    54.11738967895508
   ],
   "mesh_names": [
     "Nereid_CreatureDark",
@@ -93,5 +93,6 @@
       ],
       "first_surface_z": null
     }
-  ]
+  ],
+  "collar_datum_z": 19.0
 }

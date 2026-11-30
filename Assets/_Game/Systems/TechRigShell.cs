@@ -86,6 +86,7 @@ namespace Raid
         GameObject captiveStalker;
         Transform captiveTail;
         string lastMode,model;
+        float mountedLift;
         MeshRenderer beacon;
         MaterialPropertyBlock beaconInk;
         int signal=-1;
@@ -284,6 +285,8 @@ namespace Raid
         public void Build(string kind)
         {
             model=kind;Materials();
+            transform.localScale = Vector3.one * ExpeditionEquipmentArt.Size(kind);
+            mountedLift = MountLift(kind);
             if(!library.TryGetValue(kind,out var meshes) || !meshes[0])library[kind]=meshes=AuthoredParts(kind);
             for(int i=0;i<(kind=="cage"?4:3);i++)
             {
@@ -306,7 +309,8 @@ namespace Raid
         {
             if(model!="charge" || rig.mode!="fuse")
             {
-                transform.position=snap?rig.position:Vector3.Lerp(transform.position,rig.position,1-Mathf.Exp(-Time.deltaTime*14));
+                var mounted = rig.position + Vector3.up * mountedLift;
+                transform.position = snap ? mounted : Vector3.Lerp(transform.position,mounted,1-Mathf.Exp(-Time.deltaTime*14));
                 transform.rotation=Quaternion.Euler(0,rig.yaw,model=="cage" && rig.contents.Count>0?Mathf.Sin(Time.time*7)*2:0);
             }
             PresentWaterAtPorts(rig,snap);

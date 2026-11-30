@@ -1,25 +1,56 @@
-using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine;
+
 namespace Raid.Nereid
 {
     [DefaultExecutionOrder(700)]
-    public sealed class NereidCreatureMotion : MonoBehaviour
+    public sealed partial class NereidCreatureMotion : MonoBehaviour
     {
         public Renderer[] eyes;
-        Vector3 rest;
-        Vector3 restPosition;
-        float swallowedAt=-10,burpedAt=-10,chargeUntil=-10,chargeDuration=.44f,burpSeverity=1;
+
+        [Header("Mantle and water")]
+        [Tooltip("Seconds per quiet cycle, including movement of the gills and the exhalation.")]
+        [Range(4f,14f)] public float breathingPeriod=7.95f;
+        [Tooltip("Duration of the swallowing wave from the mouth to the back of the mantle.")]
+        [Range(.8f,3f)] public float swallowTravel=1.65f;
+        [Tooltip("Displacement of water and density of the air picked up by a gill jet.")]
+        [Range(0,2)] public float waterResponse=1;
+        [Tooltip("Distance from the creature's skin beyond which gill water stops emitting.")]
+        [Range(8,48)] public float waterRange=40;
+
+        static readonly int MantleResponse=Shader.PropertyToID("_NereidMantleResponse");
+        static readonly int AlarmTravel=Shader.PropertyToID("_NereidAlarmTravel");
+        static readonly int EyeResponse=Shader.PropertyToID("_NereidEyeResponse");
+        static readonly int Tendon=Shader.PropertyToID("_AttachmentTissue");
+        readonly List<Surface> articulated=new();
+        readonly List<Coat> attachments=new();
+        readonly List<Renderer> unskinnedEyes=new();
         MaterialPropertyBlock block;
-        readonly List<SkinnedMeshRenderer> articulated = new();
+        Vector3 restScale,restPosition;
+        float swallowedAt=-100,burpedAt=-100,chargeUntil=-100,chargeDuration=.44f,burpSeverity=1;
+
+        struct Surface
+        {
+            public SkinnedMeshRenderer renderer;
+            public int inhale,reach,curl,lids;
+            public bool responsive;
+        }
+        struct Coat
+        {
+            public Renderer renderer;
+            public int slot;
+        }
+
         void Awake()
         {
-            rest=transform.localScale;restPosition=transform.localPosition;block=new MaterialPropertyBlock();
+            restScale=transform.localScale;
+            restPosition=transform.localPosition;
+            block=new MaterialPropertyBlock();
             foreach(var filter in GetComponentsInChildren<MeshFilter>())
             {
                 var mesh=filter.sharedMesh;
                 var original=filter.GetComponent<MeshRenderer>();
-                if(original==null || mesh==null || mesh.GetBlendShapeIndex("NereidInhale")<0)continue;
-                // Keep the original MeshFilter and collider and animate a GPU-skinned copy of the renderer.
+                if (!original || !mesh || mesh.GetBlendShapeIndex("NereidInhale")<0) continue;
                 var go=new GameObject("Breathing surface");
                 go.transform.SetParent(filter.transform,false);
                 var animated=go.AddComponent<SkinnedMeshRenderer>();
@@ -27,46 +58,104 @@ namespace Raid.Nereid
                 animated.sharedMaterials=original.sharedMaterials;
                 animated.shadowCastingMode=original.shadowCastingMode;
                 animated.receiveShadows=original.receiveShadows;
-                var limits=mesh.bounds;limits.Expand(Vector3.one*3);animated.localBounds=limits;
-                articulated.Add(animated);
-                if(eyes!=null)for(int i=0;i<eyes.Length;i++)if(eyes[i]==original)eyes[i]=animated;
+                var limits=mesh.bounds;
+                limits.Expand(Vector3.one*3);
+                animated.localBounds=limits;
+                articulated.Add(new Surface { renderer=animated, inhale=mesh.GetBlendShapeIndex("NereidInhale"),
+                    reach=mesh.GetBlendShapeIndex("NereidReach"),curl=mesh.GetBlendShapeIndex("NereidCurl"),
+                    lids=mesh.GetBlendShapeIndex("NereidLids"),
+                    responsive=original.sharedMaterial && original.sharedMaterial.HasProperty(MantleResponse) });
+                if(eyes!=null) for(int i=0;i<eyes.Length;i++) if(eyes[i]==original) eyes[i]=animated;
                 original.enabled=false;
             }
+            if(eyes!=null)
+                foreach(var eye in eyes)
+                    if(eye && !(eye is SkinnedMeshRenderer)) unskinnedEyes.Add(eye);
+            var vessel=GetComponentInParent<NereidVessel>();
+            var hull=vessel ? vessel.transform.Find("NEREID_Rebuilt/PressureHull/Nereid pressure works") : null;
+            if (!hull) return;
+            foreach (var renderer in hull.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var coats=renderer.sharedMaterials;
+                for (int i=0;i<coats.Length;i++)
+                    if (coats[i] && coats[i].HasProperty(Tendon) && coats[i].GetFloat(Tendon)>.5f)
+                        attachments.Add(new Coat {renderer=renderer,slot=i});
+            }
         }
-        public void ConfirmedSwallow(){swallowedAt=Time.time;}
-        public void PrepareBurp(float duration){chargeDuration=Mathf.Max(.2f,duration);chargeUntil=Time.time+chargeDuration;}
-        public void ConfirmedBurp(float strength=1){burpedAt=Time.time;chargeUntil=-10;burpSeverity=Mathf.Clamp(strength,1,2.35f);}
-        public void ClearFeedingReaction(){swallowedAt=burpedAt=chargeUntil=-10;}
+
+        public void ConfirmedSwallow() { swallowedAt=Time.time; swallowWaterStep=0; }
+        public void PrepareBurp(float duration)
+        {
+            chargeDuration=Mathf.Max(.2f,duration);
+            chargeUntil=Time.time+chargeDuration;
+        }
+        public void ConfirmedBurp(float strength=1)
+        {
+            burpedAt=Time.time;
+            chargeUntil=-100;
+            burpSeverity=Mathf.Clamp(strength,1,2.35f);
+            releaseWaterStep=0;
+        }
+        public void ClearFeedingReaction()
+        {
+            swallowedAt=burpedAt=chargeUntil=-100;
+            swallowWaterStep=releaseWaterStep=3;
+        }
+
         void LateUpdate()
         {
-            float breath=Mathf.Sin(Time.time*.9f)*.004f;
-            float age=Time.time-swallowedAt;
-            float swallow=age>=0&&age<.55f?Mathf.Sin(age/.55f*Mathf.PI):0;
-            age=Time.time-burpedAt;
-            float release=(age>=0&&age<1.5f?Mathf.Sin(Mathf.Clamp01(age/.65f)*Mathf.PI)*Mathf.Exp(-age*.7f):0)*Mathf.Sqrt(burpSeverity);
-            float charge=chargeUntil>Time.time?1-(chargeUntil-Time.time)/chargeDuration:0;
-            float phase=Time.time*.79f;
-            foreach(var surface in articulated)
+            var world=RaidWorld.Instance;
+            bool networked=world && world.NetworkObject!=null && world.IsClientInitialized;
+            double clock=networked ? world.BreathClock : Time.timeAsDouble;
+            double cycles=clock/Mathf.Max(1,breathingPeriod);
+            float phase=(float)(cycles-System.Math.Floor(cycles))*Mathf.PI*2;
+            float inhale=.5f+.5f*Mathf.Sin(phase);
+            float armPhase=(float)(cycles*.72%1.0)*Mathf.PI*2;
+            float mealAge=Time.time-swallowedAt;
+            float burpAge=Time.time-burpedAt;
+            float swallow=mealAge>=0 && mealAge<.55f ? Mathf.Sin(mealAge/.55f*Mathf.PI) : 0;
+            float release=burpAge>=0 && burpAge<1.5f ? Mathf.Sin(Mathf.Clamp01(burpAge/.65f)*Mathf.PI)*Mathf.Exp(-burpAge*.7f)*Mathf.Sqrt(burpSeverity) : 0;
+            float charge=chargeUntil>Time.time ? Mathf.Clamp01(1-(chargeUntil-Time.time)/chargeDuration) : 0;
+            float meal=EnvelopePhase(mealAge,swallowTravel);
+            float alarm=EnvelopePhase(burpAge,1.35f);
+            float alarmGain=alarm<0 ? 0 : Mathf.Clamp01((burpSeverity-.55f)/1.4f);
+            float lidClosure=.07f*inhale+.56f*swallow+.40f*charge+.72f*release;
+
+            float eyeGain=1;
+            if(networked && world.View!=null)
+                eyeGain=world.FishRoute.active && world.FishRoute.feeding ? 1.59f : world.View.gamePhase==GameCyclePhase.Feeding ? 1.29f : 1;
+            block.SetFloat(EyeResponse,eyeGain+.26f*swallow+.38f*charge+.59f*release);
+            block.SetVector(MantleResponse,new Vector4(inhale,meal,charge,alarmGain));
+            block.SetFloat(AlarmTravel,alarm);
+            foreach(var s in articulated)
             {
-                var mesh=surface.sharedMesh;
-                surface.SetBlendShapeWeight(mesh.GetBlendShapeIndex("NereidInhale"),(Mathf.Sin(phase)*.5f+.5f)*94+charge*28);
-                surface.SetBlendShapeWeight(mesh.GetBlendShapeIndex("NereidReach"),Mathf.Sin(phase*.72f)*94);
-                surface.SetBlendShapeWeight(mesh.GetBlendShapeIndex("NereidCurl"),Mathf.Cos(phase*.72f)*94);
+                s.renderer.SetBlendShapeWeight(s.inhale,inhale*94+charge*28);
+                s.renderer.SetBlendShapeWeight(s.reach,Mathf.Sin(armPhase)*94);
+                s.renderer.SetBlendShapeWeight(s.curl,Mathf.Cos(armPhase)*94);
+                if(s.lids>=0) s.renderer.SetBlendShapeWeight(s.lids,Mathf.Clamp01(lidClosure)*100);
+                if(s.responsive) s.renderer.SetPropertyBlock(block);
             }
-            transform.localScale=Vector3.Scale(rest,new Vector3(1+breath+swallow*.012f+release*.025f,1-breath*.7f+swallow*.009f+charge*.022f-release*.012f,1));
+            foreach(var eye in unskinnedEyes) eye.SetPropertyBlock(block);
+            foreach(var coat in attachments)
+                if(coat.renderer.enabled && coat.renderer.isVisible) coat.renderer.SetPropertyBlock(block,coat.slot);
+
+            float breath=(inhale-.5f)*.008f;
+            transform.localScale=Vector3.Scale(restScale,new Vector3(1+breath+swallow*.012f+release*.025f,1-breath*.7f+swallow*.009f+charge*.022f-release*.012f,1));
             transform.localPosition=restPosition+Vector3.forward*(release*.045f);
-            var w=RaidWorld.Instance;float intensity=1.7f;
-            if(w!=null&&w.NetworkObject!=null&&w.IsClientInitialized&&w.View!=null)
-                intensity=w.FishRoute.active&&w.FishRoute.feeding?2.7f:w.View.gamePhase==GameCyclePhase.Feeding?2.2f:1.7f;
-            intensity+=swallow*.45f+charge*.65f+release*1.0f;
-            block.SetColor("_EmissionColor",new Color(.9f,.3f,.055f)*intensity);
-            if(eyes!=null)foreach(var eye in eyes)if(eye!=null)eye.SetPropertyBlock(block);
+            PresentGillWater(phase,inhale,meal,alarm,alarmGain);
         }
+
+        static float EnvelopePhase(float age,float duration) => age>=0 && age<=duration ? age/duration : -2;
+
         void OnDisable()
         {
-            ClearFeedingReaction();if(block==null)return;
-            transform.localScale=rest;transform.localPosition=restPosition;block.Clear();
-            if(eyes!=null)foreach(var eye in eyes)if(eye!=null)eye.SetPropertyBlock(block);
+            ClearFeedingReaction();
+            if(block==null) return;
+            transform.localScale=restScale;
+            transform.localPosition=restPosition;
+            foreach(var s in articulated) if(s.responsive && s.renderer) s.renderer.SetPropertyBlock(null);
+            foreach(var eye in unskinnedEyes) if(eye) eye.SetPropertyBlock(null);
+            foreach(var coat in attachments) if(coat.renderer) coat.renderer.SetPropertyBlock(null,coat.slot);
         }
     }
 }

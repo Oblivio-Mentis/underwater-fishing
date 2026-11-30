@@ -30,7 +30,7 @@ namespace Raid.Editor
                 var pixels=source.GetPixels32();
                 var meshes=root.GetComponentsInChildren<MeshFilter>(true).Select(r=>r.sharedMesh)
                     .Concat(root.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(r=>r.sharedMesh));
-                foreach(var mesh in meshes.Where(m=>m).Distinct()) Paint(mesh,pixels,source.width,source.height,weapon);
+                foreach(var mesh in meshes.Where(m=>m).Distinct()) Paint(mesh,pixels,source.width,source.height,weapon,assetPath == Sleeves);
                 if(assetPath==Diver)
                     foreach(var renderer in root.GetComponentsInChildren<SkinnedMeshRenderer>(true)) renderer.forceMeshLod=3;
             }
@@ -45,7 +45,7 @@ namespace Raid.Editor
             return value<40 ? 0 : value<80 ? 1 : value<135 ? 2 : 3;
         }
 
-        static void Paint(Mesh mesh,Color32[] atlas,int width,int height,bool weapon)
+        static void Paint(Mesh mesh,Color32[] atlas,int width,int height,bool weapon,bool firstPerson)
         {
             var points=mesh.vertices;
             var uv=mesh.uv;
@@ -94,6 +94,12 @@ namespace Raid.Editor
             }
             var colors=new Color32[points.Length];
             for(int i=0;i<colors.Length;i++) paints.TryGetValue(weapon?0:Group(i),out colors[i]);
+            if (!weapon)
+            {
+                var size = mesh.bounds.size;
+                ExpeditionSuitOcclusion.Bake(mesh, points, triangles, colors,
+                    Mathf.Max(size.x, size.y, size.z) * (firstPerson ? .115f : .044f));
+            }
             mesh.colors32=colors;
         }
 

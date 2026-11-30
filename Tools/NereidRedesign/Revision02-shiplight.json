@@ -1,0 +1,34 @@
+{
+  "cameras": [
+    {
+      "name": "Passage-gates",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 0,
+        "y": 0.48,
+        "z": -10.2
+      },
+      "look": {
+        "x": 0,
+        "y": 0.88,
+        "z": -13.68
+      }
+    },
+    {
+      "name": "Return-light",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 0.36,
+        "y": 0.48,
+        "z": -10.84
+      },
+      "look": {
+        "x": 0.9,
+        "y": 0.98,
+        "z": -8.72
+      }
+    }
+  ]
+}

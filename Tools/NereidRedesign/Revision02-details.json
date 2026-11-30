@@ -1,0 +1,214 @@
+{
+  "cameras": [
+    {
+      "name": "Sea-gate",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 21.0,
+        "y": 2.6,
+        "z": -14.8
+      },
+      "look": {
+        "x": 9.4,
+        "y": 1.7,
+        "z": -14.0
+      }
+    },
+    {
+      "name": "Sea-gate-side",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 18.3,
+        "y": 2.8,
+        "z": -20
+      },
+      "look": {
+        "x": 10.6,
+        "y": 1.4,
+        "z": -13.7
+      }
+    },
+    {
+      "name": "Nozzle",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 9.35,
+        "y": 1.2,
+        "z": -14.43
+      },
+      "look": {
+        "x": 7.15,
+        "y": 1.55,
+        "z": -12.69
+      }
+    },
+    {
+      "name": "Berth",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 3.83,
+        "y": 0.56,
+        "z": 1.02
+      },
+      "look": {
+        "x": 5.1,
+        "y": 0.58,
+        "z": 2.86
+      }
+    },
+    {
+      "name": "Berth-side",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 4.24,
+        "y": 0.56,
+        "z": 4.87
+      },
+      "look": {
+        "x": 5.11,
+        "y": 0.44,
+        "z": 2.92
+      }
+    },
+    {
+      "name": "Tank-glass",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 2.5,
+        "y": 0.53,
+        "z": -4.75
+      },
+      "look": {
+        "x": 0.55,
+        "y": -1.2,
+        "z": -1.62
+      }
+    },
+    {
+      "name": "Workshop-full",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 1.95,
+        "y": 0.58,
+        "z": -9.05
+      },
+      "look": {
+        "x": 4.15,
+        "y": 1.35,
+        "z": -11.57
+      }
+    },
+    {
+      "name": "Bridge-desk",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": -1.61,
+        "y": 5.4,
+        "z": -27.16
+      },
+      "look": {
+        "x": -0.1,
+        "y": 5.78,
+        "z": -29.85
+      }
+    },
+    {
+      "name": "Processing-drive",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": -2.66,
+        "y": 0.57,
+        "z": -11.34
+      },
+      "look": {
+        "x": -4.65,
+        "y": 0.92,
+        "z": -12.65
+      }
+    },
+    {
+      "name": "Stern-quarter",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 15,
+        "y": 6.5,
+        "z": -47.8
+      },
+      "look": {
+        "x": 0.4,
+        "y": 1.48,
+        "z": -21.4
+      }
+    },
+    {
+      "name": "Port-profile",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": -42,
+        "y": 3.4,
+        "z": -10
+      },
+      "look": {
+        "x": 0,
+        "y": 1.2,
+        "z": -10
+      }
+    },
+    {
+      "name": "Starboard-profile",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 42,
+        "y": 3.4,
+        "z": -10
+      },
+      "look": {
+        "x": 0,
+        "y": 1.2,
+        "z": -10
+      }
+    },
+    {
+      "name": "Bow-profile",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": -1,
+        "y": 4.5,
+        "z": 37.2
+      },
+      "look": {
+        "x": 0,
+        "y": 1.1,
+        "z": -8
+      }
+    },
+    {
+      "name": "Stern-profile",
+      "depth": 1,
+      "shipLocal": true,
+      "feet": {
+        "x": 1,
+        "y": 5.5,
+        "z": -54
+      },
+      "look": {
+        "x": 0,
+        "y": 1.1,
+        "z": -16
+      }
+    }
+  ]
+}

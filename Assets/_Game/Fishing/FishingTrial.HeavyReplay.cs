@@ -64,14 +64,73 @@ namespace Raid
                         "Cooperative landing left a stale line or failed to deliver the original fish to either diver.");
                     Check($"Cooperative landing delivered cargo {heavy.CargoId} to owner {carrier.OwnerId}; both lines released.");
                     break;
+                case "FlankLand":
+                    yield return ExhaustedFlankLanding(heavy,cargo);
+                    break;
                 default:
                     throw new System.ArgumentException("Unknown heavy replay scenario: " + scenario);
             }
+        }
+
+        IEnumerator ExhaustedFlankLanding(FishActor heavy,long cargo)
+        {
+            yield return HookPeer(heavy);
+            StageCooperativePull(heavy,true);
+            Require(host.QaHoldOwned(false,10),"First owner could not operate its reel.");
+            Send("fish_reel",10);
+            yield return Wait(()=>heavy.CrewWoundForReplay,8,"Both independent reels must do real work before the handoff.");
+            Send("fish_reel",0);
+            yield return Wait(()=>!helper.Reeling,3,"Support reel did not pause.");
+            Require(heavy.StageOppositeFlanksForReplay(host,helper),"No reachable flank for the exhausted-fish test.");
+            yield return Wait(()=>heavy.Mode==FishMode.Tired,2,"Exhausted fish did not reach its gameplay Tired state.");
+            yield return Pause(.20f);
+            Require(heavy.Mode==FishMode.Tired && heavy.HookCount==2 && !host.HandsFull,
+                "The carrier landed the heavy catch while the second owner was not reeling.");
+            float dot=Vector3.Dot((host.FishingAnchor-heavy.transform.position).normalized,(helper.FishingAnchor-heavy.transform.position).normalized);
+            Require(dot<-.5f,"The two anglers did not remain on opposite sides.");
+            Send("fish_reel",3);
+            yield return Wait(()=>heavy.Mode==FishMode.Captured && host.CarriedFish==heavy,2,
+                "Both reels operated from opposite sides with an exhausted flank within hand reach, but no catch was delivered.");
+            Require(host.HandsFull && heavy.CargoId==cargo && host.CatchCount+helper.CatchCount==1 && heavy.HookCount==0 &&
+                host.LineLength==0 && helper.LineLength==0,"Exhausted landing did not deliver the original fish and clear both lines.");
+            string request=Send("snapshot",0);
+            yield return Wait(()=>ReadClient() is { } peer && peer.request==request && string.IsNullOrEmpty(peer.hookedFish) &&
+                !peer.harpoonAttached,5,"The second client's harpoon stayed attached after landing.");
+            Check($"Exhausted grip used two independently wound reels on opposite flanks (dot {dot:F2}); the support release blocked collection, "+
+                $"resuming its reel delivered cargo {cargo} once to owner {host.OwnerId} and cleared both lines.");
         }
     }
 
     public sealed partial class FishActor
     {
+        internal bool CrewWoundForReplay=>lines.Count==2 && lines.All(l=>l.Tool.Reeling && l.Spool.WindingTime>tuning.minimumWindingSeconds+.15f);
+
+        // Fixture setup only. Both hook impacts and both reel histories are from the ordinary network owners.
+        internal bool StageOppositeFlanksForReplay(HarpoonTool carrier,HarpoonTool support)
+        {
+            Vector3 centre=transform.position;
+            foreach(var inward in new[]{Vector3.forward,Vector3.back,Vector3.right,Vector3.left})
+            {
+                var ray=new Ray(centre-inward*8+Vector3.up*.05f,inward);
+                float nearest=14f;
+                Vector3 hand=default;
+                foreach(var surface in _colliders)
+                    if(surface.Raycast(ray,out var hit,nearest))
+                    {
+                        nearest=hit.distance;
+                        hand=hit.point-inward*(tuning.captureRange*.70f);
+                    }
+                var second=centre+inward*3.2f;
+                if(nearest>=14f || !WithinHandReach(hand) || SolidAhead(centre,second))continue;
+                carrier.Motor.Teleport(hand-Vector3.up*.6f);support.Motor.Teleport(second-Vector3.up*.6f);
+                Physics.SyncTransforms();
+                var state=_snapshot.Value;state.Stamina=0;_snapshot.Value=state;
+                DesiredState=FishMode.Tired;
+                return true;
+            }
+            return false;
+        }
+
         internal void StageFishingReplay(long cargo, Vector3 position)
         {
             SetArtMark(position, Quaternion.identity);

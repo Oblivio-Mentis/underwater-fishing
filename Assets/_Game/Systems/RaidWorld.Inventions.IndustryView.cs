@@ -62,7 +62,7 @@ namespace Raid
                 if(!active)return;
                 var child=new GameObject("Vacuum intake current");
                 child.transform.SetParent(shell.transform,false);
-                child.transform.localPosition=VacuumInlet(rig)-rig.position;
+                child.transform.localPosition=Vector3.up*TechRigShell.VacuumInletHeight;
                 flow=child.AddComponent<VacuumIntakeFlow>();
             }
             flow.SetFlow(active,rig.progress);
@@ -100,11 +100,13 @@ namespace Raid
             shape.radius=2.55f;
             shape.radiusThickness=0;
             var velocity=current.velocityOverLifetime;
-            velocity.enabled=true;
             velocity.space=ParticleSystemSimulationSpace.Local;
             var acceleration=AnimationCurve.Linear(0,.23f,1,1.73f);
             velocity.radial=new ParticleSystem.MinMaxCurve(-shape.radius/main.startLifetime.constant,acceleration);
+            var still=new ParticleSystem.MinMaxCurve(1,AnimationCurve.Constant(0,1,0));
+            velocity.orbitalX=still;velocity.orbitalY=still;
             velocity.orbitalZ=new ParticleSystem.MinMaxCurve(1,AnimationCurve.EaseInOut(0,.29f,1,1.4f));
+            velocity.enabled=true;
             var size=current.sizeOverLifetime;
             size.enabled=true;
             size.size=new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,.52f),

@@ -13,7 +13,7 @@ namespace Raid
         {
             public string status="running", phase="", error="";
             public int peers, species, phases, hits, losses, recovered;
-            public int sorties, regroupMask;
+            public int sorties, regroupMask, assaultSeed;
             public long cagedPredator, deliveredPredator;
             public float minimumIntegrity=100, assaultMeanFrameMs, assaultP95FrameMs;
             public float peakPeel,firstPeelRadius,peakPeelRadius;
@@ -341,11 +341,21 @@ namespace Raid
             UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"01-field-pattern-motion.png"));
             await Broadside(folder,host,d);
             UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"00-feeding-window.png"));
+            // Keep the feeding-to-impact comparison on a repeatable natural ingress.
+            // An incident seed can also be replayed on the same level and crew size.
+            var args=Environment.GetCommandLineArgs();
+            int seedArg=Array.IndexOf(args,"-raid-defense-seed");
+            int seed=586573238;
+            if(seedArg>=0 && (seedArg+1>=args.Length || !int.TryParse(args[seedArg+1],out seed) || seed<1))
+                throw new ArgumentException("Expected a positive raid seed after -raid-defense-seed.");
+            report.assaultSeed=seed;
+            d.NextTrialSeed=seed;
             ReportPhase("underfed cycle",report,folder);
             await SendTestMeal(world,false);
             await Wait(()=>d.Defense.phase==DefensePhase.Warning,"underfeeding warning");
             Restock();
-            report.Check(team.feedingCycle==2 && d.Defense.budget>0,"Partial feeding queues one raid for the finished meal.");
+            report.Check(team.feedingCycle==2 && d.Defense.budget>0 && d.Defense.seed==report.assaultSeed,
+                $"Partial feeding queues one raid for the finished meal (seed {d.Defense.seed}).");
             report.Check(d.DefenseCountdown>44 && d.DefenseCountdown<=45.1f && !d.DefenseAlarm,
                 "The raid begins with a 45-second countdown and the ship awaits the incoming school.");
             await Shot(folder,host,d,d.Defense.approachStart,"01-countdown");

@@ -1,0 +1,868 @@
+{
+  "EditMode": {
+    "total": "151",
+    "passed": "151",
+    "failed": "0",
+    "skipped": "0"
+  },
+  "Tour": [
+    {
+      "status": "passed",
+      "owner": 0,
+      "crew": 4,
+      "distance": 165.85995483398438,
+      "allAboard": true,
+      "allInOcean": true,
+      "allBackOnDeck": true,
+      "airlock": "InnerOpen",
+      "monitorClicked": true,
+      "monitorServerSight": true,
+      "frames": 2199
+    },
+    {
+      "status": "passed",
+      "owner": 1,
+      "crew": 4,
+      "distance": 70.5357666015625,
+      "allAboard": false,
+      "allInOcean": false,
+      "allBackOnDeck": false,
+      "airlock": "InnerOpen",
+      "monitorClicked": false,
+      "monitorServerSight": false,
+      "frames": 0
+    },
+    {
+      "status": "passed",
+      "owner": 2,
+      "crew": 4,
+      "distance": 74.41911315917969,
+      "allAboard": false,
+      "allInOcean": false,
+      "allBackOnDeck": false,
+      "airlock": "InnerOpen",
+      "monitorClicked": false,
+      "monitorServerSight": false,
+      "frames": 0
+    },
+    {
+      "status": "passed",
+      "owner": 3,
+      "crew": 4,
+      "distance": 79.39298248291016,
+      "allAboard": false,
+      "allInOcean": false,
+      "allBackOnDeck": false,
+      "airlock": "InnerOpen",
+      "monitorClicked": false,
+      "monitorServerSight": false,
+      "frames": 0
+    }
+  ],
+  "Гоша": [
+    {
+      "status": "passed",
+      "phase": "Pet drops ball in a safe deck area",
+      "checks": [
+        "Distinct host and Windows peer ready",
+        "Host world and local camera ready",
+        "Diver entered the dry chamber through the open inner gate",
+        "Reach and server sightline at pad 2",
+        "Requested direction accepted at pad 2",
+        "Pressure pad 2 starts its cycle",
+        "Outer gate open",
+        "Second diver sees the flooded sea door open",
+        "Remote leaves the pressurized scene",
+        "Remote boards again with the lock already flooded",
+        "Rejoined client's physical cabin gate is shut and its physical sea gate is open",
+        "First exit has a pause before the distant reveal",
+        "Gosha first appears in open water",
+        "First visible position is at least 12 m from the diver",
+        "Underwater arc covered 265 degrees at speeds up to 8,15 m/s",
+        "Soft landing caught up with a moving diver",
+        "Gosha came into view, nearest visible distance 1,44 m",
+        "Gosha reached the intended diver's shoulder",
+        "Rider camera stays clear while looking around at 0 degrees",
+        "Rider camera stays clear while looking around at 90 degrees",
+        "Rider camera stays clear while looking around at 180 degrees",
+        "Rider camera stays clear while looking around at 270 degrees",
+        "Remote view renders the pet on the other diver's shoulder",
+        "Observer reached framing mark for gosha-shoulder.png",
+        "Observer aimed at gosha-shoulder.png",
+        "Remote camera captured gosha-shoulder.png",
+        "Shoulder occupied in flooded pressure lock",
+        "Reach and server sightline at pad 1",
+        "Requested direction accepted at pad 1",
+        "Pressure pad 1 starts its cycle",
+        "Inner gate open after draining",
+        "Second diver sees the drained inner door open",
+        "Pet returned through inner door and persisted to checksum save",
+        "Dismounted onto the interior deck",
+        "Observer reached framing mark for gosha-deck-1080.png",
+        "Observer aimed at gosha-deck-1080.png",
+        "Remote camera captured gosha-deck-1080.png",
+        "Remote owner's server-validated petting gesture",
+        "Petting captured from the stroking diver's camera",
+        "Diver sees Gosha in their arms",
+        "Single carrier owns the pat",
+        "Second E sets Gosha on the deck and frees both hands",
+        "Ball occupies and selects ordinary slot 3",
+        "Ball uses five-slot hotbar and adds no catch",
+        "The first ball draw brings it into the gloves",
+        "LMB begins a wind-up with slot 3 selected",
+        "The wound-up ball owns the mouse pointer",
+        "Stowed ball leaves the harpoon usable and clears the wind-up",
+        "Releasing LMB after stowing did not throw the ball",
+        "Equipping the ordinary slot brings the ball back into both gloves",
+        "Held ball icon appears inside the selected numbered pocket",
+        "The neighboring inventory slot can be selected before the wheel test",
+        "Mouse wheel redraws the ball through a 0,20 m lift",
+        "Camera turned 46,1 deg: held ball drift 0,00000 m, rotation 0,000 deg",
+        "Holding LMB winds to 243/255 and moves the ball 0,22 m",
+        "Opening the pause menu cancels the wind-up; releasing afterwards retains the ball",
+        "Thrown rubber ball in physical flight",
+        "Pet fetches the physical ball",
+        "Pet approaches the thrower carrying the ball",
+        "Returned to the diver who threw it",
+        "Forward left stair cheek ball settles",
+        "Observer reached framing mark for stairs-forward-ball.png",
+        "Observer aimed at stairs-forward-ball.png",
+        "Remote camera captured stairs-forward-ball.png",
+        "Forward left stair cheek picked up at the real stair",
+        "Forward left stair cheek reachable without relocation",
+        "Forward left stair cheek returned on foot",
+        "Aft left stair cheek ball settles",
+        "Observer reached framing mark for stairs-aft-ball.png",
+        "Observer aimed at stairs-aft-ball.png",
+        "Remote camera captured stairs-aft-ball.png",
+        "Aft left stair cheek picked up at the real stair",
+        "Aft left stair cheek reachable without relocation",
+        "Aft left stair cheek returned on foot",
+        "Raised observation deck ball settles",
+        "Observer reached framing mark for gallery-ball.png",
+        "Observer aimed at gallery-ball.png",
+        "Remote camera captured gallery-ball.png",
+        "Raised observation deck picked up at the real stair",
+        "Raised observation deck reachable without relocation",
+        "Raised observation deck returned on foot",
+        "Real physical ball reaches the creature and is spat out",
+        "Beast sends the existing sphere flying back in front of its lips",
+        "Same ball recovered after entering the mouth",
+        "Ball resting on glass is fetched from the walkable deck",
+        "Ball inside sealed reservoir machinery lands back in a reachable aisle",
+        "Gosha returns the recovered reservoir ball to its thrower",
+        "Same single physical sphere after stairs, mouth and equipment recovery",
+        "Occupied fish pocket before the tackle (fixture)",
+        "Direct server physics hit transfers ball to the other player",
+        "Catch stayed in slot 3 and shared ball entered the recipient's next normal pocket",
+        "Pet catches and briefly knocks down that specific diver",
+        "Pet is escaping with the single ball",
+        "Movement lock released",
+        "Player survived with unchanged health and cargo, oxygen intact",
+        "Pet drops ball in a safe deck area",
+        "Tackle cleared the recipient's ball pocket"
+      ]
+    }
+  ],
+  "Прокачка": [
+    {
+      "status": "passed",
+      "phase": "Owner incapacitated",
+      "checks": [
+        "Two distinct profile bindings",
+        "One progression station, decorative workshop cannot receive commands",
+        "Aiming opens the physical dial",
+        "Monitor has no animation toggle",
+        "Physical monitor reserves the pointer and keeps the normal camera FOV",
+        "Host reticle LMB Sector0",
+        "Fresh campaign treasury begins empty",
+        "Day restriction debits neither the crew nor the buyer",
+        "Expedition accepts the crew's prepared meal",
+        "Host reticle LMB harpoon.cable.01",
+        "Insufficient materials leave the skill, wallet and revision unchanged",
+        "Host reticle LMB harpoon.cable.03",
+        "Server refuses III without II",
+        "Zoom and pan do not change ownership or treasury",
+        "Host reticle LMB ProgressionCenter",
+        "Host reticle LMB harpoon.cable.01",
+        "Host reticle RMB harpoon.cable.01",
+        "Confirmed price matches the debit at Cable 1",
+        "Host reticle LMB harpoon.cable.02",
+        "Host reticle RMB harpoon.cable.02",
+        "Confirmed price matches the debit at Cable 2",
+        "Host reticle LMB harpoon.cable.03",
+        "Host reticle RMB harpoon.cable.03",
+        "Confirmed price matches the debit at Cable 3",
+        "Cable III applies +36% on the server for only the buyer",
+        "Host reticle LMB ProgressionStage5",
+        "Host reticle LMB ProgressionOverview",
+        "Different private profiles spend the same treasury",
+        "Host reticle LMB Sector4",
+        "Host reticle RMB cargo.cage.01",
+        "Both Windows players submitted the second cage rank",
+        "Concurrent Cage II is charged once and capacity is 32 for both",
+        "Saved campaign contains owned private ranks and one shared capacity",
+        "Remote treasury snapshot carries no private profiles",
+        "LAN reconnect preserves crew capacity, both profiles and wallet",
+        "A valid rank cannot be purchased away from the physical console",
+        "Travel rejects purchases and persists the ranks and wallet at depth two",
+        "An incapacitated player cannot purchase a valid rank beside the monitor"
+      ]
+    }
+  ],
+  "Сон": [
+    {
+      "status": "passed",
+      "phase": "One night click starts the same new day on the server and both clients",
+      "checks": [
+        "Two connected owners and a fresh daytime expedition",
+        "Guest's own body stands at the physical sleep switch",
+        "Guest reticle_aim Crew rest request",
+        "Server ray hits the guest's sleep button",
+        "Guest reticle_click ",
+        "Day click reaches the server and leaves the crew awake",
+        "Stock species available for the feeding fixture",
+        "Host operates the separate feeding key",
+        "Real feed line launches",
+        "Both owners see night after the delivered meal",
+        "Guest reticle_aim Crew rest request",
+        "Guest aims at the rest key while the host stays at the feeder",
+        "Guest capture sleep-switch-night.png",
+        "Guest reticle_click ",
+        "One night click starts the same new day on the server and both clients"
+      ],
+      "nightRequests": 1,
+      "dayRequests": 1
+    }
+  ],
+  "Шлюз и глубина": [
+    {
+      "status": "complete",
+      "deepWaterVisible": false,
+      "returnedDry": true,
+      "innerDoorWaitedForPeer": true,
+      "outerDoorWaitedForPeer": true,
+      "wetChamberVisible": true
+    }
+  ],
+  "Второй горизонт с купленным корпусом": [
+    {
+      "status": "complete",
+      "deepWaterVisible": true,
+      "returnedDry": true,
+      "innerDoorWaitedForPeer": true,
+      "outerDoorWaitedForPeer": true,
+      "wetChamberVisible": true
+    }
+  ],
+  "Оборона резервуара": [
+    {
+      "status": "passed",
+      "phase": "done",
+      "peers": 2,
+      "checks": [
+        "Field starts at full integrity in the live level.",
+        "Authored raid and retaliatory Kraken clips are absent from the player.",
+        "The ship has an authored, passable field.",
+        "A complete meal prevents a raid and advances appetite only once.",
+        "Partial feeding queues one raid for the finished meal.",
+        "The raid begins with a 45-second countdown and the ship awaits the incoming school.",
+        "The warning starts in normal cabin light.",
+        "Midway through preparation the dry cabin is in partial light (work lights 0,605, haze 0,38).",
+        "The distant formation begins at 298 m and hands off its wing near 32 m.",
+        "Cabin work lamps dimmed (gain 0,17) while four searchlights cover different bearings (aimed 1).",
+        "A dry observation deck camera sees exterior haze and the swarm. Dry=True, haze=0,82, silhouettes=20.",
+        "The outer formation loads 2040 shared-mesh figures around the vessel.",
+        "The first active attacker continues from an existing swarm swimmer.",
+        "The active attacker takes over its moving slot at 47,3 m, displacement 0,69 m.",
+        "Lighting reaches emergency level smoothly at first contact (work lights 0,121, haze 0,85).",
+        "Night advances during the assault without evaluating a second meal.",
+        "An ordinary assault reduces integrity at an actual contact point.",
+        "A living field keeps the original catches.",
+        "All five interactive creature profiles appeared in the main level.",
+        "All sampled attackers swim outside the sealed hull.",
+        "Successful defense keeps the manifest and restores the shield.",
+        "The scene stays dark after the shield and gameplay have recovered.",
+        "Restoring the field preserves both completed meals.",
+        "A breach opens theft without instantly removing stock.",
+        "Attached remora dies and descends as a recoverable body.",
+        "The jaw windup and lunge precede the replicated pickup.",
+        "The stolen fish follows the moving mouth socket.",
+        "The carrier accelerates away and remains while a diver watches it.",
+        "The manifest loses only escaped catches and preserves recovered ones.",
+        "Field and ordinary loop recover after theft."
+      ],
+      "minimumIntegrity": 90.72840118408203,
+      "recovered": 1
+    }
+  ],
+  "Рыбный промысел и кормление": [
+    {
+      "status": "passed",
+      "phase": "done",
+      "checks": [
+        "crew is in the water",
+        "a placed charge rejects old remote activation",
+        "pulse consumes the charge and hurts the nearby diver",
+        "the live explosion creates no audio source",
+        "affected school fish becomes an identifiable corpse and preserves the same catch ID",
+        "the diver next to the epicentre receives a strong upward and outward launch",
+        "owner sight targets the dropped catch (wanted 4883477760672733944, sight 4883477760672733944, available True)",
+        "pickup retires exactly the same world drop",
+        "trap catches a real free fish and remembers the sampled local species",
+        "a remote unsampled installation produces no fish",
+        "an inactive-depth trap observes its slower interval",
+        "a previously sampled site produces a uniquely marked catch during the expedition",
+        "manual unloading moves the original catch to the diver's basket",
+        "ship accepts the catch once and consumes the empty basket",
+        "volunteer arms the cage",
+        "operator can close the armed cage",
+        "early closure misses and releases the volunteer",
+        "a volunteer can use the emergency release alone",
+        "the volunteer cannot trigger a remote held by another owner",
+        "the operator hands the remote to the volunteer and loses trigger authority",
+        "the volunteer can abort even while the jaws are closing",
+        "volunteer re-arms after emergency release",
+        "operator signals closure while the creature is inside",
+        "a creature that leaves before the jaws meet escapes a late command",
+        "crew arms and closes the next cage",
+        "timed closure transfers the living Stalker from the predator director into one cage",
+        "underwater camera renders actual scene detail into the captured frame",
+        "a live captive strains its cage",
+        "a failed cage releases its captive back into the real predator director",
+        "working crew secures a second live target",
+        "both real owners share the occupied cage and its team towing speed",
+        "manual delivery empties the towed cage",
+        "cargo lift accepts the monster for delivery",
+        "one live captive reaches the common ship reservoir",
+        "processing a delivered reef Stalker pays materials once",
+        "base cage rejects an artificial lure",
+        "a purchased sensor alone still needs a volunteer",
+        "sensor recognizes the live Stalker and starts closure with a volunteer",
+        "autonomous mode and artificial bait start a real catch without a volunteer",
+        "autonomous capture yields a separate live monster",
+        "cargo berth has a clear underwater approach for towing",
+        "operator starts the equipped autonomous transport robot",
+        "robot physically tows the occupied cage and loads its unique captive into the lift",
+        "cargo lift accepts the monster for delivery",
+        "one live captive reaches the common ship reservoir",
+        "the second industrial catch feeds the crew's offering reserve exactly once",
+        "two connected owners take opposite ends of the seine",
+        "a net that has not enclosed a school cannot be closed",
+        "manual closure takes a school fish inside the swept polygon",
+        "the installed vacuum captures a real fish at its intake with no operators nearby",
+        "The independent guest received the identified specimen exactly once; the host did not receive a copy.",
+        "A natural patch of seabed is available for the fish pile",
+        "All five fish were physically carried out in groups of two to four crabs",
+        "A dead fish sinks and remains while a diver is close",
+        "The authored hull hatch connects to the aquarium",
+        "Gosha's route leaves the main airlock untouched",
+        "Staged one real fish in Gosha's jaws",
+        "Staged a real material pickup with Gosha in open water",
+        "The material remained a real pickup inside the ship"
+      ]
+    }
+  ],
+  "Вендинг четырёх игроков": [
+    {
+      "status": "passed",
+      "phase": "every seat finished the canceled-flight check",
+      "checks": [
+        "fresh fixture campaign",
+        "each process bound a distinct network owner",
+        "staged one full meal for the technology trial",
+        "opens the vessel skill terminal",
+        "clicks ninth sector with the physical reticle",
+        "server receipt: Рыбная ловушка I",
+        "server accepted exactly one contender and explicitly rejected the other",
+        "two requests for the same rank cost one recipe and issue zero units",
+        "new blueprint requires explicit issuance",
+        "Host left-clicked the physical trap cell through its normal reticle.",
+        "The host received its own trap in its first ordinary pocket.",
+        "The guest's actual ball occupies the first pocket of its three-pocket ordinary inventory.",
+        "The airborne guest parcel consumes the team allowance before any pocket receives it.",
+        "Another owner with free pockets cannot claim that reserved cage (Достигнут лимит команды)",
+        "neither filling a stack nor equipping and returning a charge debits the shared treasury",
+        "this client observed distinct moving models, one resting charge, no ejection for rejected requests and no parcel remaining",
+        "The guest's equipment did not enter another player's pockets or the public profile snapshot.",
+        "one issued heavy cage has the same carrier on this peer",
+        "host stages the licensed maximum for each invention, packed baskets and filled traps on the previous depth",
+        "full fleet manifest matches host SHA256, including every catch, technology rank, wallet and revision",
+        "disconnect preserves exactly one physical installation and transfers the handle",
+        "disk reload retains the released cage, fleet and complete catch manifest",
+        "disk reload retains the private slot types, counts and inventory revision",
+        "rejoining restores no departed ownership, second handles or voluntary tethers",
+        "rejoining receives identical researched ranks, unique cargo IDs and treasury without a second purchase",
+        "replicated public snapshot contains no private profile or slot data",
+        "Every other owner preserved its own ordinary inventory across the reconnect.",
+        "this observer saw the airborne vacuum reservation before disconnect released it",
+        "server retained the private profile revision and stack counts without awarding the interrupted charge",
+        "canceling issuance preserved the fleet, stock, shared treasury and paid capacity rank"
+      ],
+      "visibleCageParcels": 1,
+      "visibleChargeParcels": 1,
+      "fleetCount": 40,
+      "players": 4,
+      "longestParcelTravel": 1.0284355878829956
+    },
+    {
+      "status": "passed",
+      "phase": "every seat finished the canceled-flight check",
+      "checks": [
+        "opens the vessel skill terminal",
+        "server receipt: Казна или ранг изменились. Обновите выбор",
+        "server accepted exactly one contender and explicitly rejected the other",
+        "two requests for the same rank cost one recipe and issue zero units",
+        "new blueprint requires explicit issuance",
+        "research terminal cannot issue equipment remotely (Наведитесь на товар за стеклом)",
+        "server refused a different researched product while aimed at the trap (Наведитесь на товар за стеклом)",
+        "Guest left-clicked the physical cage cell through its own normal reticle.",
+        "cage in flight has not been credited to the slot",
+        "The team already owns its one cage in an ordinary pocket (Достигнут лимит команды)",
+        "Full ordinary pockets refused another cage without losing the ball, the real fish or the filled stack.",
+        "A left click on the charge cell requested the other visible product.",
+        "missed charge remains physical and has not entered the owner's slot",
+        "the guest targets the same serialized case that missed",
+        "repeating E for the removed case cannot generate another charge",
+        "taking, equipping, and storing the charge cost zero materials",
+        "purchased stack rank raises the same slot's absolute limit",
+        "only the researched stack rank was charged",
+        "Increasing one pocket's stack size cannot issue a second team cage (Достигнут лимит команды)",
+        "The rejected request left the free space in the upgraded pocket and its existing cage intact.",
+        "free retrieval and equipment use after the upgrade preserve the wallet",
+        "this client observed distinct moving models, one resting charge, no ejection for rejected requests and no parcel remaining",
+        "The guest's equipment did not enter another player's pockets or the public profile snapshot.",
+        "one issued heavy cage has the same carrier on this peer",
+        "full fleet manifest matches host SHA256, including every catch, technology rank, wallet and revision",
+        "rejoining restores no departed ownership, second handles or voluntary tethers",
+        "rejoining receives identical researched ranks, unique cargo IDs and treasury without a second purchase",
+        "replicated public snapshot contains no private profile or slot data",
+        "Rejoined owner restored the exact two equipment stacks in its ordinary hotbar and the saved revision.",
+        "A legacy fleet above capacity remains intact and cannot order an extra trap (Достигнут лимит команды)",
+        "launching a charge has not changed the ordinary inventory before contact",
+        "second reconnect retained the pre-order inventory and team allocation",
+        "canceling issuance preserved the fleet, stock, shared treasury and paid capacity rank"
+      ],
+      "visibleCageParcels": 1,
+      "visibleChargeParcels": 1,
+      "fleetCount": 40,
+      "players": 4,
+      "longestParcelTravel": 1.0284355878829956
+    },
+    {
+      "status": "passed",
+      "phase": "every seat finished the canceled-flight check",
+      "checks": [
+        "server accepted exactly one contender and explicitly rejected the other",
+        "two requests for the same rank cost one recipe and issue zero units",
+        "new blueprint requires explicit issuance",
+        "this client observed distinct moving models, one resting charge, no ejection for rejected requests and no parcel remaining",
+        "The guest's equipment did not enter another player's pockets or the public profile snapshot.",
+        "one issued heavy cage has the same carrier on this peer",
+        "full fleet manifest matches host SHA256, including every catch, technology rank, wallet and revision",
+        "disconnect preserves exactly one physical installation and transfers the handle",
+        "rejoining restores no departed ownership, second handles or voluntary tethers",
+        "rejoining receives identical researched ranks, unique cargo IDs and treasury without a second purchase",
+        "replicated public snapshot contains no private profile or slot data",
+        "Every other owner preserved its own ordinary inventory across the reconnect.",
+        "this observer saw the airborne vacuum reservation before disconnect released it",
+        "canceling issuance preserved the fleet, stock, shared treasury and paid capacity rank"
+      ],
+      "visibleCageParcels": 1,
+      "visibleChargeParcels": 1,
+      "fleetCount": 40,
+      "players": 4,
+      "longestParcelTravel": 1.0284355878829956
+    },
+    {
+      "status": "passed",
+      "phase": "every seat finished the canceled-flight check",
+      "checks": [
+        "server accepted exactly one contender and explicitly rejected the other",
+        "two requests for the same rank cost one recipe and issue zero units",
+        "new blueprint requires explicit issuance",
+        "this client observed distinct moving models, one resting charge, no ejection for rejected requests and no parcel remaining",
+        "The guest's equipment did not enter another player's pockets or the public profile snapshot.",
+        "one issued heavy cage has the same carrier on this peer",
+        "full fleet manifest matches host SHA256, including every catch, technology rank, wallet and revision",
+        "disconnect preserves exactly one physical installation and transfers the handle",
+        "rejoining restores no departed ownership, second handles or voluntary tethers",
+        "rejoining receives identical researched ranks, unique cargo IDs and treasury without a second purchase",
+        "replicated public snapshot contains no private profile or slot data",
+        "Every other owner preserved its own ordinary inventory across the reconnect.",
+        "this observer saw the airborne vacuum reservation before disconnect released it",
+        "canceling issuance preserved the fleet, stock, shared treasury and paid capacity rank"
+      ],
+      "visibleCageParcels": 1,
+      "visibleChargeParcels": 1,
+      "fleetCount": 40,
+      "players": 4,
+      "longestParcelTravel": 1.0284355878829956
+    }
+  ],
+  "Mill": "PASSED Four simultaneous cargo IDs [702002103, 702002100, 702002101, 702002102], eight consumed once, biomass +24, 203 owned camera frames.",
+  "Рыбалка · Fishing": [
+    {
+      "status": "passed",
+      "phase": "Owner death and reconnect with two active lines",
+      "checks": [
+        "Distinct connected owners 0 and 1",
+        "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Approach with a slack line and no reel did not wind or collect the fish.",
+        "Needlefish fight phases: HookShock>SurgeWindup>Surge>Lateral",
+        "First fish reached the hand with 4,87 stamina remaining.",
+        "Needlefish captured and stowed by one diver.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Inside the hand radius a confirmed shot alone did not collect the fish.",
+        "Lanternfish fight phases: HookShock>LastEscape>Lateral",
+        "Lanternfish captured and stowed by one diver.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Needlefish fight phases: HookShock>Lateral",
+        "Needlefish captured and stowed by one diver.",
+        "Fight variety over 3 fights: 3 distinct sequences, phases HookShock,SurgeWindup,Surge,Lateral,LastEscape.",
+        "Three loaded pockets include two distinct catches from one repopulating shoal; selecting a fish suppresses harpoon fire.",
+        "Server accepted the shot on a visible fourth small fish and retained exactly three pockets.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Confirmed hook widened the owned camera; zero intensity restored base FOV.",
+        "Continuous solo tow without LMB: camera 115°; toward fish 0,714 m; away 0,000 m; sideways 0,000 m; fish escape 1,620 m.",
+        "Host hook 0/#5, remote measured hook 1/#1, host/peer frames 1423/705, attached travel 11,184/5,858 m, worst tip drift 0,000009/0,000009 m, worst nock drift 0,000000/0,000000 m.",
+        "Both rendered independent server-confirmed projectiles; two attached harpoons kept the heavy fish in crew tow even from opposite directions.",
+        "E grip reduced a tensioned single line's tug target from 3,600 to 1,980 m/s without replacing the second hook.",
+        "Friend tether reduced separation from 3,346 to 2,754 m; R released only the rescue line.",
+        "Coordinated pull changed the server state without creating a reel audio source.",
+        "Simultaneous contacts are 0,655 m apart on the moving fish.",
+        "Bristlefish fight phases: Flee>HookShock>Lateral>SurgeWindup>Surge>Lateral",
+        "The second diver landed the heavy fish and transferred the original catch to the host for cage loading.",
+        "Heavy capture completed with all three small catches intact; tool switch and fire blocked.",
+        "Independent client observed replicated fight behaviours: HookShock,Lateral,SurgeWindup,Surge.",
+        "Four authoritative catch IDs now swim in both cages; hands and pockets are empty.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Winch delivered each original ID to the reservoir and both cages emptied.",
+        "The exact LMB deposits retained all personal ownership across the real hoist.",
+        "A selected fish left on LMB at the physical processor; the feeding draft remained in the tank.",
+        "Aquarium Send launches both draft routes once, and the unassigned fish remains in the tank.",
+        "Partner death and connection teardown each removed only its own harpoon. Rejoined owner had free hands, and all four delivered IDs remained unique. The same campaign profile returned and the shared wallet was unchanged."
+      ]
+    }
+  ],
+  "Рыбалка · Tow": [
+    {
+      "status": "passed",
+      "phase": "Continuous solo tow without reel input",
+      "checks": [
+        "Distinct connected owners 0 and 1",
+        "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Fixed fixture: cargo/fight seed 2401027, fish (29.00, -5.00, 10.00), host eye (29.00, -5.00, 6.20), heading +Z, fixed delta 0,020 s.",
+        "Continuous solo tow without LMB: camera 115°; toward fish 0,370 m; away 0,000 m; sideways 0,000 m; fish escape 1,620 m."
+      ]
+    }
+  ],
+  "Рыбалка · Hooks": [
+    {
+      "status": "passed",
+      "phase": "Fixed two-owner heavy fishing / Hooks",
+      "checks": [
+        "Distinct connected owners 0 and 1",
+        "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Fixed fixture: cargo/fight seed 2401027, fish (29.00, -5.00, 10.00), host eye (29.00, -5.00, 6.20), heading +Z, fixed delta 0,020 s.",
+        "Host hook 0/#1, remote measured hook 1/#1, host/peer frames 787/508, attached travel 5,797/4,653 m, worst tip drift 0,000002/0,000002 m, worst nock drift 0,000000/0,000000 m."
+      ]
+    }
+  ],
+  "Рыбалка · Rescue": [
+    {
+      "status": "passed",
+      "phase": "Grip stabilization and friend tether rescue",
+      "checks": [
+        "Distinct connected owners 0 and 1",
+        "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Fixed fixture: cargo/fight seed 2401027, fish (29.00, -5.00, 10.00), host eye (29.00, -5.00, 6.20), heading +Z, fixed delta 0,020 s.",
+        "E grip reduced a tensioned single line's tug target from 3,600 to 1,980 m/s without replacing the second hook.",
+        "Friend tether reduced separation from 3,001 to 2,122 m; R released only the rescue line."
+      ]
+    }
+  ],
+  "Рыбалка · Land": [
+    {
+      "status": "passed",
+      "phase": "Fixed two-owner heavy fishing / Land",
+      "checks": [
+        "Distinct connected owners 0 and 1",
+        "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Fixed fixture: cargo/fight seed 2401027, fish (29.00, -5.00, 10.00), host eye (29.00, -5.00, 6.20), heading +Z, fixed delta 0,020 s.",
+        "Coordinated pull changed the server state without creating a reel audio source.",
+        "Simultaneous contacts are 0,864 m apart on the moving fish.",
+        "Bristlefish fight phases: Flee>HookShock>SurgeWindup>Surge>Lateral>SurgeWindup>Surge>Lateral>SurgeWindup>Surge>Weakened",
+        "Cooperative landing delivered cargo 2401027 to owner 1; both lines released."
+      ]
+    }
+  ],
+  "Рыбалка · Break": [
+    {
+      "status": "passed",
+      "phase": "Camera position after the active line breaks",
+      "checks": [
+        "Distinct connected owners 0 and 1",
+        "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Fixed fixture: cargo/fight seed 2401027, fish (29.00, -5.00, 10.00), host eye (29.00, -5.00, 6.20), heading +Z, fixed delta 0,020 s.",
+        "Held reel detached the line in 7,79 s; peak tension 1,000.",
+        "The HUD arc appeared on attachment and cleared on release.",
+        "line tension 1,00; eye offset while hooked 0,016 m; after detach 0,008 m; body drift 0,000 m; camera swept 135°."
+      ]
+    }
+  ],
+  "Рыбалка · Camera": [
+    {
+      "status": "passed",
+      "phase": "Camera position after the active line breaks",
+      "checks": [
+        "Distinct connected owners 0 and 1",
+        "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Fixed fixture: cargo/fight seed 2401027, fish (29.00, -5.00, 10.00), host eye (29.00, -5.00, 6.20), heading +Z, fixed delta 0,020 s.",
+        "The normal server range check detached the fish before the independent camera measurement.",
+        "The HUD arc appeared on attachment and cleared on release.",
+        "line tension 0,15; eye offset while hooked 0,005 m; after detach 0,004 m; body drift 0,000 m; camera swept 135°."
+      ]
+    }
+  ],
+  "Рыбалка · FlankLand": [
+    {
+      "status": "passed",
+      "phase": "Fixed two-owner heavy fishing / FlankLand",
+      "checks": [
+        "Distinct connected owners 0 and 1",
+        "Isolated catch/hoist trial: reef hunter AI paused while the four catch identities are tracked.",
+        "Both divers ready on the dry deck: host O2 240,0, peer O2 240,0.",
+        "Fixed fixture: cargo/fight seed 2401027, fish (29.00, -5.00, 10.00), host eye (29.00, -5.00, 6.20), heading +Z, fixed delta 0,020 s.",
+        "Exhausted grip used two independently wound reels on opposite flanks (dot -1,00); the support release blocked collection, resuming its reel delivered cargo 2401027 once to owner 0 and cleared both lines."
+      ]
+    }
+  ],
+  "Рыбалка · Reservoir": [
+    {
+      "status": "passed",
+      "phase": "Stage fish through the real monitor and use the physical processor",
+      "checks": [
+        "Distinct connected owners 0 and 1",
+        "A selected fish left on LMB at the physical processor; the feeding draft remained in the tank.",
+        "Aquarium Send launches both draft routes once, and the unassigned fish remains in the tank.",
+        "Both physical switches activated under the reticle and replicated exactly once; the feed cap depressed and returned."
+      ]
+    }
+  ],
+  "Reimport": {
+    "passed": true,
+    "original": {
+      "fileHash": "7C70F951678E49743F8371DFBBD34ECD71B517903ECDE50594F91BA4F05B534E",
+      "modelGuid": "9c517f711a7ba7148b2d93f50d74c7bc",
+      "jaw": {
+        "x": 0.19900000095367432,
+        "y": 0.2529098689556122,
+        "z": 0.29600000381469727
+      },
+      "slidingBody": {
+        "x": 0.36000001430511475,
+        "y": 0.25295764207839966,
+        "z": 0.2930000126361847
+      },
+      "materials": [
+        "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/BilgeSteel.mat",
+        "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/BootRubber.mat",
+        "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/CastEdge.mat",
+        "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/EnamelAtlantic.mat",
+        "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/HandleOchre.mat"
+      ],
+      "partCount": 4
+    },
+    "widerJaw": {
+      "fileHash": "6921164DB25DF9796364ECD4750C338E24826BF262F77BA8937EF606388B6E02",
+      "modelGuid": "9c517f711a7ba7148b2d93f50d74c7bc",
+      "jaw": {
+        "x": 0.19900000095367432,
+        "y": 0.2529098689556122,
+        "z": 0.4380800127983093
+      },
+      "slidingBody": {
+        "x": 0.36000001430511475,
+        "y": 0.25295764207839966,
+        "z": 0.2930000126361847
+      },
+      "materials": [
+        "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/BilgeSteel.mat",
+        "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/BootRubber.mat",
+        "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/CastEdge.mat",
+        "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/EnamelAtlantic.mat",
+        "Assets/_Game/Nereid/Redesign/Revision02/Interior/Palette/HandleOchre.mat"
+      ],
+      "partCount": 4
+    }
+  },
+  "Windows": {
+    "url": "https://github.com/Oblivio-Mentis/underwater-fishing/releases/download/nereid-interior-02-review-9bc2162d/NEREID-Interior02-Windows-x64.zip",
+    "page": "https://github.com/Oblivio-Mentis/underwater-fishing/releases/tag/nereid-interior-02-review-9bc2162d",
+    "digest": "5673285f0e42ae684c0e9f46df18830fbeb4d985739f5f23c487642048f7dd61",
+    "bytes": 97411028,
+    "revision": "9bc2162dc1f35f6e2d0027d34454fb4a1f788959",
+    "status": "passed",
+    "peers": 2,
+    "audio": false,
+    "driver": "Direct3D11",
+    "development": false
+  },
+  "GameCamera": [
+    {
+      "set": "response",
+      "count": 1,
+      "width": 1920,
+      "height": 1080,
+      "gpu": "NVIDIA GeForce RTX 4070",
+      "api": "Direct3D11"
+    },
+    {
+      "set": "light",
+      "count": 2,
+      "width": 1920,
+      "height": 1080,
+      "gpu": "NVIDIA GeForce RTX 4070",
+      "api": "Direct3D11"
+    },
+    {
+      "set": "lights-alarm",
+      "count": 2,
+      "width": 1920,
+      "height": 1080,
+      "gpu": "NVIDIA GeForce RTX 4070",
+      "api": "Direct3D11"
+    },
+    {
+      "set": "workshop",
+      "count": 6,
+      "width": 1920,
+      "height": 1080,
+      "gpu": "NVIDIA GeForce RTX 4070",
+      "api": "Direct3D11"
+    },
+    {
+      "set": "fittings",
+      "count": 8,
+      "width": 1920,
+      "height": 1080,
+      "gpu": "NVIDIA GeForce RTX 4070",
+      "api": "Direct3D11"
+    },
+    {
+      "set": "rooms",
+      "count": 31,
+      "width": 1920,
+      "height": 1080,
+      "gpu": "NVIDIA GeForce RTX 4070",
+      "api": "Direct3D11"
+    },
+    {
+      "set": "details",
+      "count": 14,
+      "width": 1920,
+      "height": 1080,
+      "gpu": "NVIDIA GeForce RTX 4070",
+      "api": "Direct3D11"
+    },
+    {
+      "set": "hull",
+      "count": 10,
+      "width": 1920,
+      "height": 1080,
+      "gpu": "NVIDIA GeForce RTX 4070",
+      "api": "Direct3D11"
+    },
+    {
+      "set": "alarm",
+      "count": 8,
+      "width": 1920,
+      "height": 1080,
+      "gpu": "NVIDIA GeForce RTX 4070",
+      "api": "Direct3D11"
+    },
+    {
+      "set": "organ",
+      "count": 13,
+      "width": 1920,
+      "height": 1080,
+      "gpu": "NVIDIA GeForce RTX 4070",
+      "api": "Direct3D11"
+    },
+    {
+      "set": "depth2",
+      "count": 8,
+      "width": 1920,
+      "height": 1080,
+      "gpu": "NVIDIA GeForce RTX 4070",
+      "api": "Direct3D11"
+    },
+    {
+      "set": "hands",
+      "count": 3,
+      "width": 1920,
+      "height": 1080
+    }
+  ],
+  "Films": {
+    "Airlock.mp4": {
+      "width": 1920,
+      "height": 1080,
+      "seconds": 70.2,
+      "bytes": 21736005
+    },
+    "Dispatch.mp4": {
+      "width": 960,
+      "height": 540,
+      "seconds": 27.125,
+      "bytes": 8927193
+    },
+    "Kraken.mp4": {
+      "width": 1920,
+      "height": 1080,
+      "seconds": 8.12,
+      "bytes": 1505355
+    },
+    "Separation.mp4": {
+      "width": 1920,
+      "height": 1080,
+      "seconds": 9.2,
+      "bytes": 1286575
+    },
+    "Walkthrough.mp4": {
+      "width": 1920,
+      "height": 1080,
+      "seconds": 129.6,
+      "bytes": 40947007
+    }
+  },
+  "UnityAssets": {
+    "prefabs": 45,
+    "meshFilters": 271,
+    "materialSlots": 752,
+    "scripts": 2
+  },
+  "CabinLight": {
+    "regions": [
+      "lock-air",
+      "lock-water",
+      "ocean",
+      "ship"
+    ],
+    "tourSamples": 530,
+    "maxVisibleMotes": 18,
+    "maxActiveEmitters": 2,
+    "watertightWatchWeight": 0.85,
+    "oceanMinWatchWeight": 0.0,
+    "maxBattleWeight": 0.72
+  },
+  "revision": "9bc2162dc1f35f6e2d0027d34454fb4a1f788959"
+}

@@ -17,6 +17,8 @@ namespace Raid.Factory
         public Transform firstShaft,secondShaft;
         public Renderer batchLamp;
         public Outlet[] outlets=Array.Empty<Outlet>();
+        [Tooltip("Fractions discharged by this press: biomass, chitin, scrap and electronics (mask 1, 2, 4, 8).")]
+        public int dischargedFractions = 15;
         public Material beltFinish,rollerFinish;
 
         const float DischargeTime=.62f;
@@ -42,9 +44,9 @@ namespace Raid.Factory
                 world=RaidWorld.Instance;
                 if(world!=null)world.ProcessingFinished+=Payout;
             }
-            if(factory!=null && factory.IsProcessing)
+            if(factory && (factory.IsProcessing || (factory.workingDrive && factory.workingDrive.Speed>0)))
             {
-                float angle=factory.Elapsed*158f;
+                float angle=(factory.workingDrive?factory.workingDrive.ShaftSeconds:factory.Elapsed)*158f;
                 firstShaft.localRotation=firstRest*Quaternion.AngleAxis(angle,Vector3.right);
                 secondShaft.localRotation=secondRest*Quaternion.AngleAxis(-angle,Vector3.right);
             }
@@ -66,6 +68,7 @@ namespace Raid.Factory
             if(salvage)return;
             for(int i=0;i<outlets.Length;i++)
             {
+                if ((dischargedFractions & (1 << i)) == 0) continue;
                 int amount=i switch { 0=>granted.biomass,1=>granted.chitin,2=>granted.scrap,3=>granted.electronics,_=>0 };
                 if(amount<=0)continue;
                 var outlet=outlets[i];

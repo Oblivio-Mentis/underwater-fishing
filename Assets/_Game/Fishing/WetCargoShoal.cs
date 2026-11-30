@@ -258,9 +258,12 @@ namespace Raid
             };
             if (!specimen && model.TryGetComponent(out CatchFishModel skin))
             {
+                skin.EnableSpecimenInspection();
                 skin.CargoPhase=FishBehaviour.Cruise;
                 if (item.dead) { skin.SetDead(); world.RememberBlastCatch(item.id); }
             }
+            else if (specimen && model.TryGetComponent<TripoSwimRig>(out var imported))
+                Nereid.NereidSpecimenInspection.MakeInspectable(imported.skin);
             if(specimen || item.dead)fish.Corpse=new WetPredatorRagdoll(model,seed);
             swimmers.Add(item.id,fish);
             return fish;
@@ -384,7 +387,7 @@ namespace Raid
             float caught=Mathf.SmoothStep(0,1,age/.42f);
             fish.Model.SetPositionAndRotation(factory.transform.TransformPoint(pose.Position),
                 Quaternion.Slerp(fish.ExitRotation,rotation,caught));
-            fish.Model.localScale=Vector3.one*(fish.Size/Mathf.Max(.01f,reservoir.lossyScale.x)*pose.Scale);
+            fish.Model.localScale=pose.BodyAspect*(fish.Size/Mathf.Max(.01f,reservoir.lossyScale.x)*pose.Scale);
             return true;
         }
 

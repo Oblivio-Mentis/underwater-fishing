@@ -85,6 +85,13 @@ namespace Raid
             var secondProcess=world.Team.tank.Find(item=>item.id==catches[1]);
             yield return ClickReservoirControl("Process_"+secondProcess.id);
             yield return Wait(()=>!ui.CommandPending && secondProcess.destination==CatchDestination.Process,5,"Second processing draft was not confirmed.");
+            if(world.Team.gamePhase==GameCyclePhase.Day)
+            {
+                yield return Wait(()=>ui.GetComponentsInChildren<Button>().Any(b=>b.name=="SendFish" && !b.interactable),3,
+                    "The aquarium offered to dispatch food before the Kraken's feeding window.");
+            }
+            yield return ApproachReservoirFeedingWindow();
+            int meal=world.Team.feedingCycle;
             yield return ClickReservoirControl("SendFish");
             yield return Wait(()=>secondProcess.dispatchCommitted && food.dispatchCommitted && world.FishRoute.active,
                 5,"The aquarium command did not commit both destinations.");
@@ -94,10 +101,13 @@ namespace Raid
             var credited=world.Team.Treasury.Subtract(beforeTreasury);
             var combined=new MaterialCost(big.biomass+secondProcess.biomass,big.chitin+secondProcess.chitin,
                 big.scrap+secondProcess.scrap,big.electronics+secondProcess.electronics);
-            Require(credited.Equals(combined) && world.Team.offeringPoints==offered+foodValue &&
+            yield return Wait(()=>world.Team.feedingCycle==meal+1 && world.Team.gamePhase==GameCyclePhase.Night,5,
+                "The server did not evaluate the meal after the feeding pipe drained.");
+            Require(credited.Equals(combined) && world.Team.feedingHistory.Last().actualFed==offered+foodValue &&
                 world.Team.tank.Exists(item=>item.id==catches[2]),
                 "The physical processor or mixed dispatch awarded the wrong amounts or touched an unassigned fish.");
             Check("Aquarium Send launches both draft routes once, and the unassigned fish remains in the tank.");
+            yield return ReservoirDawn();
             if(!exerciseFeeder) yield break;
             host.Motor.Teleport(aim.position-aim.forward*1.65f-Vector3.up*.60f);
             host.Motor.LookAtConsole(aim.position);
@@ -106,6 +116,8 @@ namespace Raid
             int finalOffer=world.Team.offeringPoints+world.Team.FoodValue(retained,world.progression);
             yield return ClickReservoirControl("Feed_"+retained.id);
             yield return Wait(()=>!ui.CommandPending && retained.destination==CatchDestination.Feed,5,"Feeding draft missing.");
+            yield return ApproachReservoirFeedingWindow();
+            meal=world.Team.feedingCycle;
             var feeder=ShipConsole.Stations.First(s=>s.kind==ShipConsoleKind.Feed);
             var face=feeder.screenAnchor;
             host.Motor.Teleport(face.position-face.forward*1.16f-Vector3.up*.60f);
@@ -120,9 +132,28 @@ namespace Raid
             yield return Wait(()=>ReadClient()?.feedingPresses==feedPresses+1 && hardware.cap.localPosition==released,
                 5,"The feeding switch did not return or replicate its press.");
             yield return Wait(()=>!world.Team.tank.Exists(x=>x.id==retained.id),30,"The physical feeder never delivered its selected fish.");
-            Require(world.Team.offeringPoints==finalOffer && world.Team.Treasury.Subtract(beforeTreasury).Equals(combined),
+            yield return Wait(()=>world.Team.feedingCycle==meal+1 && world.Team.gamePhase==GameCyclePhase.Night,5,
+                "Physical feeder's meal was not recorded.");
+            Require(world.Team.feedingHistory.Last().actualFed==finalOffer && world.Team.Treasury.Subtract(beforeTreasury).Equals(combined),
                 "Feeding produced the wrong reward.");
             Check("Both physical switches activated under the reticle and replicated exactly once; the feed cap depressed and returned.");
+            yield return ReservoirDawn();
+        }
+
+        IEnumerator ApproachReservoirFeedingWindow()
+        {
+            var team=world.Team;
+            if(team.gamePhase==GameCyclePhase.Night)yield return ReservoirDawn();
+            // Advance the QA clock. The authoritative tick opens the gameplay window and replicates it to the monitor.
+            if(team.gamePhase==GameCyclePhase.Day)team.dayElapsed=team.dayMaxTime;
+            yield return Wait(()=>world.View.gamePhase==GameCyclePhase.Feeding && !world.View.feedingStarted &&
+                world.View.feedingStartRemaining>0,5,"The aquarium did not receive an open feeding window.");
+        }
+        IEnumerator ReservoirDawn()
+        {
+            world.Team.nightRemaining=.05f;
+            yield return Wait(()=>world.Team.gamePhase==GameCyclePhase.Day && world.View.gamePhase==GameCyclePhase.Day,
+                5,"The crew and wild fish were not returned to daylight.");
         }
         IEnumerator ClickReservoirControl(string name)
         {

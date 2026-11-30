@@ -289,7 +289,7 @@ namespace Raid
                     go.transform.SetParent(transform,false);
                     graphic=new RackParcelView{Model=go.transform,LaunchedAt=parcel.sampledAt};
                     parcelModels.Add(parcel.serial,graphic);
-                    TechRigShell.BuildSaleSample(go,parcel.kind,.32f);
+                    TechRigShell.BuildSaleSample(go,parcel.kind,.32f * ExpeditionEquipmentArt.Size(parcel.kind, true));
                     graphic.Model.position=parcel.position;
                     if(inventionRack)inventionRack.GetComponent<InventionVendorDisplay>()?.Dispense(parcel.kind);
                 }

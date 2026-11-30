@@ -108,7 +108,10 @@ namespace Raid.Factory
         }
 
         PipeEffects processWater,feedWater;
-        FlowFragments grinderDebris;
+        FlowFragments grinderDebris,cutterRinse;
+        int washedFish;
+        public int OrganicStrikes {get;private set;}
+        public int RinseStrikes {get;private set;}
         int effectsSequence=-1, groundFish;
         readonly System.Random grinderNoise=new(2719);
 
@@ -140,6 +143,18 @@ namespace Raid.Factory
 
         void UpdateGrinderFragments(float elapsed)
         {
+            if(workingDrive)
+            {
+                if(effectsSequence!=batchSeed)
+                {
+                    effectsSequence=batchSeed;
+                    groundFish=FishFlow.Started(elapsed-FishFlow.GrindAt-.21f,batchCount);
+                    washedFish=FishFlow.Started(elapsed-FishFlow.GrindAt-.42f,batchCount);
+                }
+                PresentCutterStrike(elapsed,.095f,false,ref groundFish);
+                PresentCutterStrike(elapsed,.28f,true,ref washedFish);
+                return;
+            }
             int reached=FishFlow.Started(elapsed-FishFlow.GrindAt,batchCount);
             if(effectsSequence!=batchSeed)
             {
@@ -166,11 +181,50 @@ namespace Raid.Factory
             }
         }
 
+        void PresentCutterStrike(float elapsed,float offset,bool rinse,ref int cursor)
+        {
+            float strikeAt=FishFlow.GrindAt+offset;
+            int end=FishFlow.Started(elapsed-strikeAt,batchCount);
+            for(;cursor<end;cursor++)
+            {
+                // Avoid replaying discharge from before the camera joined the batch.
+                if(elapsed-FishFlow.LaunchAt(cursor)-strikeAt>.17f)continue;
+                GrinderLane(cursor,out var landing,out var bite,out var cutter);
+                var contact=transform.TransformPoint(Vector3.Lerp(bite,cutter,rinse?.68f:.26f))+Vector3.up*.06f;
+                var outfeed=transform.TransformDirection((landing-bite).normalized);
+                var across=Vector3.Cross(Vector3.up,outfeed).normalized;
+                if(rinse)
+                {
+                    cutterRinse??=new FlowFragments(transform,"Cutter rinse along the return lip",.85f,68,water:true);
+                    RinseStrikes++;
+                    for(int i=0;i<7;i++)
+                    {
+                        float side=GrinderRange(-1,1);
+                        var velocity=outfeed*GrinderRange(.12f,.68f)+across*side*1.34f+Vector3.up*GrinderRange(.57f,1.52f);
+                        cutterRinse.Emit(contact+across*(side*.14f),velocity,new Color(.43f,.78f,.86f,.72f),
+                            GrinderRange(.019f,.048f),GrinderRange(.17f,.35f));
+                    }
+                }
+                else
+                {
+                    grinderDebris??=new FlowFragments(transform,"Separated flesh and scales at scoring rolls",.95f,72);
+                    OrganicStrikes++;
+                    for(int i=0;i<8;i++)
+                    {
+                        var color=i%3==0?new Color(.51f,.66f,.66f,.82f):new Color(.51f,.26f,.20f,.88f);
+                        var velocity=outfeed*GrinderRange(.19f,.91f)+across*GrinderRange(-1.24f,1.24f)+Vector3.up*GrinderRange(.68f,1.63f);
+                        grinderDebris.Emit(contact+across*GrinderRange(-.09f,.09f),velocity,color,
+                            GrinderRange(.022f,.065f),GrinderRange(.19f,.43f));
+                    }
+                }
+            }
+        }
+
         float GrinderRange(float min,float max) => Mathf.LerpUnclamped(min,max,(float)grinderNoise.NextDouble());
 
         void OnDestroy()
         {
-            processWater?.Dispose();feedWater?.Dispose();grinderDebris?.Dispose();
+            processWater?.Dispose();feedWater?.Dispose();grinderDebris?.Dispose();cutterRinse?.Dispose();
         }
     }
 }

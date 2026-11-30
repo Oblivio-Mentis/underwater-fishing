@@ -136,6 +136,8 @@ namespace Raid
                 maximum=defenseTuning.maximumIntegrity,blackoutFadeAt=blackoutFadeAt};
         }
 
+        partial void ApplyNextTrialSeed(ref int seed);
+
         internal bool BeginDefense(HungerReport report,bool provoked=false)
         {
             var world=RaidWorld.Instance;
@@ -145,8 +147,10 @@ namespace Raid
             foreach(var diver in DiverMotor.ServerDivers)if(diver && !diver.IsDead)crew++;
             int budget=defenseTuning.Budget(report.deficit,report.required,world.progression.foodRequired*TeamProgress.FoodScale,crew,report.mitigation);
             if(budget<=0)return false;
+            int seed=UnityEngine.Random.Range(1,int.MaxValue);
+            ApplyNextTrialSeed(ref seed);
             var record=new DefenseRecord{
-                seed=UnityEngine.Random.Range(1,int.MaxValue),budget=budget,appetite=report.required,deficit=report.deficit,
+                seed=seed,budget=budget,appetite=report.required,deficit=report.deficit,
                 mitigation=report.mitigation,integrity=defenseTuning.maximumIntegrity,provoked=provoked
             };
             world.Team.ongoingDefense=record;
@@ -719,7 +723,7 @@ namespace Raid
                     if(passes>1 && pass==0 && Vector3.Dot(bearing,Vector3.ProjectOnPlane(pose.Position-center,Vector3.up).normalized)<.63f)continue;
                     if(!OutsideAttackEntry(species,pose.Position,pose.Forward,pose.Scale) ||
                         !MarineSpawn.InOpenWater(depthTier,pose.Position,.55f*pose.Scale) ||
-                        species!=DefenseSpecies.Remora && !FindPath(pose.Position,FieldContact(pose.Position),out _) ||
+                        species is not (DefenseSpecies.Remora or DefenseSpecies.Rammer) && !FindPath(pose.Position,FieldContact(pose.Position),out _) ||
                         accept!=null && !accept(pose.Position,slot))continue;
                     point=pose.Position;return true;
                 }
@@ -735,7 +739,7 @@ namespace Raid
                         OutsideAttackEntry(species,marker.position,(center-marker.position).normalized,entryScale) &&
                         !CrewSeesEscape(marker.position,DefenseAtmosphereView.Stock.darkDrawingDistance) &&
                         ReefHabitats.CanArrive(marker.position,7,12) &&
-                        (species==DefenseSpecies.Remora || FindPath(marker.position,FieldContact(marker.position),out _)) &&
+                        (species is DefenseSpecies.Remora or DefenseSpecies.Rammer || FindPath(marker.position,FieldContact(marker.position),out _)) &&
                         (accept==null || accept(marker.position,-1)))
                     {point=marker.position;slot=-1;return true;}
                 }
@@ -751,7 +755,7 @@ namespace Raid
                 if(!MarineSpawn.InOpenWater(depthTier,candidate,.7f) ||
                     !OutsideAttackEntry(species,candidate,(center-candidate).normalized,entryScale) ||
                     CrewSeesEscape(candidate,DefenseAtmosphereView.Stock.darkDrawingDistance) ||
-                    species!=DefenseSpecies.Remora && !FindPath(candidate,FieldContact(candidate),out _) ||
+                    species is not (DefenseSpecies.Remora or DefenseSpecies.Rammer) && !FindPath(candidate,FieldContact(candidate),out _) ||
                     accept!=null && !accept(candidate,-1))continue;
                 point=candidate;slot=-1;return true;
             }

@@ -69,7 +69,44 @@ namespace Raid
             return null;
         }
         static bool Heavy(TechRig rig) => rig.kind is "cage" or "net" or "winch" or "vacuum" || rig.contents.Count>2;
-        static float Footprint(string kind) => kind=="vacuum"?.82f*TechRigShell.VacuumScale:kind=="cage"?.82f:kind is "farm" or "robot"?.55f:kind=="charge"?.14f:.38f;
+        static float Footprint(string kind) => ExpeditionEquipmentArt.Size(kind) * (kind=="vacuum"?.82f*TechRigShell.VacuumScale:kind=="cage"?.82f:kind is "farm" or "robot"?.55f:kind=="charge"?.14f:.38f);
+        // The cage frame's two side rails and the top lifting bar are visible from
+        // different sides of its carrier. A second hand must reach exposed steel.
+        static readonly Vector3[] CageGrips={
+            new(-.72f,.48f,0),new(.72f,.48f,0),new(0,.93f,-.46f)
+        };
+        static readonly RaycastHit[] cageFrameHits=new RaycastHit[12];
+        static bool GripOnThisSide(Vector3 center,Vector3 point,int carrier)
+        {
+            Vector3 frame=center-point;
+            float length=frame.magnitude;
+            int count=Physics.RaycastNonAlloc(point,frame/length,cageFrameHits,length,~0,QueryTriggerInteraction.Ignore);
+            if(count==cageFrameHits.Length)return false;
+            for(int i=0;i<count;i++)
+            {
+                var person=cageFrameHits[i].collider.GetComponentInParent<DiverMotor>();
+                if(!person || person.OwnerId!=carrier)return false;
+            }
+            return true;
+        }
+
+        internal static bool ReachableCageGrip(Vector3 eye,TechRig rig,float range,out Vector3 grip)
+        {
+            grip=rig.position;
+            if(rig.kind!="cage" || rig.mode!="carried" || (grip-eye).sqrMagnitude>range*range)return false;
+            var rotation=Quaternion.Euler(0,rig.yaw,0);
+            float scale=ExpeditionEquipmentArt.Size("cage");
+            var center=rig.position+Vector3.up*TechRigShell.MountLift("cage");
+            foreach(var frame in CageGrips)
+            {
+                var point=center+rotation*(frame*scale);
+                if((point-eye).sqrMagnitude>range*range ||
+                   Physics.Linecast(eye,point,~0,QueryTriggerInteraction.Ignore) || !GripOnThisSide(center,point,rig.operatorId))continue;
+                grip=point;return true;
+            }
+            return false;
+        }
+
         internal void UseTechnology(DiverMotor diver,int serial,string action)
         {
             if(!RigRequest(diver))return;
@@ -82,7 +119,10 @@ namespace Raid
             if(r.kind=="mail" && r.flight=="transit")return;
             var eye=diver.transform.position+Vector3.up*.65f;
             float range=remote && (action is "use" or "alternate")?Mathf.Max(4,r.kind=="cage"?TechCatalog.Find("cage").radius*3:TechCatalog.Find(r.kind).range):tuning.interactionRange;
-            if(!bound && (Vector3.Distance(eye,r.position)>range || Physics.Linecast(eye,r.position,~0,QueryTriggerInteraction.Ignore)))return;
+            if(!bound && (Vector3.Distance(eye,r.position)>range || Physics.Linecast(eye,r.position,~0,QueryTriggerInteraction.Ignore)))
+            {
+                if(action!="carry" || !ReachableCageGrip(eye,r,range,out _))return;
+            }
             if(diver.IsTrapped && r.baitId!=who)return;
             if(action=="carry")
             {

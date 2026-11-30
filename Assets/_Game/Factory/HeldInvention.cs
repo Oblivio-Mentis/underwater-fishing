@@ -10,14 +10,14 @@ namespace Raid
 
         internal HeldInvention(Transform parent) => this.parent=parent;
 
-        internal static float Width(string kind) => kind switch
+        internal static float Width(string kind) => ExpeditionEquipmentArt.Size(kind, true) * (kind switch
         {
             "charge"=>.23f,
             "cage" or "farm"=>.37f,
             "vacuum"=>.33f,
             "winch" or "net" or "robot"=>.34f,
             _=>.30f
-        };
+        });
 
         internal static Vector3 Grip(string kind,int side) => kind=="charge"
             ?new Vector3(side*.075f,-.047f,-.07f)

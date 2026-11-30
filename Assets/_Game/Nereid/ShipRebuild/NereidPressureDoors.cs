@@ -6,9 +6,12 @@ namespace Raid.Nereid
     public sealed class NereidPressureDoors : MonoBehaviour
     {
         public Transform cabinFrame, seaFrame, seaAdapter;
+        public DoorIndicators cabinSignals, seaSignals;
         public Transform innerPort, innerStarboard, outerPort, outerStarboard;
         [Min(0)] public float stroke = 1.59f;
         public Transform waterSurface;
+        [Tooltip("Centres of the visible discharge lip and the drain grate in the chamber.")]
+        public Transform floodOutlet, drainIntake;
         public float emptyLevel = -.12f, fullLevel = 4.20f;
         public AirlockPad[] controls;
         readonly Vector3[] closed = new Vector3[4];
@@ -32,6 +35,7 @@ namespace Raid.Nereid
         internal void MoveGate(int gate, float open)
         {
             var travel = Vector3.forward * (stroke * open);
+            (gate == 0 ? cabinSignals : seaSignals)?.Show(open);
             if (gate == 0)
             {
                 innerPort.localPosition = closed[0] - travel;

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Raid.Nereid
 {
-    public enum PassageId : byte { Machinery, Pump }
+    public enum PassageId : byte { Machinery, Pump, Research, Separation }
 
     // A single server transition describes both leaves, including to a newly connected observer.
     public struct PassageMotion
@@ -22,6 +22,7 @@ namespace Raid.Nereid
     {
         public PassageId passage;
         public Transform portLeaf, starboardLeaf;
+        public DoorIndicators signals;
         public BoxCollider portSeal, starboardSeal;
         [Min(.1f)] public float stroke = 3f;
         [Min(1f)] public float approachDistance = 5.2f;
@@ -75,7 +76,9 @@ namespace Raid.Nereid
                     world.SetPassageState(passage, motion);
                 }
             }
-            float offset = stroke * Mathf.SmoothStep(0, 1, travelled);
+            float openFraction = Mathf.SmoothStep(0,1,travelled);
+            signals?.Show(openFraction);
+            float offset = stroke * openFraction;
             portLeaf.localPosition = portClosed + Vector3.left * offset;
             starboardLeaf.localPosition = starboardClosed + Vector3.right * offset;
             // Release crossing immediately on approach. Re-engage only at rest with the zone empty.

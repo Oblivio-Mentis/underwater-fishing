@@ -33,7 +33,9 @@ namespace Raid
             public bool sortieMember,finishedPass,openArrivalLane;
             public float arrivalBank;
             public int sortieRank;
-            public Vector3 sortieBearing;
+            public Vector3 sortieBearing, ramContact, ramGate, ramLastPosition;
+            public double nextRamCheck;
+            public bool ramGateReached;
             public Vector3 latchMotionSample, latchMotionFacing, latchTurnout, rejectedLatch, latchStagingGate;
             public double latchSampleAt, latchSearchAt, nextLatchStaging, turnoutUntil, latchUnavailableAt=-1;
             public bool abandonedLatch;
@@ -618,7 +620,10 @@ namespace Raid
 
             if(a.data.kind==DefenseSpecies.Remora && a.data.pose==AttackerPose.Approach && !a.target && !a.counter &&
                 RecoverLatchApproach(a,dt))return;
-            var contact=a.data.kind==DefenseSpecies.Remora?FreeLatchPoint(a):FieldContact(a.data.position);
+            if(a.sortieMember && a.data.kind==DefenseSpecies.Rammer && a.data.pose==AttackerPose.Approach &&
+                !a.counter && !Defense.breached && ApproachRamGate(a,dt))return;
+            var contact=a.data.kind==DefenseSpecies.Remora?FreeLatchPoint(a):
+                a.ramContact!=Vector3.zero && !a.counter?a.ramContact:FieldContact(a.data.position);
             var outwards=(contact-DefenseCenter).normalized;
             if(a.data.pose==AttackerPose.Retreat)
             {
@@ -682,6 +687,51 @@ namespace Raid
             var section=new Vector3(side*DefenseFieldView.BeamAtDepth(depth,station),
                 -depth*DefenseFieldView.DepthAt(station),station);
             return field.TransformPoint(Vector3.up*fieldView.RimHeight+Vector3.Scale(section,fieldView.EnvelopeScale));
+        }
+
+        bool ApproachRamGate(DefenseAttacker a,float dt)
+        {
+            if(a.ramGateReached)return false;
+            double now=DefenseClock;
+            if(now>=a.nextRamCheck)
+            {
+                bool stalled=(a.data.position-a.ramLastPosition).sqrMagnitude<1;
+                if(a.ramContact==Vector3.zero || stalled)ChooseRamGate(a,stalled?a.ramContact:Vector3.zero);
+                a.ramLastPosition=a.data.position;
+                a.nextRamCheck=now+2;
+            }
+            if(a.ramContact==Vector3.zero)return false;
+            if((a.ramGate-a.data.position).sqrMagnitude<1.35f*1.35f)
+            {
+                a.ramGateReached=true;
+                return false;
+            }
+            Steer(a,a.ramGate,a.card.speed,dt,arrival:1.35f);
+            return true;
+        }
+
+        void ChooseRamGate(DefenseAttacker a,Vector3 previous)
+        {
+            // Keep the promoted swimmer in its visible shoal. The long approach uses
+            // ordinary steering; only the last body-lengths form a straight striking lane.
+            float best=float.PositiveInfinity;
+            for(int i=0;i<LatchSocketCount;i++)
+            {
+                var cell=LatchSocket(a,i);
+                if(previous!=Vector3.zero && (cell-previous).sqrMagnitude<1)continue;
+                var body=ContactPosition(a.data,cell,out var normal);
+                var gate=body+normal*4.2f;
+                float cost=Vector3.Distance(a.data.position,gate);
+                if(cost>=best || !OutsideAttackEntry(a.data.kind,body,-normal,a.data.scale) ||
+                    !DefensePathClear(gate,body) || !ClearPatrolLeg(a.data.kind,gate,body,-normal,a.data.scale))continue;
+                // A reachable near-side gate wins over a closer one hidden behind the keel.
+                if(!DefensePathClear(a.data.position,gate))cost+=36;
+                if(cost>=best)continue;
+                best=cost;
+                a.ramContact=cell;
+                a.ramGate=gate;
+                if(i==0 && best<36)return;
+            }
         }
 
         Vector3 FreeLatchPoint(DefenseAttacker a)

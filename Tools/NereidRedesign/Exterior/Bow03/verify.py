@@ -1,0 +1,42 @@
+"""Run in headless Blender. Validate the fitted organism and lumen against the actual stored geometry."""
+import sys
+from pathlib import Path
+from math import cos,sin,pi
+import bpy,numpy as np
+from mathutils.bvhtree import BVHTree
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from Tripo import bow_anatomy as a
+from Bow03 import pressure_fittings
+base=a.base
+_,_,geometries,rest,faces=a.prepare(enlarged=False)
+total=0
+for name,mesh in geometries.items():
+    points=np.asarray(base.field(mesh,b"Vertices").props[0]).reshape(-1,3)
+    total+=sum(len(p)-2 for p in a.faces(mesh))
+    if name not in rest:
+        assert name.endswith("Ivory") and max(points[:,2])<19
+        continue
+    art=rest[name]
+    assert np.max(abs(points-a.pressure_body(art)))<.00001
+    fixed=art[:,2]<=19
+    if fixed.any(): assert np.max(abs(points[fixed]-art[fixed]))<.00001
+    if name.endswith("Skin"):
+        old=art[:37*72];new=points[:37*72]
+        band=(old[:,2]>28)&(old[:,2]<35)
+        width=np.ptp(new[band,0])/np.ptp(old[band,0])
+        height=np.ptp(new[band,1])/np.ptp(old[band,1])
+        reach=(new[:,2].max()-19)/(old[:,2].max()-19)
+        assert width>1.60 and height>1.63 and reach>1.68
+        print(f"Free mantle width x{width:.2f}, height x{height:.2f}, length beyond the bow station x{reach:.2f}")
+assert total==58964
+scene=bpy.data.scenes["Bow load paths and bulkhead packing"]
+part=next(o for o in scene.objects if o.get("unity_mesh")=="Split pressure follower and stud circle")
+verts=[part.matrix_world@v.co for v in part.data.vertices]
+tree=BVHTree.FromPolygons(verts,[tuple(p.vertices) for p in part.data.polygons])
+# In Blender the positive pipe axis is -Y. Leave the full nominal radius of the pipe open.
+for j in range(48):
+    angle=2*pi*j/48
+    for radius in (0,.5,.92,1):
+        point=(radius*cos(angle),1,radius*sin(angle))
+        assert tree.ray_cast(point,(0,-1,0),2)[0] is None
+print("192 unobstructed flange rays, 58,964 creature triangles.")

@@ -65,7 +65,8 @@ namespace Raid
                 if(r.kind=="cage" && r.baitId>=0)reach=Mathf.Max(reach,TechCatalog.Find(r.kind).radius*3);
                 if(r.kind=="winch" && view.TechRank("winch","remote")>0)reach=Mathf.Max(reach,TechCatalog.Find("winch").range);
                 if(r.mode is "fuse" or "spent" || along<0 || along>reach || error>Footprint(r.kind)+.24f || error+.035f*along>=best)continue;
-                if(Physics.Linecast(camera.transform.position,r.position,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                if(Physics.Linecast(camera.transform.position,r.position,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
+                   !ReachableCageGrip(camera.transform.position,r,reach,out _))continue;
                 best=error+.035f*along;target=r;
             }
             foreach(var serial in oldShells)

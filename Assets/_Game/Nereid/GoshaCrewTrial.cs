@@ -26,7 +26,8 @@ namespace Raid.Nereid
         static void Install()
         {
             string[] args=Environment.GetCommandLineArgs();
-            int trial=Array.IndexOf(args,"-raid-gosha-trial"),other=Array.IndexOf(args,"-raid-gosha-peer"),team=Array.IndexOf(args,"-raid-save");
+            int trial=Array.IndexOf(args,"-raid-gosha-crew"),other=Array.IndexOf(args,"-raid-gosha-peer"),team=Array.IndexOf(args,"-raid-save");
+            if(trial<0)trial=Array.IndexOf(args,"-raid-gosha-trial");
             if(trial<0||trial+1>=args.Length||other<0||other+1>=args.Length||team<0||team+1>=args.Length)return;
             var driver=new GameObject("Gosha LAN trial").AddComponent<GoshaCrewTrial>();
             driver.folder=Path.GetFullPath(args[trial+1]);driver.remote=Path.GetFullPath(args[other+1]);driver.save=Path.GetFullPath(args[team+1]);

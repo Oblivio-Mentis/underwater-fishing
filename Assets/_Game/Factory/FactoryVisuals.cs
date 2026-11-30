@@ -12,10 +12,19 @@ namespace Raid.Factory
         public Vector3[] processTube,feedTube;
         public Nereid.NereidPipeRoute processRoute,feedRoute;
         public Transform feedThroat, processorDrop, processorIntake, processorGrinder;
+        [System.Serializable]
+        public struct ProcessorLane
+        {
+            public Transform spout, landing, intake, cutter;
+        }
+        [Tooltip("Physical lanes in dispatch order. Each position follows its own conveyor.")]
+        public ProcessorLane[] processingLanes = System.Array.Empty<ProcessorLane>();
         public Renderer[] processGlass,feedGlass,belts;
         public Transform[] rollers;
+        public Nereid.CatchMillMotion workingDrive;
+        internal int BatchVisualSeed=>batchSeed;
         public Transform upperJaw,lowerJaw;
-        public Renderer processorLamp,mouthLamp;
+        public Renderer processorLamp,secondProcessorLamp,mouthLamp;
         public Material bubbleMaterial;
         public Mesh bubbleMesh;
         public float beltY=.91f;
@@ -110,7 +119,7 @@ namespace Raid.Factory
                     +new Vector3(Mathf.Sin(index*2.1f+batchSeed)*.45f,Mathf.Sin(index*1.9f)*.25f,Mathf.Cos(index*1.7f+batchSeed)*.5f);
                 var pose=SampleTransfer(index,age,origin,batchFeeding);
                 fish.SetLocalPositionAndRotation(pose.Position,pose.Rotation);
-                fish.localScale=Vector3.one*(.72f*pose.Scale);
+                fish.localScale=pose.BodyAspect*(.72f*pose.Scale);
             }
             if(elapsed>=Duration)StopBatch();
         }
@@ -153,16 +162,39 @@ namespace Raid.Factory
             float t=Time.time;
             if(processRoute) processRoute.SetFlow(batchActive&&!batchFeeding?1:0);
             if(feedRoute) feedRoute.SetFlow(batchActive&&batchFeeding?1:0);
-            treadBlock.SetVector(MapId,new Vector4(1,6,0,-t*.6f));if((!processRoute || batchActive&&!batchFeeding) && belts!=null)foreach(var belt in belts)if(belt!=null)belt.SetPropertyBlock(treadBlock);
-            if((!processRoute || batchActive&&!batchFeeding) && rollers!=null)foreach(var roller in rollers)if(roller!=null)roller.localRotation=Quaternion.Euler(t*140,0,0)*Quaternion.Euler(0,0,90);
+            if(workingDrive)workingDrive.Advance();
+            float shaft=workingDrive?workingDrive.ShaftSeconds:t;
+            bool turning=workingDrive?workingDrive.Speed>0:!processRoute || IsProcessing;
+            if(turning)
+            {
+                treadBlock.SetVector(MapId,new Vector4(1,6,0,-shaft*.6f));
+                if(belts!=null)foreach(var belt in belts)if(belt)belt.SetPropertyBlock(treadBlock);
+                if(rollers!=null)foreach(var roller in rollers)if(roller)roller.localRotation=Quaternion.Euler(shaft*140,0,0)*Quaternion.Euler(0,0,90);
+            }
             float pulse=batchActive?.6f+.4f*Mathf.Sin(t*9):.08f;
-            if(processorLamp!=null){block.Clear();block.SetColor(EmissionId,new Color(1,.39f,.08f)*(batchActive&&!batchFeeding?3+3*pulse:.7f));processorLamp.SetPropertyBlock(block);}
+            if(workingDrive)
+            {
+                ShowMillSignal(processorLamp,0);ShowMillSignal(secondProcessorLamp,1);
+            }
+            else if(processorLamp!=null){block.Clear();block.SetColor(EmissionId,new Color(1,.39f,.08f)*(batchActive&&!batchFeeding?3+3*pulse:.7f));processorLamp.SetPropertyBlock(block);if(secondProcessorLamp)secondProcessorLamp.SetPropertyBlock(block);}
             if(mouthLamp!=null){block.Clear();block.SetColor(EmissionId,new Color(.75f,.26f,.1f)*(batchActive&&batchFeeding?2+3*pulse:.4f));mouthLamp.SetPropertyBlock(block);}
             glassBlock.SetFloat(FlowId,batchActive&&!batchFeeding?1:0);if(processGlass!=null)foreach(var glass in processGlass)if(glass!=null)glass.SetPropertyBlock(glassBlock);
             glassBlock.SetFloat(FlowId,batchActive&&batchFeeding?1:0);if(feedGlass!=null)foreach(var glass in feedGlass)if(glass!=null)glass.SetPropertyBlock(glassBlock);
             float breath=1+Mathf.Sin(t*1.4f)*.016f;
             if(upperJaw!=null)upperJaw.localScale=Vector3.Scale(upperScale,new Vector3(breath,1/breath,1));
             if(lowerJaw!=null)lowerJaw.localScale=Vector3.Scale(lowerScale,new Vector3(1/breath,breath,1));
+        }
+
+        void ShowMillSignal(Renderer lamp,int bank)
+        {
+            if(!lamp)return;
+            float speed=workingDrive.Speed, load=workingDrive.BankLoad(bank);
+            Color off=new(.073f,.18f,.16f), run=new(.24f,1.38f,.86f), work=new(2.9f,1.2f,.22f);
+            var signal=IsProcessing?Color.Lerp(Color.Lerp(work,run,speed),work,load):Color.Lerp(off,work*.48f,speed);
+            block.Clear();block.SetColor(EmissionId,signal);
+            lamp.SetPropertyBlock(block);
+            // The outage controller also uses an indexed block for illuminated panels.
+            lamp.GetPropertyBlock(block,0);block.SetColor(EmissionId,signal);lamp.SetPropertyBlock(block,0);
         }
 
         void UpdateBubbles()

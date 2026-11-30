@@ -6,6 +6,16 @@ namespace Raid
 {
     public sealed partial class ThreatDirector
     {
+        // Consumed only when an actual failed meal creates its authoritative raid record.
+        internal int NextTrialSeed { private get; set; }
+
+        partial void ApplyNextTrialSeed(ref int seed)
+        {
+            if(NextTrialSeed<=0)return;
+            seed=NextTrialSeed;
+            NextTrialSeed=0;
+        }
+
         bool defenseTools;
         float debugDeficit=.65f, debugIntegrity=100;
         string debugAppetite="60", debugCycle="0";
