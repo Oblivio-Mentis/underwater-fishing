@@ -204,7 +204,8 @@ namespace Raid
                     impulse.BeginBackgroundQa(30);
                 yield return Hook(fish);
                 yield return VerifySoloTow(fish);
-                yield return VerifyViewAfterLineBreak(fish);
+                StageCooperativePull(fish,true);
+                yield return VerifyViewAfterLineBreak(fish,holdLoadInReef:true);
                 yield break;
             }
 
@@ -693,7 +694,7 @@ namespace Raid
             Check($"Friend tether reduced separation from {separation:F3} to {rescuedSeparation:F3} m; R released only the rescue line.");
         }
 
-        private IEnumerator VerifyViewAfterLineBreak(FishActor fish, bool rangeBreak = false)
+        private IEnumerator VerifyViewAfterLineBreak(FishActor fish, bool rangeBreak = false,bool holdLoadInReef=false)
         {
             Phase("Camera position after the active line breaks");
             var camera=host.Motor.GetComponentInChildren<Camera>();
@@ -724,6 +725,14 @@ namespace Raid
                     nextHeartbeat = Time.unscaledTime + 1f;
                 }
                 peakTension=Mathf.Max(peakTension,host.LineTension);
+                if(holdLoadInReef && host.AttachedContact.Resolve(out _,out var contact,out _,out _))
+                {
+                    // A wild fish can double back around rock. A diver trying to load a held reel
+                    // swims out just far enough to tension the actual cable, then stops.
+                    Vector3 away=host.FishingAnchor-contact;
+                    bool slack=away.magnitude+host.tuning.slackAllowance*.65f<host.LineLength;
+                    host.Motor.QaSwimToward(host.transform.position+away.normalized*4.5f,slack?.23f:0f);
+                }
                 if (!recordedLoad && host.LineTension >= .36f)
                 {
                     recordedLoad = true;
@@ -733,12 +742,17 @@ namespace Raid
                 yield return frame;
             }
             if(vfxFilm && !rangeBreak){host.Motor.QaMoveOwned(Vector2.zero,0);Plate("F13");}
+            if(holdLoadInReef)
+            {
+                host.Motor.QaSwimToward(default,0);
+                Require(recordedLoad,"The wild line detached before the held reel took a measurable load.");
+            }
             Require(host.HookedFish==null && fish.HookCount==0,"The fish must detach before the camera sweep.");
             if (rangeBreak) Check("The normal server range check detached the fish before the independent camera measurement.");
             else Check($"Held reel detached the line in {Time.unscaledTime-started:F2} s; peak tension {peakTension:F3}.");
             host.QaHoldOwned(false,0);
             // The film diver swam away to load the rope. Wait for the existing swim deceleration before the independent idle camera test.
-            if(FishingReviewRecorder.Enabled)yield return Pause(1.1f);
+            if(FishingReviewRecorder.Enabled || holdLoadInReef)yield return Pause(1.1f);
             Vector3 anchor=host.FishingAnchor;
             Vector3 startDirection=camera.transform.forward;
             float maxYaw=0, maxBodyDrift=0, maxDetachedEyeOffset=0;
