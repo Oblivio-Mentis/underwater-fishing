@@ -21,15 +21,18 @@ namespace Raid
                 var at=new Vector3(29,0,-33);
                 if(!MarineSpawn.Floor(depth,at,out var bed))throw new InvalidOperationException("No seabed at the inspection point.");
                 at.y=bed.point.y+.65f;
-                for(int i=0;i<2;i++)
+                for(int i=0;i<4;i++)
                 {
-                    var eye=at+(i==0?new Vector3(-3,3,12):new Vector3(6,5,-5));
+                    var target=i<2?at:ThreatDirector.Rift+Vector3.up;
+                    var eye=i switch {0=>at+new Vector3(-3,3,12),1=>at+new Vector3(6,5,-5),
+                        2=>new Vector3(37,at.y+4,-24),_=>target+new Vector3(-6,4,11)};
+
                     owner.Teleport(eye-Vector3.up*.6f);
                     float wait=Time.unscaledTime+.45f;
-                    do{owner.LookAtConsole(at);await Awaitable.NextFrameAsync();}while(Time.unscaledTime<wait);
+                    do{owner.LookAtConsole(target);await Awaitable.NextFrameAsync();}while(Time.unscaledTime<wait);
                     UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,$"reef-{depth}-{i}.png"),960,false);
                 }
-                report.Check(!GameObject.Find("Донный капкан") && !GameObject.Find("Petal hinge 0"),
+                report.Check(!GameObject.Find("Донный капкан") && !GameObject.Find("Petal hinge 0") && !GameObject.Find("Mantle over the rift"),
                     $"No shell trap or hinged valves in the expedition on depth {depth}.");
             }
             report.phase="done";
