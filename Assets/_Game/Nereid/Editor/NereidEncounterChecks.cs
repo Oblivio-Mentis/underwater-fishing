@@ -172,6 +172,8 @@ namespace Raid.Nereid.Editor
                 throw new InvalidOperationException("Staggered fish did not occupy separate habitats.");
             yield return Pause(6.6f);
             if(school.Count(f=>f.InHabitat)>scout.HabitatPopulationLimit)throw new InvalidOperationException("Wild fish exceeded the habitat population limit.");
+            bool deckFog=RenderSettings.fog;
+            float deckDensity=RenderSettings.fogDensity;
             foreach(bool breakLine in new[]{false,true})
             {
                 // Stage only the shooter's position. Both the impact and line loss run through
@@ -192,19 +194,22 @@ namespace Raid.Nereid.Editor
                 Place(new Vector3(1,1.1f,1));
                 yield return Wait("Escaped fish resumes its patrol",()=>scout.Mode==FishMode.Roam && !scout.Startled,6);
             }
-            yield return Wait("Dry deck restores authored visibility",()=>UnderwaterLook.Instance.WaterBlend<.015f && RenderSettings.fogDensity<.03f);
+            yield return Wait("Dry deck restores its original visibility",()=>diver.IsInside && UnderwaterLook.Instance.WaterBlend==0 &&
+                RenderSettings.fog==deckFog && Mathf.Approximately(RenderSettings.fogDensity,deckDensity));
             // The previous exercise made real struggle noise. Start a fresh sandbox expedition
             // so that its pending hunt (or its cooldown) cannot determine this test's opening.
             Stage(1);
             yield return Wait("Wild stalker enters the shallow reef on patrol",
                 ()=>threats.AnglerPresent && !threats.Reef.Deep && threats.AnglerStage==ThreatDirector.HuntStage.Watching,10);
-            int bites=threats.BiteSequence;
             var deck=NereidDeckNavigation.CrewSpawn(0,new Vector3(1,1.1f,1));
-            Place(AnglerWater(9f));
-            yield return Wait("Shelf water uses the authored underwater sightline",()=>
-                UnderwaterLook.Instance.WaterBlend>.95f && RenderSettings.fogDensity>.03f && RenderSettings.fogDensity<.05f,6);
+            Place(QuietUpperWater());
+            yield return CheckUpperWater("Shelf",UnderwaterGrading.Active.Shallow);
             float shelfFog=RenderSettings.fogDensity;
             float shelfExtinction=Shader.GetGlobalVector("_NereidReefClarity").x;
+            Place(deck);
+            yield return Wait("Stalker is patrolling before the first encounter",()=>diver.IsInside &&
+                threats.AnglerStage==ThreatDirector.HuntStage.Watching);
+            int bites=threats.BiteSequence;
             Place(AnglerWater(3.8f));
             yield return Wait("Wild Stalker warns a reachable swimmer",()=>threats.AnglerStage==ThreatDirector.HuntStage.Display &&
                 threats.OceanAttackNear(diver.transform.position),10);
@@ -224,6 +229,7 @@ namespace Raid.Nereid.Editor
             Place(deck);
             yield return Wait("The Stalker returns to patrol without a second bite",()=>diver.IsInside && threats.AnglerPresent &&
                 threats.AnglerStage==ThreatDirector.HuntStage.Watching && threats.BiteSequence==bites+1,8);
+            yield return Wait("Bottom trap occupies its reef site",()=>threats.Reef.HasClam,15);
             Place(ThreatDirector.ClamBed+Vector3.up*.21f);
             yield return Wait("Bottom trap closes and holds",()=>diver.IsTrapped&&threats.Reef.ClamClosed);
             diver.Rescue();
@@ -232,6 +238,12 @@ namespace Raid.Nereid.Editor
             Stage(2);
             yield return Wait("Depth two active",()=>threats.Reef.Active&&threats.Reef.Deep);
             yield return Wait("Rift has a fixed cargo berth and an open descent to the lower fault",()=>LandscapeReady(true),6);
+            Place(QuietUpperWater());
+            yield return CheckUpperWater("Rift",UnderwaterGrading.Active.Abyss);
+            if(RenderSettings.fogDensity<=shelfFog || Shader.GetGlobalVector("_NereidReefClarity").x<=shelfExtinction)
+                throw new InvalidOperationException("The Rift must have a shorter sightline than the shelf at the same height.");
+            Place(deck);
+            yield return Wait("NetEel occupies its deep-water patrol",()=>threats.Reef.HasEel,15);
             FillCreel(2);
             int previousSlot=tool.ActiveSlot;
             if(!(bool)typeof(HarpoonTool).GetMethod("StoreBall",Private).Invoke(tool,null))
@@ -254,20 +266,18 @@ namespace Raid.Nereid.Editor
             tool.DropCargo();
             FillCreel();
             Place(threats.Reef.Eel+Vector3.forward*1.2f);
-            yield return Wait("Deep water keeps its shorter sightline",()=>UnderwaterLook.Instance.WaterBlend>.95f &&
-                RenderSettings.fogDensity>shelfFog && Shader.GetGlobalVector("_NereidReefClarity").x>shelfExtinction*2f);
             yield return Wait("Eel warns with three pocket fish",()=>threats.Reef.EelPhase==1&&tool.CatchCount==3);
             if(!tool.DropOneCatch())throw new InvalidOperationException("Could not drop the selected catch.");
             yield return Wait("Dropped fish diverts eel",()=>threats.Reef.EelPhase==3&&tool.CatchCount==2);
             Place(new Vector3(0,1.5f,0));
             tool.DropCargo();Stage(2);
-            yield return Wait("Deep encounter restarted",()=>threats.Reef.Active&&threats.Reef.Deep);
+            yield return Wait("Deep encounter restarted with a NetEel",()=>threats.Reef.Active&&threats.Reef.Deep&&threats.Reef.HasEel,15);
             FillCreel();Place(threats.Reef.Eel+Vector3.forward*.85f);health=diver.Oxygen;
             yield return Wait("Eel bites and steals exactly one fish",()=>tool.CatchCount==2&&diver.Oxygen<=health-6&&threats.Message.Contains("Сетевик"));
             tool.DropCargo();
 
             Stage(2);
-            yield return Wait("Rift reset",()=>threats.Reef.Deep);
+            yield return Wait("Rift reset with a Kraken",()=>threats.Reef.Deep&&threats.Reef.HasKraken,15);
             Place(ThreatDirector.Rift+new Vector3(0,3.1f,4.2f));
             Hoist();
             yield return Wait("Sustained winch telegraphs locked Kraken sweep",()=>threats.Reef.KrakenPhase==1,6);
@@ -275,7 +285,7 @@ namespace Raid.Nereid.Editor
             yield return Wait("Exposed target takes Kraken sweep",()=>threats.Reef.KrakenPhase==2&&diver.Oxygen<=health-22&&threats.Message.Contains("Кракен"),4);
 
             Stage(2);
-            yield return Wait("Rift reset for escape",()=>threats.Reef.Deep);
+            yield return Wait("Rift reset for escape with a Kraken",()=>threats.Reef.Deep&&threats.Reef.HasKraken,15);
             Place(ThreatDirector.Rift+new Vector3(0,3.1f,4.2f));
             Hoist();
             yield return Wait("Second sweep telegraphs",()=>threats.Reef.KrakenPhase==1,6);
@@ -315,6 +325,31 @@ namespace Raid.Nereid.Editor
             Vector3 delta=to-from;
             return !Physics.SphereCast(from,.56f,delta.normalized,out _,delta.magnitude,
                 Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+        }
+
+        static Vector3 QuietUpperWater()
+        {
+            var ship=NereidVessel.Active.transform;
+            float safeRange=Mathf.Max(threats.defenseTuning.oceanHuntRadius,threats.defenseTuning.squidTongueRange)+6f;
+            for(int i=0;i<16;i++)
+            {
+                var direction=Quaternion.AngleAxis(i*22.5f,Vector3.up)*ship.right;
+                var point=ship.position+direction*24f;
+                point.y=-6f;
+                if(MarineSpawn.InOpenWater(world.CurrentDepth,point,.9f) && !threats.OceanPredatorNear(point,safeRange))
+                    return point;
+            }
+            throw new InvalidOperationException("No quiet open upper-water sample site around the ship.");
+        }
+
+        static Until CheckUpperWater(string region,UnderwaterGrading.State state)
+        {
+            const string clarity="_NereidReefClarity";
+            return Wait(region+" upper water applies its authored fog and scattering",()=>!diver.IsInside &&
+                UnderwaterLook.Instance.WaterBlend==1 && RenderSettings.fog && RenderSettings.fogMode==FogMode.ExponentialSquared &&
+                Mathf.Abs(RenderSettings.fogDensity-state.fogTop)<.0001f &&
+                (Shader.GetGlobalVector(clarity)-state.clarityTop).sqrMagnitude<.000000001f,6,
+                ()=>$"{region} wet blend {UnderwaterLook.Instance.WaterBlend:F3}, fog {RenderSettings.fogDensity:F5} expected {state.fogTop:F5}, extinction {Shader.GetGlobalVector(clarity).x:F6} expected {state.clarityTop.x:F6}.");
         }
 
         static Vector3 AnglerWater(float distance)
