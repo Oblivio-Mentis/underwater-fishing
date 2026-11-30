@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using Object=UnityEngine.Object;
 
 namespace Raid.Nereid.Editor
@@ -24,7 +25,16 @@ namespace Raid.Nereid.Editor
         public static void Install(Transform vessel)
         {
             if(!vessel || Application.isPlaying || !vessel.gameObject.scene.IsValid())throw new InvalidOperationException("Install in a stopped expedition scene.");
-            if(vessel.Find(Name))return;
+            if(vessel.Find(Name) is Transform installed && installed)
+            {
+                foreach(var lamp in installed.GetComponentsInChildren<Light>(true))
+                    if(lamp.name=="Warm main passage key" && !lamp.TryGetComponent<UniversalAdditionalLightData>(out _))
+                    {
+                        LimitShadowTile(lamp);
+                        EditorSceneManager.MarkSceneDirty(vessel.gameObject.scene);
+                    }
+                return;
+            }
             Undo.IncrementCurrentGroup();int group=Undo.GetCurrentGroup();
             Undo.SetCurrentGroupName("Install dry-ship photography and service-passage lighting");
             try
@@ -78,7 +88,7 @@ namespace Raid.Nereid.Editor
             lamp.shadows=hero?LightShadows.Soft:LightShadows.None;
             if(hero)
             {
-                lamp.shadowResolution=LightShadowResolution.Low;lamp.shadowCustomResolution=256;
+                LimitShadowTile(lamp);
                 lamp.shadowNearPlane=.075f;lamp.shadowBias=.12f;lamp.shadowNormalBias=.28f;lamp.shadowStrength=.39f;
             }
             // Colonies stay in the pocket right below each vent; no fog sheets or global particles.
@@ -108,6 +118,16 @@ namespace Raid.Nereid.Editor
             renderer.receiveShadows=false;renderer.lightProbeUsage=LightProbeUsage.Off;renderer.reflectionProbeUsage=ReflectionProbeUsage.Off;
             renderer.minParticleSize=0;renderer.maxParticleSize=.007f;
             motes.Add(ps);
+        }
+
+        static void LimitShadowTile(Light source)
+        {
+            // URP reads its own resolution tier. The project assigns 256 px to Low on both quality levels.
+            var settings=Undo.AddComponent<UniversalAdditionalLightData>(source.gameObject);
+            var properties=new SerializedObject(settings);
+            properties.FindProperty("m_AdditionalLightsShadowResolutionTier").intValue=
+                UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierLow;
+            properties.ApplyModifiedProperties();
         }
 
         static Transform Prefab(Transform parent,string name)
