@@ -561,7 +561,8 @@ namespace Raid
             if(!d.DefenseFixtureBegin(.7f,6000))throw new InvalidOperationException("Combat fixture could not start.");
             d.DefenseFixtureForceAssault();d.DefenseFixturePauseGroups();
             ReportPhase("latch and harpoon",report,folder);
-            if(!d.DefenseFixtureSpawn(DefenseSpecies.Remora,false,1,8))throw new InvalidOperationException("No remora entry");
+            bool titan=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-titan-latch")>=0;
+            if(!d.DefenseFixtureSpawn(DefenseSpecies.Remora,titan,1,8))throw new InvalidOperationException("No remora entry");
             float nextMotionLog=0;
             await Wait(()=>
             {
