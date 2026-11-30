@@ -468,7 +468,7 @@ namespace Raid.Nereid.Editor
             Mat("Nereid_Grate",new Color(.101f,.123f,.127f),.42f,.40f);
             Mat("Nereid_Rubber",new Color(.025f,.034f,.038f),.05f,.2f);
             Mat("Nereid_Lamp",new Color(1,.77f,.50f),.05f,.4f,2.45f);
-            Mat("Nereid_CreatureSkin",new Color(.24f,.092f,.129f),0,.16f);
+            Mat("Nereid_CreatureSkin",new Color(.34f,.295f,.226f),0,.245f);
             Mat("Nereid_CreatureDark",new Color(.055f,.08f,.135f),.05f,.36f);
             Mat("Nereid_CreatureGill",new Color(.21f,.09f,.145f),.02f,.48f);
             Mat("Nereid_CreatureIvory",new Color(.55f,.57f,.46f),.03f,.4f);
@@ -476,9 +476,10 @@ namespace Raid.Nereid.Editor
             foreach(string key in new[]{"Nereid_CreatureSkin","Nereid_CreatureDark","Nereid_CreatureGill"})
             {var tissue=mats[key];tissue.shader=Shader.Find("RAID011/Living Tissue");tissue.SetFloat("_DetailStrength",.075f);tissue.SetFloat("_CavityDepth",.08f);tissue.SetColor("_VeinColor",new Color(.08f,.055f,.105f));EditorUtility.SetDirty(tissue);}
             var hide=mats["Nereid_CreatureSkin"];
-            hide.SetFloat("_DetailStrength",.045f);
-            hide.SetFloat("_CavityDepth",.11f);
-            hide.SetColor("_VeinColor",new Color(.089f,.033f,.06f));
+            hide.shader=Shader.Find("RAID/NEREID/Bathyal hide");
+            hide.SetFloat("_CavityDepth",.36f);
+            hide.SetColor("_VeinColor",new Color(.105f,.105f,.083f));
+            hide.SetColor("_VentralColor",new Color(.52f,.285f,.165f));
             EditorUtility.SetDirty(hide);
             var glass=Mat("Nereid_Window",new Color(.1f,.24f,.28f,.12f),0,.72f);
             glass.shader=Shader.Find("RAID011/Factory Flow Glass");glass.SetColor("_BaseColor",new Color(.075f,.21f,.26f,.105f));glass.SetColor("_FlowColor",Color.black);EditorUtility.SetDirty(glass);

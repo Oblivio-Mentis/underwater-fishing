@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Nereid_CreatureSkin
-  m_Shader: {fileID: 4800000, guid: 9ab19c8523c140adb521fa3587a1feb6, type: 3}
+  m_Shader: {fileID: 4800000, guid: 4fce3b15280752ff93ebd068074b6d3f, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -88,7 +88,7 @@ Material:
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
     - _BumpScale: 1
-    - _CavityDepth: 0.11
+    - _CavityDepth: 0.36
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
     - _Cull: 2
@@ -107,7 +107,7 @@ Material:
     - _Parallax: 0.005
     - _QueueOffset: 0
     - _ReceiveShadows: 1
-    - _Smoothness: 0.16
+    - _Smoothness: 0.245
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 1
@@ -117,11 +117,12 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.24, g: 0.092, b: 0.129, a: 1}
+    - _BaseColor: {r: 0.34, g: 0.295, b: 0.226, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
-    - _VeinColor: {r: 0.089, g: 0.033, b: 0.06, a: 1}
+    - _VeinColor: {r: 0.105, g: 0.105, b: 0.083, a: 1}
+    - _VentralColor: {r: 0.52, g: 0.285, b: 0.165, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &3680440904430578121

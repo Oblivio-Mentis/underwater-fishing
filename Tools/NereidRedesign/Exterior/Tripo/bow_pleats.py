@@ -115,16 +115,19 @@ def add_to_source():
     bpy.context.window.scene=scene
     try:
         bpy.ops.import_scene.fbx(filepath=str(FBX),use_custom_normals=False)
-        skin=next(o for o in scene.objects if o.name==SKIN)
-        skin["nereid_bow_skin"]=True
-        basis=skin.shape_key_add(name="Unfolded mantle")
-        shaped=skin.shape_key_add(name="Attached muscle pleats")
-        raw=neutral_rings().reshape(-1,3)
-        for i,(a,b) in enumerate(zip(raw,sculpt())):
-            basis.data[i].co=a
-            shaped.data[i].co=b
-        shaped.value=1
-        swatches={"Skin":(.24,.080,.123),"Dark":(.055,.075,.11),"Gill":(.29,.08,.12),"Ivory":(.51,.39,.27),"Eye":(.94,.30,.06)}
+        from Tripo import bow_anatomy
+        fitted=bow_anatomy.prepare()[3]
+        rest=np.load(bow_anatomy.ARCHIVE)
+        for obj in scene.objects:
+            if obj.name not in fitted:continue
+            obj["nereid_anatomy_mesh"]=obj.name
+            basis=obj.shape_key_add(name="Revision 01 rest")
+            sculpted=obj.shape_key_add(name="Fitted bathyal anatomy")
+            for i,(p,q) in enumerate(zip(rest[obj.name],fitted[obj.name])):
+                basis.data[i].co=p
+                sculpted.data[i].co=q
+            sculpted.value=1
+        swatches={"Skin":(.235,.162,.105),"Dark":(.061,.059,.047),"Gill":(.295,.125,.094),"Ivory":(.51,.39,.27),"Eye":(.94,.30,.06)}
         for obj in scene.objects:
             if obj.type!="MESH":continue
             for mat in obj.data.materials:
@@ -133,13 +136,9 @@ def add_to_source():
     finally:bpy.context.window.scene=previous
 
 def publish_source():
-    import bpy
-    objs=[o for o in bpy.data.objects if o.get("nereid_bow_skin")]
-    if len(objs)!=1:raise ValueError("Expected a single authored bow skin.")
-    skin=objs[0]
-    points=np.array([tuple(v.co) for v in skin.data.shape_keys.key_blocks["Attached muscle pleats"].data][:RINGS*SIDES])
-    publish(points)
+    from Tripo import bow_anatomy
+    bow_anatomy.from_scene()
 
 if __name__=="__main__":
-    publish(sculpt())
+    raise SystemExit("Use blender_source.py --publish-bow-skin with the edited source file.")
 

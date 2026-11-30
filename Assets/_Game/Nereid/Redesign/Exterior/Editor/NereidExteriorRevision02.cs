@@ -43,6 +43,15 @@ namespace Raid.Nereid.Editor
                 if (PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(t.gameObject) == Subassembly)
                     mounted = true;
             if (!mounted) PrefabUtility.InstantiatePrefab(asset,root.transform);
+            var tendon=AssetDatabase.LoadAssetAtPath<Material>(Folder+"Saddle tendon.mat");
+            if (!tendon) throw new FileNotFoundException("Missing saddle tendon material.");
+            foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
+            {
+                if (!filter.sharedMesh || !filter.sharedMesh.name.StartsWith("Outer mantle lobe ",StringComparison.Ordinal)) continue;
+                var renderer=filter.GetComponent<MeshRenderer>();
+                if (renderer && renderer.sharedMaterial && renderer.sharedMaterial.name=="Rooted graft tissue")
+                    renderer.sharedMaterial=tendon;
+            }
             NereidExteriorInstall.BakeDistanceMesh(root);
         }
 
