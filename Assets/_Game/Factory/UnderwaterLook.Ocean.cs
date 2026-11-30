@@ -149,7 +149,7 @@ namespace Raid
             if(camera)
             {
                 float range=threats && threats.DefenseActive
-                    ?Nereid.DefenseAtmosphereView.Stock.cloudDrawingDistance*Nereid.DefenseAtmosphereView.Stock.cloudDistanceScale+80
+                    ?Nereid.DefenseAtmosphereView.Stock.BankViewDistance+80
                     :DiverMotor.NormalViewDistance;
                 if(camera.farClipPlane!=range)camera.farClipPlane=range;
             }

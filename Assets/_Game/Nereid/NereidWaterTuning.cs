@@ -14,6 +14,9 @@ namespace Raid.Nereid
             [Tooltip("Signed angular speed in radians per second")] public float angularSpeed;
         }
 
+        [Tooltip("Centre of the silver school seen beyond the shelf arch, in world metres.")]
+        public Vector3 outerSilverSchool=new(83f,-3.6f,-87f);
+
         [Tooltip("Distant schools on the first fishing ground. Centres and path radii are in world metres.")]
         public PassingSchool[] passingSchools = System.Array.Empty<PassingSchool>();
 

@@ -11,7 +11,7 @@ namespace Raid.Nereid
         internal const int SlotCapacity = 60;
         internal const int LeadSlots = 10;
         const int PodCount = 8;
-        internal const float WarningDrift = 15f;
+        internal const float WarningDrift = 30f;
         static readonly float[] PodBearings = { 0, -36, 52, -77, 97, 143, -142, 177 };
         static readonly float[] PodTiers = { .10f, -.31f, .56f, .18f, .83f, .42f, -.12f, .69f };
         const float Tau = 2 * Mathf.PI;
@@ -138,11 +138,16 @@ namespace Raid.Nereid
             float bankAge=Mathf.Max(0,age+closing+WarningDrift);
             float pulse=Mathf.Sin(bankAge*.19f+phase);
             float berth=shelf+Mathf.Max(3,profile.radiusVariation*(.27f+tier*.63f));
+            // Only the pods currently scouting the bay enter playable water. The other
+            // reserve schools follow the inner face of the offshore bank.
+            float patrol=.5f+.5f*Mathf.Cos((pod-1)*Tau/(PodCount-1)+bankAge*.095f);
+            float offshore=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.22f,.83f,patrol));
+            berth=Mathf.Lerp(berth,Mathf.Max(berth,.83f*profile.BankRadius),offshore);
             float entranceSpeed=-.7f;
             float tangentSpeed=turn*.043f;
             float approachStart=-closing-WarningDrift;
             float approachRadius=initial+5*tier;
-            float halfway=approachRadius-15;
+            float halfway=Mathf.Lerp(berth,approachRadius,.28f);
             if(age<-closing)
             {
                 float t=Mathf.InverseLerp(approachStart,-closing,age);
@@ -194,7 +199,9 @@ namespace Raid.Nereid
             float shoulder=lane*.095f+(Unit(key+7)-.5f)*.16f;
             float pass=profile.handoffRadius+(kind==(int)DefenseSpecies.Abductor?8:0)+rank*1.3f;
             float first=-closing-WarningDrift;
-            float leaving=initial-25;
+            // The warning carries most of the long crossing. The final approach and
+            // authoritative promotion still meet the original close-water path at speed.
+            float leaving=Mathf.Min(initial-1,pass+closing*8.5f);
             float arc=profile.strikeBankArc*Mathf.Deg2Rad;
             float entryBearing=arc*.5f+shoulder;
             float finishBearing=shoulder*2.3f-.11f;
@@ -438,7 +445,7 @@ namespace Raid.Nereid
             var flank=Vector3.Cross(Vector3.up,direction).normalized*(Mathf.Sin(group.motion[i].x)>0?1:-1);
             var tail=(Vector3)leader-direction*(1.2f*leader.w)+flank*(leader.w*.34f);
             float span=profile.schoolCurrentRadius*Mathf.Clamp(leader.w/3f,.82f,1.48f);
-            FishingWake.SchoolRoll(tail,direction,flank,span,profile.schoolCurrentStrength);
+            FishingWake.SchoolRoll(tail,direction,flank,span,profile.schoolCurrentStrength,profile.BankViewDistance);
             nextBankRoll[best]=Time.time+1.85f;
         }
 

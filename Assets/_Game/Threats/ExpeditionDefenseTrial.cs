@@ -361,7 +361,7 @@ namespace Raid
             var center=d.DefenseCenter;
             float departureRange=Vector3.ProjectOnPlane(d.Defense.approachStart-center,Vector3.up).magnitude;
             float wingRange=Nereid.DefenseAtmosphereView.Stock.handoffRadius;
-            report.Check(departureRange is >=120 and <=151 && wingRange is >=28 and <=36,
+            report.Check(Mathf.Abs(departureRange-Nereid.DefenseAtmosphereView.Stock.BankRadius)<=9f && wingRange is >=28 and <=36,
                 $"The distant formation begins at {departureRange:F0} m and hands off its wing near {wingRange:F0} m.");
             float nightAtPreparation=team.nightRemaining;
             await Wait(()=>d.Defense.phase==DefensePhase.Encirclement,"school approach",d.defenseTuning.warningSeconds+4);

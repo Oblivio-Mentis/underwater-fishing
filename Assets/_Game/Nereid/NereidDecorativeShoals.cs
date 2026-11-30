@@ -8,7 +8,6 @@ namespace Raid.Nereid
     [DefaultExecutionOrder(290)]
     internal sealed class NereidDecorativeShoals : MonoBehaviour
     {
-        internal static readonly Vector3 ShallowShoal = new(34,-5.6f,-31.5f);
         internal static readonly Vector3 DeepShoal = new(44,-7.9f,-44.7f);
         const int MaxSchoolSize=32;
         readonly Matrix4x4[] instances=new Matrix4x4[MaxSchoolSize];
@@ -82,10 +81,10 @@ namespace Raid.Nereid
             UsePaintedShoal("SilverShoal",silver,ref silverMesh);
             UsePaintedShoal("RiftShoal",slate,ref slateMesh);
             UsePaintedShoal("DeepShoal",deep,ref lanternMesh);
-            // Keep clear of the cargo cage and arch footing, and above the rift ledges.
+            var tuning=Resources.Load<NereidWaterTuning>("NereidWaterTuning");
+            // The silver school passes beyond the arch. The other routes follow their local reefs.
             var routes=new System.Collections.Generic.List<School>
             {
-                new School(1,silverMesh,silver,ShallowShoal,new Vector3(4f,.42f,2.8f),.39f,1.2f,38,30,.31f),
                 new School(1,slateMesh,slate,new Vector3(47,-2.7f,-55),new Vector3(4.1f,.52f,2.7f),-.31f,3.8f,39,19,.28f),
                 new School(1,silverMesh,silver,new Vector3(48,-10,-64),new Vector3(4.2f,.94f,3.4f),.33f,2.3f,35,21,.29f),
                 new School(2,slateMesh,slate,DeepShoal,new Vector3(2f,.65f,3.35f),.38f,2.9f,22,22,.35f),
@@ -97,7 +96,8 @@ namespace Raid.Nereid
                 new School(2,slateMesh,slate,new Vector3(-25,-18.3f,-34),new Vector3(3.2f,.74f,3.4f),.32f,2.1f,23,20,.33f),
                 new School(2,silverMesh,silver,new Vector3(16,-17.7f,30),new Vector3(2.8f,.92f,3.4f),-.24f,4.7f,23,22,.32f),
             };
-            var tuning=Resources.Load<NereidWaterTuning>("NereidWaterTuning");
+            if(tuning)routes.Add(new School(1,silverMesh,silver,tuning.outerSilverSchool,
+                new Vector3(9,.9f,6.5f),.18f,1.2f,140,30,.31f));
             if(tuning && tuning.passingSchools!=null)
             {
                 foreach(var route in tuning.passingSchools)

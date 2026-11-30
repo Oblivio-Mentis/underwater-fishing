@@ -174,6 +174,8 @@ Shader "RAID/Defense/Swarm Silhouette"
                 float3 delta = i.world - GetCameraPositionWS();
                 float d2 = dot(delta,delta);
                 float distanceToEye = sqrt(d2);
+                // Keep a distant glint on the visible head as the authored offshore route moves.
+                float eyeDepth2=_CloudBatch>.5 ? d2*(192./max(_Range,1.))*(192./max(_Range,1.)) : d2;
                 half3 view = -SafeNormalize(delta);
                 half luminous = _EyePass;
                 half limit = 1-smoothstep(_Range*.76,_Range,distanceToEye);
@@ -183,7 +185,7 @@ Shader "RAID/Defense/Swarm Silhouette"
                     // Keep a tight iris inside the scattered light at subpixel distances.
                     half falloff=exp2(-6.5*haloRadius)*.18 + exp2(-18*haloRadius)*1.35;
                     half halo=saturate(1-haloRadius)*falloff*limit*_Fade*i.visibility*smoothstep(.03,.50,i.emergence);
-                    halo*=exp2(-d2*.000027)*lerp(1.,.18,i.layer*.5);
+                    halo*=exp2(-eyeDepth2*.000027)*lerp(1.,.18,i.layer*.5);
                     half lit=saturate(RaidSearchBeam(i.world)*3);
                     half3 iris=lerp(half3(1.34,.26,.064),_SchoolIris.rgb*1.67,.33)+lit*half3(.27,.27,.085);
                     half3 seaScatter=lerp(iris,half3(.105,.036,.034),saturate(haloRadius*2.8));
@@ -264,7 +266,7 @@ Shader "RAID/Defense/Swarm Silhouette"
                         shadow+=lerp(half3(1.47,.28,.07),_SchoolIris.rgb*1.75,.33)*lens*_EyeGlow*i.beat;
                     }
                 }
-                half eyeFalloff=exp2(-d2*lerp(.000089,.000059,_CloudBatch));
+                half eyeFalloff=exp2(-eyeDepth2*lerp(.000089,.000059,_CloudBatch));
                 half3 lamp=lerp(half3(.46,.028,.022),half3(.98,.19,.052),_CloudBatch)*_EyeGlow*eyeFalloff*i.beat;
                 return half4(lerp(shadow,lamp,luminous),opacity);
             }

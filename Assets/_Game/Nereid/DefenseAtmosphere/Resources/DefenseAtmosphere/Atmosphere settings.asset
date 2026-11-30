@@ -22,8 +22,8 @@ MonoBehaviour:
   swimSpeed: 1
   bodyScale: 2.1
   sizeVariation: 0.29
-  clearDrawingDistance: 160
-  darkDrawingDistance: 145
+  clearDrawingDistance: 350
+  darkDrawingDistance: 330
   eyeGlow: 1.52
   schoolCurrentRadius: 8.5
   schoolCurrentStrength: 1.24
@@ -32,8 +32,8 @@ MonoBehaviour:
   cloudBodyScale: 1.42
   cloudFrontContrast: 0.84
   cloudRadius: 34
-  cloudDistanceScale: 3
-  cloudHeight: 23
+  cloudDistanceScale: 9
+  cloudHeight: 45
   cloudDrawingDistance: 64
   cloudOrbitSpeed: 0.12
   strokeWakeStrength: 0.86

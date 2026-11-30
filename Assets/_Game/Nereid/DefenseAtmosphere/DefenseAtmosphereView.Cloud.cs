@@ -225,9 +225,11 @@ namespace Raid.Nereid
             float arrival=phase==1?Mathf.SmoothStep(0,1,Mathf.InverseLerp(.015f,.28f,warningReveal)):1;
             float fade=arrival*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.6f,8f,retreat)));
             if(fade<.015f){HideCloud();return;}
-            float range=profile.cloudDrawingDistance*profile.cloudDistanceScale;
+            float range=profile.BankViewDistance;
             bool reseed=!cloudSeedReady || cloudSeed!=raidSeed;
             var path=new CloudPath(anchor,approachEnd,approachSeconds,retreat,profile);
+            // Vertices carry absolute ocean positions on the GPU, outside their source mesh.
+            var waterBounds=new Bounds(anchor,Vector3.one*(profile.BankRadius*3.8f+160+path.retreat*11));
             for(int kind=0;kind<cloud.Length;kind++)
             {
                 var batch=cloud[kind];
@@ -254,6 +256,7 @@ namespace Raid.Nereid
                 block.SetVectorArray(CloudPointsId,batch.points);
                 block.SetVectorArray(CloudHeadingsId,batch.headings);
                 block.SetVectorArray(CloudMotionId,batch.motion);
+                batch.renderer.bounds=waterBounds;
                 batch.renderer.SetPropertyBlock(block);
                 batch.renderer.enabled=true;
             }
@@ -275,7 +278,7 @@ namespace Raid.Nereid
                 axis=Vector3.ProjectOnPlane(end-center,Vector3.up).normalized;
                 if(axis.sqrMagnitude<.5f)axis=Vector3.forward;
                 cross=Vector3.Cross(Vector3.up,axis);
-                radius=profile.cloudRadius*profile.cloudDistanceScale;
+                radius=profile.BankRadius;
                 level=end.y-center.y;
                 height=profile.cloudHeight;
                 speed=profile.swimSpeed;

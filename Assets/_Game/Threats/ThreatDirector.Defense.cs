@@ -215,7 +215,7 @@ namespace Raid
             Vector3 higher=center+Vector3.up*(defenseTuning.schoolHeight*extent.y);
             var school=DefenseAtmosphereView.Stock;
             float finishDistance=Mathf.Max(school.orbitRadius,Mathf.Max(hullSide+6,defenseTuning.arrivalDistance));
-            float startDistance=Mathf.Max(finishDistance+48,defenseTuning.schoolTravelDistance+40);
+            float startDistance=Mathf.Max(Mathf.Max(finishDistance+48,defenseTuning.schoolTravelDistance+40),school.BankRadius);
             Vector3 bestStart=higher+broadside*startDistance;
             Vector3 bestEnd=higher+broadside*finishDistance;
             float bestScore=-1;

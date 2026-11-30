@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7ba37c327e954855a353da9ac384a453, type: 3}
   m_Name: NereidWaterTuning
   m_EditorClassIdentifier: Assembly-CSharp::Raid.Nereid.NereidWaterTuning
+  outerSilverSchool: {x: 83, y: -3.6, z: -87}
   passingSchools:
   - centre: {x: 56.2, y: -5.6, z: -38.5}
     pathRadii: {x: 8.2, y: 1.1, z: 4.7}

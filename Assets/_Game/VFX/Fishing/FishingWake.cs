@@ -112,12 +112,12 @@ namespace Raid.Vfx
                 1,look.currentVisibility*(.95f+.62f*power),velocity*.11f,98f);
         }
 
-        internal static void SchoolRoll(Vector3 tail,Vector3 heading,Vector3 flank,float span,float strength)
+        internal static void SchoolRoll(Vector3 tail,Vector3 heading,Vector3 flank,float span,float strength,float viewDistance)
         {
             var look=FishingArt.Active;
             Enqueue(tail,-heading,flank,span,span*1.9f,look.deflection*span*1.52f,
                 3.65f,false,(int)AttackWaterMotion.SchoolRoll,1,look.currentVisibility*strength,
-                heading*(span*.15f),220);
+                heading*(span*.15f),viewDistance);
         }
 
         public static void Emit(Vector3 point, Vector3 push, Vector3 fishForward, float radius, float length,

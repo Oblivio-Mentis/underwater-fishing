@@ -20,8 +20,8 @@ namespace Raid.Nereid
         [Tooltip("Body length multiplier shared by the encircling shoal, active attackers and their hit volumes.")]
         [Range(1f,3f)] public float bodyScale = 2.1f;
         [Range(0f,.5f)] public float sizeVariation = .29f;
-        [Min(10f)] public float clearDrawingDistance = 160f;
-        [Min(10f)] public float darkDrawingDistance = 145f;
+        [Min(10f)] public float clearDrawingDistance = 350f;
+        [Min(10f)] public float darkDrawingDistance = 330f;
         [Range(0f,3f)] public float eyeGlow = 1.52f;
         [Header("Water displaced by a passing school")]
         [Min(.1f)] public float schoolCurrentRadius=8.5f;
@@ -35,8 +35,11 @@ namespace Raid.Nereid
         [Tooltip("Angular compression and gaps between fronts of the encircling bank.")]
         [Range(0f,1f)] public float cloudFrontContrast=.84f;
         [Min(20)] public float cloudRadius=34;
-        [Range(1,4)] public float cloudDistanceScale=3;
-        [Min(10)] public float cloudHeight=23;
+        [Tooltip("Distance multiplier shared by the offshore bank, its lead-in and its visibility range.")]
+        [Range(1,12)] public float cloudDistanceScale=9;
+        public float BankRadius => cloudRadius*cloudDistanceScale;
+        public float BankViewDistance => cloudDrawingDistance*cloudDistanceScale;
+        [Min(10)] public float cloudHeight=45;
         [Min(35)] public float cloudDrawingDistance=64;
         [Range(.1f,.48f)] public float cloudOrbitSpeed=.12f;
         [Header("Water displaced by attackers")]
