@@ -50,7 +50,7 @@ namespace Raid
             public readonly List<DefenseHook> hooks=new(4);
             public FishFightBrain fight;
             public double nextFightDeflection;
-            public double nextOceanThink, oceanLureUntil;
+            public double nextOceanThink, oceanLureUntil, quarryLastSeen;
             public double nextFlank;
             public Vector3 patrolPoint, previousPatrol, patrolHeading;
             public double patrolUntil, nextPatrolPick, counterAt;
@@ -584,9 +584,20 @@ namespace Raid
                 if(a.data.kind is (DefenseSpecies.Abductor or DefenseSpecies.Stalker) && a.data.pose==AttackerPose.Approach)
                 {
                     if(!ExposedDiver(a.target))a.target=null;
-                    if(!a.target && DefenseClock>=a.nextOceanThink)
+                    if(DefenseClock>=a.nextOceanThink)
                     {
-                        a.target=ChooseDefenseVictim(a,RaidSearchRadius);
+                        if(a.target)
+                        {
+                            var chest=CaptiveChest(a.target);
+                            if(ClearDefenseLine(a.data.position,chest,a.target) && TongueOutsideShield(a.data.position,chest))
+                                a.quarryLastSeen=DefenseClock;
+                            else if(DefenseClock-a.quarryLastSeen>2.5)a.target=null;
+                        }
+                        if(!a.target)
+                        {
+                            a.target=ChooseDefenseVictim(a,RaidSearchRadius);
+                            if(a.target)a.quarryLastSeen=DefenseClock;
+                        }
                         a.nextOceanThink=DefenseClock+.32;
                     }
                     if(!a.target && a.data.kind==DefenseSpecies.Abductor){ScreenShield(a,dt);return;}
