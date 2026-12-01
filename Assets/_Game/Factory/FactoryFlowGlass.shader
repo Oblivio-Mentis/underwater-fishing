@@ -21,11 +21,13 @@ Shader "RAID011/Factory Flow Glass"
             #pragma fragment frag
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Assets/_Game/Nereid/Resources/NereidWaterOptics.hlsl"
             CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor;
             half4 _FlowColor;
             float _FlowActive;
             CBUFFER_END
+            float _NereidTurbidity;
             struct Attributes {float4 positionOS:POSITION;float3 normalOS:NORMAL;float2 uv:TEXCOORD0;};
             struct Varyings {float4 positionCS:SV_POSITION;float3 positionWS:TEXCOORD0;half3 normalWS:TEXCOORD1;float2 uv:TEXCOORD2;half fog:TEXCOORD3;};
             Varyings vert(Attributes input)
@@ -43,7 +45,8 @@ Shader "RAID011/Factory Flow Glass"
                 // Thin glass: nearly clear face-on so the fish inside read, with an instrument-cyan Fresnel at the edges.
                 half3 cyan=half3(.196,.722,.773);
                 half3 color=_BaseColor.rgb*(.70+rim*.30)+cyan*rim*rim*.22+half3(.24,.31,.33)*rim*.14+_FlowColor.rgb*band;
-                return half4(MixFog(color,input.fog),saturate(_BaseColor.a*.72+rim*rim*.34+band*.12));
+                half alpha=saturate(_BaseColor.a*.72+rim*rim*.34+band*.12);
+                return half4(MixFog(color,input.fog),alpha*NereidTransparentVeil(input.positionWS,_NereidTurbidity));
             }
             ENDHLSL
         }

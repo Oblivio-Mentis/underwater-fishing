@@ -18,6 +18,7 @@ Shader "RAID/Nereid Light Columns"
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "NereidWaterOptics.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float4 _ShaftColor;
             float _ShaftGain;
@@ -75,6 +76,8 @@ Shader "RAID/Nereid Light Columns"
                 float murk=lerp(1.,.69+.18*smoothstep(8,32,range),_NereidTurbidity);
                 float alpha=density*density*i.widthAndDensity.y*heightFade*distanceFade*murk;
                 alpha*=lerp(.024,.12,smoothstep(-1.1,.9,swell+.38*second))*lerp(.08,1.,visibility);
+                // The shaft's light reaches the eye from its nearest point on the ray.
+                alpha*=NereidTransparentVeil(samplePos,_NereidTurbidity);
                 return half4(_ShaftColor.rgb,alpha*_ShaftGain);
             }
             ENDHLSL

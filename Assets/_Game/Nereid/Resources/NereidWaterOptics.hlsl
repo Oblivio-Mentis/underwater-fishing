@@ -29,4 +29,15 @@ float NereidPhase(float cosTheta, float g)
     return (1. - g2) / (denom * sqrt(denom));
 }
 
+// Transparent surfaces draw after the volumetric composite, so its veil never
+// reaches them: distant glass and light shafts kept full contrast and read as if
+// seen through the rock and hulls around them. Scale their coverage by the same
+// Beer-Lambert transmittance; at range they dissolve into the veiled water behind.
+half NereidTransparentVeil(float3 positionWS, float turbidity)
+{
+    if (_NereidUnified < .5) return 1;
+    float3 transmittance = NereidTransmittance(distance(positionWS, _WorldSpaceCameraPos));
+    return lerp(1., dot(transmittance, float3(.30, .55, .15)), saturate(turbidity));
+}
+
 #endif
