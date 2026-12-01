@@ -100,6 +100,9 @@ Shader "Hidden/RAID/Volumetric Water"
                     if (t >= marchLength) break;
                     float3 p = _WorldSpaceCameraPos + ray * t;
                     float3 transmittance = exp(-sigma * t);
+                    // Keep the contact with the surface crisp: the last metre of
+                    // in-scatter would otherwise read as a translucent sheet over craft.
+                    float surfaceFade = smoothstep(0., 1.5, marchLength - t);
 
                     float shadow = 1;
                     #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE) || defined(_MAIN_LIGHT_SHADOWS_SCREEN)
@@ -154,7 +157,7 @@ Shader "Hidden/RAID/Volumetric Water"
                         }
                     }
 
-                    accumulated += transmittance * scatterCoefficient * (daylight + lamps * _NereidLampScatterGain) * dt;
+                    accumulated += transmittance * scatterCoefficient * (daylight + lamps * _NereidLampScatterGain) * dt * surfaceFade;
                 }
                 return half4(accumulated, marchLength);
             }
@@ -177,6 +180,7 @@ Shader "Hidden/RAID/Volumetric Water"
 
             float _NereidTurbidity;
             float _NereidVolumetricDistance;
+            float _NereidVisibilityFloor;
             float3 _NereidReefClarity;
             TEXTURE2D_X(_VolumetricColor);
             // Blit.hlsl already declares sampler_LinearClamp
@@ -213,7 +217,16 @@ Shader "Hidden/RAID/Volumetric Water"
 
                 half3 transmittance = NereidTransmittance(pathLength);
                 half3 column = WaterColumnColor(ray, _NereidReefClarity.x);
-                half3 veiled = source * transmittance + column * (1. - transmittance) + inscatter;
+                // Distant objects keep a floor of their own contrast, so the design's
+                // detection range survives night and the defense blackout. The water
+                // column itself still follows the full physical transmittance.
+                half3 contrast = max(transmittance, _NereidVisibilityFloor);
+                half3 veiled = source * contrast + column * (1. - transmittance) + inscatter;
+                // Eyes, lanterns and the backlit creature silhouettes are self-lit.
+                // They keep their radiance instead of dissolving into the column.
+                half brightest = max(source.r, max(source.g, source.b));
+                half protect = smoothstep(1.05, 2.4, brightest);
+                veiled = lerp(veiled, source + inscatter * .25, protect * .85);
                 return half4(lerp(source, veiled, saturate(_NereidTurbidity)), 1);
             }
             ENDHLSL

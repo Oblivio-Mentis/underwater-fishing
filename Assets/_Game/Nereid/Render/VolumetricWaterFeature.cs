@@ -22,7 +22,10 @@ namespace Raid
             if (material == null) material = CoreUtils.CreateEngineMaterial(shader);
             pass = new VolumetricWaterPass(material)
             {
-                renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing
+                // Transparent glass, searchlight cones and additive water effects render
+                // after this pass and keep their own optics: a depth-buffer veil would
+                // otherwise sample the water behind them and milk them over.
+                renderPassEvent = RenderPassEvent.BeforeRenderingTransparents + 1
             };
             pass.ConfigureInput(ScriptableRenderPassInput.Depth);
         }

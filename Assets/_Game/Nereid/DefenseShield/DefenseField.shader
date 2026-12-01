@@ -253,7 +253,7 @@ Shader "RAID/Defense/Containment membrane"
                     + _PipeGlowTint.rgb*(seal*1.3+grip.x*(.3+.58*grid)+grip.y*.65)
                     + lerp(half3(.28,.89,1.10),half3(1.25,.39,.11),patch)*fault*1.9
                     + half3(.12,.69,.85)*afterglow;
-                half3 color = NereidWaterFade(radiance, direction, d2 * .53, extinction);
+                half3 color = NereidWaterFade(radiance, direction, d2 * .53, extinction, 1);
                 return half4(color * alpha, alpha);
             }
             ENDHLSL

@@ -39,6 +39,7 @@ namespace Raid
         static readonly int VolumetricStepsShader=Shader.PropertyToID("_NereidVolumetricSteps");
         static readonly int VolumetricDistanceShader=Shader.PropertyToID("_NereidVolumetricDistance");
         static readonly int LampScatterShader=Shader.PropertyToID("_NereidLampScatterGain");
+        static readonly int VisibilityFloorShader=Shader.PropertyToID("_NereidVisibilityFloor");
         static readonly int PeerPositionsShader=Shader.PropertyToID("_NereidPeerLampPositions");
         static readonly int PeerDirectionsShader=Shader.PropertyToID("_NereidPeerLampDirections");
         static readonly int PeerRadianceShader=Shader.PropertyToID("_NereidPeerLampRadiance");
@@ -293,6 +294,11 @@ namespace Raid
             // The second component lets the shelf fade the shafts with depth; the rift
             // already carries its own weak daylight through the profile.
             Shader.SetGlobalVector(SunPhaseShader,new Vector4(state.sunPhase,state==grading.Abyss?0f:1f,0f,0f));
+            // Gameplay readability: distant creatures keep a floor of their own
+            // contrast through the night and the defense blackout.
+            float night=RaidWorld.Instance!=null && RaidWorld.Instance.IsNight?1f:0f;
+            float floor=Mathf.Clamp(.10f+night*.16f+concealment*.10f+blackout*.10f,.05f,.45f);
+            Shader.SetGlobalFloat(VisibilityFloorShader,floor);
             volumetricStrength=wetBlend*grading.volumetricGain;
             PublishPeerLamps();
         }

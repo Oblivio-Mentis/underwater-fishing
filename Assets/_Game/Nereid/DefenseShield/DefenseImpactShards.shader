@@ -67,7 +67,7 @@ Shader "RAID/Defense/Impact shards"
                 float d2 = max(dot(ray,ray), .0001);
                 float extinction = _NereidReefClarity.x;
                 half alpha = i.color.a * exp2(-d2 * max(.001, extinction * .58));
-                half3 color = NereidWaterFade(i.color.rgb, ray * rsqrt(d2), d2 * .62, extinction);
+                half3 color = NereidWaterFade(i.color.rgb, ray * rsqrt(d2), d2 * .62, extinction, 1);
                 return half4(color * alpha, alpha);
             }
             ENDHLSL
