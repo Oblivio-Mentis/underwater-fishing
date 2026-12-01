@@ -335,11 +335,16 @@ namespace Raid
 
         // A slow, shared current for suspension, kelp, plankton and silt. Presentation
         // only: it never changes swimming, fishing, oxygen or the server simulation.
+        // World-space visual current in m/s, shared with particle systems that cannot
+        // read the shader field. Zero out of water; presentation only, never gameplay.
+        public static Vector3 VisualCurrent {get;private set;}
+
         void PublishFlow(float wet, bool abyss, float concealment)
         {
             float heading=(abyss?128f:24f)+18f*Mathf.Sin(Time.time*.013f);
             float speed=(abyss?.14f:.22f)*Mathf.Max(0f,1f-concealment*.4f)*wet;
             float radians=heading*Mathf.Deg2Rad;
+            VisualCurrent=new Vector3(Mathf.Sin(radians),0f,Mathf.Cos(radians))*speed;
             Shader.SetGlobalVector(FlowShader,new Vector4(Mathf.Sin(radians),0f,Mathf.Cos(radians),speed));
             Shader.SetGlobalFloat(FlowTimeShader,Time.time);
         }

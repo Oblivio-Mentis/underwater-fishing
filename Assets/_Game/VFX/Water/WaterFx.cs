@@ -253,6 +253,25 @@ namespace Raid.Vfx
             return ps;
         }
 
+        float nextCurrent;
+
+        // Bubbles, silt and swirls drift with the same visual current as the suspended
+        // matter and the kelp. Out of the water the authored library current remains.
+        void LateUpdate()
+        {
+            if(preview || Time.time<nextCurrent)return;
+            nextCurrent=Time.time+.5f;
+            var flow=UnderwaterLook.VisualCurrent;
+            var baseCurrent=flow.sqrMagnitude>.0001f?flow:Library.current;
+            foreach(var pair in pools)
+            {
+                if(!pair.Value || !styles.TryGetValue(pair.Key,out var style))continue;
+                var current=baseCurrent*style.current;
+                var drift=pair.Value.velocityOverLifetime;
+                drift.x=current.x;drift.y=style.rise+current.y;drift.z=current.z;
+            }
+        }
+
         void OnDestroy()
         {
             if(runtime==this)runtime=null;

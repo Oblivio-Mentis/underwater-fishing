@@ -62,9 +62,15 @@ Shader "RAID/Suspended water fines"
                 }
                 // Only the near and mid layers catch the lamps; the far haze stays ambient.
                 light*=lerp(.28,1.,v.layer.y)*lerp(.74,1.06,v.seed.x);
+                // Rift plankton: a few motes in the deep water flash cold cyan on their
+                // own slow rhythm. Rare and brief, so the dark keeps its weight.
+                float living=_DeepWater*step(.935,frac(v.seed.x*37.1+v.seed.z*11.3))*v.layer.y;
+                float flash=pow(saturate(sin(t*(.31+.37*v.seed.z)+phase*3.1)),10.);
+                light+=living*flash*float3(.10,.62,.70)*3.2;
+                weight=max(weight,weight*living*flash*3.);
                 float3 view = TransformWorldToView(p);
                 // Keep distant lit debris subpixel with a faint, anti-aliased footprint.
-                float radius = max(v.size.x*lerp(.68,.91,v.seed.x),dist/_ScreenParams.y*.62);
+                float radius = max(v.size.x*lerp(.68,.91,v.seed.x),dist/_ScreenParams.y*.62)*(1.+living*flash*1.6);
                 float angle=phase*.72+t*.21;
                 // Low seeds become thin filaments, high seeds soft flecks.
                 float2 flake=v.corner*float2(1,lerp(.18,1.35,v.seed.y*v.seed.y));
