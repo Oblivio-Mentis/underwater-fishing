@@ -22,6 +22,7 @@ Shader "RAID/Tall laminaria"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "NereidDiveLamp.hlsl"
+            #include "NereidWaterFlow.hlsl"
             #include "NereidWaterColumn.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _BladeShade, _BladeTip;
@@ -50,6 +51,10 @@ Shader "RAID/Tall laminaria"
                 float flutter=sin(phase*1.6-t*1.32+h*3.8)*h*h;
                 float2 current=(_FrondSway*(float2(.92,.39)*swell+float2(.38,-.29)*recoil)
                     +_TipFlutter*float2(.74,.67)*flutter)*rhythm.y*frond*(1+seaState*.32);
+                // The same visual current that carries the suspension leans every bank;
+                // each blade keeps its own swell and flutter on top of that drift.
+                current+=normalize(NereidFlowAt(center).xz+float2(.0003,.0002))
+                    *_FrondSway*.30*rhythm.y*frond*(1+seaState*.32);
                 p.xz+=current; center.xz+=current;
                 float2 push=0;
                 [unroll] for(int i=0;i<5;i++)
