@@ -28,6 +28,7 @@ Shader "RAID/Nereid Hull Coating"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Assets/_Game/Materials/FacetNormal.hlsl"
             #include "NereidWaterColumn.hlsl"
+            #include "NereidCaustics.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor;
@@ -119,6 +120,15 @@ Shader "RAID/Nereid Hull Coating"
                 surface.occlusion=1;
                 surface.alpha=1;
                 half3 steel=UniversalFragmentPBR(lighting,surface).rgb;
+                if(_Marine>.5)
+                {
+                    // The submerged hull catches the same refracted net as the seabed.
+                    // Only surfaces facing the surface and reached by the sun receive it.
+                    Light key=GetMainLight(TransformWorldToShadowCoord(i.position));
+                    half sunPower=smoothstep(.10,.55,NereidLuminance(key.color))*saturate(key.shadowAttenuation);
+                    half net=NereidCaustics(i.position,n,_Time.y);
+                    steel+=_BaseColor.rgb*half3(1.04,.99,.88)*net*sunPower*1.05;
+                }
                 // Roll off reflections from close work lights while preserving their shape.
                 half peak=max(steel.r,max(steel.g,steel.b));
                 half specular=max(0.,peak-.69);

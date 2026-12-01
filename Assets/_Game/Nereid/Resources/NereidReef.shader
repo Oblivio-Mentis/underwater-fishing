@@ -46,6 +46,7 @@ Shader "RAID/Nereid Reef"
             CBUFFER_END
             #include "NereidDiveLamp.hlsl"
             #include "NereidWaterColumn.hlsl"
+            #include "NereidCaustics.hlsl"
             // Squared-distance extinction, diffuse skylight and work-light attenuation at this depth.
             float3 _NereidReefClarity;
             // This large generated terrain is shared by both Forward renderers. Read the three
@@ -213,15 +214,17 @@ Shader "RAID/Nereid Reef"
                 rgb+=half3(.019,.056,.070)*saturate(n.y)*saturate(n.y)*.90*rift;
                 if(_Rift<.5)
                 {
-                    // Caustics are a soft accent that fades out past working distance.
-                    // They exist only while the sun is actually strong: dusk, night and
-                    // the raid's blackout leave the sand without a moving light net.
-                    half sunPower=smoothstep(.12,.65,NereidLuminance(key.color));
-                    half reach=(1-smoothstep(14.,30.,d))*smoothstep(-28.,-10.,i.pos.y)*sunPower;
-                    half receiver=saturate(_Sand+_StoneArch+_BasaltLayers);
-                    litPool=max(litPool,patch*receiver*.7)*receiver;
-                    if(reach*shaft*litPool>.006)
-                        rgb+=half3(.21,.235,.15)*caustic(p,time)*shaft*litPool*reach*(1-.58*NereidBeam(i.pos));
+                    // The same refracted net as on the hull, cast from the swell above.
+                    // It only reaches the shelf while the sun is strong, so dusk, night
+                    // and the raid's blackout leave the sand without a moving light net.
+                    half sunPower=smoothstep(.10,.55,NereidLuminance(key.color))*daylight;
+                    half reach=smoothstep(-30.,-12.,i.pos.y)*sunPower*(1-smoothstep(38.,70.,d));
+                    // Sand and pale stone show it clearly, dark rock and hides more faintly;
+                    // the old surface pools now only vary its strength across the shelf.
+                    half receiver=lerp(lerp(.55,1.,saturate(_Sand+_StoneArch+_BasaltLayers)),.45,saturate(_Hide));
+                    half pool=lerp(.55,1.,saturate(litPool+patch));
+                    if(reach*shaft>.004)
+                        rgb+=base*half3(2.9,2.8,2.15)*NereidCaustics(i.pos,n,_Time.y)*shaft*reach*receiver*pool*(1-.58*NereidBeam(i.pos));
                 }
                 else
                 {

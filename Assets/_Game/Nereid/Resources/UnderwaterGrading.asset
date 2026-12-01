@@ -112,12 +112,12 @@ MonoBehaviour:
     extinctionBottom: {x: 0.095, y: 0.058, z: 0.047}
     sunScatter: 0.22
     sunPhase: 0.55
-  defenseReefDaylight: 0.23
-  defenseAmbientGain: 0.24
-  defenseFillGain: 0.21
-  defenseExposureStops: 0.8
-  defenseShelfTint: {r: 0.007, g: 0.030, b: 0.048, a: 1}
-  defenseRiftTint: {r: 0.005, g: 0.021, b: 0.038, a: 1}
+  defenseReefDaylight: 0.3
+  defenseAmbientGain: 0.32
+  defenseFillGain: 0.28
+  defenseExposureStops: 0.55
+  defenseShelfTint: {r: 0.009, g: 0.038, b: 0.060, a: 1}
+  defenseRiftTint: {r: 0.007, g: 0.027, b: 0.047, a: 1}
   defenseAddedExtinction: 0.0022
   defenseAddedFog: 0.014
   volumetricScattering: 1
