@@ -24,8 +24,11 @@ namespace Raid
             {
                 // Transparent glass, searchlight cones and additive water effects render
                 // after this pass and keep their own optics: a depth-buffer veil would
-                // otherwise sample the water behind them and milk them over.
-                renderPassEvent = RenderPassEvent.BeforeRenderingTransparents + 1
+                // otherwise sample the water behind them and milk them over. Running
+                // before the opaque-texture copy lets refraction (fishing wakes,
+                // pressure fronts) bend the already veiled scene instead of a clear one
+                // that pops through every occluder at range.
+                renderPassEvent = RenderPassEvent.AfterRenderingSkybox
             };
             pass.ConfigureInput(ScriptableRenderPassInput.Depth);
         }

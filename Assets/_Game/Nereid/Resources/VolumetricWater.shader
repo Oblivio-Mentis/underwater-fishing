@@ -34,17 +34,15 @@ Shader "Hidden/RAID/Volumetric Water"
             float _NereidPeerLampCount;
             float _NereidLampScatterGain;
 
-            // A 4x4 ordered dither breaks the march's step boundaries without the
-            // diagonal streaks of interleaved gradient noise on open water.
-            float NereidBayer(float2 pixel)
+            // Per-pixel low-discrepancy jitter (R2 addition sequence). The previous
+            // 4x4 ordered pattern was indexed with full-resolution coordinates while
+            // this pass renders at half resolution, so only four of its sixteen levels
+            // were ever used and the upsampled in-scatter showed an ordered halftone.
+            // R2 covers the whole interval at the resolution this buffer really has,
+            // and its offsets decorrelate neighbouring pixels instead of tiling.
+            float NereidJitter(float2 pixel)
             {
-                const float4x4 pattern = float4x4(
-                     0.,  8.,  2., 10.,
-                    12.,  4., 14.,  6.,
-                     3., 11.,  1.,  9.,
-                    15.,  7., 13.,  5.) * (1. / 16.);
-                int2 cell = int2(fmod(abs(pixel), 4.));
-                return pattern[cell.y][cell.x];
+                return frac(dot(floor(pixel), float2(.7548776662, .5698402910)));
             }
 
             // In-scattered radiance of one spot lamp at a sample point, in the
@@ -88,7 +86,7 @@ Shader "Hidden/RAID/Volumetric Water"
                 // Symmetric jitter stratifies the samples inside each interval; sampling
                 // at the interval midpoint keeps the integral second-order, so step
                 // boundaries no longer show as horizontal bands on open water.
-                float jitter = NereidBayer(floor(uv * _ScaledScreenParams.xy)) - .5;
+                float jitter = NereidJitter(i.positionCS.xy) - .5;
 
                 float3 sunUp = normalize(_NereidSunDirection.xyz);
                 float sunPhase = NereidPhase(dot(ray, sunUp), _NereidSunPhase.x);
@@ -209,22 +207,30 @@ Shader "Hidden/RAID/Volumetric Water"
                 float pathLength = min(length(toPoint), _NereidVolumetricDistance);
                 float3 ray = toPoint / max(length(toPoint), .0001);
 
-                // Depth-aware upsample of the half-resolution in-scatter. Each tap is
-                // weighted by how close its optical length is to the full-resolution one,
-                // so lamp shafts do not bleed across silhouettes.
+                // Depth-aware upsample of the half-resolution in-scatter. A 1-2-1 tent
+                // folded into the bilinear weights spans 4x4 half-res texels, which
+                // resolves the per-pixel march jitter into a smooth gradient. Each tap
+                // is weighted by how close its optical length is to the full-resolution
+                // one, so lamp shafts do not bleed across silhouettes.
                 float2 texel = _HalfTexel.xy;
                 float2 centered = uv / texel - .5;
                 float2 base = (floor(centered) + .5) * texel;
-                half4 s0 = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, base);
-                half4 s1 = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, base + float2(texel.x, 0));
-                half4 s2 = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, base + float2(0, texel.y));
-                half4 s3 = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, base + texel);
                 float2 f = frac(centered);
-                float4 bilinear = float4((1 - f.x) * (1 - f.y), f.x * (1 - f.y), (1 - f.x) * f.y, f.x * f.y);
-                float4 depthWeight = 1. / (1. + abs(float4(s0.a, s1.a, s2.a, s3.a) - pathLength) * 2.5);
-                float4 weight = bilinear * depthWeight;
-                float weightSum = max(dot(weight, 1.), .0001);
-                half3 inscatter = (s0.rgb * weight.x + s1.rgb * weight.y + s2.rgb * weight.z + s3.rgb * weight.w) / weightSum;
+                float4 wx = float4((1 - f.x) * .25, (1 - f.x) * .5 + f.x * .25, (1 - f.x) * .25 + f.x * .5, f.x * .25);
+                float4 wy = float4((1 - f.y) * .25, (1 - f.y) * .5 + f.y * .25, (1 - f.y) * .25 + f.y * .5, f.y * .25);
+                half3 inscatterSum = 0;
+                float weightSum = 0;
+                [unroll] for (int y = 0; y < 4; y++)
+                {
+                    [unroll] for (int x = 0; x < 4; x++)
+                    {
+                        half4 tap = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, base + float2(x - 1, y - 1) * texel);
+                        float w = wx[x] * wy[y] / (1. + abs(tap.a - pathLength) * 2.5);
+                        inscatterSum += tap.rgb * w;
+                        weightSum += w;
+                    }
+                }
+                half3 inscatter = inscatterSum / max(weightSum, .0001);
 
                 half3 transmittance = NereidTransmittance(pathLength);
                 half3 column = WaterColumnColor(ray, _NereidReefClarity.x);
