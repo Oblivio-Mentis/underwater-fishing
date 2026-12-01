@@ -215,11 +215,16 @@ namespace Raid
             Spectating=next!=null?next:first;
         }
 
+        Vector3 followedEye,eyeVelocity;
+        bool eyeFollowing;
+
         void UpdateOwnerView()
         {
             PresentRemoraMouth();
             if(IsDead)
             {
+                SetCameraGrip(0);
+                eyeFollowing=false;
                 if(Spectating!=null && (!Spectating.IsClientInitialized || Spectating.IsHelpless))CycleSpectator();
                 var subject=Spectating;
                 if(subject!=null)
@@ -254,9 +259,23 @@ namespace Raid
             }
             bool knocked=RaidWorld.Instance?.GoshaKnocked(this)??false;
             goshaFall=Mathf.MoveTowards(goshaFall,knocked?1:0,Time.deltaTime*5.5f);
-            // Start every rendered frame at the eye before adding any presentation impulse.
-            _camera.transform.localPosition=Vector3.up*(.6f-.66f*goshaFall);
-            _camera.transform.rotation=Quaternion.Euler(_pitch,_yaw,goshaFall*11);
+            Vector3 eye=transform.position+Vector3.up*(.6f-.66f*goshaFall);
+            float dt=Time.unscaledDeltaTime;
+            UpdateCaptiveAim(eye,dt);
+            bool onLine=skillEquipment && (skillEquipment.HookedFish || skillEquipment.HasDefenseLine);
+            bool smooth=!IsInside && (cameraGrip!=0 || onLine);
+            bool follow=eyeFollowing && (eye-followedEye).sqrMagnitude<.75f*.75f;
+            if(follow)
+                followedEye=Vector3.SmoothDamp(followedEye,eye,ref eyeVelocity,smooth?.047f:.034f,Mathf.Infinity,dt);
+            else
+            {
+                followedEye=eye;
+                eyeVelocity=Vector3.zero;
+            }
+            eyeFollowing=smooth || follow && (eye-followedEye).sqrMagnitude>.001f*.001f;
+            // Follow movement between physics updates without letting the camera fall behind the diver.
+            followedEye=eyeFollowing ? eye+Vector3.ClampMagnitude(followedEye-eye,.052f) : eye;
+            _camera.transform.SetPositionAndRotation(followedEye,Quaternion.Euler(_pitch,_yaw,goshaFall*11));
         }
     }
 }

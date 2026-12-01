@@ -18,14 +18,13 @@ namespace Raid
         public CatchItem localStock;
         public List<CatchItem> contents=new(), brood=new();
         public bool Carrying(int player) => mode=="carried" && (operatorId==player || helperId==player);
-        public static bool HasTeamLimit(string kind) => kind!="charge";
+        public static bool HasTeamLimit(string kind) => TechCatalog.Find(kind) != null;
         public static int TotalLimit(TeamProgress team,TechItem item)
         {
             if(item==null)return 0;
-            if(item.id=="vacuum")return 1+Mathf.Clamp(team.TechRank("vacuum","vacuum_capacity"),0,3);
-            float multiplier=item.id is "charge" or "trap" or "bubbles" or "farm" or "mail" ? team.TechValue(item.id,"limit",1f) : 1f;
-            int extra=item.id=="charge"?team.TechRank("charge","group"):0;
-            return Mathf.Clamp(Mathf.RoundToInt(item.limit*multiplier)+extra,1,24);
+            if (item.id == "trap") return Mathf.RoundToInt(team.TechValue(item.id, "limit", item.limit));
+            if (item.id == "charge") return item.limit + Mathf.RoundToInt(team.TechValue(item.id, "limit"));
+            return item.limit;
         }
         public void Detach()
         {

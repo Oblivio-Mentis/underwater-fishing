@@ -9,6 +9,9 @@ namespace Raid
         public float sprintMultiplier = 1.6f;
         public float verticalSpeed = 2f;
         public float lookSensitivity = 0.12f;
+        [Header("Captured view")]
+        [Range(1,35)] public float gripLookYaw = 18f;
+        [Range(1,25)] public float gripLookPitch = 12f;
         public float oxygenCapacity = 240f;
         public float oxygenRecovery = 20f;
         [Tooltip("Maximum seconds of air retained while the pressure lock floods on departure.")]

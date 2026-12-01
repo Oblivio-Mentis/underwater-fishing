@@ -12,6 +12,27 @@ namespace Raid
         const float ReserveCooldownSeconds=30f;
         float dryDuration;
         HarpoonTool skillEquipment;
+        bool cloakSpent;
+        float cloakEnds;
+        internal bool IsHiddenFromPredators => Time.time < cloakEnds;
+
+        void CheckEmergencyCloak(float healthBefore, float healthAfter)
+        {
+            var world = RaidWorld.Instance;
+            var settings = world?.progression;
+            if (settings == null || IsInside || cloakSpent || healthAfter <= 0 ||
+                healthBefore <= 100 * settings.cloakHealthThreshold ||
+                healthAfter > 100 * settings.cloakHealthThreshold) return;
+            int rank = world.SkillRank(this,SkillLine.SuitCloak);
+            if (rank == 0) return;
+            var perk = SkillTreeDefinition.Find("suit.exp");
+            cloakSpent = true;
+            cloakEnds = Time.time + perk.values[rank - 1];
+            float loss = settings.cloakBaseCatchLoss * (1 - perk.secondary[rank - 1] * .01f);
+            int fish = skillEquipment?.CatchCount ?? 0;
+            for (int i = 0; i < fish; i++)
+                if (Random.value < loss) skillEquipment.DropOneCatch();
+        }
         float Personal(SkillLine line) => RaidWorld.Instance?.SkillFactor(this,line) ?? 0;
 
         public float AirReserveRemaining => _state.Value.ReserveAir;
@@ -38,6 +59,8 @@ namespace Raid
             if(!rearmedAtDeck)
             {
                 rearmedAtDeck=true;
+                cloakSpent=false;
+                cloakEnds=0;
                 skillEquipment?.RearmPocketShield();
             }
             if(Time.time>=reserveReadyAt)

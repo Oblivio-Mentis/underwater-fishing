@@ -15,6 +15,19 @@ namespace Raid.UI
         [Header("Appearance applied when the game starts")]
         public TMP_FontAsset font;
         public UiPalette palette=new UiPalette();
+        [Header("Authored canvases and views")]
+        public Canvas overlayCanvas,hudCanvas,receiptCanvas;
+        public MenuView menu;
+        public HudView hud;
+        public ProcessingReceiptHud processingReceipt;
+        public TerminalView terminal;
+        public CargoView cargo;
+        public SkillTreeView skills;
+        public UiConfirmationView confirmationView;
+        public Image shadeImage,toastPanel;
+        public TMP_Text toastText,pendingText;
+        public UiAudioController audio;
+        public UiAudioController Audio=>audio;
         public UiContext Context {get;}=new UiContext();
         public UiSettings Settings {get;private set;}
         public UiPage Page {get;private set;}=UiPage.Main;
@@ -23,6 +36,7 @@ namespace Raid.UI
         public bool LastCommandSucceeded {get;private set;}
         static readonly Vector2 BoardSize=new(1180,810);
         CanvasScaler scaler,hudScaler;
+        Vector2 overlayReferenceSize,hudReferenceSize;
         GameObject hudOverlay;
         ShipConsole dismissedMonitor, activeSkillStation;
         DiverMotor skillStationPlayer;
@@ -31,6 +45,7 @@ namespace Raid.UI
         Camera viewCamera;
         Nereid.AirlockPad aimedPad;
         ReticleBoardInput boardInput;
+        bool reserveGraphUntilRelease;
         float ballPressAt=-1, ballReleasedAt=-10f, releaseWind;
         public bool WindingBall => ballPressAt>=0;
         internal float ReleasedBallWind => Time.unscaledTime-ballReleasedAt<.32f ? releaseWind : 0f;
@@ -46,14 +61,6 @@ namespace Raid.UI
         public void PullEdge(Vector2 direction,float strength){if(hud!=null)hud.PullEdge(direction,strength);}
         InputSystemUIInputModule inputModule;
         RectTransform canvasRect,shade,confirmation;
-        TMP_Text toastText,pendingText;
-        Image toastPanel;
-        MenuView menu;
-        HudView hud;
-        ProcessingReceiptHud processingReceipt;
-        TerminalView terminal;
-        CargoView cargo;
-        SkillTreeView skills;
         CheatPanel cheats;
         int ignoreWorldPointerThroughFrame = -1;
         internal bool CheatsOpen => cheats?.IsOpen == true;
@@ -64,7 +71,6 @@ namespace Raid.UI
         UiPage settingsBack=UiPage.Main;
         UiPage crewBack=UiPage.Pause;
         Action confirmAction;
-        MaterialStrip confirmMaterials;
         RaidWorld subscribedWorld;
         bool connectedBefore,overlayBefore,replyReceived,wasPulled,wasDead;
         float nextRefresh,toastUntil,pendingSince,replyAt,saveSettingsAt=-1;
@@ -86,7 +92,7 @@ namespace Raid.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void StartFullscreen()
         {
-            if (Application.isBatchMode) return;
+            if (Application.isBatchMode || PlayerPrefs.GetInt("RAIDUI.displayConfigured",0)!=0) return;
             var args = Environment.GetCommandLineArgs();
             int option = Array.IndexOf(args, "-screen-fullscreen");
             if (option >= 0 && option + 1 < args.Length && args[option + 1] == "0") return;
@@ -102,65 +108,54 @@ namespace Raid.UI
 
         void Awake()
         {
+            if (!overlayCanvas || !hudCanvas || !menu || !hud || !terminal || !skills || !cargo ||
+                !processingReceipt || !confirmationView || !shadeImage)
+            {
+                Debug.LogError("RAID UI references are incomplete. In the gameplay scene, install the UiRoot prefab via RAID/UI/Install editable UI.",this);
+                enabled=false;
+                return;
+            }
             if(Instance!=null){Destroy(gameObject);return;}Instance=this;UiInputGate.Reset();UiInputGate.Active=true;
             Settings=UiSettings.Load();UiKit.Font=font;
             gameObject.AddComponent<UnderwaterLook>();
-            canvas=gameObject.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=100;
-            scaler=gameObject.AddComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;gameObject.AddComponent<GraphicRaycaster>();canvasRect=(RectTransform)transform;
+            canvas=overlayCanvas;scaler=overlayCanvas.GetComponent<CanvasScaler>();canvasRect=(RectTransform)overlayCanvas.transform;
+            hudOverlay=hudCanvas.gameObject;hudScaler=hudCanvas.GetComponent<CanvasScaler>();
+            overlayReferenceSize=scaler.referenceResolution;
+            hudReferenceSize=hudScaler.referenceResolution;
+            shade=shadeImage.rectTransform;confirmation=confirmationView.Root;
             var systems=UnityEngine.Object.FindObjectsByType<EventSystem>();
             EventSystem events=systems.Length>0?systems[0]:new GameObject("RAID011 EventSystem",typeof(EventSystem),typeof(InputSystemUIInputModule)).GetComponent<EventSystem>();
             foreach(var system in systems)if(system!=events)system.enabled=false;
             foreach(var module in events.GetComponents<BaseInputModule>())if(!(module is InputSystemUIInputModule))module.enabled=false;
             inputModule=events.GetComponent<InputSystemUIInputModule>();if(inputModule==null)inputModule=events.gameObject.AddComponent<InputSystemUIInputModule>();
             events.sendNavigationEvents=true;
-            boardInput=new ReticleBoardInput(GetComponent<GraphicRaycaster>(),events);
-            hudOverlay=new GameObject("Expedition HUD",typeof(Canvas),typeof(CanvasScaler));
-            SceneManager.MoveGameObjectToScene(hudOverlay,gameObject.scene);
-            var hudCanvas=hudOverlay.GetComponent<Canvas>();
-            hudCanvas.renderMode=RenderMode.ScreenSpaceOverlay;
-            hudCanvas.sortingOrder=95;
-            hudScaler=hudOverlay.GetComponent<CanvasScaler>();
-            hudScaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            hudScaler.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
-            hud=new HudView(hudOverlay.transform,this);
-            processingReceipt=new ProcessingReceiptHud(gameObject.scene);
-            var dim=UiKit.Panel(transform,"Menu shade",new Color(.012f,.027f,.031f,.62f),true);shade=dim.rectTransform;UiKit.Fill(shade);
-            menu=new MenuView(transform,this);terminal=new TerminalView(transform,this);cargo=new CargoView(transform,this);skills=new SkillTreeView(transform,this);
-            modalGroups=new[]{menu.Root.gameObject.AddComponent<CanvasGroup>(),terminal.Root.gameObject.AddComponent<CanvasGroup>(),cargo.Root.gameObject.AddComponent<CanvasGroup>(),skills.Root.gameObject.AddComponent<CanvasGroup>()};
+            boardInput=new ReticleBoardInput(overlayCanvas.GetComponent<GraphicRaycaster>(),events);
+            menu.Bind(this);hud.Bind(this);processingReceipt.Bind(this);terminal.Bind(this);cargo.Bind(this);skills.Bind(this);confirmationView.Bind(this);
+            modalGroups=new[]{menu.Root.GetComponent<CanvasGroup>(),terminal.Root.GetComponent<CanvasGroup>(),cargo.Root.GetComponent<CanvasGroup>(),skills.Root.GetComponent<CanvasGroup>()};
             MakeConfirmation();
-            toastPanel=UiKit.Panel(transform,"System notification",UiTheme.Panel);UiKit.Place(toastPanel.rectTransform,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-4),new Vector2(1080,38));
-            toastText=UiKit.Label(toastPanel.transform,"Message","",20);UiKit.Fill(toastText.rectTransform,4);toastText.alignment=TextAlignmentOptions.Center;
-            toastText.enableAutoSizing=true;toastText.fontSizeMin=16;toastText.fontSizeMax=20;toastText.textWrappingMode=TextWrappingModes.NoWrap;toastText.overflowMode=TextOverflowModes.Ellipsis;
-            pendingText=UiKit.Label(transform,"Server acknowledgement","",20,UiTheme.Cyan);UiKit.Place(pendingText.rectTransform,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,22),new Vector2(750,34));pendingText.alignment=TextAlignmentOptions.Center;
             ApplySettings();ShowPage(UiPage.Main);
         }
         void MakeConfirmation()
         {
-            var dark=UiKit.Panel(transform,"Confirm veil",new Color(0,0,0,.68f),true);UiKit.Fill(dark.rectTransform);confirmation=dark.rectTransform;
-            var surface=UiKit.Frame(confirmation,"Confirmation",810,490);var column=UiKit.Column(surface,"Content",18,28);UiKit.Fill(column);
-            var glyph=UiKit.Symbol(column,"Confirmation instrument",DiveInstruments.Mark.Shield,UiTheme.Amber);UiKit.Size(glyph,44);
-            UiKit.Size(UiKit.Label(column,"Title","",30),48);UiKit.Size(UiKit.Label(column,"Description","",23),138);
-            confirmMaterials=new MaterialStrip(column,"Confirmed resources");
-            var row=UiKit.Row(column,"Actions");UiKit.Size(row,56);
-            cancelConfirmationButton=UiKit.Button(row,"Confirm cancel",UiText.Cancel,CancelConfirmation).gameObject;
-            UiKit.Button(row,"Confirm accept",UiText.Confirm,()=>{var action=confirmAction;CancelConfirmation();action?.Invoke();},true);
+            cancelConfirmationButton=confirmationView.cancel.gameObject;
+            confirmationView.cancel.onClick.AddListener(CancelConfirmation);
+            confirmationView.accept.onClick.AddListener(()=>{var action=confirmAction;CancelConfirmation();action?.Invoke();});
             confirmation.gameObject.SetActive(false);
         }
         public void Confirm(string title,string description,Action confirmed,MaterialCost? materials=null)
         {
             if(CommandPending)return;
             confirmAction=confirmed;
-            confirmMaterials.Root.gameObject.SetActive(materials.HasValue);
-            if(materials.HasValue)confirmMaterials.Quote(materials.Value);
+            confirmationView.title.text=title;confirmationView.description.text=description;
             confirmation.gameObject.SetActive(true);
-            foreach(var group in modalGroups)group.interactable=false;
-            var labels=confirmation.GetComponentsInChildren<TMP_Text>();foreach(var label in labels){if(label.name=="Title")label.text=title;if(label.name=="Description")label.text=description;}
+            foreach(var group in modalGroups)if(group!=null)group.interactable=false;
+            confirmationView.sound?.PlayOpen();
             SetCursor();EventSystem.current?.SetSelectedGameObject(cancelConfirmationButton);
         }
-        void CancelConfirmation() { confirmAction=null;confirmation.gameObject.SetActive(false);foreach(var group in modalGroups)group.interactable=true;if(Page==UiPage.None)Context.SelectedConsole=null;UiInputGate.ResumeAt=Time.unscaledTime+.15f;SetCursor(); }
+        void CancelConfirmation() { confirmAction=null;confirmation.gameObject.SetActive(false);foreach(var group in modalGroups)if(group!=null)group.interactable=true;if(Page==UiPage.None)Context.SelectedConsole=null;UiInputGate.ResumeAt=Time.unscaledTime+.15f;SetCursor(); }
         public void ShowPage(UiPage value)
         {
+            if(Page==UiPage.Terminal&&value!=UiPage.Terminal)terminal.Close();
             if (value != UiPage.None && CheatsOpen) CloseCheats();
             if(value==UiPage.Settings && Page!=UiPage.Settings)settingsBack=Page;
             if(value==UiPage.Crew && Page!=UiPage.Crew)crewBack=Page==UiPage.None?UiPage.Pause:Page;
@@ -265,7 +260,6 @@ namespace Raid.UI
             }
             Context.Player?.ApplyLookInputForFrame();
             var mouse=Application.isFocused?Mouse.current:null;
-            bool skillPurchase=Page==UiPage.SkillTree && mouse!=null && mouse.rightButton.wasPressedThisFrame;
             bool pointerAllowed=!UiInputGate.Blocked || UiInputGate.MonitorLook && mouse!=null && !overlayBefore;
             bool interact=Application.isFocused && Keyboard.current?.eKey.wasPressedThisFrame==true &&
                 Context.World?.LookAtOwnParcel(Context.Player,out _)!=true;
@@ -273,6 +267,7 @@ namespace Raid.UI
             bool pressed=mouse?.leftButton.wasPressedThisFrame==true;
             bool released=mouse?.leftButton.wasReleasedThisFrame==true;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if(qaSkillUntil>Time.unscaledTime) { held=true; pressed=false; released=false; pointerAllowed=true; }
             if(qaCargoUntil>Time.unscaledTime)
             {
                 held=true;pressed=false;released=false;pointerAllowed=true;
@@ -289,7 +284,7 @@ namespace Raid.UI
             else
             {
                 consumed=UpdatePhysicalPointer(pressed,released,mouse==null?0:Mathf.Clamp(mouse.scroll.ReadValue().y,-1,1),
-                    pointerAllowed,skillPurchase,held);
+                    pointerAllowed,held);
             }
             if(!pointerAllowed || CheatsOpen || !held)ClearCargoHold();
             else if(cargoHoldMode!=0 && !cargoHoldSeen)
@@ -339,7 +334,7 @@ namespace Raid.UI
                 if(menu.Root.gameObject.activeSelf)menu.Refresh();UpdatePending();
                 toastPanel.gameObject.SetActive(Time.unscaledTime<toastUntil);UiKit.Set(pendingText,CommandPending?UiText.WaitCommand:"");
             }
-            processingReceipt.Update(Context.World,Context.Connected);
+            processingReceipt.Tick(Context.World,Context.Connected);
             hud.AnimateReeling();
             hud.UpdateScan();
             if(saveSettingsAt>=0 && Time.unscaledTime>=saveSettingsAt){saveSettingsAt=-1;Settings.Save();}
@@ -362,7 +357,7 @@ namespace Raid.UI
         Vector3 cargoLoadDirection;
         bool cargoHoldSeen,cargoHoldSent;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        float qaCargoUntil;
+        float qaCargoUntil, qaSkillUntil;
         internal void QaHoldCargo(float seconds)
         {
             qaCargoUntil=Time.unscaledTime+seconds;
@@ -426,7 +421,7 @@ namespace Raid.UI
             }
         }
 
-        bool UpdatePhysicalPointer(bool clicked,bool released,float scroll,bool allowed,bool skillPurchase=false,bool held=false)
+        bool UpdatePhysicalPointer(bool clicked,bool released,float scroll,bool allowed,bool held=false)
         {
             UiInputGate.PointerReserved=false;
             aimedPad=null;
@@ -447,6 +442,13 @@ namespace Raid.UI
             {
                 if(confirmAction!=null)CancelConfirmation();
                 ShowPage(UiPage.None);
+            }
+            if (reserveGraphUntilRelease && (!computerSurface || !allowed || !boardInput.CapturesGraph))
+            {
+                boardInput.Clear();
+                UiInputGate.PointerReserved=true;
+                if(released || !held) reserveGraphUntilRelease=false;
+                return true;
             }
             var tool=Context.Harpoon;
             if(tool && tool.WindingCharge)
@@ -526,24 +528,37 @@ namespace Raid.UI
             if(station.IsMonitor)
             {
                 if(!computerSurface)UseConsole(station);
-                return computerSurface && UpdateMonitorReticle(player,cam,station,clicked,released,scroll,allowed,skillPurchase);
+                return computerSurface && UpdateMonitorReticle(player,cam,station,clicked,released,scroll,allowed,held);
             }
             if(!clicked)return false;
             UseConsole(station);
             return true;
         }
 
-        bool UpdateMonitorReticle(DiverMotor player,Camera cam,ShipConsole station,bool clicked,bool released,float scroll,bool allowed,bool skillPurchase)
+        bool UpdateMonitorReticle(DiverMotor player,Camera cam,ShipConsole station,bool clicked,bool released,float scroll,bool allowed,bool held)
         {
             var screenCenter=cam.pixelRect.center;
             if(clicked && allowed)player.TouchTerminal(station.kind);
-            return boardInput.Update(screenCenter,clicked&&allowed,released,allowed?scroll:0,skillPurchase&&allowed);
+            bool result=boardInput.Update(screenCenter,clicked&&allowed,released,allowed?scroll:0,held&&allowed);
+            reserveGraphUntilRelease=boardInput.CapturesGraph && held;
+            return result;
         }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public bool QaClickReticle() => UpdatePhysicalPointer(true,true,0,!UiInputGate.Modal || UiInputGate.MonitorLook);
         public bool QaPointAtMonitor() { UpdatePhysicalPointer(false,false,0,true);return computerSurface; }
-        public void QaDragReticle(bool down,bool up) => UpdatePhysicalPointer(down,up,0,UiInputGate.MonitorLook);
-        public bool QaBuyReticle() => UpdatePhysicalPointer(false,false,0,UiInputGate.MonitorLook,true);
+        public void QaDragReticle(bool down,bool up)
+        {
+            if(up) qaSkillUntil=0;
+            UpdatePhysicalPointer(down,up,0,UiInputGate.MonitorLook,!up);
+        }
+        public bool QaBuyReticle()
+        {
+            if (!UiInputGate.MonitorLook) return false;
+            UpdatePhysicalPointer(true,false,0,true,true);
+            if (!boardInput.PressingSkill) return false;
+            qaSkillUntil=Time.unscaledTime+1f;
+            return true;
+        }
         public bool QaScrollReticle(float steps) => UpdatePhysicalPointer(false,false,steps,!UiInputGate.Modal || UiInputGate.MonitorLook);
         public string ReticleControl => computerSurface?boardInput.ControlName:"";
         public bool ProcessingReceiptVisible => processingReceipt?.Visible==true;
@@ -613,7 +628,7 @@ namespace Raid.UI
                 Send(feeding?WorldAction.StopFeeding:WorldAction.StopProcessing,route.sequence);return;
             }
             var destination=feeding?CatchDestination.Feed:CatchDestination.Process;
-            long quote=FishRouteQuote.ComputeDraft(view.tank,destination);
+            long quote=Context.World.SelectionQuote(destination);
             if(quote==0)
             {
                 Toast(feeding?"На кормление ничего не назначено":"На переработку ничего не назначено");
@@ -625,17 +640,29 @@ namespace Raid.UI
         {
             if(BeginCommand(action,id))Context.World.RequestCommand(action,id,pendingRequestId);
         }
+        internal bool TryPlanContact(out Vector3 point)
+        {
+            point = default;
+            var station = Context.SelectedConsole;
+            var camera = Context.Player?.GetComponentInChildren<Camera>();
+            if (station?.kind != ShipConsoleKind.Reservoir || !station.screenAnchor || !camera) return false;
+            var ray = camera.ViewportPointToRay(new Vector3(.5f,.5f,0));
+            if (!new Plane(station.screenAnchor.forward,station.screenAnchor.position).Raycast(ray,out var distance)) return false;
+            point = ray.GetPoint(distance);
+            return true;
+        }
+
         public void AssignFish(CatchDestination source,CatchDestination destination,long[] ids)
         {
-            if(ids==null || ids.Length==0 || Context.SelectedConsole?.kind!=ShipConsoleKind.Reservoir)return;
-            var screen=Context.SelectedConsole.screenAnchor;
-            var camera=Context.Player?.GetComponentInChildren<Camera>();
-            if(!camera || !screen)return;
-            var sight=camera.ViewportPointToRay(new Vector3(.5f,.5f,0));
-            if(!new Plane(screen.forward,screen.position).Raycast(sight,out float distance))return;
+            if (TryPlanContact(out var point)) AssignFish(source,destination,ids,point);
+        }
+
+        internal void AssignFish(CatchDestination source,CatchDestination destination,long[] ids,Vector3 point)
+        {
+            if(ids==null || ids.Length==0)return;
             var action=destination==CatchDestination.Process?WorldAction.Process:
                 destination==CatchDestination.Feed?WorldAction.Feed:WorldAction.HoldFish;
-            if(BeginCommand(action,ids[0]))Context.World.AssignFishRoutes(source,destination,ids,sight.GetPoint(distance),pendingRequestId);
+            if(BeginCommand(action,ids[0]))Context.World.AssignFishRoutes(source,destination,ids,point,pendingRequestId);
         }
         bool BeginCommand(WorldAction action,long id)
         {
@@ -670,11 +697,18 @@ namespace Raid.UI
         public void Toast(string message,bool dangerous=false)
         {
             UiKit.Set(toastText,message);toastText.color=dangerous?UiTheme.Red:UiTheme.Text;toastPanel.gameObject.SetActive(true);toastUntil=Time.unscaledTime+4.5f;
+            var feedback=toastPanel.GetComponent<UiSoundFeedback>();if(dangerous)feedback?.PlayError();else feedback?.PlayNotification();
         }
         public void ApplySettings()
         {
-            scaler.referenceResolution=new Vector2(1920,1080)/Settings.scale;
-            hudScaler.referenceResolution=scaler.referenceResolution;
+            scaler.referenceResolution=overlayReferenceSize/Settings.scale;
+            hudScaler.referenceResolution=hudReferenceSize/Settings.scale;
+            audio?.Apply(Settings);
+            QualitySettings.vSyncCount=Settings.vsync?1:0;
+            var mode=Settings.displayMode switch{0=>FullScreenMode.ExclusiveFullScreen,2=>FullScreenMode.Windowed,_=>FullScreenMode.FullScreenWindow};
+            if(Settings.resolutionWidth>0&&Settings.resolutionHeight>0&&
+                (Screen.width!=Settings.resolutionWidth||Screen.height!=Settings.resolutionHeight||Screen.fullScreenMode!=mode))
+                Screen.SetResolution(Settings.resolutionWidth,Settings.resolutionHeight,mode);
             ApplyCameraSettings();saveSettingsAt=Time.unscaledTime+.4f;
         }
         void ApplyCameraSettings()
@@ -724,17 +758,16 @@ namespace Raid.UI
                     float crop = Vfx.FishingArt.CooperativeFraming * centred * distance * cooperativelyFramed;
                     target = Mathf.Max(target - crop, MinimumCrewFov(fish, baseline) - baseline);
                 }
-                float attack = fishingPunch > fightZoom + .05f ? 26f : 6f;
-                fightZoom = Mathf.Lerp(fightZoom, target * Settings.fishingCamera, 1-Mathf.Exp(-Time.unscaledDeltaTime*attack));
-                // A fresh confirmed event snaps the view open, then settles into the steady fight offset.
-                // While the fight continues the extra snap bleeds back into the steady fight offset.
-                fishingPunch = Mathf.MoveTowards(fishingPunch,0,Time.unscaledDeltaTime*(fighting?9f:26f));
-                if (!fighting && Mathf.Abs(fightZoom) < .01f) { fightZoom = 0; fishingPunch = 0; }
+                float fishingFov = (target + fishingPunch)*Settings.fishingCamera;
+                float response = fishingFov > fightZoom ? 14f : 7f;
+                fightZoom = Mathf.Lerp(fightZoom,fishingFov,1-Mathf.Exp(-Time.unscaledDeltaTime*response));
+                fishingPunch *= Mathf.Exp(-Time.unscaledDeltaTime*(fighting?4.6f:8f));
+                if (!fighting && Mathf.Abs(fightZoom)<.01f && fishingPunch<.01f) { fightZoom=0; fishingPunch=0; }
                 if(aim!=null&&!computerSurface&&!UiInputGate.Modal&&Nereid.NereidAim.Blend>0)
-                    viewCamera.fieldOfView=aim.ResolveFieldOfView(Settings.fov) + fightZoom + fishingPunch*Settings.fishingCamera;
+                    viewCamera.fieldOfView=aim.ResolveFieldOfView(Settings.fov) + fightZoom;
                 else
                 {
-                    viewCamera.fieldOfView=Mathf.Lerp(viewCamera.fieldOfView,desiredFov+fightZoom+fishingPunch*Settings.fishingCamera,
+                    viewCamera.fieldOfView=Mathf.Lerp(viewCamera.fieldOfView,desiredFov+fightZoom,
                         1-Mathf.Exp(-Time.unscaledDeltaTime*18));
                 }
             }
@@ -749,8 +782,7 @@ namespace Raid.UI
         {
             if(Instance!=this)return;if(subscribedWorld!=null)subscribedWorld.CommandResponded-=OnCommandReply;
             if(CheatsOpen)cheats.Close();
-            if(hudOverlay!=null)Destroy(hudOverlay);
-            processingReceipt?.Dispose();skills?.Close();Settings?.Save();UiInputGate.Reset();Instance=null;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
+            terminal?.Close();processingReceipt?.Dispose();skills?.Close();Settings?.Save();UiInputGate.Reset();Instance=null;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
         }
     }
 }

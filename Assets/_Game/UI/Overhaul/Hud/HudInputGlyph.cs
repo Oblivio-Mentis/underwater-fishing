@@ -6,11 +6,11 @@ namespace Raid.UI
 {
     // The silhouette is independent of the font. Left and right are always shown from the player's perspective.
     [RequireComponent(typeof(CanvasRenderer))]
-    internal sealed class HudInputGlyph : MaskableGraphic
+    public sealed class HudInputGlyph : MaskableGraphic
     {
         internal enum Control { None, Left, LiftLeft, Right, Wheel, E, F, Q, R, One, G, H, J, T, Y, U, I, O }
         Control control;
-        TMP_Text legend;
+        public TMP_Text legend;
         static readonly Color Face = new(.045f,.105f,.13f,.98f);
         static readonly Color Ink = new(.80f,.91f,.92f,1);
         static readonly Vector2[] Mouse = {
@@ -25,9 +25,8 @@ namespace Raid.UI
         internal void Initialize()
         {
             raycastTarget=false;
-            legend=UiKit.Label(transform,"Key",string.Empty,18,Ink);
+            if(legend==null)return;
             legend.fontStyle=FontStyles.Bold;legend.alignment=TextAlignmentOptions.Center;
-            UiKit.Fill(legend.rectTransform);
         }
         internal void Set(Control value)
         {

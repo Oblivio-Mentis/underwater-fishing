@@ -15,6 +15,8 @@ namespace Raid
             public DefensePhase phase;
             public FieldCondition condition;
             public int seed, budget, spent, wave, lost, returned, impact, sortieFocusSlot;
+            public int waveTotal, waveRemaining, initialStock;
+            public bool waveTelemetryValid, initialStockValid;
             public ulong promoted;
             public float integrity, maximum, severity, impactStrength, initialBlackout;
             public double phaseAt, beginsAt, impactAt, assaultAt, blackoutFadeAt, sortieAt;
@@ -67,6 +69,7 @@ namespace Raid
 
         public DefenseSnapshot Defense => defenseState.Value;
         public bool DefenseActive => Defense.phase!=DefensePhase.Idle;
+        internal int SonarActorCount => defenseActors.Count;
         public int DefenseActorCount => DefenseActive?defenseActors.Count:0;
         public AttackerSnapshot DefenseActorAt(int index) => defenseActors[index];
         public float DefenseAge => Mathf.Max(0,(float)(DefenseClock-Defense.phaseAt));
@@ -132,8 +135,8 @@ namespace Raid
             foreach(var a in attackers){ReleaseVictim(a);ClearHooks(a,false);if(a.collider)Destroy(a.collider.gameObject);}
             attackers.Clear();defenseActors.Clear();inkClouds.Clear();activeRaid=null;
             ResetOceanPopulation();
-            defenseState.Value=new DefenseSnapshot{integrity=defenseTuning.maximumIntegrity,
-                maximum=defenseTuning.maximumIntegrity,blackoutFadeAt=blackoutFadeAt};
+            defenseState.Value=new DefenseSnapshot{integrity=ProgressionIntegrity,
+                maximum=ProgressionIntegrity,blackoutFadeAt=blackoutFadeAt};
         }
 
         partial void ApplyNextTrialSeed(ref int seed);
@@ -151,7 +154,8 @@ namespace Raid
             ApplyNextTrialSeed(ref seed);
             var record=new DefenseRecord{
                 seed=seed,budget=budget,appetite=report.required,deficit=report.deficit,
-                mitigation=report.mitigation,integrity=defenseTuning.maximumIntegrity,provoked=provoked
+                mitigation=report.mitigation,integrity=ProgressionIntegrity,provoked=provoked,
+                initialStock=world.Team.tank.FindAll(item=>item!=null&&!item.IsSalvage).Count,initialStockValid=true
             };
             world.Team.ongoingDefense=record;
             StartDefense(record);
@@ -188,13 +192,14 @@ namespace Raid
             bool withdrawing=record.breached || record.spent>=record.budget;
             defenseState.Value=new DefenseSnapshot {
                 seed=record.seed, budget=record.budget, spent=record.spent, lost=record.lost,
-                integrity=Mathf.Clamp(record.integrity,0,defenseTuning.maximumIntegrity),maximum=defenseTuning.maximumIntegrity,
+                integrity=Mathf.Clamp(record.integrity,0,ProgressionIntegrity),maximum=ProgressionIntegrity,
                 severity=record.deficit, phase=record.resolutionComplete?DefensePhase.Recovery:withdrawing?DefensePhase.Resolution:DefensePhase.Warning,
                 initialBlackout=DefenseBlackout,
                 breached=record.breached, provoked=record.provoked, beginsAt=now,phaseAt=now,
                 blackoutFadeAt=record.resolutionComplete?now+defenseTuning.blackoutHoldSeconds:0,
                 assaultAt=now+defenseTuning.warningSeconds+defenseTuning.encirclementSeconds,
                 approachStart=approachStart,approachEnd=approachEnd,
+                initialStock=record.initialStock,initialStockValid=record.initialStockValid,
                 condition=record.breached?FieldCondition.Broken:FieldCondition.Normal
             };
             nextActorSnapshot=0;
@@ -771,7 +776,7 @@ namespace Raid
                 var data=actor.data;
                 data.shieldAttached=actor.attached;
                 data.hookCount=(byte)actor.hooks.Count;
-                bool oceanHunt=data.ocean && actor.hooks.Count==0 && EligibleVictim(actor.target) &&
+                bool oceanHunt=data.ocean && actor.hooks.Count==0 && OceanQuarryInReach(actor,actor.target) &&
                     data.pose is (AttackerPose.Approach or AttackerPose.Windup or AttackerPose.Strike or AttackerPose.Tongue);
                 data.huntedOwnerPlusOne=oceanHunt || IsPursuingExposedDiver(actor)?actor.target.OwnerId+1:0;
                 data.fightRemaining=1-Mathf.Clamp01(actor.progress/FightWork(actor));
@@ -839,6 +844,9 @@ namespace Raid
             Vector3 contact=fieldAnchor?fieldAnchor.TransformPoint(surface):center+rotation*surface;
             return contact+(contact-center).normalized*outwardOffset;
         }
+
+        float ProgressionIntegrity => defenseTuning.maximumIntegrity *
+            (1 + (RaidWorld.Instance?.Team?.TeamFactor(SkillLine.CargoDefense) ?? 0));
 
         void HitField(float amount,Vector3 impact)
         {

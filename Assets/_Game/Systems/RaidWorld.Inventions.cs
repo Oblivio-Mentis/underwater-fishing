@@ -28,7 +28,7 @@ namespace Raid
         internal void BuyTechnology(DiverMotor diver,string id,string upgrade,int rank,int revision)
         {
             if(team?.CanBuyUpgrades!=true){if(diver)SkillReply(diver.Owner,false,"Покупка улучшений доступна ночью");return;}
-            if(!RigRequest(diver) || !ShipConsole.CanUseKind(diver,ShipConsoleKind.SkillTree))return;
+            if(!RigRequest(diver) || team.Player(ProgressKey(diver))==null || !ShipConsole.CanUseKind(diver,ShipConsoleKind.SkillTree))return;
             bool ok=team.TryBuyTech(id,upgrade,rank,revision,SaveTransaction,out var reason);
             if(ok){Publish();diver.ConfirmInteraction();}
             SkillReply(diver.Owner,ok,reason);
@@ -111,7 +111,8 @@ namespace Raid
         {
             if(!RigRequest(diver))return;
             var r=team.rigs.Find(x=>x.serial==serial);
-            if(r==null || r.depth!=CurrentDepth || r.mode=="dropped")return;
+            if(r==null || r.depth!=CurrentDepth || r.mode=="dropped" ||
+                r.kind!="basket" && team.TechRank(r.kind,"unlock")==0)return;
             int who=diver.OwnerId;
             bool carried=r.Carrying(who), bound=carried || r.baitId==who || r.operatorId==who || r.helperId==who;
             bool remote=r.kind=="cage" && r.baitId>=0 ||
@@ -202,7 +203,7 @@ namespace Raid
             for(int i=team.rigs.Count-1;i>=0;i--)
             {
                 var r=team.rigs[i];
-                if(r.mode=="dropped")continue;
+                if(r.mode=="dropped" || r.kind!="basket" && team.TechRank(r.kind,"unlock")==0)continue;
                 var carrier=TechDiver(r.operatorId);
                 var helper=TechDiver(r.helperId);
                 if(r.baitId>=0 && !TechDiver(r.baitId)){r.baitId=-1;if(r.mode=="armed")r.mode="placed";}
@@ -220,8 +221,16 @@ namespace Raid
                             carrier.transform.position+carrier.transform.forward*(Footprint(r.kind)+.35f);
                         target+=Vector3.up*.45f;
                         float factor=Heavy(r)?(helper?tuning.teamTowSpeed:tuning.soloTowSpeed):.9f;
-                        if(r.kind=="cage" && r.contents.Count>0 && !helper && team.TechRank("cage","compact")==0)
-                            factor*=.62f;
+                        if(r.kind=="cage" && r.contents.Count>0)
+                        {
+                            if(!helper && team.TechRank("cage","compact")==0)
+                            {
+                                // Keep the first grip so a teammate can take the second handle.
+                                carrier.equipmentPace = 0;
+                                continue;
+                            }
+                            if(!helper)factor=tuning.teamTowSpeed;
+                        }
                         carrier.equipmentPace=factor;if(helper)helper.equipmentPace=factor;
                         var delta=target-r.position;
                         float len=delta.magnitude;
@@ -237,6 +246,7 @@ namespace Raid
                 }
                 TickActiveRig(r,dt);
                 TickIndustrialRig(r,dt);
+                TickV6EquipmentDelivery(r,dt);
                 if(r.mode=="spent")team.rigs.RemoveAt(i);
             }
             SendChargeMotion();

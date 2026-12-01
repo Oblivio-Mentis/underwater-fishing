@@ -82,11 +82,14 @@ namespace Raid
             _lineReadout.Value = new LineReadout { length = length, tension = load };
             _stabilizerCooldown.Value=Mathf.CeilToInt(Mathf.Max(0,stabilizerReadyAt-Time.time));
         }
-        internal bool TryStabilizeDeepLine()
+        internal bool TryStabilizeDeepLine(out float resetTension)
         {
+            resetTension = 0;
             if(!IsServerInitialized || Time.time<stabilizerReadyAt)return false;
-            int cooldown=RaidWorld.Instance?.SkillValue(Motor,SkillLine.HarpoonModule)??0;
-            if(cooldown<=0)return false;
+            var world=RaidWorld.Instance;
+            int cooldown=world?.SkillValue(Motor,SkillLine.ReleaseCooldown)??0;
+            resetTension=world?.SkillFactor(Motor,SkillLine.ReleaseTension)??0;
+            if(cooldown<=0 || resetTension<=0)return false;
             stabilizerReadyAt=Time.time+cooldown;
             return true;
         }
@@ -113,7 +116,7 @@ namespace Raid
             get
             {
                 int count=0;
-                for(int slot=2;slot<MaximumSlots;slot++)if(CatchIdInSlot(slot)>0)count++;
+                for(int slot=2;slot<MaximumSlots;slot++)count+=FishCountInSlot(slot);
                 return count;
             }
         }
@@ -201,6 +204,9 @@ namespace Raid
         public DiverMotor TetherOwner => IsPulled ? MotorOf(_friendSource.Value) : OwnsFriendTether ? Motor : null;
         public DiverMotor TetherTarget => OwnsFriendTether ? MotorOf(_friendTarget.Value) : IsPulled ? Motor : null;
         public float TetherOptOutRemaining => _optOutRemaining.Value;
+        internal float FishingRange => tuning.maxRange * (1 + (IsServerInitialized
+            ? RaidWorld.Instance?.SkillFactor(Motor,SkillLine.HarpoonRange) ?? 0
+            : SkillTreeDefinition.Amount(RaidWorld.Instance?.LocalProgress?.skills,SkillLine.HarpoonRange) * .01f));
         public float TetherMaxRange => Mathf.Min(Safe(tuning == null ? 0 : tuning.maxRange, 0, 0, 100), Safe(friendTetherTuning == null ? 12 : friendTetherTuning.maximumRange, 12, 2, 20));
         public bool Reeling
         {
@@ -232,6 +238,7 @@ namespace Raid
         public override void OnStartServer()
         {
             pockets.Clear();
+            stackedCatch.Clear();
             inventionPocketsRestored=false;
             for(int slot=2;slot<MaximumSlots;slot++)pockets.Add(default);
             SetPocketCapacity(3);
@@ -273,7 +280,7 @@ namespace Raid
             _assist = _actions.AddAction("Assist", InputActionType.Button, "<Keyboard>/e");
             _select = new InputAction[MaximumSlots];
             for (int slot = 0; slot < _select.Length; slot++)
-                _select[slot] = _actions.AddAction("Slot" + (slot + 1), InputActionType.Button, "<Keyboard>/" + (slot + 1));
+                _select[slot] = _actions.AddAction("Slot" + (slot + 1), InputActionType.Button, "<Keyboard>/" + ((slot + 1) % 10));
             _wheel = _actions.AddAction("Cycle", InputActionType.Value, "<Mouse>/scroll/y");
             _actions.Enable();
         }
@@ -348,8 +355,8 @@ namespace Raid
             Vector3 eye = transform.position + Vector3.up * 0.6f;
             // Sample the same pose for PhysX and the network contact even between fixed ticks.
             Physics.SyncTransforms();
-            bool didHit=AimCast(tuning, eye, Motor.AimDirection, out var hit);
-            var endpoint=didHit?hit.point:eye+Motor.AimDirection*tuning.maxRange;
+            bool didHit=AimCast(tuning, eye, Motor.AimDirection, out var hit, FishingRange);
+            var endpoint=didHit?hit.point:eye+Motor.AimDirection*FishingRange;
             var friend=didHit?hit.collider.GetComponentInParent<DiverMotor>():null;
             var fish=didHit?hit.collider.GetComponentInParent<FishActor>():null;
             HarpoonContact contact=default;
@@ -360,7 +367,7 @@ namespace Raid
                 if(TryHookFriend(friend.GetComponent<HarpoonTool>()))
                     contact=HarpoonContact.FromHit(friend.NetworkObject,friend.transform,false,hit,Motor.AimDirection);
             }
-            else if(fish!=null && (fish.RequiresPartner || !HasFullCreel))
+            else if(fish!=null && (fish.RequiresPartner || CatchPocket(fish)>=0))
             {
                 bool tail = hit.collider.transform == fish.ImpactSurface(true)
                     && fish.ImpactSurface(true) != fish.ImpactSurface(false);
@@ -497,7 +504,8 @@ namespace Raid
             DetachGrip();
             ToolOf(_assistant.Value)?.DetachGrip();
             if (_fish != null) _fish.ReleaseHook(this);
-            for (int slot = 2; slot < SlotCount; slot++) EmptyPocket(slot, showDrops);
+            for (int slot = 2; slot < SlotCount; slot++)
+                while (EmptyPocket(slot, showDrops)) { }
         }
 
         public bool DropOneCatch()
@@ -523,7 +531,7 @@ namespace Raid
             if(CatchIdInSlot(slot)==0)return false;
             var item=Pocket(slot);
             var fish=FishInSlot(slot);
-            SetPocket(slot,default);
+            PopCatch(slot);
             if(showEscape && item.defenseSpecies>0 && RaidWorld.Instance && RaidWorld.Instance.CanRegisterDrop(item.id))
                 RaidWorld.Instance.RegisterDrop(new DroppedItem{id=item.id,kind=DroppedKind.Catch,species=item.species,
                     position=transform.position,yaw=transform.eulerAngles.y,dead=true,roll=78,defenseSpecies=item.defenseSpecies});
@@ -557,21 +565,24 @@ namespace Raid
             }
             for (int slot = 2; slot < SlotCount; slot++)
             {
-                var species = FishInSlot(slot);
-                if (species == null || !team.LoadCargo(species.ToCargo(CatchIdInSlot(slot)), progression)) continue;
-                EmptyPocket(slot, false);
-                loaded = true;
+                while (FishInSlot(slot) is FishActor species && species &&
+                    team.LoadCargo(species.ToCargo(CatchIdInSlot(slot)), progression))
+                {
+                    EmptyPocket(slot, false);
+                    loaded = true;
+                }
             }
             return loaded;
         }
 
         internal bool StowCapture(FishActor fish)
         {
-            if (!IsServerInitialized || _fish != fish || fish.RequiresPartner) return false;
-            int slot=FreePocket();
+            if (!IsServerInitialized || _fish != fish || fish.RequiresPartner &&
+                RaidWorld.Instance?.HasSkill(Motor,SkillLine.UniversalPocket)!=true) return false;
+            int slot=CatchPocket(fish);
             if(slot<0)return false;
             // The scene actor repopulates the shoal; the immutable captured ID travels with its owner.
-            SetPocket(slot,new PocketItem { species = fish.NetworkObject, id = fish.CargoId });
+            PushCatch(slot,new PocketItem { species = fish.NetworkObject, id = fish.CargoId });
             _fish = null;
             _fishObject.Value = null;
             FinishFishingLine();
@@ -747,20 +758,21 @@ namespace Raid
 
         // The exact ray first; when it misses a fish, a fat sphere-cast gives thin bodies a fair hit.
         // The sphere's contact point is on the collider surface, so the anchor still sits on the skin.
-        public static bool AimCast(FishingTuning tuning, Vector3 eye, Vector3 direction, out RaycastHit hit)
+        public static bool AimCast(FishingTuning tuning, Vector3 eye, Vector3 direction, out RaycastHit hit, float range = -1)
         {
-            bool didHit=Physics.Raycast(eye, direction, out hit, tuning.maxRange, tuning.hitMask, QueryTriggerInteraction.Ignore);
+            range = range > 0 ? range : tuning.maxRange;
+            bool didHit=Physics.Raycast(eye, direction, out hit, range, tuning.hitMask, QueryTriggerInteraction.Ignore);
             if(didHit && (hit.collider.GetComponentInParent<FishActor>()!=null ||
                 hit.collider.GetComponentInParent<DiverMotor>() is { IsTrapped:true }))return true;
             if(didHit && hit.collider.gameObject.layer==ThreatDirector.RaiderLayer &&
                 ThreatDirector.Instance is { IsServerInitialized:true } raid &&
-                Physics.Raycast(eye,direction,out var rescue,Mathf.Min(tuning.maxRange,hit.distance+2.5f),
+                Physics.Raycast(eye,direction,out var rescue,Mathf.Min(range,hit.distance+2.5f),
                     tuning.hitMask&~(1<<ThreatDirector.RaiderLayer),QueryTriggerInteraction.Ignore) &&
                 rescue.collider.GetComponentInParent<DiverMotor>() is { IsTrapped:true } captive &&
                 raid.IsHeldBy(captive,hit.collider.transform) && SquidScenery.ClearTube(eye,rescue.point,.035f))
             { hit=rescue;return true; }
             if(tuning.hitAssistRadius<=0) return didHit;
-            if(Physics.SphereCast(eye, tuning.hitAssistRadius, direction, out var wide, tuning.maxRange, tuning.hitMask, QueryTriggerInteraction.Ignore)
+            if(Physics.SphereCast(eye, tuning.hitAssistRadius, direction, out var wide, range, tuning.hitMask, QueryTriggerInteraction.Ignore)
                 && (wide.collider.GetComponentInParent<FishActor>()!=null && (!didHit || wide.distance<=hit.distance+tuning.hitAssistRadius)
                     || wide.collider.gameObject.layer==ThreatDirector.RaiderLayer && (!didHit || wide.distance<hit.distance)))
             { hit=wide; return true; }

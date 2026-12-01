@@ -353,11 +353,16 @@ namespace Raid
                 // Previous scenes and open water retain their original pitch-driven swimming.
                 Vector3 direction = Quaternion.Euler(_serverPitch, _serverYaw, 0f) * new Vector3(axes.x, 0f, axes.z);
                 direction = Vector3.ClampMagnitude(direction + Vector3.up * axes.y, 1f);
-                float speed = Mathf.Max(0f,tuning.swimSpeed)*equipmentPace*speedScale*(SpeedMultiplier+Mathf.Clamp(Personal(SkillLine.Fins),0,.45f));
+                float speed = Mathf.Max(0f,tuning.swimSpeed)*equipmentPace*speedScale*(SpeedMultiplier+Personal(SkillLine.Fins));
                 if(skillEquipment?.HandsFull==true)speed*=Mathf.Lerp(.68f,1,Mathf.Clamp(Personal(SkillLine.CargoCarry),0,.65f));
                 bool inHatch=Nereid.NereidAirlock.Active?.Contains(transform.position)==true;
                 if(inHatch)dashUntil=0;
-                else if(Time.time<dashUntil)speed*=1+Mathf.Clamp(Personal(SkillLine.HydroDash),0,.35f);
+                else
+                {
+                    float threshold = Personal(SkillLine.OxygenSurge);
+                    if (threshold > 0 && state.Oxygen <= AirCapacity * threshold)
+                        speed *= 1 + (RaidWorld.Instance?.progression?.oxygenSurgeBoost ?? 0);
+                }
                 if(PressureEnabled && state.Stress>=tuning.stressDanger) speed*=.5f;
                 Vector3 velocity = direction * speed;
                 velocity.y = Mathf.Clamp(velocity.y, -verticalLimit, verticalLimit);
@@ -399,7 +404,9 @@ namespace Raid
             bool wetInLock = !state.Inside && lockRoom != null && world != null && lockRoom.Contains(state.Position);
             float drainSeconds = departureAir.DrainSeconds(Time.fixedDeltaTime, wetInLock,
                 wetInLock ? world.Airlock : default, tuning.airlockBreathingWindow);
-            float recovery=state.Inside?1+(world?.TeamSkillFactor(SkillLine.Medical)??0)+(world?.TeamSkillFactor(SkillLine.DeepVessel)??0):1;
+            float expeditionRecovery=world?.TeamSkillFactor(SkillLine.DeepVessel)??0;
+            float recovery=1+(world?.TeamSkillFactor(SkillLine.ShipOxygen)??0)+expeditionRecovery;
+            float medicalRecovery=1+(world?.TeamSkillFactor(SkillLine.Medical)??0)+expeditionRecovery;
             state.AirCapacity=Mathf.Max(1f,tuning.oxygenCapacity*OxygenMultiplier);
             state.Oxygen = Mathf.Clamp(state.Oxygen + (state.Inside ? tuning.oxygenRecovery * recovery * Time.fixedDeltaTime : -drainSeconds),
                 0f, state.AirCapacity);
@@ -426,7 +433,7 @@ namespace Raid
                 else
                 {
                     state.HypoxicSeconds=0;
-                    if(state.Inside)state.Health=Mathf.Min(100,state.Health+tuning.onboardHealingPerSecond*recovery*Time.fixedDeltaTime);
+                    if(state.Inside)state.Health=Mathf.Min(100,state.Health+tuning.onboardHealingPerSecond*medicalRecovery*Time.fixedDeltaTime);
                 }
                 state.ReserveAir=state.Oxygen<=0?reserveSeconds:0;
                 state.ReserveSpent=usedReserve;

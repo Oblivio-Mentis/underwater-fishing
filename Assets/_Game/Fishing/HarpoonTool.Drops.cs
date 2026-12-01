@@ -150,12 +150,13 @@ namespace Raid
             {
                 var fish = item.Fish;
                 if (fish == null) return;
-                int slot=fish.RequiresPartner?1:FreePocket();
+                bool heavy = fish.RequiresPartner && RaidWorld.Instance?.HasSkill(Motor, SkillLine.UniversalPocket)!=true;
+                int slot=heavy?1:CatchPocket(fish,item.defenseSpecies);
                 if(slot<0)return;
                 world.RemoveDrop(id);
                 var carried=new PocketItem {species=item.species,id=id,defenseSpecies=item.defenseSpecies,dead=item.dead};
-                if(fish.RequiresPartner)_liftedHeavy.Value=carried;
-                else SetPocket(slot,carried);
+                if(heavy)_liftedHeavy.Value=carried;
+                else PushCatch(slot,carried);
                 EquipSlot(slot);
             }
             Motor.ConfirmInteraction();
@@ -238,12 +239,19 @@ namespace Raid
             var world=RaidWorld.Instance;
             var loaded=new System.Collections.Generic.List<(int slot,long id)>();
             int originalCount=team.cargo.Count;
-            void Add(int slot,FishActor fish,long id)
+            bool Add(int slot,FishActor fish,long id)
             {
-                if(fish && team.LoadCargo(world.AttributeCatch(fish.ToCargo(id)),tuning))loaded.Add((slot,id));
+                if(!fish || !team.LoadCargo(world.AttributeCatch(fish.ToCargo(id)),tuning))return false;
+                loaded.Add((slot,id));
+                return true;
             }
             if(HoldingHeavyCatch)Add(1,HeavySpecies,HeavyId);
-            for(int slot=2;slot<SlotCount;slot++)Add(slot,FishInSlot(slot),CatchIdInSlot(slot));
+            for(int slot=2;slot<SlotCount;slot++)
+            {
+                if (!Add(slot,FishInSlot(slot),CatchIdInSlot(slot))) continue;
+                foreach (var extra in stackedCatch)
+                    if (extra.slot==slot && !Add(slot,FishInSlot(slot),extra.item.id)) break;
+            }
             if(loaded.Count==0)return 0;
             if(!persist())
             {
@@ -308,9 +316,9 @@ namespace Raid
 
         internal bool AcceptGoshaCatch(FishActor fish)
         {
-            int slot=FreePocket();
+            int slot=CatchPocket(fish);
             if(!IsServerInitialized || HandsFull || slot<0 || Motor.IsHelpless || Motor.IsTrapped)return false;
-            SetPocket(slot,new PocketItem { species=fish.NetworkObject,id=fish.CargoId });
+            PushCatch(slot,new PocketItem { species=fish.NetworkObject,id=fish.CargoId });
             return true;
         }
 
@@ -330,7 +338,7 @@ namespace Raid
         public bool ResistPocketTheft()
         {
             if(pocketTheftShieldUsed || PocketCount==0 ||
-               (RaidWorld.Instance?.SkillRank(Motor,SkillLine.Pockets)??0)<3)return false;
+               RaidWorld.Instance?.HasSkill(Motor,SkillLine.ExpeditionSuit)!=true)return false;
             pocketTheftShieldUsed=true;
             return true;
         }

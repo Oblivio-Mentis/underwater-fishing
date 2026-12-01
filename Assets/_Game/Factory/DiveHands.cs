@@ -236,7 +236,8 @@ namespace Raid
                 }
                 else if(s<0&&push>0&&heldKind==null&&!ball&&!cuddling&&!displayedHeavy)
                 {
-                    wrist=Vector3.Lerp(wrist,new Vector3(-.059f,-.084f,.46f),push);
+                    var touch=Vector3.Lerp(new Vector3(-.059f,-.084f,.46f),new Vector3(-.17f,-.34f,.46f),monitorRest);
+                    wrist=Vector3.Lerp(wrist,touch,push);
                     angles=Quaternion.Slerp(Quaternion.Euler(angles),Quaternion.Euler(-12,1,12),push).eulerAngles;
                 }
                 bool support=ranged && s<0;

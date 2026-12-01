@@ -22,3 +22,19 @@ delegating. Use the pinned Kimi 2.8.1 runner (2.8.0 failed session continuation)
 - Infrastructure setup alone does not authorize new gameplay or technology-tree work.
 
 Existing project conventions in CLAUDE.md remain relevant to game development.
+
+При необходимости создания новых 3D-ассетов используй
+Tripo Studio MCP.
+
+Перед массовой генерацией составляй список необходимых
+моделей и оценивай расход кредитов.
+
+Не запускай повторную генерацию, пока предыдущая задача
+не завершилась.
+
+По возможности дорабатывай полученные модели в Blender
+вместо повторной платной генерации.
+
+Не расходуй кредиты сверх согласованного бюджета.
+
+Проверяй готовые ассеты непосредственно в Unity.

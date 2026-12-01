@@ -97,7 +97,16 @@ namespace Raid
                 actor.latchBackout=plan.latchBackout;
                 actor.data.shieldContact=plan.data.shieldContact;
             }
-            var s=Defense;if(slot>=0)s.promoted|=1UL<<slot;defenseState.Value=s;
+            var s=Defense;
+            if(slot>=0)s.promoted|=1UL<<slot;
+            if(group>0)
+            {
+                if(!s.waveTelemetryValid || s.wave!=group){s.wave=group;s.waveTotal=0;s.waveRemaining=0;}
+                s.waveTelemetryValid=true;
+                s.waveTotal++;
+                s.waveRemaining++;
+            }
+            defenseState.Value=s;
             return true;
         }
 
@@ -150,9 +159,9 @@ namespace Raid
             a.nextRoute=0;
         }
 
-        bool EligibleVictim(DiverMotor diver) =>
+        bool EligibleVictim(DiverMotor diver, bool ocean=false) =>
             diver && diver.IsServerInitialized && !diver.IsDead && !diver.IsInside && !diver.IsHelpless &&
-            !diver.IsTrapped && !diver.CheatNoclip;
+            !diver.IsTrapped && !diver.IsHiddenFromPredators && (ocean || !diver.CheatNoclip);
 
         float RaidSearchRadius=>Mathf.Max(defenseTuning.squidTongueRange*2.8f,DefenseAtmosphereView.Stock.orbitRadius*1.25f);
 
@@ -183,7 +192,7 @@ namespace Raid
             float best=range;
             foreach(var diver in DiverMotor.ServerDivers)
             {
-                if(!EligibleVictim(diver) || (a.data.kind==DefenseSpecies.Abductor ||
+                if(!EligibleVictim(diver,a.data.ocean) || (a.data.kind==DefenseSpecies.Abductor ||
                     a.data.ocean && a.data.kind is (DefenseSpecies.Remora or DefenseSpecies.Thief)) && !diver.CanBeRaidCaptive)continue;
                 Vector3 point=diver.transform.position+Vector3.up*.55f;
                 float score=Vector3.Distance(a.data.position,point);
@@ -1168,7 +1177,11 @@ namespace Raid
             var flank=Vector3.Cross(Vector3.up,offset.normalized).normalized;
             float side=a.data.id%2==0?1:-1;
             var step=flank*(side*4.8f)+Vector3.up*.6f;
-            if(!DefensePathClear(a.data.position,a.data.position+step,a.target))step=Vector3.up*2.4f-step;
+            if(!DefenseSwimLegClear(a.data.position,a.data.position+step,a.target,a))
+            {
+                step=Vector3.up*2.4f-step;
+                if(!DefenseSwimLegClear(a.data.position,a.data.position+step,a.target,a))return false;
+            }
             a.goal=a.data.position+step;
             a.nextFlank=DefenseClock+7f;
             SetPose(a,AttackerPose.Retreat,1.12f);
@@ -1415,6 +1428,8 @@ namespace Raid
                 activeRaid.remainingCarriers=Mathf.Max(0,activeRaid.remainingCarriers-1);
             activeRaid.spent=Mathf.Min(activeRaid.budget,activeRaid.spent+a.cost);
             var stateCopy=Defense;stateCopy.spent=activeRaid.spent;
+            if(stateCopy.waveTelemetryValid && stateCopy.wave==a.data.group)
+                stateCopy.waveRemaining=Mathf.Max(0,stateCopy.waveRemaining-1);
             defenseState.Value=stateCopy;
             if(a.collider)Destroy(a.collider.gameObject);
             attackers.RemoveAt(index);

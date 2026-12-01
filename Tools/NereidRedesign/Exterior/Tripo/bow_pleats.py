@@ -108,7 +108,7 @@ def publish(points,path=FBX):
     delta=np.linalg.norm(points-neutral_rings().reshape(-1,3),axis=1)
     print(f"Attached muscle relief: {sum(delta>.001)} skin vertices; maximum {delta.max():.2f} m; topology unchanged.")
 
-def skin_preview(mat):
+def skin_preview(mat,gill=False):
     """Expose FBX pigment as three labelled mixing controls in Blender's Material Preview."""
     mat.use_nodes=True
     nodes=mat.node_tree.nodes
@@ -130,8 +130,11 @@ def skin_preview(mat):
         else:link(base,node.inputs[1])
         node.inputs[2].default_value=(*tissue,1)
         return node.outputs["Color"]
-    ventral=mix("Ventral tissue",(-210,80),.79,split.outputs["Green"],(.395,.167,.291),(.48,.20,.245))
-    band=mix("Flank markings",(75,200),.94,split.outputs["Red"],ventral,(.166,.075,.137))
+    base=(.354,.14,.222) if gill else (.395,.167,.291)
+    exposed=(.455,.178,.214) if gill else (.48,.20,.245)
+    dark=(.176,.068,.126) if gill else (.166,.075,.137)
+    ventral=mix("Ventral tissue",(-210,80),.79,split.outputs["Green"],base,exposed)
+    band=mix("Flank markings",(75,200),.94,split.outputs["Red"],ventral,dark)
     link(band,surface.inputs["Base Color"])
 
 def add_to_source():
@@ -142,18 +145,24 @@ def add_to_source():
     try:
         bpy.ops.import_scene.fbx(filepath=str(FBX),use_custom_normals=False,colors_type="LINEAR")
         from Tripo import bow_anatomy
-        _,_,geometries,original,_=bow_anatomy.prepare(enlarged=False)
-        fitted={name:bow_anatomy.pressure_body(points) for name,points in original.items()}
+        _,_,geometries,original,faces=bow_anatomy.prepare(enlarged=False)
+        fitted,tags=bow_anatomy.fitted_arms(original,faces)
         rest=np.load(bow_anatomy.ARCHIVE)
         for obj in scene.objects:
             if obj.name not in fitted:continue
-            if obj.name==SKIN:
+            if obj.name in tags:
+                uv=obj.data.uv_layers["Feelers"]
+                for loop in obj.data.loops:
+                    uv.data[loop.index].uv=tags[obj.name][loop.vertex_index]
+            if obj.name in (SKIN,bow_anatomy.NAMES[3]):
                 layers=obj.data.color_attributes
                 old=layers.get(bow_anatomy.PIGMENT)
                 if old is not None:layers.remove(old)
                 colors=layers.new(bow_anatomy.PIGMENT,'FLOAT_COLOR','POINT')
-                native=bow_anatomy.colorfield(geometries[SKIN])
-                source=field(native,b"Colors").props[0] if native else bow_anatomy.pigment(fitted[SKIN]).ravel()
+                native=bow_anatomy.colorfield(geometries[obj.name])
+                if native:source=field(native,b"Colors").props[0]
+                elif obj.name==SKIN:source=bow_anatomy.pigment(fitted[SKIN]).ravel()
+                else:source=bow_anatomy.sucker_pigment(len(fitted[obj.name]),faces[obj.name]).ravel()
                 colors.data.foreach_set("color",np.asarray(source,dtype=np.float32))
                 layers.active_color=colors
             obj["nereid_anatomy_mesh"]=obj.name
@@ -172,7 +181,7 @@ def add_to_source():
                 for end,color in swatches.items():
                     if mat.name.startswith("Nereid_Creature"+end):
                         mat.diffuse_color=(*color,1)
-                        if end=="Skin":skin_preview(mat)
+                        if end in ("Skin","Gill"):skin_preview(mat,gill=end=="Gill")
     finally:bpy.context.window.scene=previous
 
 def publish_source():

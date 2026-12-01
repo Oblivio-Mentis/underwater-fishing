@@ -49,13 +49,12 @@ namespace Raid
         }
         public int FoodValue(int baseOffering)
         {
-            int category=TeamValue(baseOffering<=2 ? SkillLine.SmallRation : SkillLine.LargeRation);
-            return checked(baseOffering*(FoodScale+TeamValue(SkillLine.Nutrition)+category));
+            return checked(baseOffering*(FoodScale+TeamValue(SkillLine.Nutrition)));
         }
 
         public MaterialCost ProcessPreview(CatchItem item, ProgressionTuning tuning)
         {
-            int scale=100+TeamValue(SkillLine.Separator)+TeamValue(SkillLine.WasteFree);
+            int scale=100+TeamValue(SkillLine.Separator);
             return new MaterialCost(checked(item.biomass*(scale+TeamValue(SkillLine.Biomass))),
                 checked(item.chitin*(scale+TeamValue(SkillLine.Chitin))),
                 checked(item.scrap*(scale+TeamValue(SkillLine.Scrap))),
@@ -89,6 +88,7 @@ namespace Raid
             projection.goshaDen=new List<GoshaJunkKind>(goshaDen);
             projection.tank=tank.ConvertAll(item=>item.PublicCopy());
             projection.cargo=cargo.ConvertAll(item=>item.PublicCopy());
+            projection.reservoirSelection=reservoirSelection.ConvertAll(item=>new ReservoirSpeciesSelection{species=item.species,count=item.count});
             projection.feedingTimer=null;
             projection.feedingHistory=null;
             projection.cycleFoodPeak=projection.cycleDivertedFood=0;
@@ -100,39 +100,50 @@ namespace Raid
         public bool TryPurchase(PlayerProgress buyer, SkillId id, int treasuryRevision, int personalRevision,
             ProgressionTuning tuning, Func<bool> persist, out string reason)
         {
-            var perk=SkillTreeDefinition.Get(id);
+            if (buyer == null || Player(buyer.key) != buyer) { reason = "Профиль не подключён"; return false; }
+            return CommitPerk(buyer, SkillTreeDefinition.Get(id), treasuryRevision, personalRevision, tuning, persist, out reason);
+        }
+
+        bool CommitPerk(PlayerProgress buyer, SkillNode perk, int treasuryRevision, int personalRevision,
+            ProgressionTuning tuning, Func<bool> persist, out string reason)
+        {
             if(!CanBuyUpgrades){reason="Покупка улучшений доступна ночью";return false;}
-            if(buyer==null || Player(buyer.key)!=buyer){reason="Профиль не подключён";return false;}
-            if(perk==null){reason="Неизвестный узел";return false;}
+            if(perk==null || (!perk.Team && buyer==null)){reason="Неизвестный узел или достигнут максимум";return false;}
+            if (!string.IsNullOrEmpty(perk.Definition.blocker)) { reason=perk.Definition.blocker; return false; }
+            var id=perk.Id;
             var owned=perk.Team ? teamSkills : buyer.skills;
             if(owned.Contains(id)){reason="Ранг уже куплен";return false;}
-            if(treasuryRevision!=teamRevision || personalRevision!=buyer.revision)
+            if(treasuryRevision!=teamRevision || (buyer!=null && personalRevision!=buyer.revision))
             {reason="Баланс обновился. Повторите покупку";return false;}
             if(!SkillTreeDefinition.IsAvailable(id,owned)){reason="Сначала купите предыдущий ранг";return false;}
             if(!Treasury.Covers(perk.Cost)){reason="Не хватает материалов";return false;}
-            if(teamRevision==int.MaxValue || buyer.revision==int.MaxValue){reason="Достигнут предел ревизий";return false;}
+            if(teamRevision==int.MaxValue || buyer?.revision==int.MaxValue){reason="Достигнут предел ревизий";return false;}
 
             var before=Treasury;
             float oldHunger=hungerRemaining, oldHoist=hoistRemaining;
-            float hungerCycle=HungerInterval(tuning), hoistCycle=HoistDuration(hoistPhase,tuning);
+            bool adjustHoist = tuning != null && hoistPhase != HoistPhase.Loading &&
+                (perk.Line is SkillLine.Winch or SkillLine.Industrial);
+            float hoistCycle = adjustHoist ? HoistDuration(hoistPhase,tuning) : 1;
             owned.Add(id);
             Treasury=before.Subtract(perk.Cost);
             teamRevision++;
             if(!perk.Team)buyer.revision++;
-            if(perk.Line==SkillLine.Satiety)hungerRemaining=oldHunger*HungerInterval(tuning)/hungerCycle;
-            if(hoistPhase!=HoistPhase.Loading && (perk.Line is SkillLine.Winch or SkillLine.Industrial))
-                hoistRemaining=oldHoist*HoistDuration(hoistPhase,tuning)/hoistCycle;
-            if(!persist())
+            if(adjustHoist)hoistRemaining=oldHoist*HoistDuration(hoistPhase,tuning)/hoistCycle;
+            bool committed = false;
+            try { committed = persist == null || persist(); }
+            finally
             {
-                owned.Remove(id);
-                Treasury=before;
-                teamRevision=treasuryRevision;
-                buyer.revision=personalRevision;
-                hungerRemaining=oldHunger;
-                hoistRemaining=oldHoist;
-                reason="Ошибка записи. Материалы остались в казне";
-                return false;
+                if (!committed)
+                {
+                    owned.Remove(id);
+                    Treasury=before;
+                    teamRevision=treasuryRevision;
+                    if (buyer != null) buyer.revision=personalRevision;
+                    hungerRemaining=oldHunger;
+                    hoistRemaining=oldHoist;
+                }
             }
+            if (!committed) { reason="Ошибка записи. Материалы остались в казне"; return false; }
             reason=perk.Name;
             return true;
         }

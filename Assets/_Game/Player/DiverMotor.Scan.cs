@@ -17,7 +17,7 @@ namespace Raid
             var world=RaidWorld.Instance;
             if(world==null || IsHelpless || IsTrapped || IsInside || world.TravelRemaining>0 || Time.time<scanReadyAt)return;
             int rank=world.SkillRank(this,SkillLine.Scanner);
-            float radius=Mathf.Clamp(world.SkillValue(this,SkillLine.Scanner),0,35);
+            float radius=world.SkillValue(this,SkillLine.Scanner) + world.progression.wristScannerBaseRange;
             if(radius<=0)return;
             scanReadyAt=Time.time+world.progression.scanCooldown;
             var eye=transform.position+Vector3.up*.6f;

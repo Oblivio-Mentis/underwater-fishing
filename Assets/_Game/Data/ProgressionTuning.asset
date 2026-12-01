@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: ProgressionTuning
   m_EditorClassIdentifier: Raid.Progression::Raid.ProgressionTuning
   feeding:
-    minFeedingTime: 240
-    maxFeedingTime: 420
+    minFeedingTime: 600
+    maxFeedingTime: 780
     feedingStartSeconds: 45
     nightSeconds: 180
-    strongReliefMin: 0.8
-    softReliefMin: 0.6
+    strongReliefMin: 0.8923077
+    softReliefMin: 0.7846154
     softStockMin: 0.9
     softStockMax: 1.2
     surplusFoodRatio: 1.5
@@ -40,7 +40,7 @@ MonoBehaviour:
   foodGrowthPerCycle: 1.17
   foodHardCap: 2500
   maximumFoodCarry: 3
-  hungerInterval: 300
+  hungerInterval: 600
   hungerWindow: 0.16
   maximumStockLossFraction: 0.35
   maximumStockLossCount: 4

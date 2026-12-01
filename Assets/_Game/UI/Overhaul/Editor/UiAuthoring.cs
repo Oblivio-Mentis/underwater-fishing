@@ -29,14 +29,13 @@ namespace Raid.UI.Editor
                 foreach(var atlas in font.atlasTextures)AssetDatabase.AddObjectToAsset(atlas,font);
                 EditorUtility.SetDirty(font);
             }
-            var root=Object.FindAnyObjectByType<UiRoot>();if(root==null)root=new GameObject("RAID011 UI Root",typeof(RectTransform)).AddComponent<UiRoot>();
-            root.font=font;
             var session=Object.FindAnyObjectByType<RaidSession>();
             if(session!=null && session.menuCamera!=null)
             {
                 var camera=session.menuCamera;camera.transform.position=new Vector3(-25,7,24);camera.transform.rotation=Quaternion.LookRotation(new Vector3(-2,1,-3)-camera.transform.position);camera.fieldOfView=64;
             }
             EditorSceneManager.SaveScene(scene,ScenePath);AssetDatabase.SaveAssets();
+            UiPrefabAuthoring.BuildAll();
             Debug.Log("[RAID011] Separate interface scene saved; NEREID assets, SceneIds and colliders retained.");
         }
     }

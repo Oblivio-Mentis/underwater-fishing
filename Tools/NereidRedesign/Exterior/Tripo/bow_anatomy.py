@@ -5,7 +5,7 @@ from array import array
 from collections import defaultdict
 import numpy as np
 from mathutils.bvhtree import BVHTree
-from Tripo import bow_pleats as base
+from Tripo import arm_surface, bow_pleats as base
 
 NAMES=("Nereid_CreatureSkin","Nereid_CreatureDark","Nereid_CreatureEye","Nereid_CreatureGill")
 HERE=Path(__file__).resolve().parent
@@ -45,7 +45,32 @@ def pressure_body(points):
     fitted[:,2]=points[:,2]+.80*past*past/(past+2.5)
     return fitted
 
-def prepare(enlarged=True):
+def extend_tentacles(skin, faces):
+    """Resize the eight existing arms after fitting the mantle. Keep every attachment fixed."""
+    fitted=skin.copy()
+    t=np.linspace(0,1,43)
+    extension=smooth((t-.12)/.63)
+    girth=smooth((t-.12)/.40)
+    for indices in pieces(len(skin),faces):
+        if len(indices)!=43*18:
+            continue
+        rings=skin[indices].reshape(43,18,3)
+        centers=rings.mean(axis=1)
+        reach=(centers-centers[5])*extension[:,None]*np.array([.46,.38,.49])
+        section=(rings-centers[:,None,:])*(1+.46*girth[:,None,None])
+        fitted[indices]=(centers[:,None,:]+reach[:,None,:]+section).reshape(-1,3)
+    return fitted
+
+
+def fitted_arms(original, polys):
+    fitted={name:pressure_body(points) for name,points in original.items()}
+    fitted[NAMES[0]]=extend_tentacles(fitted[NAMES[0]],polys[NAMES[0]])
+    parts={name:pieces(len(points),polys[name]) for name,points in original.items()}
+    with np.load(ARCHIVE) as neutral:
+        tags=arm_surface.fit(neutral,fitted,parts)
+    return fitted,tags
+
+def prepare(enlarged=True, arm_tags=None):
     root,version,_=base.skin_tree(base.FBX)
     geometry={g.props[1].split(b"\0")[0].decode():g for g in base.field(root,b"Objects").elems if g.id==b"Geometry"}
     neutral=np.load(ARCHIVE)
@@ -154,7 +179,8 @@ def prepare(enlarged=True):
                     deformed[j]=centre+delta*(1+.62*weight)+weight*np.array([-side*2.15,(4.8-centre[1])*.34,.26])
                 verts[ids]=deformed.reshape(-1,3)
     if enlarged:
-        result={name:pressure_body(points) for name,points in result.items()}
+        result,tags=fitted_arms(result,polys)
+        if arm_tags is not None:arm_tags.update(tags)
     return root,version,geometry,result,polys
 
 def update_normals(part,points,original,polys):
@@ -222,17 +248,35 @@ def write_pigment(part,values):
         part.elems.insert(part.elems.index(first_layer),current)
     base.field(current,b"Colors").props[0]=array('d',np.clip(values,0,1).ravel())
 
-def publish(overrides=None,output=None,paint=None):
-    root,version,geometry,fitted,polys=prepare()
+def sucker_pigment(count,polys):
+    colors=np.ones((count,4))
+    # Dark skirt, warm rolled lip and shaded well. The other gill tissue keeps its material tint.
+    rings=[(.78,.28,.7),(.35,.76,.14),(.02,1,0),(0,1,0),(.30,.72,.28),(.91,.18,.86),(1,.05,1)]
+    for ids in pieces(count,polys):
+        if len(ids)==70:
+            colors[ids,:3]=np.repeat(rings,10,axis=0)
+    return colors
+
+def publish(overrides=None,output=None,paint=None,gill_paint=None):
+    tags={}
+    root,version,geometry,fitted,polys=prepare(arm_tags=tags)
     for name,points in fitted.items():
         part=geometry[name]
         current=np.asarray(base.field(part,b"Vertices").props[0]).reshape(-1,3)
         target=overrides[name] if overrides is not None else points
         if target.shape!=current.shape:raise ValueError("Preserve vertex count in "+name)
         update_normals(part,target,current,polys[name])
+        if name in tags:
+            layer=next(e for e in part.elems if e.id==b"LayerElementUV" and base.field(e,b"Name").props[0]==b"Feelers")
+            base.field(layer,b"UV").props[0]=array('d',tags[name].ravel())
+            corners=base.field(part,b"PolygonVertexIndex").props[0]
+            base.field(layer,b"UVIndex").props[0]=array(corners.typecode,(i if i>=0 else ~i for i in corners))
     skin=geometry[NAMES[0]]
     if paint is not None:write_pigment(skin,paint)
     elif colorfield(skin) is None:write_pigment(skin,pigment(fitted[NAMES[0]]))
+    gill=geometry[NAMES[3]]
+    if gill_paint is not None:write_pigment(gill,gill_paint)
+    elif colorfield(gill) is None:write_pigment(gill,sucker_pigment(len(fitted[NAMES[3]]),polys[NAMES[3]]))
     eyes=geometry["Nereid_CreatureEye"]
     if colorfield(eyes) is None:
         neutral=np.load(ARCHIVE)["Nereid_CreatureEye"]
@@ -262,4 +306,10 @@ def from_scene():
     if colors is None or colors.domain!="POINT":raise ValueError("Keep the Bathyal pigmentation point color layer.")
     raw=np.empty(len(colors.data)*4,dtype=np.float32)
     colors.data.foreach_get("color",raw)
-    publish(edits,paint=raw.reshape((-1,4)))
+    gill=next(o for o in view.objects if o.get("nereid_anatomy_mesh")==NAMES[3])
+    lining=gill.data.color_attributes.get(PIGMENT)
+    gill_paint=None
+    if lining is not None and lining.domain=="POINT":
+        gill_paint=np.empty((len(lining.data),4),dtype=np.float32)
+        lining.data.foreach_get("color",gill_paint.ravel())
+    publish(edits,paint=raw.reshape((-1,4)),gill_paint=gill_paint)

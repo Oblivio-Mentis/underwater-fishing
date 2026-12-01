@@ -54,13 +54,13 @@ namespace Raid
     [Serializable]
     public sealed partial class TeamProgress
     {
-        public const int CurrentSchema = 9;
+        public const int CurrentSchema = 10;
         public int schemaVersion = CurrentSchema;
         public int biomass, chitin, scrap, electronics;
         public long lifetimeCatch;
         public bool goshaMet,goshaTamed;
         public int expeditionDepth = 1;
-        public int highestDepth => TeamRank(SkillLine.Hull)>0 ? 2 : 1;
+        public int highestDepth => HasTeamLine(SkillLine.DeepVessel) ? 2 : 1;
         public int rationCyclesUntilReady;
         public float hungerRemaining = 300f;
         [UnityEngine.SerializeField] float hungerWindowRoll = .5f;
@@ -79,7 +79,7 @@ namespace Raid
             checked((tuning!=null ? tuning.reservoirCapacity : 24) + TeamValue(SkillLine.Reservoir));
         public bool CanVisitDepth(int depth) => depth >= 1 && depth <= highestDepth;
 
-        public float HungerInterval(ProgressionTuning tuning) => Math.Max(1f, tuning.hungerInterval*(1+TeamFactor(SkillLine.Satiety)));
+        public float HungerInterval(ProgressionTuning tuning) => Math.Max(1f, tuning.hungerInterval + TeamValue(SkillLine.Satiety));
 
         public float HungerWindowSeconds(ProgressionTuning tuning) => gameCycleVersion>0 ? dayMaxTime-dayMinTime : HungerInterval(tuning)*UnityEngine.Mathf.Clamp(tuning.hungerWindow,0,.5f);
         public float HungerUntilRisk(ProgressionTuning tuning) =>
@@ -94,7 +94,7 @@ namespace Raid
         }
 
         public int StockLossLimit(ProgressionTuning tuning) => Math.Min(Math.Max(0,tuning.maximumStockLossCount),
-            (int)Math.Floor(tank.Count * Math.Max(0f,Math.Min(1f,tuning.maximumStockLossFraction)) * (1-TeamFactor(SkillLine.CargoDefense))));
+            (int)Math.Floor(tank.Count * Math.Max(0f,Math.Min(1f,tuning.maximumStockLossFraction))));
 
         public bool LoadCargo(CatchItem item, ProgressionTuning tuning)
         {
@@ -169,7 +169,7 @@ namespace Raid
                 HoistPhase.Returning=>tuning.returningSeconds*(1-TeamFactor(SkillLine.Industrial)),
                 _=>0
             };
-            return Math.Max(.01f, interval/(1+TeamFactor(SkillLine.Winch)));
+            return Math.Max(.01f, phase == HoistPhase.Returning ? interval : interval/(1+TeamFactor(SkillLine.Winch)));
         }
 
         public MaterialCost TickHoist(float dt, ProgressionTuning tuning)
@@ -285,7 +285,7 @@ namespace Raid
         public int ApplyStockLoss(ProgressionTuning tuning, float severity = 1f)
         {
             if (float.IsNaN(severity) || float.IsInfinity(severity)) throw new ArgumentOutOfRangeException(nameof(severity));
-            float fraction = Math.Max(0f, Math.Min(1f, tuning.maximumStockLossFraction)) * Math.Max(0f, Math.Min(1f, severity)) * (1-TeamFactor(SkillLine.CargoDefense));
+            float fraction = Math.Max(0f, Math.Min(1f, tuning.maximumStockLossFraction)) * Math.Max(0f, Math.Min(1f, severity));
             int count = Math.Min(Math.Max(0, tuning.maximumStockLossCount), (int)Math.Floor(tank.Count * fraction));
             if (count > 0) tank.RemoveRange(tank.Count - count, count);
             return count;
@@ -304,6 +304,7 @@ namespace Raid
                 tank == null || cargo == null || deliveredIds == null)
                 throw new InvalidOperationException("Invalid team progress data.");
             ValidateSkills();
+            ValidateReservoirSelection();
             ValidateTechnologies();
             ValidateTechInventory();
             ValidateTechRigs();

@@ -170,7 +170,7 @@ namespace Raid
                 rig.progress = Fishery.cageLurePulse;
                 if (threats) threats.AdvertiseCage(point,bait,Fishery.cageLureRadius,bait == null,GearFeature(rig,"capacity"));
             }
-            if (GearFeature(rig,"select") && CageTarget(rig) != null) BeginCageClose(rig);
+            if (GearFeature(rig,"auto") && CageTarget(rig) != null) BeginCageClose(rig);
         }
     }
 }

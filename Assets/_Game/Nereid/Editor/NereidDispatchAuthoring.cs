@@ -124,18 +124,7 @@ namespace Raid.Nereid.Editor
             Disk(cap,"Visible piston skirt",new Vector3(0,0,.044f),.411f,.147f,body);
             Disk(cap,"Palm pad",new Vector3(0,0,-.025f),.433f,.052f,frame);
             var contact = Pivot(cap,"Palm contact",new Vector3(0,0,-.055f));
-            if (rest)
-            {
-                var plate = Pivot(contact, "СОН • гравировка толкателя", new Vector3(0,0,-.0015f));
-                var faceText = plate.gameObject.AddComponent<TMPro.TextMeshPro>();
-                faceText.text = "СОН";
-                faceText.alignment = TMPro.TextAlignmentOptions.Center;
-                faceText.rectTransform.sizeDelta = new Vector2(.34f,.11f);
-                faceText.fontSize = 1;
-                faceText.fontStyle = TMPro.FontStyles.Bold;
-                faceText.color = new Color(.85f,.92f,.88f);
-                faceText.raycastTarget = false;
-            }
+            if (rest) RestIcon(contact);
             else
             {
                 var icon = Pivot(contact,feed?"Feed • toothed jaws":"Process • recovery cycle",Vector3.zero).gameObject;
@@ -153,6 +142,25 @@ namespace Raid.Nereid.Editor
             button.cap=cap; button.palmContact=contact; button.hitFace=collider;
             station.dispatchButton=button;
             station.screenAnchor=contact;
+        }
+
+        internal static bool FitRestIcon(ShipConsole station)
+        {
+            var palm = station.dispatchButton.palmContact;
+            if (palm.Find("Crescent and star")) return false;
+            foreach (var label in palm.GetComponentsInChildren<TMPro.TextMeshPro>(true))
+                if (label.text == "СОН") Object.DestroyImmediate(label.gameObject);
+            RestIcon(palm);
+            return true;
+        }
+
+        static void RestIcon(Transform contact)
+        {
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(Root+"Meshes/Rest key - crescent and star.asset");
+            if (!mesh) throw new System.InvalidOperationException("The rest key needs its authored crescent mark.");
+            var icon = Pivot(contact, "Crescent and star", new Vector3(0,0,-.0015f)).gameObject;
+            icon.AddComponent<MeshFilter>().sharedMesh = mesh;
+            icon.AddComponent<MeshRenderer>().sharedMaterial = Signal("Dispatch key inlay",new Color(.85f,.9f,.83f));
         }
 
         static Material Signal(string name,Color tint)

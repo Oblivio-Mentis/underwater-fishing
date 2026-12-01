@@ -41,12 +41,17 @@ namespace Raid
         public AnimationCurve foodGrowthCurve = new();
         [Min(12)] public int foodHardCap = 2500;
         [Min(0)] public int maximumFoodCarry = 3;
-        [Min(1f)] public float hungerInterval = 300f;
+        [Min(1f)] public float hungerInterval = FeedingTimerSettings.DefaultMinimum;
         [Tooltip("Fraction of the feeding interval during which the deadline may occur.")]
         [Range(0f,.5f)] public float hungerWindow = .16f;
         [Range(0f, 1f)] public float maximumStockLossFraction = .35f;
         [Min(0)] public int maximumStockLossCount = 4;
         [Header("Personal active skills")]
+        [Range(0,1)] public float oxygenSurgeBoost = .20f;
+        [Header("V6 provisional safety settings")]
+        [Min(0)] public float wristScannerBaseRange = 8f;
+        [Range(0,1)] public float cloakHealthThreshold = .15f;
+        [Range(0,1)] public float cloakBaseCatchLoss = .5f;
         public string hydroBinding="<Keyboard>/b";
         [Min(.1f)] public float hydroSeconds=1f,hydroCooldown=12f;
         [Min(.1f)] public float swimStartAcceleration=22f, swimBrakingAcceleration=34f;

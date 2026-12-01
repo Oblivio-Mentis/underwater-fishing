@@ -21,7 +21,7 @@ namespace Raid
         readonly System.Collections.Generic.Dictionary<int,float> unreachableJunk=new();
         int huntJunk=-1,usefulBeforeJunk=1;
         float denBuildTime,junkRetryAt;
-        bool CanBuildDen => DeliveryRank>=3;
+        bool CanBuildDen => DeliveryRank>0;
 
         // Loose finds belong to the current dive; placed pieces live in the campaign.
         internal static readonly Vector2[] JunkSpots={

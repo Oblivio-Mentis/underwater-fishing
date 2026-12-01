@@ -278,219 +278,57 @@ namespace Raid.UI
             yield return new WaitForSecondsRealtime(.5f);
 
             yield return AimHost(screen);
+            Ui.QaPointAtMonitor();
+            yield return Send("reticle_aim",station.name);
+            yield return Send("reticle_hover");
+            yield return Wait("Two clients using the physical V6 station",()=>Ui.Page==UiPage.SkillTree && Remote()?.page=="SkillTree");
+
+            var offer=SkillTreeDefinition.Id(SkillLine.Nutrition,1);
+            var cost=SkillTreeDefinition.Get(offer).Cost;
+            world.Team.Treasury=new MaterialCost(10000000,10000000,10000000,10000000);
+            world.Team.gamePhase=GameCyclePhase.Day;
+            world.Team.dayElapsed=0;
+            yield return new WaitForSecondsRealtime(.45f);
+            int revision=world.Team.teamRevision;
+            var funds=world.Team.Treasury;
+            world.RequestSkill(offer,revision,a.revision);
+            yield return new WaitForSecondsRealtime(.45f);
+            Check("Day rejects a funded team purchase",!world.Team.teamSkills.Contains(offer) && world.Team.Treasury.Equals(funds));
+
+            world.Team.gamePhase=GameCyclePhase.Night;
+            world.Team.nightRemaining=600;
+            yield return Wait("Night replicated to the peer",()=>RemoteTeam()?.gamePhase==GameCyclePhase.Night);
+            yield return ClickHost("Skill category 0");
+            yield return ClickHost("Skill category 2");
+            yield return ClickHost("fins.fins1",true);
+            yield return Wait("Local rank applied",()=>a.skills.Contains(SkillTreeDefinition.Id(SkillLine.Fins,1)));
+            Check("Personal speed rank belongs only to its buyer",SkillTreeDefinition.Rank(b.skills,SkillLine.Fins)==0);
+            Ui.skills.Back();
+            Ui.skills.Back();
+            yield return new WaitForSecondsRealtime(.45f);
+            yield return ClickHost("Skill category 1");
+            yield return ClickPeer("Skill category 1");
+            yield return ClickHost("Skill category 3");
+            yield return ClickPeer("Skill category 3");
+            yield return AimHost(Ui.skills.graph.GetComponentsInChildren<UiSkillNodeView>().Single(node=>node.skill==offer).transform);
+            yield return Send("reticle_aim","feed.prep1");
+            funds=world.Team.Treasury;
+            revision=world.Team.teamRevision;
             if(recordClip)
             {
                 recording=true;
                 StartCoroutine(CaptureClip());
-                yield return new WaitForSecondsRealtime(.5f);
             }
-            else
-            {
-                report.gameplay=new FrameSample();
-                yield return MeasureFrames(report.gameplay);
-            }
-            Check("Aiming opens the physical dial",Ui.QaPointAtMonitor() && Ui.Page==UiPage.SkillTree);
-            yield return Send("reticle_aim",station.name);
-            yield return new WaitForSecondsRealtime(.25f);
-            yield return Send("reticle_hover");
-            yield return Wait("Both clients show the physical dial",()=>Remote()?.page=="SkillTree" &&
-                Ui.GetComponentsInChildren<SkillSectorButton>().Count(v=>v.IsActive())==SkillSectorGraphic.Sectors);
-            var hostCamera=host.GetComponentInChildren<Camera>();
-            Check("Monitor has no animation toggle",Ui.GetComponentsInChildren<UnityEngine.UI.Button>()
-                .All(button=>button.name!="ProgressionMotion"));
-            Check("Physical monitor reserves the pointer and keeps the normal camera FOV",
-                UiInputGate.PointerReserved && UiInputGate.MonitorLook &&
-                Mathf.Abs(hostCamera.fieldOfView-Ui.Settings.fov)<.4f);
-            UiQaProbe.CapturePeerCamera(Path.Combine(folder,"01-radial-720.png"));
-            yield return Send("capture","01-radial-1080.png");
-
-            yield return ClickHost("Sector0");
-            yield return Wait("Harpoon detail displays 31 real rank nodes",()=>Ui.GetComponentsInChildren<SkillPurchaseButton>().Length==31);
-            yield return new WaitForSecondsRealtime(.63f);
-            if(!recordClip)
-            {
-                yield return AimHost(screen);
-                report.branch=new FrameSample();
-                yield return MeasureFrames(report.branch);
-            }
-            var cableI=SkillTreeDefinition.Id(SkillLine.Cable,1);
-            Check("Fresh campaign treasury begins empty",world.Team.Treasury.Equals(default(MaterialCost)));
-            yield return OpenNightShop(cableI,a);
-            yield return ClickHost("harpoon.cable.01");
-            yield return AimHost(screen);
-            UiQaProbe.CapturePeerCamera(Path.Combine(folder,"02-cable-no-materials-720.png"));
-            int emptyRevision=world.Team.teamRevision;
-            world.RequestSkill(cableI,emptyRevision,a.revision);
-            yield return new WaitForSecondsRealtime(.35f);
-            Check("Insufficient materials leave the skill, wallet and revision unchanged",
-                !a.skills.Contains(cableI) && world.Team.teamRevision==emptyRevision &&
-                world.Team.Treasury.Equals(default(MaterialCost)));
-            world.Team.Treasury=new MaterialCost(200,200,200,200);
-            yield return Wait("Both screens receive the shared trial treasury",
-                ()=>world.View?.Treasury.biomass==200 && RemoteTeam()?.Treasury.biomass==200);
-            yield return ClickHost("harpoon.cable.03");
-            yield return AimHost(screen);
-            UiQaProbe.CapturePeerCamera(Path.Combine(folder,"02-cable-iii-locked-720.png"));
-            var before=world.Team.Treasury;
-            var cableIII=SkillTreeDefinition.Id(SkillLine.Cable,3);
-            world.RequestSkill(cableIII,world.Team.teamRevision,a.revision);
-            yield return new WaitForSecondsRealtime(.35f);
-            Check("Server refuses III without II",!a.skills.Contains(cableIII) && world.Team.Treasury.Equals(before));
-
-            var inner=Ui.GetComponentsInChildren<RectTransform>().First(r=>r.name=="ProgressionGraphViewport");
-            var graph=inner.Find("Skill branch graph") as RectTransform;
-            Vector2 openSpace=inner.rect.center+new Vector2(0,-241);
-            host.LookAtConsole(inner.TransformPoint(openSpace));
-            yield return new WaitForSecondsRealtime(.30f);
-            Ui.QaScrollReticle(1);
-            yield return new WaitForSecondsRealtime(.48f);
-            var origin=graph.anchoredPosition;
-            Ui.QaDragReticle(true,false);
-            host.LookAtConsole(inner.TransformPoint(openSpace+new Vector2(105,0)));
-            yield return new WaitForSecondsRealtime(.35f);
-            Ui.QaDragReticle(false,true);
-            yield return Wait("Empty-field drag shifts the same graph",()=>Vector2.Distance(graph.anchoredPosition,origin)>10);
-            Check("Zoom and pan do not change ownership or treasury",a.skills.Count==0 && world.Team.Treasury.Equals(before));
-            yield return ClickHost("ProgressionCenter");
-            yield return new WaitForSecondsRealtime(.45f);
-
-            for(int rank=1;rank<=3;rank++)
-            {
-                var id=SkillTreeDefinition.Id(SkillLine.Cable,rank);
-                var node=SkillTreeDefinition.Get(id);
-                yield return ClickHost(node.Key);
-                int beforeRevision=a.revision;
-                yield return ClickHost(node.Key,true);
-                if(rank==1)Ui.QaBuyReticle();
-                yield return Wait("Confirmed Cable "+SkillTreeDefinition.Roman(rank),()=>a.skills.Contains(id) &&
-                    world.LocalProgress.skills.Contains(id) && world.View.teamRevision==world.Team.teamRevision &&
-                    RemoteTeam()?.teamRevision==world.Team.teamRevision);
-                before=before.Subtract(node.Cost);
-                Check("Confirmed price matches the debit at Cable "+rank,
-                    world.Team.Treasury.Equals(before) && a.revision==beforeRevision+1);
-                yield return AimHost(screen);
-                UiQaProbe.CapturePeerCamera(Path.Combine(folder,"03-cable-rank-"+rank+"-720.png"));
-            }
-            Check("Cable III applies +36% on the server for only the buyer",
-                Mathf.Abs(world.SkillFactor(host,SkillLine.Cable)-.36f)<.001f && world.SkillValue(peer,SkillLine.Cable)==0);
-            yield return ClickHost("ProgressionStage5");
-            yield return new WaitForSecondsRealtime(.55f);
-            yield return AimHost(screen);
-            UiQaProbe.CapturePeerCamera(Path.Combine(folder,"04-harpoon-stage-v-720.png"));
-            yield return ClickHost("ProgressionOverview");
-            yield return new WaitForSecondsRealtime(.63f);
-            yield return AimHost(screen);
-            if(recordClip)
-            {
-                yield return new WaitForSecondsRealtime(.8f);
-                recording=false;
-            }
-            yield return ClickPeer("Sector1");
-            yield return new WaitForSecondsRealtime(.63f);
-            var oxygen=SkillTreeDefinition.Get(SkillTreeDefinition.Id(SkillLine.Oxygen,1));
-            yield return ClickPeer(oxygen.Key,true);
-            yield return Wait("Only peer's oxygen capacity increases",()=>b.skills.Contains(oxygen.Id) &&
-                Remote()?.localProgress?.skills.Contains(oxygen.Id)==true &&
-                Mathf.Abs(peer.OxygenMultiplier-1.20f)<.002f && Mathf.Abs(host.OxygenMultiplier-1)<.002f);
-            before=before.Subtract(oxygen.Cost);
-            Check("Different private profiles spend the same treasury",!a.skills.Contains(oxygen.Id) &&
-                !b.skills.Contains(cableIII) && world.Team.Treasury.Equals(before));
-            yield return Send("capture","05-oxygen-peer-1080.png");
-
-            yield return ClickPeer("ProgressionOverview");
-            yield return new WaitForSecondsRealtime(.63f);
-            yield return ClickHost("Sector4");
-            yield return ClickPeer("Sector4");
-            yield return new WaitForSecondsRealtime(.63f);
-            var cageI=SkillTreeDefinition.Get(SkillTreeDefinition.Id(SkillLine.Cage,1));
-            var cageII=SkillTreeDefinition.Get(SkillTreeDefinition.Id(SkillLine.Cage,2));
-            yield return ClickHost(cageI.Key,true);
-            yield return Wait("Both clients confirm cage rank I",()=>world.Team.TeamRank(SkillLine.Cage)==1 &&
-                world.View.TeamRank(SkillLine.Cage)==1 && RemoteTeam()?.TeamRank(SkillLine.Cage)==1);
-            yield return Send("reticle_aim",cageII.Key);
-            var cageControl=Ui.GetComponentsInChildren<UnityEngine.UI.Button>().Single(x=>x.name==cageII.Key && x.IsActive());
-            host.LookAtConsole(UiQaProbe.ReticleTarget(cageControl));
-            yield return new WaitForSecondsRealtime(.28f);
-            int revision=world.Team.teamRevision;
-            string pending=QueuePeer("reticle_buy");
-            Check("Both Windows players submitted the second cage rank",Ui.QaBuyReticle());
-            yield return Wait("Peer action completed",()=>Remote()?.request==pending);
-            yield return Wait("Both clients confirm cage rank II",()=>world.View?.TeamRank(SkillLine.Cage)==2 &&
-                RemoteTeam()?.TeamRank(SkillLine.Cage)==2);
-            before=before.Subtract(cageI.Cost).Subtract(cageII.Cost);
-            int expectedCageCapacity = world.progression.cargoCapacity + cageII.Magnitude;
-            Check($"Concurrent Cage II is charged once and capacity is {expectedCageCapacity} for both",
-                revision+1==world.Team.teamRevision && world.Team.Treasury.Equals(before) &&
-                RemoteTeam().Treasury.Equals(before) && world.Team.Capacity(world.progression)==expectedCageCapacity && RemoteTeam().Capacity(world.progression)==expectedCageCapacity);
-            yield return AimHost(screen);
-            UiQaProbe.CapturePeerCamera(Path.Combine(folder,"06-crew-capacity-720.png"));
-            yield return Send("reticle_aim",station.name);
-            yield return Send("capture","06-crew-capacity-1080.png");
-
-            var args=Environment.GetCommandLineArgs();
-            var loaded=TeamSave.Load(args[Array.IndexOf(args,"-raid-save")+1]);
-            Check("Saved campaign contains owned private ranks and one shared capacity",
-                loaded.TeamRank(SkillLine.Cage)==2 && loaded.Treasury.Equals(before) &&
-                loaded.Player(a.key).skills.Contains(cableIII) && loaded.Player(b.key).skills.Contains(oxygen.Id));
-            Check("Remote treasury snapshot carries no private profiles",RemoteTeam().players.Count==0);
-            var oldPeer=peer;
-            yield return Send("rejoin_local");
-            yield return Wait("LAN peer rejoins with the same private rank and oxygen effect",()=>
-            {
-                peer=DiverMotor.ServerDivers.Find(d=>d!=null && !d.IsOwner && d!=oldPeer);
-                return peer!=null && world.ProgressKey(peer)==b.key && Remote()?.connected==true &&
-                    Remote()?.localProgress?.skills.Contains(oxygen.Id)==true &&
-                    Mathf.Abs(peer.OxygenMultiplier-1.20f)<.002f && RemoteTeam()?.Treasury.Equals(before)==true;
-            },24);
-            Check("LAN reconnect preserves crew capacity, both profiles and wallet",
-                world.Team.Capacity(world.progression)==expectedCageCapacity && RemoteTeam().Capacity(world.progression)==expectedCageCapacity &&
-                world.Team.players.Count==registeredProfiles.Count && registeredProfiles.SetEquals(world.Team.players.Select(p=>p.key)) &&
-                world.Team.Player(a.key).skills.Contains(cableIII) && world.Team.Player(b.key).skills.Contains(oxygen.Id) &&
-                world.Team.Treasury.Equals(before));
-            host.Teleport(new Vector3(0,1.2f,1));
-            yield return new WaitForSecondsRealtime(.45f);
-            world.RequestSkill(SkillTreeDefinition.Id(SkillLine.Reel,1),world.Team.teamRevision,a.revision);
-            yield return new WaitForSecondsRealtime(.4f);
-            Check("A valid rank cannot be purchased away from the physical console",
-                !a.skills.Contains(SkillTreeDefinition.Id(SkillLine.Reel,1)) && world.Team.Treasury.Equals(before));
-
-            host.Teleport(screen.position-screen.forward*1.71f+screen.right*.64f-Vector3.up*.38f);
-            yield return AimHost(screen);
-            var hull=SkillTreeDefinition.Get(SkillTreeDefinition.Id(SkillLine.Hull,1));
-            world.RequestSkill(hull.Id,world.Team.teamRevision,a.revision);
-            yield return Wait("Hull rank I opens depth two on both clients",
-                ()=>world.View?.CanVisitDepth(2)==true && RemoteTeam()?.CanVisitDepth(2)==true);
-            before=before.Subtract(hull.Cost);
-
-            var chart=ShipConsole.Stations.Single(s=>s.kind==ShipConsoleKind.Depths);
-            peer.Teleport(new Vector3(3,1.1f,3));
-            foreach(var axis in new[]{Vector3.forward,Vector3.back,Vector3.right,Vector3.left})
-            {
-                host.Teleport(chart.transform.position+axis*1.45f+Vector3.up*.5f);
-                Physics.SyncTransforms();
-                if(host.IsInside && ShipConsole.CanUse(host,WorldAction.DiveTwo))break;
-            }
-            world.Command(WorldAction.DiveTwo,0);
-            yield return Wait("Both clients embark for the second fishing ground",()=>world.TravelRemaining>0,10);
-            host.Teleport(screen.position-screen.forward*1.71f+screen.right*.64f-Vector3.up*.38f);
-            yield return AimHost(screen);
-            var reel=SkillTreeDefinition.Id(SkillLine.Reel,1);
-            world.RequestSkill(reel,world.Team.teamRevision,a.revision);
-            yield return Wait("Depth two loads on both clients",()=>world.CurrentDepth==2 && Remote()?.depthTier==2,18);
-            loaded=TeamSave.Load(args[Array.IndexOf(args,"-raid-save")+1]);
-            Check("Travel rejects purchases and persists the ranks and wallet at depth two",
-                loaded.expeditionDepth==2 && loaded.TeamRank(SkillLine.Cage)==2 && loaded.Treasury.Equals(before) &&
-                loaded.Player(a.key).skills.Contains(cableIII) && !loaded.Player(a.key).skills.Contains(reel) &&
-                loaded.Player(b.key).skills.Contains(oxygen.Id) && Mathf.Abs(peer.OxygenMultiplier-1.20f)<.002f);
-
-            host.Teleport(screen.position-screen.forward*1.71f+screen.right*.64f-Vector3.up*.38f);
-            yield return AimHost(screen);
-            host.SendMessage("BeginDeath",false,SendMessageOptions.RequireReceiver);
-            yield return Wait("Owner incapacitated",()=>host.IsDead);
-            world.RequestSkill(reel,world.Team.teamRevision,a.revision);
-            yield return new WaitForSecondsRealtime(.35f);
-            Check("An incapacitated player cannot purchase a valid rank beside the monitor",
-                !a.skills.Contains(reel) && world.Team.Treasury.Equals(before));
+            var input = QueuePeer("reticle_buy");
+            Check("Host held the team perk on the physical monitor",Ui.QaBuyReticle());
+            yield return Wait("Both gestures submitted",()=>Remote()?.request==input);
+            yield return Wait("The team rank replicated",()=>world.View.teamSkills.Contains(offer) && RemoteTeam()?.teamSkills.Contains(offer)==true);
+            Check("Simultaneous team purchase debited exactly once",
+                world.Team.Treasury.Equals(funds.Subtract(cost)) && world.Team.teamRevision==revision+1 &&
+                RemoteTeam().Treasury.Equals(world.Team.Treasury));
+            recording=false;
+            report.branch=new FrameSample();
+            yield return MeasureFrames(report.branch);
         }
     }
 }

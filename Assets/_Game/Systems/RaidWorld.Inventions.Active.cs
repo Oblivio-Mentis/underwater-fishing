@@ -93,10 +93,10 @@ namespace Raid
             if(!SaveTransaction()){rig.mode="fuse";rig.timer=1;return;}
             rig.anchor = Vector3.zero;
             if(rig.depth!=CurrentDepth)return;
-            float radius = GearRange(rig)*team.TechValue("charge","group",1);
-            int fishLimit=Mathf.RoundToInt(Fishery.chargeCap*team.TechValue("charge","limit",1));
+            float radius = GearRange(rig);
+            int fishLimit=Fishery.chargeCap;
             float impactRadius = Fishery.chargeImpactRadius;
-            float keep = Mathf.Clamp01(Fishery.chargeYield * GearScale(rig,"quality"));
+            float keep = GearFeature(rig,"gentle") ? 1f : Mathf.Clamp01(1 - (1 - Fishery.chargeYield) * GearScale(rig,"quality"));
             PushLooseFish(rig.position,radius);
             threats?.BlastDefense(rig.position,radius,Fishery.chargeDamage*1.35f);
             int affected = 0;
@@ -163,14 +163,7 @@ namespace Raid
                 (rig.depth == CurrentDepth ? 1f : Fishery.trapIdleYield);
             if (rig.timer < GearPeriod(rig)) return;
             rig.timer = 0;
-            if (rig.depth != CurrentDepth)
-            {
-                // Only a previously productive site simulates the same common local species away from the crew.
-                if (rig.localStock == null || rig.localStock.cargoSize != 1 || rig.contents.Count >= GearSlots(rig)) return;
-                var sample = rig.localStock.Copy(); sample.id = team.NewTechCatchId();
-                rig.contents.Add(sample);
-                return;
-            }
+            if (rig.depth != CurrentDepth) return;
             if (threats && rig.contents.Count > 0 && threats.OceanPredatorNear(rig.position,Fishery.trapPredatorDistance) &&
                 Random.value < Fishery.trapPredatorLoss/GearScale(rig,"reinforced"))
             {
@@ -242,7 +235,7 @@ namespace Raid
         {
             if (!IsServerInitialized || IsDead || !(amount > 0)) return;
             var state = _state.Value;
-            state.Health = Mathf.Max(0f,state.Health-amount*(1-Mathf.Clamp(Personal(SkillLine.Armor),0,.7f)));
+            state.Health = Mathf.Max(0f,state.Health-amount);
             _state.Value = state;
             if (state.Health <= 0) BeginDeath(false);
         }

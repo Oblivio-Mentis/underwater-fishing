@@ -190,7 +190,7 @@ namespace Raid
                 hook.tension=Mathf.Clamp01(hook.tension+(winding
                     ? resistance*jawLoad*a.combatScale*dt/(cable*teamwork)
                     : -tool.tuning.tensionRelease*dt));
-                if(hook.tension>=1 && tool.TryStabilizeDeepLine())hook.tension=.58f;
+                if(hook.tension>=1 && tool.TryStabilizeDeepLine(out float reset))hook.tension=reset;
                 if(hook.tension>=1)
                 {escapedFrom=tool.Motor;tool.ClearDefenseLine();a.hooks.RemoveAt(j);continue;}
                 Vector3 lineDirection=(tool.FishingAnchor-hook.anchor).normalized;

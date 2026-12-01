@@ -259,20 +259,28 @@ namespace Raid.Nereid
             renderer.sharedMaterial=material;renderer.shadowCastingMode=ShadowCastingMode.Off;
         }
 
+        float loadingPerimeter;
+
         void LateUpdate()
         {
             if(!initialized || cradle==null)return;
             var world=RaidWorld.Instance;
-            float requestedReach=1+(world?.TeamSkillFactor(SkillLine.Searchlights)??0)+(world?.TeamSkillFactor(SkillLine.DeepVessel)??0);
-            if(Mathf.Abs(requestedReach-lightReach)>.001f)
+            float requestedReach=1+(world?.TeamSkillFactor(SkillLine.Searchlights)??0);
+            float requestedPerimeter = world?.View?.TeamValue(SkillLine.Floodlights) ?? 0;
+            if(Mathf.Abs(requestedReach-lightReach)>.001f || Mathf.Abs(requestedPerimeter - loadingPerimeter) > .001f)
             {
                 for(int i=0;i<beams.Length;i++)
                 {
-                    beams[i].range=baseRanges[i]*requestedReach;
+                    float next = baseRanges[i] * requestedReach;
+                    bool loadingSpot = beams[i].transform.IsChildOf(cradle);
+                    if (loadingSpot) next += requestedPerimeter;
+                    float ratio = next / Mathf.Max(.01f, beams[i].range);
+                    beams[i].range = next;
                     if(i<waterBeams.Length && waterBeams[i]!=null)
-                        waterBeams[i].transform.localScale*=requestedReach/lightReach;
+                        waterBeams[i].transform.localScale *= ratio;
                 }
                 lightReach=requestedReach;
+                loadingPerimeter=requestedPerimeter;
             }
             var target=landing+transform.up*.65f;
             if(world!=null && world.NetworkObject!=null && world.container!=null && (world.IsClientInitialized || world.IsServerInitialized))

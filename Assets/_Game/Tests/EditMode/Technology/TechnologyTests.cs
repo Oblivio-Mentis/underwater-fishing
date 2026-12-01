@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -29,36 +30,22 @@ namespace Raid.Tests
         }
 
         [Test]
-        public void SharedVacuumLimitGrowsFromOneToFourAndPreservesExistingEquipment()
+        public void VacuumCapacityUpgradePreservesOneSharedInstallationAndCurrentRig()
         {
-            Assert.That(team.TryBuyTech("trap","unlock"),Is.True);
-            Assert.That(team.TryBuyTech("vacuum","unlock"),Is.True);
+            Assert.That(team.TryBuyTech("vacuum","unlock"), Is.True);
             var item=TechCatalog.Find("vacuum");
-            var carried=team.AddRig("vacuum",Vector3.zero,1);
-            var stored=team.AddRig("vacuum",Vector3.zero,-1);
-            stored.mode="stored";
-            team.AddRig("trap",Vector3.zero,-1).Detach();
-            for(int rank=0;rank<=3;rank++)
-            {
-                Assert.That(TechRig.TotalLimit(team,item),Is.EqualTo(1+rank));
-                Assert.That(team.CanPlaceVacuum(carried.serial,out _),Is.True);
-                var placed=team.AddRig("vacuum",Vector3.zero,-1);
-                placed.Detach();
-                placed.depth=rank%2+1;
-                Assert.That(team.CanPlaceVacuum(0,out _),Is.False,"Placed vacuums share one limit across depths.");
-                Assert.That(team.CanPlaceVacuum(placed.serial,out _),Is.True,"Moving an existing unit does not double-count it.");
-                Assert.That(team.TryBuyTech("vacuum","vacuum_capacity"),Is.EqualTo(rank<3));
-            }
-            // A campaign with surplus legacy units can be loaded and only future placement is refused.
-            var extra=team.AddRig("vacuum",Vector3.forward,-1);
-            extra.mode="damaged";
-            Assert.That(team.CanPlaceVacuum(0,out _),Is.False);
+            var placed=team.AddRig("vacuum",Vector3.zero,-1);
+            placed.Detach();
+            int capacity=team.TechUnitCapacity("vacuum");
+            Assert.That(team.TryBuyTech("vacuum","capacity"), Is.True);
+            Assert.That(TechRig.TotalLimit(team,item), Is.EqualTo(1));
+            Assert.That(team.TechUnitCapacity("vacuum"), Is.GreaterThan(capacity));
+            Assert.That(team.CanPlaceVacuum(0,out _), Is.False);
+            Assert.That(team.CanPlaceVacuum(placed.serial,out _), Is.True);
             TeamSave.Save(savePath,team);
             var restored=TeamSave.Load(savePath);
-            Assert.That(restored.TechRank("vacuum","vacuum_capacity"),Is.EqualTo(3));
-            Assert.That(restored.rigs.Count,Is.EqualTo(team.rigs.Count));
-            Assert.That(restored.rigs.Find(r=>r.serial==extra.serial).mode,Is.EqualTo("damaged"));
-            Assert.That(restored.CanPlaceVacuum(0,out _),Is.False);
+            Assert.That(restored.TechRank("vacuum","capacity"), Is.EqualTo(1));
+            Assert.That(restored.rigs.Single().serial, Is.EqualTo(placed.serial));
         }
 
         [TestCase("charge")]
@@ -206,12 +193,11 @@ namespace Raid.Tests
         }
 
         [Test]
-        public void CatalogHasThirteenStableIdsAndUniqueUpgradesPerTechnology()
+        public void CatalogHasNineStableIdsAndUniqueUpgradesPerTechnology()
         {
             var expectedIds = new HashSet<string>(new[]
             {
-                "charge", "vacuum", "net", "trap", "lure", "bubbles", "farm",
-                "cage", "winch", "magnet", "oxygen", "robot", "mail"
+                "charge", "vacuum", "net", "trap", "lure", "cage", "magnet", "oxygen", "mail"
             }, StringComparer.Ordinal);
             var ids = new HashSet<string>(StringComparer.Ordinal);
             int count = 0;
@@ -233,7 +219,7 @@ namespace Raid.Tests
                 Assert.That(upgrades, Is.Not.Empty, "Technology has no upgrades: " + technology.id);
             }
 
-            Assert.That(count, Is.EqualTo(13));
+            Assert.That(count, Is.EqualTo(9));
             Assert.That(ids.SetEquals(expectedIds), Is.True,
                 "Technology IDs changed. Expected: " + string.Join(", ", expectedIds) +
                 "; actual: " + string.Join(", ", ids));

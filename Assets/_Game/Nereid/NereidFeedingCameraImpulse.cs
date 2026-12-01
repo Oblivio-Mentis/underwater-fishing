@@ -19,8 +19,7 @@ namespace Raid.Nereid
         float swallowAt=-10,releaseAt=-10,chargeUntil=-10,chargeDuration=.44f,severity=1;
         // RAID-018 one-shot impacts: a single kick per server-confirmed hook, tug or bite.
         float hitAt=-10, hitMetres, hitDegrees, hitDirection;
-        float kickAt=-10,kickStrength,kickSide;
-        bool secondKick;
+        Vector2 fishingKick, fishingKickTarget;
         float blastAt=-10,blastStrength,blastSide;
         float fieldAt=-10,fieldStrength,fieldDuration;
         bool fieldBreak;
@@ -120,14 +119,10 @@ namespace Raid.Nereid
 
         internal void FishingSideKick(float power,float direction)
         {
-            if(Time.unscaledTime-kickAt<.85f || Random.value>.25f || uiShake<=.001f)return;
-            kickAt=Time.unscaledTime;
-            kickStrength=Mathf.Lerp(.65f,1,Mathf.Clamp01(power))*uiShake;
-            kickSide=Mathf.Abs(direction)>.1f?Mathf.Sign(direction):Random.value<.5f?-1:1;
-            secondKick=Random.value<.42f;
+            float strength=Mathf.Clamp01(power)*uiShake;
+            fishingKickTarget=new Vector2(Mathf.Clamp(direction,-1,1)*strength,strength);
         }
 
-        static float LateralPulse(float age,float duration) => age>0 && age<duration?Mathf.Sin(Mathf.PI*age/duration):0;
         static float uiShake
         {
             get { var ui=UI.UiRoot.Instance; return ui==null?1:Mathf.Clamp01(ui.Settings.hitImpulse*ui.Settings.cameraShake); }
@@ -147,7 +142,7 @@ namespace Raid.Nereid
         public void Release(Vector3 point,float strength)
         {origin=point;severity=Mathf.Clamp(strength,1,2.35f);releaseAt=Time.time;chargeUntil=-10;AppliedPeakMetres=AppliedPeakDegrees=0;}
         public void Cancel() => swallowAt=releaseAt=chargeUntil=-10;
-        float strain, strainTarget;
+        float strain, strainTarget, gripStrain;
         /// <summary>0..1 sustained fishing strain for this frame; decays on its own when not set.</summary>
         public void SetStrain(float amount) => strainTarget=Mathf.Clamp01(amount);
 
@@ -165,6 +160,8 @@ namespace Raid.Nereid
                 owner==null || owner!=ui.Context.Player || !ui.Context.Connected || owner.IsHelpless)
             {
                 DisplayRefraction(-1);
+                fishingKick=fishingKickTarget=Vector2.zero;
+                gripStrain=strain=strainTarget=0;
                 return;
             }
 
@@ -174,12 +171,14 @@ namespace Raid.Nereid
             float gulp=gulpAge>=0&&gulpAge<.38f?Mathf.Sin(gulpAge/.38f*Mathf.PI):0;
             float charge=chargeUntil>Time.time?1-(chargeUntil-Time.time)/chargeDuration:0;
             float distance=Mathf.Clamp01(1-Vector3.Distance(transform.position,origin)/36);
-            strain=Mathf.Lerp(strain,strainTarget,1-Mathf.Exp(-Time.unscaledDeltaTime*7));strainTarget*=Mathf.Exp(-Time.unscaledDeltaTime*4);
-            float amplitude=(release*.055f*Mathf.Pow(severity,.78f)+gulp*.006f+charge*.008f)*distance*shakeScale+strain*strain*.0075f*shakeScale;
+            float dt=Time.unscaledDeltaTime;
+            strain=Mathf.Lerp(strain,strainTarget,1-Mathf.Exp(-dt*7));
+            strainTarget*=Mathf.Exp(-dt*6);
+            fishingKick=Vector2.Lerp(fishingKick,fishingKickTarget,1-Mathf.Exp(-dt*15));
+            fishingKickTarget*=Mathf.Exp(-dt*7f);
+            float amplitude=(release*.055f*Mathf.Pow(severity,.78f)+gulp*.006f+charge*.008f)*distance*shakeScale;
             float hitAge=Time.unscaledTime-hitAt;
             float hit=hitAge>=0 && hitAge<.42f ? Mathf.Exp(-hitAge*7.5f) : 0;
-            float kickAge=Time.unscaledTime-kickAt;
-            float kick=kickSide*kickStrength*(LateralPulse(kickAge,.16f)-(secondKick?.74f*LateralPulse(kickAge-.17f,.19f):0));
             float blastAge=Time.unscaledTime-blastAt;
             float fieldAge=Time.unscaledTime-fieldAt;
             DisplayRefraction(blastAge,fieldAge);
@@ -187,27 +186,33 @@ namespace Raid.Nereid
                 ?blastStrength*Mathf.SmoothStep(0,1,blastAge/.036f)*Mathf.Exp(-5.1f*blastAge):0;
             if(hitAge>=.42f){hitMetres=hitDegrees=0;}
             owner.RaidStrugglePose(out float brace,out float escape);
-            float grapple=(brace*.52f+escape)*shakeScale;
+            gripStrain=Mathf.Lerp(gripStrain,brace,1-Mathf.Exp(-dt*12f));
+            float grapple=(gripStrain*.76f+escape)*shakeScale;
+            float t=Time.time;
+            float fishingSway=Mathf.Sin(t*6.4f)*strain*strain;
             float field=0;
             if(fieldAge>=0 && fieldAge<fieldDuration)
             {
                 float fraction=fieldAge/fieldDuration;
                 field=fieldStrength*uiShake*Mathf.Sin(fraction*Mathf.PI*2.5f)*Mathf.Pow(1-fraction,1.9f);
             }
-            if(amplitude<.00001f && hit<=0 && shock<=0 && grapple<=0 && Mathf.Abs(field)<.0001f && Mathf.Abs(kick)<.0001f)return;
-            float t=Time.time;Vector3 noise=new Vector3(Mathf.Sin(t*47)+.35f*Mathf.Sin(t*79+.3f),Mathf.Sin(t*61+.7f)+.3f*Mathf.Sin(t*97),Mathf.Sin(t*37)*.35f)/1.35f;
+            if(amplitude<.00001f && hit<=0 && shock<=0 && grapple<.0001f && Mathf.Abs(field)<.0001f
+                && fishingKick.sqrMagnitude<.000001f && strain<.001f)return;
+            Vector3 noise=new Vector3(Mathf.Sin(t*47)+.35f*Mathf.Sin(t*79+.3f),Mathf.Sin(t*61+.7f)+.3f*Mathf.Sin(t*97),Mathf.Sin(t*37)*.35f)/1.35f;
             // DiverMotor has already written the live eye pose for this frame. Apply it once here.
             var eyeRotation=transform.localRotation;
             Vector3 fieldDirection=(transform.position-fieldPoint).normalized;
             float fieldSide=Vector3.Dot(transform.right,fieldDirection);
             CurrentOffset=noise*(amplitude+.077f*shock)+transform.parent.InverseTransformDirection(fieldDirection)*(field*(fieldBreak?.10f:.07f))
-                + eyeRotation * (Vector3.right*(hit*hitMetres*hitDirection+kick*.046f) + Vector3.up*(hit*hitMetres*.35f)
-                + new Vector3(Mathf.Sin(t*10.5f)*.02f,.028f*escape,-.062f*escape)*grapple);
+                + eyeRotation * (Vector3.right*(hit*hitMetres*hitDirection+fishingKick.x*.04f+fishingSway*.008f)
+                    + Vector3.up*(hit*hitMetres*.35f+fishingKick.y*.011f)
+                    + new Vector3(Mathf.Sin(t*10.5f)*.024f,.028f*escape,-.062f*escape)*grapple);
             Vector3 angles=new Vector3(noise.y,-noise.x,noise.z)*(amplitude*17+shock*6.7f)
                 + new Vector3(-hit*hitDegrees,hit*hitDegrees*hitDirection,hit*hitDegrees*.4f*hitDirection)
-                + new Vector3(0,kick*2.1f,kick*.66f)+shock*new Vector3(-4.4f,blastSide*2.6f,blastSide*3.2f)
+                + new Vector3(fishingKick.y*1.35f,fishingKick.x*2.4f,fishingKick.x*.68f+fishingSway*.45f)
+                + shock*new Vector3(-4.4f,blastSide*2.6f,blastSide*3.2f)
                 + field*new Vector3(-1.6f,fieldSide*1.85f,fieldSide*(fieldBreak?4.2f:2.6f))
-                + grapple*new Vector3(3.2f*brace-9*escape,1.95f*Mathf.Sin(t*7.8f),5.8f*Mathf.Sin(t*10.5f));
+                + grapple*new Vector3(1.7f*Mathf.Sin(t*9.1f)-9*escape,2.4f*Mathf.Sin(t*7.8f),5.8f*Mathf.Sin(t*10.5f));
             var rotation=eyeRotation*Quaternion.Euler(angles);
             transform.SetLocalPositionAndRotation(transform.localPosition+CurrentOffset,rotation);
             AppliedThisFrame=true;

@@ -378,6 +378,8 @@ namespace Raid.Tests
         {
             minFeedingTime = 100f,
             maxFeedingTime = 200f,
+            strongReliefMin = .8f,
+            softReliefMin = .6f,
             acceleratedChance = .5f
         };
 

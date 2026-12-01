@@ -94,6 +94,7 @@ namespace Raid
             pendingDepth=team.expeditionDepth;
             feedingRandom=MarineSpawn.NewStream(271828);
             feedingRoll=FeedingRoll;
+            team.MigrateReservoirSelection();
             team.EnsureFeedingCycle(progression,FeedingRoll);
             StartTech();
             ClearRackOrders();
@@ -172,6 +173,8 @@ namespace Raid
             AbsorbCageDrops();
             var beforeHoist=team.Treasury;
             var previousHoist=team.hoistPhase;
+            if (team.HasTeamLine(SkillLine.HoistAuto) && team.CargoUsed >= team.Capacity(progression))
+                team.BeginHoist(progression);
             var salvageYield=team.TickHoist(Time.fixedDeltaTime,progression);
             if(previousHoist!=team.hoistPhase)
             {
@@ -192,7 +195,8 @@ namespace Raid
             foreach(var diver in DiverMotor.ServerDivers)
             {
                 diver.OxygenMultiplier=1+SkillFactor(diver,SkillLine.Oxygen);
-                diver.SafeDepthBonus=(team.HasTeamLine(SkillLine.Hull)?tuning.deepDepth:0)+team.TeamValue(SkillLine.Hull)+SkillValue(diver,SkillLine.Pressure);
+                PullPersonalMagnet(diver,Time.fixedDeltaTime);
+                diver.SafeDepthBonus=team.TeamValue(SkillLine.Hull)+SkillValue(diver,SkillLine.Pressure);
                 diver.DepthOffset=depth.Value==2?tuning.deepDepth:tuning.shallowDepth;
                 var tool=diver.GetComponent<HarpoonTool>();
                 if(tool!=null) { tool.ReelMultiplier=1+SkillFactor(diver,SkillLine.Reel); tool.SetPocketCapacity(3+SkillValue(diver,SkillLine.Pockets)); if(diver.IsHelpless) tool.DropCargo(); }
@@ -285,7 +289,7 @@ namespace Raid
             if((FishRoute.active || HasCommittedDispatch) &&
                 (dispatch || action is WorldAction.ProcessAll or WorldAction.FeedAll or WorldAction.DiveOne or WorldAction.DiveTwo))
             {Respond(sender,requestId,false,"route_busy");return;}
-            if(dispatch && (!factory || id==0 || id!=FishRouteQuote.ComputeDraft(team.tank,dispatchDestination)))
+            if(dispatch && (!factory || id==0 || !dispatchDestination.HasValue || id!=SelectionQuote(dispatchDestination.Value)))
             {Respond(sender,requestId,false,"changed");return;}
             if((action==WorldAction.ProcessAll || action==WorldAction.FeedAll) && id!=FishRouteQuote.Compute(team.tank,Mathf.Max(1,progression.foodRequired+(team.highestDepth-1)*progression.foodPerDepth)))
             {Respond(sender,requestId,false,"changed");return;}

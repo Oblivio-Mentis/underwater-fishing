@@ -16,7 +16,7 @@ using UnityEngine.Rendering.Universal;
 namespace Raid.Nereid
 {
     // Opt-in run from an owned network camera. The same marks file is used for baseline and candidate.
-    internal sealed class ArtPassTrial : MonoBehaviour
+    internal sealed partial class ArtPassTrial : MonoBehaviour
     {
         [Serializable] sealed class Marks { public Mark[] cameras; }
         [Serializable] sealed class Mark
@@ -223,6 +223,8 @@ namespace Raid.Nereid
                 if(Mathf.Abs(eye.fieldOfView-UiRoot.Instance.Settings.fov)>.4f)
                     throw new InvalidOperationException("FOV changed while looking at "+mark.station);
             }
+            if (mark.prop == "progression-v6")
+                yield return CaptureProgressionV6(owner, world, eye, station);
             if(mark.prop=="ball")
             {
                 world.RequestGosha(GoshaAction.PickUp);
@@ -569,7 +571,11 @@ namespace Raid
         {
             team.biomass=24;team.chitin=7;team.scrap=13;team.electronics=3;
             team.hungerRemaining=160;
-            if(!team.CanVisitDepth(2))team.teamSkills.Add(SkillTreeDefinition.Id(SkillLine.Hull,1));
+            #if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-raid-v6-audit") < 0 && !team.CanVisitDepth(2))
+                foreach (var node in SkillTreeDefinition.All.Where(node => node.Line is SkillLine.Hull or SkillLine.Medical or SkillLine.ShipOxygen))
+                    if (!team.teamSkills.Contains(node.Id)) team.teamSkills.Add(node.Id);
+#endif
             team.tank.Clear();
             team.tank.Add(new CatchItem(1101,4,0,2,1,1,species:"Needlefish"));
             team.tank.Add(new CatchItem(1102,6,1,3,2,1,species:"Sailray"));
