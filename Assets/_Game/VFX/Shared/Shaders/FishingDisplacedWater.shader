@@ -177,8 +177,10 @@ Shader "RAID/VFX/Fishing Displaced Water"
                 // A vortex whose fin is hidden behind the hull, a rock or the cage must
                 // not spill its refraction across them, even when the packet volume
                 // reaches past the occluder. Test the packet centre against the wall.
-                float2 centreUV=GetNormalizedScreenSpaceUV(TransformWorldToHClip(c.xyz));
-                float centreWall=LinearEyeDepth(SampleSceneDepth(centreUV),_ZBufferParams);
+                // The centre is a world point, not a fragment: convert it to the same
+                // normalized screen UV the depth texture is sampled with.
+                float2 centreUV=ComputeNormalizedDeviceCoordinates(c.xyz,UNITY_MATRIX_VP);
+                float centreWall=LinearEyeDepth(SampleSceneDepth(saturate(centreUV)),_ZBufferParams);
                 clip(centreWall-(-TransformWorldToView(c.xyz).z)+.45);
                 if (i.grain>.5)
                 {
