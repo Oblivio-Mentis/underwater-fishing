@@ -94,6 +94,7 @@ namespace Raid
             pendingDepth=team.expeditionDepth;
             feedingRandom=MarineSpawn.NewStream(271828);
             feedingRoll=FeedingRoll;
+            team.MigrateReservoirSelection();
             team.EnsureFeedingCycle(progression,FeedingRoll);
             StartTech();
             ClearRackOrders();
@@ -285,7 +286,7 @@ namespace Raid
             if((FishRoute.active || HasCommittedDispatch) &&
                 (dispatch || action is WorldAction.ProcessAll or WorldAction.FeedAll or WorldAction.DiveOne or WorldAction.DiveTwo))
             {Respond(sender,requestId,false,"route_busy");return;}
-            if(dispatch && (!factory || id==0 || id!=FishRouteQuote.ComputeDraft(team.tank,dispatchDestination)))
+            if(dispatch && (!factory || id==0 || !dispatchDestination.HasValue || id!=SelectionQuote(dispatchDestination.Value)))
             {Respond(sender,requestId,false,"changed");return;}
             if((action==WorldAction.ProcessAll || action==WorldAction.FeedAll) && id!=FishRouteQuote.Compute(team.tank,Mathf.Max(1,progression.foodRequired+(team.highestDepth-1)*progression.foodPerDepth)))
             {Respond(sender,requestId,false,"changed");return;}

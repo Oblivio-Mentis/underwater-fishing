@@ -46,6 +46,18 @@ namespace Raid
         }
 
         readonly Dictionary<int,VisibleAttacker> visibleAttackers=new();
+
+        internal bool TryCaptiveViewTarget(int id,out Vector3 point)
+        {
+            point=default;
+            if(!TryDefenseFight(id,out var actor))return false;
+            var head=actor.kind==DefenseSpecies.Abductor ? .40f*SquidBeak : .46f*ShieldSnout(actor.kind);
+            if(visibleAttackers.TryGetValue(id,out var view) && view.root)
+                point=view.root.TransformPoint(head);
+            else
+                point=actor.position+Quaternion.LookRotation(actor.forward)*(head*actor.scale);
+            return true;
+        }
         readonly HashSet<int> visibleIds=new();
         readonly List<int> retiredViews=new();
         DefenseFieldView fieldView;

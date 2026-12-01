@@ -36,5 +36,16 @@ namespace Raid.Nereid
         [Min(2)] public float lampExtent = 7f;
         [Range(0,1)] public float shallowDensity = .76f;
         [Range(0,1)] public float deepDensity = 1f;
+
+        [Header("Suspended water layers")]
+        [Tooltip("Large organic particles near the eye: strong parallax, fading before the lens.")]
+        [Range(32,600)] public int nearFlakes = 360;
+        [Min(2)] public float nearExtent = 6.5f;
+        [Tooltip("Plankton and organic detritus carried by the current, readable inside lamps.")]
+        [Range(128,2000)] public int midFlakes = 1100;
+        [Min(8)] public float midExtent = 26f;
+        [Tooltip("A faint, far density field. Kept low so it never reads as snow.")]
+        [Range(0,300)] public int farFlakes = 110;
+        [Min(20)] public float farExtent = 70f;
     }
 }

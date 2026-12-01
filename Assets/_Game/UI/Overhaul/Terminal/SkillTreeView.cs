@@ -8,881 +8,597 @@ using UnityEngine.UI;
 
 namespace Raid.UI
 {
-    internal sealed partial class SkillTreeView
+    public sealed partial class SkillTreeView : UiView
     {
-        const float Width=1180, Height=810, GraphWidth=754, GraphHeight=564;
-        const float TransitionSeconds=.48f, PurchaseSeconds=.38f;
-        static readonly Vector2 Center=new(.5f,.5f), Entry=new(-330,0);
-        static readonly Color Ink=new(.89f,.95f,.97f), Muted=new(.55f,.68f,.72f);
-        static readonly Color Night=new(.025f,.059f,.079f), Steel=new(.047f,.098f,.125f), Border=new(.16f,.28f,.33f);
-        static readonly Color Cyan=new(.40f,.82f,.86f), Amber=new(.98f,.71f,.39f);
-        static readonly SkillId[] Empty=Array.Empty<SkillId>();
-        static readonly string[] StageNames={"Подготовка","Модернизация","Профессиональное оборудование","Глубинные технологии","Экспериментальные разработки"};
-        static readonly string[] MaterialNames={"Биомасса","Хитин","Металлолом","Электроника"};
-        static readonly Color[] MaterialColors={new(.56f,.85f,.63f),new(.81f,.74f,.92f),new(.94f,.75f,.48f),new(.45f,.83f,.89f)};
-        static readonly DiveInstruments.Mark[] BranchMarks={
-            DiveInstruments.Mark.Spear,DiveInstruments.Mark.Helmet,DiveInstruments.Mark.Needle,DiveInstruments.Mark.Submarine,
-            DiveInstruments.Mark.Tile,DiveInstruments.Mark.Shield,DiveInstruments.Mark.Jaw,DiveInstruments.Mark.Bristle
-        };
-
-        sealed class Sector
-        {
-            internal SkillSectorGraphic Face;
-            internal TMP_Text Count;
-        }
-
-        sealed class Card
-        {
-            internal SkillNode Node;
-            internal TechUpgrade Upgrade;
-            internal int TechRank;
-            internal SkillId WireKey;
-            internal SkillNodeBadge Face;
-            internal Image Symbol;
-            internal TMP_Text Rank, Name;
-        }
-
-        readonly UiRoot app;
-        readonly RectTransform overview, dial, detail, graphArea, graph, dataPanel, hintPanel;
-        readonly RectTransform skillControls, skillGraph, statComparison, blueprintGuide;
-        readonly TMP_Text blueprintDirections;
-        readonly CanvasGroup overviewGroup, detailGroup;
-        readonly TMP_Text section, stageTitle, title, scope, description, before, after, note, response;
-        readonly TMP_Text[] treasury, costs, requirements=new TMP_Text[3];
-        readonly Sector[] sectors=new Sector[SkillSectorGraphic.Sectors];
-        readonly Sprite[] sprites=new Sprite[SkillTreeDefinition.BranchCount];
-        readonly Card[] cards=new Card[SkillTreeDefinition.NodesPerBranch];
-        readonly Button buy;
-        readonly Button[] stageKeys=new Button[5];
-        readonly Dictionary<SkillId,Vector2> positions=new(31);
-        readonly SkillWires wires;
-        readonly Image rootSymbol, detailSymbol;
-        Texture2D sectorAtlas;
+        public RectTransform hubPage, branchPage, graphViewport, graph;
+        public UiSkillCategoryView[] categories;
+        public UiMaterialView[] treasury;
+        public TMP_Text hubTitle, branchTitle, response;
+        public Button backButton;
+        public UiSkillNodeView nodePrefab;
+        public SkillWires wires;
+        public Sprite[] branchIcons, harpoonComponents;
+        public Button hubBack, previousColumn, nextColumn, zoomIn, zoomOut, centerGraph;
+        public SkillGraphPan graphInput;
+        public UiSoundFeedback sound;
+        public Color personalAccent = new(.72f, .25f, .31f), teamAccent = new(.25f, .57f, .78f), technologyAccent = new(.57f, .36f, .78f);
+        public float transitionSeconds = .28f;
+        [Header("Branch layout in monitor pixels")]
+        [Min(1)] public float columnSpacing = 246, rowSpacing = 165;
+        public float rootHeight = 240, componentHeight = 66, firstPerkHeight = -115;
+        public Vector2 capstonePosition = new(0, -940), openingPan = new(0, -40);
+        [Range(.75f,2.4f)] public float openingZoom = .75f;
+        readonly List<UiSkillNodeView> nodes = new();
         RaidWorld subscribed;
-        SkillId selected, pending, filled;
+        int branch = -1, shownPlayer = -1, shownTeam = -1;
+        readonly List<SkillId> displayedOwned = new();
         MaterialCost shownTreasury;
-        int branch=-1, targetBranch=-1, stage;
-        int shownPlayer=int.MinValue, shownTeam=int.MinValue;
-        float transition=1, fill=1, zoom=1, targetZoom=1, deadline, responseUntil, fillTime;
-        Vector2 pan, targetPan, overviewFocus;
-        bool revised, approved, detailLabels, shownCanBuy;
-        bool ReducedMotion => app.Settings.reduceInterfaceMotion;
+        bool canAct => App?.Context.Player && !App.Context.Player.IsHelpless && App.Context.NearTerminal &&
+            App.Context.World?.LocalProgress!=null && App.Context.View?.CanBuyUpgrades==true;
+        public CanvasGroup hubContent, branchContent;
+        public SkillScreenSweep pageSweep;
+        [Min(.1f)] public float learnedSeconds = .72f;
+        CanvasGroup enteringPage;
+        float transitionStarted;
 
-        public RectTransform Root { get; }
-
-        internal SkillTreeView(Transform parent,UiRoot app)
+        void BeginPageTransition()
         {
-            this.app=app;
-            var surface=UiKit.Frame(parent,"SkillTreeView",Width,Height);
-            Root=(RectTransform)surface.parent;
-            var backing=UiKit.Panel(surface,"Screen glass",Night);
-            UiKit.Fill(backing.rectTransform);
-            Box(surface,"Display rail",19,18,1142,71,Steel);
-            Box(surface,"Rail edge",19,88,1142,2,Border);
-            section=Label(surface,"Screen title",38,32,394,43,"МОДУЛИ NEREID",32,Ink);
-            treasury=MaterialStrip(surface,"Treasury",718,30,420,46);
+            if (enteringPage) enteringPage.alpha = 1;
+            enteringPage = hubPage.gameObject.activeSelf ? hubContent : branchContent;
+            transitionStarted = Time.unscaledTime;
+            UpdatePageTransition();
+        }
 
-            overview=UiKit.Node(surface,"Progression sectors");
-            Place(overview,0,94,1176,662);
-            overview.gameObject.AddComponent<RectMask2D>();
-            overviewGroup=overview.gameObject.AddComponent<CanvasGroup>();
-            dial=UiKit.Node(overview,"Progression dial");
-            UiKit.Place(dial,Center,Center,Vector2.zero,new(622,622));
-            sectorAtlas=Resources.Load<Texture2D>("NereidProgression/Sectors");
-            DrawOverview();
+        void UpdatePageTransition()
+        {
+            if (!enteringPage) return;
+            float t = App.Settings.reduceInterfaceMotion ? 1 :
+                Mathf.Clamp01((Time.unscaledTime - transitionStarted) / Mathf.Max(.01f, transitionSeconds));
+            enteringPage.alpha = Mathf.Lerp(.32f, 1, Mathf.SmoothStep(0, 1, t));
+            if (pageSweep) pageSweep.Show(t, technologyMode ? technologyAccent : branch < 0 ? UiTheme.Cyan : Accent);
+            if (t >= 1) enteringPage = null;
+        }
 
-            detail=UiKit.Node(surface,"Progression branch");
-            Place(detail,0,94,1176,658);
-            detailGroup=detail.gameObject.AddComponent<CanvasGroup>();
-            Key(detail,"ProgressionOverview","‹  Все ветки",19,7,158,43,()=>Back());
-            skillControls=UiKit.Node(detail,"Skill navigation");
-            UiKit.Fill(skillControls);
-            for(int i=0;i<stageKeys.Length;i++)
+        void Celebrate(UiSkillNodeView node)
+        {
+            bool animate = !App.Settings.reduceInterfaceMotion;
+            node.button.ConfirmPurchase();
+            if (!animate) return;
+            node.frame.Celebrate(learnedSeconds);
+            wires.Illuminate(((RectTransform)node.transform).anchoredPosition);
+        }
+        RectTransform mouthArt;
+        bool CanHold(UiSkillNodeView view)
+        {
+            if (!canAct || pending!=SkillId.None || pendingTechnology!=null) return false;
+            var team=App.Context.View;
+            if (view.technology!=null)
             {
-                int index=i+1;
-                stageKeys[i]=Key(skillControls,"ProgressionStage"+index,SkillTreeDefinition.Roman(index),
-                    196+i*58,7,51,43,()=>FocusStage(index));
+                int owned=team.TechRank(view.technology.id,view.upgrade.id);
+                return view.rank==owned+1 && team.TechRequirement(view.technology,view.upgrade)==null &&
+                    team.Treasury.Covers(view.upgrade.NextCost(owned));
             }
-            stageTitle=Label(skillControls,"Technology stage",502,8,368,42,"",20,Muted);
-            Key(skillControls,"ProgressionCenter","Центр",949,7,212,43,ResetGraph);
+            var node=SkillTreeDefinition.Get(view.skill);
+            return node!=null && node.Branch==branch && SkillTreeDefinition.IsAvailable(node.Id,Owned(branch)) && team.Treasury.Covers(node.Cost);
+        }
+        bool shownBuying;
+        SkillId pending;
+        bool pendingAccepted;
+        float deadline, responseUntil, zoom = 1, targetZoom = 1;
+        Vector2 pan, targetPan;
+        bool built;
+        internal bool TechnologyOpen => technologyMode && gameObject.activeInHierarchy;
+        bool technologyMode;
+        int technologyCategory = -1;
+        TechItem selectedTechnology;
+        readonly List<TechItem> categoryItems = new();
+        readonly Dictionary<string, Sprite> technologyIcons = new();
 
-            graphArea=Box(detail,"ProgressionGraphViewport",19,61,GraphWidth,GraphHeight,Steel,true).rectTransform;
-            graphArea.gameObject.AddComponent<RectMask2D>();
-            graphArea.gameObject.AddComponent<SkillGraphPan>().View=this;
-            graph=UiKit.Node(graphArea,"Skill branch graph");
-            UiKit.Place(graph,Center,Center,Vector2.zero,new(GraphWidth,GraphHeight));
-            skillGraph=UiKit.Node(graph,"Skill ranks");UiKit.Fill(skillGraph);
-            for(int i=0;i<5;i++)
+        public override void Bind(UiRoot app)
+        {
+            base.Bind(app);
+            backButton.onClick.AddListener(() => Back());
+            hubBack.onClick.AddListener(() => Back());
+            previousColumn.onClick.AddListener(() => Pan(Vector2.right * columnSpacing * targetZoom * 2));
+            nextColumn.onClick.AddListener(() => Pan(Vector2.left * columnSpacing * targetZoom * 2));
+            zoomIn.onClick.AddListener(() => ZoomAt(Vector2.zero, 1));
+            zoomOut.onClick.AddListener(() => ZoomAt(Vector2.zero, -1));
+            centerGraph.onClick.AddListener(Overview);
+            graphInput.View = this;
+            mouthArt=(RectTransform)hubPage.Find("Central mouth");
+            BindTechnology();
+            for (int i = 0; i < categories.Length; i++)
             {
-                float left=103+i*109;
-                Box(skillGraph,"Stage division",left,20,1,524,new Color(.106f,.192f,.226f));
-                Label(skillGraph,"Stage marker",left+4,22,108,29,SkillTreeDefinition.Roman(i+1),18,Muted,true);
+                int index = i;
+                categories[i].branch = index;
+                categories[i].button.name="Skill category "+index;
+                categories[i].button.onClick.AddListener(() => OpenCategory(index));
             }
-            var ink=UiKit.Node(skillGraph,"Rank links");
-            UiKit.Fill(ink);
-            wires=ink.gameObject.AddComponent<SkillWires>();
-            wires.raycastTarget=false;
-            rootSymbol=CenterIcon(Emblem(skillGraph,"Branch entry",Entry,45),"Entry icon",29);
-            for(int i=0;i<cards.Length;i++)cards[i]=MakeCard();
-
-            var card=Box(detail,"Selected perk",793,61,368,GraphHeight,Night).rectTransform;
-            Box(card,"Selected perimeter",0,0,368,2,Border);
-            Box(card,"Selected divider",0,0,2,GraphHeight,Border);
-            dataPanel=UiKit.Node(card,"Perk readout");
-            UiKit.Fill(dataPanel);
-            var module=Box(dataPanel,"Selected icon mount",19,18,52,52,Steel).rectTransform;
-            detailSymbol=CenterIcon(module,"Selected icon",31);
-            scope=Label(dataPanel,"Scope",88,25,250,38,"",22,Muted);
-            title=Paragraph(dataPanel,"Full perk name",22,83,325,78,31,Ink,20);
-            description=Paragraph(dataPanel,"Real effect",22,164,325,69,22,Muted,17);
-            statComparison=UiKit.Node(dataPanel,"Effect comparison");
-            UiKit.Fill(statComparison);
-            Box(statComparison,"Effect strip",22,242,324,82,Steel);
-            Label(statComparison,"Current value caption",29,245,134,20,"СЕЙЧАС",16,Muted,true);
-            Label(statComparison,"Target value caption",204,245,134,20,"ПОСЛЕ",16,Muted,true);
-            before=Label(statComparison,"Current value",30,270,132,44,"",29,Ink,true);
-            Label(statComparison,"Effect direction",162,270,42,44,"→",26,Muted,true);
-            after=Label(statComparison,"New value",201,270,137,44,"",29,Cyan,true);
-            blueprintGuide=UiKit.Node(dataPanel,"Invention guide");
-            UiKit.Fill(blueprintGuide);
-            Box(blueprintGuide,"Guide background",22,164,324,184,Steel);
-            Box(blueprintGuide,"Guide accent",22,164,3,184,Cyan);
-            Label(blueprintGuide,"Guide label",36,172,285,24,"НАЗНАЧЕНИЕ",16,Cyan);
-            blueprintDirections=Paragraph(blueprintGuide,"Invention instructions",34,201,303,136,19,Ink,16);
-            blueprintGuide.gameObject.SetActive(false);
-            for(int i=0;i<requirements.Length;i++)
-                requirements[i]=Label(dataPanel,"Requirement "+(i+1),23,335+i*25,323,24,"",18,Muted);
-            costs=MaterialStrip(dataPanel,"Purchase cost",19,421,330,47);
-            note=Label(dataPanel,"Availability",22,471,324,31,"",18,Muted,true);
-            buy=Key(dataPanel,"BuySkill","Купить  ·  ПКМ по узлу",22,509,324,42,()=>{if(TechnologyOpen)BuyTechnology();else Buy(selected);});
-
-            hintPanel=UiKit.Node(card,"Branch guidance");
-            UiKit.Fill(hintPanel);
-            var hintIcon=CenterIcon(hintPanel,"Selected perk hint icon",64);
-            hintIcon.sprite=DiveInstruments.Art(DiveInstruments.Mark.Compass);
-            hintIcon.rectTransform.anchoredPosition=new Vector2(0,38);
-            Label(hintPanel,"Selected perk hint",18,322,332,35,"Выберите узел",24,Muted,true);
-
-            Label(skillControls,"Graph controls",20,628,750,29,"ЛКМ — выбор   ·   ПКМ — покупка   ·   Колесо — масштаб   ·   ЛКМ на поле — сдвиг",18,Muted);
-            response=Label(surface,"Purchase reply",24,762,1128,35,"",20,Ink,true);
-            BuildTechnologyPage();
-            ResetMode();
-            Root.gameObject.SetActive(false);
-        }
-
-        void DrawOverview()
-        {
-            for(int i=0;i<sectors.Length;i++)
-            {
-                int index=i;
-                bool workshop=index==SkillTreeDefinition.BranchCount;
-                Vector2 axis=SkillBoardMesh.At(index*SkillSectorGraphic.Spacing);
-                Color accent=workshop?TechGreen:index>=3 && index<=6?Amber:Cyan;
-                var container=UiKit.Node(dial,"Sector"+index);
-                UiKit.Place(container,Center,Center,Vector2.zero,new(622,622));
-                var face=container.gameObject.AddComponent<SkillSectorGraphic>();
-                face.Bind(index,accent);
-                var click=container.gameObject.AddComponent<SkillSectorButton>();
-                click.Face=face;
-                click.targetGraphic=face;
-                click.transition=Selectable.Transition.None;
-                click.onClick.AddListener(()=>{if(workshop)OpenTechnology();else ChangeBranch(index);});
-                var icon=CenterIcon(container,"Direction icon",58);
-                icon.sprite=workshop?DiveInstruments.Art(DiveInstruments.Mark.Wrench):SectorArt(index);
-                icon.color=Color.white;
-                UiKit.Place(icon.rectTransform,Center,Center,axis*222+Vector2.up*26,new(58,58));
-                TMP_Text Centered(string name,Vector2 point,Vector2 size,string caption,int font,Color tint)
-                {
-                    var label=Label(container,name,0,0,size.x,size.y,caption,font,tint,true);
-                    UiKit.Place(label.rectTransform,Center,Center,point,size);
-                    return label;
-                }
-                Centered("Direction",axis*222-Vector2.up*14,new(144,30),workshop?"Технологии":SkillTreeDefinition.Branches[i].ShortName,22,Ink);
-                var count=Centered("Owned direction ranks",axis*216-Vector2.up*46,new(80,24),"",19,accent);
-                sectors[index]=new Sector { Face=face, Count=count };
-            }
-            var hub=Emblem(dial,"NEREID",Vector2.zero,195);
-            var ship=CenterIcon(hub,"NEREID silhouette",65);
-            ship.sprite=SectorArt(3);
-            ship.color=Color.white;
-            ship.rectTransform.anchoredPosition=new(0,19);
-            Label(hub,"NEREID hull type",16,111,163,38,"NEREID",30,Ink,true);
-        }
-
-        Sprite SectorArt(int index)
-        {
-            if(sprites[index]!=null)return sprites[index];
-            if(sectorAtlas==null)return DiveInstruments.Art(BranchMarks[index]);
-            float w=sectorAtlas.width/4f,h=sectorAtlas.height/2f;
-            var cell=new Rect(index%4*w,(index<4?1:0)*h,w,h);
-            return sprites[index]=Sprite.Create(sectorAtlas,cell,Center,100,0,SpriteMeshType.FullRect);
-        }
-
-        Card MakeCard()
-        {
-            var rect=UiKit.Node(skillGraph,"Rank");
-            UiKit.Place(rect,Center,Center,Vector2.zero,new(48,48));
-            var face=rect.gameObject.AddComponent<SkillNodeBadge>();
-            var button=rect.gameObject.AddComponent<SkillPurchaseButton>();
-            button.targetGraphic=face;
-            button.transition=Selectable.Transition.None;
-            var icon=CenterIcon(rect,"Rank symbol",19);
-            var rank=Label(rect,"Rank",0,20,48,28,"",23,Ink,true);
-            var name=Label(rect,"Nearby node name",-49,-18,147,19,"",14,Ink,true);
-            name.gameObject.SetActive(false);
-            var result=new Card{Face=face,Symbol=icon,Rank=rank,Name=name};
-            button.onClick.AddListener(()=>{if(result.Upgrade!=null)SelectTechRank(result);else Select(result.Node.Id);});
-            button.Purchase=()=>
-            {
-                if(result.Upgrade==null)Buy(result.Node.Id);
-                else{SelectTechRank(result);BuyTechnology();}
-            };
-            return result;
-        }
-
-        static RectTransform Emblem(Transform parent,string name,Vector2 position,float size)
-        {
-            var rect=UiKit.Node(parent,name);
-            UiKit.Place(rect,Center,Center,position,new(size,size));
-            var face=rect.gameObject.AddComponent<SkillNodeBadge>();
-            face.raycastTarget=false;
-            face.Accent=Cyan;
-            face.State=SkillNodeState.Purchased;
-            return rect;
         }
 
         internal void Open()
         {
-            pending=filled=SkillId.None;
-            ClearTechRequest();
-            approved=false;
-            deadline=responseUntil=0;
-            UiKit.Set(response,"");
-            ResetMode();
+            pending = SkillId.None;
+            pendingAccepted = false;
+            response.text = "";
+            technologyMode = false;
+            technologyCategory = -1;
+            selectedTechnology = null;
+            branch = -1;
+            built = false;
+            ShowHub();
         }
 
-        internal void Close()=>Subscribe(null);
+        internal void Close() => Subscribe(null);
 
         internal bool Back()
         {
-            if(transition<1)return true;
-            if(branch<0 && technologyIndex.gameObject.activeSelf)
+            if (branch >= 0)
             {
-                if(category>=0)ShowTechnologyIndex(-1);else ResetMode();
+                branch = -1;
+                built = false;
+                if (technologyMode) ShowTechnologyCategories();
+                else ShowHub();
                 return true;
             }
-            if(branch<0)return false;
-            ChangeBranch(-1);
-            return true;
-        }
-
-        void ResetMode()
-        {
-            branch=targetBranch=-1;
-            transition=1;
-            selected=SkillId.None;
-            technologyIndex.gameObject.SetActive(false);
-            dial.gameObject.SetActive(true);
-            overview.gameObject.SetActive(true);
-            detail.gameObject.SetActive(false);
-            overviewGroup.alpha=1;
-            overviewGroup.blocksRaycasts=true;
-            dial.localScale=Vector3.one;
-            dial.anchoredPosition=Vector2.zero;
-            UiKit.Set(section,"МОДУЛИ NEREID");
-            Invalidate();
-        }
-
-        void ChangeBranch(int index)
-        {
-            if(transition<1 || branch==index)return;
-            targetBranch=index;
-            transition=0;
-            overviewFocus=SkillBoardMesh.At(SkillSectorGraphic.Spacing*(index>=0?index:branch))*216;
-            overviewGroup.blocksRaycasts=false;
-            detailGroup.blocksRaycasts=false;
-            if(index>=0)
+            if (technologyMode && technologyCategory >= 0)
             {
-                if(index==SkillTreeDefinition.BranchCount)BindTechBranch();else BindBranch(index);
-                detail.gameObject.SetActive(true);
-                detailGroup.alpha=0;
+                ShowTechnologyCategories();
+                return true;
             }
-            else
+            if (technologyMode)
             {
-                overview.gameObject.SetActive(true);
-                overviewGroup.alpha=0;
+                technologyMode = false;
+                ShowHub();
+                return true;
             }
-            if(ReducedMotion)CompleteTransition();
+            return false;
         }
 
-        void CompleteTransition()
+        void ShowHub()
         {
-            branch=targetBranch;
-            transition=1;
-            overview.gameObject.SetActive(branch<0);
-            detail.gameObject.SetActive(branch>=0);
-            overviewGroup.alpha=detailGroup.alpha=1;
-            overviewGroup.blocksRaycasts=branch<0;
-            detailGroup.blocksRaycasts=branch>=0;
-            dial.localScale=Vector3.one;
-            dial.anchoredPosition=Vector2.zero;
-            detail.localScale=Vector3.one;
-            UiKit.Set(section,branch<0?(technologyIndex.gameObject.activeSelf?Categories[category]:"МОДУЛИ NEREID"):
-                branch==SkillTreeDefinition.BranchCount?selectedItem.title:SkillTreeDefinition.Branches[branch].Name);
-            shownTechView=null;
-            Invalidate();
-            Refresh();
-        }
-
-        void BindBranch(int index)
-        {
-            ClearCards();
-            positions.Clear();
-            int used=0;
-            rootSymbol.sprite=SectorArt(index);
-            foreach(var node in SkillTreeDefinition.All)
+            Active(hubBack, false);
+            Active(hubPage, true);
+            Active(branchPage, false);
+            Active(equipmentPanel, false);
+            Set(hubTitle, "УЛУЧШЕНИЯ");
+            for (int i = 0; i < categories.Length; i++)
             {
-                if(node.Branch!=index)continue;
-                var card=cards[used++];
-                card.Node=node;
-                var point=NodePosition(node);
-                BindRankBadge(card,node.Key,point,node.Capstone,Accent(node),NodeArt(node),node.Rank,node.LineName);
-                positions.Add(node.Id,point);
+                bool visible = i < SkillTreeDefinition.BranchCount + 1;
+                Active(categories[i], visible);
+                if (!visible) continue;
+                bool tech = i == SkillTreeDefinition.BranchCount;
+                categories[i].caption.text = tech ? "Технологии" : HubName(i);
+                categories[i].caption.color = UiTheme.Text;
+                categories[i].tentacle.color = tech ? technologyAccent : SkillTreeDefinition.Branches[i].Name == "NEREID" || SkillTreeDefinition.Get(SkillTreeDefinition.Id((SkillLine)(i * 6 + 1), 1))?.Team == true ? teamAccent : personalAccent;
+                categories[i].crown.color = categories[i].rim.color = categories[i].tentacle.color;
+                categories[i].icon.sprite = CategorySprite(i);
             }
-            for(int i=used;i<cards.Length;i++)cards[i].Face.gameObject.SetActive(false);
-            wires.SetLinks(BranchLinks(used));
-            selected=SkillId.None;
-            ResetGraph();
-            ApplyLod();
-            Invalidate();
+            RefreshTreasury();
+            BeginPageTransition();
+            sound?.PlayOpen();
         }
 
-        void ClearCards()
+        static string HubName(int index) => index switch
         {
-            foreach(var card in cards)
+            0 => "Гарпун", 1 => "Костюм", 2 => "Ласты", 3 => "Подлодка",
+            4 => "Логистика", 5 => "Переработка", 6 => "Кормление", 7 => "Гоша", _ => "Технологии"
+        };
+
+        void OpenCategory(int index)
+        {
+            if (technologyMode && technologyCategory < 0 && index < TechnologyCategories.Length) { ShowTechnologyItems(index); return; }
+            if (technologyMode && technologyCategory >= 0 && index < categoryItems.Count) { OpenTechnology(categoryItems[index]); return; }
+            if (index == SkillTreeDefinition.BranchCount)
             {
-                card.Node=null;card.Upgrade=null;card.Face.gameObject.SetActive(false);
-            }
-            selectedTech=null;
-            wires.AnimateLink(SkillId.None,1);
-            buy.name="BuySkill";
-            UiKit.Caption(buy,"Купить  ·  ПКМ по узлу");
-        }
-
-        static void BindRankBadge(Card card,string key,Vector2 point,bool capstone,Color accent,Sprite icon,int level,string name)
-        {
-            card.Face.Capstone=capstone;card.Face.Accent=accent;card.Face.PurchaseFill=1;
-            var rect=card.Face.rectTransform;
-            rect.name=key;rect.sizeDelta=Vector2.one*(capstone?82:48);rect.anchoredPosition=point;
-            card.Symbol.sprite=icon;
-            UiKit.Place(card.Symbol.rectTransform,Center,Center,capstone?Vector2.zero:new Vector2(0,9),Vector2.one*(capstone?34:19));
-            UiKit.Place(card.Rank.rectTransform,Center,Center,new(0,-10),new(43,20));
-            UiKit.Set(card.Rank,capstone?"":SkillTreeDefinition.Roman(level));
-            UiKit.Set(card.Name,name);card.Name.gameObject.SetActive(false);rect.gameObject.SetActive(true);
-        }
-
-        List<SkillWires.Link> BranchLinks(int count)
-        {
-            var links=new List<SkillWires.Link>(40);
-            for(int i=0;i<count;i++)
-            {
-                var node=cards[i].Node;
-                Vector2 p=positions[node.Id];
-                Color accent=Accent(node);
-                var deps=SkillTreeDefinition.Dependencies(node.Id);
-                if(deps.Count==0)
-                {
-                    links.Add(new(SkillId.None,node.Id,accent,Entry,new(-289,0),new(-270,p.y),p));
-                    continue;
-                }
-                foreach(var dep in deps)
-                {
-                    if(!positions.TryGetValue(dep,out var from))continue;
-                    if(node.Capstone)
-                    {
-                        int lane=(int)SkillTreeDefinition.Get(dep).Line%SkillTreeDefinition.LinesPerBranch;
-                        float shelf=from.y+(lane<=2?29:-29);
-                        float turn=273+lane*5;
-                        links.Add(new(dep,node.Id,accent,from,new(from.x,shelf),new(turn,shelf),new(turn,p.y),p));
-                    }
-                    else if(Mathf.Approximately(from.y,p.y))
-                        links.Add(new(dep,node.Id,accent,from,p));
-                    else
-                        links.Add(new(dep,node.Id,accent,from,new((p.x+from.x)*.5f,p.y),p));
-                }
-            }
-            return links;
-        }
-
-        Sprite NodeArt(SkillNode node)
-        {
-            if(node.Capstone)return SectorArt(node.Branch);
-            var mark=node.Line switch
-            {
-                SkillLine.Reel or SkillLine.Tip or SkillLine.GoshaAutonomy=>DiveInstruments.Mark.Spear,
-                SkillLine.Cable or SkillLine.Winch or SkillLine.Separator or SkillLine.Chitin=>DiveInstruments.Mark.Bristle,
-                SkillLine.Damper or SkillLine.Armor or SkillLine.TugStability or SkillLine.CargoDefense=>
-                    DiveInstruments.Mark.Shield,
-                SkillLine.SyncPull or SkillLine.CargoCarry or SkillLine.Pockets or SkillLine.GoshaClaws or SkillLine.GoshaDelivery=>DiveInstruments.Mark.Glove,
-                SkillLine.Oxygen or SkillLine.EmergencyAir or SkillLine.Medical or SkillLine.Satiety=>DiveInstruments.Mark.Bottle,
-                SkillLine.Seal=>DiveInstruments.Mark.Helmet,
-                SkillLine.Pressure or SkillLine.SwimmingTurn or SkillLine.Scanner=>DiveInstruments.Mark.Compass,
-                SkillLine.Fins or SkillLine.SwimStart or SkillLine.GoshaSpeed=>DiveInstruments.Mark.Needle,
-                SkillLine.Hull=>DiveInstruments.Mark.Submarine,
-                SkillLine.Searchlights or SkillLine.Electronics or SkillLine.GoshaScent=>DiveInstruments.Mark.Lantern,
-                SkillLine.Airlock or SkillLine.Cage or SkillLine.Reservoir or SkillLine.Scrap or SkillLine.Carryover=>
-                    DiveInstruments.Mark.Tile,
-                SkillLine.Nutrition=>DiveInstruments.Mark.Jaw,
-                SkillLine.SmallRation or SkillLine.LargeRation or SkillLine.Biomass=>DiveInstruments.Mark.Ray,
-                _=>BranchMarks[node.Branch]
-            };
-            return DiveInstruments.Art(mark);
-        }
-
-        static Vector2 NodePosition(SkillNode node)
-        {
-            int lane=(int)node.Line%SkillTreeDefinition.LinesPerBranch;
-            if(node.Capstone)return new(330,0);
-            if(lane==0)return new(-248+(node.Rank-1)*54,0);
-            return SideRankPosition(lane-1,node.Rank-1);
-        }
-
-        static Vector2 SideRankPosition(int lane,int column) =>
-            new(-221+column*108,lane switch {0=>169,1=>84,2=>-85,_=>-170});
-
-        void ResetGraph()
-        {
-            stage=0;
-            targetPan=Vector2.zero;
-            targetZoom=1;
-            ShowStage();
-        }
-
-        void FocusStage(int index)
-        {
-            if(transition<1 || branch<0)return;
-            stage=index;
-            targetZoom=1.75f;
-            float column=-221+(index-1)*108;
-            targetPan=ClampPan(new(-column*targetZoom,0),targetZoom);
-            ShowStage();
-        }
-
-        void ShowStage()
-        {
-            UiKit.Set(stageTitle,stage==0?"":StageNames[stage-1]);
-            for(int i=0;i<stageKeys.Length;i++)
-                stageKeys[i].targetGraphic.color=stage==i+1?new Color(.14f,.27f,.32f):Steel;
-        }
-
-        internal void Pan(Vector2 delta)
-        {
-            if(transition<1 || branch<0)return;
-            targetPan=ClampPan(targetPan+delta,targetZoom);
-        }
-
-        internal void Zoom(PointerEventData pointer)
-        {
-            if(transition<1 || branch<0 ||
-                !RectTransformUtility.ScreenPointToLocalPointInRectangle(graphArea,pointer.position,pointer.enterEventCamera,out var point))
+                technologyMode = true;
+                ShowTechnologyCategories();
                 return;
-            float next=Mathf.Clamp(targetZoom*Mathf.Pow(1.22f,pointer.scrollDelta.y),1,2.65f);
-            targetPan=ClampPan(point-(point-targetPan)*(next/targetZoom),next);
-            targetZoom=next;
+            }
+            technologyMode = false;
+            branch = index;
+            Active(hubPage, false);
+            Active(branchPage, true);
+            Set(branchTitle, SkillTreeDefinition.Branches[index].Name);
+            BuildOrdinaryGraph();
+            ResetGraph();
+            BeginPageTransition();
+            sound?.PlayOpen();
         }
 
-        Vector2 ClampPan(Vector2 requested,float scale)
+        Color Accent => technologyMode ? technologyAccent : branch >= 0 && SkillTreeDefinition.Branches[branch].Index >= 3 ? teamAccent : personalAccent;
+
+        readonly Sprite[] categorySprites = new Sprite[SkillTreeDefinition.BranchCount + 1];
+
+        Sprite CategorySprite(int index)
         {
-            Vector2 limit=graphArea.rect.size*(scale-1)*.5f;
-            return new(Mathf.Clamp(requested.x,-limit.x,limit.x),Mathf.Clamp(requested.y,-limit.y,limit.y));
+            if (branchIcons != null && index < branchIcons.Length && branchIcons[index]) return branchIcons[index];
+            if (index == SkillTreeDefinition.BranchCount) return DiveInstruments.Art(DiveInstruments.Mark.Wrench);
+            if (categorySprites[index] != null) return categorySprites[index];
+            var texture = Resources.Load<Texture2D>("NereidProgression/Sectors");
+            if (texture == null) return DiveInstruments.Art(DiveInstruments.Mark.Spear);
+            float width = texture.width / 4f, height = texture.height / 2f;
+            return categorySprites[index] = Sprite.Create(texture, new Rect(index % 4 * width, index < 4 ? height : 0, width, height), new Vector2(.5f, .5f));
         }
 
-        internal void Animate(float dt)
+        void BuildOrdinaryGraph(bool animateAcquired = false)
         {
-            if(!Root.gameObject.activeInHierarchy)return;
-            if(transition<1)
+            ClearNodes();
+            var owned = Owned(branch);
+            var visible = SkillTreeDefinition.All.Where(node => node.Branch == branch && (owned.Contains(node.Id) || SkillTreeDefinition.IsAvailable(node.Id, owned))).ToArray();
+            var lines = visible.Where(node => !node.Capstone).Select(node => (int)node.Line % SkillTreeDefinition.LinesPerBranch).Distinct().OrderBy(value => value).ToArray();
+            float center = lines.Length == 0 ? 0 : (ComponentPosition(lines[0]).x + ComponentPosition(lines[lines.Length-1]).x) * .5f;
+            var rootPoint = new Vector2(center, rootHeight);
+            AddStructural(SkillTreeDefinition.Branches[branch].Name, CategorySprite(branch), rootPoint);
+            var links = new List<SkillWires.Link>();
+            for (int i = 0; i < lines.Length; i++)
             {
-                transition=Mathf.Min(1,transition+dt/TransitionSeconds);
-                float blend=Mathf.SmoothStep(0,1,transition);
-                float phase=targetBranch>=0?blend:1-blend;
-                dial.localScale=Vector3.one*Mathf.Lerp(1,1.36f,phase);
-                dial.anchoredPosition=-overviewFocus*(.38f*phase);
-                overviewGroup.alpha=1-phase;
-                detailGroup.alpha=phase;
-                detail.localScale=Vector3.one*Mathf.Lerp(.97f,1,phase);
-                if(transition>=1)CompleteTransition();
+                int line = lines[i];
+                var sample = SkillTreeDefinition.All.First(node => node.Branch == branch && (int)node.Line % SkillTreeDefinition.LinesPerBranch == line);
+                var header = ComponentPosition(line);
+                AddStructural(sample.LineName, LineIcon(line), header);
+                links.Add(Connect(rootPoint, header, true, true, true));
             }
-
-            float ease=ReducedMotion?1:1-Mathf.Exp(-16*dt);
-            if(Mathf.Abs(zoom-targetZoom)>.0001f || (pan-targetPan).sqrMagnitude>.001f)
+            foreach (var node in visible)
             {
-                zoom=Mathf.Abs(zoom-targetZoom)<.002f?targetZoom:Mathf.Lerp(zoom,targetZoom,ease);
-                pan=(pan-targetPan).sqrMagnitude<.02f?targetPan:Vector2.Lerp(pan,targetPan,ease);
-                graph.localScale=Vector3.one*zoom;
-                graph.anchoredPosition=pan;
-            }
-            bool showNames=zoom>=1.55f;
-            if(detailLabels!=showNames)
-            {
-                detailLabels=showNames;
-                ApplyLod();
-            }
-
-            if(fill<1 && filled!=SkillId.None)
-            {
-                fillTime+=dt;
-                fill=ReducedMotion?1:Mathf.Clamp01(fillTime/PurchaseSeconds);
-                PresentPurchaseFill();
-            }
-            if(responseUntil>0 && Time.unscaledTime>responseUntil)
-            {
-                responseUntil=0;
-                UiKit.Set(response,"");
-            }
-        }
-
-        void PresentPurchaseFill()
-        {
-            foreach(var card in cards)
-            {
-                if(card.Node?.Id!=filled)continue;
-                card.Face.PurchaseFill=fill;
-                card.Face.SetVerticesDirty();
-                break;
-            }
-            wires.AnimateLink(filled,fill);
-        }
-
-        void ApplyLod()
-        {
-            foreach(var card in cards)
-            {
-                if(card.Upgrade!=null)
+                var point = NodePosition(node);
+                var view = AddPerk(node, point);
+                if (animateAcquired && !owned.Contains(node.Id) && !SkillTreeDefinition.IsAvailable(node.Id, displayedOwned))
+                    view.Reveal(App.Settings.reduceInterfaceMotion);
+                if (animateAcquired && owned.Contains(node.Id) && !displayedOwned.Contains(node.Id)) Celebrate(view);
+                var dependencies = SkillTreeDefinition.Dependencies(node.Id);
+                if (dependencies.Count == 0)
+                    links.Add(Connect(ComponentPosition((int)node.Line % SkillTreeDefinition.LinesPerBranch),
+                        point, true, false, owned.Contains(node.Id)));
+                foreach (var dependency in dependencies)
                 {
-                    card.Name.gameObject.SetActive(detailLabels && (card==selectedTech || card.TechRank==1 || card.Face.Capstone));
-                    continue;
-                }
-                if(card.Node==null)continue;
-                bool show=detailLabels&&(card.Node.Id==selected || card.Node.Rank==1 || card.Node.Capstone);
-                if(card.Node.Id==selected && !card.Node.Capstone)UiKit.Set(card.Name,card.Node.Name);
-                else UiKit.Set(card.Name,card.Node.LineName);
-                card.Name.gameObject.SetActive(show);
-            }
-        }
-
-        void Subscribe(RaidWorld world)
-        {
-            if(subscribed==world)return;
-            if(subscribed!=null)subscribed.SkillResponded-=OnReply;
-            subscribed=world;
-            if(subscribed!=null)subscribed.SkillResponded+=OnReply;
-            Invalidate();
-        }
-
-        void Invalidate()=>revised=true;
-
-        internal void Refresh()
-        {
-            if(!Root.gameObject.activeInHierarchy)return;
-            Subscribe(app.Context.World);
-            var profile=subscribed?.LocalProgress;
-            var team=app.Context.View;
-            bool canBuy=team?.CanBuyUpgrades==true;
-            if(shownCanBuy!=canBuy){shownCanBuy=canBuy;Invalidate();}
-            CheckTechRequest(team);
-            if(TechnologyOpen && team!=null)RefreshTechnology(team);
-            int p=profile?.revision??-1, t=team?.teamRevision??-1;
-            var money=team?.Treasury??default;
-            if(pending!=SkillId.None)
-            {
-                if(approved && Owned(SkillTreeDefinition.Get(pending)).Contains(pending))
-                {
-                    filled=pending;
-                    fill=ReducedMotion?1:0;
-                    fillTime=0;
-                    pending=SkillId.None;
-                    approved=false;
-                    PresentPurchaseFill();
-                    Invalidate();
-                }
-                else if(Time.unscaledTime>deadline)
-                {
-                    pending=SkillId.None;
-                    approved=false;
-                    ShowResponse("Хост не ответил",false);
-                    Invalidate();
+                    var parent = SkillTreeDefinition.Get(dependency);
+                    if (parent == null || !owned.Contains(dependency)) continue;
+                    links.Add(Connect(NodePosition(parent), point, false, false, owned.Contains(node.Id)));
                 }
             }
-
-            if(!revised && shownPlayer==p && shownTeam==t && SameMaterials(shownTreasury,money))return;
-            revised=false;
-            shownPlayer=p;
-            shownTeam=t;
-            shownTreasury=money;
-            PresentMaterials(treasury,money);
-            RefreshSectors();
-            if(TechnologyOpen || branch<0 && targetBranch<0)return;
-            wires.SetOwned(PersonalSkills(),TeamSkills());
-            foreach(var card in cards) if(card.Node!=null)DisplayCard(card,money);
-            DisplayDetails(money);
+            displayedOwned.Clear(); displayedOwned.AddRange(owned);
+            wires.SetLinks(links);
+            built = true;
         }
 
-        void RefreshSectors()
+        SkillWires.Link Connect(Vector2 start, Vector2 end, bool fromCircle, bool toCircle, bool owned)
         {
-            Span<int> count=stackalloc int[SkillTreeDefinition.BranchCount];
-            count.Clear();
-            foreach(var id in PersonalSkills())
+            float cardHeight = ((RectTransform)nodePrefab.transform).sizeDelta.y;
+            float circleHeight = nodePrefab.structuralSize.y;
+            float direction = Mathf.Sign(end.y - start.y);
+            float gap = Mathf.Abs(end.y - start.y);
+            start.y += direction * Mathf.Min(gap * .46f, (fromCircle ? circleHeight : cardHeight) * .5f - 1);
+            end.y -= direction * Mathf.Min(gap * .46f, (toCircle ? circleHeight : cardHeight) * .5f - 1);
+            return new SkillWires.Link(null, null, start, end, Accent, owned);
+        }
+
+        Sprite LineIcon(int line) => branch == 0 && line < harpoonComponents.Length && harpoonComponents[line]
+            ? harpoonComponents[line] : CategorySprite(branch);
+        Vector2 ComponentPosition(int line) => new(Column(line, SkillTreeDefinition.LinesPerBranch - 1), componentHeight);
+        float Column(int index, int count) => (index - (count - 1) * .5f) * columnSpacing;
+
+        Vector2 NodePosition(SkillNode node)
+        {
+            int line = (int)node.Line % SkillTreeDefinition.LinesPerBranch;
+            if (node.Capstone) return capstonePosition;
+            return new Vector2(ComponentPosition(line).x, firstPerkHeight - (node.Rank - 1) * rowSpacing);
+        }
+
+        void AddStructural(string caption, Sprite icon, Vector2 position)
+        {
+            var node = RentNode();
+            node.skill = SkillId.None;
+            node.name=caption;
+            node.technology = null;
+            node.caption.text = caption;
+            node.effect.text = "";
+            node.icon.sprite = icon;
+            node.background.color = Color.Lerp(UiTheme.Steel, Accent, .18f);
+            node.frame.color = node.outline.color = Accent;
+            node.button.interactable = false;
+            node.Purchase = null;
+            node.RootPosition(position);
+            node.SetStructural(true);
+        }
+
+        UiSkillNodeView AddPerk(SkillNode node, Vector2 position)
+        {
+            var view = RentNode();
+            view.skill = node.Id;
+            view.name=node.Key;
+            view.technology = null;
+            view.rank = node.Rank;
+            view.caption.text = node.Name;
+            int note = node.Effect.IndexOf('\n');
+            view.effect.text = note >= 0 ? node.Effect.Substring(note+1) :
+                node.ValueText.StartsWith("ранг",StringComparison.Ordinal) ? node.Effect : node.Effect+"  "+node.ValueText;
+            view.icon.sprite = LineIcon((int)node.Line % SkillTreeDefinition.LinesPerBranch);
+            view.RootPosition(position);
+            view.SetStructural(false);
+            view.Purchase = () => Buy(node.Id);
+            PresentNode(view, Owned(branch).Contains(node.Id), SkillTreeDefinition.IsAvailable(node.Id, Owned(branch)), node.Cost);
+            return view;
+        }
+
+        void PresentNode(UiSkillNodeView view, bool owned, bool available, MaterialCost cost)
+        {
+            var money = App.Context.View.Treasury;
+            view.background.color = Color.Lerp(UiTheme.Steel,Accent,owned ? .24f : .042f);
+            view.button.charge.color=Color.Lerp(Accent,Color.white,.22f);
+            view.effect.color = new Color(.82f,.90f,.89f);
+            view.outline.color = owned ? Color.Lerp(Accent, UiTheme.Text, .52f) : Color.Lerp(UiTheme.Panel,Accent,available && money.Covers(cost) && canAct ? .79f : .38f);
+            view.frame.color = view.outline.color;
+            view.frame.fill = owned ? .10f : .04f;
+            view.frame.SetVerticesDirty();
+            view.button.interactable = available && !owned && money.Covers(cost) && canAct;
+            var colors = view.button.colors;
+            colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1);
+            colors.disabledColor = Color.white;
+            view.button.colors = colors;
+            for (int i = 0; i < view.costs.Length; i++)
             {
-                var item=SkillTreeDefinition.Get(id);
-                if(item!=null)count[item.Branch]++;
+                int required = MaterialStrip.Amount(cost, i);
+                Active(view.costs[i], required > 0);
+                Active(view.costIcons[i], required > 0);
+                if (required <= 0) continue;
+                int current = MaterialStrip.Amount(money, i);
+                view.costs[i].text = UiNumber.Integer(current) + " / " + UiNumber.Grams(required);
+                view.costs[i].color = current < required && !owned ? UiTheme.Amber : UiTheme.Text;
+                view.costIcons[i].sprite = DiveInstruments.Art(MaterialStrip.Icon(i));
             }
-            foreach(var id in TeamSkills())
-            {
-                var item=SkillTreeDefinition.Get(id);
-                if(item!=null)count[item.Branch]++;
-            }
-            for(int i=0;i<count.Length;i++)
-            {
-                sectors[i].Face.SetProgress(count[i]/(float)SkillTreeDefinition.NodesPerBranch);
-                UiKit.Set(sectors[i].Count,count[i]+" / "+SkillTreeDefinition.NodesPerBranch);
-            }
-            var team=app.Context.View;
-            int ownedRanks=0,totalRanks=0;
-            foreach(var item in TechCatalog.Items)
-                foreach(var upgrade in item.upgrades)
-                {
-                    ownedRanks+=team?.TechRank(item.id,upgrade.id)??0;
-                    totalRanks+=upgrade.values.Length;
-                }
-            var inventions=sectors[SkillTreeDefinition.BranchCount];
-            inventions.Face.SetProgress(totalRanks>0?(float)ownedRanks/totalRanks:0);
-            UiKit.Set(inventions.Count,ownedRanks+" / "+totalRanks);
         }
 
-        void DisplayCard(Card card,MaterialCost money)
+        UiSkillNodeView RentNode()
         {
-            var node=card.Node;
-            var owned=Owned(node);
-            SkillNodeState state=Status(node,owned,money);
-            card.Face.State=state;
-            card.Face.Selected=selected==node.Id;
-            card.Face.PurchaseFill=pending==node.Id?0:filled==node.Id?fill:1;
-            card.Symbol.color=state==SkillNodeState.MissingRank?Muted:Accent(node);
-            card.Rank.color=state==SkillNodeState.MissingRank?Muted:Ink;
-            card.Face.SetVerticesDirty();
+            foreach (var node in nodes) if (!node.gameObject.activeSelf) { Active(node, true); return node; }
+            var created = Instantiate(nodePrefab, graph);
+            created.button.Eligible=()=>CanHold(created);
+            nodes.Add(created);
+            return created;
         }
 
-        static SkillNodeState Status(SkillNode node,IReadOnlyCollection<SkillId> owned,MaterialCost money)
+        void ClearNodes()
         {
-            if(owned.Contains(node.Id))return SkillNodeState.Purchased;
-            if(!SkillTreeDefinition.IsAvailable(node.Id,owned))return SkillNodeState.MissingRank;
-            return money.Covers(node.Cost)?SkillNodeState.Available:SkillNodeState.MissingMaterials;
+            foreach (var node in nodes) Active(node, false);
+            wires.SetLinks(Array.Empty<SkillWires.Link>());
         }
 
-        void DisplayDetails(MaterialCost money)
+        IReadOnlyList<SkillId> Owned(int index)
         {
-            var node=SkillTreeDefinition.Get(selected);
-            dataPanel.gameObject.SetActive(node!=null);
-            hintPanel.gameObject.SetActive(node==null);
-            if(node==null)return;
-            var owned=Owned(node);
-            var state=Status(node,owned,money);
-            Color accent=Accent(node);
-            detailSymbol.sprite=NodeArt(node);
-            detailSymbol.color=accent;
-            scope.color=accent;
-            UiKit.Set(scope,node.Team?"КОМАНДА":"ЛИЧНОЕ");
-            UiKit.Set(title,node.Name);
-            ShowBlueprintGuide(false);
-            UiKit.Set(description,node.Effect);
-            int magnitude=SkillTreeDefinition.Value(owned,node.Line);
-            UiKit.Set(before,SkillTreeDefinition.FormatValue(node.Line,magnitude));
-            UiKit.Set(after,state==SkillNodeState.Purchased?"—":node.ValueText);
-            after.color=accent;
-
-            var deps=SkillTreeDefinition.Dependencies(node.Id);
-            for(int i=0;i<requirements.Length;i++)
-            {
-                string requirement="";
-                if(i<deps.Count)
-                {
-                    bool complete=owned.Contains(deps[i]);
-                    requirement=(complete?"+  ":"—  ")+SkillTreeDefinition.Get(deps[i]).Name;
-                    requirements[i].color=complete?Muted:Amber;
-                }
-                UiKit.Set(requirements[i],requirement);
-            }
-            PresentMaterials(costs,node.Cost,money);
-            bool waiting=pending!=SkillId.None;
-            bool awaitingProfile=subscribed?.LocalProgress==null;
-            note.color=state==SkillNodeState.Available?Cyan:state==SkillNodeState.Purchased?Muted:Amber;
-            UiKit.Set(note,waiting?"Подтверждение хоста…":awaitingProfile?"Подключение профиля…":state switch
-            {
-                SkillNodeState.Purchased=>"Куплено",
-                SkillNodeState.MissingRank=>"Требуются предыдущие ранги",
-                SkillNodeState.MissingMaterials=>"Не хватает материалов",
-                _=>"Готово к покупке"
-            });
-            buy.interactable=app.Context.View.CanBuyUpgrades && !waiting && !awaitingProfile && state==SkillNodeState.Available;
-            if(!app.Context.View.CanBuyUpgrades)UiKit.Set(note,"Покупка улучшений доступна ночью");
-        }
-
-        void Select(SkillId id)
-        {
-            if(transition<1 || branch<0 || SkillTreeDefinition.Get(id)?.Branch!=branch)return;
-            selected=id;
-            Invalidate();
-            ApplyLod();
-            Refresh();
+            if (index < 0) return Array.Empty<SkillId>();
+            if (SkillTreeDefinition.Get(SkillTreeDefinition.Id((SkillLine)(index*SkillTreeDefinition.LinesPerBranch),1)).Team) return App.Context.View?.teamSkills ?? (IReadOnlyList<SkillId>)Array.Empty<SkillId>();
+            return subscribed?.LocalProgress?.skills ?? (IReadOnlyList<SkillId>)Array.Empty<SkillId>();
         }
 
         void Buy(SkillId id)
         {
-            var context=app.Context;
-            var profile=context.World?.LocalProgress;
-            var team=context.View;
-            var node=SkillTreeDefinition.Get(id);
-            if(transition<1 || pending!=SkillId.None || pendingTech!=null || profile==null || team==null ||
-                context.Player==null || context.Player.IsHelpless || !context.NearTerminal || node?.Branch!=branch)return;
-            Select(id);
-            if(!team.CanBuyUpgrades || Status(node,Owned(node),team.Treasury)!=SkillNodeState.Available)return;
-            pending=id;
-            approved=false;
-            deadline=Time.unscaledTime+7;
-            Invalidate();
-            Refresh();
-            context.World.RequestSkill(id,team.teamRevision,profile.revision);
+            var context = App.Context;
+            var profile = context.World?.LocalProgress;
+            var team = context.View;
+            var node = SkillTreeDefinition.Get(id);
+            if (pending != SkillId.None || pendingTechnology != null || profile == null || team == null || context.Player == null ||
+                context.Player.IsHelpless || !context.NearTerminal || node?.Branch != branch || !team.CanBuyUpgrades) return;
+            var owned = Owned(branch);
+            if (owned.Contains(id) || !SkillTreeDefinition.IsAvailable(id, owned)) return;
+            if (!team.Treasury.Covers(node.Cost)) { ShowResponse("Не хватает ресурсов для улучшения"); return; }
+            pending = id;
+            pendingAccepted = false;
+            deadline = Time.unscaledTime + 7;
+            context.World.RequestSkill(id, team.teamRevision, profile.revision);
         }
 
-        void OnReply(bool success,string explanation)
+        void Subscribe(RaidWorld world)
         {
-            if(pendingTech!=null)
+            if (subscribed == world) return;
+            if (subscribed != null) subscribed.SkillResponded -= OnReply;
+            subscribed = world;
+            if (subscribed != null) subscribed.SkillResponded += OnReply;
+        }
+
+        void OnReply(bool success, string explanation)
+        {
+            if (pendingTechnology != null)
             {
-                techAccepted=success;
-                if(!success)ClearTechRequest();
-                shownTechView=null;
-                ShowResponse(explanation,success);
-                Refresh();
+                technologyAccepted = success;
+                if (!success) ClearTechnologyRequest();
+                if (!success) ShowResponse(explanation);
                 return;
             }
-            if(pending==SkillId.None)return;
-            approved=success;
-            if(!success)pending=SkillId.None;
-            ShowResponse(success?"Модуль открыт":explanation,success);
-            Invalidate();
-            Refresh();
+            if (pending == SkillId.None) return;
+            pendingAccepted = success;
+            if (!success) { pending = SkillId.None; ShowResponse(explanation); }
         }
 
-        void ShowResponse(string reason,bool success)
+        void ShowResponse(string text)
         {
-            response.color=success?Cyan:Amber;
-            responseUntil=Time.unscaledTime+3.5f;
-            UiKit.Set(response,reason);
+            response.text = text ?? "";
+            response.color = UiTheme.Amber;
+            responseUntil = Time.unscaledTime + 3.5f;
+            sound?.PlayError();
         }
 
-        IReadOnlyList<SkillId> PersonalSkills()=>subscribed?.LocalProgress?.skills??(IReadOnlyList<SkillId>)Empty;
-        IReadOnlyList<SkillId> TeamSkills()=>app.Context.View?.teamSkills??(IReadOnlyList<SkillId>)Empty;
-        IReadOnlyList<SkillId> Owned(SkillNode node)=>node.Team?TeamSkills():PersonalSkills();
-        static Color Accent(SkillNode node)=>node.Team?Amber:Cyan;
-
-        static TMP_Text[] MaterialStrip(Transform parent,string name,float x,float y,float width,float h)
+        internal void Refresh()
         {
-            var strip=Box(parent,name,x,y,width,h,Steel).rectTransform;
-            var values=new TMP_Text[4];
-            for(int i=0;i<4;i++)
+            if (!gameObject.activeInHierarchy || App?.Context.View == null) return;
+            Subscribe(App.Context.World);
+            RefreshTreasury();
+            CheckTechnologyRequest(App.Context.View);
+            if (pending != SkillId.None)
             {
-                float column=(width/4)*i;
-                var tile=Box(strip,MaterialNames[i]+" counter",column+2,1,width/4-4,h-2,Night).rectTransform;
-                var shape=UiKit.Node(tile,MaterialNames[i]);
-                Place(shape,4,(h-24)*.5f,24,24);
-                var mark=shape.gameObject.AddComponent<SkillMaterialGlyph>();
-                mark.raycastTarget=false;
-                mark.Kind=(SkillMaterial)i;
-                mark.color=MaterialColors[i];
-                values[i]=Label(tile,"Amount",30,0,width/4-36,h-3,"—",23,Ink,true);
+                if (pendingAccepted && Owned(SkillTreeDefinition.Get(pending).Branch).Contains(pending)) {
+                    pending = SkillId.None; pendingAccepted = false; }
+                else if (Time.unscaledTime > deadline) { pending = SkillId.None; pendingAccepted = false; ShowResponse("Хост не ответил"); }
             }
-            return values;
-        }
-
-        static int Amount(MaterialCost amount,int i)=>i switch
-        {
-            0=>amount.biomass,1=>amount.chitin,2=>amount.scrap,_=>amount.electronics
-        };
-
-        static bool SameMaterials(MaterialCost a,MaterialCost b)=>
-            a.biomass==b.biomass&&a.chitin==b.chitin&&a.scrap==b.scrap&&a.electronics==b.electronics;
-
-        static void PresentMaterials(TMP_Text[] text,MaterialCost amount,MaterialCost? available=null)
-        {
-            for(int i=0;i<text.Length;i++)
+            var stock = App.Context.View.Treasury;
+            bool buying = canAct;
+            bool priceChanged = buying!=shownBuying || !stock.Equals(shownTreasury);
+            shownBuying=buying; shownTreasury=stock;
+            int player = subscribed?.LocalProgress?.revision ?? -1;
+            int team = App.Context.View.teamRevision;
+            if(branch>=0 && !technologyMode)
             {
-                int number=Amount(amount,i);
-                text[i].color=available.HasValue && number>Amount(available.Value,i)?Amber:Ink;
-                UiKit.Set(text[i],number.ToString());
+                var owned=Owned(branch);
+                bool ownershipChanged=(player!=shownPlayer || team!=shownTeam) && !displayedOwned.SequenceEqual(owned);
+                if(!built || ownershipChanged) BuildOrdinaryGraph(built && ownershipChanged);
+                else if(priceChanged)
+                    foreach(var v in nodes)
+                        if(v.gameObject.activeSelf && SkillTreeDefinition.Get(v.skill) is SkillNode node)
+                            PresentNode(v,owned.Contains(node.Id),SkillTreeDefinition.IsAvailable(node.Id,owned),node.Cost);
+                shownPlayer=player; shownTeam=team;
+            }
+            if (technologyMode) RefreshTechnology(App.Context.View,priceChanged);
+            if (branch >= 0 && responseUntil <= 0)
+            {
+                response.color = UiTheme.Muted;
+                Set(response, App.Context.View.CanBuyUpgrades ? "" : "Покупка улучшений — ночью");
+            }
+            if (responseUntil > 0 && Time.unscaledTime > responseUntil) { responseUntil = 0; response.text = ""; }
+        }
+
+        void RefreshTreasury()
+        {
+            if (App?.Context.View == null) return;
+            var money = App.Context.View.Treasury;
+            for (int i = 0; i < treasury.Length; i++)
+            {
+                treasury[i].caption.text = MaterialStrip.Label(i);
+                treasury[i].icon.sprite = DiveInstruments.Art(MaterialStrip.Icon(i));
+                treasury[i].SetBalance(MaterialStrip.Amount(money, i));
             }
         }
 
-        static void Place(RectTransform rect,float x,float y,float width,float height) =>
-            UiKit.Place(rect,Vector2.up,Vector2.up,new(x,-y),new(width,height));
-
-        static Image Box(Transform parent,string name,float x,float y,float width,float height,Color color,bool raycast=false)
+        internal void GrabGraph()
         {
-            var image=UiKit.Panel(parent,name,color,raycast);
-            Place(image.rectTransform,x,y,width,height);
-            return image;
+            targetZoom = zoom;
+            targetPan = pan = graph.anchoredPosition;
         }
 
-        static Image CenterIcon(Transform parent,string name,float side)
+        internal void Drag(Vector2 delta)
         {
-            var icon=UiKit.Panel(parent,name,Ink);
-            icon.preserveAspect=true;
-            UiKit.Place(icon.rectTransform,Center,Center,Vector2.zero,new(side,side));
-            return icon;
+            targetPan=pan=ClampPan(graph.anchoredPosition+delta,zoom);
+            graph.anchoredPosition=pan;
         }
 
-        static TMP_Text Label(Transform parent,string name,float x,float y,float w,float h,string value,
-            float font,Color color,bool center=false)
+        internal void Pan(Vector2 delta)
         {
-            var label=UiKit.Label(parent,name,value,font,color);
-            Place(label.rectTransform,x,y,w,h);
-            label.alignment=center?TextAlignmentOptions.Center:TextAlignmentOptions.MidlineLeft;
-            label.textWrappingMode=TextWrappingModes.NoWrap;
-            label.overflowMode=TextOverflowModes.Ellipsis;
-            label.fontSizeMin=Mathf.Min(15,font);
-            return label;
+            targetPan = ClampPan(targetPan + delta, targetZoom);
         }
 
-        static TMP_Text Paragraph(Transform parent,string name,float x,float y,float w,float h,
-            float font,Color color,float min)
+        internal void Zoom(PointerEventData pointer)
         {
-            var label=Label(parent,name,x,y,w,h,"",font,color);
-            label.textWrappingMode=TextWrappingModes.Normal;
-            label.alignment=TextAlignmentOptions.TopLeft;
-            label.fontSizeMin=min;
-            return label;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(graphViewport, pointer.position, pointer.enterEventCamera, out var point)) return;
+            ZoomAt(point, pointer.scrollDelta.y);
         }
 
-        static Button Key(Transform parent,string name,string caption,float x,float y,float w,float h,Action command)
+        void ZoomAt(Vector2 point, float steps)
         {
-            var button=UiKit.Button(parent,name,caption,()=>command(),false,h);
-            Place((RectTransform)button.transform,x,y,w,h);
-            button.targetGraphic.color=Steel;
-            return button;
+            float next = Mathf.Clamp(targetZoom * Mathf.Pow(1.22f, steps), Mathf.Min(.65f, OverviewScale(GraphBounds())), 2.4f);
+            targetPan = ClampPan(point - (point - targetPan) * (next / targetZoom), next);
+            targetZoom = next;
+        }
+
+        Vector2 ClampPan(Vector2 requested, float scale)
+        {
+            Vector2 low = Vector2.zero, high = Vector2.zero;
+            foreach (var node in nodes)
+            {
+                if (!node.gameObject.activeSelf) continue;
+                var rect = (RectTransform)node.transform;
+                low = Vector2.Min(low, rect.anchoredPosition - rect.sizeDelta * .5f);
+                high = Vector2.Max(high, rect.anchoredPosition + rect.sizeDelta * .5f);
+            }
+            var view = graphViewport.rect.size * .5f - Vector2.one * 22;
+            var min = Vector2.Min(openingPan-view*.22f, view - high * scale);
+            var max = Vector2.Max(openingPan+view*.22f, -view - low * scale);
+            return new Vector2(Mathf.Clamp(requested.x, min.x, max.x), Mathf.Clamp(requested.y, min.y, max.y));
+        }
+
+        Bounds GraphBounds()
+        {
+            Bounds bounds = new Bounds(Vector3.zero, Vector3.zero);
+            foreach (var node in nodes)
+            {
+                if (!node.gameObject.activeSelf) continue;
+                var rect = (RectTransform)node.transform;
+                bounds.Encapsulate(rect.anchoredPosition - rect.sizeDelta * .5f);
+                bounds.Encapsulate(rect.anchoredPosition + rect.sizeDelta * .5f);
+            }
+            return bounds;
+        }
+
+        float OverviewScale(Bounds bounds)
+        {
+            Vector2 size = graphViewport.rect.size - Vector2.one * 44;
+            return Mathf.Min(openingZoom, size.x / Mathf.Max(1, bounds.size.x), size.y / Mathf.Max(1, bounds.size.y));
+        }
+
+        void Overview()
+        {
+            Bounds bounds = GraphBounds();
+            targetZoom = OverviewScale(bounds);
+            targetPan = ClampPan(-(Vector2)bounds.center * targetZoom, targetZoom);
+        }
+
+        void ResetGraph()
+        {
+            targetZoom = zoom = openingZoom;
+            targetPan = pan = openingPan - Vector2.right * (nodes.Count > 0 ? ((RectTransform)nodes[0].transform).anchoredPosition.x * zoom : 0);
+            graph.localScale = Vector3.one * zoom;
+            graph.anchoredPosition = pan;
+        }
+
+        internal void Animate(float dt)
+        {
+            if (!gameObject.activeInHierarchy) return;
+            UpdatePageTransition();
+            if(hubPage.gameObject.activeSelf)
+            {
+                float wave=App.Settings.reduceInterfaceMotion ? 0 : Mathf.Sin(Time.unscaledTime*1.05f);
+                mouthArt.localScale=Vector3.one*(1+.013f*wave);
+                foreach(var category in categories)
+                    if(category.gameObject.activeSelf) category.Animate(dt,wave);
+                return;
+            }
+            float blend = App.Settings.reduceInterfaceMotion ? 1 : 1 - Mathf.Exp(-16 * dt);
+            zoom = Mathf.Lerp(zoom, targetZoom, blend);
+            pan = Vector2.Lerp(pan, targetPan, blend);
+            graph.localScale = Vector3.one * zoom;
+            graph.anchoredPosition = pan;
         }
     }
 
-    internal sealed class SkillPurchaseButton : Button
+    internal static class SkillNodeViewExtensions
     {
-        internal Action Purchase;
-    }
-
-    internal sealed class SkillGraphPan : MonoBehaviour, IPointerDownHandler, IBeginDragHandler, IEndDragHandler, IDragHandler, IScrollHandler
-    {
-        internal SkillTreeView View;
-        public void OnPointerDown(PointerEventData data) { }
-        public void OnBeginDrag(PointerEventData data) { }
-        public void OnEndDrag(PointerEventData data) { }
-        public void OnDrag(PointerEventData data)=>View.Pan(data.delta);
-        public void OnScroll(PointerEventData data)=>View.Zoom(data);
+        internal static void RootPosition(this UiSkillNodeView view, Vector2 position) => ((RectTransform)view.transform).anchoredPosition = position;
+        internal static void SetStructural(this UiSkillNodeView view, bool structural)
+        {
+            view.button.transition = Selectable.Transition.ColorTint;
+            ((RectTransform)view.transform).sizeDelta = structural ? view.structuralSize : view.CardSize;
+            view.background.sprite = view.cardBackground;
+            view.outline.sprite = structural ? view.structuralOutline : view.cardOutline;
+            view.background.type = view.outline.type = Image.Type.Sliced;
+            view.frame.ellipse = false;
+            view.frame.corner = structural ? 22 : 10;
+            view.frame.SetVerticesDirty();
+            var separate = view.structuralIcon && view.structuralCaption;
+            if (separate)
+            {
+                if (structural)
+                {
+                    view.structuralIcon.sprite = view.icon.sprite;
+                    view.structuralCaption.text = view.caption.text;
+                }
+                view.structuralIcon.gameObject.SetActive(structural);
+                view.structuralCaption.gameObject.SetActive(structural);
+                bool trapCard = !structural && view.technology?.id is ("trap" or "cage");
+                view.icon.gameObject.SetActive(trapCard);
+                view.caption.margin = new Vector4(trapCard ? view.iconCaptionInset : 0, 0, 0, 0);
+                view.caption.gameObject.SetActive(!structural);
+            }
+            view.transform.Find("Cost divider")?.gameObject.SetActive(!structural);
+            view.effect.gameObject.SetActive(!structural);
+            foreach (var cost in view.costs) cost.transform.parent.gameObject.SetActive(!structural);
+        }
     }
 }

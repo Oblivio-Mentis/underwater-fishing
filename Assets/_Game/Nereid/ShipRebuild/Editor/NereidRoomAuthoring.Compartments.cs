@@ -135,14 +135,7 @@ namespace Raid.Nereid.Editor
             crown.Slab(enamel,new(1.425f,6.15f,-24.73f),new(5.82f,2.60f,.19f));
             crown.Slab(enamel,new(-3.98f,6.15f,-24.73f),new(.70f,2.60f,.19f));
             crown.Box(ochre,new(-2.58f,7.23f,-24.76f),new(2.17f,.19f,.29f));
-            foreach(int side in new[]{-1,1})
-            {
-                float x=side*3.28f;
-                var p=Part((side<0?"Port":"Starboard")+" chart table",new(x,5.42f,-29.22f));
-                p.Box(dark,new(x,5.16f,-29.37f),new(1.30f,.59f,.67f));
-                p.Box(steel,new(x,5.50f,-29.37f),new(1.48f,.13f,.81f));
-                for(int i=0;i<4;i++)p.Box(i%2==0?cyan:ochre,new(x-.42f+i*.28f,5.58f,-29.21f),new(.19f,.054f,.13f));
-            }
+
         }
 
         static void FeedingRoom()

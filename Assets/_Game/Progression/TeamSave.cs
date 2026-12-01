@@ -71,6 +71,7 @@ namespace Raid
                 if(progress.ongoingDefense is {seed:0,budget:0,appetite:0,spent:0,lost:0} idle &&
                     (idle.inTransit==null || idle.inTransit.Count==0))progress.ongoingDefense=null;
                 progress.Validate();
+                progress.ApplyFeedingMinimumOnLoad(tuning);
                 return progress;
             }
             catch (Exception error) when (error is ArgumentException || error is InvalidOperationException || error is InvalidDataException || error is OverflowException)

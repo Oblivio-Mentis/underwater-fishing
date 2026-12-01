@@ -133,7 +133,7 @@ namespace Raid
                 if(!a.data.ocean || a.data.pose!=AttackerPose.Approach || a.target ||
                     a.data.kind!=DefenseSpecies.Stalker ||
                     (a.data.position-centre).sqrMagnitude>radius*radius)continue;
-                if(EligibleVictim(bait) && OceanQuarryInReach(a,bait) && ClearDefenseLine(a.data.position,CaptiveChest(bait),bait))a.target=bait;
+                if(OceanQuarryInReach(a,bait) && ClearDefenseLine(a.data.position,CaptiveChest(bait),bait))a.target=bait;
                 else if(artificial && PredatorClear(a.data.position,centre,0))
                 {
                     a.stockApproach=centre;

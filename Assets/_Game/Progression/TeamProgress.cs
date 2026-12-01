@@ -304,6 +304,7 @@ namespace Raid
                 tank == null || cargo == null || deliveredIds == null)
                 throw new InvalidOperationException("Invalid team progress data.");
             ValidateSkills();
+            ValidateReservoirSelection();
             ValidateTechnologies();
             ValidateTechInventory();
             ValidateTechRigs();

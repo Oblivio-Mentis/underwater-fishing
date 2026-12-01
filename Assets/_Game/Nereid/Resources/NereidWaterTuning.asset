@@ -59,3 +59,9 @@ MonoBehaviour:
   lampExtent: 7
   shallowDensity: 0.82
   deepDensity: 0.72
+  nearFlakes: 360
+  nearExtent: 6.5
+  midFlakes: 1100
+  midExtent: 26
+  farFlakes: 110
+  farExtent: 70

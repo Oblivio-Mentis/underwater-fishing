@@ -21,6 +21,10 @@ namespace Raid.Nereid
             bool open = console && ui != null && ui.Context.SelectedConsole == console &&
                 (ui.Page == UI.UiPage.Terminal || ui.Page == UI.UiPage.SkillTree);
             if (readout.gameObject.activeSelf == open) readout.gameObject.SetActive(!open);
+            // This terminal has no physical progress meter. A zero-width
+            // emissive mesh used to leave a bright point below the display.
+            if (Kind == ShipConsoleKind.SkillTree && gauge && gauge.gameObject.activeSelf)
+                gauge.gameObject.SetActive(false);
             if (open || Time.unscaledTime < nextSample) return;
             nextSample = Time.unscaledTime + .25f;
             var world = RaidWorld.Instance;

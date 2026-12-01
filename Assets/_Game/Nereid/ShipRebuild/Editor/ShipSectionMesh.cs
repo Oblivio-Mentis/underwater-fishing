@@ -172,6 +172,28 @@ namespace Raid.Nereid.Editor
             renderer.shadowCastingMode=ShadowCastingMode.Off;
         }
 
+        internal bool UpdateStoredGeometry(Mesh mesh)
+        {
+            if (!mesh || mesh.vertexCount != vertices.Count || mesh.subMeshCount != indices.Count) return false;
+            var old = mesh.vertices;
+            bool changed = false;
+            for (int i = 0; i < old.Length; i++)
+            {
+                if ((old[i]-vertices[i]).sqrMagnitude <= .00000001f) continue;
+                changed = true;
+                break;
+            }
+            if (!changed) return false;
+            Undo.RecordObject(mesh, "Separate vessel wall finishes");
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uv);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            mesh.RecalculateTangents();
+            EditorUtility.SetDirty(mesh);
+            return true;
+        }
+
         internal void Store(string path)
         {
             if(vertices.Count==0)return;

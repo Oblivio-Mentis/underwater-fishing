@@ -35,6 +35,73 @@ namespace Raid.Nereid
             foreach (var cloud in clouds) if (cloud) cloud.sharedMaterial=specks;
             kelp.SetFloat("_BendRadius", tuning.bendRadius);
             kelp.SetFloat("_BendMetres", tuning.bendMetres);
+            BuildSuspendedLayers();
+        }
+
+        Mesh layeredMesh;
+
+        // One mesh carries three distributions of suspended matter. Layer parameters
+        // ride in the vertex colour, so the whole sea is still a single draw call.
+        void BuildSuspendedLayers()
+        {
+            if (clouds.Length == 0 || clouds[0] == null) return;
+            layeredMesh = LayeredFlakeMesh(tuning);
+            var filter = clouds[0].GetComponent<MeshFilter>();
+            if (filter != null) filter.sharedMesh = layeredMesh;
+            clouds[0].sharedMaterial = specks;
+            clouds[0].transform.position = Vector3.zero;
+            for (int i = 1; i < clouds.Length; i++)
+                if (clouds[i] != null) clouds[i].enabled = false;
+        }
+
+        Mesh LayeredFlakeMesh(NereidWaterTuning t)
+        {
+            int near = Mathf.Max(16, t.nearFlakes);
+            int mid = Mathf.Max(32, t.midFlakes);
+            int far = Mathf.Max(0, t.farFlakes);
+            int total = near + mid + far;
+            var positions = new Vector3[total * 4];
+            var uv = new Vector2[total * 4];
+            var shape = new Vector2[total * 4];
+            var colors = new Color[total * 4];
+            var indices = new int[total * 6];
+            var random = new System.Random(71237);
+            float Sample(float low, float high) => low + (high - low) * (float)random.NextDouble();
+            int n = 0;
+            void Layer(int count, float extent, float minRadius, float maxRadius, Color parameters)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    var seed = new Vector3(Sample(0, 1), Sample(0, 1), Sample(0, 1));
+                    var radius = new Vector2(Sample(minRadius, maxRadius), extent);
+                    for (int j = 0; j < 4; j++)
+                    {
+                        positions[n * 4 + j] = seed;
+                        uv[n * 4 + j] = new Vector2(j == 0 || j == 3 ? -1 : 1, j < 2 ? -1 : 1);
+                        shape[n * 4 + j] = radius;
+                        colors[n * 4 + j] = parameters;
+                    }
+                    int k = n * 6, v = n * 4;
+                    indices[k] = v; indices[k + 1] = v + 1; indices[k + 2] = v + 2;
+                    indices[k + 3] = v; indices[k + 4] = v + 2; indices[k + 5] = v + 3;
+                    n++;
+                }
+            }
+            // Colour: x alpha, y lamp response, z drift speed, w near fade in metres.
+            Layer(near, t.nearExtent, .012f, .045f, new Color(1.05f, 1.05f, 1.10f, .75f));
+            Layer(mid, t.midExtent, .004f, .012f, new Color(.80f, .85f, .85f, .42f));
+            Layer(far, t.farExtent, .022f, .070f, new Color(.26f, .08f, .55f, .55f));
+            var mesh = new Mesh
+            {
+                name = "Suspended water layers",
+                vertices = positions,
+                uv = uv,
+                uv2 = shape,
+                colors = colors,
+                triangles = indices,
+                bounds = new Bounds(Vector3.zero, Vector3.one * (t.farExtent * 2f + 2f))
+            };
+            return mesh;
         }
 
 #if UNITY_EDITOR
@@ -193,15 +260,15 @@ namespace Raid.Nereid
                 r.enabled=wet && region==(deep?1:0) && Vector3.SqrMagnitude(r.bounds.ClosestPoint(eye.transform.position)-eye.transform.position)<range*range;
                 if(r.enabled)VisibleGroves++;
             }
-            for (int i=0; i<clouds.Length; i++)
+            if (clouds.Length > 0 && clouds[0] != null)
             {
-                var r = clouds[i];
-                if(!r)continue;
-                r.enabled = wet && (i==0 || Vector3.SqrMagnitude(r.transform.position-eye.transform.position)<28*28);
+                clouds[0].enabled = wet;
+                if (wet) clouds[0].transform.position = eye.transform.position;
             }
+            for (int i = 1; i < clouds.Length; i++)
+                if (clouds[i] != null) clouds[i].enabled = false;
             if (wet)
             {
-                clouds[0].transform.position = eye.transform.position;
                 // Fine detritus collects below the shelf edge and in the lee of the kelp.
                 // The same camera-relative mesh represents all three conditions.
                 var pos=eye.transform.position;
@@ -258,6 +325,7 @@ namespace Raid.Nereid
         void OnDestroy()
         {
             if (runtimeMaterials) { Destroy(kelp); Destroy(specks); }
+            if (layeredMesh != null) Destroy(layeredMesh);
         }
     }
 }

@@ -80,10 +80,10 @@ namespace Raid.UI
                 UiKit.Set(amounts[i],view==null?"—":Amount(view.Treasury,i).ToString());
         }
 
-        internal static Mark Icon(int index) => Icons[index];
-        internal static Color Tint(int index) => Tints[index];
-        internal static string Label(int index) => Labels[index];
-        internal static int Amount(MaterialCost cost,int index) => index switch
+        public static Mark Icon(int index) => Icons[index];
+        public static Color Tint(int index) => Tints[index];
+        public static string Label(int index) => Labels[index];
+        public static int Amount(MaterialCost cost,int index) => index switch
         {
             0=>cost.biomass,1=>cost.chitin,2=>cost.scrap,_=>cost.electronics
         };

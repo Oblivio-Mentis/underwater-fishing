@@ -111,6 +111,13 @@ Shader "Hidden/RAID/Volumetric Water"
                     float depthFade = lerp(1., smoothstep(-26., -8., p.y), _NereidSunPhase.y);
                     float3 daylight = _NereidSunRadiance.rgb * _NereidSunRadiance.w *
                         (sunPhase * shadow * depthFade);
+                    // Broad, slow surface light field: wide refracted patches that make
+                    // the upper water read as a living mass instead of a flat gradient.
+                    float surfaceField = lerp(1., smoothstep(-32., 4., p.y), _NereidSunPhase.y);
+                    float patches = .55 + .45 * sin(dot(p.xz, float2(.055, .083)) - _Time.y * .11
+                        + .6 * sin(p.x * .07 + _Time.y * .09));
+                    daylight += _NereidSunRadiance.rgb * _NereidSunRadiance.w *
+                        (sunPhase * shadow * surfaceField * patches * .35);
 
                     float3 lamps = 0;
                     // Helmet inspection lamp.

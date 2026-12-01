@@ -284,7 +284,10 @@ namespace Raid.Nereid.Editor
             text.text = "NEREID";
             instrument.readout = text;
             Block(go.transform,"Pressure casing",new Vector3(0,y,.024f),new Vector3(w+.18f,h+.18f,.28f),"Hull");
-            Block(go.transform,"Recessed display",new Vector3(0,y,-.115f),new Vector3(w,h,.026f),"Dark");
+            var display = Block(go.transform,"Recessed display",new Vector3(0,y,-.115f),new Vector3(w,h,.026f),
+                kind==ShipConsoleKind.SkillTree ? "CrewDisplay" : "Dark");
+            if (kind==ShipConsoleKind.SkillTree)
+                display.GetComponent<Renderer>().reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             for(int side=-1;side<=1;side+=2)
             {
                 Block(go.transform,"Machined vertical edge",new Vector3(side*(w*.5f+.045f),y,-.134f),new Vector3(.085f,h+.14f,.088f),"Steel");

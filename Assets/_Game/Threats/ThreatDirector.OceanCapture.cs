@@ -39,7 +39,7 @@ namespace Raid
             if(a.data.kind==DefenseSpecies.Abductor){TickCapture(a,dt);return;}
             var victim=a.target;
             if(!victim || !victim.IsServerInitialized || victim.IsDead || victim.IsInside ||
-                victim.CheatNoclip || victim.RaidCaptive!=a.data.id || DefenseClock>=a.captureUntil)
+                victim.RaidCaptive!=a.data.id || DefenseClock>=a.captureUntil)
             {
                 ReleaseVictim(a);
                 RetreatIntoOcean(a);

@@ -88,15 +88,7 @@ namespace Raid.Nereid.Editor
                     var a=top+Vector3.down*.336f+Vector3.forward*(-.69f+k*.68f);
                     Casting(console,a,x,z,Shield(.36f,.26f,.55f),.024f,k==1?cyan:enamel,steel,dark);
                 }
-                var wing=new Vector3(side*3.59f,5.55f,-29.76f);
-                console.Beam(dark,wing+Vector3.up*.29f,wing+Vector3.right*side*.30f+Vector3.down*.45f,.42f,.30f);
-                var dial=new Vector3(side*3.27f,5.66f,-29.42f);var slope=new Vector3(0,.72f,-.69f);
-                Casting(console,dial,x,slope,Shield(1.38f,.62f,.55f),.095f,dark,ceramic,hull);
-                for(int j=0;j<2;j++)
-                {
-                    var at=dial+Vector3.right*(j==0?-.33f:.33f)+Vector3.Cross(x,slope).normalized*.111f;
-                    BourdonGauge(console,at,x,slope,j==0?.21f:.15f,j==0?-37:62);
-                }
+
             }
             var bulk=Part("Bridge vector plot",new(2.06f,6.32f,-24.99f));
             var chart=new Vector3(1.92f,6.30f,-24.88f);var right=Vector3.left;var up=Vector3.up;

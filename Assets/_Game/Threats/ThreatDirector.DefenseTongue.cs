@@ -70,7 +70,7 @@ namespace Raid
             var prey=a.target;
             if(a.data.pose==AttackerPose.Windup)
             {
-                if(!EligibleVictim(prey) || !prey.CanBeRaidCaptive){EndTonguePass(a,retract:false);return;}
+                if(!EligibleVictim(prey,a.data.ocean) || !prey.CanBeRaidCaptive){EndTonguePass(a,retract:false);return;}
                 var aim=CaptiveChest(prey);
                 if(now<a.until-.12)
                 {
@@ -106,7 +106,7 @@ namespace Raid
                 EndTonguePass(a);
                 return;
             }
-            if(EligibleVictim(prey) && prey.CanBeRaidCaptive)
+            if(EligibleVictim(prey,a.data.ocean) && prey.CanBeRaidCaptive)
             {
                 var chest=CaptiveChest(prey);
                 var sweep=tip-from;

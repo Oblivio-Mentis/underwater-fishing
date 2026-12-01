@@ -56,23 +56,14 @@ namespace Raid.UI
             if(owner && owner.TryHookedDefense(out var predator))
             {
                 if(assist)return new(Mark.Glove,new(tool.ActiveSlot==1?Key.Left:Key.E,"Стабилизировать напарника"));
-                bool danger=owner.LineTension>=LineTensionArc.Danger;
-                bool release=danger || predator.fightPhase is FishBehaviour.Surge or FishBehaviour.LastEscape;
-                bool warning=predator.fightPhase==FishBehaviour.SurgeWindup;
-                string pull=danger?"Ослабить леску":release?"Отпустить на рывке":
-                    warning?"Приготовиться отпустить":predator.victim>=0?"Освободить напарника":
-                    predator.fightPhase==FishBehaviour.Weakened?"Подтянуть к себе":"Подтягивать хищника";
-                return new HudHint(Mark.Spear,new(release?Key.LiftLeft:Key.Left,pull),new(Key.R,"Освободить трос"))
-                    {caution=release||warning};
+                return new(Mark.Spear,new(Key.Left,"Подтягивать"),new(Key.R,"Освободить трос"));
             }
             if(hooked && hooked.Mode>=FishMode.Hooked && hooked.Mode<=FishMode.Tired)
             {
-                if(assist)return new(Mark.Glove,new(tool.ActiveSlot==1?Key.Left:Key.E,"Стабилизировать напарника"),note:"Хват не заменяет второй гарпун");
-                bool release=hooked.Surging || hooked.Behaviour==FishBehaviour.LastEscape || tool.LineTension>=LineTensionArc.Danger;
-                var input=release?Key.LiftLeft:hooked.RequiresPartner && hooked.HookCount<2?Key.None:Key.Left;
-                string remaining=tool.IsAssisted?"Хват ослабляет унос":tool.StabilizerCooldown>0?"Стабилизатор · "+tool.StabilizerCooldown+" с":null;
-                return new HudHint(Mark.Spear,new(input,ReelReadout.ActionHint(tool,hooked)),new(Key.R,"Освободить трос"),note:remaining)
-                    {caution=release||hooked.SurgeWarning};
+                if(assist)return new(Mark.Glove,new(tool.ActiveSlot==1?Key.Left:Key.E,"Стабилизировать напарника"));
+                if(hooked.SoloTow || hooked.RequiresPartner && hooked.HookCount<2)
+                    return new(Mark.Spear,new(Key.R,"Освободить трос"));
+                return new(Mark.Spear,new(Key.Left,"Подтягивать"),new(Key.R,"Освободить трос"));
             }
             if(ui && ui.AimedCargoDispatch)return Dispatch(c);
             var kind=tool.SelectedItem(out _);
@@ -125,7 +116,7 @@ namespace Raid.UI
                     if(fish.Mode==FishMode.Roam)
                     {
                         if(tool.HasFullCreel && !fish.RequiresPartner)return new HudHint(Mark.Crate,note:"В инвентаре нет места для рыбы"){caution=true};
-                        return new(Mark.Spear,new(Key.Left,"Зацепить рыбу"),new(Key.Right,"Прицелиться"),note:fish.RequiresPartner?"Нужен второй гарпун":null);
+                        return new(Mark.Spear,new(Key.Left,"Зацепить рыбу"),new(Key.Right,"Прицелиться"));
                     }
                     if(fish.RequiresPartner && fish.Mode>=FishMode.Hooked && fish.Mode<=FishMode.Tired)
                         return new(Mark.Spear,new(Key.Left,"Поставить второй гарпун"));

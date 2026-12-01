@@ -5,12 +5,17 @@ namespace Raid
     [Serializable]
     public class FeedingTimerSettings
     {
-        public float minFeedingTime = 240f;
-        public float maxFeedingTime = 420f;
+        public const float DefaultMinimum = 600f;
+        public const float DefaultMaximum = 780f;
+        public float minFeedingTime = DefaultMinimum;
+        public float maxFeedingTime = DefaultMaximum;
         public float feedingStartSeconds = 45f;
         public float nightSeconds = 180f;
-        public float strongReliefMin = .8f;
-        public float softReliefMin = .6f;
+        // Move the history-based relief floors along with the day window.
+        public const float DefaultStrongRelief = (DefaultMinimum + 96f) / DefaultMaximum;
+        public const float DefaultSoftRelief = (DefaultMinimum + 12f) / DefaultMaximum;
+        public float strongReliefMin = DefaultStrongRelief;
+        public float softReliefMin = DefaultSoftRelief;
         public float softStockMin = .9f;
         public float softStockMax = 1.2f;
         public float surplusFoodRatio = 1.5f;
@@ -50,9 +55,8 @@ namespace Raid
             settings = settings ?? new FeedingTimerSettings();
             float multiplier = float.IsNaN(durationMultiplier) || float.IsInfinity(durationMultiplier) ||
                                durationMultiplier <= 0f ? 1f : durationMultiplier;
-            float configuredMinimum = Math.Max(.01f, NonNegativeFinite(settings.minFeedingTime, 240f));
-            minFeedingTime = Math.Max(.01f, Multiply(configuredMinimum, multiplier));
-            maxFeedingTime = Math.Max(.01f, Multiply(NonNegativeFinite(settings.maxFeedingTime, 420f), multiplier));
+            minFeedingTime = ScaledMinimum(settings, multiplier);
+            maxFeedingTime = Math.Max(.01f, Multiply(NonNegativeFinite(settings.maxFeedingTime, FeedingTimerSettings.DefaultMaximum), multiplier));
             if (maxFeedingTime < minFeedingTime) maxFeedingTime = minFeedingTime;
 
             elapsedDayTime = 0f;
@@ -71,7 +75,7 @@ namespace Raid
                 reason = "Two latest feedings were constrained by real food shortages.";
                 historyLocked = true;
                 rangeMin = Math.Max(minFeedingTime,
-                    Multiply(maxFeedingTime, UnitInterval(settings.strongReliefMin, .8f)));
+                    Multiply(maxFeedingTime, UnitInterval(settings.strongReliefMin, FeedingTimerSettings.DefaultStrongRelief)));
             }
             else if (HasSoftRelief(history, settings))
             {
@@ -79,7 +83,7 @@ namespace Raid
                 reason = "Two latest reservoir ratios stayed inside the soft-relief stock band.";
                 historyLocked = true;
                 rangeMin = Math.Max(minFeedingTime,
-                    Multiply(maxFeedingTime, UnitInterval(settings.softReliefMin, .6f)));
+                    Multiply(maxFeedingTime, UnitInterval(settings.softReliefMin, FeedingTimerSettings.DefaultSoftRelief)));
             }
             else
             {
@@ -88,6 +92,24 @@ namespace Raid
             }
 
             hiddenFeedingTime = ClampDeadline(Lerp(rangeMin, rangeMax, Sample(random)));
+        }
+
+        internal bool ExtendSavedDay(FeedingTimerSettings settings, float multiplier)
+        {
+            float minimum = ScaledMinimum(settings, multiplier);
+            if (minimum <= minFeedingTime) return false;
+            float extension = minimum - minFeedingTime;
+            minFeedingTime = minimum;
+            maxFeedingTime = Add(maxFeedingTime, extension);
+            hiddenFeedingTime = ClampDeadline(Add(hiddenFeedingTime, extension));
+            return true;
+        }
+
+        static float ScaledMinimum(FeedingTimerSettings settings, float multiplier)
+        {
+            float minimum = Math.Max(.01f, NonNegativeFinite(settings?.minFeedingTime ?? FeedingTimerSettings.DefaultMinimum,
+                FeedingTimerSettings.DefaultMinimum));
+            return Math.Max(.01f, Multiply(minimum, multiplier));
         }
 
         public bool Observe(float elapsed, float availableFoodRatio,

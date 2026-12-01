@@ -54,7 +54,7 @@ namespace Raid.UI
         internal CheatPanel(UiRoot root)
         {
             this.root = root;
-            surface = UiKit.Panel(root.transform, "CheatPanel", Ink, true).rectTransform;
+            surface = UiKit.Panel(root.overlayCanvas.transform, "CheatPanel", Ink, true).rectTransform;
             var diagnostics=UiKit.Panel(surface,"Feeding diagnostics",Ink,true).rectTransform;
             At(diagnostics,-448,0,440,386);
             feedingDiagnostics=Text(diagnostics,"Adaptive timer details","",14,12,412,360,18,UiTheme.Text,TextAlignmentOptions.TopLeft);

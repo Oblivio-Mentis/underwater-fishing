@@ -89,7 +89,7 @@ namespace Raid
             }
             if(a.data.pose==AttackerPose.Approach)
             {
-                if(!EligibleVictim(a.target) || !OceanQuarryInReach(a,a.target))a.target=null;
+                if(!OceanQuarryInReach(a,a.target))a.target=null;
                 if(!a.target && DefenseClock>=a.nextOceanThink)
                 {
                     a.nextOceanThink=DefenseClock+.25;
@@ -111,7 +111,7 @@ namespace Raid
         void TickOceanAttack(DefenseAttacker a,float dt,ref ThreatSnapshot main)
         {
             var prey=a.target;
-            if((!EligibleVictim(prey) || !OceanQuarryInReach(a,prey)) &&
+            if(!OceanQuarryInReach(a,prey) &&
                 !(a.data.kind==DefenseSpecies.Rammer && a.data.pose==AttackerPose.Strike))
             {RetreatIntoOcean(a);return;}
             if(a.data.kind==DefenseSpecies.Abductor)
@@ -123,10 +123,10 @@ namespace Raid
             Vector3 target=prey?CaptiveChest(prey):a.goal;
             if(a.data.pose==AttackerPose.Approach)
             {
-                if(TryStalkerFlank(a))return;
                 float trigger=a.data.kind==DefenseSpecies.Rammer?9f:a.data.kind==DefenseSpecies.Stalker?4.1f:3.2f;
                 if((target-a.data.position).sqrMagnitude>trigger*trigger || !ClearDefenseLine(a.data.position,target,prey))
                 {
+                    if(TryStalkerFlank(a))return;
                     if(a.data.kind==DefenseSpecies.Stalker && (target-a.data.position).sqrMagnitude>16)
                         target+=Vector3.Cross(Vector3.up,(target-a.data.position).normalized)*(a.data.id%2==0?1.6f:-1.6f);
                     Steer(a,target,a.card.speed,dt,prey:prey);
@@ -191,7 +191,7 @@ namespace Raid
             if(!AdvanceRam(a,defenseTuning.oceanRamSpeed,dt,out var previous,out float distance))
             {RetreatIntoOcean(a);return;}
             foreach(var diver in DiverMotor.ServerDivers)
-                if(EligibleVictim(diver) && OceanQuarryInReach(a,diver) && !a.ramVictims.Contains(diver) && RamTouches(a,diver,previous,distance))
+                if(OceanQuarryInReach(a,diver) && !a.ramVictims.Contains(diver) && RamTouches(a,diver,previous,distance))
                     LandRam(a,diver);
             if((a.goal-a.data.position).sqrMagnitude<.3f || DefenseClock>=a.until)RetreatIntoOcean(a);
         }

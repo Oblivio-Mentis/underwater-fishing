@@ -50,7 +50,14 @@ namespace Raid.Nereid.Editor
             return true;
         }
 
-        static void Build(Transform root)
+        internal static void RebakeCladding()
+        {
+            var scratch = new GameObject("Companionway cladding bake") { hideFlags = HideFlags.HideAndDontSave };
+            try { Build(scratch.transform, true); }
+            finally { Object.DestroyImmediate(scratch); }
+        }
+
+        static void Build(Transform root, bool rebake = false)
         {
             Vector3 origin = new(0,0,-20);
             var paint = Finish("Petrol marine enamel");
@@ -69,7 +76,7 @@ namespace Raid.Nereid.Editor
             }
             // The level overhead closes the low end of the cut-out. From the knee aft,
             // the two cheeks and sloping crown meet at their outer surfaces.
-            Deck(-4.34f,4.34f,Knee-.055f,-16.02f);
+            Deck(-4.34f,4.34f,Knee+.03f,-16.02f);
             Deck(-4.34f,Port+.045f,Landing,Knee+.03f);
             Deck(Starboard-.045f,4.34f,Landing,Knee+.03f);
             Cheek(casing,paint,Port-.095f,Port+.018f);
@@ -88,9 +95,9 @@ namespace Raid.Nereid.Editor
             foreach (float x in new[]{Port,Starboard})
             {
                 float sign = x == Port ? -1 : 1;
-                flanges.Box(frame,new(x+sign*.035f,Soffit-.035f,(Knee+Landing)/2),new(.22f,.20f,Knee-Landing+.19f));
+                flanges.Box(frame,new(x+sign*.035f,Soffit-.035f,(Knee+Landing)/2),new(.248f,.20f,Knee-Landing+.19f));
                 flanges.Box(metal,new(x,Soffit-.078f,(Knee+Landing)/2),new(.25f,.046f,Knee-Landing+.22f));
-                flanges.Beam(frame,At(x,Knee),At(x,Landing),.19f,.17f);
+                flanges.Beam(frame,At(x,Knee),At(x,Landing),.218f,.17f);
                 flanges.Beam(metal,At(x-sign*.012f,Knee,.066f),At(x-sign*.012f,Landing,.066f),.094f,.045f);
             }
             flanges.Box(frame,new(centre,Soffit-.03f,Knee),new(Starboard-Port+.27f,.17f,.22f));
@@ -116,6 +123,15 @@ namespace Raid.Nereid.Editor
                 ribs.Box(frame,new(.22f,3.438f,z),new(1.86f,.115f,.56f));
             ribs.Lamp("Lower stair worklight",new Color(.80f,.86f,.88f),new(-2.52f,3.22f,-19.92f),7.5f,6.5f);
             ribs.Lamp("Upper stair worklight",new Color(.97f,.81f,.59f),new(-2.58f,5.75f,-23.57f),8.5f,6.5f);
+            if (rebake)
+            {
+                foreach (var part in new[] { casing, flanges })
+                {
+                    var asset = AssetDatabase.LoadAssetAtPath<Mesh>(Root+"/Meshes/"+part.node.name+".asset");
+                    if (part.UpdateStoredGeometry(asset)) AssetDatabase.SaveAssetIfDirty(asset);
+                }
+                return;
+            }
             foreach (var part in new[]{casing,flanges,ribs})
                 part.Store(Root+"/Meshes/"+part.node.name+".asset");
             var solid=casing.node.gameObject.AddComponent<MeshCollider>();

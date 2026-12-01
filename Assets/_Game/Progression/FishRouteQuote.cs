@@ -20,6 +20,12 @@ namespace Raid
             return selected.Length==0?0:HashStock(selected,-1,true);
         }
 
+        public static long ComputeSelection(IEnumerable<CatchItem> stock,CatchDestination destination)
+        {
+            var selected=stock.Where(item=>!item.IsSalvage&&!item.dispatchCommitted).ToArray();
+            return selected.Length==0?0:HashStock(selected,(int)destination+1,true);
+        }
+
         static long HashStock(IEnumerable<CatchItem> stock,int requiredFood,bool includeDestination)
         {
             using(var bytes=new MemoryStream())

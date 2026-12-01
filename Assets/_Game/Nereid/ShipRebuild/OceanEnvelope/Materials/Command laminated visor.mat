@@ -12,8 +12,8 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
-  - _EMISSION
   - _ALPHAPREMULTIPLY_ON
+  - _EMISSION
   - _SURFACE_TYPE_TRANSPARENT
   m_InvalidKeywords: []
   m_LightmapFlags: 2
@@ -122,8 +122,8 @@ Material:
     - _ZWrite: 0
     m_Colors:
     - _BaseColor: {r: 0.75, g: 0.46, b: 0.22, a: 0.36}
-    - _Color: {r: 0.75, g: 0.46, b: 0.22, a: 0.36}
-    - _EmissionColor: {r: 0.49117, g: 0.16803, b: 0.03730, a: 0.3384}
+    - _Color: {r: 0.75, g: 0.45999992, b: 0.21999997, a: 0.36}
+    - _EmissionColor: {r: 0.49117, g: 0.16803, b: 0.0373, a: 0.3384}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

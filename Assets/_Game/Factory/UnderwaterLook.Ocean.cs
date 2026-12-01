@@ -40,6 +40,8 @@ namespace Raid
         static readonly int VolumetricDistanceShader=Shader.PropertyToID("_NereidVolumetricDistance");
         static readonly int LampScatterShader=Shader.PropertyToID("_NereidLampScatterGain");
         static readonly int VisibilityFloorShader=Shader.PropertyToID("_NereidVisibilityFloor");
+        static readonly int FlowShader=Shader.PropertyToID("_NereidFlow");
+        static readonly int FlowTimeShader=Shader.PropertyToID("_NereidFlowTime");
         static readonly int PeerPositionsShader=Shader.PropertyToID("_NereidPeerLampPositions");
         static readonly int PeerDirectionsShader=Shader.PropertyToID("_NereidPeerLampDirections");
         static readonly int PeerRadianceShader=Shader.PropertyToID("_NereidPeerLampRadiance");
@@ -226,6 +228,7 @@ namespace Raid
             else {ResetFog();PresentSeaThroughGlass(abyss,concealment);}
             Shader.SetGlobalFloat(WaterShader,wetBlend);
             PublishWaterOptics(state,lowerWater,blackout,concealment);
+            PublishFlow(wetBlend,abyss,concealment);
             if(oceanFill!=null)
             {
                 // The reflected light lifts the equipment silhouette while the helmet illuminates the central subject.
@@ -328,6 +331,17 @@ namespace Raid
             Shader.SetGlobalVectorArray(PeerDirectionsShader,peerDirections);
             Shader.SetGlobalVectorArray(PeerRadianceShader,peerRadiance);
             Shader.SetGlobalFloat(PeerCountShader,count);
+        }
+
+        // A slow, shared current for suspension, kelp, plankton and silt. Presentation
+        // only: it never changes swimming, fishing, oxygen or the server simulation.
+        void PublishFlow(float wet, bool abyss, float concealment)
+        {
+            float heading=(abyss?128f:24f)+18f*Mathf.Sin(Time.time*.013f);
+            float speed=(abyss?.14f:.22f)*Mathf.Max(0f,1f-concealment*.4f)*wet;
+            float radians=heading*Mathf.Deg2Rad;
+            Shader.SetGlobalVector(FlowShader,new Vector4(Mathf.Sin(radians),0f,Mathf.Cos(radians),speed));
+            Shader.SetGlobalFloat(FlowTimeShader,Time.time);
         }
 
         void PresentSeaThroughGlass(bool abyss,float haze)

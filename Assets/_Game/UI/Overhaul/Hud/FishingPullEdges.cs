@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace Raid.UI
 {
     [RequireComponent(typeof(CanvasRenderer))]
-    internal sealed class FishingPullEdges : MaskableGraphic
+    public sealed class FishingPullEdges : MaskableGraphic
     {
         Vector2 pull;
 

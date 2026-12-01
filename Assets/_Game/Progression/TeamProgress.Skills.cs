@@ -89,6 +89,7 @@ namespace Raid
             projection.goshaDen=new List<GoshaJunkKind>(goshaDen);
             projection.tank=tank.ConvertAll(item=>item.PublicCopy());
             projection.cargo=cargo.ConvertAll(item=>item.PublicCopy());
+            projection.reservoirSelection=reservoirSelection.ConvertAll(item=>new ReservoirSpeciesSelection{species=item.species,count=item.count});
             projection.feedingTimer=null;
             projection.feedingHistory=null;
             projection.cycleFoodPeak=projection.cycleDivertedFood=0;

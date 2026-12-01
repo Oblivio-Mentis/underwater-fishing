@@ -9,6 +9,7 @@ from Tripo import bow_anatomy as a
 from Bow03 import pressure_fittings
 base=a.base
 _,_,geometries,rest,faces=a.prepare(enlarged=False)
+fitted,tags=a.fitted_arms(rest,faces)
 total=0
 for name,mesh in geometries.items():
     points=np.asarray(base.field(mesh,b"Vertices").props[0]).reshape(-1,3)
@@ -17,8 +18,15 @@ for name,mesh in geometries.items():
         assert name.endswith("Ivory") and max(points[:,2])<19
         continue
     art=rest[name]
-    assert np.max(abs(points-a.pressure_body(art)))<.00001
+    expected=fitted[name]
+    assert np.max(abs(points-expected))<.00001
     fixed=art[:,2]<=19
+    if name in tags:
+        fixed &= tags[name][:,0]==0
+        layer=next(e for e in mesh.elems if e.id==b"LayerElementUV" and base.field(e,b"Name").props[0]==b"Feelers")
+        corner_uv=np.asarray(base.field(layer,b"UV").props[0]).reshape(-1,2)[base.field(layer,b"UVIndex").props[0]]
+        corners=np.asarray(base.field(mesh,b"PolygonVertexIndex").props[0])
+        assert np.allclose(corner_uv,tags[name][np.where(corners<0,~corners,corners)])
     if fixed.any(): assert np.max(abs(points[fixed]-art[fixed]))<.00001
     if name.endswith("Skin"):
         old=art[:37*72];new=points[:37*72]

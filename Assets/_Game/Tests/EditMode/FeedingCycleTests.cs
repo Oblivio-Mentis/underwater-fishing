@@ -23,6 +23,37 @@ namespace Raid.Tests
             team.EnsureFeedingCycle(tuning,Roll);
         }
         [TearDown] public void Cleanup() => UnityEngine.Object.DestroyImmediate(tuning);
+
+        [TestCase("Standard")]
+        [TestCase("Accelerated")]
+        [TestCase("SurplusEarly")]
+        public void StandardTuningNeverOpensFeedingBeforeTenMinutes(string branch)
+        {
+            var campaignTuning = UnityEditor.AssetDatabase.LoadAssetAtPath<ProgressionTuning>(
+                "Assets/_Game/Data/ProgressionTuning.asset");
+            Assert.That(campaignTuning, Is.Not.Null);
+            if (branch == "SurplusEarly")
+                team.feedingHistory.Add(new FeedingRecord { saturation = 1f });
+
+            team.BeginFeedingDay(campaignTuning, () => branch == "Standard" ? 0d : 1d);
+            long stock = branch switch
+            {
+                "SurplusEarly" => 2L * team.cycleRequiredFood,
+                "Accelerated" => team.cycleRequiredFood,
+                _ => 0
+            };
+            team.TickFeedingCycle(1f, stock, false, campaignTuning, () => 0d);
+            team.TickFeedingCycle(598.75f, stock, false, campaignTuning, () => 0d);
+            Assert.That(team.feedingTimer.branch, Is.EqualTo(branch));
+            Assert.That(team.dayMinTime, Is.EqualTo(600f));
+            Assert.That(team.dayMaxTime, Is.EqualTo(780f));
+            Assert.That(team.gamePhase, Is.EqualTo(GameCyclePhase.Day));
+            Assert.That(team.TryStartFeeding(stock, campaignTuning), Is.False);
+            team.TickFeedingCycle(.25f, stock, false, campaignTuning, () => 0d);
+            Assert.That(team.gamePhase, Is.EqualTo(GameCyclePhase.Feeding));
+            Assert.That(team.TryStartFeeding(stock, campaignTuning), Is.True);
+        }
+
         void DemandFood()
         {
             Assert.That(team.TickFeedingCycle(15,0,false,tuning,Roll),Is.False);
@@ -172,6 +203,7 @@ namespace Raid.Tests
                 team.TickFeedingCycle(44,0,false,tuning,Roll);
                 team.TryStartFeeding(0,tuning);
                 TeamSave.Save(path,team);
+                tuning.feeding = new FeedingTimerSettings();
                 var restored=TeamSave.Load(path,tuning);
                 restored.EnsureFeedingCycle(tuning,()=>throw new InvalidOperationException("Must not reroll saved day"));
                 Assert.That(restored.gamePhase,Is.EqualTo(GameCyclePhase.Feeding));
@@ -181,6 +213,30 @@ namespace Raid.Tests
                 restored.Validate();
             }
             finally { if(File.Exists(path))File.Delete(path); }
+        }
+
+        [Test]
+        public void LoadingAnOlderDayDelaysFeedingWithoutLosingElapsedTimeOrRerolling()
+        {
+            string path = Path.Combine(Path.GetTempPath(), "raid-feeding-" + Guid.NewGuid().ToString("N") + ".json");
+            try
+            {
+                tuning.feeding.minFeedingTime = 240f;
+                tuning.feeding.maxFeedingTime = 420f;
+                team.BeginFeedingDay(tuning, () => .25d);
+                team.TickFeedingCycle(200f, 0, false, tuning, Roll);
+                TeamSave.Save(path, team);
+                tuning.feeding = new FeedingTimerSettings();
+
+                var restored = TeamSave.Load(path, tuning);
+                Assert.That(restored.dayElapsed, Is.EqualTo(200f));
+                Assert.That(restored.dayMinTime, Is.EqualTo(600f));
+                Assert.That(restored.dayMaxTime, Is.EqualTo(780f));
+                Assert.That(restored.feedingTimer.hiddenFeedingTime, Is.EqualTo(645f));
+                Assert.That(restored.hungerRemaining, Is.EqualTo(445f));
+                restored.Validate();
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
         }
 
         [Serializable] sealed class SaveEnvelope { public string format,payload,sha256; }

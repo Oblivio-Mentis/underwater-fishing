@@ -5,7 +5,7 @@ namespace Raid.UI
 {
     // The gradient is confined to the outer 3% of each side. It leaves the entire aiming area transparent.
     [RequireComponent(typeof(CanvasRenderer))]
-    internal sealed class HudWarningEdges : MaskableGraphic
+    public sealed class HudWarningEdges : MaskableGraphic
     {
         float direction;
         public void Set(Color tint,float strength,float side)

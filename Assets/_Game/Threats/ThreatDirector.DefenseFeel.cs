@@ -13,7 +13,7 @@ namespace Raid
         {
             var player=UI.UiRoot.Instance?.Context?.Player;
             int grip=player?player.RaidGripVisual:0;
-            if(grip!=observedGrip && grip>0 && player.CameraImpulse)
+            if(grip!=observedGrip && grip>0 && player.RemoraOnFace && player.CameraImpulse)
             {
                 for(int i=0;i<defenseActors.Count;i++)
                 {

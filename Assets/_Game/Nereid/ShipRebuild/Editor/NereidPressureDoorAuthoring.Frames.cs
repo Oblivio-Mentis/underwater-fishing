@@ -86,6 +86,40 @@ namespace Raid.Nereid.Editor
             }
             var door=Group(room,label);door.SetLocalPositionAndRotation(offset,Quaternion.Euler(0,yaw,0));
             door.localScale=Vector3.one*.5f;
+            var frame = BulkheadCoaming(door, half, top, berth);
+            frame.Store(Root+"/Meshes/"+label+" - coaming.asset");
+            float rest=berth?half-.105f:0;
+            var left=PassageLeaf(door,label,-1,rest,berth?.32f:half+.07f,top);
+            var right=PassageLeaf(door,label,1,rest,berth?.32f:half+.07f,top);
+            if(berth) { BerthCanopy(door,half,top);return; }
+            var drive=door.gameObject.AddComponent<NereidPassageDoor>();
+            drive.passage=roomName=="EquipmentRoom"?PassageId.Machinery:PassageId.Pump;
+            drive.portLeaf=left; drive.starboardLeaf=right;
+            drive.portSeal=LeafCollider(left,half+.07f,top);
+            drive.starboardSeal=LeafCollider(right,half+.07f,top);
+            drive.stroke=half-rest-.13f;
+        }
+
+        internal static void RebakeBulkheadCoamings()
+        {
+            var scratch = new GameObject("Bulkhead finisher") { hideFlags = HideFlags.HideAndDontSave };
+            try
+            {
+                foreach (var (label, half, top, berth) in new[]{
+                    ("Machinery passage", 3.08f, 5.44f, false),
+                    ("Pump room passage", 3.76f, 5.44f, false),
+                    ("Berth entrance", 1.47f, 2.78f, true)})
+                {
+                    var existing = AssetDatabase.LoadAssetAtPath<Mesh>(Root+"/Meshes/"+label+" - coaming.asset");
+                    if (existing && BulkheadCoaming(scratch.transform, half, top, berth).UpdateStoredGeometry(existing))
+                        AssetDatabase.SaveAssetIfDirty(existing);
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(scratch); }
+        }
+
+        static ShipSectionMesh BulkheadCoaming(Transform door, float half, float top, bool berth)
+        {
             var frame=new ShipSectionMesh(door,Vector3.zero,"Door jambs, sill and drive",Vector3.zero);
             var pilot=Pilot(berth);
             AddRim(frame,half,top,pilot,berth?.138f:.225f);
@@ -116,17 +150,7 @@ namespace Raid.Nereid.Editor
                 frame.Box(Iron,new(0,top+.34f,face*.48f),new(half*1.50f,.28f,.15f));
                 frame.Box(pilot,new(0,top+.35f,face*.57f),new(half*.57f,.057f,.04f));
             }
-            frame.Store(Root+"/Meshes/"+label+" - coaming.asset");
-            float rest=berth?half-.105f:0;
-            var left=PassageLeaf(door,label,-1,rest,berth?.32f:half+.07f,top);
-            var right=PassageLeaf(door,label,1,rest,berth?.32f:half+.07f,top);
-            if(berth) { BerthCanopy(door,half,top);return; }
-            var drive=door.gameObject.AddComponent<NereidPassageDoor>();
-            drive.passage=roomName=="EquipmentRoom"?PassageId.Machinery:PassageId.Pump;
-            drive.portLeaf=left; drive.starboardLeaf=right;
-            drive.portSeal=LeafCollider(left,half+.07f,top);
-            drive.starboardSeal=LeafCollider(right,half+.07f,top);
-            drive.stroke=half-rest-.13f;
+            return frame;
         }
 
         static BoxCollider LeafCollider(Transform leaf,float width,float top)
@@ -217,7 +241,7 @@ namespace Raid.Nereid.Editor
                 new Vector2(half+margin,top-.39f),new Vector2(half+margin,.045f)};
             Vector3 Point(Vector2 point,float z)=>new(point.x,point.y,z);
             // The left and right rear flanges meet at the midplane; the mirror reverses the face winding.
-            var inner=Path(0);var bead=Path(.052f);var shoulder=Path(width);var back=Path(width+.095f);
+            var inner=Path(-.014f);var bead=Path(.052f);var shoulder=Path(width);var back=Path(width+.095f);
             for(int i=0;i<inner.Length-1;i++)
             {
                 int j=i+1;

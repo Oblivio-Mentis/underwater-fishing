@@ -4,15 +4,15 @@ namespace Raid.UI
     [System.Serializable]
     public sealed class UiPalette
     {
-        public Color steel = UiTheme.Hex("122024");
-        public Color panel = UiTheme.Hex("223438");
-        public Color edge = UiTheme.Hex("58706C");
-        public Color text = UiTheme.Hex("F0F3E9");
-        public Color muted = UiTheme.Hex("A8BEB5");
-        public Color cyan = UiTheme.Hex("9BD6C4");
-        public Color green = UiTheme.Hex("82D283");
-        public Color amber = UiTheme.Hex("F0BC68");
-        public Color red = UiTheme.Hex("F48065");
+        public Color steel = UiTheme.Hex("081416");
+        public Color panel = UiTheme.Hex("152527");
+        public Color edge = UiTheme.Hex("63736F");
+        public Color text = UiTheme.Hex("E5E9E5");
+        public Color muted = UiTheme.Hex("A4B5AF");
+        public Color cyan = UiTheme.Hex("A5E8DB");
+        public Color green = UiTheme.Hex("C2DFCA");
+        public Color amber = UiTheme.Hex("D4AA79");
+        public Color red = UiTheme.Hex("C97171");
     }
 
     public static class UiTheme
@@ -56,9 +56,12 @@ namespace Raid.UI
     public sealed class UiSettings
     {
         public float scale=1f, fov=80f, sensitivity=1f, fishingCamera=1f;
-        // RAID-018 presentation comfort: separate switches for the fight FOV, camera shake and hook/bite impulse.
         public float cameraShake=1f, hitImpulse=1f;
         public bool reduceInterfaceMotion;
+        public float masterVolume=1f, musicVolume=1f, effectsVolume=1f, uiVolume=1f;
+        public int resolutionWidth, resolutionHeight, displayMode=1;
+        public bool vsync=true;
+
         public static UiSettings Load() => new UiSettings {
             scale=Mathf.Clamp(PlayerPrefs.GetFloat("RAID011.scale",1f),.9f,1.2f),
             fishingCamera=Mathf.Clamp01(PlayerPrefs.GetFloat("RAID014.fishingCamera",1f)),
@@ -66,14 +69,37 @@ namespace Raid.UI
             hitImpulse=Mathf.Clamp01(PlayerPrefs.GetFloat("RAID018.hitImpulse",1f)),
             reduceInterfaceMotion=PlayerPrefs.GetInt("RAID019.skillMotion",0)!=0,
             fov=Mathf.Clamp(PlayerPrefs.GetFloat("RAID011.fov",80f),65f,100f),
-            sensitivity=Mathf.Clamp(PlayerPrefs.GetFloat("RAID011.sensitivity",1f),.4f,2f) };
+            sensitivity=Mathf.Clamp(PlayerPrefs.GetFloat("RAID011.sensitivity",1f),.4f,2f),
+            masterVolume=Mathf.Clamp01(PlayerPrefs.GetFloat("RAIDUI.masterVolume",1f)),
+            musicVolume=Mathf.Clamp01(PlayerPrefs.GetFloat("RAIDUI.musicVolume",1f)),
+            effectsVolume=Mathf.Clamp01(PlayerPrefs.GetFloat("RAIDUI.effectsVolume",1f)),
+            uiVolume=Mathf.Clamp01(PlayerPrefs.GetFloat("RAIDUI.uiVolume",1f)),
+            resolutionWidth=PlayerPrefs.GetInt("RAIDUI.resolutionWidth",Screen.width),
+            resolutionHeight=PlayerPrefs.GetInt("RAIDUI.resolutionHeight",Screen.height),
+            displayMode=PlayerPrefs.GetInt("RAIDUI.displayMode",1),
+            vsync=PlayerPrefs.GetInt("RAIDUI.vsync",1)!=0
+        };
+
+        public void Reset()
+        {
+            scale=1;fov=80;sensitivity=1;fishingCamera=1;cameraShake=1;hitImpulse=1;reduceInterfaceMotion=false;
+            masterVolume=musicVolume=effectsVolume=uiVolume=1;
+            resolutionWidth=Screen.width;resolutionHeight=Screen.height;displayMode=1;vsync=true;
+        }
+
         public void Save()
         {
             PlayerPrefs.SetFloat("RAID014.fishingCamera",fishingCamera);
             PlayerPrefs.SetFloat("RAID018.cameraShake",cameraShake);PlayerPrefs.SetFloat("RAID018.hitImpulse",hitImpulse);
             PlayerPrefs.SetInt("RAID019.skillMotion",reduceInterfaceMotion?1:0);
             PlayerPrefs.SetFloat("RAID011.scale",scale);
-            PlayerPrefs.SetFloat("RAID011.fov",fov); PlayerPrefs.SetFloat("RAID011.sensitivity",sensitivity); PlayerPrefs.Save();
+            PlayerPrefs.SetFloat("RAID011.fov",fov); PlayerPrefs.SetFloat("RAID011.sensitivity",sensitivity);
+            PlayerPrefs.SetFloat("RAIDUI.masterVolume",masterVolume);PlayerPrefs.SetFloat("RAIDUI.musicVolume",musicVolume);
+            PlayerPrefs.SetFloat("RAIDUI.effectsVolume",effectsVolume);PlayerPrefs.SetFloat("RAIDUI.uiVolume",uiVolume);
+            PlayerPrefs.SetInt("RAIDUI.resolutionWidth",resolutionWidth);PlayerPrefs.SetInt("RAIDUI.resolutionHeight",resolutionHeight);
+            PlayerPrefs.SetInt("RAIDUI.displayMode",displayMode);PlayerPrefs.SetInt("RAIDUI.vsync",vsync?1:0);
+            PlayerPrefs.SetInt("RAIDUI.displayConfigured",1);
+            PlayerPrefs.Save();
         }
     }
 }

@@ -25,6 +25,30 @@ namespace Raid
         }
         public bool HasFishDispatch => FishRoute.active || View!=null && View.tank.Exists(item=>item.dispatchCommitted);
         void ResetFishRoute() { routeIds.Clear();fishRoute.Value=default;nextRoutePublish=0;routeElapsed=0; }
+
+        internal bool AvailableForPlanning(CatchItem item) =>
+            item != null && !item.IsSalvage && !item.dispatchCommitted && !IsRouting(item.id);
+
+        public int AvailableSpeciesCount(string species) => AvailableSpecies(species,null).Count;
+        public IReadOnlyList<CatchItem> AvailableSpeciesForSelection(string species,CatchDestination destination) => AvailableSpecies(species,destination);
+
+        List<CatchItem> AvailableSpecies(string species,CatchDestination? destination)
+        {
+            var source=IsServerInitialized?team:View;
+            if(source==null || string.IsNullOrEmpty(species))return new List<CatchItem>();
+            return source.tank.Where(item=>AvailableForPlanning(item)&&item.species==species&&(!destination.HasValue||CanRoute(item,destination.Value))).OrderBy(item=>item.id).ToList();
+        }
+
+        List<CatchItem> PlannedFish(CatchDestination destination)
+        {
+            var source = IsServerInitialized ? team : View;
+            return source?.tank.Where(item => item != null && FishRouteQuote.IsDraft(item, destination)
+                && CanRoute(item, destination)).OrderBy(item => item.id).ToList() ?? new List<CatchItem>();
+        }
+
+        public long SelectionQuote(CatchDestination destination) =>
+            FishRouteQuote.ComputeDraft(PlannedFish(destination), destination);
+
         bool BeginFishRoute(bool feeding,bool committedOnly=false)
         {
             if(fishRoute.Value.active)return false;
@@ -52,20 +76,23 @@ namespace Raid
 
         bool CommitFishDispatch(CatchDestination? destination)
         {
-            if(fishRoute.Value.active || HasCommittedDispatch)return false;
-            bool includesFood=team.tank.Exists(item=>FishRouteQuote.IsDraft(item,destination) && item.destination==CatchDestination.Feed);
-            if(includesFood && !CanBeginFeeding)return false;
-            bool any=false;
-            foreach(var item in team.tank)
+            if(!destination.HasValue||fishRoute.Value.active||HasCommittedDispatch)return false;
+            return CommitFishDispatch(destination.Value, PlannedFish(destination.Value));
+        }
+
+        bool CommitFishDispatch(CatchDestination destination, List<CatchItem> batch)
+        {
+            if (FishRoute.active || HasCommittedDispatch) return false;
+            if(batch.Count==0)return false;
+            bool includesFood = destination == CatchDestination.Feed;
+            if(includesFood&&!CanBeginFeeding)return false;
+            if(batch.Exists(item=>!CanRoute(item,destination)))return false;
+            if(includesFood&&!team.TryStartFeeding(CountAvailableFood(),progression))return false;
+            foreach(var item in batch)
             {
-                if(!FishRouteQuote.IsDraft(item,destination))continue;
-                if(!CanRoute(item,item.destination))return false;
-                any=true;
+                item.destination=destination;
+                item.dispatchCommitted=true;
             }
-            if(!any)return false;
-            if(includesFood && !team.TryStartFeeding(CountAvailableFood(),progression))return false;
-            foreach(var item in team.tank)
-                item.dispatchCommitted=FishRouteQuote.IsDraft(item,destination);
             return LaunchCommittedFish();
         }
 
@@ -185,7 +212,7 @@ namespace Raid
 
         bool ChooseFishRoute(long id,CatchDestination destination)
         {
-            var item=team.tank.Find(fish=>fish.id==id);
+            var item=team.tank.Find(item=>item.id==id);
             if(item==null || item.dispatchCommitted || IsRouting(id) || item.destination==destination || !CanRoute(item,destination))return false;
             item.destination=destination;
             return true;

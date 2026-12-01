@@ -1,3 +1,4 @@
+using UnityEditor;
 using UnityEngine;
 
 namespace Raid.Nereid.Editor
@@ -17,14 +18,15 @@ namespace Raid.Nereid.Editor
             void Panel(Material m,float dx,float y,float dz,float width,float h,float len) =>
                 s.Box(m,new(x+dx*side,baseY+y,z+dz),new(width,h,len));
             Panel(dark,0,.24f,0,.34f,.48f,span);
-            Panel(enamel,-.04f,.54f,0,.26f,.44f,span-.04f);
+            // Set the flange 13 mm proud of the graphite panel on the cabin side.
+            Panel(enamel,-.04f,.54f,0,.286f,.44f,span-.04f);
             float top=height-.63f,bot=.82f;
             Panel(dark,.01f,height-.29f,0,.40f,.58f,span);
             Panel(ceramic,-.10f,top+.075f,0,.22f,.15f,span-.13f);
             if(window)
             {
                 Panel(glass,0,(bot+top)*.5f,0,.065f,top-bot,span-.12f);
-                Panel(steel,-.12f,bot-.05f,0,.21f,.14f,span);
+                Panel(steel,-.12f,bot-.05f,0,.234f,.14f,span);
                 foreach(int end in new[]{-1,1})
                 {
                     float j=z+end*(span*.5f-.10f);
@@ -35,13 +37,59 @@ namespace Raid.Nereid.Editor
             }
             else
             {
-                Panel(enamel,0,(bot+top)*.5f,0,.26f,top-bot+.37f,span);
+                Panel(enamel,0,(bot+top)*.5f,0,.26f,top-bot+.37f,span-.028f);
                 Panel(ceramic,-.11f,(bot+top)*.53f,0,.08f,top-bot-.36f,span-.30f);
                 Panel(steel,-.16f,bot+.16f,0,.065f,.08f,span*.78f);
                 for(int i=0;i<5;i++)Panel(dark,-.163f,top-.40f,-span*.28f+i*.085f,.036f,.28f,.031f);
                 Panel(ochre,-.154f,bot+.27f,span*.32f,.05f,.13f,.23f);
             }
             Panel(dark,-.17f,.16f,0,.12f,.16f,span-.19f);
+        }
+
+        internal static void SeparateBakedWallFinishes(Transform rooms)
+        {
+            Palette();
+            var scratch = new GameObject("Wall profile bake") { hideFlags = HideFlags.HideAndDontSave };
+            try
+            {
+                room = scratch.transform;
+                origin = Vector3.zero;
+                void Bay(string compartment, string name, float x, float z, float span, float y, float height, bool glass)
+                {
+                    var existing = rooms.Find(compartment + "/" + name);
+                    if (!existing || !existing.TryGetComponent(out MeshFilter filter)) return;
+                    var asset = filter.sharedMesh;
+                    string path = AssetDatabase.GetAssetPath(asset);
+                    if (!path.StartsWith(Root + "/Meshes/", System.StringComparison.Ordinal)) return;
+                    parts.Clear();
+                    WallBay(name, x, z, span, y, height, glass);
+                    var profile = parts[0];
+                    if (profile.UpdateStoredGeometry(asset)) AssetDatabase.SaveAssetIfDirty(asset);
+                    UnityEngine.Object.DestroyImmediate(profile.node.gameObject);
+                }
+                foreach (int side in new[] {-1,1})
+                {
+                    var hand = side < 0 ? "Port" : "Starboard";
+                    for (int i = 0; i < 3; i++)
+                        Bay("ObservationHall", hand+" observation window "+(i+1), side*5.94f, -8.10f+(i+.5f)*4.20f, 4.20f, 0, 4.6f, true);
+                    for (int i = 0; i < 2; i++)
+                    {
+                        Bay("EquipmentRoom", hand+" machinery lining "+i, side*4.26f, -22.66f+i*4.37f, 4.38f, 0, 3.58f, false);
+                        Bay("NavigationBridge", hand+" command glazing "+i, side*4.34f, -29.10f+i*2.82f, 2.83f, 4.85f, 2.60f, true);
+                    }
+                    Bay("BioContainment", hand+" ward light", side*5.94f, 6.33f, 3.67f, 0, 4.59f, true);
+                }
+                Bay("AftTransfer", "Transfer equipment wall", -5.94f, -14.11f, 4.01f, 0, 3.64f, false);
+                Bay("AftTransfer", "Crusher inspection window", -5.94f, -10.10f, 4.02f, 0, 3.64f, true);
+                Bay("AftTransfer", "Transit side panels", 5.94f, -10.13f, 4.10f, 0, 3.64f, false);
+                Bay("AftTransfer", "Aft jamb", 5.94f, -15.97f, .35f, 0, 3.64f, false);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(scratch);
+                room = null;
+                parts.Clear();
+            }
         }
 
         static void CrossFrame(string name,float z,float width,float height,Material indicator)

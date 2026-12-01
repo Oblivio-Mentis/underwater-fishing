@@ -206,7 +206,7 @@ namespace Raid
             int firstPlant=kelpCover.Count>0?oceanRandom.Next(kelpCover.Count):0;
             Vector3 origin=DefenseCenter;
             foreach(var diver in DiverMotor.ServerDivers)
-                if(EligibleVictim(diver)){origin=Vector3.Lerp(origin,diver.transform.position,.75f);break;}
+                if(EligibleVictim(diver,ocean:true)){origin=Vector3.Lerp(origin,diver.transform.position,.75f);break;}
             var territories = kind == DefenseSpecies.Stalker ? SpawnLayout?.anglerTerritories : null;
             bool hasTerritories = territories is {Length: > 0};
             int firstTerritory = hasTerritories ? oceanRandom.Next(territories.Length) : 0;
@@ -389,8 +389,10 @@ namespace Raid
 
         bool OceanQuarryInReach(DefenseAttacker a,DiverMotor prey)
         {
+            if(!EligibleVictim(prey,ocean:true))return false;
             var position=prey.transform.position;
-            if(!CanPursue(prey) || ShieldContains(CaptiveChest(prey)) || !MarineSpawn.WithinExpedition(position))return false;
+            if(ReefHabitats.InShelter(BodyPoint(prey)) || ShieldContains(CaptiveChest(prey)) ||
+                !MarineSpawn.WithinExpedition(position))return false;
             var nearest=a.exit;
             if(RovesOcean(a.data.kind))
             {
