@@ -225,14 +225,17 @@ Shader "Hidden/RAID/Volumetric Water"
                 half3 transmittance = NereidTransmittance(pathLength);
                 half3 column = WaterColumnColor(ray, _NereidReefClarity.x);
                 // Distant objects keep a floor of their own contrast, so the design's
-                // detection range survives night and the defense blackout. The water
-                // column itself still follows the full physical transmittance.
-                half3 contrast = max(transmittance, _NereidVisibilityFloor);
+                // detection range survives night and the defense blackout. That floor
+                // belongs to the encounter range only: past it the column must win,
+                // otherwise rock and hulls read as if they were see-through.
+                half floorWeight = 1. - smoothstep(26., 52., pathLength);
+                half3 contrast = max(transmittance, _NereidVisibilityFloor * floorWeight);
                 half3 veiled = source * contrast + column * (1. - transmittance) + inscatter;
                 // Eyes, lanterns and the backlit creature silhouettes are self-lit.
                 // They keep their radiance instead of dissolving into the column.
                 half brightest = max(source.r, max(source.g, source.b));
-                half protect = smoothstep(1.05, 2.4, brightest);
+                half protect = smoothstep(1.05, 2.4, brightest)
+                    * (1. - smoothstep(20., 40., pathLength));
                 veiled = lerp(veiled, source + inscatter * .25, protect * .85);
                 return half4(lerp(source, veiled, saturate(_NereidTurbidity)), 1);
             }

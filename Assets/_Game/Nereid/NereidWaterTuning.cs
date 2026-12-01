@@ -39,13 +39,13 @@ namespace Raid.Nereid
 
         [Header("Suspended water layers")]
         [Tooltip("Large organic particles near the eye: strong parallax, fading before the lens.")]
-        [Range(32,600)] public int nearFlakes = 360;
+        [Range(32,600)] public int nearFlakes = 140;
         [Min(2)] public float nearExtent = 6.5f;
         [Tooltip("Plankton and organic detritus carried by the current, readable inside lamps.")]
-        [Range(128,2000)] public int midFlakes = 1100;
+        [Range(128,2000)] public int midFlakes = 460;
         [Min(8)] public float midExtent = 26f;
         [Tooltip("A faint, far density field. Kept low so it never reads as snow.")]
-        [Range(0,300)] public int farFlakes = 110;
+        [Range(0,300)] public int farFlakes = 40;
         [Min(20)] public float farExtent = 70f;
     }
 }

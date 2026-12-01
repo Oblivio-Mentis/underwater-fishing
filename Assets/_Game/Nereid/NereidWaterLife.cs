@@ -68,12 +68,24 @@ namespace Raid.Nereid
             var random = new System.Random(71237);
             float Sample(float low, float high) => low + (high - low) * (float)random.NextDouble();
             int n = 0;
-            void Layer(int count, float extent, float minRadius, float maxRadius, Color parameters)
+            void Layer(int count, int clusters, float extent, float spread, float minRadius, float maxRadius, Color parameters)
             {
+                // Suspended matter collects in loose clumps and strands, never an even field.
+                clusters = Mathf.Max(1, Mathf.Min(clusters, count));
+                var centres = new Vector3[clusters];
+                for (int c = 0; c < clusters; c++)
+                    centres[c] = new Vector3(Sample(0, 1), Sample(0, 1), Sample(0, 1));
                 for (int i = 0; i < count; i++)
                 {
-                    var seed = new Vector3(Sample(0, 1), Sample(0, 1), Sample(0, 1));
-                    var radius = new Vector2(Sample(minRadius, maxRadius), extent);
+                    var centre = centres[i % clusters];
+                    var jitter = new Vector3(Sample(-.5f, .5f), Sample(-.5f, .5f), Sample(-.5f, .5f));
+                    var seed = new Vector3(
+                        Mathf.Repeat(centre.x + jitter.x * spread, 1f),
+                        Mathf.Repeat(centre.y + jitter.y * spread, 1f),
+                        Mathf.Repeat(centre.z + jitter.z * spread, 1f));
+                    // Mostly small grains, a few large flecks.
+                    float pick = Sample(0, 1);
+                    var radius = new Vector2(Mathf.Lerp(minRadius, maxRadius, pick * pick * pick), extent);
                     for (int j = 0; j < 4; j++)
                     {
                         positions[n * 4 + j] = seed;
@@ -88,9 +100,9 @@ namespace Raid.Nereid
                 }
             }
             // Colour: x alpha, y lamp response, z drift speed, w near fade in metres.
-            Layer(near, t.nearExtent, .012f, .045f, new Color(1.05f, 1.05f, 1.10f, .75f));
-            Layer(mid, t.midExtent, .004f, .012f, new Color(.80f, .85f, .85f, .42f));
-            Layer(far, t.farExtent, .022f, .070f, new Color(.26f, .08f, .55f, .55f));
+            Layer(near, 44, t.nearExtent, .045f, .007f, .040f, new Color(1.05f, 1.05f, 1.10f, .75f));
+            Layer(mid, 96, t.midExtent, .020f, .0025f, .011f, new Color(.80f, .85f, .85f, .42f));
+            Layer(far, 14, t.farExtent, .035f, .020f, .065f, new Color(.26f, .08f, .55f, .55f));
             var mesh = new Mesh
             {
                 name = "Suspended water layers",

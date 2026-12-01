@@ -25,7 +25,8 @@ Shader "RAID/Suspended water fines"
             {
                 float t = _Time.y;
                 float phase = dot(v.seed,float3(13.2,29.3,17.7));
-                float3 drift = float3(.032+.031*sin(phase),-.018+.024*cos(phase),.022*cos(phase*2.9));
+                // Suspended matter hangs and drifts sideways with the water; it does not fall.
+                float3 drift = float3(.016+.022*sin(phase),.010*sin(phase*.7),.014*cos(phase*2.9));
                 drift+=_DeepWater*float3(.026,-.015,.017);
                 float3 origin = TransformObjectToWorld(float3(0,0,0));
                 float extent = max(1.,v.size.y);
@@ -43,10 +44,13 @@ Shader "RAID/Suspended water fines"
                 weight *= smoothstep(v.layer.a*.45,max(v.layer.a,.05),dist);
                 weight *= 1-smoothstep(extent*.60,extent*.92,dist);
                 weight *= step(p.y,_Waterline)*smoothstep(-.035,.035,_Density-v.seed.z)*v.layer.x;
+                // Density is uneven: dense drifts and near-empty water instead of a field of dots.
+                float clump=sin(dot(p,float3(.17,.11,.13))+t*.05)*sin(dot(p,float3(-.12,.09,.15))-t*.035);
+                weight*=lerp(.22,1.,saturate(.58+.72*clump));
                 // Open-water fines sit back (x.8); inside the helmet and hull cones they read x1.5 brighter.
                 // Motes scatter more than the column around them: they read as lit
-                // matter, never as slightly darker water.
-                float3 light = lerp(float3(.34,.44,.41),float3(.10,.17,.22),_DeepWater);
+                // organic matter, never as slightly darker water or as bright snow.
+                float3 light = lerp(float3(.30,.36,.29),float3(.08,.13,.16),_DeepWater);
                 light+=NereidBeam(p)*lerp(float3(.345,.42,.285),float3(.36,.585,.72),_DeepWater);
                 [unroll] for(int j=0;j<3;j++)
                 {
@@ -62,11 +66,12 @@ Shader "RAID/Suspended water fines"
                 // Keep distant lit debris subpixel with a faint, anti-aliased footprint.
                 float radius = max(v.size.x*lerp(.68,.91,v.seed.x),dist/_ScreenParams.y*.62);
                 float angle=phase*.72+t*.21;
-                float2 flake=v.corner*float2(1,lerp(.50,1.1,v.seed.y));
+                // Low seeds become thin filaments, high seeds soft flecks.
+                float2 flake=v.corner*float2(1,lerp(.18,1.35,v.seed.y*v.seed.y));
                 float2 turn=float2(cos(angle),sin(angle));
                 view.xy += float2(dot(flake,float2(turn.x,-turn.y)),dot(flake,turn.yx))*radius;
                 Vary o; o.clip = mul(UNITY_MATRIX_P,float4(view,1));
-                o.corner=v.corner; o.layer=v.layer; o.light=half4(min(light,2.0),weight*(.40+.30*v.seed.y)); return o;
+                o.corner=v.corner; o.layer=v.layer; o.light=half4(min(light,2.0),weight*(.30+.30*v.seed.y)); return o;
             }
             half4 frag(Vary i):SV_Target
             {

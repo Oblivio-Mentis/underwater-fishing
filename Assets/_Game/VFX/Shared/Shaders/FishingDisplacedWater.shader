@@ -174,6 +174,12 @@ Shader "RAID/VFX/Fishing Displaced Water"
             {
                 uint k=i.slot;
                 float4 c=_WakeCenter[k], x=_WakeAcross[k], y=_WakeUp[k], z=_WakeHeading[k], flow=_WakeFlow[k];
+                // A vortex whose fin is hidden behind the hull, a rock or the cage must
+                // not spill its refraction across them, even when the packet volume
+                // reaches past the occluder. Test the packet centre against the wall.
+                float2 centreUV=GetNormalizedScreenSpaceUV(TransformWorldToHClip(c.xyz));
+                float centreWall=LinearEyeDepth(SampleSceneDepth(centreUV),_ZBufferParams);
+                clip(centreWall-(-TransformWorldToView(c.xyz).z)+.45);
                 if (i.grain>.5)
                 {
                     clip(.5-_RaidHideFishingCurrent);
