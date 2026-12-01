@@ -44,6 +44,11 @@ Shader "RAID/Nereid Water Distance"
                 float t=_Time.y*.12;
                 float fold=sin(surface.x*9+surface.y*5+t+.61*sin(surface.y*7-t*.47));
                 float lens=smoothstep(-.30,.84,fold)*(.57+.43*sin(surface.y*8-surface.x*4-t*.68));
+                // Grazing views magnify the surface projection without bound, turning its
+                // detail into horizontal moire streaks. Fade it into the smooth horizon
+                // as the view flattens, and keep it only overhead.
+                float grazing=1-smoothstep(.02,.26,dir.y);
+                lens=lerp(lens,.5,grazing);
                 half3 surfaceGlow=half3(.025,.068,.048)*pow(toward,4)*(.44+.56*lens)*upper*shallow;
                 half3 outside=WaterColumnColor(dir,_NereidReefClarity.x)+surfaceGlow*(1.-_NereidWaterLight.y);
                 // Match the underwater background with the reef visible through the windows.

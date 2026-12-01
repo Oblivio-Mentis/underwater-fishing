@@ -45,7 +45,10 @@ namespace Raid
                 camera=owned;
                 if(camera!=null)
                 {
-                    var data=camera.GetUniversalAdditionalCameraData();data.renderPostProcessing=true;data.antialiasing=AntialiasingMode.FastApproximateAntialiasing;
+                    var data=camera.GetUniversalAdditionalCameraData();data.renderPostProcessing=true;
+                    // Smooth water gradients band badly at 8 bits; the camera dither keeps
+                    // the volumetric in-scatter and the column free of horizontal steps.
+                    data.dithering=true;data.antialiasing=AntialiasingMode.FastApproximateAntialiasing;
                     BindDiveLamp(camera.transform);
                     WaterlineLens.Attach(camera);
                 }

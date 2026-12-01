@@ -85,7 +85,10 @@ Shader "Hidden/RAID/Volumetric Water"
 
                 int steps = (int)clamp(_NereidVolumetricSteps, 4., 48.);
                 float dt = marchLength / steps;
-                float jitter = NereidBayer(floor(uv * _ScaledScreenParams.xy));
+                // Symmetric jitter stratifies the samples inside each interval; sampling
+                // at the interval midpoint keeps the integral second-order, so step
+                // boundaries no longer show as horizontal bands on open water.
+                float jitter = NereidBayer(floor(uv * _ScaledScreenParams.xy)) - .5;
 
                 float3 sunUp = normalize(_NereidSunDirection.xyz);
                 float sunPhase = NereidPhase(dot(ray, sunUp), _NereidSunPhase.x);
@@ -96,7 +99,7 @@ Shader "Hidden/RAID/Volumetric Water"
                 [loop]
                 for (int step = 0; step < steps; step++)
                 {
-                    float t = (step + jitter) * dt;
+                    float t = (step + .5 + jitter) * dt;
                     if (t >= marchLength) break;
                     float3 p = _WorldSpaceCameraPos + ray * t;
                     float3 transmittance = exp(-sigma * t);
@@ -188,6 +191,7 @@ Shader "Hidden/RAID/Volumetric Water"
             float _NereidTurbidity;
             float _NereidVolumetricDistance;
             float _NereidVisibilityFloor;
+            float4 _HalfTexel;
             float3 _NereidReefClarity;
             TEXTURE2D_X(_VolumetricColor);
             // Blit.hlsl already declares sampler_LinearClamp
@@ -208,7 +212,7 @@ Shader "Hidden/RAID/Volumetric Water"
                 // Depth-aware upsample of the half-resolution in-scatter. Each tap is
                 // weighted by how close its optical length is to the full-resolution one,
                 // so lamp shafts do not bleed across silhouettes.
-                float2 texel = _BlitTexture_TexelSize.xy;
+                float2 texel = _HalfTexel.xy;
                 float2 centered = uv / texel - .5;
                 float2 base = (floor(centered) + .5) * texel;
                 half4 s0 = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, base);

@@ -24,7 +24,7 @@ namespace Raid.VisualSlice
                 {
                     diverCamera=camera; var data=camera.GetComponent<UniversalAdditionalCameraData>();
                     if(data==null)data=camera.gameObject.AddComponent<UniversalAdditionalCameraData>();
-                    data.renderPostProcessing=true;data.antialiasing=AntialiasingMode.FastApproximateAntialiasing;
+                    data.renderPostProcessing=true;data.dithering=true;data.antialiasing=AntialiasingMode.FastApproximateAntialiasing;
                     MakeGun();
                 }
             }

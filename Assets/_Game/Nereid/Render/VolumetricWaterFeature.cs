@@ -52,6 +52,7 @@ namespace Raid
         static readonly int ColorCopy = Shader.PropertyToID("_VolumetricColor");
         static readonly int BlitTexture = Shader.PropertyToID("_BlitTexture");
         static readonly int BlitScaleBias = Shader.PropertyToID("_BlitScaleBias");
+        static readonly int HalfTexel = Shader.PropertyToID("_HalfTexel");
         static readonly MaterialPropertyBlock Properties = new();
         static readonly ProfilingSampler ScatterProfile = new("Volumetric water scatter");
         static readonly ProfilingSampler CompositeProfile = new("Volumetric water composite");
@@ -69,6 +70,7 @@ namespace Raid
             internal Material material;
             internal TextureHandle half;
             internal TextureHandle copy;
+            internal int halfWidth, halfHeight;
         }
 
         public VolumetricWaterPass(Material material)
@@ -95,6 +97,9 @@ namespace Raid
             halfDescriptor.width = Mathf.Max(1, copyDescriptor.width / 2);
             halfDescriptor.height = Mathf.Max(1, copyDescriptor.height / 2);
             halfDescriptor.clearBuffer = true;
+            // Float precision: the in-scatter is a dim, smooth gradient, and an 8-bit
+            // colour buffer turns its march into visible horizontal steps.
+            halfDescriptor.format = UnityEngine.Experimental.Rendering.GraphicsFormat.R16G16B16A16_SFloat;
             var half = renderGraph.CreateTexture(halfDescriptor);
 
             using (var builder = renderGraph.AddRasterRenderPass<ScatterData>("Volumetric water scatter", out var scatter, ScatterProfile))
@@ -115,6 +120,8 @@ namespace Raid
                 composite.material = material;
                 composite.half = half;
                 composite.copy = copy;
+                composite.halfWidth = halfDescriptor.width;
+                composite.halfHeight = halfDescriptor.height;
                 builder.UseTexture(half, AccessFlags.Read);
                 builder.UseTexture(copy, AccessFlags.Read);
                 builder.UseTexture(resources.cameraDepthTexture, AccessFlags.Read);
@@ -127,6 +134,10 @@ namespace Raid
                     Properties.SetTexture(BlitTexture, data.half);
                     Properties.SetTexture(ColorCopy, data.copy);
                     Properties.SetVector(BlitScaleBias, new Vector4(1, 1, 0, 0));
+                    // The tap offsets belong to the half-resolution buffer; for a
+                    // property-block texture Unity does not refresh _BlitTexture_TexelSize.
+                    Properties.SetVector(HalfTexel, new Vector4(1f / data.halfWidth, 1f / data.halfHeight,
+                        data.halfWidth, data.halfHeight));
                     context.cmd.DrawProcedural(Matrix4x4.identity, data.material, 1, MeshTopology.Triangles, 3, 1, Properties);
                 });
             }
