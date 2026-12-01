@@ -27,6 +27,7 @@ MonoBehaviour:
   m_RendererFeatures:
   - {fileID: 7833122117494664109}
   - {fileID: 2677103191174349201}
+  - {fileID: 6460029299236577299}
   m_RendererFeatureMap: ad6b866f10d7b46c910103212bfb2625
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
@@ -67,7 +68,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b00045f12942b46c698459096c89274e, type: 3}
   m_Name: Underwater distance scattering
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   m_Active: 1
   injectionPoint: 450
   fetchColorBuffer: 1
@@ -76,6 +77,20 @@ MonoBehaviour:
   passIndex: 0
   bindDepthStencilAttachment: 0
   m_Version: 1
+--- !u!114 &6460029299236577299
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8f0cc8a863a3294e9be5b685d251b98, type: 3}
+  m_Name: Volumetric water scattering
+  m_EditorClassIdentifier: Assembly-CSharp::Raid.VolumetricWaterFeature
+  m_Active: 1
+  shader: {fileID: 4800000, guid: 922c34ddb0176c74a871d2e9d5f4268f, type: 3}
 --- !u!114 &7833122117494664109
 MonoBehaviour:
   m_ObjectHideFlags: 1

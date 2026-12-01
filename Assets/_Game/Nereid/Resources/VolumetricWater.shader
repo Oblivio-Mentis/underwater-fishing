@@ -1,0 +1,222 @@
+Shader "Hidden/RAID/Volumetric Water"
+{
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" }
+        // Half-resolution in-scatter: sunlight through the column and every active
+        // lamp, integrated along the real camera ray up to the opaque surface.
+        Pass
+        {
+            Name "Scatter"
+            Cull Off ZWrite Off ZTest Always
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment FragScatter
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "NereidWaterOptics.hlsl"
+
+            float _NereidTurbidity;
+            float _NereidVolumetricStrength;
+            float _NereidVolumetricSteps;
+            float _NereidVolumetricDistance;
+            float4 _NereidSunDirection;
+            float4 _NereidSunRadiance;
+            float4 _NereidSunPhase;
+            float4 _NereidLampForward, _NereidLampOriginRange, _NereidLampCone;
+            float4 _NereidWorkLightPositions[3], _NereidWorkLightDirections[3], _NereidWorkLightRadiance[3];
+            float _RaidLampsActive;
+            float4 _RaidLampOrigins[4], _RaidLampDirections[4], _RaidLampOptics[4], _RaidLampInnerCos[4];
+            float4 _NereidPeerLampPositions[4], _NereidPeerLampDirections[4], _NereidPeerLampRadiance[4];
+            float _NereidPeerLampCount;
+            float _NereidLampScatterGain;
+
+            // A 4x4 ordered dither breaks the march's step boundaries without the
+            // diagonal streaks of interleaved gradient noise on open water.
+            float NereidBayer(float2 pixel)
+            {
+                const float4x4 pattern = float4x4(
+                     0.,  8.,  2., 10.,
+                    12.,  4., 14.,  6.,
+                     3., 11.,  1.,  9.,
+                    15.,  7., 13.,  5.) * (1. / 16.);
+                int2 cell = int2(fmod(abs(pixel), 4.));
+                return pattern[cell.y][cell.x];
+            }
+
+            // In-scattered radiance of one spot lamp at a sample point, in the
+            // direction of the camera ray. Cone edges are feathered by the light's
+            // own inner angle so shafts have no hard outline.
+            float3 NereidLampScatter(float3 p, float3 ray, float3 origin, float3 axis,
+                float cosOuter, float cosInner, float3 radiance)
+            {
+                float3 v = p - origin;
+                float d2 = max(dot(v, v), .04);
+                float d = sqrt(d2);
+                float3 dir = v / d;
+                float cone = smoothstep(cosOuter, max(cosInner, cosOuter + .0001), dot(dir, axis));
+                float phase = NereidPhase(dot(dir, -ray), .35);
+                // The emitter itself never blooms: the first half metre of a helmet
+                // beam recedes instead of painting a disc across the screen.
+                return radiance * (cone * phase * smoothstep(.25, 2.2, d) / (d2 + 1.));
+            }
+
+            half4 FragScatter(Varyings i) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                float2 uv = i.texcoord;
+
+                float rawDepth = SampleSceneDepth(uv);
+                float3 world = ComputeWorldSpacePosition(uv, rawDepth, UNITY_MATRIX_I_VP);
+                float3 toPoint = world - _WorldSpaceCameraPos;
+                float pathLength = length(toPoint);
+                if (pathLength < .001)
+                {
+                    // A pixel cleared to the far plane reconstructs to the far plane,
+                    // so the ray itself stays valid; fall back to the camera forward.
+                    toPoint = -TransformWorldToViewDir(float3(0, 0, -1), false) * _NereidVolumetricDistance;
+                    pathLength = _NereidVolumetricDistance;
+                }
+                float3 ray = toPoint / pathLength;
+                float marchLength = min(pathLength, _NereidVolumetricDistance);
+
+                int steps = (int)clamp(_NereidVolumetricSteps, 4., 48.);
+                float dt = marchLength / steps;
+                float jitter = NereidBayer(floor(uv * _ScaledScreenParams.xy));
+
+                float3 sunUp = normalize(_NereidSunDirection.xyz);
+                float sunPhase = NereidPhase(dot(ray, sunUp), _NereidSunPhase.x);
+                float3 sigma = NereidExtinction();
+                float3 scatterCoefficient = sigma * .0795775;
+                float3 accumulated = 0;
+
+                [loop]
+                for (int step = 0; step < steps; step++)
+                {
+                    float t = (step + jitter) * dt;
+                    if (t >= marchLength) break;
+                    float3 p = _WorldSpaceCameraPos + ray * t;
+                    float3 transmittance = exp(-sigma * t);
+
+                    float shadow = 1;
+                    #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE) || defined(_MAIN_LIGHT_SHADOWS_SCREEN)
+                    shadow = MainLightRealtimeShadow(TransformWorldToShadowCoord(p));
+                    #endif
+                    float depthFade = lerp(1., smoothstep(-26., -8., p.y), _NereidSunPhase.y);
+                    float3 daylight = _NereidSunRadiance.rgb * _NereidSunRadiance.w *
+                        (sunPhase * shadow * depthFade);
+
+                    float3 lamps = 0;
+                    // Helmet inspection lamp.
+                    if (_NereidLampForward.w > 0.)
+                    {
+                        lamps += NereidLampScatter(p, ray, _NereidLampOriginRange.xyz, _NereidLampForward.xyz,
+                            _NereidLampCone.x, _NereidLampCone.y, _NereidLampForward.w * float3(.91, .96, 1.));
+                    }
+                    // NEREID exterior work lamps.
+                    [unroll]
+                    for (int w = 0; w < 3; w++)
+                    {
+                        float4 source = _NereidWorkLightPositions[w];
+                        float4 axis = _NereidWorkLightDirections[w];
+                        float4 radiance = _NereidWorkLightRadiance[w];
+                        lamps += NereidLampScatter(p, ray, source.xyz, axis.xyz, axis.w,
+                            axis.w + rcp(max(radiance.w, .001)), radiance.rgb);
+                    }
+                    // Raid searchlights on the hull.
+                    if (_RaidLampsActive > .5)
+                    {
+                        [unroll]
+                        for (int r = 0; r < 4; r++)
+                        {
+                            float4 origin = _RaidLampOrigins[r];
+                            float4 axis = _RaidLampDirections[r];
+                            float4 optics = _RaidLampOptics[r];
+                            lamps += NereidLampScatter(p, ray, origin.xyz, axis.xyz,
+                                optics.w, _RaidLampInnerCos[r], optics.rgb * axis.w);
+                        }
+                    }
+                    // Companion helmets inside the local client's crew.
+                    if (_NereidPeerLampCount > .5)
+                    {
+                        [unroll]
+                        for (int c = 0; c < 4; c++)
+                        {
+                            if (c >= (int)_NereidPeerLampCount) break;
+                            float4 origin = _NereidPeerLampPositions[c];
+                            float4 axis = _NereidPeerLampDirections[c];
+                            float4 radiance = _NereidPeerLampRadiance[c];
+                            lamps += NereidLampScatter(p, ray, origin.xyz, axis.xyz,
+                                .883, .978, radiance.rgb * axis.w);
+                        }
+                    }
+
+                    accumulated += transmittance * scatterCoefficient * (daylight + lamps * _NereidLampScatterGain) * dt;
+                }
+                return half4(accumulated, marchLength);
+            }
+            ENDHLSL
+        }
+
+        // Full-resolution composite: apply the same Beer-Lambert transmittance to the
+        // scene, restore the authored water column, and add the in-scattered light.
+        Pass
+        {
+            Name "Composite"
+            Cull Off ZWrite Off ZTest Always
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment FragComposite
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "NereidWaterColumn.hlsl"
+
+            float _NereidTurbidity;
+            float _NereidVolumetricDistance;
+            float3 _NereidReefClarity;
+            TEXTURE2D_X(_VolumetricColor);
+            // Blit.hlsl already declares sampler_LinearClamp
+
+            half4 FragComposite(Varyings i) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                float2 uv = i.texcoord;
+                half3 source = SAMPLE_TEXTURE2D_X(_VolumetricColor, sampler_LinearClamp, uv).rgb;
+
+                float rawDepth = SampleSceneDepth(uv);
+                float eyeDepth = LinearEyeDepth(rawDepth, _ZBufferParams);
+                float3 world = ComputeWorldSpacePosition(uv, rawDepth, UNITY_MATRIX_I_VP);
+                float3 toPoint = world - _WorldSpaceCameraPos;
+                float pathLength = min(length(toPoint), _NereidVolumetricDistance);
+                float3 ray = toPoint / max(length(toPoint), .0001);
+
+                // Depth-aware upsample of the half-resolution in-scatter. Each tap is
+                // weighted by how close its optical length is to the full-resolution one,
+                // so lamp shafts do not bleed across silhouettes.
+                float2 texel = _BlitTexture_TexelSize.xy;
+                float2 centered = uv / texel - .5;
+                float2 base = (floor(centered) + .5) * texel;
+                half4 s0 = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, base);
+                half4 s1 = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, base + float2(texel.x, 0));
+                half4 s2 = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, base + float2(0, texel.y));
+                half4 s3 = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, base + texel);
+                float2 f = frac(centered);
+                float4 bilinear = float4((1 - f.x) * (1 - f.y), f.x * (1 - f.y), (1 - f.x) * f.y, f.x * f.y);
+                float4 depthWeight = 1. / (1. + abs(float4(s0.a, s1.a, s2.a, s3.a) - pathLength) * 2.5);
+                float4 weight = bilinear * depthWeight;
+                float weightSum = max(dot(weight, 1.), .0001);
+                half3 inscatter = (s0.rgb * weight.x + s1.rgb * weight.y + s2.rgb * weight.z + s3.rgb * weight.w) / weightSum;
+
+                half3 transmittance = NereidTransmittance(pathLength);
+                half3 column = WaterColumnColor(ray, _NereidReefClarity.x);
+                half3 veiled = source * transmittance + column * (1. - transmittance) + inscatter;
+                return half4(lerp(source, veiled, saturate(_NereidTurbidity)), 1);
+            }
+            ENDHLSL
+        }
+    }
+}

@@ -33,6 +33,10 @@ MonoBehaviour:
     bloomThreshold: 1.22
     clarityTop: {x: 0.00136, y: 1.17, z: 0.68, w: 0}
     clarityBottom: {x: 0.0023, y: 1.17, z: 0.68, w: 0}
+    extinctionTop: {x: 0.02, y: 0.02, z: 0.02}
+    extinctionBottom: {x: 0.02, y: 0.02, z: 0.02}
+    sunScatter: 0
+    sunPhase: 0.55
   airlock:
     label: Flooding airlock
     sky: {r: 0.1, g: 0.18, b: 0.22, a: 1}
@@ -54,6 +58,10 @@ MonoBehaviour:
     bloomThreshold: 1.05
     clarityTop: {x: 0.00136, y: 1.17, z: 0.68, w: 0}
     clarityBottom: {x: 0.0023, y: 1.17, z: 0.68, w: 0}
+    extinctionTop: {x: 0.018, y: 0.011, z: 0.009}
+    extinctionBottom: {x: 0.02, y: 0.013, z: 0.01}
+    sunScatter: 0.35
+    sunPhase: 0.6
   shallow:
     label: "Depth I \u2014 reef shelf"
     sky: {r: 0.145, g: 0.265, b: 0.3, a: 1}
@@ -75,6 +83,10 @@ MonoBehaviour:
     bloomThreshold: 1.18
     clarityTop: {x: 0.00088, y: 1.06, z: 0.61, w: 0}
     clarityBottom: {x: 0.00143, y: 1.04, z: 0.66, w: 0}
+    extinctionTop: {x: 0.02, y: 0.0125, z: 0.01}
+    extinctionBottom: {x: 0.03, y: 0.019, z: 0.015}
+    sunScatter: 1.6
+    sunPhase: 0.68
   abyss:
     label: "Depth II \u2014 needle rift"
     sky: {r: 0.092, g: 0.15, b: 0.186, a: 1}
@@ -96,6 +108,10 @@ MonoBehaviour:
     bloomThreshold: 1.22
     clarityTop: {x: 0.0052, y: 1.015, z: 0.94, w: 0}
     clarityBottom: {x: 0.0079, y: 1.02, z: 0.97, w: 0}
+    extinctionTop: {x: 0.075, y: 0.045, z: 0.036}
+    extinctionBottom: {x: 0.095, y: 0.058, z: 0.047}
+    sunScatter: 0.22
+    sunPhase: 0.55
   defenseReefDaylight: 0.23
   defenseAmbientGain: 0.24
   defenseFillGain: 0.21
@@ -104,3 +120,8 @@ MonoBehaviour:
   defenseRiftTint: {r: 0.005, g: 0.021, b: 0.038, a: 1}
   defenseAddedExtinction: 0.0022
   defenseAddedFog: 0.014
+  volumetricScattering: 1
+  volumetricQuality: 1
+  volumetricDistance: 95
+  volumetricGain: 1
+  lampScatter: 0.35

@@ -31,7 +31,24 @@ namespace Raid
         static readonly int WaterTintShader=Shader.PropertyToID("_NereidWaterTint");
         static readonly int ReefClarityShader=Shader.PropertyToID("_NereidReefClarity");
         static readonly int WaterLightShader=Shader.PropertyToID("_NereidWaterLight");
+        static readonly int ExtinctionShader=Shader.PropertyToID("_NereidExtinction");
+        static readonly int UnifiedShader=Shader.PropertyToID("_NereidUnified");
+        static readonly int SunDirectionShader=Shader.PropertyToID("_NereidSunDirection");
+        static readonly int SunRadianceShader=Shader.PropertyToID("_NereidSunRadiance");
+        static readonly int SunPhaseShader=Shader.PropertyToID("_NereidSunPhase");
+        static readonly int VolumetricStepsShader=Shader.PropertyToID("_NereidVolumetricSteps");
+        static readonly int VolumetricDistanceShader=Shader.PropertyToID("_NereidVolumetricDistance");
+        static readonly int LampScatterShader=Shader.PropertyToID("_NereidLampScatterGain");
+        static readonly int PeerPositionsShader=Shader.PropertyToID("_NereidPeerLampPositions");
+        static readonly int PeerDirectionsShader=Shader.PropertyToID("_NereidPeerLampDirections");
+        static readonly int PeerRadianceShader=Shader.PropertyToID("_NereidPeerLampRadiance");
+        static readonly int PeerCountShader=Shader.PropertyToID("_NereidPeerLampCount");
+        static readonly Vector3 SunThroughWater=new(-.49f,.84f,-.21f);
+        readonly Vector4[] peerPositions=new Vector4[4],peerDirections=new Vector4[4],peerRadiance=new Vector4[4];
+        float volumetricStrength;
         public float WaterBlend=>wetBlend;
+        // Zero while the eye is dry or the feature is switched off in the profile.
+        public float VolumetricStrength=>volumetricStrength;
         internal Camera DiverCamera => camera;
         internal bool EyeSubmerged => IsEyeUnderwater();
 
@@ -102,6 +119,8 @@ namespace Raid
             if(submerged && viewed!=null && viewed.IsOwner && !viewed.IsDead &&
                 !UI.UiInputGate.Blocked && Keyboard.current!=null && Keyboard.current.lKey.wasPressedThisFrame)
                 lampOn=!lampOn;
+            // Companion helmets read the same synced switch for their water shafts.
+            if(viewed!=null && viewed.IsOwner && viewed.LampOn!=lampOn)viewed.SetLamp(lampOn);
 
             diveLamp.enabled=lampOn && viewed!=null && !viewed.IsDead && wetBlend>.04f;
             equipmentFill.enabled=viewed && !viewed.IsDead && !viewed.RemoraOnFace && wetBlend>.04f;
@@ -180,7 +199,10 @@ namespace Raid
             if(wetBlend>0)
             {
                 appliedFog=true;
-                RenderSettings.fog=true;RenderSettings.fogMode=FogMode.ExponentialSquared;
+                // With unified optics the fullscreen pass integrates the veil itself;
+                // Unity fog stays off so no material is fogged twice.
+                RenderSettings.fog=!grading.volumetricScattering;
+                RenderSettings.fogMode=FogMode.ExponentialSquared;
                 float density=Mathf.Lerp(state.fogTop,state.fogBottom,lowerWater);
                 float ink=threats && camera?threats.DefenseInkAt(camera.transform.position):0;
                 float murk=Mathf.Clamp01(concealment+ink*.55f);
@@ -202,6 +224,7 @@ namespace Raid
             }
             else {ResetFog();PresentSeaThroughGlass(abyss,concealment);}
             Shader.SetGlobalFloat(WaterShader,wetBlend);
+            PublishWaterOptics(state,lowerWater,blackout,concealment);
             if(oceanFill!=null)
             {
                 // The reflected light lifts the equipment silhouette while the helmet illuminates the central subject.
@@ -237,6 +260,70 @@ namespace Raid
             }
         }
 
+        // Publishes the single optical model that both the fullscreen pass and the
+        // material shaders read, so no pixel is veiled by two different curves.
+        void PublishWaterOptics(UnderwaterGrading.State state,float lowerWater,float blackout,float concealment)
+        {
+            var sigma=Vector3.Lerp(state.extinctionTop,state.extinctionBottom,lowerWater);
+            float ink=ThreatDirector.Instance!=null && camera?ThreatDirector.Instance.DefenseInkAt(camera.transform.position):0f;
+            sigma*=Mathf.Lerp(1f,1f+concealment*.9f+ink*1.6f,wetBlend);
+            Shader.SetGlobalVector(ExtinctionShader,new Vector4(sigma.x,sigma.y,sigma.z,0f));
+            bool unified=grading.volumetricScattering && wetBlend>.001f;
+            Shader.SetGlobalFloat(UnifiedShader,unified?1f:0f);
+            Shader.SetGlobalFloat(VolumetricStepsShader,grading.VolumetricSteps);
+            Shader.SetGlobalFloat(VolumetricDistanceShader,grading.volumetricDistance);
+            Shader.SetGlobalFloat(LampScatterShader,grading.lampScatter);
+            if(!unified)
+            {
+                volumetricStrength=0f;
+                Shader.SetGlobalFloat(PeerCountShader,0f);
+                return;
+            }
+            var sun=RenderSettings.sun;
+            Vector3 radiance;
+            if(sun!=null)
+            {
+                var light=sun.color.linear*sun.intensity;
+                radiance=new Vector3(light.r,light.g,light.b);
+            }
+            else radiance=new Vector3(.2f,.4f,.5f);
+            float scatter=state.sunScatter*Mathf.Lerp(1f,grading.defenseReefDaylight,blackout);
+            Shader.SetGlobalVector(SunDirectionShader,new Vector4(SunThroughWater.x,SunThroughWater.y,SunThroughWater.z,0f));
+            Shader.SetGlobalVector(SunRadianceShader,new Vector4(radiance.x,radiance.y,radiance.z,scatter));
+            // The second component lets the shelf fade the shafts with depth; the rift
+            // already carries its own weak daylight through the profile.
+            Shader.SetGlobalVector(SunPhaseShader,new Vector4(state.sunPhase,state==grading.Abyss?0f:1f,0f,0f));
+            volumetricStrength=wetBlend*grading.volumetricGain;
+            PublishPeerLamps();
+        }
+
+        // Companion lamps are part of the water, not of the local helmet beam. Four
+        // nearest crew lamps cover a full raid without a per-lamp network channel.
+        void PublishPeerLamps()
+        {
+            int count=0;
+            var root=UI.UiRoot.Instance;
+            if(root!=null && root.Context!=null)
+            foreach(var diver in root.Context.Players)
+            {
+                if(count>=peerPositions.Length)break;
+                if(diver==null || diver==viewed || !diver.IsClientInitialized ||
+                   diver.IsDead || diver.IsInside || !diver.LampOn)continue;
+                var offset=new Vector3(-.17f,.20f,.22f);
+                var rotation=diver.ViewRotation;
+                var origin=diver.HelmetLampOrigin+rotation*offset;
+                var direction=(rotation*(Vector3.forward*8f-offset)).normalized;
+                peerPositions[count]=new Vector4(origin.x,origin.y,origin.z,24f);
+                peerDirections[count]=new Vector4(direction.x,direction.y,direction.z,BeamCandela*.78f);
+                peerRadiance[count]=new Vector4(.91f,.96f,1f,0f);
+                count++;
+            }
+            Shader.SetGlobalVectorArray(PeerPositionsShader,peerPositions);
+            Shader.SetGlobalVectorArray(PeerDirectionsShader,peerDirections);
+            Shader.SetGlobalVectorArray(PeerRadianceShader,peerRadiance);
+            Shader.SetGlobalFloat(PeerCountShader,count);
+        }
+
         void PresentSeaThroughGlass(bool abyss,float haze)
         {
             var state=abyss?grading.Abyss:grading.Shallow;
@@ -254,6 +341,9 @@ namespace Raid
             if(camera!=null)camera.backgroundColor=initialColor;
             appliedFog=false;Shader.SetGlobalFloat(WaterShader,0);
             Shader.SetGlobalFloat("_RaidConcealment",0);
+            Shader.SetGlobalFloat(UnifiedShader,0);
+            Shader.SetGlobalFloat(PeerCountShader,0);
+            volumetricStrength=0f;
         }
 
         void RestoreOceanSettings()

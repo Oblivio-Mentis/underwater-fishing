@@ -24,7 +24,16 @@ namespace Raid
             public float bloom=.24f,bloomThreshold=1.05f;
             public Vector4 clarityTop=new(.00136f,1.17f,.68f,0);
             public Vector4 clarityBottom=new(.0023f,1.17f,.68f,0);
+            [Tooltip("Per-channel extinction in 1/m (red, green, blue). Absorption and scattering of the daylight path.")]
+            public Vector3 extinctionTop=new(.020f,.0125f,.0100f);
+            public Vector3 extinctionBottom=new(.030f,.019f,.015f);
+            [Tooltip("Share of the directional light entering the water in-scatter, relative to the authored palette.")]
+            [Range(0f,2f)] public float sunScatter=1f;
+            [Tooltip("Henyey-Greenstein anisotropy of the scattered daylight. Higher concentrates shafts ahead of the eye.")]
+            [Range(-.9f,.9f)] public float sunPhase=.62f;
         }
+
+        public enum VolumetricQuality { Low, Medium, High }
 
         public State deck=new()
         {
@@ -88,10 +97,43 @@ namespace Raid
         [Min(0)] public float defenseAddedExtinction=.0022f;
         [Min(0)] public float defenseAddedFog=.014f;
 
+        [Header("Volumetric water scattering")]
+        [Tooltip("Diagnostic switch. When off, materials fall back to their own distance fade.")]
+        public bool volumetricScattering=true;
+        public VolumetricQuality volumetricQuality=VolumetricQuality.Medium;
+        [Min(10),Tooltip("Longest optical path integrated per pixel, in metres.")]
+        public float volumetricDistance=95f;
+        [Range(0f,2f),Tooltip("Overall gain of the in-scattered daylight and lamps.")]
+        public float volumetricGain=1f;
+        [Range(0f,1f),Tooltip("Share of lamp light that scatters in the water around the beam.")]
+        public float lampScatter=.35f;
+
+        public int VolumetricSteps=>volumetricQuality==VolumetricQuality.Low?12:
+            volumetricQuality==VolumetricQuality.High?32:20;
+
         public State Deck=>deck;
         public State Airlock=>airlock;
         public State Shallow=>shallow;
         public State Abyss=>abyss;
+
+        void OnValidate()=>EnsureOptics();
+
+        // Older serialized assets predate the spectral optics. Fill only the values
+        // the asset never carried, so an authored profile is never overwritten.
+        void EnsureOptics()
+        {
+            Ensure(deck,new(.020f,.020f,.020f),new(.020f,.020f,.020f));
+            Ensure(airlock,new(.018f,.011f,.009f),new(.020f,.013f,.010f));
+            Ensure(shallow,new(.020f,.0125f,.010f),new(.030f,.019f,.015f));
+            Ensure(abyss,new(.075f,.045f,.036f),new(.095f,.058f,.047f));
+        }
+
+        static void Ensure(State state,Vector3 top,Vector3 bottom)
+        {
+            if(state==null)return;
+            if(state.extinctionTop.sqrMagnitude<1e-12f)state.extinctionTop=top;
+            if(state.extinctionBottom.sqrMagnitude<1e-12f)state.extinctionBottom=bottom;
+        }
 
         static UnderwaterGrading cached;
         public static UnderwaterGrading Active
@@ -101,6 +143,7 @@ namespace Raid
                 if(cached!=null)return cached;
                 cached=Resources.Load<UnderwaterGrading>("UnderwaterGrading");
                 if(cached==null)cached=CreateInstance<UnderwaterGrading>();
+                cached.EnsureOptics();
                 return cached;
             }
         }

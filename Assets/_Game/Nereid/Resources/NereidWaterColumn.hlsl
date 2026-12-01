@@ -1,5 +1,6 @@
 #ifndef NEREID_WATER_COLUMN_INCLUDED
 #define NEREID_WATER_COLUMN_INCLUDED
+#include "NereidWaterOptics.hlsl"
 float4 _NereidWaterTint;
 float4 _NereidWaterLight; // x: shelf (-1) / rift (1), y: fraction of daylight obscured by the raid
 float _RaidDryHaze;
@@ -47,6 +48,9 @@ float NereidWaterPath(float d2,float extinction)
 
 half3 NereidWaterFade(half3 close,float3 viewDirection,float d2,float extinction)
 {
+    // The fullscreen volumetric pass now integrates transmittance along the
+    // real camera ray. Materials contribute only their surface radiance.
+    if(_NereidUnified>.5)return close;
     half3 column=WaterColumnColor(viewDirection,extinction);
     float depth=NereidWaterPath(d2,extinction);
     half3 direct=exp2(-depth*half3(1.56,1.01,.92));

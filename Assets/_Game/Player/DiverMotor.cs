@@ -34,6 +34,7 @@ namespace Raid
             public Quaternion BodyRotation;
             public bool Dead, Consumed, Sprinting, MayReturn;
             public bool Noclip, FastMovement;
+            public bool Lamp;
         }
 
         private readonly SyncVar<DiverState> _state = new();
@@ -94,6 +95,25 @@ namespace Raid
         public float HypoxiaSeverity => IsHypoxic?Mathf.Clamp01(.12f+_state.Value.HypoxicSeconds/20f):0;
         public bool IsHelpless => IsDead || (Nereid.NereidVessel.Active==null && Oxygen<=0);
         public bool IsTrapped => IsServerInitialized ? _trappedTime > 0f || raidCaptive>0 : _state.Value.Trapped;
+        // The helmet lamp state every client needs for water and equipment lighting.
+        public bool LampOn => _state.Value.Lamp;
+        public Vector3 HelmetLampOrigin => transform.position + Vector3.up * .6f;
+        public Quaternion ViewRotation => Quaternion.Euler(_state.Value.Pitch, _state.Value.Yaw, 0f);
+
+        public void SetLamp(bool on)
+        {
+            if (!IsOwner || !IsClientInitialized) return;
+            SetLampServer(on);
+        }
+
+        [ServerRpc]
+        private void SetLampServer(bool on)
+        {
+            var state = _state.Value;
+            if (state.Lamp == on) return;
+            state.Lamp = on;
+            _state.Value = state;
+        }
         public Vector3 AimDirection => Quaternion.Euler(_serverPitch, _serverYaw, 0f) * Vector3.forward;
 
         private void Awake()
@@ -131,7 +151,8 @@ namespace Raid
                 Oxygen = tuning.oxygenCapacity,
                 AirCapacity = tuning.oxygenCapacity,
                 Health = 100f,
-                Inside = IsSealedInterior(transform.position)
+                Inside = IsSealedInterior(transform.position),
+                Lamp = true
             };
         }
 
@@ -259,9 +280,16 @@ namespace Raid
                UI.UiInputGate.Blocked && !UI.UiInputGate.MonitorLook)return;
             lastLookFrame=Time.frameCount;
             Vector2 look=_look.ReadValue<Vector2>()*tuning.lookSensitivity*LocalLookMultiplier;
+            SetCameraGrip(CameraGrip);
+            if(cameraGrip!=0)
+            {
+                SteerCaptiveView(look);
+                return;
+            }
             _yaw=Mathf.Repeat(_yaw+look.x,360f);
             _pitch=Mathf.Clamp(_pitch-look.y,-85f,85f);
-            if(_camera)_camera.transform.SetPositionAndRotation(transform.position+Vector3.up*.6f,Quaternion.Euler(_pitch,_yaw,0));
+            if(_camera)_camera.transform.SetPositionAndRotation(eyeFollowing ? followedEye : transform.position+Vector3.up*.6f,
+                Quaternion.Euler(_pitch,_yaw,0));
         }
 
         [ServerRpc]
