@@ -136,32 +136,22 @@ namespace Raid.Tests
     public sealed class GoshaSectorCatalogTests
     {
         [Test]
-        public void GoshaSectorIsOneSharedTreeOfThirtyOneAbilities()
+        public void GoshaHasSixTeamPerks()
         {
-            var sector = SkillTreeDefinition.All.Where(n => n.Branch == 7).ToList();
-            Assert.That(sector.Count, Is.EqualTo(31));
-            Assert.That(sector.All(n => n.Team), Is.True, "one physical pet, one shared tree");
-            Assert.That(sector.All(n => SkillTreeDefinition.IsAbility(n.Line)), Is.True);
-            Assert.That(sector.All(n => !n.ValueText.Contains("%")), Is.True, "no fake percent on discrete abilities");
-            Assert.That(SkillTreeDefinition.MaxRank(SkillLine.GoshaAutonomy), Is.EqualTo(10));
-            Assert.That(SkillTreeDefinition.MaxRank(SkillLine.GoshaHarvest), Is.EqualTo(1));
-            var first = SkillTreeDefinition.Get(SkillTreeDefinition.Id(SkillLine.GoshaAutonomy, 1));
-            Assert.That(first.Cost.biomass + first.Cost.chitin + first.Cost.scrap + first.Cost.electronics, Is.LessThanOrEqualTo(12), "the first useful rank is cheap");
-            Assert.That(first.Effect, Does.Contain("Первый улов"));
+            var sector = SkillTreeDefinition.Perks.Where(perk => perk.branch == 7).ToArray();
+            Assert.That(sector.Length, Is.EqualTo(6));
+            Assert.That(sector.All(perk => perk.team), Is.True);
+            Assert.That(SkillTreeDefinition.MaxRank(SkillLine.GoshaAutonomy), Is.EqualTo(2));
+            Assert.That(SkillTreeDefinition.MaxRank(SkillLine.GoshaHarvest), Is.Zero);
         }
 
         [Test]
-        public void CapstoneNeedsEveryLineAtItsTop()
+        public void AutonomousDeliveryNeedsThreeFinishedLines()
         {
-            var capstone = SkillTreeDefinition.Get(SkillTreeDefinition.Id(SkillLine.GoshaHarvest, 1));
-            var deps = SkillTreeDefinition.Dependencies(capstone.Id).Select(SkillTreeDefinition.Get).ToList();
-            Assert.That(deps.Any(d => d.Line == SkillLine.GoshaAutonomy && d.Rank == 10));
-            Assert.That(deps.Any(d => d.Line == SkillLine.GoshaSpeed && d.Rank == 5));
-            Assert.That(deps.Any(d => d.Line == SkillLine.GoshaClaws && d.Rank == 5));
-            // The catalog forbids a capstone that exhausts its sector: the nose stops one rank short.
-            Assert.That(deps.Any(d => d.Line == SkillLine.GoshaScent && d.Rank == 4));
-            Assert.That(deps.Any(d => d.Line == SkillLine.GoshaDelivery && d.Rank == 5));
-            Assert.That(SkillTreeDefinition.IsAvailable(capstone.Id, new List<SkillId>()), Is.False);
+            var offer = SkillTreeDefinition.Id(SkillLine.GoshaAutonomy, 1);
+            var deps = SkillTreeDefinition.Dependencies(offer).Select(SkillTreeDefinition.Get);
+            Assert.That(deps.Select(node => node.Line), Is.EquivalentTo(new[] { SkillLine.GoshaSpeed, SkillLine.GoshaClaws, SkillLine.GoshaScent }));
+            Assert.That(deps.All(node => node.Rank == node.Definition.MaxRank), Is.True);
         }
 
         [Test]
@@ -171,10 +161,10 @@ namespace Raid.Tests
             var team = new TeamProgress(tuning) { biomass = 400, chitin = 200, scrap = 100, electronics = 50 };
             var one = team.RegisterPlayer("lan:1");
             var two = team.RegisterPlayer("lan:2");
-            var id = SkillTreeDefinition.Id(SkillLine.GoshaAutonomy, 1);
+            var id = SkillTreeDefinition.Id(SkillLine.GoshaSpeed, 1);
             var before = team.Treasury;
             Assert.That(team.TryPurchase(one, id, team.teamRevision, one.revision, tuning, () => true, out _), Is.True);
-            Assert.That(team.TeamRank(SkillLine.GoshaAutonomy), Is.EqualTo(1));
+            Assert.That(team.TeamRank(SkillLine.GoshaSpeed), Is.EqualTo(1));
             Assert.That(team.TryPurchase(two, id, team.teamRevision, two.revision, tuning, () => true, out var reason), Is.False);
             Assert.That(reason, Is.EqualTo("Ранг уже куплен"));
             Assert.That(team.Treasury.biomass, Is.EqualTo(before.biomass - SkillTreeDefinition.Get(id).Cost.biomass));

@@ -24,9 +24,8 @@ namespace Raid
             foreach(var specimen in team.tank)if(ExposedStock(specimen))available++;
             float fraction=Mathf.Lerp(options.minorLossFraction,
                 Mathf.Min(progression.maximumStockLossFraction,options.severeLossFraction),Mathf.Clamp01(severity));
-            float protection=1-Mathf.Clamp01(team.TeamFactor(SkillLine.CargoDefense));
             int cap=Mathf.Clamp(Mathf.Max(progression.maximumStockLossCount,Mathf.CeilToInt(budget*.36f)),0,options.lateLossCap);
-            return Mathf.Clamp(Mathf.FloorToInt(available*fraction*protection),0,cap);
+            return Mathf.Clamp(Mathf.FloorToInt(available*fraction),0,cap);
         }
 
         internal CatchItem TakeDefenseCatch()

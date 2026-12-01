@@ -87,10 +87,9 @@ namespace Raid.Nereid
             if (flapHinge != null) flapHinge.localRotation = Quaternion.Euler(-flapAngle, 0, 0);
             if (Pipe != null) Pipe.SetFlow(open ? 1 : 0);
             var world = RaidWorld.Instance;
-            int delivery=world?.View?.TeamRank(SkillLine.GoshaDelivery)??0;
             int autonomy=world?.View?.TeamRank(SkillLine.GoshaAutonomy)??0;
-            bool unlocked=autonomy>=5 || delivery>=5;
-            if(delivery>=5 && !service && NereidVessel.Active)
+            bool unlocked=autonomy>=2;
+            if(autonomy>=2 && !service && NereidVessel.Active)
             {
                 var waypoints=NereidDeckNavigation.Active?.companionWaypoints;
                 Vector3 entrance=waypoints!=null && waypoints.Length>5 && waypoints[5]
@@ -98,8 +97,8 @@ namespace Raid.Nereid
                 ServiceRoute(entrance);
             }
             int serverRank=world!=null && world.NetworkObject && world.IsServerInitialized
-                ?world.Team?.TeamRank(SkillLine.GoshaDelivery)??0:0;
-            bool serviceReady=service && Mathf.Max(delivery,serverRank)>=5;
+                ?world.Team?.TeamRank(SkillLine.GoshaAutonomy)??0:0;
+            bool serviceReady=service && Mathf.Max(autonomy,serverRank)>=2;
             if(serviceDeckSeal && serviceDeckSeal.activeSelf==serviceReady)serviceDeckSeal.SetActive(!serviceReady);
             if(service)
             {

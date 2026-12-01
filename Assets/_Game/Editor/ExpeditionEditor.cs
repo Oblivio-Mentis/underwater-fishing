@@ -27,7 +27,7 @@ namespace Raid.Editor
             ("Рой хищников", "t:DefenseAtmosphereSettings", "Assets/_Game"),
             ("Сталкер", "t:PredatorProfile", "Assets/_Game"),
             ("Прогрессия", "t:ProgressionTuning", "Assets/_Game"),
-            ("Дерево прокачки", "RadialProgressionCatalog", "Assets/_Game"),
+            ("Дерево прокачки", "ProgressionV6", "Assets/_Game"),
             ("Вода и видимость", "t:NereidWaterTuning", "Assets/_Game"),
             ("Цвет воды", "t:UnderwaterGrading", "Assets/_Game")
         };

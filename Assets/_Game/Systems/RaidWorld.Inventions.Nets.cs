@@ -92,9 +92,10 @@ namespace Raid
                 r.timer+=dt;
                 if (r.timer<GearPeriod(r))return;
                 r.timer=0;
+                float radiusSquared=GearRange(r)*GearRange(r)/GearScale(r,"range");
                 foreach (var f in FishActor.ServerSchool)
                 {
-                    if (!f || !f.CanHarvestRig(false) || (f.transform.position-r.position).sqrMagnitude>GearRange(r)*GearRange(r) ||
+                    if (!f || !f.CanHarvestRig(false) || (f.transform.position-r.position).sqrMagnitude>radiusSquared ||
                         !ClearGearPath(r.position,f.transform.position))continue;
                     var item=f.HarvestRig(false);
                     if(item!=null)r.contents.Add(item);
@@ -107,7 +108,7 @@ namespace Raid
             if(!first || (r.helperId>=0 && !second) || !netSweeps.TryGetValue(r.serial,out var sweep))
             {DropNet(r);return;}
             var a=first.transform.position;var b=second?second.transform.position:r.anchor;
-            float distance=Vector3.Distance(a,b),limit=Mathf.Max(1,TechCatalog.Find(r.kind).range*GearScale(r,"range"));
+            float distance=Vector3.Distance(a,b),limit=Mathf.Max(1,TechCatalog.Find(r.kind).range*Mathf.Sqrt(GearScale(r,"range")));
             if(distance>limit || !ClearGearPath(a,b))
             {DropNet(r);return;}
             r.position=(a+b)*.5f;

@@ -262,12 +262,12 @@ namespace Raid.UI
         void RefreshCard(bool synchronizeSlider = true)
         {
             var view = App.Context.View;
-            int available = Available(selectedSpecies);
             int max = Capacity();
-            int selected = Mathf.Clamp(editing ? desired : Assigned(selectedSpecies, lane), 0, max);
             int feed = Assigned(selectedSpecies, CatchDestination.Feed);
             int process = Assigned(selectedSpecies, CatchDestination.Process);
             bool feedLane = lane == CatchDestination.Feed;
+            int assigned = feedLane ? feed : process;
+            int selected = Mathf.Clamp(editing ? desired : assigned, 0, max);
             Set(feedLabel, "Кракену  " + UiNumber.Integer(feedLane ? selected : feed));
             Set(processLabel, "Переработка  " + UiNumber.Integer(feedLane ? process : selected));
             feedTab.selected = feedLane;
@@ -279,24 +279,33 @@ namespace Raid.UI
             increment.interactable = selectAll.interactable = selected < max && quantitySlider.interactable;
             if (synchronizeSlider && !dragging)
             {
+                // Shrinking the Slider range can invoke onValueChanged and create a draft
+                // assignment during a server refresh. Clamp silently before updating its bounds.
+                if (quantitySlider.value > max) quantitySlider.SetValueWithoutNotify(max);
                 quantitySlider.maxValue = max;
                 quantitySlider.SetValueWithoutNotify(selected);
             }
-            var sample = view.tank.Where(item => item != null && !item.IsSalvage && !item.dispatchCommitted && item.species == selectedSpecies).OrderBy(item => item.id).FirstOrDefault();
+            CatchItem sample = null;
+            foreach (var item in view.tank)
+            {
+                if (!App.Context.World.AvailableForPlanning(item) || item.species != selectedSpecies) continue;
+                if (sample == null || item.id < sample.id) sample = item;
+            }
             cardIcon.sprite = DiveInstruments.Art(DiveInstruments.CatchMark(selectedSpecies));
             Set(cardName, ReelReadout.Species(selectedSpecies));
             Set(selectedValue, UiNumber.Integer(selected));
             Set(availableValue, "из " + UiNumber.Integer(max));
             Set(selectedColumn, "По назначению");
-            ForecastSpecies(selectedSpecies, selected, out long[] points, out long food, out int processCount, out int feedCount);
+            ForecastSpecies(selectedSpecies, selected, out long[] points, out long food);
 
             decimal required = Math.Max(1, App.Context.FoodRequired * TeamProgress.FoodScale);
+            var sampleQuote = sample == null ? default : view.ProcessPreview(sample, App.Context.Tuning);
             for (int i = 0; i < perOne.Length; i++)
             {
                 bool saturation = i == 4;
                 decimal unit = 0;
                 if (sample != null)
-                    unit = saturation ? view.FoodValue(sample, App.Context.Tuning) / required * 100m : view.ProcessPreview(sample, App.Context.Tuning) is var quote ? MaterialStrip.Amount(quote, i) / 100m : 0;
+                    unit = saturation ? view.FoodValue(sample, App.Context.Tuning) / required * 100m : MaterialStrip.Amount(sampleQuote, i) / 100m;
                 decimal total = saturation ? food / required * 100m : points[i] / 100m;
                 Set(perOne[i], saturation ? UiNumber.Percent(unit) : UiNumber.Grams(unit));
                 Set(perSelection[i], saturation ? UiNumber.Percent(total) : UiNumber.Grams(total));
@@ -304,23 +313,20 @@ namespace Raid.UI
             }
         }
 
-        void ForecastSpecies(string species, int count, out long[] points, out long food, out int processCount, out int feedCount)
+        void ForecastSpecies(string species, int count, out long[] points, out long food)
         {
             points = new long[4];
             food = 0;
-            processCount = feedCount = 0;
             if (App.Context.World == null) return;
             var process = PlannedPreview(species, CatchDestination.Process, count);
             foreach (var item in process)
             {
-                processCount++;
                 var quote = App.Context.View.ProcessPreview(item, App.Context.Tuning);
                 for (int i = 0; i < 4; i++) points[i] += MaterialStrip.Amount(quote, i);
             }
             var feed = PlannedPreview(species, CatchDestination.Feed, count);
             foreach (var item in feed)
             {
-                feedCount++;
                 food += App.Context.View.FoodValue(item, App.Context.Tuning);
             }
         }

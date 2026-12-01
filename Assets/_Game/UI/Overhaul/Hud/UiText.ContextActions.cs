@@ -115,7 +115,7 @@ namespace Raid.UI
                     if(!tool.HarpoonInHands)return new(Mark.Spear,new(Key.One,"Взять гарпун"));
                     if(fish.Mode==FishMode.Roam)
                     {
-                        if(tool.HasFullCreel && !fish.RequiresPartner)return new HudHint(Mark.Crate,note:"В инвентаре нет места для рыбы"){caution=true};
+                        if(!fish.RequiresPartner && !tool.CanStowCatch(fish))return new HudHint(Mark.Crate,note:"В инвентаре нет места для рыбы"){caution=true};
                         return new(Mark.Spear,new(Key.Left,"Зацепить рыбу"),new(Key.Right,"Прицелиться"));
                     }
                     if(fish.RequiresPartner && fish.Mode>=FishMode.Hooked && fish.Mode<=FishMode.Tired)

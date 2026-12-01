@@ -130,8 +130,9 @@ namespace Raid.UI
                 if (holdingRig || stack.count > 0) slot.icon.sprite = PackIcon(holdingRig ? rig.kind : stack.kind);
                 else slot.icon.sprite = PackIcon(empty ? "Glove" : heavy ? CatchMark(tool.CargoSpeciesForLoad).ToString() : i == 0 ? "Spear" : salvage ? "Crate" : ball ? "Ball" : CatchMark(tool.CatchSpeciesInSlot(i)).ToString());
                 slot.icon.color = empty && !selected ? new Color(.61f,.75f,.72f,.55f) : Color.white;
-                Active(slot.amount, stack.count > 0);
-                if (stack.count > 0) Set(slot.amount, "×" + stack.count);
+                int count = stack.count > 0 ? stack.count : tool.FishCountInSlot(i);
+                Active(slot.amount, stack.count > 0 || count > 1);
+                if (count > 0) Set(slot.amount, "×" + count);
             }
         }
 

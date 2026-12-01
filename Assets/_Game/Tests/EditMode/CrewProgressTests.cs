@@ -47,7 +47,7 @@ namespace Raid.Tests
                 Assert.That(team.Treasury,Is.EqualTo(initial));
                 if(rank==1)Assert.That(Buy(first,SkillLine.Cable,3),Is.False);
             }
-            Assert.That(SkillTreeDefinition.Value(first.skills,SkillLine.Cable),Is.EqualTo(36));
+            Assert.That(SkillTreeDefinition.Value(first.skills,SkillLine.Cable),Is.EqualTo(12));
             Assert.That(second.skills,Is.Empty);
         }
 
@@ -89,7 +89,7 @@ namespace Raid.Tests
             var remaining=team.hungerRemaining;
             float observedDuringWrite=0;
             Assert.That(Buy(first,SkillLine.Satiety,1,()=> {observedDuringWrite=team.hungerRemaining;return false;}),Is.False);
-            Assert.That(observedDuringWrite,Is.GreaterThan(remaining));
+            Assert.That(observedDuringWrite,Is.EqualTo(remaining));
             Assert.That(team.hungerRemaining,Is.EqualTo(remaining));
             Assert.That(team.teamRevision,Is.Zero);
             Assert.That(team.teamSkills,Is.Empty);
@@ -102,6 +102,11 @@ namespace Raid.Tests
             Assert.That(Buy(first,SkillLine.Reel,1),Is.True);
             Assert.That(Buy(second,SkillLine.Oxygen,1),Is.True);
             Assert.That(Buy(second,SkillLine.Hull,1),Is.True);
+            Assert.That(team.CanVisitDepth(2), Is.False);
+            foreach (var line in new[] { SkillLine.Hull, SkillLine.Medical, SkillLine.ShipOxygen })
+                for (int rank = team.TeamRank(line) + 1; rank <= SkillTreeDefinition.MaxRank(line); rank++)
+                    team.teamSkills.Add(Id(line, rank));
+            Assert.That(Buy(second,SkillLine.DeepVessel,1),Is.True);
             team.expeditionDepth=2;
             team.goshaMet=team.goshaTamed=true;
             team.Deposit(new CatchItem(12,3,2,1,1,2,1,4){caughtBy=new[]{first.key,second.key}});
@@ -113,7 +118,7 @@ namespace Raid.Tests
             Assert.That(loaded.goshaTamed,Is.True);
             Assert.That(loaded.Player(first.key).skills,Is.EqualTo(new[]{Id(SkillLine.Reel,1)}));
             Assert.That(loaded.Player(second.key).skills,Is.EqualTo(new[]{Id(SkillLine.Oxygen,1)}));
-            Assert.That(loaded.TeamRank(SkillLine.Hull),Is.EqualTo(1));
+            Assert.That(loaded.TeamRank(SkillLine.Hull),Is.EqualTo(5));
             Assert.That(JsonUtility.ToJson(loaded.PublicView()),Does.Not.Contain(first.key).And.Not.Contain(second.key));
         }
 
@@ -144,32 +149,26 @@ namespace Raid.Tests
         public void FoodAndFourYieldsUseTheHighestOwnedRankAndPreserveRemainder()
         {
             Assert.That(Buy(first,SkillLine.Nutrition,1),Is.True);
-            Assert.That(Buy(first,SkillLine.SmallRation,1),Is.True);
+            foreach (var line in new[] { SkillLine.Biomass, SkillLine.Chitin, SkillLine.Scrap, SkillLine.Electronics })
+                for (int rank = 1; rank <= SkillTreeDefinition.MaxRank(line); rank++) team.teamSkills.Add(Id(line, rank));
             Assert.That(Buy(first,SkillLine.Separator,1),Is.True);
-            Assert.That(Buy(first,SkillLine.Biomass,1),Is.True);
             var meal=new CatchItem(1,1,1,2,1,1,1,1);
-            Assert.That(team.FoodValue(meal,tuning),Is.EqualTo(218));
-            Assert.That(team.ProcessPreview(meal,tuning),Is.EqualTo(new MaterialCost(112,105,105,105)));
+            Assert.That(team.FoodValue(meal,tuning),Is.EqualTo(206));
+            Assert.That(team.ProcessPreview(meal,tuning),Is.EqualTo(new MaterialCost(151,151,151,151)));
             Assert.That(team.Deposit(meal),Is.True);
             Assert.That(team.CreditProcessedCatch(meal.id,tuning,out var credited),Is.True);
             Assert.That(credited,Is.EqualTo(new MaterialCost(1,1,1,1)));
-            Assert.That(team.processingRemainder,Is.EqualTo(new MaterialCost(12,5,5,5)));
+            Assert.That(team.processingRemainder,Is.EqualTo(new MaterialCost(51,51,51,51)));
             Assert.That(team.CreditProcessedCatch(meal.id,tuning,out _),Is.False);
         }
 
         [Test]
-        public void SatietyScalesCurrentCycleAndCarryoverStaysCapped()
+        public void FeedingRankChangesTheNextWindowWithoutRewindingTheCurrentCycle()
         {
-            team.hungerRemaining=tuning.hungerInterval/2;
+            float oldRemaining = team.hungerRemaining;
             Assert.That(Buy(first,SkillLine.Satiety,1),Is.True);
-            Assert.That(team.hungerRemaining,Is.EqualTo(tuning.hungerInterval*.53f).Within(.001));
-            Assert.That(Buy(first,SkillLine.Carryover,1),Is.True);
-            team.offering=22;
-            team.EvaluateHunger(tuning);
-            Assert.That(team.offeringPoints,Is.EqualTo(150));
-            team.offering=100;
-            team.EvaluateHunger(tuning);
-            Assert.That(team.offeringPoints,Is.EqualTo(300));
+            Assert.That(team.hungerRemaining,Is.EqualTo(oldRemaining));
+            Assert.That(team.HungerInterval(tuning), Is.EqualTo(tuning.hungerInterval + 30));
         }
     }
 }

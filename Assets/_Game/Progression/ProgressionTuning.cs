@@ -47,6 +47,11 @@ namespace Raid
         [Range(0f, 1f)] public float maximumStockLossFraction = .35f;
         [Min(0)] public int maximumStockLossCount = 4;
         [Header("Personal active skills")]
+        [Range(0,1)] public float oxygenSurgeBoost = .20f;
+        [Header("V6 provisional safety settings")]
+        [Min(0)] public float wristScannerBaseRange = 8f;
+        [Range(0,1)] public float cloakHealthThreshold = .15f;
+        [Range(0,1)] public float cloakBaseCatchLoss = .5f;
         public string hydroBinding="<Keyboard>/b";
         [Min(.1f)] public float hydroSeconds=1f,hydroCooldown=12f;
         [Min(.1f)] public float swimStartAcceleration=22f, swimBrakingAcceleration=34f;

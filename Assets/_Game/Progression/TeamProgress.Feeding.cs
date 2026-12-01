@@ -40,7 +40,7 @@ namespace Raid
             cycleFoodPeak = cycleDivertedFood = availableFoodBeforeFeeding = reservoirFoodBeforeFeeding = 0;
             cycleRequiredFood = RequiredFood(tuning);
             feedingTimer ??= new();
-            feedingTimer.BeginDay(tuning.feeding, 1 + TeamFactor(SkillLine.Satiety), feedingHistory, random);
+            feedingTimer.BeginDay(tuning.feeding, 1, feedingHistory, random, TeamValue(SkillLine.Satiety));
             dayMinTime = feedingTimer.minFeedingTime;
             dayMaxTime = feedingTimer.maxFeedingTime;
             hungerRemaining = feedingTimer.hiddenFeedingTime;
@@ -49,7 +49,7 @@ namespace Raid
         internal void ApplyFeedingMinimumOnLoad(ProgressionTuning tuning)
         {
             if (gameCycleVersion == 0 || gamePhase != GameCyclePhase.Day || tuning == null) return;
-            if (!feedingTimer.ExtendSavedDay(tuning.feeding, 1 + TeamFactor(SkillLine.Satiety))) return;
+            if (!feedingTimer.ExtendSavedDay(tuning.feeding, 1, TeamValue(SkillLine.Satiety))) return;
             dayMinTime = feedingTimer.minFeedingTime;
             dayMaxTime = feedingTimer.maxFeedingTime;
             hungerRemaining = Mathf.Max(0, feedingTimer.hiddenFeedingTime - dayElapsed);

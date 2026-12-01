@@ -119,6 +119,12 @@ namespace Raid
         void UpdateDiveLamp(bool submerged)
         {
             if(diveLamp==null)return;
+            var progress = RaidWorld.Instance?.LocalProgress?.skills;
+            diveLamp.range = 24 + SkillTreeDefinition.Value(progress, SkillLine.FlashRange);
+            float extraWidth = SkillTreeDefinition.Value(progress, SkillLine.FlashWidth);
+            diveLamp.spotAngle = 2 * Mathf.Atan(Mathf.Tan(28 * Mathf.Deg2Rad) + extraWidth / diveLamp.range) * Mathf.Rad2Deg;
+            Shader.SetGlobalVector(LampConeShader,new Vector4(Mathf.Cos(diveLamp.spotAngle * .5f * Mathf.Deg2Rad),
+                Mathf.Cos(diveLamp.innerSpotAngle * .5f * Mathf.Deg2Rad),0,0));
             if(submerged && viewed!=null && viewed.IsOwner && !viewed.IsDead &&
                 !UI.UiInputGate.Blocked && Keyboard.current!=null && Keyboard.current.lKey.wasPressedThisFrame)
                 lampOn=!lampOn;

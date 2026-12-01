@@ -27,7 +27,7 @@ namespace Raid
         bool IndustryUnlocked(TechRig rig, string id) => team.TechRank(rig.kind,id)>0;
         float IndustryRange(TechRig rig) => Mathf.Max(1,TechCatalog.Find(rig.kind).range * IndustryValue(rig,"range"));
         float IndustryRadius(TechRig rig) => Mathf.Max(.5f,TechCatalog.Find(rig.kind).radius * IndustryValue(rig,"range"));
-        float IndustryPeriod(TechRig rig) => Mathf.Max(.5f,TechCatalog.Find(rig.kind).interval / Mathf.Max(.1f,IndustryValue(rig,"speed")));
+        float IndustryPeriod(TechRig rig) => Mathf.Max(.5f, TechCatalog.Find(rig.kind).interval * (rig.kind == "mail" ? IndustryValue(rig,"speed") : 1f / Mathf.Max(.1f,IndustryValue(rig,"speed"))));
         int IndustryCapacity(TechRig rig) => team.TechUnitCapacity(rig.kind);
         int IndustryFree(TechRig rig)
         {
@@ -186,7 +186,9 @@ namespace Raid
                 case "winch": if(here) TickCable(rig,dt); break;
                 case "oxygen": if(here) TickCompressor(rig,dt); break;
                 case "lure": case "bubbles": case "magnet":
-                    if(!here || rig.mode!="running") break;
+                    if(!here) break;
+                    if(rig.kind=="magnet" && rig.mode=="placed" && IndustryUnlocked(rig,"auto"))rig.mode="running";
+                    if(rig.mode!="running")break;
                     if(!IndustryUnlocked(rig,"auto") && (rig.care-=dt)<=0) {rig.mode="placed";break;}
                     rig.progress-=dt;
                     if(rig.progress>0)break;
@@ -232,7 +234,7 @@ namespace Raid
                 if(item==null)continue;
                 rig.contents.Add(item);
                 remaining--;
-                rig.timer=IndustryPeriod(rig)/IndustryValue(rig,"auto");
+                rig.timer=IndustryPeriod(rig);
                 if(remaining<=0)break;
             }
             rig.progress=Mathf.MoveTowards(rig.progress,Mathf.Clamp01(drawing*.38f),dt*3);
@@ -283,7 +285,7 @@ namespace Raid
                 rig.timer-=dt;
                 if (rig.timer<=0)
                 {
-                    ThreatDirector.ReportStruggle(center);
+                    if (!IndustryUnlocked(rig,"select")) ThreatDirector.ReportStruggle(center);
                     AnnounceRigPulse(center,2);
                     rig.timer=IndustryPeriod(rig)/Mathf.Max(.1f,IndustryValue(rig,"select"));
                 }
@@ -299,18 +301,18 @@ namespace Raid
         void TickCompressor(TechRig rig, float dt)
         {
             float capacity=IndustryCapacity(rig);
-            if(rig.air<0)rig.air=capacity;
+            if(rig.air<0)rig.air=0;
             float r=IndustryRadius(rig);
-            if(IndustryUnlocked(rig,"quality") && rig.depth==1 && rig.position.y> -IndustrialSettings.regenerationDepth)
-                rig.air=Mathf.Min(capacity, rig.air + dt*IndustrialSettings.airRegeneration);
+            float regeneration = IndustryValue(rig,"regen",0);
+            if(regeneration > 0)rig.air=Mathf.Min(capacity, rig.air + dt * capacity * regeneration / 60f);
             bool automatic=IndustryUnlocked(rig,"auto");
             var pump=IndustryDiver(rig.operatorId);
             if(!pump || (pump.transform.position-rig.position).sqrMagnitude>r*r || pump.IsHelpless) {pump=null;rig.operatorId=-1;}
             if(!automatic && !pump)return;
-            int sockets=Mathf.RoundToInt(IndustryValue(rig,"limit"));
+            int sockets=1;
             foreach(var diver in DiverMotor.ServerDivers)
             {
-                if(!diver || (!automatic && diver==pump) || (diver.transform.position-rig.position).sqrMagnitude>r*r)continue;
+                if(!diver || (!automatic && diver!=pump) || (diver.transform.position-rig.position).sqrMagnitude>r*r)continue;
                 float used=diver.TakeStationAir(Mathf.Min(rig.air,IndustrialSettings.airFlow*dt*IndustryValue(rig,"speed")));
                 rig.air-=used;
                 if(used>0 && --sockets<=0)break;

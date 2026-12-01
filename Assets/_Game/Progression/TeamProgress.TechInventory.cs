@@ -6,7 +6,7 @@ namespace Raid
     [Serializable]
     public struct TechSlot
     {
-        public const int PocketCount=7;
+        public const int PocketCount=8;
         public string kind;
         public int count;
     }
@@ -34,7 +34,7 @@ namespace Raid
             reason=null;return true;
         }
 
-        public bool CanTakeTechFromRack(PlayerProgress profile,string kind,int slot,out string reason)
+        bool CanFitTechInSlot(PlayerProgress profile, string kind, int slot, out string reason)
         {
             if(!InventoryPocket(profile,slot,out reason))return false;
             int limit=TechStackLimit(kind);
@@ -42,6 +42,20 @@ namespace Raid
             var current=profile.pocketStacks[slot];
             if(current.count>0 && current.kind!=kind){reason="В выбранном кармане уже есть другой предмет";return false;}
             if(current.count>=limit){reason="Стак заполнен";return false;}
+            return true;
+        }
+
+        public bool CanTakeTechFromRack(PlayerProgress profile, string kind, int slot, out string reason)
+        {
+            if (!CanFitTechInSlot(profile,kind,slot,out reason)) return false;
+            int issued = 0;
+            foreach (var rig in rigs)
+                if (rig.kind == kind && rig.mode != "spent") issued++;
+            foreach (var owner in players)
+                foreach (var stored in owner.pocketStacks)
+                    if (stored.kind == kind) issued += stored.count;
+            if (issued >= TechRig.TotalLimit(this, TechCatalog.Find(kind)))
+            {reason="Команда достигла лимита оборудования";return false;}
             return true;
         }
 
@@ -137,7 +151,7 @@ namespace Raid
             {reason="Сначала освободите руки";return false;}
             if(slot.kind=="vacuum" && !CanPlaceVacuum(0,out reason))return false;
             if(lastRigSerial==int.MaxValue || slot.kind!="vacuum" && TechRig.HasTeamLimit(slot.kind) &&
-                rigs.FindAll(r=>r.kind==slot.kind && r.mode!="dropped").Count>=TechRig.TotalLimit(this,definition))
+                rigs.FindAll(r=>r.kind==slot.kind && r.mode is not ("dropped" or "spent")).Count>=TechRig.TotalLimit(this,definition))
             {reason="Достигнут лимит одновременно выставленного оборудования";return false;}
             int serial=lastRigSerial;
             var rig=AddRig(slot.kind,position,owner);
@@ -176,7 +190,7 @@ namespace Raid
             int row=rigs.FindIndex(r=>r.serial==serial);
             if(row<0){reason="Оборудование недоступно";return false;}
             var rig=rigs[row];
-            if(!CanPackInvention(rig,owner,out reason) || !CanTakeTechFromRack(profile,rig.kind,preferredSlot,out reason))return false;
+            if(!CanPackInvention(rig,owner,out reason) || !CanFitTechInSlot(profile,rig.kind,preferredSlot,out reason))return false;
             rigs.RemoveAt(row);
             bool committed=false;
             try

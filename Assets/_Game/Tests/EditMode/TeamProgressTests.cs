@@ -181,7 +181,7 @@ namespace Raid.Tests
             Assert.That(team.ApplyStockLoss(tuning), Is.EqualTo(4));
             Assert.That(team.tank.Count, Is.EqualTo(16));
             Assert.That(team.lifetimeCatch, Is.EqualTo(100));
-            Assert.That(team.highestDepth, Is.EqualTo(2));
+            Assert.That(team.highestDepth, Is.EqualTo(1));
             Assert.That(team.TeamRank(SkillLine.Hull), Is.EqualTo(1));
             Assert.That(SkillTreeDefinition.Rank(diver.skills,SkillLine.Reel), Is.EqualTo(1));
             Assert.That(team.biomass, Is.EqualTo(resources));

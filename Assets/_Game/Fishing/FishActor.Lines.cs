@@ -156,7 +156,7 @@ namespace Raid
                 line.PullDirection=direction;
                 bool blocked = SolidAhead(anchor, contact);
                 line.BlockedTime = blocked ? line.BlockedTime + dt : 0;
-                if (line.Distance > tuning.maxRange || line.BlockedTime > tuning.obstructionGrace || line.Tension >= 1)
+                if (line.Distance > line.Tool.FishingRange || line.BlockedTime > tuning.obstructionGrace || line.Tension >= 1)
                 { RemoveLine(i); continue; }
                 line.Working = !blocked && tool.Reeling && line.Spool.Loaded(line.Distance, tuning.slackAllowance);
                 line.Paired = false;
@@ -279,7 +279,8 @@ namespace Raid
                 float teamTiming=line.Paired||teamHook?(world?.SkillFactor(motor,SkillLine.SyncPull)??0):0;
                 float reel=Mathf.Clamp(line.Tool.ReelMultiplier*(1+teamTiming),.1f,2.2f);
                 float lineStrength=1+Mathf.Clamp(world?.SkillFactor(motor,SkillLine.Cable)??0,0,.85f);
-                float tip=Mathf.Clamp(world?.SkillFactor(motor,SkillLine.Tip)??0,0,.40f);
+                float brake=working ? world?.SkillFactor(motor,SkillLine.Brake)??0 : 0;
+                float counter=world?.SkillFactor(motor,SkillLine.HarpoonResistance)??0;
                 float resistance = soloTow ? 1f : state.Surging ? Mathf.Lerp(1, tuning.burstTensionMultiplier, state.TugStrength) : weakened ? profile.weakenedTension : 1;
                 if (working)
                 {
@@ -294,10 +295,10 @@ namespace Raid
                 // same fish puts the normal load on the line even without a partner.
                 float tensionScale = soloTow && !line.Tool.Reeling ? tuning.soloHeavyTensionMultiplier : 1f;
                 if (strained)
-                    line.Tension += tuning.tensionRise * resistance * power * dt * tensionScale * (1+.20f*line.TurnLoad*(1-tip)) /
+                    line.Tension += tuning.tensionRise * resistance * power * dt * tensionScale * (1+.20f*line.TurnLoad) * (1-brake) * (1-counter) /
                         (lineStrength*(line.Paired ? 1 + tuning.assistBonus : 1));
                 else line.Tension -= tuning.tensionRelease * dt;
-                if(!soloTow && state.Surging && line.Tension>=1 && line.Tool.TryStabilizeDeepLine())line.Tension=.65f;
+                if(!soloTow && state.Surging && line.Tension>=1 && line.Tool.TryStabilizeDeepLine(out float reset))line.Tension=reset;
                 line.Tension = Mathf.Clamp01(line.Tension);
                 state.Tension = Mathf.Max(state.Tension, line.Tension);
                 line.Tool.UpdateFishingLine(line.Spool.PaidOut, line.Tension);
@@ -322,7 +323,7 @@ namespace Raid
                 if (line.TugSpeed > 0 && line.Distance > tuning.captureRange)
                 {
                     var towardFish = -line.PullDirection;
-                    float damp=Mathf.Clamp(world?.SkillFactor(motor,SkillLine.Damper)??0,0,.42f);
+                    float damp=world?.SkillFactor(motor,SkillLine.Damper)??0;
                     float stability=Mathf.Clamp(world?.SkillFactor(motor,SkillLine.TugStability)??0,0,.31f);
                     // Reduce the strength of horizontal pulls while keeping the force on the same axis.
                     float horizontal = Vector3.ProjectOnPlane(towardFish, Vector3.up).magnitude;
@@ -355,13 +356,13 @@ namespace Raid
                 // swings across the diver instead of walking straight to the hand.
                 if (!tired && Nereid.NereidVessel.Active != null) StruggleSideways(leader, side, dt);
                 if (!tired) StruggleFace(away, side, dt);
-                float fatigue=1+.5f*(world?.SkillFactor(leader.Tool.Motor,SkillLine.Tip)??0);
+                float fatigue=1+(world?.SkillFactor(leader.Tool.Motor,SkillLine.Tip)??0);
                 state.Stamina = Mathf.Max(0, state.Stamina - tuning.exhaustionRate * dt * assistance * fatigue);
                 bool partnerReady = !RequiresPartner;
                 foreach (var other in lines)
                     if (other != leader && ReadyForLanding(other, leader, false))
                         partnerReady = true;
-                if (leader.Tension < 1 && partnerReady && (RequiresPartner || !leader.Tool.HasFullCreel)
+                if (leader.Tension < 1 && partnerReady && (RequiresPartner || leader.Tool.CanStowCatch(this))
                     && leader.Spool.AtHand(leader.Distance, tuning.captureRange, tuning.minimumWindingSeconds))
                 {
                     landingTool = leader.Tool;

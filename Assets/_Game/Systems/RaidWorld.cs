@@ -173,6 +173,8 @@ namespace Raid
             AbsorbCageDrops();
             var beforeHoist=team.Treasury;
             var previousHoist=team.hoistPhase;
+            if (team.HasTeamLine(SkillLine.HoistAuto) && team.CargoUsed >= team.Capacity(progression))
+                team.BeginHoist(progression);
             var salvageYield=team.TickHoist(Time.fixedDeltaTime,progression);
             if(previousHoist!=team.hoistPhase)
             {
@@ -193,7 +195,8 @@ namespace Raid
             foreach(var diver in DiverMotor.ServerDivers)
             {
                 diver.OxygenMultiplier=1+SkillFactor(diver,SkillLine.Oxygen);
-                diver.SafeDepthBonus=(team.HasTeamLine(SkillLine.Hull)?tuning.deepDepth:0)+team.TeamValue(SkillLine.Hull)+SkillValue(diver,SkillLine.Pressure);
+                PullPersonalMagnet(diver,Time.fixedDeltaTime);
+                diver.SafeDepthBonus=team.TeamValue(SkillLine.Hull)+SkillValue(diver,SkillLine.Pressure);
                 diver.DepthOffset=depth.Value==2?tuning.deepDepth:tuning.shallowDepth;
                 var tool=diver.GetComponent<HarpoonTool>();
                 if(tool!=null) { tool.ReelMultiplier=1+SkillFactor(diver,SkillLine.Reel); tool.SetPocketCapacity(3+SkillValue(diver,SkillLine.Pockets)); if(diver.IsHelpless) tool.DropCargo(); }

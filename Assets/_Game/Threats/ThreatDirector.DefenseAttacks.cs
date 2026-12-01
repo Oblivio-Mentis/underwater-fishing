@@ -161,7 +161,7 @@ namespace Raid
 
         bool EligibleVictim(DiverMotor diver, bool ocean=false) =>
             diver && diver.IsServerInitialized && !diver.IsDead && !diver.IsInside && !diver.IsHelpless &&
-            !diver.IsTrapped && (ocean || !diver.CheatNoclip);
+            !diver.IsTrapped && !diver.IsHiddenFromPredators && (ocean || !diver.CheatNoclip);
 
         float RaidSearchRadius=>Mathf.Max(defenseTuning.squidTongueRange*2.8f,DefenseAtmosphereView.Stock.orbitRadius*1.25f);
 

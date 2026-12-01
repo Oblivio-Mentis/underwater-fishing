@@ -37,10 +37,33 @@ namespace Raid
         public int SkillValue(DiverMotor diver, SkillLine line) =>
             SkillTreeDefinition.Value(team?.Player(ProgressKey(diver))?.skills,line);
 
-        public float SkillFactor(DiverMotor diver, SkillLine line) => SkillValue(diver,line)*.01f;
+        public float SkillFactor(DiverMotor diver, SkillLine line) =>
+            SkillTreeDefinition.Amount(team?.Player(ProgressKey(diver))?.skills,line) * .01f;
         public float TeamSkillFactor(SkillLine line) =>
             NetworkObject==null ? 0 : (IsServerInitialized ? team : view)?.TeamFactor(line) ?? 0;
         public int LocalRank(SkillLine line) => SkillTreeDefinition.Rank(LocalProgress?.skills,line);
+
+        void PullPersonalMagnet(DiverMotor diver, float dt)
+        {
+            if (diver.IsInside || diver.IsHelpless) return;
+            int radius = SkillValue(diver, SkillLine.PersonalMagnet);
+            if (radius <= 0) return;
+            var target = diver.transform.position + diver.transform.forward * .9f;
+            foreach (var loot in LootActor.VisibleStock)
+                if (loot && loot.tier == CurrentDepth && loot.IsFreeOnSeabed &&
+                    (loot.transform.position - target).sqrMagnitude <= radius * radius)
+                    loot.PullWithMagnet(target, dt * 3);
+            // Dropped inventory objects are already authoritative replicated records.
+            for (int i = 0; i < dropped.Count; i++)
+            {
+                var item = dropped[i];
+                float distance = (item.position - target).sqrMagnitude;
+                if (item.depth != CurrentDepth || item.crabCarried || distance > radius * radius ||
+                    distance < .09f || !IndustryCanPull(item.position, target, .12f)) continue;
+                item.position = Vector3.MoveTowards(item.position, target, dt * 3);
+                dropped[i] = item;
+            }
+        }
 
         internal void RecordCatch(long id,IEnumerable<string> keys)
         {

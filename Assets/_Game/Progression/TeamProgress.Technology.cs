@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Raid
 {
@@ -12,91 +13,62 @@ namespace Raid
 
     public sealed partial class TeamProgress
     {
-        public List<TechPurchase> techPurchases=new();
+        // Read during schema migration. All V6 purchases use the same team rank list.
+        public List<TechPurchase> techPurchases = new();
 
-        public int TechRank(string item,string upgrade)
+        public int TechRank(string item, string upgrade)
         {
-            if(techPurchases!=null)
-                foreach(var entry in techPurchases)
-                    if(entry.item==item && entry.upgrade==upgrade)return entry.rank;
-            return 0;
+            var definition = TechCatalog.Find(item);
+            var node = definition?.Upgrade(upgrade);
+            if (node == null) return 0;
+            if (!node.Perk.IsUnlock && SkillTreeDefinition.Rank(teamSkills, definition.Upgrade("unlock").Perk.Line) == 0) return 0;
+            return SkillTreeDefinition.Rank(teamSkills, node.Perk.Line);
         }
 
-        public float TechValue(string item,string upgrade,float fallback=0)
+        public float TechValue(string item, string upgrade, float fallback = 0)
         {
-            int rank=TechRank(item,upgrade);
-            if(rank==0)return fallback;
-            var node=TechCatalog.Find(item)?.Upgrade(upgrade);
-            return node!=null && rank<=node.values.Length?node.values[rank-1]:fallback;
-        }
-
-        public string TechRequirement(TechItem item,TechUpgrade node)
-        {
-            if(item==null || node==null)return "Неизвестный чертёж";
-            int rank=TechRank(item.id,node.id);
-            if(rank>=node.values.Length)return "Приобретено";
-            if(node.id!="unlock" && TechRank(item.id,"unlock")==0)return "Сначала откройте "+item.title;
-            string stage=TechCatalog.GateReason(this,TechCatalog.Stage(item,node));
-            if(stage!=null)return stage;
-            return TechCatalog.RecipeReason(this,item,node);
-        }
-
-        public bool TryBuyTech(string item,string upgrade) =>
-            TryBuyTech(item,upgrade,TechRank(item,upgrade),teamRevision,null,out _);
-
-        // The expected rank/revision belongs to the purchase shown on the client's screen.
-        public bool TryBuyTech(string item,string upgrade,int expectedRank,int revision,Func<bool> persist,out string reason)
-        {
-            if(!CanBuyUpgrades){reason="Покупка улучшений доступна ночью";return false;}
-            int current=TechRank(item,upgrade);
-            if(current!=expectedRank || revision!=teamRevision)
-            {reason="Казна или ранг изменились. Обновите выбор";return false;}
-            var definition=TechCatalog.Find(item);
-            var node=definition?.Upgrade(upgrade);
-            reason=TechRequirement(definition,node);
-            if(reason!=null)return false;
-            var before=Treasury;
-            var cost=node.NextCost(current);
-            if(!before.Covers(cost)){reason="Не хватает материалов";return false;}
-            if(teamRevision==int.MaxValue){reason="Достигнут предел ревизий";return false;}
-            var entry=techPurchases.Find(p=>p.item==item && p.upgrade==upgrade);
-            if(entry==null)
+            int rank = TechRank(item, upgrade);
+            if (rank == 0) return fallback;
+            var perk = TechCatalog.Find(item).Upgrade(upgrade).Perk;
+            float amount = perk.values[rank - 1];
+            return perk.unit switch
             {
-                entry=new TechPurchase{item=item,upgrade=upgrade};
-                techPurchases.Add(entry);
-            }
-            entry.rank=current+1;
-            Treasury=before.Subtract(cost);
-            teamRevision++;
-            bool committed=false;
-            try { committed=persist==null || persist(); }
-            finally
-            {
-                if(!committed)
-                {
-                    if(current==0)techPurchases.Remove(entry);
-                    else entry.rank=current;
-                    Treasury=before;
-                    teamRevision=revision;
-                }
-            }
-            reason=committed?node.title:"Не удалось сохранить покупку";
-            return committed;
+                "bonus" => 1f + amount * .01f,
+                "reduction" => 1f - amount * .01f,
+                "percentPerMinute" => amount * .01f,
+                _ => amount
+            };
+        }
+
+        public string TechRequirement(TechItem item, TechUpgrade node)
+        {
+            if (item == null || node == null) return "Неизвестный чертёж";
+            int rank = TechRank(item.id, node.id);
+            if (rank >= node.Perk.MaxRank) return "Приобретено";
+            var id = SkillTreeDefinition.Id(node.Perk.Line, rank + 1);
+            if (SkillTreeDefinition.IsAvailable(id, teamSkills)) return null;
+            return "Требуется: " + string.Join(", ", node.Perk.Inputs
+                .Select(SkillTreeDefinition.Find).Where(parent => TeamRank(parent.Line) < parent.MaxRank)
+                .Select(parent => parent.title));
+        }
+
+        public bool TryBuyTech(string item, string upgrade) =>
+            TryBuyTech(item, upgrade, TechRank(item, upgrade), teamRevision, null, out _);
+
+        public bool TryBuyTech(string item, string upgrade, int expectedRank, int revision, Func<bool> persist, out string reason)
+        {
+            var node = TechCatalog.Find(item)?.Upgrade(upgrade);
+            if (node == null) { reason = "Неизвестный чертёж"; return false; }
+            if (TechRank(item, upgrade) != expectedRank)
+            { reason = "Ранг изменился. Обновите выбор"; return false; }
+            return CommitPerk(null, SkillTreeDefinition.Get(SkillTreeDefinition.Id(node.Perk.Line, expectedRank + 1)),
+                revision, 0, null, persist, out reason);
         }
 
         void ValidateTechnologies()
         {
-            if(techPurchases==null)throw new InvalidOperationException("Missing technology purchases.");
-            var unique=new HashSet<(string,string)>();
-            foreach(var entry in techPurchases)
-            {
-                var node=entry==null?null:TechCatalog.Find(entry.item)?.Upgrade(entry.upgrade);
-                if(node==null || !unique.Add((entry.item,entry.upgrade)) || entry.rank<1 || entry.rank>node.values.Length)
-                    throw new InvalidOperationException("Invalid technology purchase.");
-            }
-            foreach(var entry in techPurchases)
-                if(entry.upgrade!="unlock" && !unique.Contains((entry.item,"unlock")))
-                    throw new InvalidOperationException("Equipment upgrade requires a blueprint.");
+            if (techPurchases == null || techPurchases.Count != 0)
+                throw new InvalidOperationException("Legacy technology ranks cannot activate V6 equipment.");
         }
     }
 }

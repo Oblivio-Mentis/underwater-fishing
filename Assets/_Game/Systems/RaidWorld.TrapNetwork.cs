@@ -29,7 +29,7 @@ namespace Raid
 
         internal void DispatchTrapNetwork(DiverMotor diver)
         {
-            if(!RigRequest(diver) || !ShipConsole.CanUseKind(diver,ShipConsoleKind.SkillTree) || team.TechRank("trap","group")==0)return;
+            if(!RigRequest(diver) || !ShipConsole.CanUseKind(diver,ShipConsoleKind.SkillTree) || team.TechRank("trap","delivery")==0)return;
             var backups=new Dictionary<int,DispatchBackup>();
             int count=0;
             foreach(var station in team.rigs)

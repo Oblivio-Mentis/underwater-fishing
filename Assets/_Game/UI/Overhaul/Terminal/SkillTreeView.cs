@@ -70,14 +70,8 @@ namespace Raid.UI
         RectTransform mouthArt;
         bool CanHold(UiSkillNodeView view)
         {
-            if (!canAct || pending!=SkillId.None || pendingTechnology!=null) return false;
+            if (!canAct || pending!=SkillId.None) return false;
             var team=App.Context.View;
-            if (view.technology!=null)
-            {
-                int owned=team.TechRank(view.technology.id,view.upgrade.id);
-                return view.rank==owned+1 && team.TechRequirement(view.technology,view.upgrade)==null &&
-                    team.Treasury.Covers(view.upgrade.NextCost(owned));
-            }
             var node=SkillTreeDefinition.Get(view.skill);
             return node!=null && node.Branch==branch && SkillTreeDefinition.IsAvailable(node.Id,Owned(branch)) && team.Treasury.Covers(node.Cost);
         }
@@ -90,6 +84,11 @@ namespace Raid.UI
         internal bool TechnologyOpen => technologyMode && gameObject.activeInHierarchy;
         bool technologyMode;
         int technologyCategory = -1;
+        string scope = "";
+        static readonly string[] BranchSections = {
+            "harpoon", "suit", "fins", "ship", "logistics", "process", "feed", "gosha", "technology"
+        };
+        static ProgressionSection Section(string key) => SkillTreeDefinition.Sections.First(section => section.key == key);
         TechItem selectedTechnology;
         readonly List<TechItem> categoryItems = new();
         readonly Dictionary<string, Sprite> technologyIcons = new();
@@ -106,6 +105,8 @@ namespace Raid.UI
             centerGraph.onClick.AddListener(Overview);
             graphInput.View = this;
             mouthArt=(RectTransform)hubPage.Find("Central mouth");
+            branchTitle.enableAutoSizing = true;
+            branchTitle.fontSizeMin = 16f;
             BindTechnology();
             for (int i = 0; i < categories.Length; i++)
             {
@@ -125,6 +126,7 @@ namespace Raid.UI
             technologyCategory = -1;
             selectedTechnology = null;
             branch = -1;
+            scope = "";
             built = false;
             ShowHub();
         }
@@ -137,7 +139,7 @@ namespace Raid.UI
             {
                 branch = -1;
                 built = false;
-                if (technologyMode) ShowTechnologyCategories();
+                if (technologyMode) ShowTechnologyItems(technologyCategory);
                 else ShowHub();
                 return true;
             }
@@ -146,60 +148,74 @@ namespace Raid.UI
                 ShowTechnologyCategories();
                 return true;
             }
-            if (technologyMode)
-            {
-                technologyMode = false;
-                ShowHub();
-                return true;
-            }
-            return false;
+            if (technologyMode) technologyMode = false;
+            else if (scope.Length != 0) scope = "";
+            else return false;
+            ShowHub();
+            return true;
         }
+
+        string[] PresentedSections() => scope switch
+        {
+            "personal" => BranchSections.Take(3).ToArray(),
+            "team" => BranchSections.Skip(3).ToArray(),
+            _ => new[] { "personal", "team" }
+        };
 
         void ShowHub()
         {
-            Active(hubBack, false);
+            Active(hubBack, scope.Length != 0);
             Active(hubPage, true);
             Active(branchPage, false);
             Active(equipmentPanel, false);
-            Set(hubTitle, "УЛУЧШЕНИЯ");
+            Set(hubTitle, Section(scope.Length == 0 ? "progression" : scope).title);
+            var choices = PresentedSections();
             for (int i = 0; i < categories.Length; i++)
             {
-                bool visible = i < SkillTreeDefinition.BranchCount + 1;
-                Active(categories[i], visible);
-                if (!visible) continue;
-                bool tech = i == SkillTreeDefinition.BranchCount;
-                categories[i].caption.text = tech ? "Технологии" : HubName(i);
-                categories[i].caption.color = UiTheme.Text;
-                categories[i].tentacle.color = tech ? technologyAccent : SkillTreeDefinition.Branches[i].Name == "NEREID" || SkillTreeDefinition.Get(SkillTreeDefinition.Id((SkillLine)(i * 6 + 1), 1))?.Team == true ? teamAccent : personalAccent;
-                categories[i].crown.color = categories[i].rim.color = categories[i].tentacle.color;
-                categories[i].icon.sprite = CategorySprite(i);
+                Active(categories[i], i < choices.Length);
+                if (i >= choices.Length) continue;
+                string key = choices[i];
+                int index = Array.IndexOf(BranchSections, key);
+                var category = categories[i];
+                category.caption.text = Section(key).title;
+                category.caption.color = UiTheme.Text;
+                var accent = key == "technology" ? technologyAccent : key == "team" || index >= 3 ? teamAccent : personalAccent;
+                category.crown.color = category.rim.color = category.tentacle.color = accent;
+                category.icon.sprite = CategorySprite(index >= 0 ? index : key == "team" ? 3 : 0);
             }
             RefreshTreasury();
             BeginPageTransition();
             sound?.PlayOpen();
         }
 
-        static string HubName(int index) => index switch
-        {
-            0 => "Гарпун", 1 => "Костюм", 2 => "Ласты", 3 => "Подлодка",
-            4 => "Логистика", 5 => "Переработка", 6 => "Кормление", 7 => "Гоша", _ => "Технологии"
-        };
-
         void OpenCategory(int index)
         {
-            if (technologyMode && technologyCategory < 0 && index < TechnologyCategories.Length) { ShowTechnologyItems(index); return; }
-            if (technologyMode && technologyCategory >= 0 && index < categoryItems.Count) { OpenTechnology(categoryItems[index]); return; }
-            if (index == SkillTreeDefinition.BranchCount)
+            if (technologyMode)
+            {
+                if (technologyCategory < 0 && index < TechnologyCategories.Length) ShowTechnologyItems(index);
+                else if (technologyCategory >= 0 && index < categoryItems.Count) OpenTechnology(categoryItems[index]);
+                return;
+            }
+            var choices = PresentedSections();
+            if (index >= choices.Length) return;
+            var key = choices[index];
+            if (scope.Length == 0)
+            {
+                scope = key;
+                ShowHub();
+                return;
+            }
+            if (key == "technology")
             {
                 technologyMode = true;
                 ShowTechnologyCategories();
                 return;
             }
-            technologyMode = false;
-            branch = index;
+            selectedTechnology = null;
+            branch = Array.IndexOf(BranchSections, key);
             Active(hubPage, false);
             Active(branchPage, true);
-            Set(branchTitle, SkillTreeDefinition.Branches[index].Name);
+            Set(branchTitle, Section(key).title);
             BuildOrdinaryGraph();
             ResetGraph();
             BeginPageTransition();
@@ -225,40 +241,73 @@ namespace Raid.UI
         {
             ClearNodes();
             var owned = Owned(branch);
-            var visible = SkillTreeDefinition.All.Where(node => node.Branch == branch && (owned.Contains(node.Id) || SkillTreeDefinition.IsAvailable(node.Id, owned))).ToArray();
-            var lines = visible.Where(node => !node.Capstone).Select(node => (int)node.Line % SkillTreeDefinition.LinesPerBranch).Distinct().OrderBy(value => value).ToArray();
-            float center = lines.Length == 0 ? 0 : (ComponentPosition(lines[0]).x + ComponentPosition(lines[lines.Length-1]).x) * .5f;
-            var rootPoint = new Vector2(center, rootHeight);
-            AddStructural(SkillTreeDefinition.Branches[branch].Name, CategorySprite(branch), rootPoint);
-            var links = new List<SkillWires.Link>();
-            for (int i = 0; i < lines.Length; i++)
+            string item = selectedTechnology?.id;
+            var perks = SkillTreeDefinition.Perks.Where(definition =>
+                branch == definition.branch && (!technologyMode || definition.item == item)).ToArray();
+            if (perks.Length == 0) return;
+            var byKey = perks.ToDictionary(definition => definition.key);
+            var gates = SkillTreeDefinition.Gates.Where(gate => gate.branch == branch).ToDictionary(gate => gate.key);
+            var positions = new Dictionary<string, Vector2>();
+            var levels = new Dictionary<string, int>();
+            var connections = new List<SkillWires.Link>();
+            var sprite = technologyMode ? TechnologySprite(selectedTechnology) : CategorySprite(branch);
+            var cardSize = ((RectTransform)nodePrefab.transform).sizeDelta;
+            float horizontal = Mathf.Max(columnSpacing, cardSize.x + 38);
+            float vertical = Mathf.Max(rowSpacing, cardSize.y + 75);
+
+            string[] Parents(PerkDefinition definition) => !string.IsNullOrEmpty(definition.gate)
+                ? new[] { definition.gate } : definition.requires;
+            int Level(string key)
             {
-                int line = lines[i];
-                var sample = SkillTreeDefinition.All.First(node => node.Branch == branch && (int)node.Line % SkillTreeDefinition.LinesPerBranch == line);
-                var header = ComponentPosition(line);
-                AddStructural(sample.LineName, LineIcon(line), header);
-                links.Add(Connect(rootPoint, header, true, true, true));
+                if (levels.TryGetValue(key, out int level)) return level;
+                var inputs = gates.TryGetValue(key, out var gate) ? gate.requires : Parents(byKey[key]);
+                return levels[key] = inputs.Length == 0 ? 0 : inputs.Max(Level) + 1;
             }
-            foreach (var node in visible)
+            bool Invested(string key) => SkillTreeDefinition.Rank(owned, byKey[key].Line) > 0;
+            bool IsFull(string key) => SkillTreeDefinition.Rank(owned, byKey[key].Line) == byKey[key].MaxRank;
+            bool Visible(PerkDefinition definition) => definition.Inputs.Count == 0 || definition.Inputs.Any(Invested) ||
+                definition.Inputs.All(key => byKey[key].Inputs.Count == 0 && !technologyMode);
+
+            foreach (var perk in perks) Level(perk.key);
+            foreach (var row in levels.Keys.ToArray().GroupBy(Level).OrderBy(row => row.Key))
             {
-                var point = NodePosition(node);
-                var view = AddPerk(node, point);
-                if (animateAcquired && !owned.Contains(node.Id) && !SkillTreeDefinition.IsAvailable(node.Id, displayedOwned))
+                var keys = row.OrderBy(key => gates.ContainsKey(key) ? perks.Length : Array.IndexOf(perks, byKey[key])).ToArray();
+                for (int i = 0; i < keys.Length; i++)
+                    positions[keys[i]] = new Vector2((i - (keys.Length - 1) * .5f) * horizontal, rootHeight - row.Key * vertical);
+            }
+
+            var root = new Vector2(0, rootHeight + vertical);
+            if (!technologyMode) AddStructural(SkillTreeDefinition.Branches[branch].Name, sprite, root);
+
+            foreach (var gate in gates.Values)
+            {
+                if (!positions.ContainsKey(gate.key) || !perks.Any(perk => perk.gate == gate.key && Visible(perk))) continue;
+                AddStructural("Объединение", sprite, positions[gate.key]);
+                foreach (string input in gate.requires)
+                    if (Visible(byKey[input]))
+                        connections.Add(Connect(positions[input], positions[gate.key], false, true, IsFull(input)));
+            }
+
+            foreach (var definition in perks)
+            {
+                if (!Visible(definition)) continue;
+                int rank = SkillTreeDefinition.Rank(owned, definition.Line);
+                int prior = SkillTreeDefinition.Rank(displayedOwned, definition.Line);
+                var point = positions[definition.key];
+                var view = AddPerk(definition, rank, point, sprite);
+                if (animateAcquired && rank > prior) Celebrate(view);
+                else if (animateAcquired && rank == 0 && definition.Inputs.Count > 0 &&
+                    !definition.Inputs.Any(key => SkillTreeDefinition.Rank(displayedOwned, byKey[key].Line) > 0))
                     view.Reveal(App.Settings.reduceInterfaceMotion);
-                if (animateAcquired && owned.Contains(node.Id) && !displayedOwned.Contains(node.Id)) Celebrate(view);
-                var dependencies = SkillTreeDefinition.Dependencies(node.Id);
-                if (dependencies.Count == 0)
-                    links.Add(Connect(ComponentPosition((int)node.Line % SkillTreeDefinition.LinesPerBranch),
-                        point, true, false, owned.Contains(node.Id)));
-                foreach (var dependency in dependencies)
-                {
-                    var parent = SkillTreeDefinition.Get(dependency);
-                    if (parent == null || !owned.Contains(dependency)) continue;
-                    links.Add(Connect(NodePosition(parent), point, false, false, owned.Contains(node.Id)));
-                }
+                if (definition.Inputs.Count == 0 && !technologyMode)
+                    connections.Add(Connect(root, point, true, false, rank > 0));
+                foreach (string parent in Parents(definition))
+                    if (gates.ContainsKey(parent) || Visible(byKey[parent]))
+                        connections.Add(Connect(positions[parent], point, gates.ContainsKey(parent), false, rank > 0));
             }
-            displayedOwned.Clear(); displayedOwned.AddRange(owned);
-            wires.SetLinks(links);
+            displayedOwned.Clear();
+            displayedOwned.AddRange(owned);
+            wires.SetLinks(connections);
             built = true;
         }
 
@@ -271,18 +320,6 @@ namespace Raid.UI
             start.y += direction * Mathf.Min(gap * .46f, (fromCircle ? circleHeight : cardHeight) * .5f - 1);
             end.y -= direction * Mathf.Min(gap * .46f, (toCircle ? circleHeight : cardHeight) * .5f - 1);
             return new SkillWires.Link(null, null, start, end, Accent, owned);
-        }
-
-        Sprite LineIcon(int line) => branch == 0 && line < harpoonComponents.Length && harpoonComponents[line]
-            ? harpoonComponents[line] : CategorySprite(branch);
-        Vector2 ComponentPosition(int line) => new(Column(line, SkillTreeDefinition.LinesPerBranch - 1), componentHeight);
-        float Column(int index, int count) => (index - (count - 1) * .5f) * columnSpacing;
-
-        Vector2 NodePosition(SkillNode node)
-        {
-            int line = (int)node.Line % SkillTreeDefinition.LinesPerBranch;
-            if (node.Capstone) return capstonePosition;
-            return new Vector2(ComponentPosition(line).x, firstPerkHeight - (node.Rank - 1) * rowSpacing);
         }
 
         void AddStructural(string caption, Sprite icon, Vector2 position)
@@ -302,29 +339,40 @@ namespace Raid.UI
             node.SetStructural(true);
         }
 
-        UiSkillNodeView AddPerk(SkillNode node, Vector2 position)
+        UiSkillNodeView AddPerk(PerkDefinition definition, int rank, Vector2 position, Sprite icon)
         {
             var view = RentNode();
-            view.skill = node.Id;
-            view.name=node.Key;
-            view.technology = null;
-            view.rank = node.Rank;
-            view.caption.text = node.Name;
-            int note = node.Effect.IndexOf('\n');
-            view.effect.text = note >= 0 ? node.Effect.Substring(note+1) :
-                node.ValueText.StartsWith("ранг",StringComparison.Ordinal) ? node.Effect : node.Effect+"  "+node.ValueText;
-            view.icon.sprite = LineIcon((int)node.Line % SkillTreeDefinition.LinesPerBranch);
+            bool complete = rank >= definition.MaxRank;
+            var id = SkillTreeDefinition.Id(definition.Line, complete ? rank : rank + 1);
+            view.skill = id;
+            view.name = definition.key;
+            view.technology = definition.IsTechnology ? selectedTechnology : null;
+            view.upgrade = selectedTechnology?.Upgrade(definition.upgrade);
+            view.rank = rank;
+            view.caption.text = definition.title + (definition.IsUnlock
+                ? (complete ? " · Открыто" : " · Закрыто") : $"  {rank}/{definition.MaxRank}");
+            view.effect.text = definition.rankDescriptions[complete ? rank - 1 : rank];
+            if (!string.IsNullOrEmpty(definition.blocker)) view.effect.text += "\n" + definition.blocker;
+            view.icon.sprite = icon;
             view.RootPosition(position);
             view.SetStructural(false);
-            view.Purchase = () => Buy(node.Id);
-            PresentNode(view, Owned(branch).Contains(node.Id), SkillTreeDefinition.IsAvailable(node.Id, Owned(branch)), node.Cost);
+            if (definition.IsUnlock)
+            {
+                view.frame.ellipse = true;
+                view.frame.SetVerticesDirty();
+                ((RectTransform)view.transform).sizeDelta = view.CardSize + new Vector2(70, 32);
+                view.outline.enabled = false;
+            }
+            view.Purchase = complete ? null : () => Buy(id);
+            PresentNode(view, complete, !complete && SkillTreeDefinition.IsAvailable(id, Owned(branch)),
+                complete ? default : SkillTreeDefinition.Get(id).Cost);
             return view;
         }
 
         void PresentNode(UiSkillNodeView view, bool owned, bool available, MaterialCost cost)
         {
             var money = App.Context.View.Treasury;
-            view.background.color = Color.Lerp(UiTheme.Steel,Accent,owned ? .24f : .042f);
+            view.background.color = view.frame.ellipse ? Color.clear : Color.Lerp(UiTheme.Steel,Accent,owned ? .24f : .042f);
             view.button.charge.color=Color.Lerp(Accent,Color.white,.22f);
             view.effect.color = new Color(.82f,.90f,.89f);
             view.outline.color = owned ? Color.Lerp(Accent, UiTheme.Text, .52f) : Color.Lerp(UiTheme.Panel,Accent,available && money.Covers(cost) && canAct ? .79f : .38f);
@@ -367,7 +415,7 @@ namespace Raid.UI
         IReadOnlyList<SkillId> Owned(int index)
         {
             if (index < 0) return Array.Empty<SkillId>();
-            if (SkillTreeDefinition.Get(SkillTreeDefinition.Id((SkillLine)(index*SkillTreeDefinition.LinesPerBranch),1)).Team) return App.Context.View?.teamSkills ?? (IReadOnlyList<SkillId>)Array.Empty<SkillId>();
+            if (index >= 3) return App.Context.View?.teamSkills ?? (IReadOnlyList<SkillId>)Array.Empty<SkillId>();
             return subscribed?.LocalProgress?.skills ?? (IReadOnlyList<SkillId>)Array.Empty<SkillId>();
         }
 
@@ -377,7 +425,7 @@ namespace Raid.UI
             var profile = context.World?.LocalProgress;
             var team = context.View;
             var node = SkillTreeDefinition.Get(id);
-            if (pending != SkillId.None || pendingTechnology != null || profile == null || team == null || context.Player == null ||
+            if (pending != SkillId.None || profile == null || team == null || context.Player == null ||
                 context.Player.IsHelpless || !context.NearTerminal || node?.Branch != branch || !team.CanBuyUpgrades) return;
             var owned = Owned(branch);
             if (owned.Contains(id) || !SkillTreeDefinition.IsAvailable(id, owned)) return;
@@ -398,13 +446,6 @@ namespace Raid.UI
 
         void OnReply(bool success, string explanation)
         {
-            if (pendingTechnology != null)
-            {
-                technologyAccepted = success;
-                if (!success) ClearTechnologyRequest();
-                if (!success) ShowResponse(explanation);
-                return;
-            }
             if (pending == SkillId.None) return;
             pendingAccepted = success;
             if (!success) { pending = SkillId.None; ShowResponse(explanation); }
@@ -423,7 +464,6 @@ namespace Raid.UI
             if (!gameObject.activeInHierarchy || App?.Context.View == null) return;
             Subscribe(App.Context.World);
             RefreshTreasury();
-            CheckTechnologyRequest(App.Context.View);
             if (pending != SkillId.None)
             {
                 if (pendingAccepted && Owned(SkillTreeDefinition.Get(pending).Branch).Contains(pending)) {
@@ -436,7 +476,7 @@ namespace Raid.UI
             shownBuying=buying; shownTreasury=stock;
             int player = subscribed?.LocalProgress?.revision ?? -1;
             int team = App.Context.View.teamRevision;
-            if(branch>=0 && !technologyMode)
+            if(branch>=0)
             {
                 var owned=Owned(branch);
                 bool ownershipChanged=(player!=shownPlayer || team!=shownTeam) && !displayedOwned.SequenceEqual(owned);
@@ -444,10 +484,13 @@ namespace Raid.UI
                 else if(priceChanged)
                     foreach(var v in nodes)
                         if(v.gameObject.activeSelf && SkillTreeDefinition.Get(v.skill) is SkillNode node)
-                            PresentNode(v,owned.Contains(node.Id),SkillTreeDefinition.IsAvailable(node.Id,owned),node.Cost);
+                        {
+                            bool complete = v.rank == node.Definition.MaxRank;
+                            PresentNode(v,complete,!complete && SkillTreeDefinition.IsAvailable(node.Id,owned),complete ? default : node.Cost);
+                        }
                 shownPlayer=player; shownTeam=team;
             }
-            if (technologyMode) RefreshTechnology(App.Context.View,priceChanged);
+            if (technologyMode && branch < 0) RefreshEquipment(App.Context.View);
             if (branch >= 0 && responseUntil <= 0)
             {
                 response.color = UiTheme.Muted;
@@ -542,8 +585,10 @@ namespace Raid.UI
 
         void ResetGraph()
         {
-            targetZoom = zoom = openingZoom;
-            targetPan = pan = openingPan - Vector2.right * (nodes.Count > 0 ? ((RectTransform)nodes[0].transform).anchoredPosition.x * zoom : 0);
+            var bounds = GraphBounds();
+            float fitWidth = (graphViewport.rect.width - 44f) / Mathf.Max(1f, bounds.size.x);
+            targetZoom = zoom = Mathf.Clamp(fitWidth, Mathf.Min(.66f, openingZoom), openingZoom);
+            targetPan = pan = ClampPan(new Vector2(openingPan.x, graphViewport.rect.height * .25f - rootHeight * zoom), zoom);
             graph.localScale = Vector3.one * zoom;
             graph.anchoredPosition = pan;
         }
@@ -575,6 +620,7 @@ namespace Raid.UI
         {
             view.button.transition = Selectable.Transition.ColorTint;
             ((RectTransform)view.transform).sizeDelta = structural ? view.structuralSize : view.CardSize;
+            view.background.enabled = view.outline.enabled = true;
             view.background.sprite = view.cardBackground;
             view.outline.sprite = structural ? view.structuralOutline : view.cardOutline;
             view.background.type = view.outline.type = Image.Type.Sliced;
@@ -592,8 +638,9 @@ namespace Raid.UI
                 view.structuralIcon.gameObject.SetActive(structural);
                 view.structuralCaption.gameObject.SetActive(structural);
                 bool trapCard = !structural && view.technology?.id is ("trap" or "cage");
-                view.icon.gameObject.SetActive(trapCard);
-                view.caption.margin = new Vector4(trapCard ? view.iconCaptionInset : 0, 0, 0, 0);
+                bool device = !structural && view.technology != null && view.upgrade?.id == "unlock";
+                view.icon.gameObject.SetActive(trapCard || device);
+                view.caption.margin = new Vector4(trapCard || device ? view.iconCaptionInset : 0, 0, 0, 0);
                 view.caption.gameObject.SetActive(!structural);
             }
             view.transform.Find("Cost divider")?.gameObject.SetActive(!structural);

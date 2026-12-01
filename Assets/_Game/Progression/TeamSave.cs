@@ -58,15 +58,26 @@ namespace Raid
                 {
                     if(progress.players!=null)
                         foreach(var crew in progress.players)if(crew!=null)crew.pocketStacks=new TechSlot[TechSlot.PocketCount];
-                    progress.schemaVersion=TeamProgress.CurrentSchema;
+                    progress.schemaVersion=9;
                 }
                 else if(progress.schemaVersion==6)
                 {
                     MigrateV6Pockets(progress,envelope.payload);
-                    progress.schemaVersion=TeamProgress.CurrentSchema;
+                    progress.schemaVersion=9;
                 }
-                if(progress.schemaVersion==7)progress.schemaVersion=TeamProgress.CurrentSchema;
-                if(progress.schemaVersion==8)progress.schemaVersion=TeamProgress.CurrentSchema;
+                if(progress.schemaVersion==7)progress.schemaVersion=9;
+                if(progress.schemaVersion==8)progress.schemaVersion=9;
+                if (progress.schemaVersion == 9)
+                {
+                    if ((progress.techPurchases?.Count ?? 0) > 0 || (progress.teamSkills?.Count ?? 0) > 0 ||
+                        (progress.players != null && progress.players.Exists(player => player?.skills?.Count > 0)))
+                        throw new InvalidDataException("This expedition has purchases from the old skill tree. Its original save needs an explicit V6 migration.");
+                    foreach (var player in progress.players)
+                    {
+                        if (player?.pocketStacks?.Length == 7) Array.Resize(ref player.pocketStacks, TechSlot.PocketCount);
+                    }
+                    progress.schemaVersion = TeamProgress.CurrentSchema;
+                }
                 // Unity's inline serialization materializes an absent class as an empty object.
                 if(progress.ongoingDefense is {seed:0,budget:0,appetite:0,spent:0,lost:0} idle &&
                     (idle.inTransit==null || idle.inTransit.Count==0))progress.ongoingDefense=null;

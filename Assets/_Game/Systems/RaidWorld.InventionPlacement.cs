@@ -87,7 +87,7 @@ namespace Raid
             if(!InventoryRequest(diver,out var profile))return;
             var tool=diver.GetComponent<HarpoonTool>();
             if(!tool || slot!=tool.ActiveSlot || !tool.CanDrawPocketInvention || kind=="charge" ||
-               TechCatalog.Find(kind)==null || tool.InventionInSlot(slot).kind!=kind ||
+               team.TechRank(kind,"unlock")==0 || tool.InventionInSlot(slot).kind!=kind ||
                !(direction.sqrMagnitude>.99f && direction.sqrMagnitude<1.01f))return;
             Physics.SyncTransforms();
             if(!FindInstallationSite(diver,kind,0,direction,team,out var position,out float yaw,out var reason))

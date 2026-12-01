@@ -40,8 +40,8 @@ namespace Raid
 
         enum DeliverMode { Hands, Cage, Receptor }
 
-        bool CanUseFishHatch => Autonomy>=5 || DeliveryRank>=5;
-        bool KnowsServiceHatch => DeliveryRank>=5;
+        bool CanUseFishHatch => Autonomy>=2;
+        bool KnowsServiceHatch => Autonomy>=2;
         bool HasCarriedLoot => carried.Exists(item=>item.Loot!=null);
         float nextHatchDelivery;
 
@@ -51,7 +51,16 @@ namespace Raid
         int ScentRank => team?.TeamRank(SkillLine.GoshaScent) ?? 0;
         int DeliveryRank => team?.TeamRank(SkillLine.GoshaDelivery) ?? 0;
         GoshaHuntTuning HuntTuning => goshaHunt != null ? goshaHunt : GoshaHuntTuning.Default;
-        GoshaHuntStats HuntStats => HuntTuning.Stats(SpeedRank, Autonomy, ClawsRank, carried.Count);
+        GoshaHuntStats HuntStats
+        {
+            get
+            {
+                var stats = HuntTuning.Stats(0, 0, 0, carried.Count);
+                stats.MaxSpeed *= 1 + team.TeamFactor(SkillLine.GoshaSpeed);
+                stats.Capacity += team.TeamValue(SkillLine.GoshaClaws);
+                return stats;
+            }
+        }
 
         static bool Training(GoshaMode mode) => mode is GoshaMode.Coming or GoshaMode.Fishing or GoshaMode.BringingFish or GoshaMode.GoingHome;
         bool PetAvailableForBall => pet.Mode != GoshaMode.Cradled && !Training(pet.Mode);
@@ -135,12 +144,11 @@ namespace Raid
                 SetMode(GoshaMode.Coming);
                 OrderReply(sender, "Гоша сопровождает вас"); gosha.Value = pet; return;
             }
-            if (Autonomy == 0) { OrderReply(sender, "Гоша ещё не умеет работать · откройте «Первый улов»"); return; }
+            if (Autonomy == 0) { OrderReply(sender, "Гоша ещё не умеет работать · откройте «Самостоятельность»"); return; }
             if (pet.Ball == GoshaBallMode.Carried || (pet.Ball == GoshaBallMode.Flying && pet.Thrower >= 0))
             { OrderReply(sender, "Гоша занят мячом"); return; }
-            bool harvest = team.TeamRank(SkillLine.GoshaHarvest) > 0;
-            var mode = order == GoshaOrder.Materials ? GoshaWork.Materials : (Autonomy >= 8 && ScentRank > 0) || harvest ? GoshaWork.Balanced : GoshaWork.Fish;
-            if (mode == GoshaWork.Materials && ScentRank == 0) { OrderReply(sender, "Гоша ещё не ищет материалы · «Нюх на находки»"); return; }
+            var mode = order == GoshaOrder.Materials ? GoshaWork.Materials : DeliveryRank > 0 ? GoshaWork.Balanced : GoshaWork.Fish;
+            if (mode == GoshaWork.Materials && DeliveryRank == 0) { OrderReply(sender, "Гоша ещё не ищет материалы · «Сборщик хлама»"); return; }
             if (work == mode && Training(pet.Mode)) { StopWork(); OrderReply(sender, "Гоша закончил работу"); gosha.Value = pet; return; }
             float remaining = work == GoshaWork.None ? OrderRemaining() : 0;
             if (remaining > 0) { OrderReply(sender, "Гоша отдыхает · ещё " + Mathf.CeilToInt(remaining) + " с"); return; }
@@ -148,7 +156,7 @@ namespace Raid
             orderDiver = diver; orderProfile = ProgressKey(diver);
             followingOrder = false; finishing = false;
             work = mode;
-            continuous = Autonomy >= 5;
+            continuous = Autonomy > 0;
             orderEnds = Time.time + tuning.petOrderTimeout * (continuous ? 6f : 2f);
             caution = 0; deliverWait = pocketWait = grabWait = 0; scanAt = 0;
             swimRoute.Reset(); hunt.Configure(HuntStats);
@@ -274,7 +282,7 @@ namespace Raid
                 return;
             }
             // With nobody in the water the pet can still work into the open cage or its own hatch.
-            bool canHandOver = AnyDiverAtSea() || (DeliveryRank >= 3 && CageLoadingOpen()) ||
+            bool canHandOver = AnyDiverAtSea() || (Autonomy >= 1 && CageLoadingOpen()) ||
                 (CanUseFishHatch && GoshaReceiver.Active != null && GoshaReceiver.Active.Ready) || work is GoshaWork.Materials or GoshaWork.Balanced;
             if (carried.Count == 0 && !canHandOver) { FinishWork("Экипаж на борту · Гоша возвращается"); return; }
             if (huntFish != null) { HuntFishTick(dt); return; }
@@ -307,7 +315,7 @@ namespace Raid
                 hunt.Begin(hunt.Velocity);
                 return;
             }
-            if(ScentRank==0 || work is not (GoshaWork.Materials or GoshaWork.Balanced))return;
+            if(DeliveryRank==0 || work is not (GoshaWork.Materials or GoshaWork.Balanced))return;
             huntLoot=SelectLoot();
             if(carried.Count==0 && (huntLoot==null || usefulBeforeJunk==0))huntJunk=SelectJunk();
             if(huntJunk>=0)huntLoot=null;
@@ -319,7 +327,7 @@ namespace Raid
 
         FishActor SelectFish()
         {
-            float radius = tuning.petSearchRadius * (1f + .06f * Autonomy);
+            float radius = tuning.petSearchRadius + team.TeamValue(SkillLine.GoshaScent);
             float riskLimit = GoshaSwimRoute.RiskLimit(0);
             FishActor best = null; float bestScore = float.MaxValue;
             foreach (var fish in FishActor.ServerSchool)
@@ -347,13 +355,13 @@ namespace Raid
 
         LootActor SelectLoot()
         {
-            float radius = HuntTuning.searchRadius[Mathf.Clamp(ScentRank, 0, HuntTuning.searchRadius.Length - 1)];
+            float radius = tuning.petSearchRadius + team.TeamValue(SkillLine.GoshaScent);
             float riskLimit = GoshaSwimRoute.RiskLimit(0);
             LootActor best = null; float bestScore = float.MaxValue;
             foreach (var item in LootActor.VisibleStock)
             {
                 if (item == null || !item.IsFreeOnSeabed || item.gameObject.scene != gameObject.scene) continue;
-                if (item.tier > 1 && ScentRank < 2) continue;
+                if (item.tier != CurrentDepth) continue;
                 if (CarriedWeight + item.CarryWeight > HuntStats.Capacity) continue;
                 var at = item.transform.position;
                 if (SwimZone(at) != PetZone.Sea) continue;
@@ -493,7 +501,7 @@ namespace Raid
                 return;
             }
             // Rank III: the open recovery cage, through the team manifest only.
-            if (DeliveryRank >= 3 && CageLoadingOpen() && CageMouth(out var cage) && CageHasRoom())
+            if (Autonomy >= 1 && CageLoadingOpen() && CageMouth(out var cage) && CageHasRoom())
             {
                 if (DeliverAt(dt, cage, 1.7f, DeliverMode.Cage)) return;
             }

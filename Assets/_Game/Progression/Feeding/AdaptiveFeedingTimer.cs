@@ -50,13 +50,13 @@ namespace Raid
         [UnityEngine.SerializeField] bool accelerationAttempted;
 
         public void BeginDay(FeedingTimerSettings settings, float durationMultiplier,
-            System.Collections.Generic.IReadOnlyList<FeedingRecord> history, Func<double> random)
+            System.Collections.Generic.IReadOnlyList<FeedingRecord> history, Func<double> random, float extraSeconds = 0)
         {
             settings = settings ?? new FeedingTimerSettings();
             float multiplier = float.IsNaN(durationMultiplier) || float.IsInfinity(durationMultiplier) ||
                                durationMultiplier <= 0f ? 1f : durationMultiplier;
-            minFeedingTime = ScaledMinimum(settings, multiplier);
-            maxFeedingTime = Math.Max(.01f, Multiply(NonNegativeFinite(settings.maxFeedingTime, FeedingTimerSettings.DefaultMaximum), multiplier));
+            minFeedingTime = Add(ScaledMinimum(settings, multiplier), extraSeconds);
+            maxFeedingTime = Math.Max(.01f, Add(Multiply(NonNegativeFinite(settings.maxFeedingTime, FeedingTimerSettings.DefaultMaximum), multiplier), extraSeconds));
             if (maxFeedingTime < minFeedingTime) maxFeedingTime = minFeedingTime;
 
             elapsedDayTime = 0f;
@@ -94,9 +94,9 @@ namespace Raid
             hiddenFeedingTime = ClampDeadline(Lerp(rangeMin, rangeMax, Sample(random)));
         }
 
-        internal bool ExtendSavedDay(FeedingTimerSettings settings, float multiplier)
+        internal bool ExtendSavedDay(FeedingTimerSettings settings, float multiplier, float extraSeconds = 0)
         {
-            float minimum = ScaledMinimum(settings, multiplier);
+            float minimum = Add(ScaledMinimum(settings, multiplier), extraSeconds);
             if (minimum <= minFeedingTime) return false;
             float extension = minimum - minFeedingTime;
             minFeedingTime = minimum;

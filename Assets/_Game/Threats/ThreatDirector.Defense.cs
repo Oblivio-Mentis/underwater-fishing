@@ -135,8 +135,8 @@ namespace Raid
             foreach(var a in attackers){ReleaseVictim(a);ClearHooks(a,false);if(a.collider)Destroy(a.collider.gameObject);}
             attackers.Clear();defenseActors.Clear();inkClouds.Clear();activeRaid=null;
             ResetOceanPopulation();
-            defenseState.Value=new DefenseSnapshot{integrity=defenseTuning.maximumIntegrity,
-                maximum=defenseTuning.maximumIntegrity,blackoutFadeAt=blackoutFadeAt};
+            defenseState.Value=new DefenseSnapshot{integrity=ProgressionIntegrity,
+                maximum=ProgressionIntegrity,blackoutFadeAt=blackoutFadeAt};
         }
 
         partial void ApplyNextTrialSeed(ref int seed);
@@ -154,7 +154,7 @@ namespace Raid
             ApplyNextTrialSeed(ref seed);
             var record=new DefenseRecord{
                 seed=seed,budget=budget,appetite=report.required,deficit=report.deficit,
-                mitigation=report.mitigation,integrity=defenseTuning.maximumIntegrity,provoked=provoked,
+                mitigation=report.mitigation,integrity=ProgressionIntegrity,provoked=provoked,
                 initialStock=world.Team.tank.FindAll(item=>item!=null&&!item.IsSalvage).Count,initialStockValid=true
             };
             world.Team.ongoingDefense=record;
@@ -192,7 +192,7 @@ namespace Raid
             bool withdrawing=record.breached || record.spent>=record.budget;
             defenseState.Value=new DefenseSnapshot {
                 seed=record.seed, budget=record.budget, spent=record.spent, lost=record.lost,
-                integrity=Mathf.Clamp(record.integrity,0,defenseTuning.maximumIntegrity),maximum=defenseTuning.maximumIntegrity,
+                integrity=Mathf.Clamp(record.integrity,0,ProgressionIntegrity),maximum=ProgressionIntegrity,
                 severity=record.deficit, phase=record.resolutionComplete?DefensePhase.Recovery:withdrawing?DefensePhase.Resolution:DefensePhase.Warning,
                 initialBlackout=DefenseBlackout,
                 breached=record.breached, provoked=record.provoked, beginsAt=now,phaseAt=now,
@@ -844,6 +844,9 @@ namespace Raid
             Vector3 contact=fieldAnchor?fieldAnchor.TransformPoint(surface):center+rotation*surface;
             return contact+(contact-center).normalized*outwardOffset;
         }
+
+        float ProgressionIntegrity => defenseTuning.maximumIntegrity *
+            (1 + (RaidWorld.Instance?.Team?.TeamFactor(SkillLine.CargoDefense) ?? 0));
 
         void HitField(float amount,Vector3 impact)
         {

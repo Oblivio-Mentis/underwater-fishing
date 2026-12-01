@@ -120,8 +120,10 @@ namespace Raid
         {
             if(!IsServerInitialized || IsDead || !Finite(amount) || amount<=0)return;
             var state=_state.Value;
-            state.Health=Mathf.Max(0,state.Health-amount*(1-Mathf.Clamp(Personal(SkillLine.Armor),0,.70f)));
+            float before = state.Health;
+            state.Health=Mathf.Max(0,before-amount*(1-Personal(SkillLine.SuitLining)));
             _state.Value=state;
+            CheckEmergencyCloak(before, state.Health);
             if(state.Health<=0)BeginDeath(false);
         }
 
@@ -129,7 +131,9 @@ namespace Raid
         {
             if(!IsServerInitialized || IsDead || IsInside)return;
             BeginBlastImpulse(launch);
-            TakeRigImpact(damage);
+            float before = Health;
+            TakeRigImpact(damage * (1 - Personal(SkillLine.SuitLining)));
+            CheckEmergencyCloak(before, Health);
         }
 
         internal bool RaidStrugglePose(out float brace,out float push)

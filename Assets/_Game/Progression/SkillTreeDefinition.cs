@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Raid
@@ -21,231 +22,209 @@ namespace Raid
         }
     }
 
+    [Serializable]
+    public sealed class ProgressionSection
+    {
+        public string key, title, parent;
+    }
+
+    [Serializable]
+    public sealed class ProgressionGate
+    {
+        public string key;
+        public int branch;
+        public string[] requires;
+    }
+
+    [Serializable]
+    public sealed class PerkDefinition
+    {
+        public string key, title, effect, line, unit, gate, item, upgrade, blocker;
+        public int branch;
+        public bool team, provisional;
+        public float[] values, secondary;
+        public MaterialCost[] prices;
+        public string[] requires, rankDescriptions;
+        public SkillLine Line { get; internal set; }
+        public int MaxRank => values.Length;
+        public bool IsTechnology => !string.IsNullOrEmpty(item);
+        public bool IsUnlock => IsTechnology && upgrade == "unlock";
+        public IReadOnlyList<string> Inputs { get; internal set; }
+    }
+
     public sealed class SkillNode
     {
-        readonly SkillLineTuning tuning;
-
+        public PerkDefinition Definition { get; }
         public SkillId Id { get; }
-        public SkillLine Line => tuning.line;
+        public SkillLine Line => Definition.Line;
         public int Rank { get; }
-        public int Branch => (int)Line / SkillTreeDefinition.LinesPerBranch;
-        public int Stage { get; }
-        public bool Capstone => SkillTreeDefinition.MaxRank(Line) == 1;
-        public bool Team => tuning.team;
-        public string LineName => tuning.title;
-        public string Name { get; }
-        public string Effect { get; }
-        public int Magnitude => tuning.ranks[Rank - 1].magnitude;
+        public int Branch => Definition.branch;
+        public int Stage => Rank;
+        public bool Team => Definition.team;
+        public bool Capstone => Definition.MaxRank == 1;
+        public string LineName => Definition.title;
+        public string Name => Definition.title;
+        public string Effect => Definition.effect;
+        public float Value => Definition.values[Rank - 1];
+        public int Magnitude => Mathf.RoundToInt(Value);
         public string ValueText => SkillTreeDefinition.FormatValue(Line, Magnitude);
-        public MaterialCost Cost { get; }
-        public string Key { get; }
+        public MaterialCost Cost => Definition.prices[Rank - 1];
+        public string Key => FormattableString.Invariant($"{Definition.key}.{Rank:00}");
         internal IReadOnlyList<SkillId> Requirements { get; }
 
-        internal SkillNode(SkillLineTuning tuning, int rank, int stage, MaterialCost cost, SkillId[] requirements)
+        internal SkillNode(PerkDefinition definition, int rank, SkillId id, SkillId[] requirements)
         {
-            this.tuning = tuning;
-            Id = SkillTreeDefinition.Id(tuning.line, rank);
+            Definition = definition;
             Rank = rank;
-            Stage = stage;
-            Cost = cost;
-            Name = Capstone ? tuning.title : $"{tuning.title} {SkillTreeDefinition.Roman(rank)}";
-            string note = tuning.ranks[rank - 1].note;
-            Effect = string.IsNullOrEmpty(note) ? tuning.effect : $"{tuning.effect}\n{note}";
-            Key = FormattableString.Invariant($"{tuning.key}.{rank:00}");
-            Requirements = Array.AsReadOnly(requirements);
+            Id = id;
+            Requirements = requirements;
         }
     }
 
     public static class SkillTreeDefinition
     {
         public const int BranchCount = 8, LinesPerBranch = 6, NodesPerBranch = 31;
-        const int LineCount = BranchCount * LinesPerBranch, IdStride = 16;
-
+        const int V6Base = 4096, IdStride = 16;
+        static readonly string[] BranchKeys = {
+            "harpoon", "suit", "fins", "ship", "logistics", "process", "feed", "gosha"
+        };
         static readonly string[] Romans = { "", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" };
-        public static IReadOnlyList<SkillBranch> Branches { get; } = Array.AsReadOnly(new SkillBranch[]
+        public static string Roman(int rank) => (uint)rank < Romans.Length ? Romans[rank] : "";
+
+        [Serializable]
+        sealed class Document
         {
-            new(0, "Гарпун", "Гарпун"),
-            new(1, "Водолазный костюм", "Костюм"),
-            new(2, "Манёвренность", "Ласты"),
-            new(3, "NEREID", "NEREID"),
-            new(4, "Контейнер и логистика", "Логистика"),
-            new(5, "Переработка", "Переработка"),
-            new(6, "Кормление", "Кормление"),
-            new(7, "Гоша", "Гоша")
-        });
+            public string version;
+            public ProgressionSection[] sections;
+            public ProgressionGate[] gates;
+            public PerkDefinition[] nodes;
+        }
+
+        sealed class Catalog
+        {
+            public Document Document;
+            public Dictionary<SkillLine, PerkDefinition> Lines = new();
+            public Dictionary<string, PerkDefinition> Keys = new();
+            public Dictionary<SkillId, SkillNode> Purchases = new();
+            public IReadOnlyList<SkillNode> Nodes;
+            public IReadOnlyList<SkillBranch> Branches;
+        }
 
         static Catalog cached;
         static Catalog Data => cached ??= Load();
+        public static IReadOnlyList<PerkDefinition> Perks => Data.Document.nodes;
+        public static IReadOnlyList<ProgressionSection> Sections => Data.Document.sections;
+        public static IReadOnlyList<ProgressionGate> Gates => Data.Document.gates;
+        public static IReadOnlyList<SkillBranch> Branches => Data.Branches;
         public static IReadOnlyList<SkillNode> All => Data.Nodes;
-
-        public static string Roman(int rank) => (uint)rank < Romans.Length ? Romans[rank] : "";
-
-        public static int MaxRank(SkillLine line)
-        {
-            if ((uint)line >= LineCount) return 0;
-            int slot = (int)line % LinesPerBranch;
-            return slot == 0 ? 10 : slot == LinesPerBranch - 1 ? 1 : 5;
-        }
-
-        public static SkillId Id(SkillLine line, int rank) =>
-            rank > 0 && rank <= MaxRank(line) ? (SkillId)((int)line * IdStride + rank) : SkillId.None;
-
-        public static SkillNode Get(SkillId id)
-        {
-            int index = (int)id;
-            return index > 0 && index < LineCount * IdStride ? Data.ById[index] : null;
-        }
-
+        public static int MaxRank(SkillLine line) => Data.Lines.TryGetValue(line, out var node) ? node.MaxRank : 0;
+        public static PerkDefinition Find(string key) => Data.Keys.TryGetValue(key, out var perk) ? perk : null;
+        static SkillId WireId(SkillLine line, int rank) => (SkillId)(V6Base + (int)line * IdStride + rank);
+        public static SkillId Id(SkillLine line, int rank) => rank > 0 && rank <= MaxRank(line) ? WireId(line, rank) : SkillId.None;
+        public static SkillNode Get(SkillId id) => Data.Purchases.TryGetValue(id, out var node) ? node : null;
         public static IReadOnlyList<SkillId> Dependencies(SkillId id) => Get(id)?.Requirements ?? Array.Empty<SkillId>();
 
         public static bool IsAvailable(SkillId id, IReadOnlyCollection<SkillId> owned)
         {
             var node = Get(id);
-            if (node == null || owned == null || Contains(owned, id)) return false;
+            if (node == null || owned == null || !string.IsNullOrEmpty(node.Definition.blocker) || owned.Contains(id)) return false;
             foreach (var requirement in node.Requirements)
-                if (!Contains(owned, requirement)) return false;
+                if (!owned.Contains(requirement)) return false;
             return true;
         }
 
         public static int Rank(IReadOnlyList<SkillId> owned, SkillLine line)
         {
-            int maximum = MaxRank(line);
-            if (owned == null || maximum == 0) return 0;
-            int baseId = (int)line * IdStride, highest = 0;
-            for (int i = 0; i < owned.Count; i++)
+            if (owned == null || !Data.Lines.TryGetValue(line, out var definition)) return 0;
+            int baseId = (int)WireId(line, 0), highest = 0;
+            foreach (var id in owned)
             {
-                int rank = (int)owned[i] - baseId;
-                if (rank <= highest || rank > maximum) continue;
-                highest = rank;
-                if (highest == maximum) break;
+                int rank = (int)id - baseId;
+                if (rank > highest && rank <= definition.MaxRank) highest = rank;
             }
             return highest;
         }
 
-        public static int Value(IReadOnlyList<SkillId> owned, SkillLine line) =>
-            Get(Id(line, Rank(owned, line)))?.Magnitude ?? 0;
+        public static float Amount(IReadOnlyList<SkillId> owned, SkillLine line)
+        {
+            int rank = Rank(owned, line);
+            return rank == 0 ? 0 : Data.Lines[line].values[rank - 1];
+        }
 
-        public static bool IsAbility(SkillLine line) => (uint)line < LineCount && Data.Lines[(int)line].unit == SkillUnit.Ability;
-
+        public static int Value(IReadOnlyList<SkillId> owned, SkillLine line) => Mathf.RoundToInt(Amount(owned, line));
+        public static bool IsAbility(SkillLine line) => Data.Lines.TryGetValue(line, out var node) && node.unit == "ability";
         public static string FormatValue(SkillLine line, int value)
         {
-            if ((uint)line >= LineCount || value <= 0) return "—";
-            return Data.Lines[(int)line].unit switch
+            if (!Data.Lines.TryGetValue(line, out var node)) return "—";
+            return node.unit switch
             {
-                SkillUnit.ReductionPercent => $"−{value}%",
-                SkillUnit.Metres => $"+{value} м",
-                SkillUnit.Seconds => $"{value} с",
-                SkillUnit.ExtraSlots => $"+{value}",
-                SkillUnit.RangeMetres => $"{value} м",
-                SkillUnit.Ability => "ранг " + Roman(value),
-                _ => $"+{value}%"
+                "metres" => $"+{value} м", "seconds" => $"{value} с",
+                "reduction" => $"−{value}%", "bonus" => $"+{value}%",
+                "percent" => $"{value}%", "percentPerMinute" => $"{value}%/мин",
+                "count" => $"{value}", _ => "ранг " + Roman(value)
             };
-        }
-
-        static bool Contains(IReadOnlyCollection<SkillId> owned, SkillId id)
-        {
-            if (owned is ICollection<SkillId> collection) return collection.Contains(id);
-            foreach (var item in owned)
-                if (item == id) return true;
-            return false;
-        }
-
-        sealed class Catalog
-        {
-            public readonly SkillLineTuning[] Lines = new SkillLineTuning[LineCount];
-            public readonly SkillNode[] ById = new SkillNode[LineCount * IdStride];
-            public IReadOnlyList<SkillNode> Nodes;
         }
 
         static Catalog Load()
         {
-            var asset = Resources.Load<SkillCatalog>("RadialProgressionCatalog");
-            if (asset == null || asset.Lines == null || asset.Lines.Length != LineCount)
-                throw new InvalidOperationException("RAID-019 requires Resources/RadialProgressionCatalog with all 48 lines.");
-            var catalog = new Catalog();
-            var keys = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var row in asset.Lines)
+            var asset = Resources.Load<TextAsset>("ProgressionV6");
+            var document = asset ? JsonUtility.FromJson<Document>(asset.text) : null;
+            if (document?.version != "V6" || document.sections.Length != 16 || document.gates.Length != 17 ||
+                document.nodes.Length != 97 || document.nodes.Count(node => node.IsUnlock) != 9)
+                throw new InvalidOperationException("The progression catalog must contain the complete V6 graph.");
+
+            var catalog = new Catalog { Document = document };
+            var sections = document.sections.ToDictionary(section => section.key, StringComparer.Ordinal);
+            var gates = document.gates.ToDictionary(gate => gate.key, StringComparer.Ordinal);
+            var unique = new HashSet<string>(sections.Keys, StringComparer.Ordinal);
+            foreach (var gate in document.gates)
+                if (!unique.Add(gate.key)) throw new InvalidOperationException($"Duplicated gate {gate.key}.");
+            foreach (var node in document.nodes)
             {
-                if (row == null || (uint)row.line >= LineCount || catalog.Lines[(int)row.line] != null)
-                    throw new InvalidOperationException("Invalid or duplicated RAID-019 perk line.");
-                ValidateRow(row, keys);
-                catalog.Lines[(int)row.line] = row;
+                if (!unique.Add(node.key) || !Enum.TryParse(node.line, out SkillLine line) || node.MaxRank < 1 ||
+                    node.MaxRank >= IdStride || node.prices.Length != node.MaxRank || node.rankDescriptions.Length != node.MaxRank ||
+                    node.prices.Any(price => !price.IsValid || price.IsEmpty) ||
+                    node.values.Any(value => !float.IsFinite(value)) ||
+                    (node.secondary.Length != 0 && node.secondary.Length != node.MaxRank))
+                    throw new InvalidOperationException($"Invalid progression definition {node.key}.");
+                node.Line = line;
+                node.Inputs = string.IsNullOrEmpty(node.gate) ? node.requires : gates[node.gate].requires;
+                catalog.Lines.Add(line, node);
+                catalog.Keys.Add(node.key, node);
             }
 
-            var nodes = new List<SkillNode>(BranchCount * NodesPerBranch);
-            foreach (var row in catalog.Lines)
+            var purchases = new List<SkillNode>();
+            foreach (var node in document.nodes)
             {
-                int maxRank = MaxRank(row.line);
-                for (int rank = 1; rank <= maxRank; rank++)
+                var prerequisites = new List<SkillId>();
+                foreach (string key in node.Inputs)
                 {
-                    int stage = maxRank == 10 ? (rank + 1) / 2 : maxRank == 1 ? 5 : rank;
-                    var requirements = new List<SkillId>();
-                    if (rank > 1) requirements.Add(Id(row.line, rank - 1));
-                    foreach (var milestone in row.milestones ?? Array.Empty<SkillRequirement>())
-                    {
-                        if (milestone.atRank != rank) continue;
-                        var requirement = Id(milestone.line, milestone.rank);
-                        if (requirement == SkillId.None || requirements.Contains(requirement))
-                            throw new InvalidOperationException($"Invalid milestone on {row.key}.{rank}.");
-                        requirements.Add(requirement);
-                    }
-                    if (maxRank == 1 && requirements.Count < 3)
-                        throw new InvalidOperationException($"Capstone {row.key} needs at least three milestones.");
-                    var node = new SkillNode(row, rank, stage, Price(row, rank, stage), requirements.ToArray());
-                    catalog.ById[(int)node.Id] = node;
-                    nodes.Add(node);
+                    if (!catalog.Keys.TryGetValue(key, out var parent) || parent.branch != node.branch || parent.team != node.team)
+                        throw new InvalidOperationException($"Invalid prerequisite {key} for {node.key}.");
+                    prerequisites.Add(WireId(parent.Line, parent.MaxRank));
+                }
+                for (int rank = 1; rank <= node.MaxRank; rank++)
+                {
+                    var id = WireId(node.Line, rank);
+                    var required = rank == 1 ? prerequisites.ToArray() : new[] { WireId(node.Line, rank - 1) };
+                    var purchase = new SkillNode(node, rank, id, required);
+                    catalog.Purchases.Add(id, purchase);
+                    purchases.Add(purchase);
                 }
             }
 
-            var state = new byte[catalog.ById.Length];
-            foreach (var node in nodes) Visit(node, catalog.ById, state);
-            catalog.Nodes = nodes.AsReadOnly();
-            return catalog;
-        }
-
-        static void ValidateRow(SkillLineTuning row, HashSet<string> keys)
-        {
-            int maxRank = MaxRank(row.line);
-            if (string.IsNullOrWhiteSpace(row.key) || !keys.Add(row.key) || string.IsNullOrWhiteSpace(row.title) ||
-                string.IsNullOrWhiteSpace(row.effect) || row.ranks == null || row.ranks.Length != maxRank ||
-                !row.firstCost.IsValid || row.firstCost.IsEmpty || !row.extraPerStage.IsValid ||
-                row.growthPercent is < 1 or > 100 || row.stageGrowthPercent is < 0 or > 40 ||
-                !Enum.IsDefined(typeof(SkillUnit), row.unit))
-                throw new InvalidOperationException($"Invalid tuning for {row.line}.");
-
-            for (int i = 0; i < row.ranks.Length; i++)
-                if (row.ranks[i].magnitude <= 0 || (i > 0 && row.ranks[i].magnitude < row.ranks[i - 1].magnitude))
-                    throw new InvalidOperationException($"Invalid magnitude at rank {i + 1} of {row.key}.");
-            foreach (var milestone in row.milestones ?? Array.Empty<SkillRequirement>())
-                if (milestone.atRank <= 0 || milestone.atRank > maxRank)
-                    throw new InvalidOperationException($"Invalid milestone rank on {row.key}.");
-        }
-
-        static void Visit(SkillNode node, SkillNode[] lookup, byte[] state)
-        {
-            int id = (int)node.Id;
-            if (state[id] == 2) return;
-            if (state[id] == 1) throw new InvalidOperationException($"Cyclic prerequisites on {node.Key}.");
-            state[id] = 1;
-            foreach (var requirement in node.Requirements)
+            var available = new HashSet<SkillId>();
+            while (true)
             {
-                var other = lookup[(int)requirement];
-                if (other == null || other.Branch != node.Branch || other.Team != node.Team)
-                    throw new InvalidOperationException($"Prerequisites cross sector or ownership on {node.Key}.");
-                Visit(other, lookup, state);
+                int count = available.Count;
+                foreach (var node in purchases)
+                    if (node.Requirements.All(available.Contains)) available.Add(node.Id);
+                if (available.Count == purchases.Count) break;
+                if (available.Count == count) throw new InvalidOperationException("Unreachable progression node.");
             }
-            state[id] = 2;
-        }
-
-        static MaterialCost Price(SkillLineTuning row, int rank, int stage)
-        {
-            decimal factor = 1m + (stage - 1) * row.stageGrowthPercent * .01m;
-            for (int i = 1; i < rank; i++) factor *= 1m + row.growthPercent * .01m;
-            int Scale(int basis, int staged) => checked((int)Math.Ceiling(basis * factor) + staged * (stage - 1));
-            var initial = row.firstCost;
-            var extra = row.extraPerStage;
-            return new MaterialCost(Scale(initial.biomass, extra.biomass), Scale(initial.chitin, extra.chitin),
-                Scale(initial.scrap, extra.scrap), Scale(initial.electronics, extra.electronics));
+            catalog.Nodes = purchases.AsReadOnly();
+            catalog.Branches = BranchKeys.Select((key, index) => new SkillBranch(index, sections[key].title, sections[key].title)).ToArray();
+            return catalog;
         }
     }
 }

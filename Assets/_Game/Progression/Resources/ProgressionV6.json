@@ -1,0 +1,5150 @@
+{
+  "version": "V6",
+  "sections": [
+    {
+      "key": "progression",
+      "title": "Прокачка",
+      "parent": ""
+    },
+    {
+      "key": "personal",
+      "title": "Индивидуальная прокачка",
+      "parent": "progression"
+    },
+    {
+      "key": "team",
+      "title": "Командная прокачка",
+      "parent": "progression"
+    },
+    {
+      "key": "harpoon",
+      "title": "Гарпун",
+      "parent": "personal"
+    },
+    {
+      "key": "suit",
+      "title": "Костюм и снаряжение",
+      "parent": "personal"
+    },
+    {
+      "key": "fins",
+      "title": "Ласты",
+      "parent": "personal"
+    },
+    {
+      "key": "ship",
+      "title": "Подлодка",
+      "parent": "team"
+    },
+    {
+      "key": "logistics",
+      "title": "Контейнер и логистика",
+      "parent": "team"
+    },
+    {
+      "key": "process",
+      "title": "Переработка",
+      "parent": "team"
+    },
+    {
+      "key": "feed",
+      "title": "Кормление монстра",
+      "parent": "team"
+    },
+    {
+      "key": "gosha",
+      "title": "Гоша",
+      "parent": "team"
+    },
+    {
+      "key": "technology",
+      "title": "Технологии и изобретения",
+      "parent": "team"
+    },
+    {
+      "key": "active",
+      "title": "Активная рыбалка",
+      "parent": "technology"
+    },
+    {
+      "key": "passive",
+      "title": "Пассивная добыча",
+      "parent": "technology"
+    },
+    {
+      "key": "hunt",
+      "title": "Охота на монстров",
+      "parent": "technology"
+    },
+    {
+      "key": "industry",
+      "title": "Промышленное оборудование",
+      "parent": "technology"
+    }
+  ],
+  "gates": [
+    {
+      "key": "and.harpoon.release",
+      "branch": 0,
+      "requires": [
+        "harpoon.brake",
+        "harpoon.damper1"
+      ]
+    },
+    {
+      "key": "and.harpoon.pierce",
+      "branch": 0,
+      "requires": [
+        "harpoon.stopper",
+        "harpoon.shaft1"
+      ]
+    },
+    {
+      "key": "and.suit.aircap",
+      "branch": 1,
+      "requires": [
+        "suit.seal1",
+        "suit.surge1"
+      ]
+    },
+    {
+      "key": "and.suit.exp",
+      "branch": 1,
+      "requires": [
+        "suit.pressure1",
+        "suit.armor1",
+        "suit.hp1"
+      ]
+    },
+    {
+      "key": "and.ship.deep",
+      "branch": 3,
+      "requires": [
+        "ship.hull1",
+        "ship.med1",
+        "ship.aid1"
+      ]
+    },
+    {
+      "key": "and.logistics.loader",
+      "branch": 4,
+      "requires": [
+        "logistics.cage1",
+        "logistics.winch1"
+      ]
+    },
+    {
+      "key": "and.logistics.double",
+      "branch": 4,
+      "requires": [
+        "logistics.loader",
+        "logistics.return"
+      ]
+    },
+    {
+      "key": "and.gosha.fetch",
+      "branch": 7,
+      "requires": [
+        "gosha.signal1",
+        "gosha.speed1",
+        "gosha.searchRadius"
+      ]
+    },
+    {
+      "key": "and.process.sep1",
+      "branch": 5,
+      "requires": [
+        "process.metal1",
+        "process.bio1",
+        "process.chitin1",
+        "process.elec1"
+      ]
+    },
+    {
+      "key": "and.dynamite.catch",
+      "branch": 8,
+      "requires": [
+        "dynamite.zone1",
+        "dynamite.quality1"
+      ]
+    },
+    {
+      "key": "and.vacuum.industrial",
+      "branch": 9,
+      "requires": [
+        "vacuum.suction1",
+        "vacuum.bin1"
+      ]
+    },
+    {
+      "key": "and.net.reel",
+      "branch": 10,
+      "requires": [
+        "net.bin1",
+        "net.area1",
+        "net.mesh1"
+      ]
+    },
+    {
+      "key": "and.trap.network",
+      "branch": 11,
+      "requires": [
+        "trap.bait1",
+        "trap.bin1",
+        "trap.count1"
+      ]
+    },
+    {
+      "key": "and.lure.selective",
+      "branch": 12,
+      "requires": [
+        "lure.range1",
+        "lure.power1"
+      ]
+    },
+    {
+      "key": "and.monster.transport",
+      "branch": 13,
+      "requires": [
+        "monster.tow",
+        "monster.decoy"
+      ]
+    },
+    {
+      "key": "and.magnet.auto",
+      "branch": 14,
+      "requires": [
+        "magnet.radius1",
+        "magnet.load1"
+      ]
+    },
+    {
+      "key": "and.oxygen.regen",
+      "branch": 15,
+      "requires": [
+        "oxygen.tank1",
+        "oxygen.speed1"
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "key": "harpoon.reel1",
+      "title": "Катушка",
+      "effect": "+3/6/12/24/48 % к скорости смотки",
+      "branch": 0,
+      "line": "Reel",
+      "team": false,
+      "requires": [],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 6,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 11,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 18,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 44,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к скорости смотки",
+        "+6 % к скорости смотки",
+        "+12 % к скорости смотки",
+        "+24 % к скорости смотки",
+        "+48 % к скорости смотки"
+      ]
+    },
+    {
+      "key": "harpoon.brake",
+      "title": "Муфта",
+      "effect": "−3/6/12/24/48 % к росту натяжения при смотке",
+      "branch": 0,
+      "line": "Brake",
+      "team": false,
+      "requires": [
+        "harpoon.reel1"
+      ],
+      "gate": "",
+      "unit": "reduction",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 10,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 17,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 27,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 64,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "−3 % к росту натяжения при смотке",
+        "−6 % к росту натяжения при смотке",
+        "−12 % к росту натяжения при смотке",
+        "−24 % к росту натяжения при смотке",
+        "−48 % к росту натяжения при смотке"
+      ]
+    },
+    {
+      "key": "harpoon.cable1",
+      "title": "Трос",
+      "effect": "+3/6/12/24/48 % к допустимой нагрузке",
+      "branch": 0,
+      "line": "Cable",
+      "team": false,
+      "requires": [],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 6,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 11,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 18,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 44,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к допустимой нагрузке",
+        "+6 % к допустимой нагрузке",
+        "+12 % к допустимой нагрузке",
+        "+24 % к допустимой нагрузке",
+        "+48 % к допустимой нагрузке"
+      ]
+    },
+    {
+      "key": "harpoon.damper1",
+      "title": "Амортизатор",
+      "effect": "−3/6/12/24/48 % к смещению водолаза",
+      "branch": 0,
+      "line": "Damper",
+      "team": false,
+      "requires": [
+        "harpoon.cable1"
+      ],
+      "gate": "",
+      "unit": "reduction",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 10,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 17,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 27,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 64,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "−3 % к смещению водолаза",
+        "−6 % к смещению водолаза",
+        "−12 % к смещению водолаза",
+        "−24 % к смещению водолаза",
+        "−48 % к смещению водолаза"
+      ]
+    },
+    {
+      "key": "harpoon.release.cooldown",
+      "title": "Аварийная муфта (перезарядка)",
+      "effect": "Перезарядка через 120/60/30 секунд",
+      "branch": 0,
+      "line": "ReleaseCooldown",
+      "team": false,
+      "requires": [],
+      "gate": "and.harpoon.release",
+      "unit": "seconds",
+      "values": [
+        120.0,
+        60.0,
+        30.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": true,
+      "rankDescriptions": [
+        "Перезарядка через 120 секунд",
+        "Перезарядка через 60 секунд",
+        "Перезарядка через 30 секунд"
+      ]
+    },
+    {
+      "key": "harpoon.sharp1",
+      "title": "Наконечник",
+      "effect": "+3/6/12/24/48 % к расходу стамины рыбы",
+      "branch": 0,
+      "line": "Tip",
+      "team": false,
+      "requires": [],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 6,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 11,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 18,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 44,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к расходу стамины рыбы",
+        "+6 % к расходу стамины рыбы",
+        "+12 % к расходу стамины рыбы",
+        "+24 % к расходу стамины рыбы",
+        "+48 % к расходу стамины рыбы"
+      ]
+    },
+    {
+      "key": "harpoon.shaft1",
+      "title": "Стержень",
+      "effect": "+3/6/12/24/48 % к дальности выстрела",
+      "branch": 0,
+      "line": "HarpoonRange",
+      "team": false,
+      "requires": [
+        "harpoon.sharp1"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 10,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 17,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 27,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 64,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к дальности выстрела",
+        "+6 % к дальности выстрела",
+        "+12 % к дальности выстрела",
+        "+24 % к дальности выстрела",
+        "+48 % к дальности выстрела"
+      ]
+    },
+    {
+      "key": "harpoon.stopper",
+      "title": "Шарнирный упор",
+      "effect": "-12/24/48 % к сопротивлению рыбы",
+      "branch": 0,
+      "line": "HarpoonResistance",
+      "team": false,
+      "requires": [
+        "harpoon.sharp1"
+      ],
+      "gate": "",
+      "unit": "reduction",
+      "values": [
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 10,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 17,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 27,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": true,
+      "rankDescriptions": [
+        "-12 % к сопротивлению рыбы",
+        "-24 % к сопротивлению рыбы",
+        "-48 % к сопротивлению рыбы"
+      ]
+    },
+    {
+      "key": "harpoon.pierce",
+      "title": "Сквозной наконечник",
+      "effect": "Дополнительно пронзает 1/2/4 цели",
+      "branch": 0,
+      "line": "HarpoonPierce",
+      "team": false,
+      "requires": [],
+      "gate": "and.harpoon.pierce",
+      "unit": "count",
+      "values": [
+        1.0,
+        2.0,
+        4.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 1
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "blocker": "Требуется поддержка нескольких рыб на одном гарпуне.",
+      "rankDescriptions": [
+        "Дополнительно пронзает 1 цели",
+        "Дополнительно пронзает 2 цели",
+        "Дополнительно пронзает 4 цели"
+      ]
+    },
+    {
+      "key": "harpoon.release.tension",
+      "title": "Аварийная муфта (автосброс)",
+      "effect": "Автосброс натяжения до 48/24/12/6/3 %",
+      "branch": 0,
+      "line": "ReleaseTension",
+      "team": false,
+      "requires": [],
+      "gate": "and.harpoon.release",
+      "unit": "percent",
+      "values": [
+        48.0,
+        24.0,
+        12.0,
+        6.0,
+        3.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 62,
+          "chitin": 10,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 90,
+          "chitin": 13,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": true,
+      "rankDescriptions": [
+        "Автосброс натяжения до 48 %",
+        "Автосброс натяжения до 24 %",
+        "Автосброс натяжения до 12 %",
+        "Автосброс натяжения до 6 %",
+        "Автосброс натяжения до 3 %"
+      ]
+    },
+    {
+      "key": "suit.air1",
+      "title": "Баллоны",
+      "effect": "+3/6/12/24/48 % к ёмкости O₂",
+      "branch": 1,
+      "line": "Oxygen",
+      "team": false,
+      "requires": [],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 6,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 11,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 18,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 44,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к ёмкости O2",
+        "+6 % к ёмкости O2",
+        "+12 % к ёмкости O2",
+        "+24 % к ёмкости O2",
+        "+48 % к ёмкости O2"
+      ]
+    },
+    {
+      "key": "suit.seal1",
+      "title": "Клапаны",
+      "effect": "−3/6/12/24/48 % к расходу O₂ от стресса",
+      "branch": 1,
+      "line": "Seal",
+      "team": false,
+      "requires": [
+        "suit.air1"
+      ],
+      "gate": "",
+      "unit": "reduction",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 10,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 17,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 27,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 64,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "−3 % к расходу O2 от стресса",
+        "−6 % к расходу O2 от стресса",
+        "−12 % к расходу O2 от стресса",
+        "−24 % к расходу O2 от стресса",
+        "−48 % к расходу O2 от стресса"
+      ]
+    },
+    {
+      "key": "suit.aircap",
+      "title": "Второе дыхание",
+      "effect": "+0,3/0,6/1,2 % O₂ за пойманную рыбу гарпуном",
+      "branch": 1,
+      "line": "SecondWind",
+      "team": false,
+      "requires": [],
+      "gate": "and.suit.aircap",
+      "unit": "percent",
+      "values": [
+        0.3,
+        0.6,
+        1.2
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+0,3 % O2 за пойманную рыбу гарпуном",
+        "+0,6 % O2 за пойманную рыбу гарпуном",
+        "+1,2 % O2 за пойманную рыбу гарпуном"
+      ]
+    },
+    {
+      "key": "suit.pressure1",
+      "title": "Давление",
+      "effect": "+30/60/120/240/480/960 м безопасной глубины",
+      "branch": 1,
+      "line": "Pressure",
+      "team": false,
+      "requires": [],
+      "gate": "",
+      "unit": "metres",
+      "values": [
+        30.0,
+        60.0,
+        120.0,
+        240.0,
+        480.0,
+        960.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 6,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 11,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 18,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 44,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 65,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": true,
+      "rankDescriptions": [
+        "+30 м безопасной глубины",
+        "+60 м безопасной глубины",
+        "+120 м безопасной глубины",
+        "+240 м безопасной глубины",
+        "+480 м безопасной глубины",
+        "+960 м безопасной глубины"
+      ]
+    },
+    {
+      "key": "suit.armor1",
+      "title": "Защитные пластины",
+      "effect": "−3/6/12/24/48 % потери O₂ от атак",
+      "branch": 1,
+      "line": "Armor",
+      "team": false,
+      "requires": [],
+      "gate": "",
+      "unit": "reduction",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 6,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 11,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 18,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 44,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "−3 % потери O2 от атак",
+        "−6 % потери O2 от атак",
+        "−12 % потери O2 от атак",
+        "−24 % потери O2 от атак",
+        "−48 % потери O2 от атак"
+      ]
+    },
+    {
+      "key": "suit.exp",
+      "title": "Невидимость у костюма (но потеря улова)",
+      "effect": "3/6/12 секунд невидимости и −24/48/96 % потери улова",
+      "branch": 1,
+      "line": "SuitCloak",
+      "team": false,
+      "requires": [],
+      "gate": "and.suit.exp",
+      "unit": "seconds",
+      "values": [
+        3.0,
+        6.0,
+        12.0
+      ],
+      "secondary": [
+        24,
+        48,
+        96
+      ],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": true,
+      "rankDescriptions": [
+        "3 секунд невидимости и −24 % потери улова",
+        "6 секунд невидимости и −48 % потери улова",
+        "12 секунд невидимости и −96 % потери улова"
+      ]
+    },
+    {
+      "key": "suit.pocket1",
+      "title": "Подсумки",
+      "effect": "+1/1/1/1/1 карман для инвентаря",
+      "branch": 1,
+      "line": "Pockets",
+      "team": false,
+      "requires": [],
+      "gate": "",
+      "unit": "count",
+      "values": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 6,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 11,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 18,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 44,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+1 к общему числу слотов",
+        "+2 к общему числу слотов",
+        "+3 к общему числу слотов",
+        "+4 к общему числу слотов",
+        "+5 к общему числу слотов"
+      ]
+    },
+    {
+      "key": "suit.clipcap",
+      "title": "Универсальные подсумки",
+      "effect": "Любой большой предмет занимает 1 слот",
+      "branch": 1,
+      "line": "UniversalPocket",
+      "team": false,
+      "requires": [
+        "suit.stack1"
+      ],
+      "gate": "",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 10,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "Любой большой предмет занимает 1 слот"
+      ]
+    },
+    {
+      "key": "suit.scan",
+      "title": "Наручный сканер",
+      "effect": "+ 3/6/12/24 м к радиусу",
+      "branch": 1,
+      "line": "Scanner",
+      "team": false,
+      "requires": [],
+      "gate": "",
+      "unit": "metres",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 6,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 11,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 18,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": true,
+      "rankDescriptions": [
+        "+ 3 м к радиусу",
+        "+ 6 м к радиусу",
+        "+ 12 м к радиусу",
+        "+ 24 м к радиусу"
+      ]
+    },
+    {
+      "key": "suit.surge1",
+      "title": "Аварийное ускорение",
+      "effect": "Ускорение передвижения при O₂ ≤ 3/6/12%",
+      "branch": 1,
+      "line": "OxygenSurge",
+      "team": false,
+      "requires": [
+        "suit.air1"
+      ],
+      "gate": "",
+      "unit": "percent",
+      "values": [
+        3.0,
+        6.0,
+        12.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 10,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 17,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 27,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": true,
+      "rankDescriptions": [
+        "Ускорение передвижения при O2 ≤ 3%",
+        "Ускорение передвижения при O2 ≤ 6%",
+        "Ускорение передвижения при O2 ≤ 12%"
+      ]
+    },
+    {
+      "key": "suit.hp1",
+      "title": "Защитная подкладка",
+      "effect": "−3/6/12/24/48 % урона HP от монстров",
+      "branch": 1,
+      "line": "SuitLining",
+      "team": false,
+      "requires": [],
+      "gate": "",
+      "unit": "metres",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 6,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 11,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 18,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 44,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "−3 % урона HP от монстров",
+        "−6 % урона HP от монстров",
+        "−12 % урона HP от монстров",
+        "−24 % урона HP от монстров",
+        "−48 % урона HP от монстров"
+      ]
+    },
+    {
+      "key": "suit.stack1",
+      "title": "Укладка улова",
+      "effect": "+1/3/6/12 рыб в одном слоте",
+      "branch": 1,
+      "line": "CatchStack",
+      "team": false,
+      "requires": [
+        "suit.pocket1"
+      ],
+      "gate": "",
+      "unit": "count",
+      "values": [
+        1.0,
+        3.0,
+        6.0,
+        12.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 10,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 17,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 27,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+1 рыб в одном слоте",
+        "+3 рыб в одном слоте",
+        "+6 рыб в одном слоте",
+        "+12 рыб в одном слоте"
+      ]
+    },
+    {
+      "key": "suit.lightrange1",
+      "title": "Дальность фонарика",
+      "effect": "+3/6/12 м к дальности фонарика",
+      "branch": 1,
+      "line": "FlashRange",
+      "team": false,
+      "requires": [],
+      "gate": "",
+      "unit": "metres",
+      "values": [
+        3.0,
+        6.0,
+        12.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 6,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 11,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 18,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 м к дальности фонарика",
+        "+6 м к дальности фонарика",
+        "+12 м к дальности фонарика"
+      ]
+    },
+    {
+      "key": "suit.lightwidth1",
+      "title": "Ширина фонарика",
+      "effect": "+2/4/8 м к радиусу освещения",
+      "branch": 1,
+      "line": "FlashWidth",
+      "team": false,
+      "requires": [],
+      "gate": "",
+      "unit": "metres",
+      "values": [
+        2.0,
+        4.0,
+        8.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 6,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 11,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 18,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+2 м к радиусу освещения",
+        "+4 м к радиусу освещения",
+        "+8 м к радиусу освещения"
+      ]
+    },
+    {
+      "key": "fins.fins1",
+      "title": "Ласты",
+      "effect": "+3/6/12/24/48 % к скорости плавания",
+      "branch": 2,
+      "line": "Fins",
+      "team": false,
+      "requires": [],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 6,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 11,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 18,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 44,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к скорости плавания",
+        "+6 % к скорости плавания",
+        "+12 % к скорости плавания",
+        "+24 % к скорости плавания",
+        "+48 % к скорости плавания"
+      ]
+    },
+    {
+      "key": "fins.cargo1",
+      "title": "Штраф к скорости с грузом",
+      "effect": "−3/6/12/24/48% штрафа к скорости с грузом",
+      "branch": 2,
+      "line": "CargoCarry",
+      "team": false,
+      "requires": [
+        "fins.fins1"
+      ],
+      "gate": "",
+      "unit": "seconds",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 10,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 17,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 27,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 64,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "−3% штрафа к скорости с грузом",
+        "−6% штрафа к скорости с грузом",
+        "−12% штрафа к скорости с грузом",
+        "−24% штрафа к скорости с грузом",
+        "−48% штрафа к скорости с грузом"
+      ]
+    },
+    {
+      "key": "fins.tow",
+      "title": "Магнит",
+      "effect": "Притягивает предметы в радиусе 1/2/4/8 м",
+      "branch": 2,
+      "line": "PersonalMagnet",
+      "team": false,
+      "requires": [
+        "fins.cargo1"
+      ],
+      "gate": "",
+      "unit": "metres",
+      "values": [
+        1.0,
+        2.0,
+        4.0,
+        8.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 10,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 17,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 27,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "Притягивает предметы в радиусе 1 м",
+        "Притягивает предметы в радиусе 2 м",
+        "Притягивает предметы в радиусе 4 м",
+        "Притягивает предметы в радиусе 8 м"
+      ]
+    },
+    {
+      "key": "ship.hull1",
+      "title": "Корпус",
+      "effect": "+100/500/700/900/1200 м к запасу глубины",
+      "branch": 3,
+      "line": "Hull",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "metres",
+      "values": [
+        100.0,
+        500.0,
+        700.0,
+        900.0,
+        1200.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 5,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 12,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 17,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 24,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+100 м к запасу глубины",
+        "+500 м к запасу глубины",
+        "+700 м к запасу глубины",
+        "+900 м к запасу глубины",
+        "+1200 м к запасу глубины"
+      ]
+    },
+    {
+      "key": "ship.med1",
+      "title": "Заправочная станция",
+      "effect": "+3/6/12/24/48 % к скорости восстановления O₂",
+      "branch": 3,
+      "line": "ShipOxygen",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 5,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 12,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 17,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 24,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к скорости восстановления O2",
+        "+6 % к скорости восстановления O2",
+        "+12 % к скорости восстановления O2",
+        "+24 % к скорости восстановления O2",
+        "+48 % к скорости восстановления O2"
+      ]
+    },
+    {
+      "key": "ship.aid1",
+      "title": "Медицинский блок",
+      "effect": "+3/6/12/24/48 % к скорости восстановления HP",
+      "branch": 3,
+      "line": "Medical",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 5,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 12,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 17,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 24,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к скорости восстановления HP",
+        "+6 % к скорости восстановления HP",
+        "+12 % к скорости восстановления HP",
+        "+24 % к скорости восстановления HP",
+        "+48 % к скорости восстановления HP"
+      ]
+    },
+    {
+      "key": "ship.light1",
+      "title": "Бортовое освещение",
+      "effect": "+3/6/12/24/48 % к дальности освещения",
+      "branch": 3,
+      "line": "Searchlights",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 15,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 25,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 40,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 62,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к дальности освещения",
+        "+6 % к дальности освещения",
+        "+12 % к дальности освещения",
+        "+24 % к дальности освещения",
+        "+48 % к дальности освещения"
+      ]
+    },
+    {
+      "key": "ship.airlock1",
+      "title": "Шлюз",
+      "effect": "−3/6/12/24/48 % времени штатного цикла",
+      "branch": 3,
+      "line": "Airlock",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "reduction",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 15,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 25,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 40,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 62,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "−3 % времени штатного цикла",
+        "−6 % времени штатного цикла",
+        "−12 % времени штатного цикла",
+        "−24 % времени штатного цикла",
+        "−48 % времени штатного цикла"
+      ]
+    },
+    {
+      "key": "ship.deep",
+      "title": "Экспедиционный комплекс",
+      "effect": "+8/16/32/64/128 % к восстановлению O₂ и HP; глубоководный рейс",
+      "branch": 3,
+      "line": "DeepVessel",
+      "team": true,
+      "requires": [],
+      "gate": "and.ship.deep",
+      "unit": "bonus",
+      "values": [
+        8.0,
+        16.0,
+        32.0,
+        64.0,
+        128.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 62,
+          "chitin": 10,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 90,
+          "chitin": 13,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+8 % к восстановлению O2 и HP; глубоководный рейс",
+        "+16 % к восстановлению O2 и HP; глубоководный рейс",
+        "+32 % к восстановлению O2 и HP; глубоководный рейс",
+        "+64 % к восстановлению O2 и HP; глубоководный рейс",
+        "+128 % к восстановлению O2 и HP; глубоководный рейс"
+      ]
+    },
+    {
+      "key": "ship.flood",
+      "title": "Световой периметр",
+      "effect": "+4/8/16/32 м к радиусу освещения зоны погрузки",
+      "branch": 3,
+      "line": "Floodlights",
+      "team": true,
+      "requires": [
+        "ship.light1"
+      ],
+      "gate": "",
+      "unit": "metres",
+      "values": [
+        4.0,
+        8.0,
+        16.0,
+        32.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 10,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 17,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 27,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 5,
+          "scrap": 1,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+4 м к радиусу освещения зоны погрузки",
+        "+8 м к радиусу освещения зоны погрузки",
+        "+16 м к радиусу освещения зоны погрузки",
+        "+32 м к радиусу освещения зоны погрузки"
+      ]
+    },
+    {
+      "key": "logistics.cage1",
+      "title": "Вместимость клети",
+      "effect": "+12/24/48/96/192 ед. вместимости клети",
+      "branch": 4,
+      "line": "Cage",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "count",
+      "values": [
+        12.0,
+        24.0,
+        48.0,
+        96.0,
+        192.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 15,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 25,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 40,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 62,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+12 ед. вместимости клети",
+        "+24 ед. вместимости клети",
+        "+48 ед. вместимости клети",
+        "+96 ед. вместимости клети",
+        "+192 ед. вместимости клети"
+      ]
+    },
+    {
+      "key": "logistics.winch1",
+      "title": "Скорость подъёмника",
+      "effect": "+3/6/12/24/48 % к скорости цикла клети",
+      "branch": 4,
+      "line": "Winch",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 15,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 25,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 40,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 62,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к скорости цикла клети",
+        "+6 % к скорости цикла клети",
+        "+12 % к скорости цикла клети",
+        "+24 % к скорости цикла клети",
+        "+48 % к скорости цикла клети"
+      ]
+    },
+    {
+      "key": "logistics.reservoir1",
+      "title": "Вместимость резервуара",
+      "effect": "+48/96/192/384/768 мест для рыбы",
+      "branch": 4,
+      "line": "Reservoir",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "metres",
+      "values": [
+        48.0,
+        96.0,
+        192.0,
+        384.0,
+        768.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 15,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 25,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 40,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 62,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+48 мест для рыбы",
+        "+96 мест для рыбы",
+        "+192 мест для рыбы",
+        "+384 мест для рыбы",
+        "+768 мест для рыбы"
+      ]
+    },
+    {
+      "key": "logistics.loader",
+      "title": "Автозапуск подъёма",
+      "effect": "Полная клеть поднимается сама",
+      "branch": 4,
+      "line": "HoistAuto",
+      "team": true,
+      "requires": [],
+      "gate": "and.logistics.loader",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 1,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "Полная клеть поднимается сама"
+      ]
+    },
+    {
+      "key": "logistics.return",
+      "title": "Быстрый возврат",
+      "effect": "−3/6/12/24 % времени возврата клети",
+      "branch": 4,
+      "line": "Industrial",
+      "team": true,
+      "requires": [
+        "logistics.winch1"
+      ],
+      "gate": "",
+      "unit": "reduction",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 10,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 17,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 27,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "−3 % времени возврата клети",
+        "−6 % времени возврата клети",
+        "−12 % времени возврата клети",
+        "−24 % времени возврата клети"
+      ]
+    },
+    {
+      "key": "logistics.guard1",
+      "title": "Прочность барьера",
+      "effect": "+3/6/12/24/48 % к прочности барьера",
+      "branch": 4,
+      "line": "CargoDefense",
+      "team": true,
+      "requires": [
+        "logistics.reservoir1"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 10,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 17,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 27,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 64,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к прочности барьера",
+        "+6 % к прочности барьера",
+        "+12 % к прочности барьера",
+        "+24 % к прочности барьера",
+        "+48 % к прочности барьера"
+      ]
+    },
+    {
+      "key": "logistics.double",
+      "title": "Дополнительные клети",
+      "effect": "2/4/8/16 клетей в подъёмнике",
+      "branch": 4,
+      "line": "HoistCages",
+      "team": true,
+      "requires": [],
+      "gate": "and.logistics.double",
+      "unit": "count",
+      "values": [
+        2.0,
+        4.0,
+        8.0,
+        16.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 62,
+          "chitin": 10,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "blocker": "Требуется подъёмник с несколькими клетями.",
+      "rankDescriptions": [
+        "2 клетей в подъёмнике",
+        "4 клетей в подъёмнике",
+        "8 клетей в подъёмнике",
+        "16 клетей в подъёмнике"
+      ]
+    },
+    {
+      "key": "gosha.signal1",
+      "title": "Пасть",
+      "effect": "+1/2/4 рыб за раз",
+      "branch": 7,
+      "line": "GoshaClaws",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "count",
+      "values": [
+        1.0,
+        2.0,
+        4.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 15,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 25,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+1 рыб за раз",
+        "+2 рыб за раз",
+        "+4 рыб за раз"
+      ]
+    },
+    {
+      "key": "gosha.speed1",
+      "title": "Скорость Гоши",
+      "effect": "+3/6/12/24/48 % к скорости плавания",
+      "branch": 7,
+      "line": "GoshaSpeed",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 15,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 25,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 40,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 62,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к скорости плавания",
+        "+6 % к скорости плавания",
+        "+12 % к скорости плавания",
+        "+24 % к скорости плавания",
+        "+48 % к скорости плавания"
+      ]
+    },
+    {
+      "key": "gosha.searchRadius",
+      "title": "Дальний плаватель",
+      "effect": "+10/20/40 м к радиусу от подлодки",
+      "branch": 7,
+      "line": "GoshaScent",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "metres",
+      "values": [
+        10.0,
+        20.0,
+        40.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 15,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 25,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+10 м к радиусу от подлодки",
+        "+20 м к радиусу от подлодки",
+        "+40 м к радиусу от подлодки"
+      ]
+    },
+    {
+      "key": "gosha.fetch",
+      "title": "Самостоятельность",
+      "effect": "I — доставка в клеть; II — в резервуар",
+      "branch": 7,
+      "line": "GoshaAutonomy",
+      "team": true,
+      "requires": [],
+      "gate": "and.gosha.fetch",
+      "unit": "ability",
+      "values": [
+        1,
+        2
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "Доставляет рыбу в клеть",
+        "Доставляет рыбу в резервуар"
+      ]
+    },
+    {
+      "key": "gosha.delivery",
+      "title": "Сборщик хлама",
+      "effect": "Гоша приносит мусор, а не только рыбу",
+      "branch": 7,
+      "line": "GoshaDelivery",
+      "team": true,
+      "requires": [
+        "gosha.fetch"
+      ],
+      "gate": "",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 10,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "Гоша приносит мусор, а не только рыбу"
+      ]
+    },
+    {
+      "key": "gosha.wait",
+      "title": "Вожак стаи",
+      "effect": "1/2/4 помощника Гоши",
+      "branch": 7,
+      "line": "GoshaHelpers",
+      "team": true,
+      "requires": [
+        "gosha.delivery"
+      ],
+      "gate": "",
+      "unit": "count",
+      "values": [
+        1.0,
+        2.0,
+        4.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 10,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 17,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 27,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "blocker": "Требуется поддержка нескольких помощников Гоши.",
+      "rankDescriptions": [
+        "1 помощника Гоши",
+        "2 помощника Гоши",
+        "4 помощника Гоши"
+      ]
+    },
+    {
+      "key": "process.metal1",
+      "title": "Металлолом",
+      "effect": "+3/6/12/24/48 % к выходу металлолома",
+      "branch": 5,
+      "line": "Scrap",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "metres",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 15,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 25,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 40,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 62,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к выходу металлолома",
+        "+6 % к выходу металлолома",
+        "+12 % к выходу металлолома",
+        "+24 % к выходу металлолома",
+        "+48 % к выходу металлолома"
+      ]
+    },
+    {
+      "key": "process.bio1",
+      "title": "Биомасса",
+      "effect": "+3/6/12/24/48 % к выходу биомассы",
+      "branch": 5,
+      "line": "Biomass",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 15,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 25,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 40,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 62,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к выходу биомассы",
+        "+6 % к выходу биомассы",
+        "+12 % к выходу биомассы",
+        "+24 % к выходу биомассы",
+        "+48 % к выходу биомассы"
+      ]
+    },
+    {
+      "key": "process.chitin1",
+      "title": "Хитин",
+      "effect": "+3/6/12/24/48 % к выходу хитина",
+      "branch": 5,
+      "line": "Chitin",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 15,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 25,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 40,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 62,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к выходу хитина",
+        "+6 % к выходу хитина",
+        "+12 % к выходу хитина",
+        "+24 % к выходу хитина",
+        "+48 % к выходу хитина"
+      ]
+    },
+    {
+      "key": "process.elec1",
+      "title": "Электроника",
+      "effect": "+3/6/12/24/48 % к выходу электроники",
+      "branch": 5,
+      "line": "Electronics",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 15,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 25,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 40,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 62,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к выходу электроники",
+        "+6 % к выходу электроники",
+        "+12 % к выходу электроники",
+        "+24 % к выходу электроники",
+        "+48 % к выходу электроники"
+      ]
+    },
+    {
+      "key": "process.sep1",
+      "title": "Сепаратор",
+      "effect": "+3/6/12/24/48 % к выходу всех материалов",
+      "branch": 5,
+      "line": "Separator",
+      "team": true,
+      "requires": [],
+      "gate": "and.process.sep1",
+      "unit": "metres",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 62,
+          "chitin": 10,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 90,
+          "chitin": 13,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к выходу всех материалов",
+        "+6 % к выходу всех материалов",
+        "+12 % к выходу всех материалов",
+        "+24 % к выходу всех материалов",
+        "+48 % к выходу всех материалов"
+      ]
+    },
+    {
+      "key": "feed.prep1",
+      "title": "Насыщение",
+      "effect": "+3/6/12/24/48 % насыщения от рыбы",
+      "branch": 6,
+      "line": "Nutrition",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 15,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 25,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 40,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 62,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % насыщения от рыбы",
+        "+6 % насыщения от рыбы",
+        "+12 % насыщения от рыбы",
+        "+24 % насыщения от рыбы",
+        "+48 % насыщения от рыбы"
+      ]
+    },
+    {
+      "key": "feed.timer.window",
+      "title": "Время кормления",
+      "effect": "+30/60/120 с к минимуму и максимуму окна кормления",
+      "branch": 6,
+      "line": "Satiety",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "seconds",
+      "values": [
+        30.0,
+        60.0,
+        120.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 15,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 25,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": false,
+      "rankDescriptions": [
+        "+30 с к минимуму и максимуму окна кормления",
+        "+60 с к минимуму и максимуму окна кормления",
+        "+120 с к минимуму и максимуму окна кормления"
+      ]
+    },
+    {
+      "key": "dynamite",
+      "title": "Динамит",
+      "effect": "Массовый вылов рыбы",
+      "branch": 8,
+      "line": "TechDynamiteUnlock",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 12,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "charge",
+      "upgrade": "unlock",
+      "provisional": false,
+      "rankDescriptions": [
+        "Массовый вылов рыбы"
+      ]
+    },
+    {
+      "key": "dynamite.stock1",
+      "title": "Запас зарядов",
+      "effect": "+1/2/4 доступных заряда",
+      "branch": 8,
+      "line": "TechDynamiteLimit",
+      "team": true,
+      "requires": [
+        "dynamite"
+      ],
+      "gate": "",
+      "unit": "count",
+      "values": [
+        1.0,
+        2.0,
+        4.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "charge",
+      "upgrade": "limit",
+      "provisional": false,
+      "rankDescriptions": [
+        "+1 доступных заряда",
+        "+2 доступных заряда",
+        "+4 доступных заряда"
+      ]
+    },
+    {
+      "key": "dynamite.zone1",
+      "title": "Область вылова",
+      "effect": "+3/6/12/24/48 % к игровой области вылова",
+      "branch": 8,
+      "line": "TechDynamiteRange",
+      "team": true,
+      "requires": [
+        "dynamite"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "charge",
+      "upgrade": "range",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к игровой области вылова",
+        "+6 % к игровой области вылова",
+        "+12 % к игровой области вылова",
+        "+24 % к игровой области вылова",
+        "+48 % к игровой области вылова"
+      ]
+    },
+    {
+      "key": "dynamite.quality1",
+      "title": "Сохранение улова",
+      "effect": "−3/6/12/24/48 % потери ценности рыбы",
+      "branch": 8,
+      "line": "TechDynamiteQuality",
+      "team": true,
+      "requires": [
+        "dynamite"
+      ],
+      "gate": "",
+      "unit": "reduction",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "charge",
+      "upgrade": "quality",
+      "provisional": false,
+      "rankDescriptions": [
+        "−3 % потери ценности рыбы",
+        "−6 % потери ценности рыбы",
+        "−12 % потери ценности рыбы",
+        "−24 % потери ценности рыбы",
+        "−48 % потери ценности рыбы"
+      ]
+    },
+    {
+      "key": "dynamite.catch",
+      "title": "Щадящий промысел",
+      "effect": "Улов сохраняет 100% базовой ценности",
+      "branch": 8,
+      "line": "TechDynamiteGentle",
+      "team": true,
+      "requires": [],
+      "gate": "and.dynamite.catch",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 1,
+          "electronics": 0
+        }
+      ],
+      "item": "charge",
+      "upgrade": "gentle",
+      "provisional": false,
+      "rankDescriptions": [
+        "Улов сохраняет 100% базовой ценности"
+      ]
+    },
+    {
+      "key": "vacuum",
+      "title": "Рыбосос",
+      "effect": "Ручной сбор мелкой рыбы",
+      "branch": 9,
+      "line": "TechVacuumUnlock",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 2,
+          "scrap": 1,
+          "electronics": 0
+        }
+      ],
+      "item": "vacuum",
+      "upgrade": "unlock",
+      "provisional": false,
+      "rankDescriptions": [
+        "Ручной сбор мелкой рыбы"
+      ]
+    },
+    {
+      "key": "vacuum.suction1",
+      "title": "Насос",
+      "effect": "+3/6/12/24/48 % к силе всасывания",
+      "branch": 9,
+      "line": "TechVacuumSpeed",
+      "team": true,
+      "requires": [
+        "vacuum"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "vacuum",
+      "upgrade": "speed",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к силе всасывания",
+        "+6 % к силе всасывания",
+        "+12 % к силе всасывания",
+        "+24 % к силе всасывания",
+        "+48 % к силе всасывания"
+      ]
+    },
+    {
+      "key": "vacuum.bin1",
+      "title": "Контейнер",
+      "effect": "+6/12/24/48/96 % к вместимости",
+      "branch": 9,
+      "line": "TechVacuumCapacity",
+      "team": true,
+      "requires": [
+        "vacuum"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        6.0,
+        12.0,
+        24.0,
+        48.0,
+        96.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "vacuum",
+      "upgrade": "capacity",
+      "provisional": false,
+      "rankDescriptions": [
+        "+6 % к вместимости",
+        "+12 % к вместимости",
+        "+24 % к вместимости",
+        "+48 % к вместимости",
+        "+96 % к вместимости"
+      ]
+    },
+    {
+      "key": "vacuum.industrial",
+      "title": "Промышленный рыбосос",
+      "effect": "Автодобыча и отправка улова",
+      "branch": 9,
+      "line": "TechVacuumAuto",
+      "team": true,
+      "requires": [],
+      "gate": "and.vacuum.industrial",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 2,
+          "electronics": 0
+        }
+      ],
+      "item": "vacuum",
+      "upgrade": "auto",
+      "provisional": false,
+      "rankDescriptions": [
+        "Автодобыча и отправка улова"
+      ]
+    },
+    {
+      "key": "net",
+      "title": "Невод",
+      "effect": "Ручной захват косяка двумя игроками",
+      "branch": 10,
+      "line": "TechNetUnlock",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 14,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "net",
+      "upgrade": "unlock",
+      "provisional": false,
+      "rankDescriptions": [
+        "Ручной захват косяка двумя игроками"
+      ]
+    },
+    {
+      "key": "net.bin1",
+      "title": "Глубина сети",
+      "effect": "+6/12/24/48/96 % к вместимости",
+      "branch": 10,
+      "line": "TechNetCapacity",
+      "team": true,
+      "requires": [
+        "net"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        6.0,
+        12.0,
+        24.0,
+        48.0,
+        96.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "net",
+      "upgrade": "capacity",
+      "provisional": false,
+      "rankDescriptions": [
+        "+6 % к вместимости",
+        "+12 % к вместимости",
+        "+24 % к вместимости",
+        "+48 % к вместимости",
+        "+96 % к вместимости"
+      ]
+    },
+    {
+      "key": "net.area1",
+      "title": "Размер сети",
+      "effect": "+3/6/12/24/48 % к площади захвата",
+      "branch": 10,
+      "line": "TechNetRange",
+      "team": true,
+      "requires": [
+        "net"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "net",
+      "upgrade": "range",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к площади захвата",
+        "+6 % к площади захвата",
+        "+12 % к площади захвата",
+        "+24 % к площади захвата",
+        "+48 % к площади захвата"
+      ]
+    },
+    {
+      "key": "net.mesh1",
+      "title": "Прочность полотна",
+      "effect": "+3/6/12/24/48 % к прочности сети",
+      "branch": 10,
+      "line": "TechNetReinforced",
+      "team": true,
+      "requires": [
+        "net"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "net",
+      "upgrade": "reinforced",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к прочности сети",
+        "+6 % к прочности сети",
+        "+12 % к прочности сети",
+        "+24 % к прочности сети",
+        "+48 % к прочности сети"
+      ]
+    },
+    {
+      "key": "net.reel",
+      "title": "Автоматическое стягивание",
+      "effect": "Стягивание без ручной смотки",
+      "branch": 10,
+      "line": "TechNetAuto",
+      "team": true,
+      "requires": [],
+      "gate": "and.net.reel",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "net",
+      "upgrade": "auto",
+      "provisional": false,
+      "rankDescriptions": [
+        "Стягивание без ручной смотки"
+      ]
+    },
+    {
+      "key": "net.fixed",
+      "title": "Стационарный невод",
+      "effect": "Постоянная точка промысла",
+      "branch": 10,
+      "line": "TechNetCompact",
+      "team": true,
+      "requires": [
+        "net.reel"
+      ],
+      "gate": "",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "net",
+      "upgrade": "compact",
+      "provisional": false,
+      "rankDescriptions": [
+        "Постоянная точка промысла"
+      ]
+    },
+    {
+      "key": "net.industrial",
+      "title": "Промышленный невод",
+      "effect": "Автосбор и отправка улова",
+      "branch": 10,
+      "line": "TechNetDelivery",
+      "team": true,
+      "requires": [
+        "net.fixed"
+      ],
+      "gate": "",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 1
+        }
+      ],
+      "item": "net",
+      "upgrade": "delivery",
+      "provisional": false,
+      "rankDescriptions": [
+        "Автосбор и отправка улова"
+      ]
+    },
+    {
+      "key": "trap",
+      "title": "Рыбные ловушки",
+      "effect": "1 установка; ручной сбор улова",
+      "branch": 11,
+      "line": "TechTrapUnlock",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 12,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "trap",
+      "upgrade": "unlock",
+      "provisional": false,
+      "rankDescriptions": [
+        "1 установка; ручной сбор улова"
+      ]
+    },
+    {
+      "key": "trap.bait1",
+      "title": "Приманка",
+      "effect": "+6/12/24/48/96 % к скорости добычи",
+      "branch": 11,
+      "line": "TechTrapSpeed",
+      "team": true,
+      "requires": [
+        "trap"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        6.0,
+        12.0,
+        24.0,
+        48.0,
+        96.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "trap",
+      "upgrade": "speed",
+      "provisional": false,
+      "rankDescriptions": [
+        "+6 % к скорости добычи",
+        "+12 % к скорости добычи",
+        "+24 % к скорости добычи",
+        "+48 % к скорости добычи",
+        "+96 % к скорости добычи"
+      ]
+    },
+    {
+      "key": "trap.bin1",
+      "title": "Камера",
+      "effect": "+12/24/48/96/192 % к вместимости",
+      "branch": 11,
+      "line": "TechTrapCapacity",
+      "team": true,
+      "requires": [
+        "trap"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        12.0,
+        24.0,
+        48.0,
+        96.0,
+        192.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "trap",
+      "upgrade": "capacity",
+      "provisional": false,
+      "rankDescriptions": [
+        "+12 % к вместимости",
+        "+24 % к вместимости",
+        "+48 % к вместимости",
+        "+96 % к вместимости",
+        "+192 % к вместимости"
+      ]
+    },
+    {
+      "key": "trap.count1",
+      "title": "Количество ловушек",
+      "effect": "2/4/8 доступных установок",
+      "branch": 11,
+      "line": "TechTrapLimit",
+      "team": true,
+      "requires": [
+        "trap"
+      ],
+      "gate": "",
+      "unit": "count",
+      "values": [
+        2.0,
+        4.0,
+        8.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "trap",
+      "upgrade": "limit",
+      "provisional": false,
+      "rankDescriptions": [
+        "2 доступных установок",
+        "4 доступных установок",
+        "8 доступных установок"
+      ]
+    },
+    {
+      "key": "trap.network",
+      "title": "Промысловые ловушки",
+      "effect": "Автосбор ловушек и доставка рыбы на судно",
+      "branch": 11,
+      "line": "TechTrapDelivery",
+      "team": true,
+      "requires": [],
+      "gate": "and.trap.network",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 2,
+          "electronics": 0
+        }
+      ],
+      "item": "trap",
+      "upgrade": "delivery",
+      "provisional": false,
+      "rankDescriptions": [
+        "Автосбор ловушек и доставка рыбы на судно"
+      ]
+    },
+    {
+      "key": "lure",
+      "title": "Акустический манок",
+      "effect": "Ручное включение сигнала",
+      "branch": 12,
+      "line": "TechLureUnlock",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 1,
+          "electronics": 0
+        }
+      ],
+      "item": "lure",
+      "upgrade": "unlock",
+      "provisional": false,
+      "rankDescriptions": [
+        "Ручное включение сигнала"
+      ]
+    },
+    {
+      "key": "lure.range1",
+      "title": "Радиус сигнала",
+      "effect": "+3/6/12/24/48 % к радиусу",
+      "branch": 12,
+      "line": "TechLureRange",
+      "team": true,
+      "requires": [
+        "lure"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "lure",
+      "upgrade": "range",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к радиусу",
+        "+6 % к радиусу",
+        "+12 % к радиусу",
+        "+24 % к радиусу",
+        "+48 % к радиусу"
+      ]
+    },
+    {
+      "key": "lure.power1",
+      "title": "Эффективность",
+      "effect": "+3/6/12/24/48 % к эффективности привлечения",
+      "branch": 12,
+      "line": "TechLureQuality",
+      "team": true,
+      "requires": [
+        "lure"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "lure",
+      "upgrade": "quality",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к эффективности привлечения",
+        "+6 % к эффективности привлечения",
+        "+12 % к эффективности привлечения",
+        "+24 % к эффективности привлечения",
+        "+48 % к эффективности привлечения"
+      ]
+    },
+    {
+      "key": "lure.selective",
+      "title": "Селективный сигнал",
+      "effect": "Больше не привлекает монстров",
+      "branch": 12,
+      "line": "TechLureSelect",
+      "team": true,
+      "requires": [],
+      "gate": "and.lure.selective",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "lure",
+      "upgrade": "select",
+      "provisional": false,
+      "rankDescriptions": [
+        "Больше не привлекает монстров"
+      ]
+    },
+    {
+      "key": "lure.auto",
+      "title": "Автономный манок",
+      "effect": "Постоянная работа выбранного сигнала",
+      "branch": 12,
+      "line": "TechLureAuto",
+      "team": true,
+      "requires": [
+        "lure.selective"
+      ],
+      "gate": "",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "lure",
+      "upgrade": "auto",
+      "provisional": false,
+      "rankDescriptions": [
+        "Постоянная работа выбранного сигнала"
+      ]
+    },
+    {
+      "key": "monster",
+      "title": "Ловушка на монстров",
+      "effect": "Живая приманка; ручной захват; буксировка вдвоём",
+      "branch": 13,
+      "line": "TechMonsterUnlock",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 22,
+          "chitin": 4,
+          "scrap": 2,
+          "electronics": 0
+        }
+      ],
+      "item": "cage",
+      "upgrade": "unlock",
+      "provisional": false,
+      "rankDescriptions": [
+        "Живая приманка; ручной захват; буксировка вдвоём"
+      ]
+    },
+    {
+      "key": "monster.strength1",
+      "title": "Прочность клетки",
+      "effect": "+6/12/24/48/96 % к прочности",
+      "branch": 13,
+      "line": "TechMonsterReinforced",
+      "team": true,
+      "requires": [
+        "monster"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        6.0,
+        12.0,
+        24.0,
+        48.0,
+        96.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "cage",
+      "upgrade": "reinforced",
+      "provisional": false,
+      "rankDescriptions": [
+        "+6 % к прочности",
+        "+12 % к прочности",
+        "+24 % к прочности",
+        "+48 % к прочности",
+        "+96 % к прочности"
+      ]
+    },
+    {
+      "key": "monster.decoy",
+      "title": "Муляж",
+      "effect": "Муляж вместо игрока",
+      "branch": 13,
+      "line": "TechMonsterBait",
+      "team": true,
+      "requires": [
+        "monster"
+      ],
+      "gate": "",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "cage",
+      "upgrade": "bait",
+      "provisional": false,
+      "rankDescriptions": [
+        "Муляж вместо игрока"
+      ]
+    },
+    {
+      "key": "monster.tow",
+      "title": "Буксировочный модуль",
+      "effect": "Один водолаз везёт одну клетку",
+      "branch": 13,
+      "line": "TechMonsterCompact",
+      "team": true,
+      "requires": [
+        "monster.strength1"
+      ],
+      "gate": "",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "cage",
+      "upgrade": "compact",
+      "provisional": false,
+      "rankDescriptions": [
+        "Один водолаз везёт одну клетку"
+      ]
+    },
+    {
+      "key": "monster.transport",
+      "title": "Автоматическая буксировка",
+      "effect": "Автодоставка монстра",
+      "branch": 13,
+      "line": "TechMonsterDelivery",
+      "team": true,
+      "requires": [],
+      "gate": "and.monster.transport",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "cage",
+      "upgrade": "delivery",
+      "provisional": false,
+      "rankDescriptions": [
+        "Автодоставка монстра"
+      ]
+    },
+    {
+      "key": "monster.industrial",
+      "title": "Автономная охота",
+      "effect": "Приманка, захват и доставка",
+      "branch": 13,
+      "line": "TechMonsterAuto",
+      "team": true,
+      "requires": [
+        "monster.transport"
+      ],
+      "gate": "",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 1
+        }
+      ],
+      "item": "cage",
+      "upgrade": "auto",
+      "provisional": false,
+      "rankDescriptions": [
+        "Приманка, захват и доставка"
+      ]
+    },
+    {
+      "key": "magnet",
+      "title": "Магнитный сборщик",
+      "effect": "Ручное притяжение металлолома",
+      "branch": 14,
+      "line": "TechMagnetUnlock",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 16,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "magnet",
+      "upgrade": "unlock",
+      "provisional": false,
+      "rankDescriptions": [
+        "Ручное притяжение металлолома"
+      ]
+    },
+    {
+      "key": "magnet.radius1",
+      "title": "Радиус магнита",
+      "effect": "+3/6/12/24/48 % к радиусу",
+      "branch": 14,
+      "line": "TechMagnetRange",
+      "team": true,
+      "requires": [
+        "magnet"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "magnet",
+      "upgrade": "range",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к радиусу",
+        "+6 % к радиусу",
+        "+12 % к радиусу",
+        "+24 % к радиусу",
+        "+48 % к радиусу"
+      ]
+    },
+    {
+      "key": "magnet.load1",
+      "title": "Грузоподъёмность",
+      "effect": "+3/6/12/24/48 % к вместимости",
+      "branch": 14,
+      "line": "TechMagnetCapacity",
+      "team": true,
+      "requires": [
+        "magnet"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "magnet",
+      "upgrade": "capacity",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к вместимости",
+        "+6 % к вместимости",
+        "+12 % к вместимости",
+        "+24 % к вместимости",
+        "+48 % к вместимости"
+      ]
+    },
+    {
+      "key": "magnet.auto",
+      "title": "Промышленный сбор металла",
+      "effect": "Автосбор и доставка",
+      "branch": 14,
+      "line": "TechMagnetAuto",
+      "team": true,
+      "requires": [],
+      "gate": "and.magnet.auto",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 2,
+          "electronics": 0
+        }
+      ],
+      "item": "magnet",
+      "upgrade": "auto",
+      "provisional": false,
+      "rankDescriptions": [
+        "Автосбор и доставка"
+      ]
+    },
+    {
+      "key": "oxygen",
+      "title": "Одноразовая кислородная станция",
+      "effect": "Ручная заправка от резервуара",
+      "branch": 15,
+      "line": "TechOxygenUnlock",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 2,
+          "scrap": 1,
+          "electronics": 0
+        }
+      ],
+      "item": "oxygen",
+      "upgrade": "unlock",
+      "provisional": false,
+      "rankDescriptions": [
+        "Ручная заправка от резервуара"
+      ]
+    },
+    {
+      "key": "oxygen.tank1",
+      "title": "Запас кислорода",
+      "effect": "+6/12/24/48/96 % к запасу O₂",
+      "branch": 15,
+      "line": "TechOxygenCapacity",
+      "team": true,
+      "requires": [
+        "oxygen"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        6.0,
+        12.0,
+        24.0,
+        48.0,
+        96.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "oxygen",
+      "upgrade": "capacity",
+      "provisional": false,
+      "rankDescriptions": [
+        "+6 % к запасу O2",
+        "+12 % к запасу O2",
+        "+24 % к запасу O2",
+        "+48 % к запасу O2",
+        "+96 % к запасу O2"
+      ]
+    },
+    {
+      "key": "oxygen.speed1",
+      "title": "Скорость заправки",
+      "effect": "+3/6/12/24/48 % к скорости заправки",
+      "branch": 15,
+      "line": "TechOxygenSpeed",
+      "team": true,
+      "requires": [
+        "oxygen"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "oxygen",
+      "upgrade": "speed",
+      "provisional": false,
+      "rankDescriptions": [
+        "+3 % к скорости заправки",
+        "+6 % к скорости заправки",
+        "+12 % к скорости заправки",
+        "+24 % к скорости заправки",
+        "+48 % к скорости заправки"
+      ]
+    },
+    {
+      "key": "oxygen.regen",
+      "title": "Регенерация запаса",
+      "effect": "Восстанавливает 3/6/12/24/48 % запаса O₂ в минуту",
+      "branch": 15,
+      "line": "TechOxygenRegen",
+      "team": true,
+      "requires": [],
+      "gate": "and.oxygen.regen",
+      "unit": "percentPerMinute",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 28,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 62,
+          "chitin": 10,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 90,
+          "chitin": 13,
+          "scrap": 0,
+          "electronics": 1
+        }
+      ],
+      "item": "oxygen",
+      "upgrade": "regen",
+      "provisional": false,
+      "rankDescriptions": [
+        "Восстанавливает 3 % запаса O2 в минуту",
+        "Восстанавливает 6 % запаса O2 в минуту",
+        "Восстанавливает 12 % запаса O2 в минуту",
+        "Восстанавливает 24 % запаса O2 в минуту",
+        "Восстанавливает 48 % запаса O2 в минуту"
+      ]
+    },
+    {
+      "key": "mail",
+      "title": "Промысловая пневмопочта",
+      "effect": "Ручная отправка контейнера",
+      "branch": 16,
+      "line": "TechMailUnlock",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "ability",
+      "values": [
+        1
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 20,
+          "chitin": 3,
+          "scrap": 1,
+          "electronics": 0
+        }
+      ],
+      "item": "mail",
+      "upgrade": "unlock",
+      "provisional": false,
+      "rankDescriptions": [
+        "Ручная отправка контейнера"
+      ]
+    },
+    {
+      "key": "mail.bin1",
+      "title": "Вместимость капсулы",
+      "effect": "+6/12/24/48/96 % к вместимости",
+      "branch": 16,
+      "line": "TechMailCapacity",
+      "team": true,
+      "requires": [
+        "mail"
+      ],
+      "gate": "",
+      "unit": "bonus",
+      "values": [
+        6.0,
+        12.0,
+        24.0,
+        48.0,
+        96.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "mail",
+      "upgrade": "capacity",
+      "provisional": false,
+      "rankDescriptions": [
+        "+6 % к вместимости",
+        "+12 % к вместимости",
+        "+24 % к вместимости",
+        "+48 % к вместимости",
+        "+96 % к вместимости"
+      ]
+    },
+    {
+      "key": "mail.speed1",
+      "title": "Скорость доставки",
+      "effect": "−3/6/12/24/48 % времени доставки",
+      "branch": 16,
+      "line": "TechMailSpeed",
+      "team": true,
+      "requires": [
+        "mail"
+      ],
+      "gate": "",
+      "unit": "reduction",
+      "values": [
+        3.0,
+        6.0,
+        12.0,
+        24.0,
+        48.0
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 14,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 23,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 34,
+          "chitin": 5,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 50,
+          "chitin": 7,
+          "scrap": 2,
+          "electronics": 0
+        }
+      ],
+      "item": "mail",
+      "upgrade": "speed",
+      "provisional": false,
+      "rankDescriptions": [
+        "−3 % времени доставки",
+        "−6 % времени доставки",
+        "−12 % времени доставки",
+        "−24 % времени доставки",
+        "−48 % времени доставки"
+      ]
+    }
+  ]
+}
