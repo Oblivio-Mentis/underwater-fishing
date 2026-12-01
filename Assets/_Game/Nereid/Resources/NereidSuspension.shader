@@ -16,6 +16,7 @@ Shader "RAID/Suspended water fines"
             #include "NereidDiveLamp.hlsl"
             #include "NereidWaterFlow.hlsl"
             float4 _NereidWorkLightPositions[3], _NereidWorkLightDirections[3], _NereidWorkLightRadiance[3];
+            float4 _EyeWake;
             CBUFFER_START(UnityPerMaterial)
                 float _Waterline, _Density, _DeepWater, _FlowGain;
             CBUFFER_END
@@ -37,6 +38,19 @@ Shader "RAID/Suspended water fines"
                 // Wrap a world-stationary field around the moving mask; specks do not follow camera turns.
                 float3 q = frac(v.seed+(drift*t+.10*sin(t*.29+v.seed*31)-origin)/extent+.5)-.5;
                 float3 p = origin+q*extent;
+                // Bow wave of the diver's stroke: fines in front of the mask slide aside
+                // around the swim line, strongest within a metre and a half.
+                float3 eyeWS = GetCameraPositionWS();
+                float swim = length(_EyeWake.xyz);
+                if (swim > .05)
+                {
+                    float3 heading = _EyeWake.xyz / swim;
+                    float3 rel = p - eyeWS;
+                    float along = dot(rel, heading);
+                    float3 aside = rel - heading * along;
+                    float near = exp(-dot(aside, aside) * 1.6) * smoothstep(-.4, .5, along) * (1. - smoothstep(1.5, 3.5, along));
+                    p += normalize(aside + float3(.0003, .0002, .0001)) * near * min(swim, 2.5) * .22 * v.layer.y;
+                }
                 float dist = distance(GetCameraPositionWS(),p);
                 float weight = 1-smoothstep(.38,.5,max(max(abs(q.x),abs(q.y)),abs(q.z)));
                 // Near layer keeps parallax and fades before touching the lens; the far

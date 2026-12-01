@@ -39,6 +39,8 @@ namespace Raid.Nereid
         }
 
         Mesh layeredMesh;
+        static readonly int EyeWakeId = Shader.PropertyToID("_EyeWake");
+        Vector3 lastEye, eyeWake;
 
         // One mesh carries three distributions of suspended matter. Layer parameters
         // ride in the vertex colour, so the whole sea is still a single draw call.
@@ -275,7 +277,18 @@ namespace Raid.Nereid
             if (clouds.Length > 0 && clouds[0] != null)
             {
                 clouds[0].enabled = wet;
-                if (wet) clouds[0].transform.position = eye.transform.position;
+                if (wet)
+                {
+                    var eyeNow = eye.transform.position;
+                    // The diver's own stroke parts the fines in front of the mask.
+                    float dt = Mathf.Max(Time.deltaTime, .0001f);
+                    var velocity = (eyeNow - lastEye) / dt;
+                    if (velocity.sqrMagnitude > 36f) velocity = Vector3.zero; // teleports and respawns
+                    eyeWake = Vector3.Lerp(eyeWake, velocity, 1f - Mathf.Exp(-dt * 4f));
+                    lastEye = eyeNow;
+                    clouds[0].transform.position = eyeNow;
+                    specks.SetVector(EyeWakeId, new Vector4(eyeWake.x, eyeWake.y, eyeWake.z, 0));
+                }
             }
             for (int i = 1; i < clouds.Length; i++)
                 if (clouds[i] != null) clouds[i].enabled = false;
