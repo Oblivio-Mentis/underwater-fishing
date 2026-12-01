@@ -116,7 +116,14 @@ Shader "RAID/Nereid Reef"
                 float crossSwell=sin(q.y*2.56-q.x*.98-time*.49+.55*sin(q.x*1.63));
                 float width=max(.105,fwidth(swell)*.85);
                 float cusp=1-smoothstep(width,width+.25,abs(swell+.22*crossSwell));
-                return cusp*smoothstep(-.68,.87,crossSwell)*(.68+.32*saturate(swell+.5));
+                // A finer, slower fold set drifts across the first, so the network
+                // breaks and re-forms instead of sliding as one rigid pattern.
+                float2 r=p*1.73+float2(-time*.21,time*.17)+.31*sin(p.yx*2.3-time*.29);
+                float ripple=sin(r.x*2.9-r.y*1.7+.6*sin(r.y*2.2+time*.5));
+                float rwidth=max(.12,fwidth(ripple)*.9);
+                float fine=1-smoothstep(rwidth,rwidth+.3,abs(ripple));
+                return max(cusp*smoothstep(-.68,.87,crossSwell)*(.68+.32*saturate(swell+.5)),
+                    fine*.42*smoothstep(-.2,.9,crossSwell));
             }
             half4 frag(Vary i):SV_Target
             {
@@ -207,7 +214,10 @@ Shader "RAID/Nereid Reef"
                 if(_Rift<.5)
                 {
                     // Caustics are a soft accent that fades out past working distance.
-                    half reach=(1-smoothstep(14.,30.,d))*smoothstep(-28.,-10.,i.pos.y);
+                    // They exist only while the sun is actually strong: dusk, night and
+                    // the raid's blackout leave the sand without a moving light net.
+                    half sunPower=smoothstep(.12,.65,NereidLuminance(key.color));
+                    half reach=(1-smoothstep(14.,30.,d))*smoothstep(-28.,-10.,i.pos.y)*sunPower;
                     half receiver=saturate(_Sand+_StoneArch+_BasaltLayers);
                     litPool=max(litPool,patch*receiver*.7)*receiver;
                     if(reach*shaft*litPool>.006)
