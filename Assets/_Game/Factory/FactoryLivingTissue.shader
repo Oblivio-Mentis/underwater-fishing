@@ -7,6 +7,8 @@ Shader "RAID011/Living Tissue"
         _Smoothness("Wet surface",Range(0,1))=.4
         _DetailStrength("Surface detail",Range(0,.3))=.1
         _CavityDepth("Cavity darkening",Range(0,1))=0
+        [Toggle] _PalatalTissue("Moist oral folds",Float)=0
+        [HideInInspector] _OralSignal("Meal position, inhalation, pressure, fire",Vector)=(-2,0,0,0)
     }
     SubShader
     {
@@ -18,7 +20,8 @@ Shader "RAID011/Living Tissue"
         half4 _VeinColor;
         half _Smoothness;
         half _DetailStrength;
-        half _CavityDepth;
+        half _CavityDepth, _PalatalTissue;
+        half4 _OralSignal;
         CBUFFER_END
         struct Attributes {float4 positionOS:POSITION;float3 normalOS:NORMAL;};
         ENDHLSL
@@ -63,6 +66,15 @@ Shader "RAID011/Living Tissue"
                 half fold=saturate(.46+.29*normal.y+breath*.055);
                 half3 hide=lerp(dark,light,fold)*lerp(half3(1,1,1),tintShift,.35);
                 hide=lerp(hide,_VeinColor.rgb,_DetailStrength*(1.-fold));
+                // Tendons converge from the sides of the head towards the feeding tract.
+                float t=saturate(p.z/4.82);
+                float arch=abs(p.x)*9.1+p.y*1.7+p.z*2.7+.79*sin(p.y*4.6-.61*p.z);
+                float crest=smoothstep(.35,.91,.5+.5*cos(arch));
+                float hilum=.5+.5*sin(p.z*4.4+p.x*2.9)*cos(p.y*6.7-p.x*1.2);
+                float bolus=exp2(-62*(t-_OralSignal.x)*(t-_OralSignal.x));
+                float wet=crest*(.24+.56*hilum);
+                half3 mucosa=lerp(_VeinColor.rgb,_BaseColor.rgb,.37+.39*crest+.19*hilum);
+                hide=lerp(hide,mucosa*(1+.18*bolus),_PalatalTissue);
                 SurfaceData surface=(SurfaceData)0;
                 surface.albedo=hide*(1-cavity*.67);
                 surface.metallic=0;
@@ -70,6 +82,8 @@ Shader "RAID011/Living Tissue"
                 surface.smoothness=saturate(_Smoothness+.12*fold-.13*cavity);
                 surface.specular=half3(.055,.05,.05);
                 surface.normalTS=half3(0,0,1);surface.occlusion=.9-cavity*.45;surface.alpha=1;
+                surface.smoothness=saturate(surface.smoothness+wet*.13*_PalatalTissue);
+                surface.emission=_PalatalTissue*(half3(.33,.041,.009)*(_OralSignal.y*.37+_OralSignal.w*.78)*(.26+.58*wet)+mucosa*.078);
                 half4 color=UniversalFragmentPBR(lighting,surface);
                 // Shallow red transmission where light grazes thin tissue: a wrap term in red only, no emission.
                 Light key=GetMainLight(lighting.shadowCoord);

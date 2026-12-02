@@ -57,9 +57,9 @@ namespace Raid.UI.Editor
             trim=Mat("Machined stainless trim",new Color(.31f,.4f,.41f),.76f,.28f);
             amber=Mat("Enamel safety ochre",new Color(.83f,.36f,.055f),.35f,.34f);
             rubber=Mat("Conveyor rubber",new Color(.07f,.1f,.1f),.05f,.18f);
-            skin=TissueMat("Living mouth skin",new Color(.24f,.115f,.145f),.44f,.14f);
-            flesh=TissueMat("Mouth inner folds",new Color(.11f,.055f,.09f),.46f,.14f);
-            tooth=Mat("Mouth ivory teeth",new Color(.51f,.53f,.44f),.02f,.42f);
+            skin=TissueMat("Living mouth skin",new Color(.42f,.185f,.255f),.51f,.18f);
+            flesh=TissueMat("Mouth inner folds",new Color(.31f,.105f,.165f),.56f,.18f);
+            tooth=Mat("Mouth ivory teeth",new Color(.68f,.61f,.48f),.02f,.46f);
             cyan=Mat("Inspection cyan emission",new Color(.14f,.66f,.72f),.2f,.35f,1.8f);
             orange=Mat("Batch amber emission",new Color(.95f,.37f,.06f),.2f,.3f,2);
             glass=FlowMat("Process flow glass",new Color(.13f,.3f,.35f,.24f),new Color(.2f,.46f,.5f));
@@ -167,7 +167,7 @@ namespace Raid.UI.Editor
             runtime.lowerJaw=MeshPart("Asymmetric breathing lower lip",mouth,LipMesh(false),skin).transform;
             MeshPart("Deep living throat",mouth,ThroatMesh(),flesh);
             Box("Mouth concealed throat barrier",mouth,new Vector3(0,0,1.7f),new Vector3(3.4f,2.9f,.18f),Mat("Throat darkness",new Color(.004f,.005f,.008f),0,.15f),true);
-            MeshPart("Curved muscular tongue",mouth,TongueMesh(),TissueMat("Tongue muted tissue",new Color(.19f,.075f,.12f),.48f,.1f));
+            MeshPart("Curved muscular tongue",mouth,TongueMesh(),TissueMat("Tongue muted tissue",new Color(.55f,.225f,.295f),.57f,.17f));
             AddTeeth(mouth,26,false);AddTeeth(mouth,21,true);
             for(int i=0;i<3;i++)
             {
@@ -543,7 +543,7 @@ namespace Raid.UI.Editor
             var shader=Shader.Find("RAID011/Living Tissue");if(shader==null)throw new InvalidOperationException("Import FactoryLivingTissue.shader before installing");
             if(mat==null){mat=new Material(shader){name=name};AssetDatabase.CreateAsset(mat,path);}else mat.shader=shader;
             mat.SetColor("_BaseColor",tint);mat.SetColor("_VeinColor",new Color(tint.r*.6f,tint.g*.5f,tint.b*.7f));
-            mat.SetFloat("_Smoothness",smoothness);mat.SetFloat("_DetailStrength",detail);mat.SetFloat("_CavityDepth",name=="Living mouth skin"?0:1);
+            mat.SetFloat("_PalatalTissue",1);mat.SetFloat("_Smoothness",smoothness);mat.SetFloat("_DetailStrength",detail);mat.SetFloat("_CavityDepth",name=="Living mouth skin"?0:1);
             EditorUtility.SetDirty(mat);return mat;
         }
         public static Texture2D ConveyorBand()

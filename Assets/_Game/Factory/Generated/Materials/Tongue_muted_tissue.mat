@@ -26,10 +26,11 @@ Material:
     m_Ints: []
     m_Floats:
     - _CavityDepth: 1
-    - _DetailStrength: 0.1
-    - _Smoothness: 0.48
+    - _DetailStrength: 0.17
+    - _PalatalTissue: 1
+    - _Smoothness: 0.57
     m_Colors:
-    - _BaseColor: {r: 0.19, g: 0.075, b: 0.12, a: 1}
-    - _VeinColor: {r: 0.114, g: 0.0375, b: 0.084, a: 1}
+    - _BaseColor: {r: 0.55, g: 0.225, b: 0.295, a: 1}
+    - _VeinColor: {r: 0.33, g: 0.1125, b: 0.2065, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
