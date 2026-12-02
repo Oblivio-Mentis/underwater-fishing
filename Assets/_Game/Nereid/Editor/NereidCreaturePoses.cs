@@ -32,8 +32,8 @@ namespace Raid.Nereid.Editor
                 var swallowNeck=new Vector3[vertices.Length];
                 var swallowSac=new Vector3[vertices.Length];
                 // Measured orbital centres in the same bow-space metres as both published LODs.
-                var portIris=new Vector3(-6.36f,10.43f,34.56f);
-                var starboardIris=new Vector3(5.52f,10.36f,33.97f);
+                var portIris=new Vector3(-5.52f,10.36f,33.97f);
+                var starboardIris=new Vector3(6.36f,10.43f,34.56f);
                 for (int i=0;i<vertices.Length;i++)
                 {
                     Vector3 p=model.MultiplyPoint3x4(vertices[i]);

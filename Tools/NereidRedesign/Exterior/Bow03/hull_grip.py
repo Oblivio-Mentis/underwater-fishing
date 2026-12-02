@@ -170,6 +170,8 @@ def seat_pads(points,tags):
   center=np.median(points[pad],axis=0);coord=np.quantile(points[pad]@normal,.095)
   correction=steel_point-center
   correction+=normal*(center@normal-coord+.025)
+  # Import triangulation opens a 22 mm gap under the eighth pad on the narrow keel runner.
+  if i==7:correction+=np.array([0,.09,-.014])
   points[take]+=smooth((t[take]-end+.52)/.38)[:,None]*correction
   print("Receiver",i+1,name,"vessel-local",np.round(steel_point*.5,2),"pad normal",normal)
 
@@ -221,4 +223,3 @@ def perform():
 
 if __name__=="__main__":
  perform();octopus.publish()
-
