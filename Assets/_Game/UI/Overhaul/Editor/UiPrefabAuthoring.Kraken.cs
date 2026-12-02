@@ -204,6 +204,7 @@ namespace Raid.UI.Editor
             view.mainStatus.alignment = TextAlignmentOptions.MidlineLeft;
             skin.panel.alpha = 0; skin.panel.gameObject.SetActive(false);
             main.gameObject.SetActive(true);
+            AuthorCreateSession(view);
         }
     }
 }

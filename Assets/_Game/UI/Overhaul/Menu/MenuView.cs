@@ -23,6 +23,8 @@ namespace Raid.UI
         public UiSettingRowView[] settingRows;
         public UiSoundFeedback sound;
         public MainMenuPresentation presentation;
+        public CreateSessionView creation;
+        public bool CreationStarting => App.Context.Session?.lobby?.State is SteamLobby.Phase.Starting or SteamLobby.Phase.InGame;
         UiPage page;
         bool createIntent = true, localTest;
         readonly List<SettingBinding> bindings = new();
@@ -40,7 +42,7 @@ namespace Raid.UI
         {
             base.Bind(app);
             Listen(solo, () => StartConnection(session => session.HostLocal()));
-            Listen(createSession, () => { createIntent = true; localTest = false; App.ShowPage(UiPage.Connection); });
+            Listen(createSession, () => App.ShowPage(UiPage.CreateSession));
             Listen(joinSession, () => { createIntent = false; localTest = false; App.ShowPage(UiPage.Connection); });
             Listen(mainSettings, () => App.ShowPage(UiPage.Settings));
             Listen(mainQuit, RequestQuit);
@@ -50,7 +52,8 @@ namespace Raid.UI
             Listen(steamTab, () => { localTest = false; RenderConnectionTabs(); });
             Listen(localTab, () => { localTest = true; RenderConnectionTabs(); });
             Listen(steamEnable, () => { App.Context.Session?.lobby?.Enable(); Refresh(); });
-            Listen(steamCreate, () => StartConnection(session => session.lobby.Create()));
+            Listen(steamCreate, () => App.ShowPage(UiPage.CreateSession));
+            if (creation) creation.Bind(app);
             Listen(steamJoin, () => StartConnection(session => session.lobby.Join(lobbyInput.text.Trim())));
             Listen(localHost, () => StartConnection(session => session.HostLocal()));
             Listen(localJoin, () => StartConnection(session => { session.Address = addressInput.text; session.JoinLocal(); }));
@@ -77,6 +80,7 @@ namespace Raid.UI
 
         public void Open(UiPage value)
         {
+            bool begin = value == UiPage.CreateSession && page != value;
             page = value;
             for (int i = 0; i < pages.Length; i++)
             {
@@ -84,6 +88,7 @@ namespace Raid.UI
                 Active(pages[i], i < pageKeys.Length && pageKeys[i] == value);
             }
             if (presentation) presentation.Open(value, App.Context.Connected);
+            if (begin) creation.Begin();
             Active(back, value != UiPage.Main);
             Set(title, value switch
             {
@@ -119,6 +124,7 @@ namespace Raid.UI
             bool connected = session != null && session.Connected;
             bool offlineAvailable = session != null && !busy && !connected;
             solo.interactable = offlineAvailable;
+            createSession.interactable = offlineAvailable;
             string status = session == null ? UiText.MenuConnectionMissing : session.Status;
             Active(mainStatus, !string.IsNullOrWhiteSpace(status));
             Set(mainStatus, status);
@@ -162,6 +168,15 @@ namespace Raid.UI
                 copyLobby.interactable = invite.interactable = hasLobby && !busy;
             }
             if (page == UiPage.Settings) RefreshSettings(false);
+            if (page == UiPage.CreateSession) creation.Refresh();
+        }
+
+        public void CancelCreation()
+        {
+            var session = App.Context.Session;
+            if (!session) return;
+            if (session.SteamMode && !session.Connected) session.Disconnect();
+            session.SetStatus("");
         }
 
         void RenderConnectionTabs()

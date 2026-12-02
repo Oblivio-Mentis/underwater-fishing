@@ -160,6 +160,10 @@ namespace Raid.UI
             if(value==UiPage.Settings && Page!=UiPage.Settings)settingsBack=Page;
             if(value==UiPage.Crew && Page!=UiPage.Crew)crewBack=Page==UiPage.None?UiPage.Pause:Page;
             if(!Context.Connected && value==UiPage.None)value=UiPage.Main;
+            if (Page == UiPage.CreateSession && value != Page) {
+                if (value != UiPage.None && menu.CreationStarting) return;
+                if (value != UiPage.None) menu.CancelCreation();
+            }
             if(value!=UiPage.None)CancelBallGesture();
             bool wasMonitor=computerSurface;
             Page=value;
@@ -169,7 +173,7 @@ namespace Raid.UI
             ConfigureSurface(value);
             if(toastPanel!=null)UiKit.Place(toastPanel.rectTransform,new Vector2(.5f,1),new Vector2(.5f,1),
                 new Vector2(0,value==UiPage.None?-270:0),new Vector2(value==UiPage.None?760:1080,38));
-            bool menuPage=value==UiPage.Main||value==UiPage.Connection||value==UiPage.Crew||value==UiPage.Pause||value==UiPage.Settings;
+            bool menuPage=value==UiPage.Main||value==UiPage.CreateSession||value==UiPage.Connection||value==UiPage.Crew||value==UiPage.Pause||value==UiPage.Settings;
             menu.Root.gameObject.SetActive(menuPage);if(menuPage)menu.Open(value);
             terminal.Root.gameObject.SetActive(value==UiPage.Terminal);cargo.Root.gameObject.SetActive(value==UiPage.Cargo);skills.Root.gameObject.SetActive(value==UiPage.SkillTree);
             shade.gameObject.SetActive(value!=UiPage.None&&!computerSurface);
@@ -177,6 +181,7 @@ namespace Raid.UI
             if(!computerSurface && !(wasMonitor && value==UiPage.None))UiInputGate.ResumeAt=Time.unscaledTime+.15f;
             SetCursor();
             if (value == UiPage.Main && menu.presentation && Context.Session) menu.presentation.RestoreFocus();
+            else if (value == UiPage.CreateSession) menu.creation.Focus();
             else if ((value == UiPage.Connection || value == UiPage.Settings) && menu.presentation)
                 EventSystem.current?.SetSelectedGameObject(menu.back.gameObject);
             else EventSystem.current?.SetSelectedGameObject(null);

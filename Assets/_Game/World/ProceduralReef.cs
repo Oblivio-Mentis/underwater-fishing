@@ -68,7 +68,8 @@ namespace Raid.Nereid
         void Start()
         {
             // The menu backdrop: the last campaign's coast, or a fixed one on a fresh install.
-            if (BuiltSeed == 0) Build(PlayerPrefs.GetInt(PreviewSeedKey, PreviewSeed));
+            if (BuiltSeed == 0 && !(UI.UiRoot.Instance && UI.UiRoot.Instance.menu.presentation))
+                Build(PlayerPrefs.GetInt(PreviewSeedKey, PreviewSeed));
         }
 
         void OnDestroy()

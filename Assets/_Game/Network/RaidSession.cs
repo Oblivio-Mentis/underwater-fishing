@@ -43,7 +43,7 @@ namespace Raid
         private void Update()
         {
             if (menuCamera != null) menuCamera.gameObject.SetActive(!Connected);
-            if (Busy && Time.realtimeSinceStartup - startedAt > 25f)
+            if (Busy && !(SteamMode && lobby.AwaitingPlayer) && Time.realtimeSinceStartup - startedAt > 25f)
             {
                 Disconnect();
                 SetStatus("Истекло время подключения. Проверьте хост и сеть.");
@@ -67,6 +67,8 @@ namespace Raid
             return true;
         }
 
+        internal void RestartConnectionTimeout() => startedAt = Time.realtimeSinceStartup;
+
         public void HostLocal()
         {
             if (!SelectTransport(false)) return;
@@ -85,7 +87,7 @@ namespace Raid
         public void StartSteamHost()
         {
             SetStatus("Запускается Steam-хост…");
-            if (!multipass.StartConnection(true, 1)) Disconnect();
+            if (!multipass.StartConnection(true, 1) && !lobby.RestorePrepared()) Disconnect();
         }
 
         public void StartSteamClient(string owner)
@@ -111,6 +113,7 @@ namespace Raid
             if (args.ConnectionState == LocalConnectionState.Started)
             {
                 Busy = false;
+                if (SteamMode) lobby.ClientStarted();
                 SetStatus("В сессии. Esc — курсор и меню");
             }
             else if (args.ConnectionState == LocalConnectionState.Stopped)

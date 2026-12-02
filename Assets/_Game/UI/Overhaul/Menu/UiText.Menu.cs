@@ -9,6 +9,10 @@ namespace Raid.UI
         public const string MenuMainTitle = "Подготовка к погружению";
         public const string MenuMainSubtitle = "Один водолаз или экипаж до пяти человек";
         public const string MenuCreate = "Создать сессию";
+        public const string SessionCode = "Код подключения";
+        public const string EnterSession = "Зайти в игру";
+        public const string PreparingSession = "Создание сессии…";
+        public const string SessionUnavailable = "Сессия недоступна.";
         public const string MenuJoin = "Присоединиться";
         public const string MenuSettings = "Настройки";
         public const string MenuQuit = "Выйти из игры";
