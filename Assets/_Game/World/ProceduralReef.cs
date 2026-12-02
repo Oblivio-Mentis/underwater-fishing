@@ -51,7 +51,8 @@ namespace Raid.Nereid
         Material coastSand, coastRock;
         readonly Dictionary<Batch,Material> batchMaterials = new();
         readonly List<Object> owned = new();
-        readonly List<Renderer> detail = new(), solids = new();
+        readonly List<Renderer> detail = new();
+        readonly List<(Renderer surface, bool hasRockLod)> solids = new();
         readonly List<MeshRenderer> groves = new();
         readonly Dictionary<(int chunk, Batch batch), ReefGeometry> batches = new();
         readonly List<GameObject> retired = new();
@@ -172,7 +173,7 @@ namespace Raid.Nereid
                     var renderer = piece.AddComponent<MeshRenderer>();
                     renderer.sharedMaterial = material;
                     if (solid) piece.AddComponent<MeshCollider>().sharedMesh = mesh;
-                    solids.Add(renderer);
+                    solids.Add((renderer, false));
                 }
             }
         }
@@ -410,7 +411,7 @@ namespace Raid.Nereid
                 var renderer = piece.GetComponent<MeshRenderer>();
                 if (Solid[(int)batch])
                 {
-                    solids.Add(renderer);
+                    solids.Add((renderer, entry.Value.HasDistantShape));
                     if (batch == Batch.Rock) SquidCover.AddTo(piece);
                 }
                 else
@@ -494,7 +495,23 @@ namespace Raid.Nereid
             Shader.SetGlobalVector("_NereidCoastRanges",new Vector4(tuning.detailRange,tuning.solidRange,0,0));
             float near = tuning.detailRange * tuning.detailRange, far = tuning.solidRange * tuning.solidRange;
             foreach (var r in detail) if (r) r.enabled = (r.bounds.ClosestPoint(at) - at).sqrMagnitude < near;
-            foreach (var r in solids) if (r) r.enabled = (r.bounds.ClosestPoint(at) - at).sqrMagnitude < far;
+            // A half-metre projected detail is about five pixels at the switch.
+            // Query the nearest point of each chunk so the diver never swims into
+            // a coarse arch just because its origin is across the ravine.
+            float pixelsAtOneMetre = eye.pixelHeight / (2f * Mathf.Tan(eye.fieldOfView * Mathf.Deg2Rad * .5f));
+            float switchDistance = pixelsAtOneMetre * .10f;
+            foreach (var (surface, hasRockLod) in solids)
+            {
+                if (!surface) continue;
+                float distanceSquared = surface.bounds.SqrDistance(at);
+                surface.enabled = distanceSquared < far;
+                if (!hasRockLod || !surface.enabled) continue;
+                float threshold = switchDistance * (surface.forceMeshLod == 1 ? .92f : 1f);
+                bool coarse = eye.orthographic ? eye.pixelHeight < 20f * eye.orthographicSize
+                                               : distanceSquared > threshold * threshold;
+                short lod = (short)(coarse ? 1 : 0);
+                if (surface.forceMeshLod != lod) surface.forceMeshLod = lod;
+            }
         }
     }
 }

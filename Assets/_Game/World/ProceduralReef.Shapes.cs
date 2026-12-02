@@ -696,6 +696,8 @@ namespace Raid.Nereid
                 var side = turn * Vector3.right;
                 var g = Into(Batch.Limestone, arch.position);
                 const int bays = 7, ribs = 11;
+                var distant = g.BeginDistantShape();
+                var precedingWall = new int[ribs];
                 var inner = new Vector3[bays, ribs];
                 var outer = new Vector3[bays, ribs];
                 var pigment = new Color[bays, ribs];
@@ -734,11 +736,24 @@ namespace Raid.Nereid
                         var tone = Color.Lerp(pigment[i,j],StoneLow,.28f + .14f * Mathf.Sin(j * 1.6f + phase + t * 2));
                         if (i > 0)
                         {
+                            int wall = g.VertexCount;
                             Flat(g, inner[i,j-1],inner[i,j],inner[i-1,j],inner[i-1,j-1],tone * .62f);
                             int q = g.Add(outer[i-1,j-1],pigment[i-1,j-1]);
                             g.Add(outer[i-1,j],pigment[i-1,j]); g.Add(shoulder,pigment[i,j]); g.Add(outer[i,j-1],pigment[i,j-1]);
                             g.Quad(q,q+1,q+2,q+3);
+                            // Join pairs of longitudinal bays at distance. All eleven
+                            // ribs across the opening, including its crown, are retained.
+                            if ((i & 1) != 0)
+                                precedingWall[j] = wall;
+                            else
+                            {
+                                int previous = precedingWall[j];
+                                DistantQuad(distant, wall, wall+1, previous+2, previous+3);
+                                int previousRoof = previous+4;
+                                DistantQuad(distant, previousRoof, previousRoof+1, q+2, q+3);
+                            }
                         }
+                        int rim = g.VertexCount;
                         if (i == 0)
                         {
                             Flat(g, inner[i,j-1],inner[i,j],lip[i,j],lip[i,j-1],tone);
@@ -749,8 +764,14 @@ namespace Raid.Nereid
                             Flat(g, outer[i,j-1],outer[i,j],lip[i,j],lip[i,j-1],tone * 1.08f);
                             Flat(g, lip[i,j-1],lip[i,j],inner[i,j],inner[i,j-1],tone);
                         }
+                        if (i == 0 || i == bays-1)
+                        {
+                            DistantQuad(distant, rim, rim+1, rim+2, rim+3);
+                            DistantQuad(distant, rim+4, rim+5, rim+6, rim+7);
+                        }
                     }
                 }
+                g.EndDistantShape();
             }
         }
 

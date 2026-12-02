@@ -10,6 +10,27 @@ namespace Raid.Nereid
         readonly List<Color> colours=new();
         readonly List<int> indices=new();
         List<Vector4> practicals;
+        List<int> distantIndices;
+        int nextNearIndex;
+        internal bool HasDistantShape => distantIndices != null;
+
+        // Only selected shapes supply a coarser index stream. Shapes sharing this
+        // chunk before, between and after them are copied from LOD 0 verbatim.
+        internal List<int> BeginDistantShape()
+        {
+            distantIndices ??= new List<int>();
+            CopyUnchangedIndices();
+            return distantIndices;
+        }
+
+        internal void EndDistantShape() => nextNearIndex = indices.Count;
+
+        void CopyUnchangedIndices()
+        {
+            for (; nextNearIndex < indices.Count; nextNearIndex++)
+                distantIndices.Add(indices[nextNearIndex]);
+        }
+
         // Station geometry is batched across rooms. Each room keeps the local source for its
         // emergency lighting in UV1, so a lit shelf never illuminates through the next bulkhead.
         internal void SetPractical(int first, Vector3 lamp, int circuit)
@@ -95,6 +116,12 @@ namespace Raid.Nereid
             result.SetTriangles(indices,0);
             if (normals == null) result.RecalculateNormals();
             else result.normals = normals;
+            if (HasDistantShape)
+            {
+                CopyUnchangedIndices();
+                result.lodCount = 2;
+                result.SetIndices(distantIndices, MeshTopology.Triangles, 0, 1, false, 0);
+            }
             return result;
         }
     }
