@@ -111,6 +111,13 @@ namespace Raid.Editor
                 if(original && kind==DefenseSpecies.Abductor)
                 {
                     int head=Array.FindIndex(model.names,n=>n.EndsWith("Head_0",StringComparison.Ordinal));
+                    if (head >= 0)
+                    {
+                        var arms = root.AddComponent<SquidArmMotion>();
+                        arms.head = rig.joints[head];
+                        arms.crown = arms.head.parent;
+                        arms.body = root.transform.Find("Body");
+                    }
                     rig.beak=head>=0?rig.bindPoints[head]:root.transform.Find("MouthSocket").localPosition;
                     root.transform.Find("MouthSocket").localPosition=rig.beak;
                     rig.armFlex=rig.bindPoints.Select(p=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(rig.beak.z,front,p.z))).ToArray();

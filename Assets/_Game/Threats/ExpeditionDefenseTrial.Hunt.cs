@@ -7,6 +7,49 @@ namespace Raid
 {
     static partial class ExpeditionDefenseTrial
     {
+        static async Awaitable FilmSquidGrip(Report report, string folder)
+        {
+            var director = RaidWorld.Instance.threats;
+            var observer = UI.UiRoot.Instance.Context.Player;
+            DiverMotor captive = null;
+            foreach (var player in DiverMotor.ServerDivers)
+                if (player && player != observer) captive = player;
+            report.Check(captive && director.DefenseFixtureBegin(.75f, 6000), "Independent diver and active field.");
+            director.DefenseFixtureForceAssault();
+            director.DefenseFixturePauseGroups();
+            report.Check(director.DefenseFixtureOpenWaterDuel(DefenseSpecies.Abductor, captive, 3, out int id),
+                "A live squid enters an open-water encounter.");
+            await Wait(() => director.TryDefenseSurface(id, out var model) && model.GetComponent<SquidArmMotion>(), "visible skinned squid");
+            director.TryDefenseSurface(id, out var surface);
+            var motion = surface.GetComponent<SquidArmMotion>();
+            report.Check(motion && motion.ChainCount >= 8, $"The playable squid drives {motion?.ChainCount} articulated chains.");
+            var away = Vector3.ProjectOnPlane(captive.transform.position - surface.position, Vector3.up).normalized;
+            var side = Vector3.Cross(Vector3.up, away);
+            // Put the observer level with the squid, facing its open crown.
+            var observerSpot = surface.position + side * 5 + away * 7;
+            if (MarineSpawn.InOpenWater(RaidWorld.Instance.CurrentDepth, observerSpot, .65f))
+                observer.Teleport(observerSpot);
+            observer.LookAtConsole(surface.position);
+            await Awaitable.WaitForSecondsAsync(.12f);
+            UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder, "swim.png"), 1600);
+            report.Check(captive.RaidGripVisual == id || director.DefenseFixtureCapture(captive), "The encounter attaches the squid to the designated diver.");
+            await Wait(() => captive.RaidGripVisual == id, "captive replication", 4);
+            await Wait(() => director.DefenseFixtureTongueWrap(id,out _,out _), "wrapped diving suit");
+            observer.LookAtConsole(surface.position);
+            UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder, "loaded-arms.png"), 1600);
+            var victimStart = captive.transform.position;
+            var rescuer = victimStart + side * 3.7f + away * 1.65f;
+            if (MarineSpawn.InOpenWater(RaidWorld.Instance.CurrentDepth, rescuer, .65f)) observer.Teleport(rescuer);
+            observer.LookAtConsole(captive.transform.position + Vector3.up*.29f);
+            await Awaitable.WaitForSecondsAsync(.18f);
+            UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder, "rescue-view.png"), 1600);
+            await Wait(() => File.Exists(Path.Combine(folder, "captive.png")) &&
+                Vector3.Distance(victimStart, captive.transform.position) > .5f, "captured client view and tow", 6);
+            report.peers = DiverMotor.ServerDivers.Count;
+            report.Check(!captive.IsDead && captive.RaidGripVisual == id, "Both cameras witnessed the same live capture and tow.");
+            report.phase = "done";
+        }
+
         static async Awaitable NaturalDiverHunt(Report report,string folder)
         {
             var world=RaidWorld.Instance;

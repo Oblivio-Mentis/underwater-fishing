@@ -556,6 +556,9 @@ namespace Raid
             if(!gripping && reach<=0)view.tongueVictim=null;
             Vector3 target=captive?captive.transform.position+Vector3.up*.36f:s.tongueAim;
             var mouth=view.mouth?view.mouth.position:view.root.TransformPoint(SquidBeak);
+            if (view.squidRig && view.squidRig.ArmMotion)
+                view.squidRig.ArmMotion.SetIntent(charge, firing, gripping, wave,
+                    gripping || firing || charge > 0 ? target - mouth : Vector3.zero);
             var player=UI.UiRoot.Instance?.Context?.Player;
             bool firstPerson=gripping && player && player.OwnerId==s.victim;
             if(view.squidSkin && view.captiveCamera!=firstPerson)
@@ -569,6 +572,7 @@ namespace Raid
             view.tongue.Present(mouth,Vector3.Lerp(mouth,target,reach),captive,wrap,view.phase,firstPerson);
             if(view.jaw)
                 view.jaw.localRotation=view.jawRest*Quaternion.Euler(gripping?23+wave*7:firing?44:-12+charge*48,0,0);
+            if (view.squidRig && view.squidRig.ArmMotion) return;
             foreach(var arm in view.arms)
             {
                 float phase=view.phase*.82f-arm.index*1.02f+arm.side*.46f;

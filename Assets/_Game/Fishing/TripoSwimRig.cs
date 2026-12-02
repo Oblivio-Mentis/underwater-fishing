@@ -43,6 +43,14 @@ namespace Raid
         Vector4 entryStroke;
         float entryTime,entryMinZ,entryInvLength;
 
+        internal SquidArmMotion ArmMotion { get; private set; }
+
+        void Awake()
+        {
+            ArmMotion = GetComponent<SquidArmMotion>();
+            if (ArmMotion) ArmMotion.Bind(this);
+        }
+
         internal void ContinueApproach(Vector4 motion)
         {
             entryStroke=motion;
@@ -100,9 +108,14 @@ namespace Raid
             for (int i=0;i<joints.Length;i++)
             {
                 var driver=poseDrivers[i];
-                var position=driver.TransformPoint(driverOffsets[i]);
-                var facing=driver.rotation;
-                if(mantleEffort>0 && armFlex.Length>i && armFlex[i]>0)
+                Vector3 position = default;
+                Quaternion facing = Quaternion.identity;
+                if (!ArmMotion || mantleEffort <= 0 || !ArmMotion.Pose(i, bindPoints[i], mantlePhase, mantleEffort, ref position, ref facing))
+                {
+                    position=driver.TransformPoint(driverOffsets[i]);
+                    facing=driver.rotation;
+                }
+                if(!ArmMotion && mantleEffort>0 && armFlex.Length>i && armFlex[i]>0)
                 {
                     float flex=armFlex[i];
                     float delay=mantlePhase-flex*3.1f+bindPoints[i].x*.91f;

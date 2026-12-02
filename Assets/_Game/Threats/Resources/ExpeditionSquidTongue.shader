@@ -23,13 +23,14 @@ Shader "RAID/Expedition/Squid tongue"
             CBUFFER_END
             float3 _NereidReefClarity;
 
-            struct Varyings { float4 clip:SV_POSITION; float3 world:TEXCOORD0; float2 uv:TEXCOORD1; };
-            Varyings Vert(float3 vertex:POSITION,float2 uv:TEXCOORD0)
+            struct Varyings { float4 clip:SV_POSITION; float3 world:TEXCOORD0; float2 uv:TEXCOORD1; float2 section:TEXCOORD2; };
+            Varyings Vert(float3 vertex:POSITION,float2 uv:TEXCOORD0, float2 section:TEXCOORD1)
             {
                 Varyings o;
                 o.world=TransformObjectToWorld(vertex);
                 o.clip=TransformWorldToHClip(o.world);
                 o.uv=uv;
+                o.section=section;
                 return o;
             }
             half4 Frag(Varyings i):SV_Target
@@ -50,6 +51,17 @@ Shader "RAID/Expedition/Squid tongue"
                 half sheen=pow(saturate(dot(reflect(-light,normal),-view)),18);
                 half lamp=saturate(NereidBeam(i.world));
                 half3 wet=hide*diffuse*frill*(1+lamp*.61+_Grip*.11);
+                // Small paired cups lie on the inner face of the catching club.
+                // Filter their lips to prevent a dotted shimmer as the animal recedes.
+                float row = i.uv.x * 23 + (i.section.x > 0 ? .43 : 0);
+                float2 cup = float2((abs(i.section.x) - .42) * 4.1, (frac(row) - .5) * 3.2);
+                float radius = length(cup);
+                float filterWidth = max(.08, fwidth(radius));
+                float lips = 1 - smoothstep(.10, .10 + filterWidth, abs(radius - .70));
+                float disc = 1 - smoothstep(.40, .40 + filterWidth, radius);
+                float visible = smoothstep(.48,.74,i.section.y) * smoothstep(.49,.71,i.uv.x)
+                    * (1-smoothstep(.92,.992,i.uv.x)) * (1-smoothstep(.24,.7,fwidth(row)));
+                wet += (half3(.105,.077,.063)*lips - wet*.28*disc)*visible*(.74+.26*lamp);
                 wet+=half3(.24,.094,.106)*(ridge+sheen*(.16+lamp*.30));
                 return half4(lerp(wet,NereidWaterFade(wet,view,range,_NereidReefClarity.x),_NereidTurbidity),1);
             }
