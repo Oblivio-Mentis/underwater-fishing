@@ -329,10 +329,11 @@ namespace Raid
                    diver.IsDead || diver.IsInside || !diver.LampOn)continue;
                 var offset=new Vector3(-.17f,.20f,.22f);
                 var rotation=diver.ViewRotation;
-                var origin=diver.HelmetLampOrigin+rotation*offset;
+                var lens=diver.ObserverLampLens;
+                var origin=lens && lens.gameObject.activeInHierarchy ? lens.transform.position : diver.HelmetLampOrigin+rotation*offset;
                 var direction=(rotation*(Vector3.forward*8f-offset)).normalized;
                 peerPositions[count]=new Vector4(origin.x,origin.y,origin.z,24f);
-                peerDirections[count]=new Vector4(direction.x,direction.y,direction.z,BeamCandela*.78f);
+                peerDirections[count]=new Vector4(direction.x,direction.y,direction.z,BeamCandela*1.65f);
                 peerRadiance[count]=new Vector4(.91f,.96f,1f,0f);
                 count++;
             }

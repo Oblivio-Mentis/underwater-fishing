@@ -90,7 +90,8 @@ MonoBehaviour:
   triggerWrist: {x: 0.059, y: -0.049, z: -0.249}
   triggerAngles: {x: 1.9, y: -6.82, z: -90.95}
   cooperativeGripOffset: {x: 0.062, y: -0.071, z: 0.094}
-  harpoonHip: {x: 0.157, y: -0.19, z: 0.352}
+  harpoonHip: {x: 0.267, y: -0.198, z: 0.352}
+  harpoonHipAngles: {x: -3, y: -10, z: -4}
   harpoonAim: {x: 0, y: -0.135, z: 0.35}
   ballRest: {x: 0.05, y: -0.16, z: 0.43}
   ballWind: {x: 0.192, y: -0.036, z: 0.326}

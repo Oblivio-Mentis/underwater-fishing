@@ -48,6 +48,7 @@ namespace Raid
             body=DiveOutfit.Pivot(transform,"Expedition suit",Vector3.zero);
             avatar=Instantiate(diver.crewAppearance,body,false);
             avatar.Prepare();
+            diver.ObserverLampLens = avatar.helmetLens;
             GoshaPerch=DiveOutfit.Pivot(body,"Gosha perch",RaidWorld.GoshaShoulderOffset);
             head=DiveOutfit.Pivot(body,"Helmet pose",body.InverseTransformPoint(avatar.head.position));
             for(int i=0;i<2;i++)
@@ -99,6 +100,7 @@ namespace Raid
                 displaySlot=targetSlot=tool.ActiveSlot;
                 return;
             }
+            if (avatar.helmetLens) avatar.helmetLens.enabled = diver.LampOn && !diver.IsDead;
             bool captive=diver.RaidGripVisual!=0 && !diver.IsDead;
             if(captive && !raidSignal)raidSignal=DefenseSignal.Attach(avatar.transform);
             if(raidSignal)raidSignal.Present(captive,true);

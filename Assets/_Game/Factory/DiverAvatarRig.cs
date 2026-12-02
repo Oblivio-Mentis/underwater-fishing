@@ -43,6 +43,8 @@ namespace Raid
         public Quaternion headBind = Quaternion.identity;
         public Chain leftArm, rightArm, leftLeg, rightLeg;
         public Renderer leftSleeve, rightSleeve;
+        [Tooltip("Emissive front glass of the inspection lamp on the animated crew helmet.")]
+        public Renderer helmetLens;
 
         [Header("Harpoon support while moving")]
         [Tooltip("Travel of the left shoulder in metres. X is right, Y is up and Z is forward. The support glove stays on the barrel.")]
@@ -70,7 +72,10 @@ namespace Raid
         [Header("First-person held objects (camera space)")]
         [Tooltip("Local offset of the receiver and both hand grips while two lines hold a catch.")]
         public Vector3 cooperativeGripOffset = new(.062f, -.071f, .094f);
-        public Vector3 harpoonHip = new(.157f, -.19f, .352f), harpoonAim = new(0, -.135f, .35f);
+        [Tooltip("Camera-space resting position outside precision aim.")]
+        public Vector3 harpoonHip = new(.267f, -.198f, .352f), harpoonAim = new(0, -.135f, .35f);
+        [Tooltip("Inspection posture, blending to the sight line when aiming.")]
+        public Vector3 harpoonHipAngles = new(-3f, -10f, -4f);
         public Vector3 ballRest = new(.05f, -.16f, .43f), ballWind = new(.192f, -.036f, .326f), ballRelease = new(.10f, -.095f, .575f);
         [Tooltip("Wrist positions relative to the surface model's centre while cradling the ball.")]
         public Vector3 ballSupportWrist = new(-.1395f, -.0603f, -.1433f), ballThrowWrist = new(.1283f, -.0555f, -.1318f);

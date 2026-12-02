@@ -24,6 +24,8 @@ namespace Raid.Nereid
             public string name, station, prop, workload;
             public int depth;
             public Vector3 feet, look;
+            // Relative to the observing diver: metres right, up and forward.
+            public Vector3[] crewOffsets;
             public bool shipLocal, benchmark, mantleSequence;
         }
         [Serializable] sealed class Sample
@@ -231,7 +233,17 @@ namespace Raid.Nereid
                 look=station.screenAnchor.position;
                 feet=look-station.screenAnchor.forward*1.7f-Vector3.up*.6f;
             }
-            if(mark.prop=="crew")
+            if (mark.crewOffsets != null && mark.crewOffsets.Length > 0)
+            {
+                yield return Await("Dive partners joined", () => DiverMotor.ServerDivers.Count(
+                    d => d && !d.IsOwner && !d.IsDead) >= mark.crewOffsets.Length, 45);
+                var crew = DiverMotor.ServerDivers.Where(d => d && !d.IsOwner && !d.IsDead)
+                    .OrderBy(d => d.Owner.ClientId).ToArray();
+                var heading = Quaternion.LookRotation(look - (feet + Vector3.up * .6f));
+                for (int i = 0; i < mark.crewOffsets.Length; i++)
+                    crew[i].Teleport(feet + heading * mark.crewOffsets[i]);
+            }
+            else if(mark.prop=="crew")
             {
                 peer=DiverMotor.ServerDivers.FirstOrDefault(d=>d && !d.IsOwner);
                 if (!peer) throw new InvalidOperationException("Crew portrait requires an independent client.");
@@ -244,7 +256,11 @@ namespace Raid.Nereid
                 peer=DiverMotor.ServerDivers.FirstOrDefault(d=>d && !d.IsOwner);
                 if(peer)peer.Teleport(look+Vector3.left*.6f);
             }
-            else if(peer)peer.Teleport(hull.TransformPoint(new Vector3(2,.52f,-9)));
+            else
+            {
+                foreach (var diver in DiverMotor.ServerDivers)
+                    if (diver && !diver.IsOwner) diver.Teleport(hull.TransformPoint(new Vector3(2,.52f,-9)));
+            }
             owner.Teleport(feet);
             if(mark.prop=="ball")world.StageBallTrial(feet+Vector3.forward*.85f);
             if(mark.prop=="large")
