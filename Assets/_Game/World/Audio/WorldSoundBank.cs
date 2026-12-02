@@ -1,0 +1,43 @@
+using System;
+using UnityEngine;
+using UnityEngine.Audio;
+
+namespace Raid
+{
+    public enum WorldSound
+    {
+        WaterBed, DiverBreath, HarpoonWake, FishTug, FieldImpact, LockFlow,
+        PredatorWash, PredatorRush, PredatorBite, PredatorCall, Winch, GoshaSwim, GearWake,
+        VendorDispatch, SuitBreath
+    }
+
+    [CreateAssetMenu(menuName = "RAID/World sound bank")]
+    public sealed class WorldSoundBank : ScriptableObject
+    {
+        [Serializable]
+        public sealed class Cue
+        {
+            public WorldSound id;
+            public AudioClip clip;
+            [Range(0, 1)] public float gain = .3f, spatialBlend = 1;
+            public Vector2 pitch = Vector2.one;
+            [Min(.05f)] public float near = 2, far = 22;
+            [Range(0, 255)] public int priority = 128;
+            [Range(1, 12)] public int instances = 2;
+            public bool loop, occlusion = true;
+        }
+
+        public AudioMixerGroup effects;
+        [Min(.05f)] public float transitionSeconds = .4f;
+        [Min(.05f)] public float occlusionInterval = .22f;
+        public LayerMask obstructionLayers = 1;
+        public Cue[] cues;
+
+        public Cue Find(WorldSound id)
+        {
+            foreach (var cue in cues)
+                if (cue != null && cue.id == id) return cue;
+            return null;
+        }
+    }
+}

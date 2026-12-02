@@ -214,6 +214,8 @@ namespace Raid.Nereid
             previousMode=s.Mode;
             bool happy=s.Mode==GoshaMode.Petted || s.Mode==GoshaMode.Cradled,swim=s.Mode==GoshaMode.Swimming || (s.Mode>=GoshaMode.Coming && !NereidVessel.Active.ContainsWalkingDeck(s.Position));
             bool idle=happy||s.Mode==GoshaMode.Riding||s.Mode==GoshaMode.Resting;
+            if (swim && creature.gameObject.activeSelf)
+                RaidWorld.Instance?.Sounds?.Loop(WorldSound.GoshaSwim, creature, 1f);
             float phase=idle||swim?t*(happy?5.5f:swim?6:2):gait;
             body.localPosition=bodyRestPosition+Vector3.up*((happy?.039f:swim?.022f:.006f)*Mathf.Sin(phase));
             float placing=Mathf.Sin(s.DenPlacement/255f*Mathf.PI);

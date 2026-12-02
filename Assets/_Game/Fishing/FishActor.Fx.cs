@@ -53,6 +53,7 @@ namespace Raid
             bool continuous = fxInitialized && fxCargo == state.CaptureId && fxVisible;
             bool capture = continuous && fxMode != FishMode.Captured && state.Mode == FishMode.Captured;
             bool newTug = continuous && visible && state.TugSequence != fxTugSequence;
+            if (newTug) RaidWorld.Instance?.Sounds?.Shot(WorldSound.FishTug, wakePosition);
             bool phaseChanged = continuous && visible && state.Behaviour != fxBehaviour;
             if (fxVisible != visible || fxCargo != state.CaptureId || !fxInitialized)
             {

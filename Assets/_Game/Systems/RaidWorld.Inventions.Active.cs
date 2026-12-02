@@ -190,7 +190,11 @@ namespace Raid
         }
 
         [ObserversRpc]
-        void AnnounceRigPulse(Vector3 position, byte cue) => FisheryEffects.Play(position,cue);
+        void AnnounceRigPulse(Vector3 position, byte cue)
+        {
+            FisheryEffects.Play(position,cue);
+            if (cue == 2) Sounds?.Shot(WorldSound.GearWake, position);
+        }
     }
 
     public sealed partial class DiverMotor

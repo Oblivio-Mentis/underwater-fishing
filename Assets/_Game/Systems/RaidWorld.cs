@@ -30,6 +30,7 @@ namespace Raid
         }
         public ProgressionTuning progression;
         public ThreatDirector threats;
+        internal WorldSoundPool Sounds { get; private set; }
         public Transform container;
         private readonly SyncVar<string> snapshot=new();
         private readonly SyncVar<int> depth=new(1);
@@ -138,6 +139,7 @@ namespace Raid
         }
         public override void OnStartClient()
         {
+            Sounds = WorldSoundPool.Create(transform);
             if(Nereid.NereidAirlock.Active!=null)Nereid.NereidAirlock.Active.ApplyDoors(airlock.Value);
             StartDroppedViews();
             WetCargoShoal.Attach(this);
@@ -152,7 +154,17 @@ namespace Raid
             StopGosha();
             Save(); if(threats!=null) threats.StockAttacked-=OnStockAttacked;
         }
-        public override void OnStopClient() { ClearVendingAim();ClearRackParcelViews();StopTechPresentation();StopCrabViews();StopDroppedViews();HideGosha();snapshot.OnChange-=OnSnapshot; UnwatchWorldSeed(); interact?.Dispose(); interact=null; localDiver=null; LocalProgress=null; }
+        public override void OnStopClient()
+        {
+            if (Sounds)
+            {
+                Sounds.Silence();
+                Sounds.gameObject.SetActive(false);
+                Destroy(Sounds.gameObject);
+                Sounds = null;
+            }
+            ClearVendingAim();ClearRackParcelViews();StopTechPresentation();StopCrabViews();StopDroppedViews();HideGosha();snapshot.OnChange-=OnSnapshot; UnwatchWorldSeed(); interact?.Dispose(); interact=null; localDiver=null; LocalProgress=null;
+        }
         private void OnSnapshot(string oldValue,string newValue,bool server)
         {
             // A host already consumed the authoritative callback. FishNet also delivers

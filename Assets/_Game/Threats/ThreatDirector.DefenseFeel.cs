@@ -42,6 +42,8 @@ namespace Raid
             if(!breach && !impact)return;
             float age=Mathf.Max(0,(float)(DefenseClock-snapshot.impactAt));
             if(age>.66f)return;
+            RaidWorld.Instance?.Sounds?.Shot(WorldSound.FieldImpact, snapshot.impactPoint,
+                breach ? 1f : Mathf.Clamp01(snapshot.impactStrength));
             if(player && player.CameraImpulse)
                 player.CameraImpulse.FieldImpact(snapshot.impactPoint,breach?1:snapshot.impactStrength,breach,age);
             if(field)

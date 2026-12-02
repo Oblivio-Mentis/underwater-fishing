@@ -303,6 +303,7 @@ namespace Raid.Nereid
             chamberFill.intensity=Mathf.Lerp(3.2f,7.8f,water);
             gauge.localPosition=new Vector3(4.34f,Mathf.Lerp(.19f,3.8f,water),2.9f);
             bool running=s.Phase==AirlockPhase.Flooding||s.Phase==AirlockPhase.Draining;
+            if (running && impeller) w.Sounds?.Loop(WorldSound.LockFlow, impeller, 1f);
             if(transfer!=null)transfer.Present(s.Phase,surface.localPosition.y);
             if(waterVfx!=null)waterVfx.Present(s.Phase,Level);
             if(running)impeller.Rotate(0,0,Time.deltaTime*240);

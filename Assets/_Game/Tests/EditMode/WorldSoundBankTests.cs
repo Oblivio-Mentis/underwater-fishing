@@ -1,0 +1,58 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Audio;
+
+namespace Raid.Tests
+{
+    // Tests live in Raid.Progression.Tests. World components are in the predefined gameplay assembly.
+    public sealed class WorldSoundBankTests
+    {
+        const string Path = "Assets/_Game/World/Resources/WorldSoundBank.asset";
+        const string AssemblyName = ", Assembly-CSharp";
+
+        [Test]
+        public void CueIdsCoverTheBankAndUseTheExistingMixer()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(Path);
+            Assert.That(asset, Is.Not.Null);
+            var serialized = new SerializedObject(asset);
+            var mixerGroup = (AudioMixerGroup)serialized.FindProperty("effects").objectReferenceValue;
+            Assert.That(mixerGroup.name, Is.EqualTo("SFX"));
+            var cues = serialized.FindProperty("cues");
+            var ids = new HashSet<int>();
+            var idType = Type.GetType("Raid.WorldSound" + AssemblyName, true);
+            for (int i = 0; i < cues.arraySize; i++)
+            {
+                var cue = cues.GetArrayElementAtIndex(i);
+                int id = cue.FindPropertyRelative("id").intValue;
+                Assert.That(Enum.IsDefined(idType, id), Is.True);
+                Assert.That(ids.Add(id), Is.True);
+                Assert.That(cue.FindPropertyRelative("far").floatValue,
+                    Is.GreaterThan(cue.FindPropertyRelative("near").floatValue));
+                string name = Enum.GetName(idType, id);
+                if (name != "Winch" && name != "VendorDispatch")
+                    Assert.That(cue.FindPropertyRelative("clip").objectReferenceValue, Is.Not.Null, name);
+                bool local = name == "WaterBed" || name == "SuitBreath";
+                Assert.That(cue.FindPropertyRelative("spatialBlend").floatValue, Is.EqualTo(local ? 0f : 1f), name);
+            }
+            Assert.That(ids.Count, Is.EqualTo(Enum.GetValues(idType).Length));
+        }
+
+        [Test]
+        public void ClosedDoorAndHabitatBoundariesMuffleButPreserveTheSignal()
+        {
+            var method = Type.GetType("Raid.WorldAcoustics" + AssemblyName, true)
+                .GetMethod("Cutoff", BindingFlags.Static | BindingFlags.NonPublic);
+            float Sample(float listener, float emitter, float distance, bool blocked) =>
+                (float)method.Invoke(null, new object[] { listener, emitter, distance, blocked });
+            Assert.That(Sample(0, 0, 0, false), Is.GreaterThan(Sample(1, 1, 0, false)));
+            Assert.That(Sample(1, 1, 1, false), Is.LessThan(Sample(1, 1, 0, false)));
+            Assert.That(Sample(0, 1, 0, false), Is.LessThan(Sample(1, 1, 0, false)));
+            Assert.That(Sample(0, 1, 0, true), Is.InRange(1500f, Sample(0, 1, 0, false)));
+        }
+    }
+}

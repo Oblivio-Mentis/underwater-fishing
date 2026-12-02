@@ -298,6 +298,8 @@ namespace Raid
 
         private void Update()
         {
+            if (IsClientInitialized && _reelingActive.Value)
+                RaidWorld.Instance?.Sounds?.Loop(WorldSound.Winch, transform, 1f);
             if (!IsClientInitialized || !IsOwner || _actions == null || tuning == null) return;
             bool gameplay = Application.isFocused && !UI.UiInputGate.Blocked;
             if(!gameplay || UI.CheatPanel.PointerActive || UI.UiInputGate.MonitorLook)
@@ -424,6 +426,7 @@ namespace Raid
             LastShotSurface=surface;
             LastShotNormal=normal;
             LastShotContact=contact;
+            RaidWorld.Instance?.Sounds?.Shot(WorldSound.HarpoonWake, origin);
             ShotVisual?.Invoke(origin, endpoint);
         }
 

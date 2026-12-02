@@ -1,0 +1,186 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 415306e611f64ac1a28e05586da2c289, type: 3}
+  m_Name: WorldSoundBank
+  m_EditorClassIdentifier:
+  effects: {fileID: -6464285266927456443, guid: ab3bee93e6b8cbf4c8ec2eda0b0f9e2c, type: 2}
+  transitionSeconds: 0.4
+  occlusionInterval: 0.22
+  obstructionLayers:
+    serializedVersion: 2
+    m_Bits: 1
+  cues:
+  - id: 0
+    clip: {fileID: 8300000, guid: fccb7f96f1d444cab1d00d194c29f684, type: 3}
+    gain: 0.13
+    spatialBlend: 0
+    pitch: {x: 1, y: 1}
+    near: 1
+    far: 35
+    priority: 180
+    instances: 1
+    loop: 1
+    occlusion: 0
+  - id: 1
+    clip: {fileID: 8300000, guid: 89164df8e6ed4c6ca81cc6b0da7380b0, type: 3}
+    gain: 0.3
+    spatialBlend: 1
+    pitch: {x: 0.97, y: 1.03}
+    near: 1.4
+    far: 11
+    priority: 132
+    instances: 4
+    loop: 1
+    occlusion: 1
+  - id: 2
+    clip: {fileID: 8300000, guid: 98bd4e62212b459e856905cf635c7dcb, type: 3}
+    gain: 0.29
+    spatialBlend: 1
+    pitch: {x: 1.15, y: 1.3}
+    near: 1.8
+    far: 20
+    priority: 90
+    instances: 3
+    loop: 0
+    occlusion: 1
+  - id: 3
+    clip: {fileID: 8300000, guid: 58dc7f5b0131450eb65f3691a9a49199, type: 3}
+    gain: 0.31
+    spatialBlend: 1
+    pitch: {x: 1.35, y: 1.55}
+    near: 1.8
+    far: 15
+    priority: 144
+    instances: 2
+    loop: 0
+    occlusion: 1
+  - id: 4
+    clip: {fileID: 8300000, guid: 7b0d0061d80542e5b395f0340c73ab82, type: 3}
+    gain: 0.68
+    spatialBlend: 1
+    pitch: {x: 0.76, y: 0.9}
+    near: 2
+    far: 32
+    priority: 55
+    instances: 3
+    loop: 0
+    occlusion: 1
+  - id: 5
+    clip: {fileID: 8300000, guid: 58dc7f5b0131450eb65f3691a9a49199, type: 3}
+    gain: 0.39
+    spatialBlend: 1
+    pitch: {x: 0.85, y: 0.85}
+    near: 1.6
+    far: 15
+    priority: 160
+    instances: 1
+    loop: 1
+    occlusion: 1
+  - id: 6
+    clip: {fileID: 8300000, guid: 58dc7f5b0131450eb65f3691a9a49199, type: 3}
+    gain: 0.9
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 2
+    far: 16
+    priority: 96
+    instances: 1
+    loop: 1
+    occlusion: 1
+  - id: 7
+    clip: {fileID: 8300000, guid: 98bd4e62212b459e856905cf635c7dcb, type: 3}
+    gain: 1
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 2
+    far: 29
+    priority: 60
+    instances: 2
+    loop: 0
+    occlusion: 1
+  - id: 8
+    clip: {fileID: 8300000, guid: 7b0d0061d80542e5b395f0340c73ab82, type: 3}
+    gain: 0.87
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 2
+    far: 29
+    priority: 46
+    instances: 2
+    loop: 0
+    occlusion: 1
+  - id: 9
+    clip: {fileID: 8300000, guid: a8debc3a03784c729890cef318b976aa, type: 3}
+    gain: 0.63
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 2
+    far: 29
+    priority: 110
+    instances: 1
+    loop: 0
+    occlusion: 1
+  - id: 10
+    clip: {fileID: 0}
+    gain: 0.32
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1
+    far: 17
+    priority: 118
+    instances: 4
+    loop: 1
+    occlusion: 1
+  - id: 11
+    clip: {fileID: 8300000, guid: 58dc7f5b0131450eb65f3691a9a49199, type: 3}
+    gain: 0.13
+    spatialBlend: 1
+    pitch: {x: 1.4, y: 1.4}
+    near: 1
+    far: 10
+    priority: 170
+    instances: 1
+    loop: 1
+    occlusion: 1
+  - id: 12
+    clip: {fileID: 8300000, guid: 98bd4e62212b459e856905cf635c7dcb, type: 3}
+    gain: 0.23
+    spatialBlend: 1
+    pitch: {x: 0.85, y: 1}
+    near: 1
+    far: 15
+    priority: 145
+    instances: 2
+    loop: 0
+    occlusion: 1
+  - id: 13
+    clip: {fileID: 0}
+    gain: 0.55
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.2
+    far: 12
+    priority: 100
+    instances: 2
+    loop: 0
+    occlusion: 1
+  - id: 14
+    clip: {fileID: 8300000, guid: 89164df8e6ed4c6ca81cc6b0da7380b0, type: 3}
+    gain: 0.13
+    spatialBlend: 0
+    pitch: {x: 1, y: 1}
+    near: 1
+    far: 12
+    priority: 150
+    instances: 1
+    loop: 1
+    occlusion: 0

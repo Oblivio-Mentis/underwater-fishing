@@ -357,7 +357,7 @@ namespace Raid
             if (stalkerView && predatorView.gameObject.activeSelf)
                 stalkerView.Swim(snapshot.AnglerStage,snapshot.BiteSequence,anglerProfile);
             if (nereid && reefAudio && reefAudio.isActiveAndEnabled)
-                reefAudio.Present(snapshot, predatorView.position, !WaveActive);
+                reefAudio.Present(snapshot, predatorView, !WaveActive);
             if (!IsServerInitialized) PlaceRaider(snapshot, true);
             PresentDefense();
         }
