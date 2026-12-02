@@ -166,10 +166,16 @@ namespace Raid.UI
                 int initialMode=ui.Settings.displayMode;
                 var modeRow=settings.rows[0];
                 if(initialMode<2)modeRow.next.onClick.Invoke();else modeRow.previous.onClick.Invoke();
-                settings.apply.button.onClick.Invoke();await Delay(.9f);
-                Check("MM04 video confirmation",settings.PendingVideo && ui.HasDialog);
-                ui.HandleEscape();await Delay(.7f);
-                Check("MM04 cancelled preview restores settings",ui.Settings.displayMode==initialMode && !settings.PendingVideo && ui.Page==UiPage.Settings);
+                settings.apply.button.onClick.Invoke();
+                await Wait(()=>!settings.PendingVideo,"direct video apply",10);
+                Check("MM06 display transaction resolves in settings",!ui.HasDialog && ui.Page==UiPage.Settings && !settings.Dirty);
+                if(ui.Settings.displayMode!=initialMode)
+                {
+                    if(ui.Settings.displayMode>initialMode)modeRow.previous.onClick.Invoke();else modeRow.next.onClick.Invoke();
+                    settings.apply.button.onClick.Invoke();
+                    await Wait(()=>!settings.PendingVideo,"restore display",10);
+                }
+                Check("MM06 restores initial display mode",ui.Settings.displayMode==initialMode);
             }
             ui.ClosePanel();await Delay(.3f);choices[0].onClick.Invoke();await Delay(.4f);await Shot("after");
             for(int i=0;i<20;i++){ui.ShowPage(UiPage.Pause);await Awaitable.NextFrameAsync();ui.ShowPage(UiPage.Settings);await Awaitable.NextFrameAsync();ui.ClosePanel();ui.ClosePanel();await Awaitable.NextFrameAsync();}

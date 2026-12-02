@@ -102,9 +102,59 @@ namespace Raid.UI
                 Note($"transport selected={selected} busy={session.Busy} offline={session.manager.IsOffline} visible={ScreenView.Visible} gate={UiInputGate.WorldLoading}");
                 session.Disconnect();
             }
+            else if (scenario == "depth" || scenario == "restart") yield return TransitionCase();
             else yield return NetworkCase();
             File.WriteAllText(Path.Combine(folder, "finished"), "");
             Application.Quit();
+        }
+
+        IEnumerator TransitionCase()
+        {
+            var session = root.Context.Session;
+            if (scenario == "restart")
+            {
+                bool stale = false;
+                ScreenView.Begin("cancel-before-presentation", () => stale = true);
+                session.Disconnect();
+                root.menu.solo.onClick.Invoke();
+                yield return WaitForGameplay();
+                Note($"restart staleCallback={stale} worldReady={root.Context.Connected && !ScreenView.Visible}");
+            }
+            else
+            {
+                root.menu.solo.onClick.Invoke();
+                yield return WaitForGameplay();
+                var world = root.Context.World;
+                var diver = root.Context.Player;
+                var chart = ShipConsole.Stations.Find(station => station && station.kind == ShipConsoleKind.Depths);
+                if (!world || !diver || !chart || !world.Team.CanVisitDepth(2))
+                    throw new InvalidOperationException("The private test campaign requires an unlocked depth chart.");
+                foreach (int depth in new[]{2,1})
+                {
+                    var action = depth == 2 ? WorldAction.DiveTwo : WorldAction.DiveOne;
+                    foreach (var axis in new[]{Vector3.forward,Vector3.back,Vector3.right,Vector3.left})
+                    {
+                        diver.Teleport(chart.transform.position + axis * 1.45f + Vector3.up * .5f);
+                        Physics.SyncTransforms();
+                        yield return null;
+                        if (diver.IsInside && ShipConsole.CanUse(diver,action)) break;
+                    }
+                    world.Command(action,0);
+                    double until = Time.realtimeSinceStartupAsDouble + 20;
+                    while (!ScreenView.Visible && Time.realtimeSinceStartupAsDouble < until) yield return null;
+                    bool presented = ScreenView.Visible;
+                    yield return WaitForGameplay();
+                    Note($"depth={depth} presented={presented} published={world.PublishedDepth} current={world.CurrentDepth} blocked={UiInputGate.WorldLoading}");
+                }
+            }
+            session.Disconnect();
+        }
+
+        IEnumerator WaitForGameplay()
+        {
+            double until = Time.realtimeSinceStartupAsDouble + 100;
+            do { yield return null; } while ((ScreenView.Visible || !root.Context.Connected) && Time.realtimeSinceStartupAsDouble < until);
+            if (ScreenView.Visible || !root.Context.Connected) throw new TimeoutException("Gameplay readiness");
         }
 
         IEnumerator NetworkCase()

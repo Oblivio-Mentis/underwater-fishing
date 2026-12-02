@@ -18,8 +18,8 @@ Shader "Raid/UI/Pause contour"
             {
                 Output o;
                 o.vertex = UnityObjectToClipPos(v.vertex);
-                float icon = floor((v.uv.x+.01)*.5);
-                o.pos = (v.uv - float2(icon*2,0) - .5) * float2(692,146);
+                float icon = floor((v.uv.x+1024)/2048);
+                o.pos = v.uv - float2(icon*2048,0);
                 o.state = float4(v.color.rg,icon*.5,v.color.a);
                 return o;
             }
@@ -60,8 +60,10 @@ Shader "Raid/UI/Pause contour"
                 float edge=abs(boundary);
                 float core=(1-smoothstep(.15+.65*focus,1.05+aa+.55*focus,edge))*(.48+.50*focus);
                 // End the halo inside the mesh, including at the brightest focus state.
-                float sigma=2.7+3.1*focus;
-                float halo=exp(-.5*edge*edge/(sigma*sigma))*(1-smoothstep(9,19,edge))*(.057+.30*focus);
+                float sigma=2.6+1.9*focus;
+                float nearHalo=exp(-.5*edge*edge/(sigma*sigma))*(.048+.19*focus);
+                float softHalo=exp(-edge*edge/150)*(.009+.065*focus);
+                float halo=(nearHalo+softHalo)*(1-smoothstep(22,31,edge));
                 float inner=exp2(-edge/8.5)*step(boundary,0)*(.035+.12*focus+.22*press);
                 float dist=min(glyph(p-float2(-215,0),i.state.b),segment(p,float2(-154,-21),float2(-154,21))+.38);
                 float ink=1-smoothstep(.52,1.12+max(.42,fwidth(dist)*.50),dist);
