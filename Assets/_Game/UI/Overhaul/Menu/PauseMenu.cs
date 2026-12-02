@@ -71,7 +71,7 @@ namespace Raid.UI
             equipment = Layer(instruments.hotbar);
         }
 
-        static CanvasGroup Layer(Transform target) => target.GetComponent<CanvasGroup>() ?? target.gameObject.AddComponent<CanvasGroup>();
+        static CanvasGroup Layer(Transform target) => target.TryGetComponent<CanvasGroup>(out var group) ? group : target.gameObject.AddComponent<CanvasGroup>();
         static void Place(RectTransform node, float x, float y, float width, float height) =>
             UiKit.Place(node, Vector2.one * .5f, Vector2.one * .5f, new Vector2(x, y), new Vector2(width, height));
         internal void Set(bool visible, bool chain, bool immediate)
