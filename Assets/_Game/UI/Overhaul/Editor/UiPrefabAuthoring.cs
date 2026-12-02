@@ -449,6 +449,7 @@ namespace Raid.UI.Editor
             audio.uiSource.outputAudioMixerGroup = audio.ui;
             audio.uiSource.playOnAwake = false;
             audio.uiSource.spatialBlend = 0;
+            AssignMenuAudio(audio);
             return audio;
         }
 

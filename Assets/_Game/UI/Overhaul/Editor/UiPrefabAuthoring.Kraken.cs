@@ -206,6 +206,7 @@ namespace Raid.UI.Editor
             main.gameObject.SetActive(true);
             AuthorCreateSession(view);
             AuthorJoinSession(view);
+            AuthorSettings(view);
         }
     }
 }

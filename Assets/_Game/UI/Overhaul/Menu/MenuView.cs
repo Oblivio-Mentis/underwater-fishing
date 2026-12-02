@@ -18,9 +18,9 @@ namespace Raid.UI
         public TMP_Text mainStatus, steamState, connectionStatus, connectionBusy, crewCount, crewRole, crewLobby;
         public TMP_InputField lobbyInput, addressInput;
         public Button steamEnable, steamCreate, steamJoin, localHost, localJoin, cancel, invite, copyLobby;
-        public Button createSession, joinSession, mainSettings, mainQuit, pauseResume, pauseSettings, pauseCrew, disconnect, pauseQuit, restoreDefaults;
+        public Button createSession, joinSession, mainSettings, mainQuit, pauseResume, pauseSettings, pauseCrew, disconnect, pauseQuit;
         public UiCrewRowView[] crewRows;
-        public UiSettingRowView[] settingRows;
+        public SettingsPage settings;
         public UiSoundFeedback sound;
         public MainMenuPresentation presentation;
         public CreateSessionView creation;
@@ -28,17 +28,6 @@ namespace Raid.UI
         public bool CreationStarting => App.Context.Session?.lobby?.State is SteamLobby.Phase.Starting or SteamLobby.Phase.InGame;
         UiPage page;
         bool createIntent = true, localTest;
-        readonly List<SettingBinding> bindings = new();
-        readonly List<Resolution> resolutions = new();
-
-        sealed class SettingBinding
-        {
-            public UiSettingRowView Row;
-            public Func<float> Read;
-            public Action<float> Write;
-            public Func<float, string> Format;
-        }
-
         public override void Bind(UiRoot app)
         {
             base.Bind(app);
@@ -67,10 +56,10 @@ namespace Raid.UI
             Listen(pauseCrew, () => App.ShowPage(UiPage.Crew));
             Listen(disconnect, RequestDisconnect);
             Listen(pauseQuit, RequestQuit);
-            Listen(restoreDefaults, RestoreSettings);
+            settings.Bind(app);
             lobbyInput.onValueChanged.AddListener(_ => Refresh());
             addressInput.onValueChanged.AddListener(_ => Refresh());
-            ConfigureSettings();
+
         }
 
         static void Listen(Button button, UnityEngine.Events.UnityAction action)
@@ -114,7 +103,7 @@ namespace Raid.UI
             });
             Set(footer, value == UiPage.Main ? UiText.MenuBuild : UiText.MenuFooterOnline);
             if (value == UiPage.Connection) RenderConnectionTabs();
-            if (value == UiPage.Settings) RefreshSettings(true);
+            if(value==UiPage.Settings) settings.Open(App.Context.Connected);
             Refresh();
             sound?.PlayOpen();
         }
@@ -172,7 +161,7 @@ namespace Raid.UI
                 Active(invite, hasLobby);
                 copyLobby.interactable = invite.interactable = hasLobby && !busy;
             }
-            if (page == UiPage.Settings) RefreshSettings(false);
+
             if (page == UiPage.CreateSession) creation.Refresh();
             if (page == UiPage.JoinSession) joining.Refresh();
         }
@@ -225,124 +214,6 @@ namespace Raid.UI
             if (session?.lobby == null || string.IsNullOrEmpty(session.lobby.LobbyId)) return;
             GUIUtility.systemCopyBuffer = session.lobby.LobbyId;
             App.Toast(UiText.MenuLobbyCopied);
-        }
-
-        void ConfigureSettings()
-        {
-            bindings.Clear();
-            AddSlider(0, UiText.MenuScale, .9f, 1.2f, () => App.Settings.scale, value => App.Settings.scale = value, UiText.MenuPercent);
-            AddSlider(1, UiText.MenuFov, 65, 100, () => App.Settings.fov, value => App.Settings.fov = value, UiText.MenuDegrees);
-            AddSlider(2, UiText.MenuSensitivity, .4f, 2, () => App.Settings.sensitivity, value => App.Settings.sensitivity = value, UiText.MenuPercent);
-            AddSlider(3, UiText.MenuDynamicFov, 0, 1, () => App.Settings.fishingCamera, value => App.Settings.fishingCamera = value, UiText.MenuPercent);
-            AddSlider(4, UiText.MenuCameraShake, 0, 1, () => App.Settings.cameraShake, value => App.Settings.cameraShake = value, UiText.MenuPercent);
-            AddSlider(5, UiText.MenuHitImpulse, 0, 1, () => App.Settings.hitImpulse, value => App.Settings.hitImpulse = value, UiText.MenuPercent);
-            AddToggle(6, UiText.MenuReducedMotion, () => App.Settings.reduceInterfaceMotion ? 1 : 0, value => App.Settings.reduceInterfaceMotion = value > .5f);
-            AddSlider(7, UiText.MasterVolume, 0, 1, () => App.Settings.masterVolume, value => App.Settings.masterVolume = value, UiText.MenuPercent);
-            AddSlider(8, UiText.MusicVolume, 0, 1, () => App.Settings.musicVolume, value => App.Settings.musicVolume = value, UiText.MenuPercent);
-            AddSlider(9, UiText.EffectsVolume, 0, 1, () => App.Settings.effectsVolume, value => App.Settings.effectsVolume = value, UiText.MenuPercent);
-            AddSlider(10, UiText.UiVolume, 0, 1, () => App.Settings.uiVolume, value => App.Settings.uiVolume = value, UiText.MenuPercent);
-            ConfigureDisplay();
-        }
-
-        void AddSlider(int index, string caption, float minimum, float maximum, Func<float> read, Action<float> write, Func<float, string> format)
-        {
-            if (index >= settingRows.Length) return;
-            var row = settingRows[index];
-            Active(row.slider, true);
-            Active(row.toggle, false);
-            Active(row.dropdown, false);
-            Set(row.caption, caption);
-            row.slider.minValue = minimum;
-            row.slider.maxValue = maximum;
-            row.slider.wholeNumbers = false;
-            row.slider.SetValueWithoutNotify(read());
-            var binding = new SettingBinding { Row = row, Read = read, Write = write, Format = format };
-            bindings.Add(binding);
-            row.slider.onValueChanged.AddListener(value =>
-            {
-                write(value);
-                Set(row.value, format(value));
-                App.ApplySettings();
-                row.GetComponent<UiSoundFeedback>()?.PlayChange();
-            });
-        }
-
-        void AddToggle(int index, string caption, Func<float> read, Action<float> write)
-        {
-            if (index >= settingRows.Length) return;
-            var row = settingRows[index];
-            Active(row.slider, false);
-            Active(row.toggle, true);
-            Active(row.dropdown, false);
-            Set(row.caption, caption);
-            row.toggle.SetIsOnWithoutNotify(read() > .5f);
-            var binding = new SettingBinding { Row = row, Read = read, Write = write, Format = value => value > .5f ? UiText.MenuEnabled : UiText.MenuDisabled };
-            bindings.Add(binding);
-            row.toggle.onValueChanged.AddListener(value =>
-            {
-                write(value ? 1 : 0);
-                Set(row.value, binding.Format(value ? 1 : 0));
-                App.ApplySettings();
-            });
-        }
-
-        void ConfigureDisplay()
-        {
-            if (settingRows.Length < 14) return;
-            resolutions.Clear();
-            foreach (var resolution in Screen.resolutions)
-                if (!resolutions.Exists(item => item.width == resolution.width && item.height == resolution.height)) resolutions.Add(resolution);
-            if (resolutions.Count == 0) resolutions.Add(Screen.currentResolution);
-            var resolutionRow = settingRows[11];
-            SetupDropdown(resolutionRow, UiText.DisplayResolution, resolutions.Select(item => item.width + " × " + item.height).ToList());
-            int resolutionIndex = resolutions.FindIndex(item => item.width == App.Settings.resolutionWidth && item.height == App.Settings.resolutionHeight);
-            resolutionRow.dropdown.SetValueWithoutNotify(resolutionIndex >= 0 ? resolutionIndex : 0);
-            resolutionRow.dropdown.onValueChanged.AddListener(index =>
-            {
-                if (index < 0 || index >= resolutions.Count) return;
-                App.Settings.resolutionWidth = resolutions[index].width;
-                App.Settings.resolutionHeight = resolutions[index].height;
-                App.ApplySettings();
-            });
-            var modeRow = settingRows[12];
-            SetupDropdown(modeRow, UiText.DisplayMode, new List<string> { UiText.Fullscreen, UiText.Borderless, UiText.Windowed });
-            modeRow.dropdown.SetValueWithoutNotify(Mathf.Clamp(App.Settings.displayMode, 0, 2));
-            modeRow.dropdown.onValueChanged.AddListener(index => { App.Settings.displayMode = index; App.ApplySettings(); });
-            AddToggle(13, UiText.VSync, () => App.Settings.vsync ? 1 : 0, value => App.Settings.vsync = value > .5f);
-        }
-
-        void SetupDropdown(UiSettingRowView row, string caption, List<string> options)
-        {
-            Active(row.slider, false);
-            Active(row.toggle, false);
-            Active(row.dropdown, true);
-            Set(row.caption, caption);
-            row.dropdown.ClearOptions();
-            row.dropdown.AddOptions(options);
-        }
-
-        void RefreshSettings(bool resetControls)
-        {
-            foreach (var binding in bindings)
-            {
-                float value = binding.Read();
-                if (resetControls)
-                {
-                    binding.Row.slider?.SetValueWithoutNotify(value);
-                    binding.Row.toggle?.SetIsOnWithoutNotify(value > .5f);
-                }
-                Set(binding.Row.value, binding.Format(value));
-            }
-        }
-
-        void RestoreSettings()
-        {
-            App.Settings.Reset();
-            foreach (var binding in bindings) binding.Row.slider?.SetValueWithoutNotify(binding.Read());
-            foreach (var binding in bindings) binding.Row.toggle?.SetIsOnWithoutNotify(binding.Read() > .5f);
-            App.ApplySettings();
-            RefreshSettings(true);
-            App.Toast(UiText.MenuRestoreDone);
         }
 
         void RequestDisconnect()

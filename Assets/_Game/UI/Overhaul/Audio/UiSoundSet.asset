@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: UiSoundSet
   m_EditorClassIdentifier: Assembly-CSharp::Raid.UI.UiSoundSet
   hover: {fileID: 0}
-  click: {fileID: 0}
+  click: {fileID: 8300000, guid: 4f4e2519dd4b36b429b480300e9eb5d7, type: 3}
   press: {fileID: 0}
   release: {fileID: 0}
   dragStart: {fileID: 0}

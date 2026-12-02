@@ -70,10 +70,11 @@ namespace Raid.UI
         GameObject cancelConfirmationButton;
         UiPage settingsBack=UiPage.Main;
         UiPage crewBack=UiPage.Pause;
-        Action confirmAction;
+        Action confirmAction, cancelSettingsAction;
+        string acceptText, cancelText;
         RaidWorld subscribedWorld;
         bool connectedBefore,overlayBefore,replyReceived,wasPulled,wasDead;
-        float nextRefresh,toastUntil,pendingSince,replyAt,saveSettingsAt=-1;
+        float nextRefresh,toastUntil,pendingSince,replyAt;
         WorldAction pendingAction;
         long pendingId;
         int requestSequence,pendingRequestId;
@@ -133,30 +134,63 @@ namespace Raid.UI
             menu.Bind(this);hud.Bind(this);processingReceipt.Bind(this);terminal.Bind(this);cargo.Bind(this);skills.Bind(this);confirmationView.Bind(this);
             modalGroups=new[]{menu.Root.GetComponent<CanvasGroup>(),terminal.Root.GetComponent<CanvasGroup>(),cargo.Root.GetComponent<CanvasGroup>(),skills.Root.GetComponent<CanvasGroup>()};
             MakeConfirmation();
+            SettingsDisplay.Validate(Settings,SettingsDisplay.Sizes());
             ApplySettings();ShowPage(UiPage.Main);
         }
         void MakeConfirmation()
         {
             cancelConfirmationButton=confirmationView.cancel.gameObject;
             confirmationView.cancel.onClick.AddListener(CancelConfirmation);
-            confirmationView.accept.onClick.AddListener(()=>{var action=confirmAction;CancelConfirmation();action?.Invoke();});
+            acceptText=confirmationView.accept.GetComponentInChildren<TMP_Text>(true).text;
+            cancelText=confirmationView.cancel.GetComponentInChildren<TMP_Text>(true).text;
+            confirmationView.accept.onClick.AddListener(()=>{var action=confirmAction;cancelSettingsAction=null;CancelConfirmation();action?.Invoke();});
             confirmation.gameObject.SetActive(false);
         }
         public void Confirm(string title,string description,Action confirmed,MaterialCost? materials=null)
         {
             if(CommandPending)return;
+            OpenConfirmation(title,description,confirmed);
+        }
+        void OpenConfirmation(string title,string description,Action confirmed)
+        {
             confirmAction=confirmed;
+            confirmationView.accept.interactable=true;
             confirmationView.title.text=title;confirmationView.description.text=description;
             confirmation.gameObject.SetActive(true);
             foreach(var group in modalGroups)if(group!=null)group.interactable=false;
             confirmationView.sound?.PlayOpen();
             SetCursor();EventSystem.current?.SetSelectedGameObject(cancelConfirmationButton);
         }
-        void CancelConfirmation() { confirmAction=null;confirmation.gameObject.SetActive(false);foreach(var group in modalGroups)if(group!=null)group.interactable=true;if(Page==UiPage.None)Context.SelectedConsole=null;UiInputGate.ResumeAt=Time.unscaledTime+.15f;SetCursor();if(Page==UiPage.Main)menu.presentation?.RestoreFocus(); }
+        internal void SettingsDialog(string title,string body,string yes,string no,Action accept,Action cancel)
+        {
+            confirmationView.SetSettingsLayout(true);
+            OpenConfirmation(title,body,accept);
+            cancelSettingsAction=cancel;
+            confirmationView.accept.GetComponentInChildren<TMP_Text>(true).text=yes;
+            confirmationView.cancel.GetComponentInChildren<TMP_Text>(true).text=no;
+        }
+        internal bool HasDialog => confirmation.gameObject.activeSelf;
+        internal void CancelConfirmation()
+        {
+            var cancelled=cancelSettingsAction;cancelSettingsAction=null;confirmAction=null;
+            confirmation.gameObject.SetActive(false);
+            confirmationView.SetSettingsLayout(false);
+            confirmationView.accept.GetComponentInChildren<TMP_Text>(true).text=acceptText;
+            confirmationView.cancel.GetComponentInChildren<TMP_Text>(true).text=cancelText;
+            foreach(var group in modalGroups)if(group!=null)group.interactable=true;
+            if(Page==UiPage.None)Context.SelectedConsole=null;
+            UiInputGate.ResumeAt=Time.unscaledTime+.15f;SetCursor();
+            if(Page==UiPage.Main)menu.presentation?.RestoreFocus();
+            cancelled?.Invoke();
+        }
         public void ShowPage(UiPage value)
         {
             if(Page==UiPage.Terminal&&value!=UiPage.Terminal)terminal.Close();
             if (value != UiPage.None && CheatsOpen) CloseCheats();
+            if(Page==UiPage.Settings && value!=Page) {
+                if(HasDialog) CancelConfirmation();
+                menu.settings.Close();
+            }
             if(value==UiPage.Settings && Page!=UiPage.Settings)settingsBack=Page;
             if(value==UiPage.Crew && Page!=UiPage.Crew)crewBack=Page==UiPage.None?UiPage.Pause:Page;
             if(!Context.Connected && value==UiPage.None)value=UiPage.Main;
@@ -184,7 +218,8 @@ namespace Raid.UI
             if (value == UiPage.Main && menu.presentation && Context.Session) menu.presentation.RestoreFocus();
             else if (value == UiPage.CreateSession) menu.creation.Focus();
             else if (value == UiPage.JoinSession) menu.joining.Focus();
-            else if ((value == UiPage.Connection || value == UiPage.Settings) && menu.presentation)
+            else if(value==UiPage.Settings)menu.settings.Focus();
+            else if (value == UiPage.Connection && menu.presentation)
                 EventSystem.current?.SetSelectedGameObject(menu.back.gameObject);
             else EventSystem.current?.SetSelectedGameObject(null);
             if(Context.Connected && value==UiPage.Terminal)terminal.Refresh();if(Context.Connected&&value==UiPage.Cargo)cargo.Refresh();
@@ -214,11 +249,14 @@ namespace Raid.UI
         public void ClosePanel()
         {
             if(confirmation.gameObject.activeSelf){CancelConfirmation();return;}
+            if(Page==UiPage.Settings){menu.settings.Back();return;}
             if(Page==UiPage.JoinSession){ShowPage(UiPage.Main);return;}
             if(computerSurface)dismissedMonitor=Context.SelectedConsole;
             if(Page==UiPage.SkillTree)ClearSkillStation();
             ShowPage(Page==UiPage.Settings?settingsBack:Page==UiPage.Crew?crewBack:Context.Connected?UiPage.None:UiPage.Main);
         }
+        internal void LeaveSettings() => ShowPage(settingsBack);
+
         void ClearSkillStation()
         {
             activeSkillStation=null;
@@ -349,7 +387,7 @@ namespace Raid.UI
             processingReceipt.Tick(Context.World,Context.Connected);
             hud.AnimateReeling();
             hud.UpdateScan();
-            if(saveSettingsAt>=0 && Time.unscaledTime>=saveSettingsAt){saveSettingsAt=-1;Settings.Save();}
+
         }
         public Nereid.AirlockPad AimedPad => aimedPad;
         internal void CloseCheats()
@@ -713,15 +751,22 @@ namespace Raid.UI
         }
         public void ApplySettings()
         {
+            SettingsDisplay.Apply(Settings);
+            ApplyLocalSettings();
+        }
+        void ApplyLocalSettings()
+        {
             scaler.referenceResolution=overlayReferenceSize/Settings.scale;
             hudScaler.referenceResolution=hudReferenceSize/Settings.scale;
             audio?.Apply(Settings);
-            QualitySettings.vSyncCount=Settings.vsync?1:0;
-            var mode=Settings.displayMode switch{0=>FullScreenMode.ExclusiveFullScreen,2=>FullScreenMode.Windowed,_=>FullScreenMode.FullScreenWindow};
-            if(Settings.resolutionWidth>0&&Settings.resolutionHeight>0&&
-                (Screen.width!=Settings.resolutionWidth||Screen.height!=Settings.resolutionHeight||Screen.fullScreenMode!=mode))
-                Screen.SetResolution(Settings.resolutionWidth,Settings.resolutionHeight,mode);
-            ApplyCameraSettings();saveSettingsAt=Time.unscaledTime+.4f;
+            SettingsDisplay.Quality(Settings);
+            ApplyCameraSettings();
+        }
+        internal void CommitSettings(UiSettings value)
+        {
+            Settings=value.Copy();
+            ApplyLocalSettings();
+            Settings.Save();
         }
         void ApplyCameraSettings()
         {
@@ -794,7 +839,7 @@ namespace Raid.UI
         {
             if(Instance!=this)return;if(subscribedWorld!=null)subscribedWorld.CommandResponded-=OnCommandReply;
             if(CheatsOpen)cheats.Close();
-            terminal?.Close();processingReceipt?.Dispose();skills?.Close();Settings?.Save();UiInputGate.Reset();Instance=null;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
+            terminal?.Close();processingReceipt?.Dispose();skills?.Close();UiInputGate.Reset();Instance=null;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
         }
     }
 }

@@ -4,6 +4,14 @@ namespace Raid.UI
 {
     public static partial class UiText
     {
+        public static readonly string[] WindowModes={"Полный экран","Без рамки","Окно с рамкой"};
+        public static readonly string[] QualityNames={"Низкое","Среднее","Высокое"};
+        public static readonly string[] SettingLabels={"Режим окна","Разрешение","Качество изображения","VSync","Общая громкость","Музыка","Звуковые эффекты","Тряска экрана","Чувствительность мыши","Угол обзора","Громкость интерфейса","Масштаб интерфейса","Динамический FOV при рыбалке","Импульс при попадании","Уменьшение анимаций"};
+        public const string SettingsHeading="НАСТРОЙКИ", PictureGroup="ИЗОБРАЖЕНИЕ", SoundGroup="ЗВУК", CameraGroup="КАМЕРА", ExtraGroup="ДОПОЛНИТЕЛЬНО";
+        public const string ApplyChanges="Применить", KeepVideo="Сохранить настройки изображения?", Keep="Сохранить", CancelSettings="Отменить";
+        public const string DiscardTitle="Отменить изменения?", DiscardBody="Вернуться к сохранённым настройкам.", Discard="Отменить изменения", ContinueEditing="Продолжить";
+        public const string SetOn="Вкл.", SetOff="Выкл.";
+        public static string VideoCountdown(int seconds)=>"Возврат к прежнему режиму через "+seconds+" с";
         public const string MenuBrand = "UNDERWATER FISHING";
         public const string MenuService = "NEREID / СЛУЖБА ЭКСПЕДИЦИЙ";
         public const string MenuMainTitle = "Подготовка к погружению";

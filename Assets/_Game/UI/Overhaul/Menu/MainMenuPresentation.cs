@@ -6,7 +6,8 @@ namespace Raid.UI
     public sealed class MainMenuPresentation : MonoBehaviour
     {
         public KrakenComposition composition;
-        public CanvasGroup main, panel, brand;
+        public CanvasGroup main, panel, brand, titles;
+        public SettingsPage settings;
         public CreateSessionView creation;
         public JoinSessionView joining;
         public MainMenuChoice[] choices;
@@ -23,20 +24,22 @@ namespace Raid.UI
         {
             page = next;
             target = next switch {
-                UiPage.Main => main, UiPage.CreateSession => creation.group, UiPage.JoinSession => joining.group, _ => panel
+                UiPage.Main => main, UiPage.CreateSession => creation.group, UiPage.JoinSession => joining.group, UiPage.Settings=>settings.group, _ => panel
             };
             bool sharedTitle = target != panel;
-            bool ocean = sharedTitle || (!connected && (next == UiPage.Connection || next == UiPage.Settings));
+            bool ocean = !connected && (sharedTitle || next==UiPage.Connection);
             bool fade = initialized && composition.gameObject.activeSelf && ocean && !Reduced && isActiveAndEnabled;
             initialized = true;
             composition.gameObject.SetActive(ocean);
-            groups ??= new[] { main, creation.group, joining.group, panel };
+            groups ??= new[] { main, creation.group, joining.group, settings.group, panel };
             foreach (var group in groups) {
                 bool active = group == target;
                 group.interactable = group.blocksRaycasts = active;
                 if (!fade) group.alpha = active ? 1 : 0;
                 SetVisible(group,active);
             }
+            if (!fade) titles.alpha=next==UiPage.Settings ? 0 : 1;
+            SetVisible(titles,next!=UiPage.Settings);
             if (!fade) brand.alpha = sharedTitle ? 1 : 0;
             SetVisible(brand,sharedTitle);
             snapFocus = true;
@@ -80,6 +83,7 @@ namespace Raid.UI
             }
             if(clear) Fade(target,true,step);
             Fade(brand,target!=panel,step);
+            Fade(titles,page!=UiPage.Settings,step);
             if (!brand.gameObject.activeSelf) return;
 
             float blend = snapFocus || Reduced ? 1 : 1-Mathf.Exp(-Time.unscaledDeltaTime*3/Mathf.Max(.01f,focusFade));
@@ -92,11 +96,15 @@ namespace Raid.UI
             joining.steam.Paint(joining.steam==active,blend,joining.Online ? .85f : .45f);
             joining.connect.Paint(joining.connect==active,blend);
             joining.back.Paint(joining.back==active,blend);
-            bool show = active && target!=panel;
+            settings.Paint(active,blend);
+            bool show = active && target!=panel && (page!=UiPage.Settings || active==settings.back || active==settings.apply);
             marker.gameObject.SetActive(show);
             if (show) {
-                float y = ((RectTransform)active.transform).anchorMin.y;
-                Vector2 anchor = new(marker.anchorMin.x,Mathf.Lerp(marker.anchorMin.y,y,blend));
+                var rect=(RectTransform)brand.transform;
+                var position=rect.InverseTransformPoint(active.transform.position);
+                float y=(position.y-rect.rect.yMin)/rect.rect.height;
+                float x=(position.x-rect.rect.xMin)/rect.rect.width-.012f;
+                Vector2 anchor=Vector2.Lerp(marker.anchorMin,new Vector2(x,y),blend);
                 marker.anchorMin = marker.anchorMax = anchor;
                 marker.GetComponent<UnityEngine.UI.Graphic>().canvasRenderer.SetAlpha(target.alpha);
             }

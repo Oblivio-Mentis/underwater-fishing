@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace Raid
 {
@@ -29,6 +29,7 @@ namespace Raid
         static AudioSource Source(Transform parent, AudioClip clip, bool loop, bool spatial)
         {
             var source = parent.gameObject.AddComponent<AudioSource>();
+            source.outputAudioMixerGroup = UI.UiRoot.Instance?.Audio?.effects;
             source.playOnAwake = false;
             source.clip = clip;
             source.loop = loop;

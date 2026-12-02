@@ -61,6 +61,14 @@ namespace Raid.UI
         public float masterVolume=1f, musicVolume=1f, effectsVolume=1f, uiVolume=1f;
         public int resolutionWidth, resolutionHeight, displayMode=1;
         public bool vsync=true;
+        public int quality=2;
+        public UiSettings Copy() => (UiSettings)MemberwiseClone();
+        public bool SameVideo(UiSettings other) => displayMode==other.displayMode &&
+            resolutionWidth==other.resolutionWidth && resolutionHeight==other.resolutionHeight;
+        public bool Same(UiSettings other) => SameVideo(other) && quality==other.quality && vsync==other.vsync &&
+            scale==other.scale && fov==other.fov && sensitivity==other.sensitivity && fishingCamera==other.fishingCamera &&
+            cameraShake==other.cameraShake && hitImpulse==other.hitImpulse && reduceInterfaceMotion==other.reduceInterfaceMotion &&
+            masterVolume==other.masterVolume && musicVolume==other.musicVolume && effectsVolume==other.effectsVolume && uiVolume==other.uiVolume;
 
         public static UiSettings Load() => new UiSettings {
             scale=Mathf.Clamp(PlayerPrefs.GetFloat("RAID011.scale",1f),.9f,1.2f),
@@ -76,7 +84,8 @@ namespace Raid.UI
             uiVolume=Mathf.Clamp01(PlayerPrefs.GetFloat("RAIDUI.uiVolume",1f)),
             resolutionWidth=PlayerPrefs.GetInt("RAIDUI.resolutionWidth",Screen.width),
             resolutionHeight=PlayerPrefs.GetInt("RAIDUI.resolutionHeight",Screen.height),
-            displayMode=PlayerPrefs.GetInt("RAIDUI.displayMode",1),
+            displayMode=PlayerPrefs.GetInt("RAIDUI.displayMode",SettingsDisplay.ModeIndex),
+            quality=Mathf.Clamp(PlayerPrefs.GetInt("RAIDUI.quality",2),0,2),
             vsync=PlayerPrefs.GetInt("RAIDUI.vsync",1)!=0
         };
 
@@ -84,7 +93,7 @@ namespace Raid.UI
         {
             scale=1;fov=80;sensitivity=1;fishingCamera=1;cameraShake=1;hitImpulse=1;reduceInterfaceMotion=false;
             masterVolume=musicVolume=effectsVolume=uiVolume=1;
-            resolutionWidth=Screen.width;resolutionHeight=Screen.height;displayMode=1;vsync=true;
+            resolutionWidth=SettingsDisplay.Desktop.x;resolutionHeight=SettingsDisplay.Desktop.y;displayMode=1;vsync=true;quality=2;
         }
 
         public void Save()
@@ -98,6 +107,7 @@ namespace Raid.UI
             PlayerPrefs.SetFloat("RAIDUI.effectsVolume",effectsVolume);PlayerPrefs.SetFloat("RAIDUI.uiVolume",uiVolume);
             PlayerPrefs.SetInt("RAIDUI.resolutionWidth",resolutionWidth);PlayerPrefs.SetInt("RAIDUI.resolutionHeight",resolutionHeight);
             PlayerPrefs.SetInt("RAIDUI.displayMode",displayMode);PlayerPrefs.SetInt("RAIDUI.vsync",vsync?1:0);
+            PlayerPrefs.SetInt("RAIDUI.quality",quality);
             PlayerPrefs.SetInt("RAIDUI.displayConfigured",1);
             PlayerPrefs.Save();
         }
