@@ -30,8 +30,9 @@ namespace Raid.UI
             if(dialMarks[cell])return dialMarks[cell];
             var tex=Resources.Load<Texture2D>("UiOverhaul/DiveHudMarks");
             if(!tex)return null;
+            float cellWidth=(float)tex.width/dialMarks.Length;
             for(int i=0;i<dialMarks.Length;i++)
-                dialMarks[i]=Sprite.Create(tex,new Rect(i*96,0,96,96),Center,100,0,SpriteMeshType.FullRect);
+                dialMarks[i]=Sprite.Create(tex,new Rect(i*cellWidth,0,cellWidth,tex.height),Center,100,0,SpriteMeshType.FullRect);
             return dialMarks[cell];
         }
         static void At(RectTransform rect,Vector2 anchor,Vector2 pivot,float x,float y,float width,float height)
