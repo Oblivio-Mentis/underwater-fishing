@@ -5,6 +5,9 @@ Shader "RAID/NEREID/Bathyal iris"
         _BaseColor("Pale iris",Color)=(.77,.85,.86,1)
         _VeinColor("Dark limbus",Color)=(.129,.080,.050,1)
         _EmissionColor("Retinal glint",Color)=(.42,.17,.043,1)
+        [HideInInspector] _NereidContactBed("Shelf displacement",2D)="black" {}
+        [HideInInspector] _NereidContactWindow("Shelf texture transform",Vector)=(0,0,0,0)
+        [HideInInspector] _NereidContactPlane("Shelf reference height and enable",Vector)=(0,0,0,0)
         [HideInInspector] _NereidMantleResponse("Inhale, meal, charge, release",Vector)=(0,-2,0,0)
         [HideInInspector] _NereidEyeResponse("Feeding response",Float)=1
     }
@@ -20,8 +23,10 @@ Shader "RAID/NEREID/Bathyal iris"
         half4 _EmissionColor;
         half _NereidEyeResponse;
         half4 _NereidMantleResponse;
+        float4 _NereidContactWindow, _NereidContactPlane;
         CBUFFER_END
-        struct Attributes {float4 positionOS:POSITION;float3 normalOS:NORMAL;half4 motif:COLOR;};
+        #include "BowShelfContact.hlsl"
+        struct Attributes {float4 positionOS:POSITION;float3 normalOS:NORMAL;half4 motif:COLOR;float2 uv:TEXCOORD0;};
         void FadeBowLOD(float4 clip)
         {
             #if defined(LOD_FADE_CROSSFADE)
@@ -50,8 +55,12 @@ Shader "RAID/NEREID/Bathyal iris"
             Varyings vert(Attributes input)
             {
                 Varyings output;VertexPositionInputs p=GetVertexPositionInputs(input.positionOS.xyz);
-                output.positionCS=p.positionCS;output.positionWS=p.positionWS;output.positionOS=input.positionOS.xyz;
-                output.motif=input.motif.rgb;output.normalWS=TransformObjectToWorldNormal(input.normalOS);output.fog=ComputeFogFactor(p.positionCS.z);return output;
+                output.positionWS=p.positionWS;output.positionOS=input.positionOS.xyz;
+                float3 normal=TransformObjectToWorldNormal(input.normalOS);
+                FitToShelf(output.positionWS,normal,input.motif.a);
+                output.positionCS=TransformWorldToHClip(output.positionWS);
+                output.motif=half3(input.uv,0);output.normalWS=normal;
+                output.fog=ComputeFogFactor(output.positionCS.z);return output;
             }
             half4 frag(Varyings input):SV_Target
             {
@@ -73,15 +82,16 @@ Shader "RAID/NEREID/Bathyal iris"
                 half mealBlink=1-smoothstep(.03,.44,abs(_NereidMantleResponse.y-.34));
                 half alert=saturate(_NereidMantleResponse.z+.64*_NereidMantleResponse.w);
                 half irisOpening=1+.49*mealBlink-.42*alert+.054*(_NereidMantleResponse.x-.5);
-                half aperture=1-smoothstep(.055,.105,pupilY/max(.035,irisOpening*(1-uv.x*uv.x/.39)));
-                aperture*=1-smoothstep(.42,.58,abs(uv.x));
-                half3 iris=lerp(_BaseColor.rgb*(.47+.62*fibers),_VeinColor.rgb,limbus);
+                half aperture=1-smoothstep(.15,.23,pupilY/max(.04,irisOpening*(1-uv.x*uv.x/.55)));
+                aperture*=1-smoothstep(.56,.73,abs(uv.x));
+                half3 iris=lerp(_BaseColor.rgb*(.29+.58*fibers),_VeinColor.rgb,limbus);
+                half ring=(1-smoothstep(.04,.19,abs(radius-.54)))*(1-aperture);
                 SurfaceData surface=(SurfaceData)0;
                 surface.albedo=lerp(iris,half3(.008,.009,.006),aperture);
                 surface.specular=half3(.020,.017,.013);surface.smoothness=.38;
                 surface.normalTS=half3(0,0,1);surface.occlusion=1;surface.alpha=1;
-                half ring=(1-smoothstep(.08,.22,abs(radius-.54)))*(1-aperture);
-                surface.emission=_EmissionColor.rgb*(1.22+.12*fibers+.15*ring)*(1-aperture)*(1-limbus)*_NereidEyeResponse;
+
+                surface.emission=_EmissionColor.rgb*(.28+.38*fibers+.40*ring)*(1-aperture)*(1-limbus)*_NereidEyeResponse;
                 half4 color=UniversalFragmentPBR(lighting,surface);
                 // Deep water retains a pale iris around the dark horizontal pupil.
                 color.rgb+=surface.albedo*.055+_BaseColor.rgb*ring*.035;
@@ -106,6 +116,7 @@ Shader "RAID/NEREID/Bathyal iris"
             float4 shadowVert(Attributes input):SV_POSITION
             {
                 float3 world=TransformObjectToWorld(input.positionOS.xyz),normal=TransformObjectToWorldNormal(input.normalOS);
+                FitToShelf(world,normal,input.motif.a);
                 #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
                 float3 direction=normalize(_LightPosition-world);
                 #else
@@ -131,7 +142,7 @@ Shader "RAID/NEREID/Bathyal iris"
             #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma vertex depthVert
             #pragma fragment depthFrag
-            float4 depthVert(Attributes input):SV_POSITION {return TransformObjectToHClip(input.positionOS.xyz);}
+            float4 depthVert(Attributes input):SV_POSITION {float3 w=TransformObjectToWorld(input.positionOS.xyz),n=TransformObjectToWorldNormal(input.normalOS);FitToShelf(w,n,input.motif.a);return TransformWorldToHClip(w);}
             half4 depthFrag(float4 clip:SV_POSITION):SV_Target {FadeBowLOD(clip);return 0;}
             ENDHLSL
         }

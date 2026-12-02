@@ -1,4 +1,20 @@
-# Носовая мантия и муфты
+# Носовой осьминог NEREID
+
+Игровая модель находится в сцене Blender **Octopus - bow exterior**. Мантия, веки, перепонки и объёмные присоски взяты из восьмирукого осьминога Tripo. Вторая UV-карта Feelers хранит номер руки и расстояние вдоль неё. Альфа-канал Bathyal pigmentation определяет посадку на процедурное дно. Вес 0 удерживает ткань у корпуса, 1 следует за грунтом. У глаз и прилегающей кожи одинаковый вес.
+
+После правки сетки в этой сцене сохраните Blender-файл и выполните из корня репозитория:
+
+```powershell
+blender -b Tools/NereidRedesign/Exterior/Nereid-exterior.blend --python-exit-code 1 -P Tools/NereidRedesign/Exterior/Bow03/octopus.py -- --publish
+blender -b Tools/NereidRedesign/Exterior/Nereid-exterior.blend --python-exit-code 1 -P Tools/NereidRedesign/Exterior/Bow03/verify.py
+blender -b --factory-startup --python-exit-code 1 -P art/nereid-creature/check_creature_export.py
+```
+
+Первая команда обновляет ближний и дальний FBX. Исходный пищевод, его складки и зубы входят в обе сетки. Для повторной посадки исходника декодируйте `../Tripo/Bow-octopus.glb` при помощи `../Tripo/decode.mjs`, затем запустите Blender с исходной книгой и параметрами `-P Tools/NereidRedesign/Exterior/Bow03/octopus.py -- --fit <decoded.obj>`. Задание Tripo — `01a238d6-1fed-7d81-939b-a77e58e4c1bf`.
+
+## Архив прежней формы и редактирование муфт
+
+
 
 Продольный профиль лба и рельеф боков внешней головы перенесены с модели
 Tripo `../Tripo/Bathyal-head.glb` (задача `01a238bc-522d-7e8e-a40f-9e93e4231504`).

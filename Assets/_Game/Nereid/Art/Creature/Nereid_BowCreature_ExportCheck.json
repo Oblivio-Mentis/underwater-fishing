@@ -1,17 +1,17 @@
 {
   "method": "FBX exported and reimported in headless Blender; transformed back into Unity world coordinates",
   "passed": true,
-  "triangles": 58964,
+  "triangles": 47829,
   "mesh_count": 5,
   "unity_bounds_min": [
-    -30.121706008911133,
-    -22.216445922851562,
-    -9.762957572937012
+    -35.90654373168945,
+    -26.180482864379883,
+    -6.999998569488525
   ],
   "unity_bounds_max": [
-    30.124984741210938,
-    24.28118133544922,
-    68.85650634765625
+    41.981937408447266,
+    14.35751724243164,
+    74.51457214355469
   ],
   "mesh_names": [
     "Nereid_CreatureDark",
@@ -35,7 +35,7 @@
         3.5,
         15.6
       ],
-      "first_surface_z": 20.28061294555664
+      "first_surface_z": 21.465456008911133
     },
     {
       "unity_ray_start": [
@@ -43,7 +43,7 @@
         3.5,
         15.6
       ],
-      "first_surface_z": 19.871780395507812
+      "first_surface_z": 22.10340118408203
     },
     {
       "unity_ray_start": [
@@ -67,7 +67,7 @@
         1.8,
         15.6
       ],
-      "first_surface_z": 20.763031005859375
+      "first_surface_z": 21.86773681640625
     },
     {
       "unity_ray_start": [
@@ -75,7 +75,7 @@
         1.8,
         15.6
       ],
-      "first_surface_z": 20.707582473754883
+      "first_surface_z": 21.606338500976562
     },
     {
       "unity_ray_start": [
@@ -83,7 +83,7 @@
         5.2,
         15.6
       ],
-      "first_surface_z": 22.72610092163086
+      "first_surface_z": 25.406740188598633
     },
     {
       "unity_ray_start": [
@@ -91,7 +91,7 @@
         5.2,
         15.6
       ],
-      "first_surface_z": 22.578115463256836
+      "first_surface_z": 25.596424102783203
     }
   ]
 }

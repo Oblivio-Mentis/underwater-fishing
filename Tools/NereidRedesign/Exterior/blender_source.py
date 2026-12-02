@@ -196,8 +196,8 @@ def publish_proxies():
 
 if __name__=="__main__":
     if "--publish-bow-skin" in sys.argv:
-        from Tripo.bow_pleats import publish_source
-        publish_source()
+        from Bow03.octopus import publish as publish_octopus
+        publish_octopus()
     elif "--publish-mantle-proxies" in sys.argv:publish_proxies()
     elif "--check-publish" in sys.argv:publish(True)
     elif "--publish-edits" in sys.argv:publish()

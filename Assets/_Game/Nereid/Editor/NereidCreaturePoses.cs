@@ -9,7 +9,7 @@ namespace Raid.Nereid.Editor
     public sealed class NereidCreaturePoses : AssetPostprocessor
     {
         const string CreaturePath = "Assets/_Game/Nereid/Art/Creature/Nereid_BowCreature.fbx";
-        public override uint GetVersion() => 13;
+        public override uint GetVersion() => 14;
 
         void OnPostprocessModel(GameObject imported)
         {
@@ -29,8 +29,8 @@ namespace Raid.Nereid.Editor
                 var lids=skin || lowerLid ? new Vector3[vertices.Length] : null;
                 var model = imported.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
                 var inverse = model.inverse;
-                var portIris=NereidBowProfile03.ToModel(new Vector3(0,7.86f,29.46f));
-                var starboardIris=NereidBowProfile03.ToModel(new Vector3(0,8.02f,29.25f));
+                var portIris=new Vector3(0,-4.140f,39.878f);
+                var starboardIris=new Vector3(0,-4.608f,39.176f);
                 for (int i = 0; i < vertices.Length; i++)
                 {
                     Vector3 displayed=model.MultiplyPoint3x4(vertices[i]);
@@ -61,8 +61,8 @@ namespace Raid.Nereid.Editor
                         if (lids!=null)
                         {
                             var iris=side>0 ? starboardIris : portIris;
-                            float y=(displayed.y-iris.y-.38f*(displayed.z-iris.z))/4.24f;
-                            float z=p.z-(side>0 ? 29.25f : 29.46f);
+                            float y=(displayed.y-iris.y-.14f*(displayed.z-iris.z))/1.3f;
+                            float z=displayed.z-iris.z;
                             float opening=Mathf.Clamp01(1-z*z/(2.08f*2.08f));
                             float lidBand=lowerLid ? -y : y;
                             float lid=opening*Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.03f,.30f,lidBand))*
@@ -96,7 +96,7 @@ namespace Raid.Nereid.Editor
             var outward=new Vector3(side*.57f,.54f,.24f)*amplitude;
             var curl=new Vector3(side*.17f,-.32f,.62f)*amplitude;
             // Planted tips slide along the bed and barely lift during the idle stroke.
-            if (arm != 0) { outward.y *= .06f; curl.y *= .06f; }
+            if (arm >= 2) { outward.y *= .06f; curl.y *= .06f; }
             sine=outward*Mathf.Cos(phase)-curl*Mathf.Sin(phase);
             cosine=outward*Mathf.Sin(phase)+curl*Mathf.Cos(phase);
         }
