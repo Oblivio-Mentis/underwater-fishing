@@ -210,6 +210,7 @@ namespace Raid.UI.Editor
                 Place(v.perOne[row],120,y,224,45); Place(v.perSelection[row],399,y,256,45);
                 if(row>0) Place(v.cardPage.Find("Rule "+row),0,y+28,1050,1);
             }
+            ArtDirectFishCard(v);
         }
 
         static void Refine(HudView hud)

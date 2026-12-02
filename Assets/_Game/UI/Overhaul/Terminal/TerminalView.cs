@@ -18,7 +18,9 @@ namespace Raid.UI
         public TMP_Text emptyState;
         public Button backButton;
         public Image cardIcon;
+        public ReservoirCardArt cardArt;
         public TMP_Text cardName, selectedValue, availableValue, selectedColumn;
+        public TMP_Text stockValue, freeValue, laneCaption;
         public UiReticleSlider quantitySlider;
         public Button sendFeed, sendProcess, decrement, increment, selectAll;
         public TMP_Text dispatchHint;
@@ -109,7 +111,7 @@ namespace Raid.UI
             }
             for (int i = 0; i < cardMaterials.Length; i++)
             {
-                cardMaterials[i].caption.text = MaterialStrip.Label(i);
+                cardMaterials[i].caption.text = ReservoirCardArt.ResourceNames[i];
                 cardMaterials[i].SetBalance(MaterialStrip.Amount(treasury, i));
             }
         }
@@ -270,8 +272,8 @@ namespace Raid.UI
             bool feedLane = lane == CatchDestination.Feed;
             int assigned = feedLane ? feed : process;
             int selected = Mathf.Clamp(editing ? desired : assigned, 0, max);
-            Set(feedLabel, "Кракену  " + UiNumber.Integer(feedLane ? selected : feed));
-            Set(processLabel, "Переработка  " + UiNumber.Integer(feedLane ? process : selected));
+            Set(feedLabel, feedLane ? "Кракену" : "Кракену  " + UiNumber.Integer(feed));
+            Set(processLabel, feedLane ? "Переработка  " + UiNumber.Integer(process) : "Переработка");
             feedTab.selected = feedLane;
             processTab.selected = !feedLane;
             sendFeed.interactable = !App.CommandPending;
@@ -288,16 +290,25 @@ namespace Raid.UI
                 quantitySlider.SetValueWithoutNotify(selected);
             }
             CatchItem sample = null;
+            int reservoirCount = 0, unassignedCount = 0;
             foreach (var item in view.tank)
             {
                 if (!App.Context.World.AvailableForPlanning(item) || item.species != selectedSpecies) continue;
+                reservoirCount++;
+                if (item.destination == CatchDestination.Hold) unassignedCount++;
                 if (sample == null || item.id < sample.id) sample = item;
             }
-            cardIcon.sprite = DiveInstruments.Art(DiveInstruments.CatchMark(selectedSpecies));
+            var speciesMark = DiveInstruments.CatchMark(selectedSpecies);
+            if (cardArt) cardArt.Present(speciesMark);
+            else cardIcon.sprite = DiveInstruments.Art(speciesMark);
             Set(cardName, ReelReadout.Species(selectedSpecies));
-            Set(selectedValue, UiNumber.Integer(selected));
+            SetAccented(selectedValue, UiNumber.Integer(selected));
             Set(availableValue, "из " + UiNumber.Integer(max));
-            Set(selectedColumn, "По назначению");
+            Set(laneCaption, feedLane ? "Кракену" : "На переработку");
+            Set(stockValue, UiNumber.Integer(reservoirCount));
+            int draftChange = editing ? selected - assigned : 0;
+            SetAccented(freeValue, UiNumber.Integer(Mathf.Clamp(unassignedCount - draftChange, 0, reservoirCount)));
+            Set(selectedColumn, "Итого по назначению");
             var points = detailPoints;
             ForecastSpecies(selectedSpecies, selected, points, out long food);
 
@@ -312,7 +323,9 @@ namespace Raid.UI
                 decimal total = saturation ? food / required * 100m : points[i] / 100m;
                 Set(perOne[i], saturation ? UiNumber.Percent(unit) : UiNumber.Grams(unit));
                 SetAccented(perSelection[i], saturation ? UiNumber.Percent(total) : UiNumber.Grams(total));
-                perSelection[i].color = UiTheme.Cyan;
+                perSelection[i].fontWeight = total == 0 ? FontWeight.Regular : FontWeight.Bold;
+                perSelection[i].color = total == 0 ? new Color32(160,182,183,255)
+                    : saturation ? new Color32(226,201,156,255) : new Color32(166,238,222,255);
             }
         }
 

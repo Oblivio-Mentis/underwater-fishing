@@ -14,6 +14,7 @@ namespace Raid.UI
         Button control;
         bool inside, down;
         internal bool IsHovered => inside;
+        internal bool IsPressed => inside && down;
         public void OnPointerDown(PointerEventData data) => down = control.IsInteractable();
         public void OnPointerUp(PointerEventData data) => down = false;
         void Awake() => control = GetComponent<Button>();

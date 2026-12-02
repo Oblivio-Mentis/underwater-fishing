@@ -47,6 +47,12 @@ namespace Raid
             displayLight.range = displayReach;
             displayLight.intensity = displayIntensity;
             displayLight.color = new Color(.73f, .92f, .91f);
+            if (kind == ShipConsoleKind.Reservoir)
+            {
+                displayLight.color = new Color(.56f, .94f, .85f);
+                displayLight.intensity = displayIntensity * 1.5f;
+                displayLight.innerSpotAngle = 78;
+            }
             displayLight.shadows = LightShadows.None;
         }
 

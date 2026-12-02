@@ -38,10 +38,49 @@ namespace Raid.UI
         DiverMotor vitalsOwner;
         float targetHealth, targetAir;
         int cycleStyle = -1;
-        void OnDisable() { vitalsOwner = null; cycleStyle = -1; }
+        bool cycleOnLeft;
+        Vector2 cycleHome;
+        void OnDisable() { vitalsOwner = null; cycleStyle = -1; SetCycleCorner(false); }
+
+        void SetCycleCorner(bool left)
+        {
+            if (left == cycleOnLeft) return;
+            var group = (RectTransform)normalFeeding.parent;
+            if (left) cycleHome = group.anchoredPosition;
+            group.anchorMin = group.anchorMax = new Vector2(left ? 0 : 1, 1);
+            group.anchoredPosition = left ? new Vector2(group.rect.width - cycleHome.x, cycleHome.y) : cycleHome;
+            cycleOnLeft = left;
+        }
+
+        void KeepCycleClearOfCard()
+        {
+            var ui = UiRoot.Instance;
+            if (!ui || ui.Page != UiPage.Terminal || !ui.terminal.cardPage.gameObject.activeInHierarchy ||
+                ui.overlayCanvas.renderMode != RenderMode.WorldSpace)
+            {
+                SetCycleCorner(false);
+                return;
+            }
+            var group = (RectTransform)normalFeeding.parent;
+            var cam = ui.overlayCanvas.worldCamera;
+            var card = ui.terminal.cardPage;
+            var viewport = ui.hudCanvas.pixelRect;
+            // Check both the timer and the lower stock line at each possible HUD corner.
+            int right = 0, left = 0;
+            for (int i = 0; i < 2; i++)
+            {
+                Vector2 p = RectTransformUtility.WorldToScreenPoint(null, group.TransformPoint(
+                    new Vector2(group.rect.center.x, Mathf.Lerp(group.rect.yMin, group.rect.yMax, i == 0 ? .12f : .65f))));
+                float margin = cycleOnLeft ? p.x - viewport.xMin : viewport.xMax - p.x;
+                if (RectTransformUtility.RectangleContainsScreenPoint(card,new Vector2(viewport.xMax-margin,p.y),cam)) right++;
+                if (RectTransformUtility.RectangleContainsScreenPoint(card,new Vector2(viewport.xMin+margin,p.y),cam)) left++;
+            }
+            SetCycleCorner(right > left);
+        }
 
         void LateUpdate()
         {
+            KeepCycleClearOfCard();
             if (vitalsOwner && vitals.gameObject.activeInHierarchy)
             {
                 float step = Time.unscaledDeltaTime * 10;
