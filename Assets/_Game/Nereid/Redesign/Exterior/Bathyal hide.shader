@@ -66,6 +66,13 @@ Shader "RAID/NEREID/Bathyal hide"
             {
                 FadeBowLOD(input.positionCS);
                 half3 normal=SafeNormalize(lerp(normalize(input.normalWS),FacetNormalWS(input.positionWS,input.normalWS),.19));
+                float3 p=input.positionOS;
+                float arch=p.z*.46+p.x*.72+.96*sin(p.y*.38+p.z*.17);
+                float ripple=sin(arch*2.15+.72*cos(p.x*.45-p.z*.29));
+                float crest=smoothstep(.31,.91,ripple);
+                float mantle=smoothstep(35,42,p.z)*smoothstep(2,7,p.y);
+                half3 muscle=TransformObjectToWorldDir(float3(.65,.24,.43));
+                normal=SafeNormalize(normal+(muscle-normal*dot(muscle,normal))*cos(arch*2.15)*(.043+.095*mantle));
                 half3 maps=saturate(input.motif);
                 half cavity=maps.b*_CavityDepth;
                 half3 viewDir=SafeNormalize(GetWorldSpaceViewDir(input.positionWS));
@@ -76,7 +83,10 @@ Shader "RAID/NEREID/Bathyal hide"
                 lighting.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(input.positionCS);lighting.shadowMask=half4(1,1,1,1);
                 // Coarse chromatophore bands and a warmer ventral zone are painted on the imported vertices.
                 half3 hide=lerp(_BaseColor.rgb,_VentralColor.rgb,maps.g*.79);
-                hide=lerp(hide,_VeinColor.rgb,maps.r*.94);
+                hide=lerp(hide,_VeinColor.rgb,maps.r*.83);
+                half mottling=.5+.5*sin(p.z*.73+.47*p.y+sin(p.x*.63))*cos(p.y*.87-.34*p.x);
+                hide*=.88+.20*mottling+crest*(.085+.19*mantle);
+                hide+=half3(.021,.007,.015)*mantle*crest;
                 // The baked channels follow skinned tissue and name the sockets where it meets the hull.
                 half attachment=_AttachmentTissue;
                 half along=lerp(input.anatomy.x+(maps.r-.5)*.034,.19,attachment);
@@ -120,7 +130,8 @@ Shader "RAID/NEREID/Bathyal hide"
                 half bright=max(max(color.r,color.g),color.b);
                 color.rgb=color.rgb/(1+.64*bright);
                 color.rgb*=lerp(half3(1,1,1),half3(1.03,.90,.76),saturate(bright)*.50);
-                color.rgb+=hide*.058*(1-cavity);
+                half waterWrap=.30+.70*saturate(normal.y*.5+.5);
+                color.rgb+=hide*(.11+.10*waterWrap+.085*grazing)*(1-cavity*.72);
                 color.rgb=MixFog(color.rgb,input.fog);return color;
             }
             ENDHLSL

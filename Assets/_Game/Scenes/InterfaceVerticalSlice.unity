@@ -108300,8 +108300,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c246d36a0baaf94eb3bd3790cc739c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Raid.Nereid.NereidCreatureMotion
-  forwardGill: {x: 7.3, y: 5.3, z: 29.6}
-  rearGill: {x: 6.43, y: 6.05, z: 32.9}
+  forwardGill: {x: 6.54, y: 8.8, z: 35.9}
+  rearGill: {x: 7.03, y: 9.5, z: 39.6}
   eyes:
   - {fileID: 1402814099}
   breathingPeriod: 7.95

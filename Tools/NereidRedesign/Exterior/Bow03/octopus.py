@@ -378,5 +378,7 @@ if __name__=="__main__":
         fit(sys.argv[sys.argv.index("--fit")+1])
         from Bow03.hull_grip import perform
         perform()
+        from Bow03.surface_finish import finish
+        finish()
     publish()
 
