@@ -22,6 +22,7 @@ namespace Raid.Nereid
 
         public ReefLayout Layout { get; private set; }
         public int BuiltSeed { get; private set; }
+        public int CompletedSeed { get; private set; }
         public MeshCollider Bed { get; private set; }
         public Vector3 SurveyBeacon { get; private set; }
         public ProceduralReefTuning Tuning => tuning;
@@ -82,7 +83,8 @@ namespace Raid.Nereid
         public void Build(int seed)
         {
             if (seed == 0) seed = PreviewSeed;
-            if (seed == BuiltSeed && region) return;
+            if (seed == CompletedSeed && region) return;
+            UI.UiRoot.Instance?.TraceWorldLoad("generation.begin", seed);
             var started = Time.realtimeSinceStartup;
             Clear();
             BuiltSeed = seed;
@@ -129,6 +131,8 @@ namespace Raid.Nereid
             Debug.Log($"[RAID World] Generated reef {seed}: {Layout.Dungeons.Count} dungeons, {Layout.Caves.Count} caves, " +
                       $"{Layout.Arches.Count} arches, {Layout.KelpForests.Count} kelp forests, {Layout.CoralReefs.Count} reefs, " +
                       $"{Layout.Loot.Count} salvage berths, fingerprint {Layout.Fingerprint():X16}, {(Time.realtimeSinceStartup - started) * 1000:F0} ms");
+            CompletedSeed = seed;
+            UI.UiRoot.Instance?.TraceWorldLoad("generation.complete", seed);
             Built?.Invoke(this);
         }
 
@@ -136,6 +140,7 @@ namespace Raid.Nereid
         {
             if (region) Destroy(region);
             region = null;
+            CompletedSeed = 0;
             Bed = null;
             SurveyBeacon=default;
             bedVertices = null;

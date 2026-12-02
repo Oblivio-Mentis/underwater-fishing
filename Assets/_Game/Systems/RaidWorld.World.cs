@@ -9,6 +9,9 @@ namespace Raid
     {
         private readonly SyncVar<int> worldSeed = new();
         public int WorldSeed => worldSeed.Value;
+        // Only the server publishes the target after placement, habitat and collision-dependent setup.
+        readonly SyncVar<int> publishedDepth = new();
+        internal int PublishedDepth => publishedDepth.Value;
 
         // True when this campaign received its seed now and must be saved once it is complete.
         bool StartWorld()

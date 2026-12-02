@@ -31,6 +31,7 @@ namespace Raid.UI
         {
             style = settings;
             ink = new Material(style.shader) { name = "Fish School (instance)" };
+            ink.SetFloat("_Visibility", 1);
             ink.SetTexture("_Water", style.water);
             ink.SetVector("_Edge", style.edge);
             ink.SetVector("_WaterLight", style.waterLight);
@@ -41,6 +42,8 @@ namespace Raid.UI
             material = ink;
             raycastTarget = true;
         }
+
+        internal void SetVisibility(float alpha) => ink.SetFloat("_Visibility", alpha);
 
         public override Texture mainTexture => style ? style.atlas : Texture2D.whiteTexture;
         protected override void OnEnable()

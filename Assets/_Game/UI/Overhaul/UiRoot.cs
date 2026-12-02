@@ -152,6 +152,18 @@ namespace Raid.UI
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-igui-preview") >= 0) loading.Show();
         }
 
+        internal bool PresentWorld(string role, Action connect)
+        {
+            if (loading == null) return false;
+            loading.Begin(role, connect);
+            return true;
+        }
+
+        internal void TraceWorldLoad(string stage, int seed) => loading?.Trace(stage, "seed=" + seed);
+        internal void CancelWorldPresentation() => loading?.Cancel();
+        internal void RestoreLocalCursor() => SetCursor();
+        internal bool CanActivateDepth(int depth) => loading?.CanActivateDepth(depth) ?? true;
+
         void MakeConfirmation()
         {
             cancelConfirmationButton=confirmationView.cancel.gameObject;
@@ -308,12 +320,12 @@ namespace Raid.UI
             if(inputModule!=null)
             {
                 inputModule.cursorLockBehavior=computerSurface?InputSystemUIInputModule.CursorLockBehavior.ScreenCenter:InputSystemUIInputModule.CursorLockBehavior.OutsideScreen;
-                inputModule.enabled=Application.isFocused&&!overlay&&!computerSurface;
+                inputModule.enabled=Application.isFocused&&!overlay&&!computerSurface&&!UiInputGate.WorldLoading;
             }
             if(EventSystem.current!=null)EventSystem.current.sendNavigationEvents=!computerSurface && !CheatsOpen;
-            UiInputGate.MonitorLook=computerSurface && !overlay;
+            UiInputGate.MonitorLook=computerSurface && !overlay && !UiInputGate.WorldLoading;
             UiInputGate.Modal=(!computerSurface && Page!=UiPage.None) || confirmation.gameObject.activeSelf || overlay;
-            bool locked=Context.Connected && !CheatsOpen && (!UiInputGate.Modal || UiInputGate.MonitorLook) && Application.isFocused;
+            bool locked=!UiInputGate.WorldLoading && Context.Connected && !CheatsOpen && (!UiInputGate.Modal || UiInputGate.MonitorLook) && Application.isFocused;
             Cursor.lockState=locked?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!locked;
         }
         void Update()

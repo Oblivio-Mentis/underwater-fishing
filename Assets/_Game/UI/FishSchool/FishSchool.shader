@@ -13,7 +13,7 @@ Shader "RAID/UI/Fish School"
             #include "UnityCG.cginc"
             sampler2D _MainTex, _Water;
             float4 _Layout, _Edge, _WaterLight, _CoreLight, _Field, _Swim, _Shaft;
-            float _Clock;
+            float _Clock, _Visibility;
             struct Input { float4 vertex : POSITION; float2 uv : TEXCOORD0; float4 tile : TEXCOORD1; float4 motion : TEXCOORD2; };
             struct Output { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float2 waterPos : TEXCOORD1; float2 ink : TEXCOORD2; };
             float2 rotate(float2 v, float angle)
@@ -94,7 +94,7 @@ Shader "RAID/UI/Fish School"
                 #ifndef UNITY_COLORSPACE_GAMMA
                 rgb=GammaToLinearSpace(rgb);
                 #endif
-                return half4(rgb,alpha);
+                return half4(rgb,alpha*_Visibility);
             }
             ENDCG
         }
