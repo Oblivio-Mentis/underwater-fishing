@@ -111,6 +111,43 @@ namespace Raid.Tests
             Assert.That(Format(true,true,true,false,false), Is.EqualTo("МИКР. ВЫКЛ"));
         }
 
+        [Test]
+        public void RebindingRejectsVAndItsSyntheticAnyKeyThenAcceptsPhysicalN()
+        {
+            var rules = Type.GetType("Raid.UI.VoiceBindingRules, Assembly-CSharp",true);
+            var previous = Keyboard.current;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            using var talk = new InputAction("VoiceTestPTT",InputActionType.Button,"<Keyboard>/m");
+            string chosen = null, rejected = null;
+            try
+            {
+                Func<string,string> conflict = path => path == "<Keyboard>/v" ? "scan" : null;
+                Action<string> applied = path => chosen = path;
+                Action<string,string> report = (path,action) => rejected = path;
+                using var op = (InputActionRebindingExtensions.RebindingOperation)rules.GetMethod("CreateRebind",Methods)
+                    .Invoke(null,new object[] {talk,conflict,applied,report});
+                op.Start();
+                void Keys(params Key[] keys)
+                {
+                    InputSystem.QueueStateEvent(keyboard,new UnityEngine.InputSystem.LowLevel.KeyboardState(keys));
+                    InputSystem.Update();
+                }
+                Keys(Key.V);
+                Keys();
+                Assert.That(rejected, Is.EqualTo("<Keyboard>/v"));
+                Assert.That(chosen, Is.Null);
+                Assert.That(op.started, Is.True);
+                Keys(Key.N);
+                Assert.That(chosen, Is.EqualTo("<Keyboard>/n"));
+                Assert.That(op.completed, Is.True);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                if (previous != null && previous.added) previous.MakeCurrent();
+            }
+        }
+
         [TestCase("Prepared", false, false, false, false, 1)]
         [TestCase("WaitingForHost", false, false, false, false, 1)]
         [TestCase("Starting", false, false, false, false, 0)]

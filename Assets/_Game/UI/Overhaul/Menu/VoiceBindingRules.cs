@@ -44,6 +44,40 @@ namespace Raid.UI
             return false;
         }
 
+        internal static InputActionRebindingExtensions.RebindingOperation CreateRebind(InputAction talk,
+            Func<string,string> conflictFor, Action<string> applied, Action<string,string> rejected)
+        {
+            string accepted = null;
+            return talk.PerformInteractiveRebinding()
+                .WithExpectedControlType<KeyControl>()
+                .WithControlsHavingToMatchPath("<Keyboard>/*")
+                .WithControlsExcluding("<Keyboard>/anyKey")
+                .WithCancelingThrough("<Keyboard>/escape")
+                // Every candidate must pass the game's checks. Disable Input System's default
+                // 50 ms delayed auto-completion, which can accept a remaining synthetic control.
+                .OnMatchWaitForAnother(0)
+                .OnPotentialMatch(op => {
+                    while (op.selectedControl != null)
+                    {
+                        var candidate = op.selectedControl;
+                        if (candidate is KeyControl key && !key.synthetic)
+                        {
+                            string path = Prefix + key.name;
+                            string conflict = conflictFor(path);
+                            if (conflict == null)
+                            {
+                                accepted = path;
+                                op.Complete();
+                                return;
+                            }
+                            rejected?.Invoke(path,conflict);
+                        }
+                        op.RemoveCandidate(candidate);
+                    }
+                })
+                .OnApplyBinding((_,_) => { if (accepted != null) applied?.Invoke(accepted); });
+        }
+
         // Consult the resolved controls, including binding overrides and composite parts.
         // The caller refreshes this list only on a binding change or a rebind candidate.
         internal static string LiveAction(string path, InputAction talk, List<InputAction> enabled)

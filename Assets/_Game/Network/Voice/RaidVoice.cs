@@ -3,9 +3,7 @@ using System.Collections.Generic;
 using Raid.UI;
 using Raid.Voice;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.Controls;
 
 namespace Raid
 {
@@ -102,21 +100,7 @@ namespace Raid
         public void BeginRebind(Action<string> applied, Action<string,string> rejected)
         {
             CancelRebind();Revoke();talk.Disable();
-            rebind=talk.PerformInteractiveRebinding()
-                .WithControlsHavingToMatchPath("<Keyboard>/*")
-                .WithCancelingThrough("<Keyboard>/escape")
-                .OnPotentialMatch(op=>{
-                    if(op.selectedControl is KeyControl key){
-                        string path="<Keyboard>/"+key.name;
-                        string conflict = FindBindingConflict(path);
-                        if(conflict == null){
-                            op.Complete();return;
-                        }
-                        rejected?.Invoke(path, conflict);
-                    }
-                    if(op.selectedControl!=null)op.RemoveCandidate(op.selectedControl);
-                })
-                .OnApplyBinding((op,path)=>applied?.Invoke(path))
+            rebind=VoiceBindingRules.CreateRebind(talk,FindBindingConflict,applied,rejected)
                 .OnComplete(_=>FinishRebind())
                 .OnCancel(_=>FinishRebind());
             rebind.Start();
