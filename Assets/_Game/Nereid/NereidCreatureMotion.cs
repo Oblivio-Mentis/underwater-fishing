@@ -29,7 +29,6 @@ namespace Raid.Nereid
         readonly List<Coat> attachments=new();
         readonly List<Renderer> unskinnedEyes=new();
         MaterialPropertyBlock block;
-        Vector3 restScale,restPosition;
         float swallowedAt=-100,burpedAt=-100,chargeUntil=-100,chargeDuration=.44f,burpSeverity=1;
 
         struct Surface
@@ -46,8 +45,6 @@ namespace Raid.Nereid
 
         void Awake()
         {
-            restScale=transform.localScale;
-            restPosition=transform.localPosition;
             block=new MaterialPropertyBlock();
             var lodMeshes = Resources.LoadAll<Mesh>("NereidBowDistance");
             var close = new List<Renderer>();
@@ -131,7 +128,6 @@ namespace Raid.Nereid
 
         void LateUpdate()
         {
-            UpdateShelfContact();
             var world=RaidWorld.Instance;
             bool networked=world && world.NetworkObject!=null && world.IsClientInitialized;
             double clock=networked ? world.BreathClock : Time.timeAsDouble;
@@ -167,9 +163,6 @@ namespace Raid.Nereid
             foreach(var coat in attachments)
                 if(coat.renderer.enabled && coat.renderer.isVisible) coat.renderer.SetPropertyBlock(block,coat.slot);
 
-            float breath=(inhale-.5f)*.008f;
-            transform.localScale=Vector3.Scale(restScale,new Vector3(1+breath+swallow*.012f+release*.025f,1-breath*.7f+swallow*.009f+charge*.022f-release*.012f,1));
-            transform.localPosition=restPosition+Vector3.forward*(release*.045f);
             PresentGillWater(phase,inhale,meal,alarm,alarmGain);
         }
 
@@ -178,10 +171,7 @@ namespace Raid.Nereid
         void OnDisable()
         {
             ClearFeedingReaction();
-            ClearShelfContact();
             if(block==null) return;
-            transform.localScale=restScale;
-            transform.localPosition=restPosition;
             foreach(var s in articulated) if(s.responsive && s.renderer) s.renderer.SetPropertyBlock(null);
             foreach(var eye in unskinnedEyes) if(eye) eye.SetPropertyBlock(null);
             foreach(var coat in attachments) if(coat.renderer) coat.renderer.SetPropertyBlock(null,coat.slot);

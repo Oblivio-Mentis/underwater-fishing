@@ -10,9 +10,6 @@ Shader "RAID/NEREID/Bathyal hide"
         _FeedFlush("Feeding chromatophores",Color)=(.93,.48,.21,1)
         _AlarmFlush("Irritated chromatophores",Color)=(.83,.295,.14,1)
         _ResponseStrength("Activity intensity", Range(0,2))=1
-        [HideInInspector] _NereidContactBed("Shelf displacement",2D)="black" {}
-        [HideInInspector] _NereidContactWindow("Shelf texture transform",Vector)=(0,0,0,0)
-        [HideInInspector] _NereidContactPlane("Shelf reference height and enable",Vector)=(0,0,0,0)
         [Toggle] _AttachmentTissue("Collar tendon",Float)=0
         [HideInInspector] _NereidMantleResponse("Inhale, meal, charge, release",Vector)=(0,-2,0,0)
         [HideInInspector] _NereidAlarmTravel("Discharge front",Float)=-2
@@ -31,9 +28,7 @@ Shader "RAID/NEREID/Bathyal hide"
         half _CavityDepth;
         half4 _FeedFlush, _AlarmFlush, _NereidMantleResponse;
         half _ResponseStrength, _AttachmentTissue, _NereidAlarmTravel;
-        float4 _NereidContactWindow, _NereidContactPlane;
         CBUFFER_END
-        #include "BowShelfContact.hlsl"
         struct Attributes {float4 positionOS:POSITION;float3 normalOS:NORMAL;half4 motif:COLOR;float4 anatomy:TEXCOORD2;};
         void FadeBowLOD(float4 clip)
         {
@@ -64,7 +59,6 @@ Shader "RAID/NEREID/Bathyal hide"
             {
                 Varyings output;
                 float3 world=TransformObjectToWorld(input.positionOS.xyz), normal=TransformObjectToWorldNormal(input.normalOS);
-                FitToShelf(world, normal, input.motif.a * (1.-saturate(_AttachmentTissue)));
                 output.positionCS=TransformWorldToHClip(world);output.positionWS=world;output.positionOS=input.positionOS.xyz;
                 output.anatomy=input.anatomy;output.motif=input.motif.rgb;output.normalWS=normal;output.fog=ComputeFogFactor(output.positionCS.z);return output;
             }
@@ -147,7 +141,6 @@ Shader "RAID/NEREID/Bathyal hide"
             float4 shadowVert(Attributes input):SV_POSITION
             {
                 float3 world=TransformObjectToWorld(input.positionOS.xyz),normal=TransformObjectToWorldNormal(input.normalOS);
-                FitToShelf(world, normal, input.motif.a * (1.-saturate(_AttachmentTissue)));
                 #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
                 float3 direction=normalize(_LightPosition-world);
                 #else
@@ -176,9 +169,7 @@ Shader "RAID/NEREID/Bathyal hide"
             #pragma fragment depthFrag
             float4 depthVert(Attributes input):SV_POSITION
             {
-                float3 w=TransformObjectToWorld(input.positionOS.xyz), n=TransformObjectToWorldNormal(input.normalOS);
-                FitToShelf(w,n,input.motif.a*(1.-saturate(_AttachmentTissue)));
-                return TransformWorldToHClip(w);
+                return TransformObjectToHClip(input.positionOS.xyz);
             }
             half4 depthFrag(float4 clip:SV_POSITION):SV_Target {FadeBowLOD(clip);return 0;}
             ENDHLSL
