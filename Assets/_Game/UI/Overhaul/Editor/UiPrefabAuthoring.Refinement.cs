@@ -235,7 +235,7 @@ namespace Raid.UI.Editor
                 slot.icon.rectTransform.sizeDelta=Vector2.one*46;
                 slot.rim.pixelsPerUnitMultiplier=2.2f;
                 slot.selectionFrame.stroke=1.15f; slot.selectionFrame.fill=.035f; slot.selectionFrame.halo=2;
-                var glow=slot.icon.GetComponent<Shadow>() ?? slot.icon.gameObject.AddComponent<Shadow>();
+                var glow=EnsureComponent<Shadow>(slot.icon.gameObject);
                 glow.effectColor=new Color(.84f,.94f,.91f,.20f); glow.effectDistance=new Vector2(.8f,-.8f);
             }
             var min=v.normalFeeding.Find("MIN label").GetComponent<TMP_Text>();

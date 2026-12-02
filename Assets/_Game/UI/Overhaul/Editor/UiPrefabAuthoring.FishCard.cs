@@ -8,6 +8,9 @@ namespace Raid.UI.Editor
 {
     public static partial class UiPrefabAuthoring
     {
+        static T EnsureComponent<T>(GameObject target) where T : Component
+            => target.TryGetComponent<T>(out var value) ? value : target.AddComponent<T>();
+
         public static void ApplyReservoirArt()
         {
             LoadAuthoringFont();
@@ -60,7 +63,7 @@ namespace Raid.UI.Editor
             var target = button.GetComponent<InstrumentTarget>();
             var bezel = button.transform.Find("Key surface") ?? Full(button, "Key surface");
             bezel.SetAsFirstSibling();
-            var frame = bezel.GetComponent<InstrumentFrame>() ?? bezel.gameObject.AddComponent<InstrumentFrame>();
+            var frame = EnsureComponent<InstrumentFrame>(bezel.gameObject);
             frame.raycastTarget = false;
             frame.corner = 7; frame.halo = 1.1f; frame.stroke = 1.15f; frame.fill = .13f;
             if (target.frame && target.frame != frame) target.frame.enabled = false;
@@ -74,7 +77,7 @@ namespace Raid.UI.Editor
             bool showCaption = kind == ReservoirKeyInk.Key.All || kind == ReservoirKeyInk.Key.Lane;
             caption.enabled = showCaption;
             var layer = button.transform.Find("Key ink") ?? Full(button, "Key ink");
-            var ink = layer.GetComponent<ReservoirKeyInk>() ?? layer.gameObject.AddComponent<ReservoirKeyInk>();
+            var ink = EnsureComponent<ReservoirKeyInk>(layer.gameObject);
             ink.raycastTarget = false;
             ink.target = target;
             ink.surface = frame;
@@ -114,7 +117,7 @@ namespace Raid.UI.Editor
             var seaGlass = Hex("A3E0D2");
             var field = page.Find("Glass field") ?? Full(page, "Glass field");
             field.SetAsFirstSibling();
-            var ground = field.GetComponent<ReservoirCardGround>() ?? field.gameObject.AddComponent<ReservoirCardGround>();
+            var ground = EnsureComponent<ReservoirCardGround>(field.gameObject);
             ground.raycastTarget = false;
             ground.baseInk = Hex("18323C");
             ground.lightInk = Hex("376D70");
@@ -135,7 +138,7 @@ namespace Raid.UI.Editor
                 CardType(cell.value, 23, -15, 173, 40, 31, left, chalk, FontWeight.Bold);
             }
 
-            v.cardArt = page.GetComponent<ReservoirCardArt>() ?? page.gameObject.AddComponent<ReservoirCardArt>();
+            v.cardArt = EnsureComponent<ReservoirCardArt>(page.gameObject);
             v.cardArt.portrait = v.cardIcon;
             string[] species = { "Lantern", "Needle", "Ray", "Bristle", "Rammer", "Remora", "Thief", "Abductor", "Stalker" };
             v.cardArt.plates = Array.ConvertAll(species, n => new ReservoirCardArt.Plate {
@@ -149,7 +152,7 @@ namespace Raid.UI.Editor
             v.cardIcon.fillOrigin = (int)UnityEngine.UI.Image.OriginHorizontal.Right;
             v.cardIcon.sprite = v.cardArt.plates[0].illustration;
             v.cardIcon.color = Color.white;
-            var glow = v.cardIcon.GetComponent<Shadow>() ?? v.cardIcon.gameObject.AddComponent<Shadow>();
+            var glow = EnsureComponent<Shadow>(v.cardIcon.gameObject);
             glow.effectColor = new Color(.58f, .86f, .81f, .10f);
             glow.effectDistance = new Vector2(.9f, -.8f);
             CardType(v.cardName, -309, 27, 450, 56, 41, TextAlignmentOptions.Center, chalk, FontWeight.Bold);
@@ -180,7 +183,7 @@ namespace Raid.UI.Editor
             var handle = slider.handleRect.GetComponent<Image>();
             handle.color = Color.clear;
             var gripLayer = slider.handleRect.Find("Grip") ?? Full(slider.handleRect, "Grip");
-            var grip = gripLayer.GetComponent<ReservoirSliderGrip>() ?? gripLayer.gameObject.AddComponent<ReservoirSliderGrip>();
+            var grip = EnsureComponent<ReservoirSliderGrip>(gripLayer.gameObject);
             grip.raycastTarget = false;
             grip.slider = slider;
             var trailNode = fillArea.Find("Lit fill");

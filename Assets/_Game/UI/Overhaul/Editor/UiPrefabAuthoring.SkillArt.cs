@@ -39,7 +39,7 @@ namespace Raid.UI.Editor
             field.SetSiblingIndex(n.background.transform.GetSiblingIndex() + 1);
             var bounds = (RectTransform)field;
             bounds.offsetMin = new Vector2(5, 5); bounds.offsetMax = new Vector2(-5, -5);
-            n.wash = field.GetComponent<SkillCardWash>() ?? field.gameObject.AddComponent<SkillCardWash>();
+            n.wash = EnsureComponent<SkillCardWash>(field.gameObject);
             n.wash.raycastTarget = false;
             CardType(n.caption, 32, 54, 236, 56, 27, left, pale, FontWeight.SemiBold);
             n.caption.textWrappingMode = TextWrappingModes.Normal;
@@ -111,7 +111,7 @@ namespace Raid.UI.Editor
             surface.Find("Screen border").gameObject.SetActive(false);
             var glass = surface.Find("Glass field") ?? Full(surface, "Glass field");
             glass.SetAsFirstSibling();
-            var ground = glass.GetComponent<ReservoirCardGround>() ?? glass.gameObject.AddComponent<ReservoirCardGround>();
+            var ground = EnsureComponent<ReservoirCardGround>(glass.gameObject);
             ground.baseInk = Hex("18323C"); ground.lightInk = Hex("376D70"); ground.raycastTarget = false;
             v.perkIconKeys=AssetDatabase.LoadAssetAtPath<TextAsset>(SkillArtFolder+"PerkIconKeys.txt");
             string materialPath=SkillArtFolder+"LivingInk.mat";

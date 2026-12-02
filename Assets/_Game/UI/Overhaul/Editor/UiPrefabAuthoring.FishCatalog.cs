@@ -29,7 +29,7 @@ namespace Raid.UI.Editor
             var page = view.catalogPage;
             var field = page.Find("Glass field") ?? Full(page, "Glass field");
             field.SetAsFirstSibling();
-            var ground = field.GetComponent<ReservoirCardGround>() ?? field.gameObject.AddComponent<ReservoirCardGround>();
+            var ground = EnsureComponent<ReservoirCardGround>(field.gameObject);
             ground.raycastTarget = false;
             ground.baseInk = Hex("18323C"); ground.lightInk = Hex("376D70");
             string[] symbols = { "MarkBiomass", "MarkChitin", "MarkScrap", "MarkElectronics", "MarkSatiety" };
@@ -82,13 +82,13 @@ namespace Raid.UI.Editor
             icon.raycastTarget = false;
             icon.rectTransform.anchorMin = Vector2.zero; icon.rectTransform.anchorMax = Vector2.one;
             icon.rectTransform.offsetMin = new Vector2(13, 49); icon.rectTransform.offsetMax = new Vector2(-13,-7);
-            var shadow = icon.GetComponent<Shadow>() ?? icon.gameObject.AddComponent<Shadow>();
+            var shadow = EnsureComponent<Shadow>(icon.gameObject);
             shadow.effectColor = new Color(.82f,.95f,.91f,.14f); shadow.effectDistance = new Vector2(.9f,-.8f);
             var overlay = icon.transform.Find("Plate light") ?? Full(icon,"Plate light");
-            tile.glint = overlay.GetComponent<ReservoirPlateGlint>() ?? overlay.gameObject.AddComponent<ReservoirPlateGlint>();
+            tile.glint = EnsureComponent<ReservoirPlateGlint>(overlay.gameObject);
             tile.glint.portrait = icon; tile.glint.raycastTarget = false;
             tile.glint.color = new Color(1,1,1,.65f); tile.glint.enabled = false;
-            tile.ink = tile.GetComponent<CanvasGroup>() ?? tile.gameObject.AddComponent<CanvasGroup>();
+            tile.ink = EnsureComponent<CanvasGroup>(tile.gameObject);
             CardType(tile.caption, 0,0,240,40,26,TextAlignmentOptions.MidlineLeft,Hex("BED5D0"),FontWeight.Medium);
             var name = tile.caption.rectTransform;
             name.anchorMin = Vector2.zero; name.anchorMax = Vector2.right;

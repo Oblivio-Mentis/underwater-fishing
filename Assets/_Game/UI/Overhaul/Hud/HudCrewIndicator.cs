@@ -17,7 +17,7 @@ namespace Raid.UI
         internal void Initialize(UiCrewRowView row, Sprite portrait)
         {
             icon=row.icon; caption=row.caption; state=row.state;
-            opacity = gameObject.GetComponent<CanvasGroup>() ?? gameObject.AddComponent<CanvasGroup>();
+            if (!TryGetComponent(out opacity)) opacity = gameObject.AddComponent<CanvasGroup>();
             opacity.alpha=0;
             foreach (Transform child in transform)
                 child.gameObject.SetActive(child==caption.transform || child==icon.transform || child==state.transform);
@@ -36,7 +36,7 @@ namespace Raid.UI
             caption.fontSize=23; caption.fontWeight=FontWeight.Medium;
             caption.characterSpacing=3.0f;
             caption.fontStyle|=FontStyles.UpperCase;
-            var shadow=caption.GetComponent<Shadow>() ?? caption.gameObject.AddComponent<Shadow>();
+            if (!caption.TryGetComponent<Shadow>(out var shadow)) shadow = caption.gameObject.AddComponent<Shadow>();
             shadow.effectColor=new Color(.015f,.041f,.052f,.85f);
             shadow.effectDistance=new Vector2(.7f,-1.15f);
             caption.overflowMode=TextOverflowModes.Ellipsis;

@@ -51,7 +51,7 @@ namespace Raid.UI
         {
             hudCanvas=GetComponentInParent<Canvas>();
             cycle=(RectTransform)normalFeeding.parent;
-            cycleOpacity=cycle.GetComponent<CanvasGroup>() ?? cycle.gameObject.AddComponent<CanvasGroup>();
+            if (!cycle.TryGetComponent(out cycleOpacity)) cycleOpacity=cycle.gameObject.AddComponent<CanvasGroup>();
             ApplyCycleOpacity();
             var crew=(RectTransform)crewGroup.transform;
             At(crew,Vector2.up,Vector2.up,36,-24,305,306);
