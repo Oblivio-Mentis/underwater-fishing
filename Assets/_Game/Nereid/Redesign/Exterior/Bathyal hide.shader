@@ -10,6 +10,9 @@ Shader "RAID/NEREID/Bathyal hide"
         _FeedFlush("Feeding chromatophores",Color)=(.93,.48,.21,1)
         _AlarmFlush("Irritated chromatophores",Color)=(.83,.295,.14,1)
         _ResponseStrength("Activity intensity", Range(0,2))=1
+        [HideInInspector] _NereidContactBed("Shelf displacement",2D)="black" {}
+        [HideInInspector] _NereidContactWindow("Shelf texture transform",Vector)=(0,0,0,0)
+        [HideInInspector] _NereidContactPlane("Shelf reference height and enable",Vector)=(0,0,0,0)
         [Toggle] _AttachmentTissue("Collar tendon",Float)=0
         [HideInInspector] _NereidMantleResponse("Inhale, meal, charge, release",Vector)=(0,-2,0,0)
         [HideInInspector] _NereidAlarmTravel("Discharge front",Float)=-2
@@ -27,7 +30,23 @@ Shader "RAID/NEREID/Bathyal hide"
         half _CavityDepth;
         half4 _FeedFlush, _AlarmFlush, _NereidMantleResponse;
         half _ResponseStrength, _AttachmentTissue, _NereidAlarmTravel;
+        float4 _NereidContactWindow, _NereidContactPlane;
         CBUFFER_END
+        TEXTURE2D(_NereidContactBed);
+        SAMPLER(sampler_NereidContactBed);
+        void FitToShelf(inout float3 pos, inout float3 norm)
+        {
+            float t = saturate((_NereidContactPlane.x+16.0-pos.y)/14.0);
+            if (_NereidContactPlane.y < .5 || t <= 0 || _AttachmentTissue > .5) return;
+            float2 uv = (pos.xz-_NereidContactWindow.xy)*_NereidContactWindow.zw;
+            float3 bed = SAMPLE_TEXTURE2D_LOD(_NereidContactBed, sampler_NereidContactBed, uv, 0).rgb;
+            float weight = t*t*(3-2*t);
+            float slope = max(.2, 1-bed.x*6*t*(1-t)/14);
+            norm.y /= slope;
+            norm.xz -= norm.y*weight*bed.yz;
+            norm = normalize(norm);
+            pos.y += bed.x*weight;
+        }
         struct Attributes {float4 positionOS:POSITION;float3 normalOS:NORMAL;half4 motif:COLOR;float4 anatomy:TEXCOORD2;};
         ENDHLSL
         Pass
@@ -49,13 +68,15 @@ Shader "RAID/NEREID/Bathyal hide"
             struct Varyings {float4 positionCS:SV_POSITION;float3 positionWS:TEXCOORD0;float3 positionOS:TEXCOORD1;half3 normalWS:TEXCOORD2;half fog:TEXCOORD3;half3 motif:TEXCOORD4;half4 anatomy:TEXCOORD5;};
             Varyings vert(Attributes input)
             {
-                Varyings output;VertexPositionInputs p=GetVertexPositionInputs(input.positionOS.xyz);
-                output.positionCS=p.positionCS;output.positionWS=p.positionWS;output.positionOS=input.positionOS.xyz;
-                output.anatomy=input.anatomy;output.motif=input.motif.rgb;output.normalWS=TransformObjectToWorldNormal(input.normalOS);output.fog=ComputeFogFactor(p.positionCS.z);return output;
+                Varyings output;
+                float3 world=TransformObjectToWorld(input.positionOS.xyz), normal=TransformObjectToWorldNormal(input.normalOS);
+                FitToShelf(world, normal);
+                output.positionCS=TransformWorldToHClip(world);output.positionWS=world;output.positionOS=input.positionOS.xyz;
+                output.anatomy=input.anatomy;output.motif=input.motif.rgb;output.normalWS=normal;output.fog=ComputeFogFactor(output.positionCS.z);return output;
             }
             half4 frag(Varyings input):SV_Target
             {
-                half3 normal=SafeNormalize(lerp(normalize(input.normalWS),FacetNormalWS(input.positionWS,input.normalWS),.62));
+                half3 normal=SafeNormalize(lerp(normalize(input.normalWS),FacetNormalWS(input.positionWS,input.normalWS),.19));
                 half3 maps=saturate(input.motif);
                 half cavity=maps.b*_CavityDepth;
                 half3 viewDir=SafeNormalize(GetWorldSpaceViewDir(input.positionWS));
@@ -121,6 +142,7 @@ Shader "RAID/NEREID/Bathyal hide"
             Tags {"LightMode"="ShadowCaster"}
             ZWrite On ZTest LEqual ColorMask 0
             HLSLPROGRAM
+            #pragma target 3.5
             #pragma vertex shadowVert
             #pragma fragment depthFrag
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -129,6 +151,7 @@ Shader "RAID/NEREID/Bathyal hide"
             float4 shadowVert(Attributes input):SV_POSITION
             {
                 float3 world=TransformObjectToWorld(input.positionOS.xyz),normal=TransformObjectToWorldNormal(input.normalOS);
+                FitToShelf(world, normal);
                 #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
                 float3 direction=normalize(_LightPosition-world);
                 #else
@@ -151,9 +174,15 @@ Shader "RAID/NEREID/Bathyal hide"
             Tags {"LightMode"="DepthOnly"}
             ZWrite On ColorMask R
             HLSLPROGRAM
+            #pragma target 3.5
             #pragma vertex depthVert
             #pragma fragment depthFrag
-            float4 depthVert(Attributes input):SV_POSITION {return TransformObjectToHClip(input.positionOS.xyz);}
+            float4 depthVert(Attributes input):SV_POSITION
+            {
+                float3 w=TransformObjectToWorld(input.positionOS.xyz), n=TransformObjectToWorldNormal(input.normalOS);
+                FitToShelf(w,n);
+                return TransformWorldToHClip(w);
+            }
             half4 depthFrag():SV_Target {return 0;}
             ENDHLSL
         }

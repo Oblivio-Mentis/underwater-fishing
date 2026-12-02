@@ -72,9 +72,9 @@ Shader "RAID/NEREID/Bathyal iris"
                 surface.specular=half3(.020,.017,.013);surface.smoothness=.38;
                 surface.normalTS=half3(0,0,1);surface.occlusion=1;surface.alpha=1;
                 half ring=(1-smoothstep(.08,.22,abs(radius-.54)))*(1-aperture);
-                surface.emission=_EmissionColor.rgb*(.024+.099*fibers)*ring*_NereidEyeResponse;
+                surface.emission=_EmissionColor.rgb*(.27+.11*fibers+.23*ring)*(1-aperture)*(1-limbus)*_NereidEyeResponse;
                 half4 color=UniversalFragmentPBR(lighting,surface);
-                // Deep water retains a narrow amber iris ring around the dark horizontal pupil.
+                // Deep water retains a pale iris around the dark horizontal pupil.
                 color.rgb+=surface.albedo*.055+_BaseColor.rgb*ring*.035;
                 half bright=max(max(color.r,color.g),color.b);
                 color.rgb=color.rgb/(1+.45*bright);

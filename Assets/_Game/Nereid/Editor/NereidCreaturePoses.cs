@@ -9,7 +9,7 @@ namespace Raid.Nereid.Editor
     public sealed class NereidCreaturePoses : AssetPostprocessor
     {
         const string CreaturePath = "Assets/_Game/Nereid/Art/Creature/Nereid_BowCreature.fbx";
-        public override uint GetVersion() => 9;
+        public override uint GetVersion() => 10;
 
         void OnPostprocessModel(GameObject imported)
         {
@@ -90,6 +90,8 @@ namespace Raid.Nereid.Editor
             float phase=arm*1.81f+side*.86f-t*3.9f;
             var outward=new Vector3(side*.57f,.54f,.24f)*amplitude;
             var curl=new Vector3(side*.17f,-.32f,.62f)*amplitude;
+            // Planted tips slide along the bed and barely lift during the idle stroke.
+            if (arm != 0) { outward.y *= .06f; curl.y *= .06f; }
             sine=outward*Mathf.Cos(phase)-curl*Mathf.Sin(phase);
             cosine=outward*Mathf.Sin(phase)+curl*Mathf.Cos(phase);
         }

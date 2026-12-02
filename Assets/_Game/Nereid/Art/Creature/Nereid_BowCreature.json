@@ -11,14 +11,14 @@
   "mesh_count": 5,
   "triangles": 58964,
   "unity_bounds_min": [
-    -17.663854598999023,
-    -10.846863746643066,
-    -4.236414432525635
+    -39.069824134893636,
+    -22.91797700436737,
+    -5.598863790608408
   ],
   "unity_bounds_max": [
-    17.672069549560547,
-    18.988082885742188,
-    54.11738967895508
+    39.068506602067934,
+    18.413954473543775,
+    54.11739130434783
   ],
   "feeding_opening": {
     "centre": [
@@ -30,6 +30,6 @@
     "clear_height": 6,
     "clear_depth_end": 19.0
   },
-  "design": "Hollow-front mantle, deep throat, eight posed gripping arms with modelled cupped suckers, overlapping dorsal armour, two convex side eyes; no gameplay or collision data.",
+  "design": "Open feeding lumen with recessed denticles. Two arms embrace the hull and six land around it. Posterior mantle slopes onto the shelf.",
   "collar_datum_z": 19.0
 }

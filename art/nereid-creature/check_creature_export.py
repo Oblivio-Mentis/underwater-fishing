@@ -15,14 +15,19 @@ low=[min(p[k]for p in verts)for k in range(3)];high=[max(p[k]for p in verts)for 
 for a,b in zip(low,source['unity_bounds_min']):assert abs(a-b)<.02,(low,source)
 for a,b in zip(high,source['unity_bounds_max']):assert abs(a-b)<.02,(high,source)
 assert tris<100000 and len(names)<=6,(tris,names)
-dg=bpy.context.evaluated_depsgraph_get()
-trees=[BVHTree.FromObject(o,dg)for o in bpy.data.objects if o.type=='MESH']
+# The imported mesh may have a rotated object matrix. Cast in Unity metres on
+# transformed triangles instead of passing world coordinates to a local BVH.
+trees=[]
+for obj in bpy.context.scene.objects:
+    points=[obj.matrix_world@v.co for v in obj.data.vertices]
+    trees.append(BVHTree.FromPolygons([(p.x,p.z,-p.y) for p in points],
+                                       [tuple(f.vertices) for f in obj.data.polygons]))
 clearance=[]
 for x,y in [(0,3.5),(-4,3.5),(4,3.5),(0,.9),(0,6.1),(-2.8,1.8),(2.8,1.8),(-2.8,5.2),(2.8,5.2)]:
     hits=[]
     for tree in trees:
-        p,n,index,distance=tree.ray_cast(Vector((x,-15.6,y)),Vector((0,-1,0)),20)
-        if p is not None:hits.append(-p.y)
+        p,n,index,distance=tree.ray_cast(Vector((x,y,15.6)),Vector((0,0,1)),20)
+        if p is not None:hits.append(p.z)
     closest=min(hits)if hits else None
     assert closest is None or closest>19.0,(x,y,closest)
     clearance.append({'unity_ray_start':[x,y,15.6],'first_surface_z':closest})

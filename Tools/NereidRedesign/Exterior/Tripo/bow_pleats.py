@@ -130,9 +130,9 @@ def skin_preview(mat,gill=False):
         else:link(base,node.inputs[1])
         node.inputs[2].default_value=(*tissue,1)
         return node.outputs["Color"]
-    base=(.354,.14,.222) if gill else (.395,.167,.291)
-    exposed=(.455,.178,.214) if gill else (.48,.20,.245)
-    dark=(.176,.068,.126) if gill else (.166,.075,.137)
+    base=(.296,.219,.248) if gill else (.218,.260,.281)
+    exposed=(.425,.322,.337) if gill else (.336,.244,.269)
+    dark=(.155,.133,.16) if gill else (.126,.157,.186)
     ventral=mix("Ventral tissue",(-210,80),.79,split.outputs["Green"],base,exposed)
     band=mix("Flank markings",(75,200),.94,split.outputs["Red"],ventral,dark)
     link(band,surface.inputs["Base Color"])
@@ -174,7 +174,7 @@ def add_to_source():
                 basis.data[i].co=p
                 sculpted.data[i].co=q
             sculpted.value=1
-        swatches={"Skin":(.395,.167,.291),"Dark":(.172,.093,.145),"Gill":(.354,.14,.222),"Ivory":(.51,.39,.27),"Eye":(.51,.29,.092)}
+        swatches={"Skin":(.218,.260,.281),"Dark":(.145,.173,.198),"Gill":(.296,.219,.248),"Ivory":(.55,.57,.46),"Eye":(.77,.85,.86)}
         for obj in scene.objects:
             if obj.type!="MESH":continue
             for mat in obj.data.materials:

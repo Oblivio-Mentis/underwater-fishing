@@ -43,22 +43,53 @@ def pressure_body(points):
     fitted[:,0]=points[:,0]*(1+.62*ease)
     fitted[:,1]=3.5+(points[:,1]-3.5)*(1+.66*ease)
     fitted[:,2]=points[:,2]+.80*past*past/(past+2.5)
+    # The narrowed posterior settles onto the shelf while the broad gills
+    # and the oral aperture at the ship remain anchored.
+    fitted[:,1]-=25.2*smooth((fitted[:,2]-30.)/21.)
     return fitted
+
+def arm_route(knots):
+    result=[]
+    q=np.array(knots)
+    for i in range(len(q)-1):
+        a,b,c,d=q[max(0,i-1)],q[i],q[i+1],q[min(len(q)-1,i+2)]
+        for t in np.arange(7)/7:
+            result.append(.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t**3))
+    return np.vstack((result,q[-1]))
 
 def extend_tentacles(skin, faces):
     """Resize the eight existing arms after fitting the mantle. Keep every attachment fixed."""
     fitted=skin.copy()
     t=np.linspace(0,1,43)
-    extension=smooth((t-.12)/.63)
     girth=smooth((t-.12)/.40)
-    for indices in pieces(len(skin),faces):
-        if len(indices)!=43*18:
-            continue
+    # Bow space in metres. Only the dorsal pair embraces the working hull.
+    # Three other pairs fan into the sand, with slack between each contact.
+    paths=[
+        [(9.9,10.6,17.4),(13.8,9.3,9.5),(15.1,5.4,2.1),(14.6,-1.7,-2.5),(12.3,-4.7,-3.9),(9.8,-5.7,-2.3)],
+        [(11.8,4,22),(18,-2,22),(23,-11,19),(30,-20,15),(35,-21.9,16),(39,-21.9,21)],
+        [(6,-4,20),(9,-12,16),(14,-19.8,12),(21,-21.7,9),(24,-21.85,4),(22,-21.85,.7)],
+        [(9.6,1.3,26),(15,-3,31),(21,-11,34),(25,-20,41),(24,-21.8,47),(20,-21.9,49)]]
+    arms=[ids for ids in pieces(len(skin),faces) if len(ids)==43*18]
+    assert len(arms)==8
+    for arm,indices in enumerate(arms):
         rings=skin[indices].reshape(43,18,3)
         centers=rings.mean(axis=1)
-        reach=(centers-centers[5])*extension[:,None]*np.array([.46,.38,.49])
-        section=(rings-centers[:,None,:])*(1+.46*girth[:,None,None])
-        fitted[indices]=(centers[:,None,:]+reach[:,None,:]+section).reshape(-1,3)
+        side=np.sign(centers[0,0]);family=arm%4
+        knots=np.array(paths[family],dtype=float)*[side,1,1]
+        # Break mirror symmetry beyond the shared load-bearing attachment.
+        knots[:,2]+=np.linspace(0,side*(3.1 if family else 1.7),len(knots))
+        target=arm_route([centers[0],*knots])
+        for i in range(43):
+            old_t=arm_surface.unit(centers[min(42,i+1)]-centers[max(0,i-1)])
+            new_t=arm_surface.unit(target[min(42,i+1)]-target[max(0,i-1)])
+            axis=np.cross(old_t,new_t)
+            skew=np.array([[0,-axis[2],axis[1]],[axis[2],0,-axis[0]],[-axis[1],axis[0],0]])
+            rotate=np.eye(3)+skew+skew@skew/(1+old_t.dot(new_t))
+            section=(rings[i]-centers[i])@rotate.T*(1+.55*girth[i])
+            if family and i>=32:
+                # The ventral edge bears the weight, the top stays round.
+                target[i,1]=max(target[i,1],-22.-section[:,1].min())
+            fitted[indices[i*18:(i+1)*18]]=target[i]+section
     return fitted
 
 
@@ -68,6 +99,17 @@ def fitted_arms(original, polys):
     parts={name:pieces(len(points),polys[name]) for name,points in original.items()}
     with np.load(ARCHIVE) as neutral:
         tags=arm_surface.fit(neutral,fitted,parts)
+    # The outer mantle meets the visible iron follower (rx 10.46, ry 7.88
+    # at z 22.4). Only the outer shell widens; the feeding lumen stays open.
+    shell=fitted[NAMES[0]][:base.RINGS*base.SIDES]
+    for ring in shell.reshape(base.RINGS,base.SIDES,3):
+        z=ring[0,2]
+        seat=smooth((z-16.2)/3.7)*(1-smooth((z-22.8)/6.7))
+        center=ring.mean(axis=0)
+        radial=ring-center
+        rx,ry=np.ptp(radial[:,0])*.5,np.ptp(radial[:,1])*.5
+        ring[:,0]+=seat*radial[:,0]*max(0.,10.65/rx-1)
+        ring[:,1]+=seat*(radial[:,1]*max(0.,7.95/ry-1)+(3.0-center[1]))
     return fitted,tags
 
 def prepare(enlarged=True, arm_tags=None):
@@ -271,6 +313,16 @@ def publish(overrides=None,output=None,paint=None,gill_paint=None):
             base.field(layer,b"UV").props[0]=array('d',tags[name].ravel())
             corners=base.field(part,b"PolygonVertexIndex").props[0]
             base.field(layer,b"UVIndex").props[0]=array(corners.typecode,(i if i>=0 else ~i for i in corners))
+    # Recess the original ivory denticles just inside the front of the lumen.
+    # This leaves the external compression seal entirely muscular.
+    ivory=geometry["Nereid_CreatureIvory"]
+    old=np.asarray(base.field(ivory,b"Vertices").props[0]).reshape(-1,3)
+    if old[:,2].min()<19:
+        teeth=old.copy()
+        teeth[:,2]+=4.75
+        teeth[:,0]*=.90
+        teeth[:,1]=3.5+(teeth[:,1]-3.5)*.81
+        update_normals(ivory,teeth,old,list(faces(ivory)))
     skin=geometry[NAMES[0]]
     if paint is not None:write_pigment(skin,paint)
     elif colorfield(skin) is None:write_pigment(skin,pigment(fitted[NAMES[0]]))

@@ -104,6 +104,7 @@ namespace Raid.Nereid
 
         void LateUpdate()
         {
+            UpdateShelfContact();
             var world=RaidWorld.Instance;
             bool networked=world && world.NetworkObject!=null && world.IsClientInitialized;
             double clock=networked ? world.BreathClock : Time.timeAsDouble;
@@ -150,6 +151,7 @@ namespace Raid.Nereid
         void OnDisable()
         {
             ClearFeedingReaction();
+            ClearShelfContact();
             if(block==null) return;
             transform.localScale=restScale;
             transform.localPosition=restPosition;

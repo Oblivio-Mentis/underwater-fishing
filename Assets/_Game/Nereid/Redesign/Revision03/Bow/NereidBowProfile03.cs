@@ -10,13 +10,16 @@ namespace Raid.Nereid
             float u=Mathf.SmoothStep(0,1,Mathf.Clamp01(past/8.5f));
             return new Vector2(1+.62f*u,1+.66f*u);
         }
+        static float ShelfDrop(float modelZ) =>
+            25.2f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(30,51,modelZ));
+
         public static Vector3 ToModel(Vector3 rest)
         {
             float past=rest.z-Collar;
             if(past<=0) return rest;
             var girth=Girth(past);
-            return new Vector3(rest.x*girth.x,3.5f+(rest.y-3.5f)*girth.y,
-                rest.z+AxialGain*past*past/(past+Ease));
+            float z=rest.z+AxialGain*past*past/(past+Ease);
+            return new Vector3(rest.x*girth.x,3.5f+(rest.y-3.5f)*girth.y-ShelfDrop(z),z);
         }
         public static Vector3 ToRest(Vector3 model)
         {
@@ -26,7 +29,7 @@ namespace Raid.Nereid
             float b=Ease-d;
             float past=(Mathf.Sqrt(b*b+4*(1+AxialGain)*Ease*d)-b)/(2*(1+AxialGain));
             var girth=Girth(past);
-            return new Vector3(model.x/girth.x,3.5f+(model.y-3.5f)/girth.y,Collar+past);
+            return new Vector3(model.x/girth.x,3.5f+(model.y+ShelfDrop(model.z)-3.5f)/girth.y,Collar+past);
         }
     }
 }

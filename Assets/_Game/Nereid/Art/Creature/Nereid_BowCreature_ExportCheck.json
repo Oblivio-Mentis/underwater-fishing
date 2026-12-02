@@ -4,13 +4,13 @@
   "triangles": 58964,
   "mesh_count": 5,
   "unity_bounds_min": [
-    -17.663854598999023,
-    -10.846863746643066,
-    -4.236414909362793
+    -39.06982421875,
+    -22.917972564697266,
+    -5.598863124847412
   ],
   "unity_bounds_max": [
-    17.672069549560547,
-    18.988082885742188,
+    39.06850814819336,
+    18.413955688476562,
     54.11738967895508
   ],
   "mesh_names": [
@@ -27,7 +27,7 @@
         3.5,
         15.6
       ],
-      "first_surface_z": null
+      "first_surface_z": 26.462221145629883
     },
     {
       "unity_ray_start": [
@@ -35,7 +35,7 @@
         3.5,
         15.6
       ],
-      "first_surface_z": null
+      "first_surface_z": 19.098020553588867
     },
     {
       "unity_ray_start": [
@@ -43,7 +43,7 @@
         3.5,
         15.6
       ],
-      "first_surface_z": null
+      "first_surface_z": 19.143699645996094
     },
     {
       "unity_ray_start": [
@@ -51,7 +51,7 @@
         0.9,
         15.6
       ],
-      "first_surface_z": null
+      "first_surface_z": 20.99103546142578
     },
     {
       "unity_ray_start": [
@@ -67,7 +67,7 @@
         1.8,
         15.6
       ],
-      "first_surface_z": null
+      "first_surface_z": 19.32347869873047
     },
     {
       "unity_ray_start": [
@@ -75,7 +75,7 @@
         1.8,
         15.6
       ],
-      "first_surface_z": null
+      "first_surface_z": 19.4293212890625
     },
     {
       "unity_ray_start": [
@@ -83,7 +83,7 @@
         5.2,
         15.6
       ],
-      "first_surface_z": null
+      "first_surface_z": 25.406740188598633
     },
     {
       "unity_ray_start": [
@@ -91,8 +91,7 @@
         5.2,
         15.6
       ],
-      "first_surface_z": null
+      "first_surface_z": 25.596424102783203
     }
-  ],
-  "collar_datum_z": 19.0
+  ]
 }

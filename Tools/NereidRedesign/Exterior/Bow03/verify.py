@@ -6,7 +6,7 @@ import bpy,numpy as np
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from Tripo import bow_anatomy as a
-from Bow03 import pressure_fittings
+
 base=a.base
 _,_,geometries,rest,faces=a.prepare(enlarged=False)
 fitted,tags=a.fitted_arms(rest,faces)
@@ -15,7 +15,7 @@ for name,mesh in geometries.items():
     points=np.asarray(base.field(mesh,b"Vertices").props[0]).reshape(-1,3)
     total+=sum(len(p)-2 for p in a.faces(mesh))
     if name not in rest:
-        assert name.endswith("Ivory") and max(points[:,2])<19
+        assert name.endswith("Ivory") and min(points[:,2])>19
         continue
     art=rest[name]
     expected=fitted[name]
@@ -27,8 +27,17 @@ for name,mesh in geometries.items():
         corner_uv=np.asarray(base.field(layer,b"UV").props[0]).reshape(-1,2)[base.field(layer,b"UVIndex").props[0]]
         corners=np.asarray(base.field(mesh,b"PolygonVertexIndex").props[0])
         assert np.allclose(corner_uv,tags[name][np.where(corners<0,~corners,corners)])
+    # Widen only the exterior rings at the iron follower.
+    if name.endswith("Skin"): fixed[:37*72]=False
     if fixed.any(): assert np.max(abs(points[fixed]-art[fixed]))<.00001
     if name.endswith("Skin"):
+        rings=points[:37*72].reshape(37,72,3)
+        seal=rings[np.argmin(abs(rings[:,0,2]-21.5))]
+        assert np.ptp(seal[:,0])>20.7 and np.ptp(seal[:,1])>15.5
+        arms=[idx for idx in a.pieces(len(points),faces[name]) if len(idx)==43*18]
+        grounded=sum(abs(points[idx].reshape(43,18,3)[-4:,:,1].min()+22)<.75 for idx in arms)
+        assert len(arms)==8 and grounded==6
+        print("Two embraces, six grounded tips, 360 degree bow seal")
         old=art[:37*72];new=points[:37*72]
         band=(old[:,2]>28)&(old[:,2]<35)
         width=np.ptp(new[band,0])/np.ptp(old[band,0])
