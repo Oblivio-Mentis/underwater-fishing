@@ -76,6 +76,9 @@ namespace Raid.UI.Editor
             var picture = comp.painting = Node(art, "Registered art planes", Vector2.zero, PaintingSize);
             var plateMat = MenuMaterial("KrakenPlate", AssetDatabase.LoadAssetAtPath<Shader>(KrakenArt + "KrakenPlate.shader"));
             var mistMat = MenuMaterial("WaterVeil", AssetDatabase.LoadAssetAtPath<Shader>(KrakenArt + "WaterVeil.shader"));
+            mistMat.SetTexture("_SeaMist", AssetDatabase.LoadAssetAtPath<Texture3D>(KrakenArt + "SeaMist.asset"));
+            mistMat.SetTexture("_Shelter", AssetDatabase.LoadAssetAtPath<Texture2D>(KrakenArt + "MistShelter.asset"));
+            EditorUtility.SetDirty(mistMat);
             var plates = new List<KrakenComposition.Plate>();
             var mist = new List<KrakenComposition.Veil>();
 
@@ -116,28 +119,41 @@ namespace Raid.UI.Editor
             {
                 mist.Add(new KrakenComposition.Veil { graphic=Air(name), height=height, opacity=opacity, drift=new Vector2(dx,dy) });
             }
-            Plate("Water",0,0,.05f);
+            void Curl(KrakenComposition.Plate plate, float from, float degrees, float seconds, float phase)
+            {
+                var arm = (KrakenArmGraphic)plate.graphic;
+                arm.curlFrom = from; arm.curlDegrees = degrees; arm.curlPeriod = seconds; arm.curlPhase = phase;
+            }
+            Plate("Water",0,0,.05f).paintMotion = KrakenComposition.PaintMotion.Water;
             comp.rays = Air("Surface rays");
-            Plate("DistantCoil",765,345,.15f,new Vector2(2,2.4f),15,.6f,
+            var distant = Plate("DistantCoil",765,345,.15f,new Vector2(2,2.4f),15,.6f,
                 new(1140,542),new(900,535),new(853,483),new(923,423),new(1008,431),new(1051,475));
-            Veil("Distant silt",.47f,.10f,.026f,.003f);
-            Plate("HighArm",525,116,.38f,new Vector2(5.2f,4.2f),11.8f,2,
+            Veil("Distant silt",.47f,.32f,.011f,.0012f);
+            Curl(distant,.69f,13.5f,13.4f,3.8f);
+            var upper = Plate("HighArm",525,116,.38f,new Vector2(5.2f,4.2f),11.8f,2,
                 new(1159,495),new(891,571),new(708,527),new(658,444),new(702,337),new(828,241),new(949,201),new(1011,225),new(1035,282),new(1007,326),new(972,321),new(981,292));
-            Veil("Current behind the mantle",.30f,.13f,-.044f,.004f);
-            Plate("Mantle",790,22,.55f);
-            Plate("EyeL",1108,377,.55f);
-            Plate("EyeR",1277,355,.55f);
+            Veil("Current behind the mantle",.30f,.39f,-.017f,.0018f);
+            Curl(upper,.74f,22f,10.1f,.4f);
+            Plate("Mantle",790,22,.55f).paintMotion = KrakenComposition.PaintMotion.Mantle;
+            Plate("EyeL",1108,377,.55f).paintMotion = KrakenComposition.PaintMotion.Mantle;
+            Plate("EyeR",1277,355,.55f).paintMotion = KrakenComposition.PaintMotion.Mantle;
             var left = Plate("LidL",1108,377,.55f);
             left.eyelid = true; left.seamHeights = new Vector2(.53f,.24f);
+            left.paintMotion = KrakenComposition.PaintMotion.Mantle;
             var right = Plate("LidR",1277,355,.55f);
             right.eyelid = true; right.seamHeights = new Vector2(.22f,.84f);
-            Plate("RightCurl",1390,320,.63f,new Vector2(2.4f,3.8f),10.6f,1.2f,
+            right.paintMotion = KrakenComposition.PaintMotion.Mantle;
+            var rightArm = Plate("RightCurl",1390,320,.63f,new Vector2(2.4f,3.8f),10.6f,1.2f,
                 new(1660,419),new(1540,400),new(1463,450),new(1446,508),new(1471,550),new(1501,538));
-            Plate("NearCoil",302,533,.78f,new Vector2(6.7f,5.6f),13.1f,4.5f,
+            Curl(rightArm,.57f,26f,7.7f,2.45f);
+            var near = Plate("NearCoil",302,533,.78f,new Vector2(6.7f,5.6f),13.1f,4.5f,
                 new(406,795),new(454,698),new(531,632),new(643,620),new(745,638),new(819,691),new(847,754),new(822,807),new(776,814),new(748,786),new(778,770));
-            Plate("NearSweep",849,525,.87f,new Vector2(2.2f,3.2f),15.5f,3,
+            Curl(near,.71f,27f,12.6f,4.9f);
+            var sweep = Plate("NearSweep",849,525,.87f,new Vector2(2.2f,3.2f),15.5f,3,
                 new(1660,636),new(1470,670),new(1287,780),new(1110,884),new(971,934));
-            Veil("Foreground haze",.125f,.15f,.055f,-.006f);
+            Veil("Foreground haze",.15f,.45f,.023f,-.0024f);
+            // This arm crosses the bottom edge. Its free end is outside the painting.
+            Curl(sweep,.74f,0,16.4f,1.7f);
             comp.plates = plates.ToArray(); comp.mist = mist.ToArray();
 
             var face = TitleFont();

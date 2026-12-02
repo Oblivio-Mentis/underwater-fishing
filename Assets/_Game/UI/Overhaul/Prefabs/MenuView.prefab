@@ -11792,7 +11792,11 @@ MonoBehaviour:
   - {x: 56, y: 188}
   - {x: 81, y: 230}
   - {x: 111, y: 218}
-  gridSpacing: 24
+  gridSpacing: 12
+  curlFrom: 0.57
+  curlDegrees: 26
+  curlPeriod: 7.7
+  curlPhase: 2.45
 --- !u!1 &2553946439398805529
 GameObject:
   m_ObjectHideFlags: 0
@@ -12327,7 +12331,11 @@ MonoBehaviour:
   - {x: 438, y: 255}
   - {x: 261, y: 359}
   - {x: 122, y: 409}
-  gridSpacing: 24
+  gridSpacing: 12
+  curlFrom: 0.74
+  curlDegrees: 0
+  curlPeriod: 16.4
+  curlPhase: 1.7
 --- !u!1 &2735523796851462228
 GameObject:
   m_ObjectHideFlags: 0
@@ -14431,7 +14439,11 @@ MonoBehaviour:
   - {x: 482, y: 210}
   - {x: 447, y: 205}
   - {x: 456, y: 176}
-  gridSpacing: 24
+  gridSpacing: 12
+  curlFrom: 0.74
+  curlDegrees: 22
+  curlPeriod: 10.1
+  curlPhase: 0.4
 --- !u!1 &3249814989615592753
 GameObject:
   m_ObjectHideFlags: 0
@@ -15795,7 +15807,11 @@ MonoBehaviour:
   - {x: 474, y: 281}
   - {x: 446, y: 253}
   - {x: 476, y: 237}
-  gridSpacing: 24
+  gridSpacing: 12
+  curlFrom: 0.71
+  curlDegrees: 27
+  curlPeriod: 12.6
+  curlPhase: 4.9
 --- !u!1 &3612662111069721106
 GameObject:
   m_ObjectHideFlags: 0
@@ -17376,6 +17392,7 @@ MonoBehaviour:
     spatialFrequency: 5
     eyelid: 0
     seamHeights: {x: 0, y: 0}
+    paintMotion: 2
   - graphic: {fileID: 4686499396285439656}
     depth: 0.15
     wavePixels: {x: 2, y: 2.4}
@@ -17384,6 +17401,7 @@ MonoBehaviour:
     spatialFrequency: 5
     eyelid: 0
     seamHeights: {x: 0, y: 0}
+    paintMotion: 0
   - graphic: {fileID: 3617471741596221148}
     depth: 0.38
     wavePixels: {x: 5.2, y: 4.2}
@@ -17392,6 +17410,7 @@ MonoBehaviour:
     spatialFrequency: 5
     eyelid: 0
     seamHeights: {x: 0, y: 0}
+    paintMotion: 0
   - graphic: {fileID: 3894527153475240941}
     depth: 0.55
     wavePixels: {x: 0, y: 0}
@@ -17400,6 +17419,7 @@ MonoBehaviour:
     spatialFrequency: 5
     eyelid: 0
     seamHeights: {x: 0, y: 0}
+    paintMotion: 1
   - graphic: {fileID: 3337647226731063096}
     depth: 0.55
     wavePixels: {x: 0, y: 0}
@@ -17408,6 +17428,7 @@ MonoBehaviour:
     spatialFrequency: 5
     eyelid: 0
     seamHeights: {x: 0, y: 0}
+    paintMotion: 1
   - graphic: {fileID: 1925614543171604434}
     depth: 0.55
     wavePixels: {x: 0, y: 0}
@@ -17416,6 +17437,7 @@ MonoBehaviour:
     spatialFrequency: 5
     eyelid: 0
     seamHeights: {x: 0, y: 0}
+    paintMotion: 1
   - graphic: {fileID: 1585663556410024249}
     depth: 0.55
     wavePixels: {x: 0, y: 0}
@@ -17424,6 +17446,7 @@ MonoBehaviour:
     spatialFrequency: 5
     eyelid: 1
     seamHeights: {x: 0.53, y: 0.24}
+    paintMotion: 1
   - graphic: {fileID: 5845204394655757307}
     depth: 0.55
     wavePixels: {x: 0, y: 0}
@@ -17432,6 +17455,7 @@ MonoBehaviour:
     spatialFrequency: 5
     eyelid: 1
     seamHeights: {x: 0.22, y: 0.84}
+    paintMotion: 1
   - graphic: {fileID: 7939404848039000179}
     depth: 0.63
     wavePixels: {x: 2.4, y: 3.8}
@@ -17440,6 +17464,7 @@ MonoBehaviour:
     spatialFrequency: 5
     eyelid: 0
     seamHeights: {x: 0, y: 0}
+    paintMotion: 0
   - graphic: {fileID: 5258470791035667086}
     depth: 0.78
     wavePixels: {x: 6.7, y: 5.6}
@@ -17448,6 +17473,7 @@ MonoBehaviour:
     spatialFrequency: 5
     eyelid: 0
     seamHeights: {x: 0, y: 0}
+    paintMotion: 0
   - graphic: {fileID: 2974911276576451751}
     depth: 0.87
     wavePixels: {x: 2.2, y: 3.2}
@@ -17456,27 +17482,33 @@ MonoBehaviour:
     spatialFrequency: 5
     eyelid: 0
     seamHeights: {x: 0, y: 0}
+    paintMotion: 0
   mist:
   - graphic: {fileID: 7302469150350455457}
-    drift: {x: 0.026, y: 0.003}
+    drift: {x: 0.011, y: 0.0012}
     height: 0.47
-    opacity: 0.1
+    opacity: 0.32
   - graphic: {fileID: 6453048098907378073}
-    drift: {x: -0.044, y: 0.004}
+    drift: {x: -0.017, y: 0.0018}
     height: 0.3
-    opacity: 0.13
+    opacity: 0.39
   - graphic: {fileID: 2431292845177961106}
-    drift: {x: 0.055, y: -0.006}
-    height: 0.125
-    opacity: 0.15
+    drift: {x: 0.023, y: -0.0024}
+    height: 0.15
+    opacity: 0.45
   rays: {fileID: 86950447169268412}
   pointerTravel: {x: 3.2, y: 1.8}
-  breathing: {x: 1.25, y: 1.6}
-  breathingPeriod: 13
+  idleSway: {x: 1.25, y: 1.6}
+  swayPeriod: 13
+  mantleExcursion: {x: 17, y: 24}
+  breathingPeriod: 7.6
+  inhaleFraction: 0.4
+  waterTravel: {x: 64, y: 13}
+  waterPeriod: 8.5
   blinkInterval: {x: 4.8, y: 8.6}
-  closeTime: 0.15
-  openTime: 0.24
-  closedHold: 0.035
+  closeTime: 0.52
+  openTime: 0.76
+  closedHold: 0.085
   rayStrength: 0.06
   rayPeriod: 18
 --- !u!1 &4074225317169094641
@@ -41867,7 +41899,11 @@ MonoBehaviour:
   - {x: 158, y: 78}
   - {x: 243, y: 86}
   - {x: 286, y: 130}
-  gridSpacing: 24
+  gridSpacing: 12
+  curlFrom: 0.69
+  curlDegrees: 13.5
+  curlPeriod: 13.4
+  curlPhase: 3.8
 --- !u!1 &8786238050010777688
 GameObject:
   m_ObjectHideFlags: 0

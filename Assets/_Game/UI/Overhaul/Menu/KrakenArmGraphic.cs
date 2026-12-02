@@ -7,7 +7,12 @@ namespace Raid.UI
     public sealed class KrakenArmGraphic : RawImage
     {
         public Vector2[] spine;
-        [Min(8)] public float gridSpacing = 24f;
+        [Min(8)] public float gridSpacing = 12f;
+        [Header("Distal curl")]
+        [Range(.35f,.92f)] public float curlFrom = .70f;
+        [Range(0,40)] public float curlDegrees = 18f;
+        [Min(1)] public float curlPeriod = 9f;
+        [Range(0,6.2832f)] public float curlPhase;
 
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
@@ -18,6 +23,18 @@ namespace Raid.UI
             int rows = Mathf.CeilToInt(area.height / gridSpacing);
             float length = 0;
             for (int i = 1; i < spine.Length; i++) length += Vector2.Distance(spine[i - 1], spine[i]);
+            float toHinge = length * curlFrom;
+            Vector2 hinge = spine[0];
+            for (int i = 1; i < spine.Length; i++)
+            {
+                float segment = Vector2.Distance(spine[i-1], spine[i]);
+                if (toHinge <= segment)
+                {
+                    hinge = Vector2.Lerp(spine[i-1], spine[i], toHinge / Mathf.Max(.001f, segment));
+                    break;
+                }
+                toHinge -= segment;
+            }
             for (int y = 0; y <= rows; y++)
             for (int x = 0; x <= cols; x++)
             {
@@ -35,7 +52,11 @@ namespace Raid.UI
                 var v = UIVertex.simpleVert;
                 v.position = area.min + Vector2.Scale(uv, area.size);
                 v.uv0 = uv;
-                v.uv1 = new Vector2(along / Mathf.Max(1f, length), 0);
+                float progress = along / Mathf.Max(1f, length);
+                float distal = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(curlFrom, .99f, progress));
+                // The broad transparent bleed around a curled tip must not twist the neighbouring stem.
+                distal *= 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(42, 93, Mathf.Sqrt(best)));
+                v.uv1 = new Vector4(progress, distal, pixel.x-hinge.x, hinge.y-pixel.y);
                 mesh.AddVert(v);
                 if (x == 0 || y == 0) continue;
                 int a = y * (cols + 1) + x;

@@ -1,9 +1,9 @@
 # studioigor - Underwater Fishing
 PROJECT: Underwater Fishing
 PHASE: 4 — Environment
-UPDATED: 2026-12-02 20:01
+UPDATED: 2026-12-02 20:37
 ## Now
-Художественная приёмка MM-01 пользователем.
+Художественная приёмка MM-01 по записи и в плеере.
 
 ## Open questions
 Плейтест экипажем через интернет с двух устройств и Steam-аккаунтов остаётся открытым.
@@ -29,3 +29,4 @@ UPDATED: 2026-12-02 20:01
 | 2026-12-02 11:56 | 4 — Environment | Procedural first location: seed per campaign, x2.5 map, plateau under hull, caves/arches/reefs/kelp forests/dungeons, respawning salvage, fish zones, map-wide patrols, leeches in dark spots, squids in kelp; 167 EditMode green; defense raid and swarm checked | User playtest of 0.2.0-ProceduralReef01; then two-peer LAN check of the coast fingerprint and art pass on containers/stations |
 | 2026-12-02 17:56 | 4 - Environment | Living coast: return currents, two-ended galleries, lab ceiling ambushes, salvage, fish habitat routes. 177 EditMode tests, four coasts and independent Windows host/client verified on seed 424242. | Crew playtest of encounter frequency and room readability. |
 | 2026-12-02 20:01 | 4 — Environment | MM-01: многослойное 2D-меню и Win64 Release. Проверены моргание и движение щупалец на записи 36 с / 60 кадров в секунду, переходы, одиночный запуск и возврат. Материалы в Docs/MM-01. | Художественная приёмка MM-01 пользователем. |
+| 2026-12-02 20:37 | 4 — Environment | MM-01: дымка получает свет и полутень от фигуры, течение закручивается между планами. Замедлены веки, добавлены дыхание мантии и независимые изгибы четырёх кончиков. Обновлены запись и Win64 Release. | Художественная приёмка MM-01 по записи и в плеере. |
