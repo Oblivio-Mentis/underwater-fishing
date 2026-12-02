@@ -43,6 +43,7 @@ namespace Raid.UI
         public TMP_Text[] cardinals;
         public Image[] vitalIcons;
         public CanvasGroup crewGroup;
+        internal float CrewOpacity { get; set; } = 1;
         [Tooltip("Sprites ordered as the Mark enum. Used for icons driven by gameplay data.")]
         public Sprite[] instrumentIcons;
 
@@ -82,7 +83,7 @@ namespace Raid.UI
                 row.state.color = string.IsNullOrEmpty(row.state.text) ? UiTheme.Text : UiTheme.Amber;
             }
             for (int i = used; i < crewRows.Length; i++) Active(crewRows[i], false);
-            if (crewGroup != null) crewGroup.alpha = used > 0 ? 1 : 0;
+            if (crewGroup != null) crewGroup.alpha = used > 0 ? CrewOpacity : 0;
         }
 
         void RefreshVitals(DiverMotor diver, float air)
