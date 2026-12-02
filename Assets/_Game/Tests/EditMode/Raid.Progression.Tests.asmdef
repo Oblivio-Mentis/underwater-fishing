@@ -1,7 +1,7 @@
 {
   "name": "Raid.Progression.Tests",
   "rootNamespace": "Raid.Tests",
-  "references": ["Raid.Voice.Core", "Raid.Progression", "OblivioMentis.UniversalFSM.Runtime"],
+  "references": ["Raid.Voice.Core", "Raid.Progression", "OblivioMentis.UniversalFSM.Runtime", "Unity.InputSystem"],
   "includePlatforms": ["Editor"],
   "optionalUnityReferences": ["TestAssemblies"],
   "autoReferenced": false

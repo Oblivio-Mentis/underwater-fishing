@@ -1,9 +1,12 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Raid.Tests
 {
@@ -55,6 +58,103 @@ namespace Raid.Tests
         public void ValidateBindingPreservesRealKeysAndRejectsMenuInput(string path, string expected)
         {
             Assert.That(Settings.GetMethod("ValidateVoiceBinding").Invoke(null, new object[] { path }), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void ShippedKeyboardActionAssetAndCodeDrivenCommandsStayReservedInLobby()
+        {
+            var validate = Settings.GetMethod("ValidateVoiceBinding");
+            void Reserved(string path) => Assert.That(validate.Invoke(null, new object[] {path}), Is.EqualTo("<Keyboard>/m"), path);
+            var asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions");
+            Assert.That(asset, Is.Not.Null);
+            foreach (var map in asset.actionMaps)
+                foreach (var part in map.bindings)
+                    if (part.path.StartsWith("<Keyboard>/", StringComparison.OrdinalIgnoreCase)) Reserved(part.path);
+            foreach (var key in "v b q r f x l g h j k t y u i o f9 0 1 2 3 4 5 6 7 8 9 home end pageUp pageDown".Split(' '))
+                Reserved("<Keyboard>/" + key);
+        }
+
+        [Test]
+        public void RuntimeBindingOverrideReservesItsActualKeyAndExcludesTheVoiceAction()
+        {
+            var type = Type.GetType("Raid.UI.VoiceBindingRules, Assembly-CSharp", true);
+            var find = type.GetMethod("LiveAction", Methods);
+            var previous = Keyboard.current;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            using var tool = new InputAction("VoiceTestAction", InputActionType.Button, "<Keyboard>/p");
+            try
+            {
+                tool.ApplyBindingOverride("<Keyboard>/n");
+                tool.Enable();
+                var scratch = new List<InputAction>();
+                string FindConflict(InputAction own) => (string)find.Invoke(null, new object[] {"<Keyboard>/n",own,scratch});
+                Assert.That(FindConflict(null), Is.EqualTo("VoiceTestAction"));
+                Assert.That(FindConflict(tool), Is.Null);
+                tool.Disable();
+                Assert.That(FindConflict(null), Is.Null);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                if (previous != null && previous.added) previous.MakeCurrent();
+            }
+        }
+
+        [Test]
+        public void MissingMicrophoneTakesPrecedenceOverTestingOrRecordingIndicators()
+        {
+            var status = Type.GetType("Raid.UI.UiText, Assembly-CSharp",true).GetMethod("MicStatus");
+            string Format(bool muted,bool online,bool error,bool test,bool rec) =>
+                (string)status.Invoke(null,new object[] {muted,online,error,test,rec});
+            Assert.That(Format(false,true,true,true,true), Is.EqualTo("МИКР. НЕДОСТУПЕН"));
+            Assert.That(Format(false,false,false,false,false), Is.EqualTo("ГОЛОС НЕДОСТУПЕН"));
+            Assert.That(Format(true,true,true,false,false), Is.EqualTo("МИКР. ВЫКЛ"));
+        }
+
+        [TestCase("Prepared", false, false, false, false, 1)]
+        [TestCase("WaitingForHost", false, false, false, false, 1)]
+        [TestCase("Starting", false, false, false, false, 0)]
+        [TestCase("InGame", true, true, true, true, 0)]
+        [TestCase("InGame", false, true, false, true, 0)]
+        [TestCase("InGame", false, true, true, false, 0)]
+        [TestCase("InGame", false, false, true, true, 0)]
+        [TestCase("InGame", false, true, true, true, 2)]
+        public void SteamPhaseGatesPttBeforeTheMicrophoneOrTransport(string phase,bool loading,bool connected,bool avatar,bool world,int expected)
+        {
+            var service = Type.GetType("Raid.RaidVoice, Assembly-CSharp",true);
+            var method = service.GetMethod("SelectPhase",Methods);
+            object lobbyPhase = Enum.Parse(Type.GetType("Raid.SteamLobby+Phase, Assembly-CSharp",true),phase);
+            byte result = (byte)method.Invoke(null,new object[] {true,loading,lobbyPhase,connected,avatar,world});
+            Assert.That((int)result, Is.EqualTo(expected));
+            Assert.That((byte)method.Invoke(null,new object[] {false,loading,lobbyPhase,connected,avatar,world}), Is.Zero);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void SliderDraftFollowsApplyOrCancelWhileMutePersistsImmediately(bool commit)
+        {
+            string key = "RAID.test.voice." + Guid.NewGuid().ToString("N");
+            try
+            {
+                object Read() => Load.Invoke(null,new object[] {key});
+                var store = Read();
+                Set(store,"101",.8f,false,key);
+                Set(store,"102",.2f,false,key);
+                var preview = Peers.GetMethod("PreviewGain");
+                preview.Invoke(store,new object[] {"101",.45f});
+                Assert.That(Peers.GetMethod("Gain").Invoke(store,new object[] {"101"}), Is.EqualTo(.45f));
+                CheckEntry(Read(),"101",.8f,false);
+                Peers.GetMethod("SaveMute").Invoke(store,new object[] {"101",true});
+                CheckEntry(Read(),"101",.8f,true);
+                Assert.That(Peers.GetProperty("HasPreview").GetValue(store), Is.True);
+                Peers.GetMethod("FinishPreview").Invoke(store,new object[] {commit});
+                float expected = commit ? .45f : .8f;
+                Assert.That(Peers.GetMethod("Gain").Invoke(store,new object[] {"101"}), Is.EqualTo(expected));
+                Assert.That(Peers.GetProperty("HasPreview").GetValue(store), Is.False);
+                CheckEntry(Read(),"101",expected,true);
+                CheckEntry(Read(),"102",.2f,false);
+            }
+            finally { PlayerPrefs.DeleteKey(key); }
         }
 
         static string IdWithDisplayName(ulong id, string name)

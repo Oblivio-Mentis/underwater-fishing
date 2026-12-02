@@ -9,6 +9,10 @@ namespace Raid.UI
         public static readonly string[] MicModes = { "По клавише", "Открытый", "Отключён" };
         public const string TalkKey = "Клавиша разговора";
         public const string PressTalkKey = "Нажмите клавишу…";
+        public static string KeyConflict(string path,string action) =>
+            UnityEngine.InputSystem.InputControlPath.ToHumanReadableString(path,
+                UnityEngine.InputSystem.InputControlPath.HumanReadableStringOptions.OmitDevice) +
+            " уже используется — " + action + ". Выберите другую клавишу.";
         public const string VoiceVolume = "Громкость голосов";
         public const string DeviceNote = "Микрофон выбирается в настройках Steam";
         public const string VoiceOffline = "Для проверки подключите Steam";
@@ -26,5 +30,13 @@ namespace Raid.UI
         public const string MicLive = "●  МИКРОФОН";
         public const string MicReady = "МИКР. ОЖИДАЕТ";
         public const string MicTesting = "ТЕСТ МИКР.";
+        public static string MicStatus(bool muted, bool online, bool error, bool testing, bool recording)
+        {
+            if (muted) return MicOff;
+            if (!online) return "ГОЛОС НЕДОСТУПЕН";
+            if (error) return "МИКР. НЕДОСТУПЕН";
+            if (testing) return MicTesting;
+            return recording ? MicLive : MicReady;
+        }
     }
 }

@@ -39,7 +39,7 @@ namespace Raid.UI
             public Func<int,string> Format;
             public int Minimum;
         }
-        public bool Dirty => open && (!draft.Same(app.Settings) || disabledChat || disabledMic || revokedOpenMic);
+        public bool Dirty => open && (!draft.Same(app.Settings) || disabledChat || disabledMic || revokedOpenMic || Voice?.PeerGainsDirty == true);
         public bool PendingVideo => pending;
         static string Number(int n)=>n+"%";
         static string Switch(int n)=>n==1 ? UiText.SetOn : UiText.SetOff;
@@ -155,6 +155,7 @@ namespace Raid.UI
         }
         void Save()
         {
+            Voice?.FinishPeerGains(true);
             app.CommitSettings(draft);
             Voice?.CommitPrivacy();
             revokedOpenMic = disabledChat = disabledMic = false;
@@ -184,6 +185,7 @@ namespace Raid.UI
         {
             if(!open)return;
             if(pending)SettingsDisplay.Apply(previousWindow);
+            Voice?.FinishPeerGains(false);
             pending=false;draft=app.Settings.Copy();app.Audio.Apply(draft);Refresh();Focus();
         }
         public void Back()

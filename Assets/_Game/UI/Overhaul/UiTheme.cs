@@ -110,20 +110,9 @@ namespace Raid.UI
 
         public static string ValidateVoiceBinding(string binding)
         {
-            const string prefix="<Keyboard>/";
-            if (string.IsNullOrEmpty(binding) || !binding.StartsWith(prefix,System.StringComparison.Ordinal)) return DefaultVoiceBinding;
-            var key=binding.Substring(prefix.Length);
-            switch (key.ToLowerInvariant())
-            {
-                case "escape": case "tab": case "enter": case "numpadenter": case "space": case "backspace":
-                case "uparrow": case "downarrow": case "leftarrow": case "rightarrow":
-                    return DefaultVoiceBinding;
-            }
-            var layout=InputSystem.LoadLayout("Keyboard");
-            if (layout==null) return DefaultVoiceBinding;
-            foreach (var control in layout.controls)
-                if (control.layout.ToString()=="Key" && string.Equals(control.name.ToString(),key,System.StringComparison.OrdinalIgnoreCase)) return binding;
-            return DefaultVoiceBinding;
+            string key = VoiceBindingRules.KeyName(binding);
+            return key != null && VoiceBindingRules.ReservedAction(key) == null && VoiceBindingRules.IsKeyboardKey(key)
+                ? binding : DefaultVoiceBinding;
         }
 
         public static UiSettings Load() => new UiSettings {

@@ -63,6 +63,10 @@ namespace Raid.UI
         FishSchoolTransition loading;
         PauseMenu pause;
         TMP_Text localVoiceLabel;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal string ReviewMicText { get; set; }
+        internal RectTransform ReviewMicRect => localVoiceLabel.rectTransform;
+#endif
         bool leavingSession;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD || RAID_IGUI_REVIEW
         internal FishSchoolTransition LoadingForReview => loading;
@@ -72,6 +76,17 @@ namespace Raid.UI
         int ignoreWorldPointerThroughFrame = -1;
         internal bool CheatsOpen => cheats?.IsOpen == true;
         internal bool EditingCheatQuantity => cheats?.QuantityFocused == true;
+        internal bool AllowsVoiceInput(bool focused, bool rebinding)
+        {
+            if (!focused || rebinding || UiInputGate.WorldLoading || HasDialog || CheatsOpen ||
+                Context.Session?.lobby?.OverlayActive == true) return false;
+            var selected = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
+            if (!selected) return true;
+            var text = selected.GetComponentInParent<TMP_InputField>();
+            if (text && text.IsInteractable() && text.isFocused) return false;
+            var legacy = selected.GetComponentInParent<InputField>();
+            return !legacy || !legacy.IsInteractable() || !legacy.isFocused;
+        }
         internal bool TechnologyOpen => skills?.TechnologyOpen==true;
         CanvasGroup[] modalGroups;
         GameObject cancelConfirmationButton;
@@ -345,8 +360,11 @@ namespace Raid.UI
                 (lobby.AwaitingPlayer || lobby.State == SteamLobby.Phase.InGame && !UiInputGate.WorldLoading);
             string micState = "";
             if (voice != null && (showVoice || voice.Testing))
-                micState = voice.Testing ? UiText.MicTesting : voice.Recording ? UiText.MicLive :
-                    !Settings.voiceChat || Settings.micMode == 2 || voice.MicSuppressed ? UiText.MicOff : UiText.MicReady;
+                micState = UiText.MicStatus(!Settings.voiceChat || Settings.micMode == 2 || voice.MicSuppressed,
+                    voice.Available, voice.CaptureError, voice.Testing, voice.Recording);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            micState = ReviewMicText ?? micState;
+#endif
             UiKit.Set(localVoiceLabel, micState);
             if (leavingSession && (Context.Session == null || Context.Session.manager.IsOffline))
             {

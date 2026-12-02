@@ -17,10 +17,11 @@ namespace Raid.UI
         readonly List<PeerRow> peerRows = new();
         float shift, nextRosterRefresh;
         UiSettingRowView chat, microphone, volume, binding, test;
-        TMP_Text voiceHeading, deviceNote, crewHeading, emptyCrew, inputLevel;
+        TMP_Text voiceHeading, deviceNote, crewHeading, emptyCrew, inputLevel, conflictNote;
+        string rejectedBinding;
         Button bindButton, testButton;
         bool disabledChat, disabledMic, revokedOpenMic;
-        int previousLevel = -1;
+        int previousLevel = -2;
         string shownBinding, bindingLabel;
         RaidVoice Voice => app.Context.Session?.Voice;
 
@@ -53,12 +54,21 @@ namespace Raid.UI
             chat = VoiceRow(rows[3], UiText.ChatEnabled);
             microphone = VoiceRow(rows[3], UiText.MicMode);
             binding = VoiceRow(rows[3], UiText.TalkKey);
+            conflictNote = VoiceLabel("", 22);
+            conflictNote.richText = false;
+            conflictNote.gameObject.SetActive(false);
             bindButton = ActionButton(binding, () => {
                 if (Voice == null || !open || pending || app.HasDialog) return;
+                rejectedBinding = null;
                 Voice.BeginRebind(path => {
                     if (!open || string.IsNullOrEmpty(path)) return;
+                    rejectedBinding = null;
                     draft.voiceBinding = path;
                     Refresh();
+                }, (path, action) => {
+                    if (!open) return;
+                    rejectedBinding = UiText.KeyConflict(path, action);
+                    RefreshVoice();
                 });
             });
             volume = VoiceRow(rows[6], UiText.VoiceVolume);
@@ -112,6 +122,8 @@ namespace Raid.UI
 
         void CloseVoice()
         {
+            Voice?.FinishPeerGains(false);
+            rejectedBinding = null;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             reviewRoster = false;
 #endif
@@ -172,6 +184,16 @@ namespace Raid.UI
             microphone.previous.interactable = !pending && draft.micMode > 0;
             microphone.next.interactable = !pending && draft.micMode < 2;
             bool rebinding = voice != null && voice.Rebinding;
+            string conflict = rebinding ? rejectedBinding :
+                voice?.BindingConflict != null && draft.voiceBinding == app.Settings.voiceBinding ?
+                    UiText.KeyConflict(draft.voiceBinding, voice.BindingConflict) : null;
+            bool showConflict = !string.IsNullOrEmpty(conflict);
+            if (showConflict) UiKit.Set(conflictNote, conflict);
+            if (conflictNote.gameObject.activeSelf != showConflict)
+            {
+                conflictNote.gameObject.SetActive(showConflict);
+                LayoutVoice();
+            }
             if (shownBinding != draft.voiceBinding)
             {
                 shownBinding = draft.voiceBinding;
@@ -187,11 +209,12 @@ namespace Raid.UI
             testButton.interactable = !pending && voice != null && app.Settings.voiceChat && app.Settings.micMode != 2 &&
                 draft.voiceChat && draft.micMode != 2 && !disabledChat && !disabledMic && !rebinding;
             UiKit.Set(deviceNote, voice != null && voice.CaptureError ? UiText.MicUnavailable : available ? UiText.DeviceNote : UiText.DeviceNote + " · " + UiText.VoiceOffline);
-            int level = testing ? Mathf.RoundToInt(Mathf.Clamp01(voice.Level) * 100) : 0;
+            int level = testing && available && !voice.CaptureError ?
+                Mathf.RoundToInt(Mathf.Clamp01(voice.Level) * 100) : -1;
             if (level != previousLevel)
             {
                 previousLevel = level;
-                UiKit.Set(inputLevel, UiText.SignalLevel + "   " + PercentLabels[level]);
+                UiKit.Set(inputLevel, UiText.SignalLevel + "   " + (level >= 0 ? PercentLabels[level] : "—"));
             }
         }
 
@@ -279,8 +302,10 @@ namespace Raid.UI
             });
             row.slider.onValueChanged.AddListener(value => {
                 if (!open || pending) return;
-                Voice?.SetPeerGain(id, value / 100f);
+                Voice?.PreviewPeerGain(id, value / 100f);
                 UiKit.Set(row.value, PercentLabels[Mathf.RoundToInt(value)]);
+                apply.button.interactable = Dirty && !pending;
+                RefreshNavigation();
             });
             int index = navigation.IndexOf(rows[7].slider);
             navigation.Insert(index, mute);
@@ -298,7 +323,9 @@ namespace Raid.UI
                 rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, y);
                 y -= VoiceRowHeight;
             }
-            Place(voiceHeading); Place(chat); Place(microphone); Place(binding); Place(volume);
+            Place(voiceHeading); Place(chat); Place(microphone); Place(binding);
+            if (conflictNote.gameObject.activeSelf) Place(conflictNote);
+            Place(volume);
             Place(deviceNote); Place(test); Place(inputLevel);
             if (crewHeading.gameObject.activeSelf)
             {
@@ -316,6 +343,8 @@ namespace Raid.UI
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         bool reviewRoster;
+        internal void BeginVoiceRebindForReview() => bindButton.onClick.Invoke();
+        internal bool ShowsConflictForReview => conflictNote.gameObject.activeInHierarchy && rejectedBinding != null;
 
         // A display-only fixture for PauseReview in a local match. It never requests a microphone
         // or registers imaginary users with Steam, the voice transport or the preferences store.

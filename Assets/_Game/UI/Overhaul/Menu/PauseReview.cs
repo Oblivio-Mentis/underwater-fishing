@@ -73,11 +73,21 @@ namespace Raid.UI
         async Awaitable VoiceSettings()
         {
             await Shot("audio01-gameplay-hud");
+            await CheckLocalPtt("gameplay");
+            // Verify occupied screen space with the longest status, without opening the microphone.
+            ui.ReviewMicText = UiText.MicStatus(false, true, true, false, false);
+            await Delay(.25f);
+            Check("microphone status fits viewport and clears visible HUD readouts", MicClearsHud());
+            await Shot("audio01-mic-unavailable-layout-fixture");
+            ui.ReviewMicText = null;
             ui.ShowPage(UiPage.Pause);
             await Delay(.35f);
+            await CheckLocalPtt("pause");
             await Shot("audio01-pause");
             ui.ShowPage(UiPage.Settings);
             await Delay(.35f);
+            await CheckLocalPtt("settings");
+            Check("capture requires focus", !ui.AllowsVoiceInput(false, false));
             bool chat = ui.Settings.voiceChat;
             int mode = ui.Settings.micMode;
             foreach (int count in new[] {0, 1, 3})
@@ -86,8 +96,79 @@ namespace Raid.UI
                 await Delay(.3f);
                 await Shot("audio01-layout-" + count);
             }
+            if (mode == 0)
+            {
+                var previous = Keyboard.current;
+                var keyboard = InputSystem.AddDevice<Keyboard>();
+                try
+                {
+                    ui.menu.settings.BeginVoiceRebindForReview();
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.V));
+                    await Delay(.3f);
+                    Check("occupied V shows conflict and keeps listening", ui.Context.Session.Voice.Rebinding &&
+                        ui.menu.settings.ShowsConflictForReview);
+                    Check("rebinding blocks voice input", !ui.AllowsVoiceInput(true, ui.Context.Session.Voice.Rebinding));
+                    await Shot("audio01-talk-key-conflict");
+                }
+                finally
+                {
+                    ui.Context.Session.Voice.CancelRebind();
+                    InputSystem.RemoveDevice(keyboard);
+                    if (previous != null && previous.added) previous.MakeCurrent();
+                }
+            }
             Check("layout review preserves microphone settings", chat == ui.Settings.voiceChat && mode == ui.Settings.micMode);
             Check("game simulation continues in settings", Time.timeScale > 0 && network.IsClientStarted);
+        }
+        async Awaitable CheckLocalPtt(string stage)
+        {
+            // Use the shipping action and its active binding on a temporary keyboard in a LAN match.
+            // Capture and network delivery remain off. Simulate the permitted Steam session gate.
+            var voice = ui.Context.Session.Voice;
+            var previous = Keyboard.current;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                var button = keyboard[VoiceBindingRules.KeyName(voice.ReviewTalkPath)] as UnityEngine.InputSystem.Controls.KeyControl;
+                var activation = new Raid.Voice.VoiceActivation();
+                Raid.Voice.VoiceDestination Read() =>
+                    activation.Select(ui.AllowsVoiceInput(true,voice.Rebinding),true,0,false,voice.TalkPressed,out _);
+                bool idle = Read() == Raid.Voice.VoiceDestination.None;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(button.keyCode));
+                await Delay(.12f);
+                bool held = Read() == Raid.Voice.VoiceDestination.Team;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                await Delay(.12f);
+                Check(stage + " synthetic keyboard press and release via actual PTT action", idle && held && Read() == Raid.Voice.VoiceDestination.None);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                if (previous != null && previous.added) previous.MakeCurrent();
+            }
+        }
+        bool MicClearsHud()
+        {
+            Rect Bounds(RectTransform widget)
+            {
+                var corners = new Vector3[4];
+                widget.GetWorldCorners(corners);
+                var canvas = widget.GetComponentInParent<Canvas>().rootCanvas;
+                var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+                var lo = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
+                var hi = RectTransformUtility.WorldToScreenPoint(camera, corners[2]);
+                return Rect.MinMaxRect(lo.x,lo.y,hi.x,hi.y);
+            }
+            var mic = Bounds(ui.ReviewMicRect);
+            if (mic.xMin < 0 || mic.yMin < 0 || mic.xMax > Screen.width || mic.yMax > Screen.height) return false;
+            var instruments = ui.hud.instruments;
+            foreach (var label in new[] { instruments.depth, instruments.healthValue, instruments.oxygenValue,
+                instruments.pressureValue, instruments.minimum, instruments.maximum, instruments.urgentCaption,
+                instruments.urgentValue, instruments.defenseWave, instruments.defenseShield, instruments.defenseEnemies })
+                if (label && label.gameObject.activeInHierarchy && Bounds(label.rectTransform).Overlaps(mic)) return false;
+            foreach (var row in instruments.crewRows)
+                if (row && row.gameObject.activeInHierarchy && Bounds((RectTransform)row.transform).Overlaps(mic)) return false;
+            return true;
         }
         async Awaitable Profile(string stage)
         {

@@ -21,6 +21,13 @@ namespace Raid
         VoicePreferences preferences;
         InputAction talk;
         InputActionRebindingExtensions.RebindingOperation rebind;
+        readonly List<InputAction> enabledActions = new();
+        bool bindingsChanged = true;
+        public string BindingConflict { get; private set; }
+        internal bool TalkPressed => talk.enabled && BindingConflict == null && talk.IsPressed();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal string ReviewTalkPath => talk.bindings[0].effectivePath;
+#endif
         Action<VoiceDestination,byte[],int> deliver;
         Action<VoicePeer,uint,byte[],int> accept;
         string binding;
@@ -53,6 +60,7 @@ namespace Raid
             deliver=Deliver;accept=Accept;
             talk=new InputAction("Crew push-to-talk",InputActionType.Button,UiSettings.DefaultVoiceBinding);
             talk.Enable();
+            InputSystem.onActionChange += InputsChanged;
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
             metrics=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-voice-metrics")>=0;
 #endif
@@ -77,7 +85,21 @@ namespace Raid
                 testing=Available;
             }
         }
-        public void BeginRebind(Action<string> applied)
+        void InputsChanged(object source, InputActionChange change)
+        {
+            if (change is InputActionChange.ActionEnabled or InputActionChange.ActionDisabled or
+                InputActionChange.ActionMapEnabled or InputActionChange.ActionMapDisabled or InputActionChange.BoundControlsChanged)
+                bindingsChanged = true;
+        }
+
+        string FindBindingConflict(string path)
+        {
+            string key = VoiceBindingRules.KeyName(path);
+            return key == null ? UiText.TalkKey : VoiceBindingRules.ReservedAction(key) ??
+                VoiceBindingRules.LiveAction(path, talk, enabledActions);
+        }
+
+        public void BeginRebind(Action<string> applied, Action<string,string> rejected)
         {
             CancelRebind();Revoke();talk.Disable();
             rebind=talk.PerformInteractiveRebinding()
@@ -86,9 +108,11 @@ namespace Raid
                 .OnPotentialMatch(op=>{
                     if(op.selectedControl is KeyControl key){
                         string path="<Keyboard>/"+key.name;
-                        if(string.Equals(path,UiSettings.ValidateVoiceBinding(path),StringComparison.OrdinalIgnoreCase)){
+                        string conflict = FindBindingConflict(path);
+                        if(conflict == null){
                             op.Complete();return;
                         }
+                        rejected?.Invoke(path, conflict);
                     }
                     if(op.selectedControl!=null)op.RemoveCandidate(op.selectedControl);
                 })
@@ -106,20 +130,24 @@ namespace Raid
         }
         public float PeerGain(ulong id)=>channel?.Find(id)?.Gain ?? 1;
         public bool PeerMuted(ulong id)=>channel?.Find(id)?.Muted ?? false;
-        public void SetPeerGain(ulong id,float gain)
+        public bool PeerGainsDirty => preferences.HasPreview;
+        public void PreviewPeerGain(ulong id,float gain)
         {
             var p=channel?.Find(id);
             if(p==null || float.IsNaN(gain))return;
-            p.Gain=Mathf.Clamp01(gain);SavePeer(p);
+            p.Gain=preferences.PreviewGain(p.Key,gain);
+        }
+        public void FinishPeerGains(bool commit)
+        {
+            if (!preferences.HasPreview) return;
+            preferences.FinishPreview(commit);
+            foreach (var p in Peers) p.Gain = preferences.Gain(p.Key);
         }
         public void SetPeerMuted(ulong id,bool muted)
         {
             var p=channel?.Find(id);if(p==null)return;
-            p.Muted=muted;if(muted)p.Silence();SavePeer(p);
-        }
-        void SavePeer(VoicePeer p)
-        {
-            preferences.Save(p.Key,p.Gain,p.Muted);
+            p.Muted=muted;if(muted)p.Silence();
+            preferences.SaveMute(p.Key,muted);
             saveAt=Time.unscaledTime+.4f;
         }
         public bool IsSpeaking(ulong id)=>channel?.Find(id)?.Playback?.Speaking==true;
@@ -168,13 +196,18 @@ namespace Raid
             if(!Rebinding && binding!=settings.voiceBinding)
             {
                 binding=settings.voiceBinding;talk.ApplyBindingOverride(UiSettings.ValidateVoiceBinding(binding));activation.Revoke();
+                bindingsChanged=true;
             }
-            var selected=EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
-            bool editing=selected && (selected.GetComponentInParent<TMPro.TMP_InputField>() || selected.GetComponentInParent<UnityEngine.UI.InputField>());
-            bool allowed=chat && !micBlocked && settings.micMode!=2 && Application.isFocused &&
-                !session.lobby.OverlayActive && !UiInputGate.WorldLoading && !Rebinding && !app.CheatsOpen && !app.HasDialog && !editing;
+            if(bindingsChanged && !Rebinding)
+            {
+                bindingsChanged=false;
+                string conflict=FindBindingConflict(talk.bindings[0].effectivePath);
+                if(conflict!=BindingConflict)activation.Revoke();
+                BindingConflict=conflict;
+            }
+            bool allowed=chat && !micBlocked && settings.micMode!=2 && app.AllowsVoiceInput(Application.isFocused,Rebinding);
             if(!allowed || (testing && app.Page!=UiPage.Settings))Revoke();
-            bool pressed=talk.enabled && talk.IsPressed();
+            bool pressed=TalkPressed;
             var wanted=activation.Select(allowed,phase!=0,settings.micMode,testing,pressed,out bool allowTail);
             capture.Tick(wanted,allowTail,now,deliver);
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
@@ -248,6 +281,6 @@ namespace Raid
             AudioSettings.OnAudioConfigurationChanged-=OnAudioChanged;
             CancelRebind();LeaveRoom();
         }
-        void OnDestroy(){Shutdown();talk?.Dispose();if(saveAt>=0)PlayerPrefs.Save();}
+        void OnDestroy(){InputSystem.onActionChange-=InputsChanged;Shutdown();talk?.Dispose();if(saveAt>=0)PlayerPrefs.Save();}
     }
 }
