@@ -12,6 +12,30 @@ namespace Raid.Nereid
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         internal int CoastalSchoolCount => coastalRoutes.Count;
         internal int VisibleSchoolCount {get; private set;}
+        internal bool TrySchoolPortrait(out Vector3 feet, out Vector3 target, out int members)
+        {
+            feet = target = default;
+            members = 0;
+            foreach (var school in coastalRoutes)
+            {
+                if (school.members.Length <= members) continue;
+                var centre = school.OnPath(Mathf.PI * .5f);
+                var along = Vector3.ProjectOnPlane(school.OnPath(Mathf.PI * .53f) - centre, Vector3.up).normalized;
+                var side = Vector3.Cross(Vector3.up, along);
+                foreach (float sign in new[] {1f,-1f})
+                {
+                    var eye = centre + side * (sign * 10f) + Vector3.up * 1.4f;
+                    var aim = centre - eye;
+                    if (Physics.SphereCast(eye, .3f, aim.normalized, out _, aim.magnitude,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                    target = centre;
+                    feet = eye - Vector3.up * .6f;
+                    members = school.members.Length;
+                    break;
+                }
+            }
+            return members > 0;
+        }
 #endif
         readonly School[] visibleRoutes=new School[16];
         readonly float[] distances=new float[16];

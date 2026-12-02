@@ -179,6 +179,13 @@ namespace Raid.Nereid
             var hull=NereidVessel.Active.transform;
             Vector3 feet=mark.shipLocal?hull.TransformPoint(mark.feet):mark.feet;
             Vector3 look=mark.shipLocal?hull.TransformPoint(mark.look):mark.look;
+            if (mark.workload == "school")
+            {
+                var schools = FindAnyObjectByType<NereidDecorativeShoals>();
+                if (!schools || !schools.TrySchoolPortrait(out feet, out look, out var members))
+                    throw new InvalidOperationException("No visible coastal shoal for the review");
+                Debug.Log($"[Shelf review] {members} fish, feet={feet:F3}, target={look:F3}");
+            }
             var inventory=owner.GetComponent<HarpoonTool>();
             int slot = mark.prop == "gloves" ? 1 : 0;
             if (inventory.ActiveSlot != slot) inventory.SelectSlot(slot);
