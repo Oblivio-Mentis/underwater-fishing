@@ -12,7 +12,7 @@ namespace Raid.Nereid
         readonly Material material;
         readonly int strands, rings, sides;
 
-        internal FacetedFlowMesh(Transform parent,string name,int strands,int rings,int sides)
+        internal FacetedFlowMesh(Transform parent,string name,int strands,int rings,int sides,Material template=null)
         {
             this.strands=strands;this.rings=rings;this.sides=sides;
             var node=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));
@@ -20,8 +20,12 @@ namespace Raid.Nereid
             renderer=node.GetComponent<MeshRenderer>();
             renderer.shadowCastingMode=ShadowCastingMode.Off;
             renderer.receiveShadows=false;
-            var shader=Resources.Load<Shader>("RaidFacetedFlow");
-            material=new Material(shader?shader:Shader.Find("Universal Render Pipeline/Unlit"));
+            if(template)material=new Material(template);
+            else
+            {
+                var shader=Resources.Load<Shader>("RaidFacetedFlow");
+                material=new Material(shader?shader:Shader.Find("Universal Render Pipeline/Unlit"));
+            }
             renderer.sharedMaterial=material;
             var uv=new Vector2[strands*rings*sides*2];
             points=new Vector3[uv.Length];

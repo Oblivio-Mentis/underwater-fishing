@@ -15,7 +15,8 @@ namespace Raid.Nereid
 
         void Awake()
         {
-            tongues=new FacetedFlowMesh(transform,"Faceted tongues of fire",Tongues,Rings,6);
+            var fireSkin=Resources.Load<Material>("NereidBreathFlame");
+            tongues=new FacetedFlowMesh(transform,"Rolling flame sheets",Tongues,Rings,7,fireSkin);
             sparks=new FlowFragments(transform,"Cinders thrown from the throat",-.15f,256);
             var node=new GameObject("Firelight on the hull",typeof(Light));
             node.transform.SetParent(transform,false);

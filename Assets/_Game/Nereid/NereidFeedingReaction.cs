@@ -14,6 +14,7 @@ namespace Raid.Nereid
         [Min(.25f)] public float swallowTravelTime=.79f;
         [Min(.3f)] public float waterPulseDuration=.88f;
         public AnimationCurve swallowTravel=AnimationCurve.EaseInOut(0,0,1,1);
+        public Material waterSurface;
         [ColorUsage(true,true)] public Color flushWater=new(.27f,.59f,.61f,.48f);
 
         public long SwallowedFishObserved {get;private set;}
@@ -141,7 +142,8 @@ namespace Raid.Nereid
                 mist=Emitter("Burp condensation pressure cloud",new Color(.87f,.9f,.92f,.23f),.58f,1.25f,6.0f,9.5f,1.0f,1.9f,0,true);
                 drops=Emitter("Burp compact wet spray",new Color(.82f,.91f,.97f,.78f),.13f,.24f,9,15,.65f,1.15f,.7f);
                 bubbles=Emitter("Burp hollow aerated foam",new Color(.88f,.95f,1,.8f),.12f,.32f,5,9,.9f,1.5f,-.05f);
-                water=new FacetedFlowMesh(transform,"Water from lower oral folds",Runnels,WaterSections,7);
+                if(!waterSurface)waterSurface=Resources.Load<Material>("NereidPressureWater");
+                water=new FacetedFlowMesh(transform,"Water from lower oral folds",Runnels,WaterSections,7,waterSurface);
             }
             var flash=new GameObject("Actual burp warm reflected light");flash.transform.SetParent(mouth,false);flash.transform.localPosition=new Vector3(0,0,-.6f);
             pressureLight=flash.AddComponent<Light>();pressureLight.type=LightType.Point;pressureLight.color=new Color(1,.79f,.51f);pressureLight.range=12;pressureLight.intensity=0;pressureLight.shadows=LightShadows.None;
