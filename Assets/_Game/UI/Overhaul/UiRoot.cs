@@ -65,7 +65,7 @@ namespace Raid.UI
         TMP_Text localVoiceLabel;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         internal string ReviewMicText { get; set; }
-        internal RectTransform ReviewMicRect => localVoiceLabel.rectTransform;
+        internal TMP_Text ReviewMicLabel => localVoiceLabel;
 #endif
         bool leavingSession;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD || RAID_IGUI_REVIEW
@@ -158,8 +158,9 @@ namespace Raid.UI
             modalGroups=new[]{pause.Group,menu.Root.GetComponent<CanvasGroup>(),terminal.Root.GetComponent<CanvasGroup>(),cargo.Root.GetComponent<CanvasGroup>(),skills.Root.GetComponent<CanvasGroup>()};
             MakeConfirmation();
             localVoiceLabel = UiKit.Label(overlayCanvas.transform, "Microphone state", "", 19, Color.white);
-            UiKit.Place(localVoiceLabel.rectTransform, Vector2.one, Vector2.one, new Vector2(-30, -16), new Vector2(220, 30));
-            localVoiceLabel.alignment = TextAlignmentOptions.MidlineRight;
+            var topCenter = new Vector2(.5f, 1);
+            UiKit.Place(localVoiceLabel.rectTransform, topCenter, topCenter, new Vector2(0, -44), new Vector2(220, 30));
+            localVoiceLabel.alignment = TextAlignmentOptions.Center;
             SettingsDisplay.Validate(Settings,SettingsDisplay.Sizes());
             ApplySettings();ShowPage(UiPage.Main);
         }
@@ -292,6 +293,8 @@ namespace Raid.UI
         {
             var station=Context.SelectedConsole;
             computerSurface=(page==UiPage.Terminal || page==UiPage.SkillTree) && station!=null && station.screenAnchor!=null;
+            // The terminal canvas moves onto the physical monitor. Keep the mic status on screen.
+            localVoiceLabel.rectTransform.SetParent(computerSurface ? hudCanvas.transform : overlayCanvas.transform, false);
             canvas.sortingOrder=computerSurface?80:100;
             if(computerSurface)
             {
