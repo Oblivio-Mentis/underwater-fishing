@@ -362,7 +362,7 @@ def publish():
     points=np.column_stack((verts[:,0],verts[:,2],-verts[:,1]))
     data=json.loads(NEAR.with_suffix(".json").read_text())
     for o in objects:o.data.calc_loop_triangles()
-    data.update(mantle_source_task="01a238d6-1fed-7d81-939b-a77e58e4c1bf",design="Entire octopus sculpture with a continuous web, pear-shaped mantle and paired rows of volumetric suckers. Two arms curl up to the bow. The original teeth, gullet and oral folds remain inside the pressure collar.",triangles=sum(len(o.data.loop_triangles) for o in objects),unity_bounds_min=points.min(0).tolist(),unity_bounds_max=points.max(0).tolist())
+    data.update(mantle_source_task="01a238d6-1fed-7d81-939b-a77e58e4c1bf",design="Entire octopus sculpture with a continuous web, pear-shaped mantle and paired rows of volumetric suckers. Eight arms grip the shoulder plates, lower coamings and keel wear strips on the hull. The original teeth, gullet and oral folds remain inside the pressure collar.",triangles=sum(len(o.data.loop_triangles) for o in objects),unity_bounds_min=points.min(0).tolist(),unity_bounds_max=points.max(0).tolist())
     NEAR.with_suffix(".json").write_text(json.dumps(data,indent=2)+"\n")
     for obj in objects:
         reduce=obj.modifiers.new("Distance silhouette","DECIMATE")
@@ -374,6 +374,9 @@ def publish():
 
 
 if __name__=="__main__":
-    if "--fit" in sys.argv:fit(sys.argv[sys.argv.index("--fit")+1])
+    if "--fit" in sys.argv:
+        fit(sys.argv[sys.argv.index("--fit")+1])
+        from Bow03.hull_grip import perform
+        perform()
     publish()
 

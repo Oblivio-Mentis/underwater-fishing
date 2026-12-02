@@ -21,6 +21,11 @@ namespace Raid.Nereid
         [Tooltip("Distance from the creature's skin beyond which gill water stops emitting.")]
         [Range(8,48)] public float waterRange=40;
 
+        [Tooltip("Relative amplitude of the free portion of the arms. The attached tips stay planted.")]
+        [Range(.2f,1.4f)] public float armSweep=1f;
+        [Tooltip("Axis shows the travelling contraction from throat to mantle during a confirmed meal.")]
+        public AnimationCurve swallowPulse=new AnimationCurve(new Keyframe(0,0),new Keyframe(.36f,1),new Keyframe(1,0));
+
         static readonly int MantleResponse=Shader.PropertyToID("_NereidMantleResponse");
         static readonly int AlarmTravel=Shader.PropertyToID("_NereidAlarmTravel");
         static readonly int EyeResponse=Shader.PropertyToID("_NereidEyeResponse");
@@ -34,7 +39,7 @@ namespace Raid.Nereid
         struct Surface
         {
             public SkinnedMeshRenderer renderer;
-            public int inhale,reach,curl,lids;
+            public int inhale,reach,curl,lids,throatStroke,sacStroke;
             public bool responsive;
         }
         struct Coat
@@ -102,7 +107,8 @@ namespace Raid.Nereid
             animated.localBounds=limits;
             articulated.Add(new Surface { renderer=animated, inhale=mesh.GetBlendShapeIndex("NereidInhale"),
                 reach=mesh.GetBlendShapeIndex("NereidReach"),curl=mesh.GetBlendShapeIndex("NereidCurl"),
-                lids=mesh.GetBlendShapeIndex("NereidLids"),
+                lids=mesh.GetBlendShapeIndex("NereidLids"),throatStroke=mesh.GetBlendShapeIndex("NereidSwallowNeck"),
+                sacStroke=mesh.GetBlendShapeIndex("NereidSwallowSac"),
                 responsive=original.sharedMaterial && original.sharedMaterial.HasProperty(MantleResponse) });
             return animated;
         }
@@ -151,11 +157,15 @@ namespace Raid.Nereid
             block.SetFloat(EyeResponse,eyeGain+.26f*swallow+.38f*charge+.59f*release);
             block.SetVector(MantleResponse,new Vector4(inhale,meal,charge,alarmGain));
             block.SetFloat(AlarmTravel,alarm);
+            float neckWave=meal<0 ? 0f : swallowPulse.Evaluate(Mathf.Clamp01(meal/.61f));
+            float sacWave=meal<0 ? 0f : swallowPulse.Evaluate(Mathf.Clamp01((meal-.28f)/.72f));
             foreach(var s in articulated)
             {
                 s.renderer.SetBlendShapeWeight(s.inhale,inhale*94+charge*28);
-                s.renderer.SetBlendShapeWeight(s.reach,Mathf.Sin(armPhase)*94);
-                s.renderer.SetBlendShapeWeight(s.curl,Mathf.Cos(armPhase)*94);
+                s.renderer.SetBlendShapeWeight(s.reach,(Mathf.Sin(armPhase+swallow*.31f)*64+(charge-release)*24)*armSweep);
+                s.renderer.SetBlendShapeWeight(s.curl,(Mathf.Cos(armPhase-2.2f*release)*68+charge*15)*armSweep);
+                if(s.throatStroke>=0)s.renderer.SetBlendShapeWeight(s.throatStroke,(neckWave*.95f+charge*.38f-release*.59f)*100);
+                if(s.sacStroke>=0)s.renderer.SetBlendShapeWeight(s.sacStroke,(sacWave+charge*.73f-release*.58f)*100);
                 if(s.lids>=0) s.renderer.SetBlendShapeWeight(s.lids,Mathf.Clamp01(lidClosure)*100);
                 if(s.responsive) s.renderer.SetPropertyBlock(block);
             }
