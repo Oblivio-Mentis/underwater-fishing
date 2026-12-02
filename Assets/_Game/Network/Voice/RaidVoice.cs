@@ -39,6 +39,11 @@ namespace Raid
         public float Level { get; private set; }
         public IReadOnlyList<VoicePeer> Peers => channel?.Peers ?? Array.Empty<VoicePeer>();
 
+        static readonly Unity.Profiling.ProfilerMarker TickMarker=new Unity.Profiling.ProfilerMarker("Raid.Voice.Update");
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        bool metrics;
+        double reportAt;
+#endif
         void Awake()
         {
             session=GetComponent<RaidSession>();
@@ -46,6 +51,9 @@ namespace Raid
             deliver=Deliver;accept=Accept;
             talk=new InputAction("Crew push-to-talk",InputActionType.Button,UiSettings.DefaultVoiceBinding);
             talk.Enable();
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            metrics=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-voice-metrics")>=0;
+#endif
         }
 
         public void PreviewPrivacy(bool chatEnabled,int micMode)
@@ -124,7 +132,7 @@ namespace Raid
         {
             if(saveAt>=0 && Time.unscaledTime>=saveAt){PlayerPrefs.Save();saveAt=-1;}
             if(failed || !session.lobby || !session.lobby.IsInitialized)return;
-            try { Tick(); }
+            try { using (TickMarker.Auto()) Tick(); }
             catch(Exception e)
             {
                 failed=true;
@@ -146,7 +154,7 @@ namespace Raid
             {
                 if(session.lobby.AwaitingPlayer)next=1;
                 else if(session.lobby.State==SteamLobby.Phase.InGame && session.Connected &&
-                    listener && listener.IsClientInitialized && !listener.IsDead &&
+                    listener && listener.LocalViewReady && listener.VoiceIdentity!=0 && !listener.IsDead &&
                     app.Context.World && app.Context.World.IsClientInitialized && app.Context.World.TravelRemaining<=0)next=2;
             }
             if(next!=phase || (previousMode!=-1 && settings.micMode!=previousMode))Revoke();
@@ -170,6 +178,16 @@ namespace Raid
             var wanted=testing && allowed ? VoiceDestination.Test :
                 allowed && phase!=0 && (settings.micMode==1 || ptt && pressed) ? VoiceDestination.Team : VoiceDestination.None;
             capture.Tick(wanted,ptt && !pressed,now,deliver);
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            if(metrics && channel!=null && now>=reportAt){
+                reportAt=now+5;
+                Debug.Log($"Voice totals peers={Peers.Count} sentBytes={channel.SentBytes} receivedBytes={channel.ReceivedBytes} drops={channel.Dropped}");
+                for(int i=0;i<Peers.Count;i++){
+                    var p=Peers[i]; var playback=p.Playback;
+                    Debug.Log($"Voice slot {i} sentBytes={p.Sent} receivedBytes={p.Received} sendDrops={p.Drops} queued={playback?.Queued??0} late={playback?.Late??0} duplicates={playback?.Duplicates??0} underruns={playback?.Underruns??0}");
+                }
+            }
+#endif
             Level=Mathf.MoveTowards(Level,0,Time.unscaledDeltaTime*1.5f);
         }
         void UpdatePeers(UiRoot app)

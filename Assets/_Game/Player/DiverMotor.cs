@@ -138,7 +138,7 @@ namespace Raid
         {
             ServerDivers.Add(this);
             // FishySteamworks supplies the authenticated owner address, including the host client.
-            voiceIdentity.Value = Owner.IsValid && ulong.TryParse(Owner.GetAddress(), out var id) ? id : 0;
+            voiceIdentity.Value = Owner.IsValid && Owner.IsAuthenticated && ulong.TryParse(Owner.GetAddress(), out var id) ? id : 0;
             ResetRaidGrip();
             departureAir = default;
             usedReserve=false;reserveSeconds=reserveReadyAt=dashUntil=dashReadyAt=dryDuration=0;

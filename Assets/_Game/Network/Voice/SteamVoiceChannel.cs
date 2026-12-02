@@ -21,6 +21,7 @@ namespace Raid
         internal DiverMotor Diver;
         internal VoicePlayback Playback;
         internal double LastFrame;
+        internal long Sent, Received, Drops;
         internal void Silence(){Playback?.Dispose();Playback=null;}
     }
 
@@ -117,7 +118,16 @@ namespace Raid
                 ulong remote=0;
                 if(mode!=0 && state.Length>2 && state.Length<=22 && state[0]=='0'+mode && state[1]==':')
                     ulong.TryParse(state.Substring(2),NumberStyles.None,CultureInfo.InvariantCulture,out remote);
-                if(remote!=peer.Epoch){peer.Silence();peer.Epoch=remote;}
+                if(remote!=peer.Epoch)
+                {
+                    peer.Silence();peer.Epoch=remote;
+                    // Establish the route before the first syllable. No speech in the ready message.
+                    if(remote!=0){
+                        packet[0]=0;
+                        SteamNetworkingMessages.SendMessageToUser(ref peer.Identity,pin.AddrOfPinnedObject(),1,
+                            Constants.k_nSteamNetworkingSend_Reliable | Constants.k_nSteamNetworkingSend_AutoRestartBrokenSession,Channel);
+                    }
+                }
             }
             for(int i=peers.Count-1;i>=0;i--)
                 if(!peers[i].Seen){Close(peers[i]);peers.RemoveAt(i);}
@@ -134,7 +144,8 @@ namespace Raid
                 var result=SteamNetworkingMessages.SendMessageToUser(ref peer.Identity,pin.AddrOfPinnedObject(),
                     (uint)(length+VoicePacket.Header),Constants.k_nSteamNetworkingSend_UnreliableNoDelay |
                     Constants.k_nSteamNetworkingSend_AutoRestartBrokenSession,Channel);
-                if(result==EResult.k_EResultOK)SentBytes+=length+VoicePacket.Header;else Dropped++;
+                if(result==EResult.k_EResultOK){SentBytes+=length+VoicePacket.Header;peer.Sent+=length+VoicePacket.Header;}
+                else {Dropped++;peer.Drops++;}
             }
         }
         internal void Receive(double now,Action<VoicePeer,uint,byte[],int> accept)
@@ -148,12 +159,13 @@ namespace Raid
                     var msg=SteamNetworkingMessage_t.FromIntPtr(received[i]);
                     int size=msg.m_cbSize;
                     var peer=Find(msg.m_identityPeer.GetSteamID64());
+                    if(size==1 && peer!=null && Marshal.ReadByte(msg.m_pData)==0)continue;
                     if(peer==null || peer.Muted || peer.Epoch==0 || (mode==2 && !peer.Diver) ||
                         size<=VoicePacket.Header || size>packet.Length || !peer.Budget.Admit(size,now) ||
                         clock-(long)msg.m_usecTimeReceived>220000){Dropped++;continue;}
                     Marshal.Copy(msg.m_pData,packet,0,size);
                     if(!VoicePacket.Read(packet,size,room.m_SteamID,peer.Epoch,epoch,out uint seq)){Dropped++;continue;}
-                    ReceivedBytes+=size;accept(peer,seq,packet,size-VoicePacket.Header);
+                    ReceivedBytes+=size;peer.Received+=size;accept(peer,seq,packet,size-VoicePacket.Header);
                 }
             }
             finally{for(int i=0;i<n;i++)SteamNetworkingMessage_t.Release(received[i]);}

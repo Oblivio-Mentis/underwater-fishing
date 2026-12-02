@@ -26,7 +26,7 @@ namespace Raid.Voice
         }
         public bool Push(uint seq, byte[] packet, int offset, int length, double now)
         {
-            if (length < 1 || length > VoicePacket.MaxPayload || offset < 0 || offset > packet.Length - length) return false;
+            if (packet == null || length < 1 || length > VoicePacket.MaxPayload || offset < 0 || offset > packet.Length - length) return false;
             if (!started) { next=seq; started=true; due=now+.045; }
             int delta=unchecked((int)(seq-next));
             if (delta<0 && (played || delta <= -slots.Length)) { Late++; return false; }
@@ -41,7 +41,7 @@ namespace Raid.Voice
             if (free==null)
             {
                 if(unchecked((int)(seq-oldest.Sequence))<0){Late++;return false;}
-                free=oldest; Lost++;
+                free=oldest;
             }
             else Count++;
             free.Sequence=seq;free.Received=now;free.Length=length;

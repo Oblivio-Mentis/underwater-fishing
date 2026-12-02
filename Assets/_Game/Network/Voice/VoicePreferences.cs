@@ -11,9 +11,10 @@ namespace Raid
         [Serializable] internal sealed class Entry { public string id; public float gain=1; public bool muted; }
         const string Key="RAID.voice.peers.v1";
         public List<Entry> entries=new List<Entry>();
-        public static VoicePreferences Load()
+        public static VoicePreferences Load() => Load(Key);
+        internal static VoicePreferences Load(string storageKey)
         {
-            var json=PlayerPrefs.GetString(Key,"");
+            var json=PlayerPrefs.GetString(storageKey,"");
             if(json.Length>0 && json.Length<=16000)
             {
                 try {
@@ -32,7 +33,8 @@ namespace Raid
             foreach(var entry in entries)if(entry.id==id)return entry;
             return null;
         }
-        public void Save(string id,float gain,bool muted)
+        public void Save(string id,float gain,bool muted) => Save(id,gain,muted,Key);
+        internal void Save(string id,float gain,bool muted,string storageKey)
         {
             var entry=Find(id);
             if(entry!=null)entries.Remove(entry);
@@ -40,7 +42,7 @@ namespace Raid
             entry.gain=Mathf.Clamp01(gain);entry.muted=muted;
             if(entry.gain!=1 || muted)entries.Add(entry);
             if(entries.Count>64)entries.RemoveAt(0);
-            PlayerPrefs.SetString(Key,JsonUtility.ToJson(this));
+            PlayerPrefs.SetString(storageKey,JsonUtility.ToJson(this));
         }
     }
 }

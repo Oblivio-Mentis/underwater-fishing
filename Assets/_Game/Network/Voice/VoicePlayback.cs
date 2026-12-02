@@ -14,6 +14,10 @@ namespace Raid
         readonly AudioSource source;
         readonly AudioLowPassFilter filter;
         float signalUntil;
+        internal int Queued => jitter.Count;
+        internal long Late => jitter.Late;
+        internal long Duplicates => jitter.Duplicate;
+        internal int Underruns => pcm.Underruns;
         internal bool Speaking { get; private set; }
         internal VoicePlayback(Transform anchor,bool spatial,AudioMixerGroup group,float near,float far)
         {
