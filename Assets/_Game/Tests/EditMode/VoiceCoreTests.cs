@@ -76,6 +76,60 @@ namespace Raid.Tests
             pcm.Clear();pcm.Read(block);Assert.AreEqual(0f,block[0]);
         }
 
+        [Test]
+        public void HeldPttNeedsFreshPressAfterLosingFocusOrSession()
+        {
+            var gate=new VoiceActivation();
+            VoiceDestination Step(bool focus,bool ready,bool down) =>
+                gate.Select(focus,ready,0,false,down,out _);
+            Step(true,true,false);
+            Assert.AreEqual(VoiceDestination.Team,Step(true,true,true));
+            Assert.AreEqual(VoiceDestination.None,Step(false,true,true));
+            Assert.AreEqual(VoiceDestination.None,Step(true,true,true));
+            Step(true,true,false);
+            Assert.AreEqual(VoiceDestination.Team,Step(true,true,true));
+            Assert.AreEqual(VoiceDestination.None,Step(true,false,true));
+            Assert.AreEqual(VoiceDestination.None,Step(true,true,true));
+        }
+
+        [Test]
+        public void LocalTestOverridesOpenMicAndPrivacyOverridesBoth()
+        {
+            var gate=new VoiceActivation();
+            Assert.AreEqual(VoiceDestination.Test,gate.Select(true,true,1,true,true,out var tail));
+            Assert.IsFalse(tail);
+            Assert.AreEqual(VoiceDestination.None,gate.Select(false,true,1,true,true,out _));
+            Assert.AreEqual(VoiceDestination.None,gate.Select(true,true,2,true,true,out _));
+            Assert.AreEqual(VoiceDestination.None,gate.Select(true,false,1,false,true,out _));
+            Assert.AreEqual(VoiceDestination.Team,gate.Select(true,true,1,false,false,out _));
+        }
+
+        [Test]
+        public void DspCarrierPreservesStereoGainsAndSilencesUnusedFrames()
+        {
+            var queue=new VoicePcm(48000);
+            var pcm=new byte[3200];
+            for(int i=1;i<pcm.Length;i+=2)pcm[i]=64;
+            queue.Write(pcm,pcm.Length);
+            var block=new float[4096];
+            for(int i=0;i<block.Length;i+=2){block[i]=.5f;block[i+1]=.125f;}
+            queue.Read(block,2,true);
+            Assert.AreEqual(.5f,block[0]); Assert.AreEqual(.125f,block[1]);
+            Assert.AreEqual(0,block[3200]);Assert.AreEqual(0,block[4095]);
+        }
+
+        [Test]
+        public void HighRateDspConsumesTwoFramesPerCodecSampleAt96k()
+        {
+            var queue=new VoicePcm(96000,48000);
+            var pcm=new byte[3200];
+            for(int i=1;i<pcm.Length;i+=2)pcm[i]=64;
+            queue.Write(pcm,pcm.Length);
+            var block=new float[4096];queue.Read(block);
+            Assert.AreEqual(.25f,block[0]);Assert.AreEqual(.5f,block[3199]);
+            Assert.AreEqual(0,block[3200]);
+        }
+
         sealed class Input : IVoiceInput
         {
             public VoiceRead Result=VoiceRead.Ok;

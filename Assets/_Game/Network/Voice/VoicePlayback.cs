@@ -8,9 +8,9 @@ namespace Raid
     internal sealed class VoicePlayback : IDisposable
     {
         readonly VoiceJitter jitter=new VoiceJitter();
-        readonly VoicePcm pcm=new VoicePcm();
+        readonly VoicePcm pcm;
+        readonly int decodeRate;
         readonly GameObject emitter;
-        readonly AudioClip clip;
         readonly AudioSource source;
         readonly AudioLowPassFilter filter;
         float signalUntil;
@@ -25,13 +25,16 @@ namespace Raid
             emitter.transform.SetParent(anchor,false);
             if(spatial)emitter.transform.localPosition=Vector3.up*.6f;
             source=emitter.AddComponent<AudioSource>();source.playOnAwake=false;
+            var dsp=emitter.AddComponent<VoicePcmSource>();
+            int outputRate=Mathf.Max(8000,AudioSettings.outputSampleRate);
+            decodeRate=Mathf.Clamp(outputRate,11025,48000);
+            pcm=new VoicePcm(outputRate,decodeRate);
             filter=emitter.AddComponent<AudioLowPassFilter>();filter.lowpassResonanceQ=1;
             source.outputAudioMixerGroup=group;
             source.spatialBlend=spatial ? 1 : 0;source.dopplerLevel=0;source.spread=0;
             source.minDistance=near;source.maxDistance=far;source.priority=40;
             source.rolloffMode=AudioRolloffMode.Linear;
-            clip=AudioClip.Create("Steam voice",VoicePcm.Rate,1,VoicePcm.Rate,true,pcm.Read);
-            source.clip=clip;source.loop=true;source.Play();
+            dsp.Bind(pcm,outputRate);
         }
         internal void Push(uint seq,byte[] buffer,int length,double now) =>
             jitter.Push(seq,buffer,VoicePacket.Header,length,now);
@@ -40,7 +43,7 @@ namespace Raid
             if(!source)return;
             source.volume=gain;
             for(int i=0;i<6 && jitter.Pop(now,out var data,out int length);i++)
-                if(codec.Decode(data,length,out var samples,out int bytes))pcm.Write(samples,bytes);
+                if(codec.Decode(data,length,decodeRate,out var samples,out int bytes))pcm.Write(samples,bytes);
             bool spatial=source.spatialBlend>0 && listener;
             var pos=spatial ? listener.transform.position+Vector3.up*.6f : Vector3.zero;
             float distance=spatial ? Vector3.Distance(pos,emitter.transform.position) : 0;
@@ -61,7 +64,6 @@ namespace Raid
             if(source){source.Stop();source.clip=null;}
             pcm.Clear();
             if(emitter)UnityEngine.Object.Destroy(emitter);
-            if(clip)UnityEngine.Object.Destroy(clip);
         }
     }
 }

@@ -26,10 +26,10 @@ namespace Raid
                 _ => VoiceRead.Error
             };
         }
-        public bool Decode(byte[] packet,int length,out byte[] pcm,out int bytes)
+        public bool Decode(byte[] packet,int length,int rate,out byte[] pcm,out int bytes)
         {
             pcm=decoded;
-            var result=SteamUser.DecompressVoice(packet,(uint)length,pcm,(uint)pcm.Length,out uint written,VoicePcm.Rate);
+            var result=SteamUser.DecompressVoice(packet,(uint)length,pcm,(uint)pcm.Length,out uint written,(uint)rate);
             bytes=result==EVoiceResult.k_EVoiceResultOK && written<=pcm.Length && (written&1)==0 ? (int)written : 0;
             return bytes>0;
         }

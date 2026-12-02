@@ -24,7 +24,8 @@ namespace Raid
         Action<VoiceDestination,byte[],int> deliver;
         Action<VoicePeer,uint,byte[],int> accept;
         string binding;
-        bool testing, releaseRequired=true, micBlocked, chatBlocked, failed;
+        readonly VoiceActivation activation=new VoiceActivation();
+        bool testing, micBlocked, chatBlocked, failed;
         int previousMode=-1;
         byte phase;
         DiverMotor listener;
@@ -96,10 +97,10 @@ namespace Raid
             rebind.Start();
         }
         public void CancelRebind(){rebind?.Cancel();}
-        void FinishRebind(){rebind?.Dispose();rebind=null;releaseRequired=true;talk.Enable();}
+        void FinishRebind(){rebind?.Dispose();rebind=null;activation.Revoke();talk.Enable();}
         void Revoke()
         {
-            testing=false;Level=0;releaseRequired=true;
+            testing=false;Level=0;activation.Revoke();
             if(session && session.lobby && session.lobby.IsInitialized)capture?.Revoke();
         }
         public float PeerGain(ulong id)=>channel?.Find(id)?.Gain ?? 1;
@@ -165,7 +166,7 @@ namespace Raid
             channel?.Receive(now,accept);
             if(!Rebinding && binding!=settings.voiceBinding)
             {
-                binding=settings.voiceBinding;talk.ApplyBindingOverride(UiSettings.ValidateVoiceBinding(binding));releaseRequired=true;
+                binding=settings.voiceBinding;talk.ApplyBindingOverride(UiSettings.ValidateVoiceBinding(binding));activation.Revoke();
             }
             var selected=EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
             bool editing=selected && (selected.GetComponentInParent<TMPro.TMP_InputField>() || selected.GetComponentInParent<UnityEngine.UI.InputField>());
@@ -173,11 +174,8 @@ namespace Raid
                 !session.lobby.OverlayActive && !UiInputGate.WorldLoading && !Rebinding && !app.CheatsOpen && !app.HasDialog && !editing;
             if(!allowed || (testing && app.Page!=UiPage.Settings))Revoke();
             bool pressed=talk.enabled && talk.IsPressed();
-            if(!pressed && allowed && phase!=0)releaseRequired=false;
-            bool ptt=allowed && phase!=0 && !testing && settings.micMode==0 && !releaseRequired;
-            var wanted=testing && allowed ? VoiceDestination.Test :
-                allowed && phase!=0 && (settings.micMode==1 || ptt && pressed) ? VoiceDestination.Team : VoiceDestination.None;
-            capture.Tick(wanted,ptt && !pressed,now,deliver);
+            var wanted=activation.Select(allowed,phase!=0,settings.micMode,testing,pressed,out bool allowTail);
+            capture.Tick(wanted,allowTail,now,deliver);
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
             if(metrics && channel!=null && now>=reportAt){
                 reportAt=now+5;
@@ -218,7 +216,7 @@ namespace Raid
         void Deliver(VoiceDestination destination,byte[] data,int length)
         {
             if(destination==VoiceDestination.Team){channel?.Send(data,length);return;}
-            if(!testing || !codec.Decode(data,length,out var samples,out int bytes))return;
+            if(!testing || !codec.Decode(data,length,VoicePcm.Rate,out var samples,out int bytes))return;
             float sum=0;
             for(int i=0;i<bytes;i+=2){float v=VoicePcm.Sample(samples[i],samples[i+1]);sum+=v*v;}
             Level=Mathf.Clamp01(Mathf.Sqrt(sum/(bytes/2))*3);
@@ -226,7 +224,16 @@ namespace Raid
         internal void LeaveRoom(){Revoke();phase=0;channel?.End();}
         internal void Shutdown(){LeaveRoom();channel?.Dispose();channel=null;}
         void OnApplicationFocus(bool focus){if(!focus){CancelRebind();Revoke();}}
-        void OnDisable(){CancelRebind();LeaveRoom();}
+        void OnEnable() => AudioSettings.OnAudioConfigurationChanged+=OnAudioChanged;
+        void OnAudioChanged(bool deviceChanged)
+        {
+            for(int i=0;i<Peers.Count;i++)Peers[i].Silence();
+        }
+        void OnDisable()
+        {
+            AudioSettings.OnAudioConfigurationChanged-=OnAudioChanged;
+            CancelRebind();LeaveRoom();
+        }
         void OnDestroy(){Shutdown();talk?.Dispose();if(saveAt>=0)PlayerPrefs.Save();}
     }
 }
