@@ -164,6 +164,7 @@ namespace Raid.UI.Editor
             Place(t.icon,0,25,175,96); Place(t.caption,0,-34,220,27);
             FitLabel(t.caption,220,27,15,20);
             Place(t.count,0,-67,212,37); FitLabel(t.count,212,37,21,30);
+            StyleCatalogTile(t);
         }
 
         static void Refine(TerminalView v)
@@ -213,6 +214,7 @@ namespace Raid.UI.Editor
                 if(row>0) Place(v.cardPage.Find("Rule "+row),0,y+28,1050,1);
             }
             ArtDirectFishCard(v);
+            StyleCatalog(v);
         }
 
         static void Refine(HudView hud)
