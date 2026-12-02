@@ -1,4 +1,5 @@
 using TMPro;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -7,6 +8,7 @@ namespace Raid.UI
 {
     internal sealed class PauseMenu
     {
+        static readonly ProfilerMarker PaintMarker = new("IGUI03.PauseMenu");
         readonly UiRoot app;
         readonly CanvasGroup view, hud, vitals, cycle, navigation, equipment;
         readonly Image scrim;
@@ -91,6 +93,7 @@ namespace Raid.UI
         }
         internal void Tick(bool immediate = false)
         {
+            using var sample = PaintMarker.Auto();
             float dt = Time.unscaledDeltaTime;
             bool snap = immediate || app.Settings.reduceInterfaceMotion;
             float next = snap ? (dimmed ? 1 : 0) : Mathf.MoveTowards(dim, dimmed ? 1 : 0, dt / .16f);
@@ -108,7 +111,8 @@ namespace Raid.UI
             if (dim == 0 && !dimmed && scrim.gameObject.activeSelf) scrim.gameObject.SetActive(false);
             if (!view.gameObject.activeSelf) return;
             var canvas = (RectTransform)app.overlayCanvas.transform;
-            layout.localScale = Vector3.one * Mathf.Min(1, Mathf.Min(canvas.rect.height / 940f, canvas.rect.width / 720f));
+            float scale = Mathf.Min(1, Mathf.Min(canvas.rect.height / 940f, canvas.rect.width / 720f));
+            if (!Mathf.Approximately(layout.localScale.x, scale)) layout.localScale = Vector3.one * scale;
             view.alpha = snap ? (showing ? 1 : 0) : Mathf.MoveTowards(view.alpha, showing ? 1 : 0, dt / .15f);
             if (view.alpha == 0 && !showing) { view.gameObject.SetActive(false); return; }
             foreach (var choice in choices) choice.Render(dt, snap);

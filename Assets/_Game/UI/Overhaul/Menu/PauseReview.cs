@@ -9,11 +9,13 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 
+
 namespace Raid.UI
 {
     internal sealed class PauseReview : MonoBehaviour
     {
         string dir, mode;
+        int width, height;
         UiRoot ui;
         DiverMotor diver;
         RaidWorld world;
@@ -28,6 +30,7 @@ namespace Raid.UI
             if(folder==null || !Guid.TryParse(Arg("-raid-profile"),out _) || Arg("-raid-save")==null ||
                 !string.Equals(Path.GetFullPath(folder),Path.GetDirectoryName(Path.GetFullPath(Arg("-raid-save"))),StringComparison.OrdinalIgnoreCase))return;
             var q=new GameObject("Pause acceptance").AddComponent<PauseReview>();
+            int.TryParse(Arg("-screen-width"), out q.width); int.TryParse(Arg("-screen-height"), out q.height);
             q.dir=folder; q.mode=Arg("-igui03-case"); q.Run();
         }
         async Awaitable Wait(Func<bool> test, string stage, float seconds=45)
@@ -54,6 +57,7 @@ namespace Raid.UI
                 await Wait(()=>{ui=UiRoot.Instance;diver=ui?.Context.Player;world=ui?.Context.World;return diver && world && world.View!=null && world.TravelRemaining<=0 && !UiInputGate.WorldLoading;},"session",100);
                 network=ui.Context.Session.manager;
                 Application.runInBackground=true;
+                if(width>0 && height>0) Screen.SetResolution(width,height,FullScreenMode.Windowed);
                 await Delay(1.2f);
                 if(ui.Page==UiPage.Pause)ui.ClosePanel();
                 if(mode.StartsWith("coop") || mode.StartsWith("loss"))await Crew();
@@ -73,13 +77,23 @@ namespace Raid.UI
             using var canvas=ProfilerRecorder.StartNew(ProfilerCategory.Render,"Canvas.BuildBatch");
             using var cpu=ProfilerRecorder.StartNew(ProfilerCategory.Internal,"Main Thread");
             var timing=new FrameTiming[1];
-            var output=new System.Text.StringBuilder("frame_ms,main_ns,gpu_ms,gc_bytes,used_bytes,draws,canvas_ns\n");
+            using var pause=ProfilerRecorder.StartNew(ProfilerCategory.Scripts,"IGUI03.PauseMenu");
+            var data=new double[100,8];
             for(int i=0;i<100;i++)
             {
                 if(stage=="toggle" && i%10==0)ui.ShowPage(ui.Page==UiPage.None?UiPage.Pause:UiPage.None);
                 FrameTimingManager.CaptureFrameTimings(); await Awaitable.NextFrameAsync();
                 FrameTimingManager.GetLatestTimings(1,timing);
-                output.AppendFormat(System.Globalization.CultureInfo.InvariantCulture,"{0:F3},{1},{2:F3},{3},{4},{5},{6}\n",Time.unscaledDeltaTime*1000,cpu.Valid?cpu.LastValue:-1,timing[0].gpuFrameTime,gc.Valid?gc.LastValue:-1,memory.Valid?memory.LastValue:-1,render.Valid?render.LastValue:-1,canvas.Valid?canvas.LastValue:-1);
+                data[i,0]=Time.unscaledDeltaTime*1000; data[i,1]=cpu.Valid?cpu.LastValue:-1;
+                data[i,2]=timing[0].gpuFrameTime; data[i,3]=gc.Valid?gc.LastValue:-1;
+                data[i,4]=memory.Valid?memory.LastValue:-1; data[i,5]=render.Valid?render.LastValue:-1;
+                data[i,6]=canvas.Valid?canvas.LastValue:-1; data[i,7]=pause.Valid?pause.LastValue:-1;
+            }
+            var output=new System.Text.StringBuilder("frame_ms,main_ns,gpu_ms,gc_bytes,used_bytes,draws,canvas_ns,pause_ns\n");
+            for(int i=0;i<100;i++)
+            {
+                for(int j=0;j<8;j++){if(j>0)output.Append(',');output.Append(data[i,j].ToString("0.###",System.Globalization.CultureInfo.InvariantCulture));}
+                output.AppendLine();
             }
             File.WriteAllText(PathOf(stage+".csv"),output.ToString());
         }
@@ -89,20 +103,75 @@ namespace Raid.UI
             if(mode!="cabin") {diver.Teleport(origin+new Vector3(8,3,7));await Delay(.3f);diver.LookAtConsole(origin+new Vector3(0,2,0));}
             await Delay(.65f);
             await Shot("before");Observe();
+            if(mode=="terminal")
+            {
+                foreach(var kind in new[]{ShipConsoleKind.Reservoir,ShipConsoleKind.SkillTree})
+                {
+                    var station=ShipConsole.Stations.First(x=>x && x.kind==kind);
+                    var face=station.screenAnchor;
+                    diver.Teleport(face.position-face.forward*1.52f-Vector3.up*.6f);
+                    await Delay(.3f);diver.LookAtConsole(face.position);await Delay(.5f);
+                    ui.QaPointAtMonitor();await Delay(.3f);
+                    Check("physical "+kind+" owns input",UiInputGate.MonitorLook);
+                    await Shot("monitor-"+kind);
+                    ui.QaDragReticle(true,false);ui.HandleEscape();ui.QaDragReticle(false,true);
+                    await Delay(.5f);
+                    Check("terminal escape excludes pause and purchase "+kind,ui.Page!=UiPage.Pause && !ui.CommandPending);
+                    if(ui.Page!=UiPage.None)ui.ClosePanel();
+                }
+                return;
+            }
             if(mode=="profile"){await Profile("closed");ui.ShowPage(UiPage.Pause);await Delay(.5f);await Profile("open");await Profile("toggle");return;}
             File.WriteAllText(PathOf("record.ready"),"1");await Delay(1);
             ui.ShowPage(UiPage.Pause);await Delay(.35f);
             var choices=Buttons();
             await Shot("pause");Observe();
             Check("single local menu, three choices and live HUD",choices.Length==3 && ui.Page==UiPage.Pause && ui.hud.Root.gameObject.activeInHierarchy && UiInputGate.Blocked && !ui.hud.reticle.gameObject.activeInHierarchy);
-            if(mode=="layout")return;
+            if(mode=="layout"){ Check("requested raster "+width+"x"+height, Screen.width==width && Screen.height==height);return;}
+            if(mode=="cabin")
+            {
+                var mouse=Mouse.current;var keyboard=Keyboard.current;
+                var aim=diver.GetComponentInChildren<Camera>().transform.rotation;
+                var feet=diver.transform.position;int shots=ui.Context.Harpoon.ShotSequence,slot=ui.Context.Harpoon.ActiveSlot;
+                var pressed=new MouseState().WithButton(MouseButton.Left);
+                pressed.delta=new Vector2(30,18);pressed.position=new Vector2(18,18);
+                if(mouse!=null)InputSystem.QueueStateEvent(mouse,pressed);
+                if(keyboard!=null)InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W,Key.E,Key.Digit2,Key.R));
+                await Delay(.35f);
+                if(mouse!=null)InputSystem.QueueStateEvent(mouse,new MouseState());
+                if(keyboard!=null)InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                await Delay(.2f);
+                Check("modal movement fire slot and view input blocked",ui.Page==UiPage.Pause && shots==ui.Context.Harpoon.ShotSequence && slot==ui.Context.Harpoon.ActiveSlot && Quaternion.Angle(aim,diver.GetComponentInChildren<Camera>().transform.rotation)<1 && Vector3.Distance(feet,diver.transform.position)<.2f);
+            }
             float air=diver.Oxygen, timer=world.View.LatestFeedingRemaining, scale=Time.timeScale;
             uint tick=network.TimeManager.LocalTick;
             for(int i=0;i<(mode=="sea"?15:2);i++){await Delay(1);Observe();}
             if(mode=="sea")Check("oxygen and feeding timer decreased while paused",diver.Oxygen<air && world.View.LatestFeedingRemaining<timer && network.TimeManager.LocalTick>tick && ui.Page==UiPage.Pause && scale==Time.timeScale);
+            if (diver.IsDead) { await CheckDeath(); return; }
             EventSystem.current.SetSelectedGameObject(choices[1].gameObject);await Delay(.35f);await Shot("focus-settings");
             choices[1].onClick.Invoke();await Delay(.6f);await Shot("settings");Observe();
+            if (diver.IsDead) { await CheckDeath(); return; }
             Check("settings shares live HUD",ui.Page==UiPage.Settings && ui.hud.Root.gameObject.activeInHierarchy);
+            if(mode=="cabin")
+            {
+                var rows=ui.menu.GetComponentsInChildren<UiSettingRowView>(true);
+                var fov=rows.First(r=>r.slider && r.caption.text==UiText.MenuFov).slider;
+                float original=fov.value;
+                float change=original<90?original+3:original-3;
+                fov.value=change;
+                await Delay(.48f);
+                Check("shared FOV setting applies through control",Mathf.Abs(ui.Settings.fov-change)<.1f);
+                fov.value=original;
+                var dropdown=rows.First(r=>r.dropdown && r.caption.text==UiText.DisplayMode).dropdown;
+                int originalMode=dropdown.value;
+                try
+                {
+                    dropdown.value=originalMode==2?1:2;await Delay(1.0f);
+                    Check("display mode applies through shared control",Screen.fullScreenMode==(dropdown.value==2?FullScreenMode.Windowed:FullScreenMode.FullScreenWindow));
+                }
+                finally {dropdown.value=originalMode;}
+                await Delay(.65f);Screen.SetResolution(width,height,FullScreenMode.Windowed);await Delay(.5f);
+            }
             ui.ClosePanel();await Delay(.3f);choices[0].onClick.Invoke();await Delay(.4f);await Shot("after");
             for(int i=0;i<20;i++){ui.ShowPage(UiPage.Pause);await Awaitable.NextFrameAsync();ui.ShowPage(UiPage.Settings);await Awaitable.NextFrameAsync();ui.ClosePanel();ui.ClosePanel();await Awaitable.NextFrameAsync();}
             await Delay(.25f);Check("twenty cycles restore HUD and retain three controls",ui.Page==UiPage.None && ui.hud.Root.GetComponent<CanvasGroup>().alpha==1 && Buttons().Length==3);
@@ -120,6 +189,12 @@ namespace Raid.UI
                 ui.confirmationView.accept.onClick.Invoke();await Wait(()=>network.IsOffline && ui.Page==UiPage.Main,"solo exit");
                 await Shot("main");Check("session stopped and main menu active",ui.menu.solo.interactable || network.IsOffline);
             }
+        }
+        async Awaitable CheckDeath()
+        {
+            await Delay(.3f);
+            Check("death dismissed gameplay menu",diver.IsDead && ui.Page==UiPage.None);
+            await Shot("death");
         }
         async Awaitable Crew()
         {

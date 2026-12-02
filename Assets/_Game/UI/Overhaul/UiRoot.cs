@@ -167,7 +167,7 @@ namespace Raid.UI
             confirmationView.sound?.PlayOpen();
             SetCursor();EventSystem.current?.SetSelectedGameObject(cancelConfirmationButton);
         }
-        void CancelConfirmation() { confirmAction=null;confirmation.gameObject.SetActive(false);foreach(var group in modalGroups)if(group!=null)group.interactable=true;if(Page==UiPage.None)Context.SelectedConsole=null;UiInputGate.ResumeAt=Time.unscaledTime+.15f;SetCursor(); }
+        void CancelConfirmation() { confirmAction=null;confirmation.gameObject.SetActive(false);foreach(var group in modalGroups)if(group!=null)group.interactable=true;if(Page==UiPage.None)Context.SelectedConsole=null;UiInputGate.ResumeAt=Time.unscaledTime+.15f;SetCursor();if(Page==UiPage.Pause)pause.Focus(); }
         internal void LeaveSession()
         {
             if (leavingSession || Context.Session == null) return;
@@ -182,7 +182,8 @@ namespace Raid.UI
             if(value==UiPage.Settings && Page!=UiPage.Settings)settingsBack=Page;
             if(value==UiPage.Crew && Page!=UiPage.Crew)crewBack=Page==UiPage.None?UiPage.Pause:Page;
             if(!Context.Connected && value==UiPage.None)value=UiPage.Main;
-            if(value == UiPage.Pause && (!Context.Connected || Context.Player.IsDead || UiInputGate.WorldLoading)) return;
+            if(value == UiPage.Pause && (!Context.Connected || UiInputGate.WorldLoading)) return;
+            if(Context.Connected && Context.Player.IsDead && (value == UiPage.Pause || value == UiPage.Settings)) return;
             if(value == UiPage.None && Page != UiPage.None) UiInputGate.WaitForRelease();
             if(value!=UiPage.None)CancelBallGesture();
             bool wasMonitor=computerSurface;
@@ -234,6 +235,14 @@ namespace Raid.UI
             if(computerSurface)dismissedMonitor=Context.SelectedConsole;
             if(Page==UiPage.SkillTree)ClearSkillStation();
             ShowPage(Page==UiPage.Settings?settingsBack:Page==UiPage.Crew?crewBack:Context.Connected?UiPage.None:UiPage.Main);
+        }
+        internal void HandleEscape()
+        {
+            if(confirmation.gameObject.activeSelf)CancelConfirmation();
+            else if(CheatsOpen)CloseCheats();
+            else if(Page==UiPage.SkillTree && skills.Back())boardInput.Clear();
+            else if(Page==UiPage.None)ShowPage(UiPage.Pause);
+            else ClosePanel();
         }
         void ClearSkillStation()
         {
@@ -292,11 +301,7 @@ namespace Raid.UI
             }
             if(!leavingSession && Application.isFocused && !overlayBefore && !EditingCheatQuantity && (Page == UiPage.Pause || Time.unscaledTime>=UiInputGate.ResumeAt) && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
-                if(confirmation.gameObject.activeSelf)CancelConfirmation();
-                else if(CheatsOpen)CloseCheats();
-                else if(Page==UiPage.SkillTree && skills.Back())boardInput.Clear();
-                else if(Page==UiPage.None)ShowPage(UiPage.Pause);
-                else ClosePanel();
+                HandleEscape();
             }
             Context.Player?.ApplyLookInputForFrame();
             var mouse=Application.isFocused?Mouse.current:null;

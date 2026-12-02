@@ -5,7 +5,7 @@ Shader "Raid/UI/Pause contour"
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" }
         Cull Off Lighting Off ZWrite Off ZTest [unity_GUIZTestMode]
-        Blend SrcAlpha OneMinusSrcAlpha
+        Blend One OneMinusSrcAlpha
         Pass
         {
             CGPROGRAM
@@ -18,8 +18,9 @@ Shader "Raid/UI/Pause contour"
             {
                 Output o;
                 o.vertex = UnityObjectToClipPos(v.vertex);
-                o.pos = (v.uv - .5) * float2(668,122);
-                o.state = v.color;
+                float icon = floor((v.uv.x+.01)*.5);
+                o.pos = (v.uv - float2(icon*2,0) - .5) * float2(692,146);
+                o.state = float4(v.color.rg,icon*.5,v.color.a);
                 return o;
             }
             float segment(float2 p, float2 a, float2 b)
@@ -58,15 +59,18 @@ Shader "Raid/UI/Pause contour"
                 float focus=i.state.r, press=i.state.g;
                 float edge=abs(boundary);
                 float core=(1-smoothstep(.15+.65*focus,1.05+aa+.55*focus,edge))*(.48+.50*focus);
-                float halo=exp2(-edge/(2.4+focus*1.6))*(.08+.39*focus);
+                // End the halo inside the mesh, including at the brightest focus state.
+                float sigma=2.7+3.1*focus;
+                float halo=exp(-.5*edge*edge/(sigma*sigma))*(1-smoothstep(9,19,edge))*(.057+.30*focus);
                 float inner=exp2(-edge/8.5)*step(boundary,0)*(.035+.12*focus+.22*press);
                 float dist=min(glyph(p-float2(-215,0),i.state.b),segment(p,float2(-154,-21),float2(-154,21))+.38);
                 float ink=1-smoothstep(.52,1.12+max(.42,fwidth(dist)*.50),dist);
                 float white=saturate(core+halo+inner+ink*(.90+.10*focus));
-                float backing=(1-smoothstep(-aa,aa,boundary))*(.47+.10*focus);
+                float backing=(1-smoothstep(-aa,aa,boundary))*(.58+.06*focus);
                 float alpha=white+(1-white)*backing;
-                float3 rgb=lerp(float3(.018,.034,.038),float3(.98,.985,.975),white/max(alpha,.001));
-                return float4(rgb,alpha*i.state.a);
+                float3 light=float3(.98,.985,.975)*white;
+                float3 glass=float3(.018,.034,.038)*backing*(1-white);
+                return float4((glass+light)*i.state.a, alpha*i.state.a);
             }
             ENDCG
         }
