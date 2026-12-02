@@ -8,10 +8,13 @@ namespace Raid.UI
         public KrakenComposition composition;
         public CanvasGroup main, panel, brand;
         public CreateSessionView creation;
+        public JoinSessionView joining;
         public MainMenuChoice[] choices;
         public RectTransform marker;
         [Min(.01f)] public float pageFade = .2f, focusFade = .11f;
         MainMenuChoice selected, lastMain;
+        CanvasGroup target;
+        CanvasGroup[] groups;
         UiPage page;
         bool initialized, snapFocus;
         bool Reduced => UiRoot.Instance && UiRoot.Instance.Settings.reduceInterfaceMotion;
@@ -19,31 +22,24 @@ namespace Raid.UI
         public void Open(UiPage next, bool connected)
         {
             page = next;
-            bool onMain = page == UiPage.Main, onCreate = page == UiPage.CreateSession;
-            bool ocean = onMain || onCreate || (!connected && (page == UiPage.Connection || page == UiPage.Settings));
+            target = next switch {
+                UiPage.Main => main, UiPage.CreateSession => creation.group, UiPage.JoinSession => joining.group, _ => panel
+            };
+            bool sharedTitle = target != panel;
+            bool ocean = sharedTitle || (!connected && (next == UiPage.Connection || next == UiPage.Settings));
             bool fade = initialized && composition.gameObject.activeSelf && ocean && !Reduced && isActiveAndEnabled;
             initialized = true;
             composition.gameObject.SetActive(ocean);
-            SetInput(main,onMain);
-            SetInput(creation.group,onCreate);
-            SetInput(panel,!onMain && !onCreate);
-            if (!fade) {
-                main.alpha = onMain ? 1 : 0;
-                creation.group.alpha = onCreate ? 1 : 0;
-                panel.alpha = onMain || onCreate ? 0 : 1;
-                brand.alpha = onMain || onCreate ? 1 : 0;
+            groups ??= new[] { main, creation.group, joining.group, panel };
+            foreach (var group in groups) {
+                bool active = group == target;
+                group.interactable = group.blocksRaycasts = active;
+                if (!fade) group.alpha = active ? 1 : 0;
+                SetVisible(group,active);
             }
-            SetVisible(main,onMain);
-            SetVisible(creation.group,onCreate);
-            SetVisible(panel,!onMain && !onCreate);
-            SetVisible(brand,onMain || onCreate);
+            if (!fade) brand.alpha = sharedTitle ? 1 : 0;
+            SetVisible(brand,sharedTitle);
             snapFocus = true;
-        }
-
-        static void SetInput(CanvasGroup group, bool active)
-        {
-            group.interactable = active;
-            group.blocksRaycasts = active;
         }
 
         static void SetVisible(CanvasGroup group,bool target)
@@ -74,27 +70,32 @@ namespace Raid.UI
 
         void LateUpdate()
         {
+            if (!target) return;
             float step = Reduced ? 1 : Time.unscaledDeltaTime*2 / Mathf.Max(.01f,pageFade);
-            bool onMain = page == UiPage.Main, onCreate = page == UiPage.CreateSession;
-            var target = onMain ? main : onCreate ? creation.group : panel;
-            if (main != target) Fade(main,false,step);
-            if (panel != target) Fade(panel,false,step);
-            if (creation.group != target) Fade(creation.group,false,step);
-            if ((main == target || main.alpha <= .001f) && (panel == target || panel.alpha <= .001f) &&
-                (creation.group == target || creation.group.alpha <= .001f)) Fade(target,true,step);
-            Fade(brand,onMain || onCreate,step);
+            bool clear=true;
+            foreach (var group in groups) {
+                if (group==target) continue;
+                Fade(group,false,step);
+                clear &= group.alpha<=.001f;
+            }
+            if(clear) Fade(target,true,step);
+            Fade(brand,target!=panel,step);
             if (!brand.gameObject.activeSelf) return;
 
             float blend = snapFocus || Reduced ? 1 : 1-Mathf.Exp(-Time.unscaledDeltaTime*3/Mathf.Max(.01f,focusFade));
-            if (onMain && (!selected || !selected.button.IsInteractable())) RestoreFocus();
-            foreach (var item in choices) item.Paint(item == selected,blend);
-            creation.enter.Paint(creation.enter == selected,blend);
-            creation.back.Paint(creation.back == selected,blend);
-            bool show = selected && selected.button.IsInteractable() && (onMain || onCreate) &&
-                (!EventSystem.current || EventSystem.current.currentSelectedGameObject != creation.copy.gameObject);
+            if (page==UiPage.Main && (!selected || !selected.button.IsInteractable())) RestoreFocus();
+            var active = selected && selected.button.IsInteractable() && (!EventSystem.current ||
+                EventSystem.current.currentSelectedGameObject==selected.gameObject) ? selected : null;
+            foreach (var item in choices) item.Paint(item == active,blend);
+            creation.enter.Paint(creation.enter == active,blend);
+            creation.back.Paint(creation.back == active,blend);
+            joining.steam.Paint(joining.steam==active,blend,joining.Online ? .85f : .45f);
+            joining.connect.Paint(joining.connect==active,blend);
+            joining.back.Paint(joining.back==active,blend);
+            bool show = active && target!=panel;
             marker.gameObject.SetActive(show);
             if (show) {
-                float y = ((RectTransform)selected.transform).anchorMin.y;
+                float y = ((RectTransform)active.transform).anchorMin.y;
                 Vector2 anchor = new(marker.anchorMin.x,Mathf.Lerp(marker.anchorMin.y,y,blend));
                 marker.anchorMin = marker.anchorMax = anchor;
                 marker.GetComponent<UnityEngine.UI.Graphic>().canvasRenderer.SetAlpha(target.alpha);

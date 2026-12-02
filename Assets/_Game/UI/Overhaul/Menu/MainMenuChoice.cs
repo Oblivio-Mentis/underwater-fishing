@@ -21,13 +21,13 @@ namespace Raid.UI
         public void OnPointerDown(PointerEventData e) => flash = button.IsInteractable() ? 1f : 0f;
         public void OnSubmit(BaseEventData e) => flash = button.IsInteractable() ? 1f : 0f;
 
-        public void Paint(bool selected, float blend)
+        public void Paint(bool selected, float blend, float inactiveAlpha = .45f)
         {
             bool available = button.interactable;
             focus = Mathf.Lerp(focus, selected && available ? 1 : 0, blend);
             flash = Mathf.MoveTowards(flash, 0, Time.unscaledDeltaTime * 6);
             Color tint = Color.Lerp(new Color(.74f,.81f,.82f), new Color(.97f,.99f,1), focus);
-            tint.a = available ? 1 : .45f;
+            tint.a = Mathf.Lerp(caption.color.a, available ? 1 : inactiveAlpha, blend);
             caption.color = tint;
             halo.alpha = available ? .24f * focus + .18f * flash : 0;
         }

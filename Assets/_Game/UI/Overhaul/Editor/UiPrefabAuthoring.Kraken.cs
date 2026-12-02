@@ -205,6 +205,7 @@ namespace Raid.UI.Editor
             skin.panel.alpha = 0; skin.panel.gameObject.SetActive(false);
             main.gameObject.SetActive(true);
             AuthorCreateSession(view);
+            AuthorJoinSession(view);
         }
     }
 }

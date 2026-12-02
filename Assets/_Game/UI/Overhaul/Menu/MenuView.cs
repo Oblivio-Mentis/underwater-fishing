@@ -24,6 +24,7 @@ namespace Raid.UI
         public UiSoundFeedback sound;
         public MainMenuPresentation presentation;
         public CreateSessionView creation;
+        public JoinSessionView joining;
         public bool CreationStarting => App.Context.Session?.lobby?.State is SteamLobby.Phase.Starting or SteamLobby.Phase.InGame;
         UiPage page;
         bool createIntent = true, localTest;
@@ -43,7 +44,7 @@ namespace Raid.UI
             base.Bind(app);
             Listen(solo, () => StartConnection(session => session.HostLocal()));
             Listen(createSession, () => App.ShowPage(UiPage.CreateSession));
-            Listen(joinSession, () => { createIntent = false; localTest = false; App.ShowPage(UiPage.Connection); });
+            Listen(joinSession, () => App.ShowPage(UiPage.JoinSession));
             Listen(mainSettings, () => App.ShowPage(UiPage.Settings));
             Listen(mainQuit, RequestQuit);
             Listen(back, App.ClosePanel);
@@ -54,6 +55,7 @@ namespace Raid.UI
             Listen(steamEnable, () => { App.Context.Session?.lobby?.Enable(); Refresh(); });
             Listen(steamCreate, () => App.ShowPage(UiPage.CreateSession));
             if (creation) creation.Bind(app);
+            if (joining) joining.Bind(app);
             Listen(steamJoin, () => StartConnection(session => session.lobby.Join(lobbyInput.text.Trim())));
             Listen(localHost, () => StartConnection(session => session.HostLocal()));
             Listen(localJoin, () => StartConnection(session => { session.Address = addressInput.text; session.JoinLocal(); }));
@@ -81,6 +83,7 @@ namespace Raid.UI
         public void Open(UiPage value)
         {
             bool begin = value == UiPage.CreateSession && page != value;
+            bool openJoin = value == UiPage.JoinSession && page != value;
             page = value;
             for (int i = 0; i < pages.Length; i++)
             {
@@ -89,6 +92,7 @@ namespace Raid.UI
             }
             if (presentation) presentation.Open(value, App.Context.Connected);
             if (begin) creation.Begin();
+            if (openJoin) joining.Open();
             Active(back, value != UiPage.Main);
             Set(title, value switch
             {
@@ -125,6 +129,7 @@ namespace Raid.UI
             bool offlineAvailable = session != null && !busy && !connected;
             solo.interactable = offlineAvailable;
             createSession.interactable = offlineAvailable;
+            joinSession.interactable = offlineAvailable;
             string status = session == null ? UiText.MenuConnectionMissing : session.Status;
             Active(mainStatus, !string.IsNullOrWhiteSpace(status));
             Set(mainStatus, status);
@@ -169,6 +174,7 @@ namespace Raid.UI
             }
             if (page == UiPage.Settings) RefreshSettings(false);
             if (page == UiPage.CreateSession) creation.Refresh();
+            if (page == UiPage.JoinSession) joining.Refresh();
         }
 
         public void CancelCreation()

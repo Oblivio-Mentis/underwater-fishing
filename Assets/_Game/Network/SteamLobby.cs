@@ -9,7 +9,7 @@ namespace Raid
     /// <summary>Steam matchmaking only; gameplay and connection state belong to RaidSession.</summary>
     public sealed class SteamLobby : MonoBehaviour
     {
-        public enum Phase { Idle, Creating, Prepared, WaitingForHost, Starting, InGame, Error }
+        public enum Phase { Idle, Creating, Prepared, Joining, WaitingForHost, Starting, InGame, Error }
         public Phase State { get; private set; }
         public string ErrorText { get; private set; }
         public bool AwaitingPlayer => State == Phase.Prepared || State == Phase.WaitingForHost;
@@ -20,10 +20,15 @@ namespace Raid
         private CSteamID currentLobby;
         private CSteamID originalHost;
         private bool initialized;
+        private bool createdHere;
         public bool IsInitialized => initialized;
+        public bool IsOnline => initialized && SteamUser.BLoggedOn();
+        public bool CanRequest => session.CanStartConnection;
         public bool OverlayActive {get;private set;}
         private Callback<GameOverlayActivated_t> overlayChanged;
         private int generation;
+        private CSteamID requestedLobby;
+        private bool joinInFlight;
         private float nextMembershipCheck;
         private readonly List<IDisposable> requests = new List<IDisposable>();
         private Callback<GameLobbyJoinRequested_t> inviteRequested;
@@ -32,7 +37,7 @@ namespace Raid
         private Callback<SteamServersDisconnected_t> disconnected;
         private Callback<LobbyKicked_t> kicked;
         public string LobbyId => currentLobby.IsLobby() ? currentLobby.m_SteamID.ToString(CultureInfo.InvariantCulture) : "";
-        bool OwnsLobby() => initialized && currentLobby.IsLobby() && SteamUser.BLoggedOn() &&
+        bool OwnsLobby() => createdHere && initialized && currentLobby.IsLobby() && SteamUser.BLoggedOn() &&
             originalHost == SteamUser.GetSteamID() && SteamMatchmaking.GetLobbyOwner(currentLobby) == originalHost;
 
         public bool TryGetPreparedId(out string id)
@@ -72,7 +77,7 @@ namespace Raid
                 membersChanged = Callback<LobbyChatUpdate_t>.Create(OnMembersChanged);
                 dataChanged = Callback<LobbyDataUpdate_t>.Create(OnDataChanged);
                 disconnected = Callback<SteamServersDisconnected_t>.Create(_ => {
-                    if (currentLobby.IsValid() || State == Phase.Creating) Fail("Связь со Steam потеряна.");
+                    if (currentLobby.IsValid() || State is Phase.Creating or Phase.Joining) Fail("Связь со Steam потеряна.");
                 });
                 kicked = Callback<LobbyKicked_t>.Create(e => {
                     if (currentLobby.IsValid() && e.m_ulSteamIDLobby == currentLobby.m_SteamID) Fail("Сессия закрыта.");
@@ -87,7 +92,7 @@ namespace Raid
         }
         public void Enable()
         {
-            if(EnsureSteam()) session.SetStatus("Steam подключён. Можно принять приглашение или ввести Lobby ID.");
+            if (EnsureSteam() && IsOnline) session.SetStatus("Steam подключён.");
         }
 
         private void Update()
@@ -98,7 +103,7 @@ namespace Raid
             nextMembershipCheck = Time.unscaledTime + 1;
             if (!SteamUser.BLoggedOn() || SteamMatchmaking.GetLobbyOwner(currentLobby) != originalHost ||
                 !ContainsMember(SteamUser.GetSteamID().m_SteamID.ToString(CultureInfo.InvariantCulture)))
-                Fail("Связь с лобби потеряна.");
+                Fail(UI.UiText.LobbyConnectionLost);
             else CheckHostReadiness();
         }
 
@@ -110,8 +115,8 @@ namespace Raid
             if (session.Busy || session.Connected) return;
             ErrorText = null;
             State = Phase.Creating;
-            if (!EnsureSteam() || !SteamUser.BLoggedOn()) { SetError("Steam недоступен."); return; }
-            if (!session.SelectTransport(true)) { SetError("Сеть ещё не готова."); return; }
+            if (!EnsureSteam() || !SteamUser.BLoggedOn()) { SetError(UI.UiText.SteamOffline); return; }
+            if (!session.SelectTransport(true)) { SetError(UI.UiText.NetworkPending); return; }
             int ticket = ++generation;
             Debug.Log("[Steam Lobby] Create requested, operation " + ticket);
             session.SetStatus("Создание Steam-лобби для друзей…");
@@ -132,7 +137,8 @@ namespace Raid
                 }
                 currentLobby = new CSteamID(result.m_ulSteamIDLobby);
                 originalHost = SteamUser.GetSteamID();
-                if (!OwnsLobby()) { Fail("Сессия недоступна."); return; }
+                createdHere = true;
+                if (!OwnsLobby()) { Fail(UI.UiText.SessionUnavailable); return; }
                 if (!SetData("raid_game", Game) || !SetData("raid_protocol", Protocol) ||
                     !SetData("raid_host", originalHost.m_SteamID.ToString()) || !SetData("raid_ready", "0"))
                 {
@@ -156,46 +162,83 @@ namespace Raid
         public bool EnterPrepared()
         {
             if (State != Phase.Prepared) return false;
-            if (!CanEnter) { Fail("Сессия недоступна."); return false; }
+            if (!CanEnter) { Fail(UI.UiText.SessionUnavailable); return false; }
             State = Phase.Starting;
             session.RestartConnectionTimeout();
             session.StartSteamHost();
             return State == Phase.Starting || State == Phase.InGame;
         }
 
+        public static bool TryParseLobby(string text, out CSteamID id)
+        {
+            id = default;
+            if (!ulong.TryParse(text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out ulong value)) return false;
+            id = new CSteamID(value);
+            return id.IsValid() && id.IsLobby();
+        }
+
         public void Join(string id)
         {
-            if (session.Busy || session.Connected) return;
-            if (!ulong.TryParse(id, out ulong value) || !new CSteamID(value).IsLobby())
+            if (!CanRequest) return;
+            if (!TryParseLobby(id, out var target))
             {
-                session.SetStatus("Введите корректный Steam Lobby ID, полученный от хоста.");
+                SetError(UI.UiText.JoinInvalid);
+                session.SetStatus(ErrorText);
                 return;
             }
-            if (!EnsureSteam() || !session.SelectTransport(true)) return;
-            int ticket = ++generation;
+            if (!EnsureSteam() || !IsOnline) { SetError(UI.UiText.SteamOffline); return; }
+            if (!session.SelectTransport(true)) { SetError(UI.UiText.NetworkPending); return; }
+            ++generation;
+            State = Phase.Joining;
+            ErrorText = null;
+            requestedLobby = target;
             session.SetStatus("Вход в Steam-лобби…");
+            // Finish any abandoned native join before dispatching its replacement, even for the same ID.
+            if (!joinInFlight) SendJoin();
+        }
+
+        private void SendJoin()
+        {
+            int ticket = generation;
+            var target = requestedLobby;
+            joinInFlight = true;
+            Debug.Log("[Steam Lobby] Join requested: " + target + ", operation " + ticket);
             CallResult<LobbyEnter_t> request = null;
             request = CallResult<LobbyEnter_t>.Create((result, failed) =>
             {
                 requests.Remove(request);
                 request.Dispose();
+                joinInFlight = false;
                 if (ticket != generation)
                 {
+                    Debug.Log("[Steam Lobby] Ignored cancelled join response, operation " + ticket);
                     if (!failed && result.m_EChatRoomEnterResponse == (uint)EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess)
                         LeaveStale(result.m_ulSteamIDLobby);
+                    if (State == Phase.Joining) SendJoin();
                     return;
                 }
                 if (failed || result.m_EChatRoomEnterResponse != (uint)EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess)
                 {
-                    Fail("Вход в Steam-лобби отклонён: " + result.m_EChatRoomEnterResponse);
+                    var response = (EChatRoomEnterResponse)result.m_EChatRoomEnterResponse;
+                    string message = failed ? UI.UiText.JoinFailed : response switch {
+                        EChatRoomEnterResponse.k_EChatRoomEnterResponseDoesntExist => UI.UiText.LobbyNotFound,
+                        EChatRoomEnterResponse.k_EChatRoomEnterResponseFull => UI.UiText.LobbyFull,
+                        EChatRoomEnterResponse.k_EChatRoomEnterResponseNotAllowed or EChatRoomEnterResponse.k_EChatRoomEnterResponseBanned => UI.UiText.LobbyDenied,
+                        _ => UI.UiText.JoinFailed
+                    };
+                    Fail(message, failed ? "Steam I/O" : response.ToString());
                     return;
                 }
                 currentLobby = new CSteamID(result.m_ulSteamIDLobby);
-                if (ReadData("raid_game") != Game || ReadData("raid_protocol") != Protocol ||
-                    !ulong.TryParse(ReadData("raid_host"), out ulong host) ||
+                if (currentLobby != target || ReadData("raid_game") != Game || ReadData("raid_protocol") != Protocol)
+                {
+                    Fail(UI.UiText.LobbyWrongVersion);
+                    return;
+                }
+                if (!ulong.TryParse(ReadData("raid_host"), out ulong host) || host == 0 ||
                     SteamMatchmaking.GetLobbyOwner(currentLobby).m_SteamID != host)
                 {
-                    Fail("Лобби принадлежит другой игре или несовместимой версии RAID.");
+                    Fail(UI.UiText.LobbyUnavailable);
                     return;
                 }
                 originalHost = new CSteamID(host);
@@ -204,12 +247,17 @@ namespace Raid
                 CheckHostReadiness();
             });
             requests.Add(request);
-            request.Set(SteamMatchmaking.JoinLobby(new CSteamID(value)));
+            var call = SteamMatchmaking.JoinLobby(target);
+            if (call != SteamAPICall_t.Invalid) { request.Set(call); return; }
+            requests.Remove(request);
+            request.Dispose();
+            joinInFlight = false;
+            Fail(UI.UiText.JoinFailed);
         }
 
         public void PublishHost()
         {
-            if (State != Phase.Starting || !OwnsLobby()) { Fail("Сессия недоступна."); return; }
+            if (State != Phase.Starting || !OwnsLobby()) { Fail(UI.UiText.SessionUnavailable); return; }
             if (!SetData("raid_ready", "1"))
             {
                 Fail("Steam не подтвердил готовность лобби.");
@@ -223,7 +271,7 @@ namespace Raid
             if (State != Phase.WaitingForHost) return;
             var ready = ReadData("raid_ready");
             if (ready == "0") return;
-            if (ready != "1") { Fail("Хозяин закрыл сессию."); return; }
+            if (ready != "1") { Fail(ready == "-1" ? UI.UiText.LobbyClosedByHost : UI.UiText.LobbyUnavailable); return; }
             State = Phase.Starting;
             session.RestartConnectionTimeout();
             session.StartSteamClient(originalHost.m_SteamID.ToString(CultureInfo.InvariantCulture));
@@ -259,6 +307,8 @@ namespace Raid
                 SetData("raid_ready", "-1");
             }
             currentLobby = default;
+            createdHere = false;
+            requestedLobby = default;
             originalHost = default;
             State = Phase.Idle;
             ErrorText = null;
@@ -291,17 +341,18 @@ namespace Raid
                 EChatMemberStateChange.k_EChatMemberStateChangeDisconnected |
                 EChatMemberStateChange.k_EChatMemberStateChangeKicked |
                 EChatMemberStateChange.k_EChatMemberStateChangeBanned);
-            if ((change.m_rgfChatMemberStateChange & departed) != 0 &&
-                (change.m_ulSteamIDUserChanged == originalHost.m_SteamID ||
-                 change.m_ulSteamIDUserChanged == SteamUser.GetSteamID().m_SteamID))
-                Fail("Сессия закрыта.", "Хост или текущий игрок покинул Steam-лобби.");
+            if ((change.m_rgfChatMemberStateChange & departed) == 0) return;
+            if (change.m_ulSteamIDUserChanged == originalHost.m_SteamID) Fail(UI.UiText.HostLeft);
+            else if (change.m_ulSteamIDUserChanged == SteamUser.GetSteamID().m_SteamID) Fail(UI.UiText.LobbyConnectionLost);
         }
 
         private void OnDataChanged(LobbyDataUpdate_t change)
         {
             if (!currentLobby.IsValid() || change.m_ulSteamIDLobby != currentLobby.m_SteamID || !originalHost.IsValid()) return;
-            if (SteamMatchmaking.GetLobbyOwner(currentLobby) != originalHost)
-                Fail("Хозяин покинул сессию.");
+            var owner = SteamMatchmaking.GetLobbyOwner(currentLobby);
+            if (!owner.IsValid()) Fail(UI.UiText.LobbyConnectionLost);
+            else if (owner != originalHost)
+                Fail(UI.UiText.HostLeft);
             else CheckHostReadiness();
         }
 
@@ -314,7 +365,7 @@ namespace Raid
             ErrorText = message;
         }
 
-        private void Fail(string message, string detail = null)
+        internal void Fail(string message, string detail = null)
         {
             session.Disconnect();
             SetError(message);

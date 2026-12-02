@@ -19,6 +19,11 @@ namespace Raid
         public bool Busy { get; private set; }
         public bool SteamMode { get; private set; }
         public bool Connected => manager.IsClientStarted;
+        public bool CanStartConnection => !Busy && manager.IsOffline && steamTransport.NetworkManager &&
+            steamTransport.GetConnectionState(false) == LocalConnectionState.Stopped &&
+            steamTransport.GetConnectionState(true) == LocalConnectionState.Stopped &&
+            localTransport.GetConnectionState(false) == LocalConnectionState.Stopped &&
+            localTransport.GetConnectionState(true) == LocalConnectionState.Stopped;
         private string address = "127.0.0.1";
         public string Address { get => address; set => address=string.IsNullOrWhiteSpace(value)?"127.0.0.1":value.Trim(); }
         private string lobbyId = "";
@@ -45,8 +50,8 @@ namespace Raid
             if (menuCamera != null) menuCamera.gameObject.SetActive(!Connected);
             if (Busy && !(SteamMode && lobby.AwaitingPlayer) && Time.realtimeSinceStartup - startedAt > 25f)
             {
-                Disconnect();
-                SetStatus("Истекло время подключения. Проверьте хост и сеть.");
+                if (SteamMode) lobby.Fail(UI.UiText.ConnectionTimeout);
+                else { Disconnect(); SetStatus(UI.UiText.ConnectionTimeout); }
             }
         }
 
@@ -58,7 +63,7 @@ namespace Raid
 
         public bool SelectTransport(bool steam)
         {
-            if (Busy || !manager.IsOffline) return false;
+            if (!CanStartConnection) return false;
             SteamMode = steam;
             multipass.SetClientTransport(steam ? (Transport)steamTransport : localTransport);
             multipass.SetMaximumClients(5);
@@ -112,6 +117,11 @@ namespace Raid
         {
             if (args.ConnectionState == LocalConnectionState.Started)
             {
+                if (SteamMode && lobby.State != SteamLobby.Phase.Starting && lobby.State != SteamLobby.Phase.InGame)
+                {
+                    Disconnect();
+                    return;
+                }
                 Busy = false;
                 if (SteamMode) lobby.ClientStarted();
                 SetStatus("В сессии. Esc — курсор и меню");
