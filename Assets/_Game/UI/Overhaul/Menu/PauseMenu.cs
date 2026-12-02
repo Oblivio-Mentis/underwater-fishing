@@ -40,12 +40,7 @@ namespace Raid.UI
             {
                 var row = UiKit.Node(layout, labels[i]);
                 Place(row, 0, 28 - 105 * i, 628, 82);
-                var hit = row.gameObject.AddComponent<Image>();
-                hit.color = Color.clear;
-                var outline = UiKit.Node(row, "Outline and halo");
-                UiKit.Fill(outline, -PauseContour.Padding);
-                var graphic = outline.gameObject.AddComponent<PauseContour>();
-                graphic.raycastTarget = false;
+                var graphic = row.gameObject.AddComponent<PauseContour>();
                 graphic.material = material;
                 var button = row.gameObject.AddComponent<PauseChoice>();
                 button.transition = Selectable.Transition.None;
