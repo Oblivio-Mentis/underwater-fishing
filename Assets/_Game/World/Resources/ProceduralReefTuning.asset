@@ -73,8 +73,9 @@ MonoBehaviour:
   rockChance: 0.7
   growthCell: 4.2
   growthChance: 0.85
-  kelpDensity: 0.5
-  forestBladeHeight: {x: 10, y: 22}
+  bankThreshold: 0.52
+  kelpDensity: 0.24
+  forestBladeHeight: {x: 5.8, y: 15.5}
   gardenOutcrops: 3
   gardenSunlight: 1
   backgroundShoals: 44

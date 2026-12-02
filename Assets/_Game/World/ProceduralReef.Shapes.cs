@@ -381,6 +381,21 @@ namespace Raid.Nereid
 
         static readonly Color StoneLow = new(.071f, .095f, .111f), StoneHigh = new(.196f, .222f, .234f);
 
+        // Sand scours and anchoring beds follow the same flow field as the dunes and kelp.
+        // Leave irregular windows through the meadow rather than distributing weeds independently.
+        float StonyBank(Vector2 p, float scour)
+        {
+            var flow = Layout.Flow;
+            float across = p.y * flow.x - p.x * flow.y;
+            float along = Vector2.Dot(p, flow);
+            float bend = 5f * (ReefNoise.Value(along * .046f, across * .025f, BuiltSeed + 3482) - .5f);
+            float bank = ReefNoise.Value((across + bend) * .065f, along * .032f, BuiltSeed + 3483);
+            float fringe = ReefNoise.Value(p.x * .12f, p.y * .12f, BuiltSeed + 3484);
+            float surface = bank + .22f * (fringe - .5f) - .47f * scour;
+            surface -= .10f * (1f - Mathf.InverseLerp(6f, 27f, ReefLayout.HullDistance(p)));
+            return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(tuning.bankThreshold - .16f, tuning.bankThreshold + .14f, surface));
+        }
+
         void BuildRocks()
         {
             BuildSurveyCable();
@@ -395,26 +410,34 @@ namespace Raid.Nereid
                 float r = p.magnitude;
                 if (r > reach || Layout.AtCargoBerth(p, 7) || ReefLayout.HullDistance(p) < 3 || InDungeon(p, 1) || InCave(p)) continue;
                 float rocky = Layout.RockMask(p.x, p.y);
-                float wall = r > s.radius - 12 ? Mathf.InverseLerp(1.5f,s.wallHeight*.5f,Layout.OuterCoastRelief(p)) : 0;
+                float wall = r > s.radius - 12 ? Mathf.InverseLerp(1.5f, s.wallHeight * .5f, Layout.OuterCoastRelief(p)) : 0;
                 if (r > s.radius + s.wallStart && wall < .1f) continue;
-                // Steep ground gets heaps of broken rock along the face, so slopes read as cliff.
                 float riseX = OnMeshBed(p + Vector2.right * 4).y - OnMeshBed(p - Vector2.right * 4).y;
                 float riseZ = OnMeshBed(p + Vector2.up * 4).y - OnMeshBed(p - Vector2.up * 4).y;
                 float slope = Mathf.Sqrt(riseX * riseX + riseZ * riseZ) / 4f;
                 bool cliff = slope > .7f;
-                if (!random.Chance(tuning.rockChance * (.16f + .84f * Mathf.Max(rocky, wall)) * (1 + .5f * Mathf.Clamp01(slope)) + NearFeature(p))) continue;
-                int count = random.Between(cliff ? 2 : 1, cliff ? 6 : rocky > .5f || wall > .3f ? 5 : 3);
+                float bank = StonyBank(p, Layout.Scour(p));
+                float exposed = Mathf.Max(Mathf.Max(rocky, wall), bank * .70f);
+                float chance = (.035f + exposed * .86f) * (1f + .5f * Mathf.Clamp01(slope));
+                if (!random.Chance(tuning.rockChance * chance + NearFeature(p))) continue;
+
+                // One up-current shoulder, chipped blocks beside it, then diminishing talus in its lee.
+                var flow = Layout.Current(p);
+                var side = new Vector2(-flow.y, flow.x);
+                float diameter = random.Range(1.8f, cliff ? 7.3f : 5.2f) * Mathf.Lerp(.68f, 1.1f, exposed);
+                int count = random.Between(2, cliff ? 6 : 5);
+                var pigment = Color.Lerp(StoneLow, StoneHigh, random.Range(.27f, .82f));
                 for (int k = 0; k < count; k++)
                 {
-                    var at = p + random.InCircle(cell * .45f);
-                    if (Layout.InPassage(at, 3f)) continue;
-                    bool boulder = random.Chance((cliff ? .3f : .10f) + .16f * Mathf.Max(rocky, wall));
-                    float size = boulder ? random.Range(2.2f, cliff ? 7.5f : 5.8f) : random.Range(.4f, 1.5f);
-                    if (ReefLayout.HullDistance(at) < 15) size = Mathf.Min(size, 1.2f);
-                    if (Layout.AtCargoBerth(at, size + 3)) continue;
-                    var foot = OnMeshBed(at, -size * .1f);
-                    var tint = Color.Lerp(StoneLow, StoneHigh, random.Value()) * random.Range(.85f, 1.1f);
-                    Stone(Into(size > 1.3f ? Batch.Rock : Batch.Growth, foot), foot, size, tint, ref random);
+                    float t = k / (count - 1f);
+                    float size = diameter * Mathf.Lerp(1f, .16f, Mathf.Sqrt(t)) * random.Range(.83f, 1.16f);
+                    var at = p + flow * (diameter * t * 1.6f) + side * (diameter * random.Range(-.34f, .34f));
+                    float hullGap = ReefLayout.HullDistance(at);
+                    if (hullGap < size + 2f || Layout.AtCargoBerth(at, size + 3f) ||
+                        Layout.InPassage(at, size * .65f + 2f) || InDungeon(at, size * .5f) || InCave(at)) continue;
+                    size = Mathf.Min(size, Mathf.Lerp(2.4f, 6.8f, Mathf.InverseLerp(5f, 18f, hullGap)));
+                    var foot = OnMeshBed(at, -size * .14f);
+                    Stone(Into(size > 1.3f ? Batch.Rock : Batch.Growth, foot), foot, size, pigment * random.Range(.88f, 1.08f), ref random);
                 }
             }
         }
@@ -529,8 +552,6 @@ namespace Raid.Nereid
             }
         }
 
-        static readonly Color[] AlgaeLow = { new(.027f, .066f, .050f), new(.046f, .064f, .039f), new(.049f, .061f, .057f) };
-
         void BuildScouredBanks()
         {
             var random=new ReefRandom(BuiltSeed,14261);
@@ -593,48 +614,81 @@ namespace Raid.Nereid
                 }
             }
         }
-        static readonly Color[] AlgaeHigh = { new(.110f, .210f, .136f), new(.160f, .196f, .106f), new(.114f, .183f, .165f) };
+
+        static readonly Color[] AlgaeLow = { new(.042f, .079f, .056f), new(.061f, .078f, .040f), new(.045f, .074f, .069f) };
+        static readonly Color[] AlgaeHigh = { new(.23f, .36f, .20f), new(.30f, .32f, .14f), new(.17f, .30f, .25f) };
+
+        // Broad leaves spring from a shared crown. A folded centre picks up a different
+        // highlight on each side, so a tuft keeps its silhouette when seen into the light.
+        static void Eelgrass(ReefGeometry g, Vector3 root, Vector3 flow, float height, int palette, ref ReefRandom random)
+        {
+            int blades = random.Between(4, 6);
+            float startAngle = random.Range(0f, 6.283f);
+            for (int i = 0; i < blades; i++)
+            {
+                float angle = startAngle + 2.40f * i + random.Range(-.35f, .35f);
+                var radial = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                var side = Vector3.Cross(Vector3.up, radial);
+                float h = height * random.Range(.56f, 1.14f);
+                float w = h * random.Range(.085f, .15f);
+                var basePoint = root + radial * (.09f * h);
+                var middle = basePoint + (Vector3.up * .68f + radial * .26f + flow * .14f) * h;
+                var tip = basePoint + (Vector3.up * random.Range(.71f, 1.05f) + radial * .61f + flow * .44f) * h;
+                var leaf = AlgaeHigh[palette] * random.Range(.84f, 1.08f);
+                int first = g.Add(basePoint - side * w * .42f, AlgaeLow[palette]);
+                g.Add(basePoint + side * w * .42f, AlgaeLow[palette]);
+                g.Add(middle - side * w, leaf * .73f);
+                g.Add(middle + radial * (w * .33f), leaf);
+                g.Add(middle + side * w, leaf * .83f);
+                g.Add(tip, leaf * 1.08f);
+                g.Quad(first, first + 2, first + 3, first + 1);
+                g.Face(first + 1, first + 3, first + 4);
+                g.Face(first + 2, first + 5, first + 3);
+                g.Face(first + 3, first + 5, first + 4);
+            }
+        }
 
         void BuildGrowth()
         {
-            var s = tuning.layout;
-            float cell = tuning.growthCell, reach = s.radius + 4;
+            float cell = tuning.growthCell, reach = tuning.layout.radius + 4;
             int n = Mathf.CeilToInt(reach / cell);
             for (int j = -n; j <= n; j++)
             for (int i = -n; i <= n; i++)
             {
                 var random = new ReefRandom(BuiltSeed, ReefRandom.Combine(9101, i, j));
                 var p = new Vector2((i + random.Range(.05f, .95f)) * cell, (j + random.Range(.05f, .95f)) * cell);
-                if (p.magnitude > reach || Layout.AtCargoBerth(p, 4) || ReefLayout.HullDistance(p) < 2 || InDungeon(p, 4) || InCave(p)) continue;
+                if (p.magnitude > reach || Layout.AtCargoBerth(p, 4) || ReefLayout.HullDistance(p) < 2) continue;
+                float bank = StonyBank(p, Layout.Scour(p));
+                if (!random.Chance(tuning.growthChance * bank) || InDungeon(p, 4) || InCave(p)) continue;
                 if (Mathf.Abs(OnMeshBed(p + Vector2.right).y - OnMeshBed(p - Vector2.right).y) > 2.5f ||
                     Mathf.Abs(OnMeshBed(p + Vector2.up).y - OnMeshBed(p - Vector2.up).y) > 2.5f) continue;
-                float plateau = Layout.PlateauDistance(p.x, p.y);
-                float kelp = Layout.KelpMask(p.x, p.y), rocky = Layout.RockMask(p.x, p.y);
-                float nursery = ReefNoise.Value(p.x * .063f + 1.4f * Mathf.Sin(p.y * .063f), p.y * .027f, BuiltSeed + 1353);
-                float chance = tuning.growthChance * (.48f + .66f * kelp + .65f * nursery + .18f * (1 - rocky)) * Mathf.Lerp(.45f, 1, Mathf.SmoothStep(0, 1, plateau - .25f));
-                if (!random.Chance(chance)) continue;
-                int palette = random.Chance(.12f) ? 2 : random.Chance(.35f) ? 1 : 0;
-                int tufts = random.Between(3, 6);
-                for (int k = 0; k < tufts; k++)
+                var current = Layout.Current(p);
+                var side = new Vector2(-current.y, current.x);
+                var drift = new Vector3(current.x, 0, current.y);
+                float warmth = ReefNoise.Value(p.x * .045f, p.y * .044f, BuiltSeed + 3489);
+                int palette = warmth < .32f ? 2 : warmth > .63f ? 1 : 0;
+                float size = Mathf.Lerp(.36f, 1.28f, bank) * random.Range(.65f, 1.12f);
+                int crowns = random.Between(2, 5);
+                for (int k = 0; k < crowns; k++)
                 {
-                    var at = OnMeshBed(p + random.InCircle(1.7f), -.04f);
-                    Into(Batch.Growth, at).Kelp(at, random.Range(.3f, 1f) * (1 + .6f * kelp), random.Range(0, 6.283f), AlgaeLow[palette], AlgaeHigh[palette]);
+                    float along = k / (crowns - 1f);
+                    var plant = p + current * ((along - .5f) * 2.9f) + side * random.Range(-.68f, .68f);
+                    var foot = OnMeshBed(plant, -.08f);
+                    Eelgrass(Into(Batch.Growth, foot), foot, drift, size * (1.1f - .42f * along), palette, ref random);
                 }
-                var spot = OnMeshBed(p + random.InCircle(1.8f), -.05f);
-                float extra = random.Value();
-                if (nursery > .53f && rocky > .30f && extra < .44f)
+
+                // Separate colonies on exposed shoulders carry muted plum fans or ochre tubes.
+                if (bank < .62f || Layout.RockMask(p.x, p.y) < .29f || !random.Chance(.26f)) continue;
+                bool fans = warmth < .54f;
+                int colony = random.Between(2, 4);
+                for (int k = 0; k < colony; k++)
                 {
-                    float current = p.y * .035f + 1.1f * Mathf.Sin(p.x * .032f);
-                    for (int fan = 0; fan < 3; fan++)
-                    {
-                        var offset = new Vector2(Mathf.Sin(current), Mathf.Cos(current)) * (fan - 1) * 1.25f + random.InCircle(.5f);
-                        var foot = OnMeshBed(p + offset, -.05f);
-                        Fan(Into(Batch.Growth, foot), foot, current + random.Range(-.3f,.3f), random.Range(.52f,1.34f),
-                            Color.Lerp(new Color(.28f,.18f,.16f), new Color(.31f,.25f,.20f), nursery));
-                    }
+                    var foot = OnMeshBed(p - current * (k * .64f) + side * random.Range(-.48f, .48f), -.09f);
+                    float h = random.Range(.75f, 1.37f) * (1f - .14f * k);
+                    if (fans) Fan(Into(Batch.Growth, foot), foot, Mathf.Atan2(current.y, current.x) + random.Range(-.3f, .3f),
+                        h, Color.Lerp(new Color(.29f, .16f, .22f), new Color(.40f, .27f, .27f), warmth));
+                    else Sponge(Into(Batch.Growth, foot), foot, h, Color.Lerp(new Color(.28f, .22f, .15f), new Color(.38f, .30f, .19f), warmth));
                 }
-                else if (extra < .16f) Sponge(Into(Batch.Growth, spot), spot, random.Range(.5f, 1.1f), new Color(.28f, .216f, .17f) * random.Range(.8f, 1.2f));
-                else if (extra < .24f) Fan(Into(Batch.Growth, spot), spot, random.Range(0, 6.283f), random.Range(.6f, 1.1f), new Color(.34f, .19f, .24f));
             }
         }
 
@@ -983,12 +1037,14 @@ namespace Raid.Nereid
                     float cover = KelpCover(u, v, a, b, BuiltSeed + f);
                     if (!random.Chance(cover)) continue;
                     // A winding swim channel runs the length of the stand.
-                    if (Mathf.Abs(v - channel - Mathf.Sin(u * .25f) * 1.8f) < 1.4f) continue;
+                    float bankDistance = Mathf.Abs(v - channel - Mathf.Sin(u * .15f) * 2.1f);
+                    float halfChannel = Mathf.Min(b * .36f, 3.2f);
+                    if (bankDistance < halfChannel) continue;
                     var offset = rotation * new Vector3(v, 0, u);
                     var p = new Vector2(forest.position.x + offset.x, forest.position.z + offset.z);
                     if (Layout.Scour(p)>.84f || Layout.InPassage(p,.9f)) continue;
                     if (InDungeon(p, -1) || InCave(p) || Layout.PlateauDistance(p.x, p.y) < 1.05f || ReefLayout.HullDistance(p) < 18) continue;
-                    float centre = cover;
+                    float centre = cover * Mathf.Lerp(.27f, 1f, Mathf.InverseLerp(halfChannel, halfChannel + 3.5f, bankDistance));
                     Holdfast(p, Mathf.Lerp(tuning.forestBladeHeight.x, tuning.forestBladeHeight.y, centre * .7f + random.Value() * .3f), ref random);
                 }
             }
@@ -999,7 +1055,7 @@ namespace Raid.Nereid
                 var random = new ReefRandom(BuiltSeed, ReefRandom.Combine(9603, f));
                 var rotation = Quaternion.Euler(0, forest.yaw, 0);
                 float a = forest.radius, b = forest.radius * forest.size;
-                const float stalkSpacing = 3.8f;
+                const float stalkSpacing = 4.65f;
                 int nu = Mathf.CeilToInt(a / stalkSpacing), nv = Mathf.CeilToInt(b * 1.6f / stalkSpacing);
                 for (int i = -nu; i <= nu; i++)
                 for (int j = -nv; j <= nv; j++)
@@ -1011,7 +1067,7 @@ namespace Raid.Nereid
                     // two banks of the scour instead of thinning out the whole forest.
                     float lane = b * .19f * Mathf.Sin(u * .13f + forest.yaw * Mathf.Deg2Rad);
                     float bank = v - lane;
-                    float halfLane = 2.7f + .5f * Mathf.Cos(u * .18f);
+                    float halfLane = 4.05f + .7f * Mathf.Cos(u * .18f);
                     v += Mathf.Sign(bank) * halfLane * Mathf.Exp(-Mathf.Abs(bank) / (b * .72f));
                     var offset = rotation * new Vector3(v, 0, u);
                     var p = new Vector2(forest.position.x + offset.x, forest.position.z + offset.z);
@@ -1022,7 +1078,7 @@ namespace Raid.Nereid
                     height *= Mathf.Lerp(.79f, 1.04f, Mathf.InverseLerp(-b * .34f, b * .46f, bank));
                     var flow=Layout.Current(p);
                     GiantStipe(cell.geometry, cell.midribs, cell.distant, OnMeshBed(p, -.05f) - cell.centre, height, Mathf.Atan2(flow.y,flow.x), ref random);
-                    if (random.Chance(.6f)) Holdfast(p + random.InCircle(1.2f), random.Range(4f, 8f), ref random);
+                    if (random.Chance(.36f)) Holdfast(p + random.InCircle(1.2f), random.Range(3f, 6f), ref random);
                 }
             }
 
@@ -1055,7 +1111,7 @@ namespace Raid.Nereid
             for (int k = 0; k < 260; k++)
             {
                 var p = scatter.InCircle(tuning.layout.radius - 6);
-                if (Layout.KelpMask(p.x, p.y) < .35f || InDungeon(p, -2) || InCave(p) || Layout.PlateauDistance(p.x, p.y) < 1.1f || ReefLayout.HullDistance(p) < 20) continue;
+                if (StonyBank(p, Layout.Scour(p)) < .52f || Layout.InPassage(p, 2f) || Layout.KelpMask(p.x, p.y) < .35f || InDungeon(p, -2) || InCave(p) || Layout.PlateauDistance(p.x, p.y) < 1.1f || ReefLayout.HullDistance(p) < 20) continue;
                 Holdfast(p, scatter.Range(3.5f, 8f), ref scatter);
             }
 

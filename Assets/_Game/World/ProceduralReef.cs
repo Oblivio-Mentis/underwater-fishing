@@ -214,13 +214,17 @@ namespace Raid.Nereid
         static readonly Color Chalk = new(.27f, .305f, .28f), Silt = new(.12f, .17f, .165f), Stratum = new(.108f, .145f, .153f);
         static readonly Color PathSand = new(.275f, .31f, .288f), DarkStone = new(.060f, .095f, .110f), KelpSilt = new(.058f, .108f, .088f);
 
+        static readonly Color ShellSand = new(.39f, .40f, .309f);
+
         Color BedColour(float x, float z, float y, float slope)
         {
             float tide = ReefNoise.Value(x * .069f + 4, z * .084f + 3, BuiltSeed + 61);
             float current = Mathf.Sin(x * .21f + z * .14f + 2 * tide) * .09f;
             var grit = Color.Lerp(Silt, Chalk, Mathf.Clamp01(tide * .85f + current));
             float deposit=Layout.SedimentShift(x,z);
-            grit=Color.Lerp(grit,PathSand,Mathf.Clamp01(deposit*.33f+Layout.Scour(new Vector2(x,z))*.38f)/(1+.3f*slope));
+            var point = new Vector2(x, z);
+            float scour = Layout.Scour(point);
+            grit = Color.Lerp(grit, PathSand, Mathf.Clamp01(deposit * .33f + scour * .38f) / (1 + .3f * slope));
             grit = Color.Lerp(grit, Stratum, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.25f, 2.2f, slope)) * .82f);
             // Bedded limestone: dark seams between chalk beds, visible on any face that rises.
             float band = Mathf.Repeat(y * .17f + ReefNoise.Value(x * .028f, z * .031f, BuiltSeed + 67) * 1.7f, 1f);
@@ -232,6 +236,9 @@ namespace Raid.Nereid
             grit = Color.Lerp(grit, KelpSilt, Layout.KelpMask(x, z) * .4f);
             float plateau = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.75f, 1.25f, Layout.PlateauDistance(x, z)));
             grit = Color.Lerp(grit, PathSand, plateau * Mathf.Lerp(.08f, .43f, tide) / (1 + slope));
+            // Shell hash collects in light, irregular runs between the rooted meadows.
+            float openSand = (1f - StonyBank(point, scour)) * (1f - Mathf.InverseLerp(.30f, 1.15f, slope));
+            grit = Color.Lerp(grit, ShellSand, openSand * Mathf.Lerp(.24f, .61f, Mathf.Max(tide, scour)));
             // Each biome reads in the sand itself: warm chalk on the coral shelf, cold silt in the trough.
             float bio = Layout.Biome(x, z);
             grit = Color.Lerp(grit, new Color(.31f, .31f, .265f), Mathf.Clamp01(1 - Mathf.Abs(bio - .56f) * 7f) * .28f);

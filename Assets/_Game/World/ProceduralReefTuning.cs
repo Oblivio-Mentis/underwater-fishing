@@ -31,6 +31,8 @@ namespace Raid.Nereid
         [Tooltip("Metres per vegetation cell.")]
         [Min(2)] public float growthCell = 4.2f;
         [Range(0, 1)] public float growthChance = .55f;
+        [Tooltip("Higher values open wider sandy channels between plant beds and weathered rock groups.")]
+        [Range(.25f, .75f)] public float bankThreshold = .52f;
         [Tooltip("Holdfasts per square metre inside a kelp forest.")]
         [Range(.05f, .5f)] public float kelpDensity = .2f;
         public Vector2 forestBladeHeight = new(6f, 13.5f);
