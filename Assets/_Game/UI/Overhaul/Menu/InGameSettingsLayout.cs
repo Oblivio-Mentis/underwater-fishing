@@ -17,6 +17,7 @@ namespace Raid.UI
         readonly List<(TMP_Text label, TypeStyle menu, TypeStyle game)> labels = new();
         readonly List<GameObject> decoration = new();
         readonly List<(Transform handle,Vector3 original)> handles = new();
+        readonly List<(Selectable control,ColorBlock menu)> controls = new();
         readonly Image backFrame, applyFrame;
         readonly string originalHeading;
         readonly CanvasGroup entrance;
@@ -129,17 +130,20 @@ namespace Raid.UI
                         line.rectTransform.anchorMin=new Vector2(0,.5f);
                         line.rectTransform.anchorMax=new Vector2(1,.5f);
                         line.rectTransform.anchoredPosition=Vector2.zero;
-                        line.rectTransform.sizeDelta=new Vector2(0,line==bar?29:5);
+                        line.rectTransform.sizeDelta=line==bar?new Vector2(16,32):new Vector2(0,5);
                         decoration.Add(line.gameObject);
                     }
                     bar.sprite=rail;bar.type=Image.Type.Sliced;
                     handles.Add((row.slider.handleRect,row.slider.handleRect.localScale));
+                    controls.Add((row.slider,row.slider.colors));
                 }
                 else
                 {
                     Place((RectTransform)row.previous.transform,391,0,54,43);
                     Place((RectTransform)row.next.transform,646,0,49,43);
                     Text(row.value,444,0,199,43,23,TextAlignmentOptions.Midline);
+                    controls.Add((row.previous,row.previous.colors));
+                    controls.Add((row.next,row.next.colors));
                 }
             }
 
@@ -154,7 +158,7 @@ namespace Raid.UI
             var rect=(RectTransform)choice.transform;
             Place(rect,x,732,width,60);
             Text(choice.caption,7,0,width-14,60,27,TextAlignmentOptions.Midline);
-            return Frame(rect,"Action outline",sprite,16);
+            return Frame(rect,"Action outline",sprite,22);
         }
 
         internal void Set(bool visible,bool reduced)
@@ -164,6 +168,18 @@ namespace Raid.UI
             foreach(var box in boxes)(visible?box.game:box.menu).Apply(box.rect);
             foreach(var item in labels)(visible?item.game:item.menu).Apply(item.label);
             foreach(var item in handles)item.handle.localScale=item.original*(visible?1.32f:1);
+            foreach(var item in controls)
+            {
+                var colors=item.menu;
+                if(visible)
+                {
+                    colors.normalColor=new Color(.94f,.95f,.94f);
+                    colors.highlightedColor=colors.selectedColor=Color.white;
+                    colors.pressedColor=new Color(.91f,.92f,.91f);
+                    colors.disabledColor=new Color(.73f,.75f,.73f,.42f);
+                }
+                item.control.colors=colors;
+            }
             foreach(var go in decoration)go.SetActive(visible);
             page.heading.text=visible?"Настройки":originalHeading;
             page.back.halo.enabled=page.apply.halo.enabled=!visible;
