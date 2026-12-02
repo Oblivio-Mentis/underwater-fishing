@@ -372,6 +372,23 @@ namespace Raid.Nereid
                 yield return Await("Live assault group", () => world.threats.DefenseActorCount >= 2, 35);
             }
             if (mark.mantleSequence) yield return RecordMantle(mark);
+            if (mark.prop == "gosha")
+            {
+                if (!world.Team.goshaTamed)
+                    throw new InvalidOperationException("The Gosha portrait requires a save with the pet on board.");
+                var view = FindAnyObjectByType<GoshaView>();
+                yield return Await("Pet visible on deck", () => view && view.PetVisible, 8);
+                var pet = view.GetComponentInChildren<GoshaModel>();
+                var face = (pet.feelers[0].position + pet.feelers[1].position) * .5f;
+                var forward = Vector3.ProjectOnPlane(pet.creature.forward, Vector3.up).normalized;
+                Vector3 side = Vector3.Cross(Vector3.up, forward);
+                var cameraTarget = face + forward * 1.15f + side * .56f + Vector3.up * .5f;
+                owner.Teleport(cameraTarget - (eye.transform.position - owner.transform.position));
+                yield return null;
+                face = (pet.feelers[0].position + pet.feelers[1].position) * .5f;
+                owner.LookAtConsole(face);
+                yield return new WaitForEndOfFrame();
+            }
             if (mark.crewOffsets != null && mark.crewOffsets.Length > 0)
             {
                 int count = Mathf.RoundToInt(Shader.GetGlobalFloat("_NereidPeerLampCount"));
