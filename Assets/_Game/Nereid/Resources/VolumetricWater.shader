@@ -34,6 +34,7 @@ Shader "Hidden/RAID/Volumetric Water"
             float4 _NereidPeerLampPositions[4], _NereidPeerLampDirections[4], _NereidPeerLampRadiance[4];
             float _NereidPeerLampCount;
             float _NereidLampScatterGain;
+            float _NereidWorkLightWaterScatter;
 
             // Per-pixel low-discrepancy jitter (R2 addition sequence). The previous
             // 4x4 ordered pattern was indexed with full-resolution coordinates while
@@ -155,7 +156,7 @@ Shader "Hidden/RAID/Volumetric Water"
                             float4 axis = _NereidWorkLightDirections[w];
                             float4 radiance = _NereidWorkLightRadiance[w];
                             lamps += NereidLampScatter(p, ray, source.xyz, axis.xyz, axis.w,
-                                axis.w + rcp(max(radiance.w, .001)), radiance.rgb * attenuation * attenuation);
+                                axis.w + rcp(max(radiance.w, .001)), radiance.rgb * (attenuation * attenuation * _NereidWorkLightWaterScatter));
                         }
                     }
                     // Raid searchlights on the hull.

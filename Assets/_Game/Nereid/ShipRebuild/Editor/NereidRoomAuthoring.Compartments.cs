@@ -141,7 +141,7 @@ namespace Raid.Nereid.Editor
         static void FeedingRoom()
         {
             Plate("Containment work floor",-5.96f,5.96f,4.50f,8.17f,0);
-            foreach(int d in new[]{-1,1})WallBay((d<0?"Port":"Starboard")+" ward light",d*5.94f,6.33f,3.67f,0,4.59f,true);
+            foreach(int d in new[]{-1,1})WallBay((d<0?"Port":"Starboard")+" ward light",d*5.94f,6.33f,3.67f,0,4.59f,true,galleryGlass);
             var s=Part("Bow graft restraint",new(0,2,7.94f));
             foreach(int d in new[]{-1,1})
             {

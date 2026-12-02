@@ -15,7 +15,7 @@ namespace Raid.Nereid.Editor
         const string HullPath=Root+"/Prefabs/Hull";
         public const string ShipPath=Root+"/Prefabs/NEREID_Rebuilt.prefab";
 
-        static Material hull, dark, deck, enamel, ceramic, steel, ochre, warm, cyan, alarm, glass, water, rubber;
+        static Material hull, dark, deck, enamel, ceramic, steel, ochre, warm, cyan, alarm, glass, galleryGlass, water, rubber;
         static Transform room;
         static Vector3 origin;
         static string roomId;
@@ -204,6 +204,8 @@ namespace Raid.Nereid.Editor
             alarm=Make("Containment signal",new(0.78f,0.24f,0.13f),0.08f,0.33f,1.46f);
             rubber=Make("Reinforced hose rubber",new(.040f,.063f,.068f),.04f,.27f);
             glass=Make("Laminated observation glass",new(.22f,.58f,.64f,.13f),.06f,.82f,transparent:true);
+            galleryGlass=AssetDatabase.LoadAssetAtPath<Material>(Root+"/Materials/Observation transom glass.mat");
+            if(!galleryGlass)throw new InvalidOperationException("Observation transom glass material is missing.");
             water=Make("Aquarium immersion tint",new(.07f,.62f,.70f,.10f),.03f,.62f,transparent:true);
         }
     }

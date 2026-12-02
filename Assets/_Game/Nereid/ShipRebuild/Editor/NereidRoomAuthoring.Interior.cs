@@ -8,7 +8,7 @@ namespace Raid.Nereid.Editor
 
         // A chamfered panoramic light between fitted metal panels, with continuous collision
         // through the window. Baked under its room prefab, selectable as a single bay in Unity.
-        static void WallBay(string name,float x,float z,float span,float baseY,float height,bool window)
+        static void WallBay(string name,float x,float z,float span,float baseY,float height,bool window,Material glazing=null)
         {
             var p=new Vector3(x,baseY+height*.5f,z);int side=x>0?1:-1;
             var s=Part(name,p);
@@ -23,7 +23,7 @@ namespace Raid.Nereid.Editor
             Panel(ceramic,-.10f,top+.075f,0,.22f,.15f,span-.13f);
             if(window)
             {
-                Panel(glass,0,(bot+top)*.5f,0,.065f,top-bot,span-.12f);
+                Panel(glazing ? glazing : glass,0,(bot+top)*.5f,0,.065f,top-bot,span-.12f);
                 Panel(steel,-.12f,bot-.05f,0,.234f,.14f,span);
                 foreach(int end in new[]{-1,1})
                 {
@@ -166,7 +166,7 @@ namespace Raid.Nereid.Editor
             foreach(int side in new[]{-1,1})
             {
                 for(int i=0;i<3;i++)WallBay((side<0?"Port":"Starboard")+" observation window "+(i+1),
-                    side*5.94f,-8.10f+(i+.5f)*4.20f,4.20f,0,4.6f,true);
+                    side*5.94f,-8.10f+(i+.5f)*4.20f,4.20f,0,4.6f,true,galleryGlass);
                 var soffit=Part((side<0?"Port":"Starboard")+" overhead systems",new(side*4.10f,4.32f,-2));
                 soffit.Slab(enamel,new(side*4.21f,4.65f,-1.80f),new(3.48f,.22f,12.62f));
                 for(int k=0;k<3;k++)

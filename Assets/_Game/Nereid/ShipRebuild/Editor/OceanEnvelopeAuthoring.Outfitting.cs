@@ -29,15 +29,19 @@ namespace Raid.Nereid.Editor
                         (u,v)=>facing);
                     var light=new GameObject("Downward work beam").AddComponent<Light>();
                     light.transform.SetParent(optics.node,false);light.transform.localPosition=at+facing*.29f-optics.node.localPosition;
-                    light.transform.localRotation=Quaternion.LookRotation(facing);light.type=LightType.Spot;
-                    light.spotAngle=78;light.innerSpotAngle=42;light.range=27;light.color=NereidPracticalBeam.WorkLightColour;
-                    light.intensity=720;light.shadows=LightShadows.None;
+                    // Cant the reflector inside the recessed lens towards the working apron.
+                    Vector3 aim=z<0 ? new Vector3(side*.19f,-1,-.06f) : new Vector3(side*.34f,-1,.10f);
+                    light.transform.localRotation=Quaternion.LookRotation(aim);light.type=LightType.Spot;
+                    light.spotAngle=78;light.innerSpotAngle=56;light.range=z<0?36:40;light.color=NereidPracticalBeam.WorkLightColour;
+                    light.intensity=z<0?1370:1520;light.shadows=LightShadows.None;
                     lights.Add(light);
                     if (z < 0) FitBeam(light);
                 }
                 PaintMark(side);
             }
-            body.gameObject.AddComponent<NereidWorkLightBank>().sources = lights.ToArray();
+            var bank = body.gameObject.AddComponent<NereidWorkLightBank>();
+            bank.sources = lights.ToArray();
+            bank.waterScatter = .43f;
             AirlockSkin();
             var aerial=Part("Folded command sensor blade",new(0,8.49f,-27.48f),true);
             Vector3 Blade(int side,float u,float v)
@@ -94,6 +98,7 @@ namespace Raid.Nereid.Editor
             renderer.receiveShadows = false;
             var beam = new SerializedObject(cone.AddComponent<NereidPracticalBeam>());
             beam.FindProperty("source").objectReferenceValue = fixture;
+            beam.FindProperty("scatter").floatValue = 4f;
             beam.ApplyModifiedPropertiesWithoutUndo();
         }
 
