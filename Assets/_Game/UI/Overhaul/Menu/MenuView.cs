@@ -216,14 +216,13 @@ namespace Raid.UI
             App.Toast(UiText.MenuLobbyCopied);
         }
 
-        void RequestDisconnect()
+        internal void RequestDisconnect()
         {
             var session = App.Context.Session;
             bool host = session != null && session.manager != null && session.manager.IsServerStarted;
             App.Confirm(UiText.MenuDisconnectTitle, host ? UiText.MenuDisconnectHost : UiText.MenuDisconnectClient, () =>
             {
-                App.Context.Session?.Disconnect();
-                App.ShowPage(UiPage.Main);
+                App.LeaveSession();
             });
         }
 

@@ -32,6 +32,9 @@ namespace Raid.UI
         public LootActor AimedLoot {get;private set;}
         public FishActor AimedFish {get;private set;}
         public DroppedItem AimedDrop {get;private set;}
+        internal bool RescueVisible { get; private set; }
+        internal Vector3 FishContact { get; private set; }
+        internal Vector3 LootContact { get; private set; }
         public UiInteraction Interaction {get;private set;}
         float nextRoster;
         public void Refresh()
@@ -49,7 +52,16 @@ namespace Raid.UI
             float range=2.5f;
             foreach(var other in Players)if(other!=Player && other.CanBeRescued)
             {float d=Vector3.Distance(Player.transform.position,other.transform.position);if(d<range){range=d;RescueTarget=other;}}
-            if(RescueTarget!=null && !Player.IsHelpless){Interaction=UiInteraction.Rescue;return;}
+            if(RescueTarget!=null && !Player.IsHelpless)
+            {
+                Interaction=UiInteraction.Rescue;
+                // Rescue itself is proximity based. Its marker must not reveal a diver through a bulkhead.
+                var eye=Player.GetComponentInChildren<Camera>();
+                RescueVisible=eye && (!Physics.Linecast(eye.transform.position,RescueTarget.transform.TransformPoint(Vector3.up*.45f),
+                    out var obstruction,Harpoon.tuning.hitMask,QueryTriggerInteraction.Ignore) ||
+                    obstruction.collider.GetComponentInParent<DiverMotor>()==RescueTarget);
+                return;
+            }
             if(World!=null && World.TryAimDrop(Player,out var drop)){AimedDrop=drop;Interaction=UiInteraction.DroppedItem;return;}
             var camera=Player.GetComponentInChildren<Camera>();
             var petUse=camera==null?null:World?.GoshaContext(Player,camera.transform.position,camera.transform.forward);
@@ -58,6 +70,8 @@ namespace Raid.UI
             if(camera!=null && Physics.Raycast(camera.transform.position,camera.transform.forward,out hit,Harpoon.tuning.maxRange,Harpoon.tuning.hitMask,QueryTriggerInteraction.Ignore))
             {
                 AimedLoot=hit.collider.GetComponentInParent<LootActor>();AimedFish=hit.collider.GetComponentInParent<FishActor>();
+                if(AimedFish)FishContact=AimedFish.transform.InverseTransformPoint(hit.point);
+                if(AimedLoot)LootContact=AimedLoot.transform.InverseTransformPoint(hit.point);
                 if(hit.distance<=3 && AimedLoot?.CanPickUp(Harpoon)==true){Interaction=UiInteraction.Loot;return;}
             }
             AimedConsole=ShipConsole.ResolveSight(Player,camera);

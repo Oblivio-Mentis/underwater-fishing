@@ -38,8 +38,8 @@ namespace Raid
             }
             industrialDisplay.Draw(view,CurrentDepth,robot,nearCable);
             var kb=Keyboard.current;
-            if(kb==null)return;
-            if(nearCable!=null && !UI.UiInputGate.Blocked && kb.hKey.wasPressedThisFrame && Time.unscaledTime>=nextCableInput)
+            if(kb==null || UI.UiInputGate.Blocked)return;
+            if(nearCable!=null && kb.hKey.wasPressedThisFrame && Time.unscaledTime>=nextCableInput)
             {nextCableInput=Time.unscaledTime+.4f;HookIndustryCable(nearCable.serial);}
             if(robot==null)return;
             int command=kb.escapeKey.wasPressedThisFrame?1:kb.homeKey.wasPressedThisFrame?2:
