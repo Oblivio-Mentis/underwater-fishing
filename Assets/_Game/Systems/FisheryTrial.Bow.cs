@@ -26,9 +26,12 @@ namespace Raid
             var mouth=factory.upperJaw.parent;
             var shoal=FindAnyObjectByType<WetCargoShoal>();
             Check(shoal,"The live aquarium displays actual catch models");
-            var origin=mouth.TransformPoint(new Vector3(0,-.12f,-1.03f));
-            var forward=-mouth.forward;
-            var right=mouth.right;
+            var intake=world.expeditionLayout.chargeAperture;
+            var nozzle=world.expeditionLayout.flameOutlet;
+            Check(intake && nozzle,"The bow has an authored intake and flame outlet");
+            var origin=nozzle.position;
+            var forward=nozzle.forward;
+            var right=nozzle.right;
             var camera=new GameObject("RAID bow QA camera").AddComponent<Camera>();
             camera.CopyFrom(host.GetComponentInChildren<Camera>());
             camera.enabled=false;
@@ -40,8 +43,11 @@ namespace Raid
                 host.Teleport(origin+forward*3.5f-Vector3.up*.9f);
                 if(peer)peer.Teleport(origin+forward*5f+right*4.6f-Vector3.up*.9f);
                 host.LookAtConsole(origin);
-                var charge=Stage("charge",mouth.TransformPoint(new Vector3(0,-.12f,-2.24f)));
-                charge.mode="fuse";charge.timer=3.7f;charge.anchor=mouth.forward*10;
+                if(world.Team.TechRank("charge","unlock")==0)
+                    world.Team.techPurchases.Add(new TechPurchase{item="charge",upgrade="unlock",rank=1});
+                var start=intake.position-intake.forward*1.65f;
+                var charge=Stage("charge",start);
+                charge.mode="fuse";charge.timer=3.7f;charge.anchor=intake.forward*10;
                 yield return Wait("live charge crosses the mouth aperture",()=>world.BowBreath.sequence>0,3);
                 Check(charge.mode=="spent" && charge.anchor==Vector3.zero,"Swept live charge was swallowed and consumed");
                 Check(host.Health==hostHealth && (!peer || peer.Health==peerHealth),"The swallowed charge deals no ordinary pulse");
