@@ -130,6 +130,7 @@ namespace Raid.UI
                 await Wait(()=>network.IsOffline && ui.Page==UiPage.Main,"return to main");
                 ui.menu.mainSettings.onClick.Invoke();await Delay(.4f);await Shot("main-settings");
                 Check("main uses original layout and same committed FOV",!page.InGame && page.heading.text==UiText.SettingsHeading && page.rows[9].slider.value==ui.Settings.fov && !frame.gameObject.activeSelf);
+                Check("voice rows fit restored main menu after disconnect",page.ReviewVoiceGeometry());
             }
             finally
             {

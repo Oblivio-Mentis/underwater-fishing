@@ -121,6 +121,13 @@ namespace Raid.UI
             }
             Check("layout review preserves microphone settings", chat == ui.Settings.voiceChat && mode == ui.Settings.micMode);
             Check("game simulation continues in settings", Time.timeScale > 0 && network.IsClientStarted);
+            var settings = ui.menu.settings;
+            settings.Close();
+            settings.Open(false);
+            Check("main menu restores voice geometry after pause", settings.ReviewVoiceGeometry());
+            settings.Close();
+            settings.Open(true);
+            Check("reopened pause restores voice geometry", settings.ReviewVoiceGeometry());
         }
         async Awaitable CheckLocalPtt(string stage)
         {

@@ -19,6 +19,7 @@ namespace Raid.UI
         readonly List<(Transform handle,Vector3 original)> handles = new();
         readonly List<(Selectable control,ColorBlock menu)> controls = new();
         readonly Image backFrame, applyFrame;
+        readonly Sprite rowFrame, rail;
         readonly string originalHeading;
         readonly CanvasGroup entrance;
         bool active;
@@ -87,9 +88,9 @@ namespace Raid.UI
         {
             page=settings;
             var panel=Resources.Load<Sprite>("InGameSettings/Panel");
-            var rowFrame=Resources.Load<Sprite>("InGameSettings/Row");
+            rowFrame=Resources.Load<Sprite>("InGameSettings/Row");
             var action=Resources.Load<Sprite>("InGameSettings/Action");
-            var rail=Resources.Load<Sprite>("InGameSettings/Rail");
+            rail=Resources.Load<Sprite>("InGameSettings/Rail");
             originalHeading=page.heading.text;
             menuSize=page.form.sizeDelta;
             entrance=page.form.gameObject.AddComponent<CanvasGroup>();
@@ -101,56 +102,80 @@ namespace Raid.UI
             string[] groups={UiText.PictureGroup,UiText.SoundGroup,UiText.CameraGroup,UiText.ExtraGroup};
             float[] groupY={0,254,446,658};
             for(int i=0;i<groups.Length;i++)
-            {
-                var label=page.scroll.content.Find(groups[i]).GetComponent<TMP_Text>();
-                Text(label,16,groupY[i],690,34,21,TextAlignmentOptions.MidlineLeft,9,.94f);
-                float left=16 + label.GetPreferredValues(groups[i],1000,60).x + 29;
-                var rule=UiKit.Panel(page.scroll.content,groups[i]+" rule",new Color(.84f,.90f,.90f,.46f));
-                new Box(left,groupY[i]+17,704-left,1.3f).Apply(rule.rectTransform);
-                decoration.Add(rule.gameObject);
-            }
+                Section(page.scroll.content.Find(groups[i]).GetComponent<TMP_Text>(),groupY[i]);
 
             float[] rowY={42,92,142,192,293,340,387,487,534,581,702,750,798,846,894};
             for(int i=0;i<page.rows.Length;i++)
-            {
-                var row=page.rows[i];
-                var parent=(RectTransform)row.transform;
-                Place(parent,12,rowY[i],696,43);
-                Frame(parent,"Row outline",rowFrame,4);
-                Text(row.caption,30,0,338,43,i==12?20:23);
-                if(row.slider)
-                {
-                    Place((RectTransform)row.slider.transform,329,0,282,43);
-                    Text(row.value,608,0,76,43,23,TextAlignmentOptions.MidlineRight);
-                    var track=UiKit.Panel(row.slider.fillRect.parent,"Quiet track",new Color(.47f,.59f,.58f,.33f));
-                    track.transform.SetAsFirstSibling();
-                    var bar=UiKit.Panel(row.slider.fillRect,"Illuminated fill",Color.white);
-                    foreach(var line in new[]{track,bar})
-                    {
-                        line.rectTransform.anchorMin=new Vector2(0,.5f);
-                        line.rectTransform.anchorMax=new Vector2(1,.5f);
-                        line.rectTransform.anchoredPosition=Vector2.zero;
-                        line.rectTransform.sizeDelta=line==bar?new Vector2(16,32):new Vector2(0,5);
-                        decoration.Add(line.gameObject);
-                    }
-                    bar.sprite=rail;bar.type=Image.Type.Sliced;
-                    handles.Add((row.slider.handleRect,row.slider.handleRect.localScale));
-                    controls.Add((row.slider,row.slider.colors));
-                }
-                else
-                {
-                    Place((RectTransform)row.previous.transform,391,0,54,43);
-                    Place((RectTransform)row.next.transform,646,0,49,43);
-                    Text(row.value,444,0,199,43,23,TextAlignmentOptions.Midline);
-                    controls.Add((row.previous,row.previous.colors));
-                    controls.Add((row.next,row.next.colors));
-                }
-            }
+                Row(page.rows[i],rowY[i],i==12?20:23);
+            page.StyleVoice(this);
 
             Text(page.reset.GetComponent<TMP_Text>(),25,957,670,44,23);
             backFrame=Action(page.back,72,314,action);
             applyFrame=Action(page.apply,427,314,action);
             foreach(var go in decoration)go.SetActive(false);
+        }
+
+        internal void Section(TMP_Text label,float y=0)
+        {
+            Text(label,16,y,690,34,21,TextAlignmentOptions.MidlineLeft,9,.94f);
+            var rule=UiKit.Panel(label.transform,"Section rule",new Color(.84f,.90f,.90f,.46f));
+            var style=labels[labels.Count-1];
+            style.game.Apply(label);
+            var left=label.GetPreferredValues(label.text,1000,60).x+29;
+            style.menu.Apply(label);
+            new Box(left,17,688-left,1.3f).Apply(rule.rectTransform);
+            decoration.Add(rule.gameObject);
+        }
+
+        internal void Note(TMP_Text label,float size=20)
+        {
+            Text(label,23,0,674,43,size,TextAlignmentOptions.MidlineLeft,0,.84f);
+        }
+
+        internal void Row(UiSettingRowView row,float y=0,float captionSize=23,TMP_Text mute=null)
+        {
+            var parent=(RectTransform)row.transform;
+            Place(parent,12,y,696,43);
+            Frame(parent,"Row outline",rowFrame,4);
+            Text(row.caption,30,0,mute?210:338,43,captionSize);
+            if(row.slider)
+            {
+                if(mute)
+                {
+                    Text(mute,247,0,134,43,20,TextAlignmentOptions.Midline);
+                    var button=mute.GetComponent<Button>();
+                    controls.Add((button,button.colors));
+                }
+                Place((RectTransform)row.slider.transform,mute?386:329,0,mute?225:282,43);
+                Text(row.value,608,0,76,43,23,TextAlignmentOptions.MidlineRight);
+                var track=UiKit.Panel(row.slider.fillRect.parent,"Quiet track",new Color(.47f,.59f,.58f,.33f));
+                track.transform.SetAsFirstSibling();
+                var bar=UiKit.Panel(row.slider.fillRect,"Illuminated fill",Color.white);
+                foreach(var line in new[]{track,bar})
+                {
+                    line.rectTransform.anchorMin=new Vector2(0,.5f);
+                    line.rectTransform.anchorMax=new Vector2(1,.5f);
+                    line.rectTransform.anchoredPosition=Vector2.zero;
+                    line.rectTransform.sizeDelta=line==bar?new Vector2(16,32):new Vector2(0,5);
+                    decoration.Add(line.gameObject);
+                }
+                bar.sprite=rail;bar.type=Image.Type.Sliced;
+                handles.Add((row.slider.handleRect,row.slider.handleRect.localScale));
+                controls.Add((row.slider,row.slider.colors));
+            }
+            else if(row.value.TryGetComponent<Button>(out var action))
+            {
+                Text(row.value,373,0,311,43,23,TextAlignmentOptions.Midline);
+                controls.Add((action,action.colors));
+            }
+            else
+            {
+                Place((RectTransform)row.previous.transform,391,0,54,43);
+                Place((RectTransform)row.next.transform,646,0,49,43);
+                Text(row.value,444,0,199,43,23,TextAlignmentOptions.Midline);
+                controls.Add((row.previous,row.previous.colors));
+                controls.Add((row.next,row.next.colors));
+            }
         }
 
         Image Action(MainMenuChoice choice,float x,float width,Sprite sprite)

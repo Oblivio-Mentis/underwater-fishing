@@ -92,14 +92,17 @@ namespace Raid.UI
         }
         public void Open(bool paused)
         {
+            if(open)Close();
             open=true;inPause=paused;pending=false;leaveAfterApply=false;savedFlash=0;lastFocus=null;
             sizes=SettingsDisplay.Sizes();draft=app.Settings.Copy();
             SettingsDisplay.Validate(draft,sizes);
             pauseSurface.SetActive(false);
             if(paused)inGameLayout ??= new InGameSettingsLayout(this);
             inGameLayout?.Set(paused,app.Settings.reduceInterfaceMotion);
+            CaptureVoiceSpace();
             Layout();scroll.StopMovement();scroll.verticalNormalizedPosition=1;
             RefreshVoiceRoster();
+            LayoutVoice();
             Refresh();
         }
         public void Focus()=>EventSystem.current?.SetSelectedGameObject(back.gameObject);

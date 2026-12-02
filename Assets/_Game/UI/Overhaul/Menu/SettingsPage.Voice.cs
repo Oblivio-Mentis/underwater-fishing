@@ -13,9 +13,12 @@ namespace Raid.UI
         const float VoiceRowHeight = 51;
         static readonly string[] PercentLabels = MakePercentLabels();
         readonly List<RectTransform> afterSound = new();
+        readonly List<float> baseRowY = new();
         readonly List<Selectable> voiceControls = new();
         readonly List<PeerRow> peerRows = new();
-        float shift, nextRosterRefresh;
+        float baseContentHeight, nextRosterRefresh;
+        UiSettingRowView peerTemplate;
+        TMP_Text muteTemplate;
         UiSettingRowView chat, microphone, volume, binding, test;
         TMP_Text voiceHeading, deviceNote, crewHeading, emptyCrew, inputLevel, conflictNote;
         string rejectedBinding;
@@ -56,6 +59,7 @@ namespace Raid.UI
             binding = VoiceRow(rows[3], UiText.TalkKey);
             conflictNote = VoiceLabel("", 22);
             conflictNote.richText = false;
+            conflictNote.textWrappingMode = TextWrappingModes.Normal;
             conflictNote.gameObject.SetActive(false);
             bindButton = ActionButton(binding, () => {
                 if (Voice == null || !open || pending || app.HasDialog) return;
@@ -83,6 +87,7 @@ namespace Raid.UI
             });
 
             deviceNote = VoiceLabel(UiText.DeviceNote, 22);
+            deviceNote.textWrappingMode = TextWrappingModes.Normal;
             deviceNote.enableAutoSizing = true;
             deviceNote.fontSizeMax = 22;
             deviceNote.fontSizeMin = 17;
@@ -96,6 +101,7 @@ namespace Raid.UI
             inputLevel = VoiceLabel("", 22);
             crewHeading = VoiceLabel(UiText.CrewVoices, 22);
             emptyCrew = VoiceLabel(UiText.NoPeers, 24);
+            MakePeerTemplate();
 
             chat.previous.onClick.AddListener(() => ChangeVoicePermission(false, draft.micMode));
             chat.next.onClick.AddListener(() => ChangeVoicePermission(true, draft.micMode));
@@ -122,6 +128,8 @@ namespace Raid.UI
 
         void CloseVoice()
         {
+            for (int i = peerRows.Count - 1; i >= 0; --i) RemovePeerRow(i);
+            ApplyVoiceSpace(0);
             Voice?.FinishPeerGains(false);
             rejectedBinding = null;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -240,11 +248,7 @@ namespace Raid.UI
                 if (present) continue;
                 if (EventSystem.current?.currentSelectedGameObject is GameObject selected &&
                     selected.transform.IsChildOf(item.row.transform)) Focus();
-                navigation.Remove(item.row.slider);
-                navigation.Remove(item.mute);
-                item.row.gameObject.SetActive(false);
-                Destroy(item.row.gameObject);
-                peerRows.RemoveAt(i);
+                RemovePeerRow(i);
                 changed = true;
             }
             for (int i = 0; inSession && i < count; ++i)
@@ -272,20 +276,35 @@ namespace Raid.UI
                 item.row.slider.SetValueWithoutNotify(percent);
                 UiKit.Set(item.row.value, PercentLabels[percent]);
             }
-            if (changed || shift == 0) LayoutVoice();
+            if (changed) LayoutVoice();
         }
 
-        PeerRow MakePeerRow(ulong id)
+        void RemovePeerRow(int i)
         {
-            // The authored template now has callbacks. Unity clones serialized persistent
-            // calls only; dynamic listeners are provided for this peer ID below.
-            var row = VoiceRow(rows[6], UiText.CrewVoices);
+            var item = peerRows[i];
+            navigation.Remove(item.row.slider);
+            navigation.Remove(item.mute);
+            item.row.gameObject.SetActive(false);
+            Destroy(item.row.gameObject);
+            peerRows.RemoveAt(i);
+        }
+
+        void MakePeerTemplate()
+        {
+            // Both skins style this dormant template before a Steam peer joins.
+            var row = peerTemplate = Instantiate(rows[6], transform);
+            row.gameObject.SetActive(false);
+            row.slider.minValue = 0;
+            row.slider.maxValue = 100;
+            row.slider.wholeNumbers = true;
+            row.slider.gameObject.AddComponent<SettingsControlFeedback>();
             row.caption.richText = false;
             row.caption.parseCtrlCharacters = false;
             row.caption.overflowMode = TextOverflowModes.Ellipsis;
             row.caption.rectTransform.sizeDelta = new Vector2(223, 48);
             row.caption.fontSize = 25;
-            var muteText = Instantiate(row.caption, row.transform);
+            var muteText = muteTemplate = Instantiate(row.caption, row.transform);
+            muteText.name = "Mute peer";
             muteText.rectTransform.anchoredPosition = new Vector2(235, -24);
             muteText.rectTransform.sizeDelta = new Vector2(166, 48);
             muteText.fontSize = 24;
@@ -294,6 +313,14 @@ namespace Raid.UI
             var mute = muteText.gameObject.AddComponent<Button>();
             mute.targetGraphic = muteText;
             mute.colors = reset.colors;
+        }
+
+        PeerRow MakePeerRow(ulong id)
+        {
+            var row = VoiceRow(peerTemplate, UiText.CrewVoices);
+            var mute = row.transform.Find(muteTemplate.name).GetComponent<Button>();
+            var muteText = (TMP_Text)mute.targetGraphic;
+            row.gameObject.SetActive(true);
             mute.onClick.AddListener(() => {
                 var voice = Voice;
                 if (voice == null || !open || pending) return;
@@ -313,15 +340,45 @@ namespace Raid.UI
             return new PeerRow { id = id, row = row, mute = mute, muteLabel = muteText };
         }
 
+        internal void StyleVoice(InGameSettingsLayout layout)
+        {
+            layout.Section(voiceHeading);
+            layout.Section(crewHeading);
+            foreach (var row in new[] { chat, microphone, binding, volume, test }) layout.Row(row);
+            layout.Row(peerTemplate, captionSize: 21, mute: muteTemplate);
+            layout.Note(deviceNote, 18);
+            layout.Note(conflictNote, 18);
+            layout.Note(inputLevel);
+            layout.Note(emptyCrew);
+        }
+
+        void CaptureVoiceSpace()
+        {
+            baseRowY.Clear();
+            foreach (var rect in afterSound) baseRowY.Add(rect.anchoredPosition.y);
+            baseContentHeight = scroll.content.sizeDelta.y;
+        }
+
+        void ApplyVoiceSpace(float extra)
+        {
+            for (int i = 0; i < baseRowY.Count; i++)
+            {
+                var rect = afterSound[i];
+                rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, baseRowY[i] - extra);
+            }
+            scroll.content.sizeDelta = new Vector2(scroll.content.sizeDelta.x, baseContentHeight + extra);
+        }
+
         void LayoutVoice()
         {
             float lastSoundY = ((RectTransform)rows[6].transform).anchoredPosition.y;
-            float y = lastSoundY - 70;
+            float start = lastSoundY - (inPause ? 59 : 70);
+            float y = start;
             void Place(Component element)
             {
                 var rect = (RectTransform)element.transform;
                 rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, y);
-                y -= VoiceRowHeight;
+                y -= inPause ? 47 : VoiceRowHeight;
             }
             Place(voiceHeading); Place(chat); Place(microphone); Place(binding);
             if (conflictNote.gameObject.activeSelf) Place(conflictNote);
@@ -333,11 +390,7 @@ namespace Raid.UI
                 if (peerRows.Count == 0) Place(emptyCrew);
                 foreach (var item in peerRows) Place(item.row);
             }
-            float nextShift = lastSoundY - y - VoiceRowHeight;
-            float delta = nextShift - shift;
-            foreach (var rect in afterSound) rect.anchoredPosition += Vector2.down * delta;
-            scroll.content.sizeDelta += Vector2.up * delta;
-            shift = nextShift;
+            ApplyVoiceSpace(start - y + (inPause ? 10 : 19));
             RefreshNavigation();
         }
 
@@ -373,7 +426,60 @@ namespace Raid.UI
             var position = scroll.content.anchoredPosition;
             position.y = -voiceHeading.rectTransform.anchoredPosition.y - 36;
             scroll.content.anchoredPosition = position;
-            return peerRows.Count == count;
+            Canvas.ForceUpdateCanvases();
+            if (peerRows.Count != count || !ReviewVoiceGeometry() || !PointerReaches(bindButton) ||
+                !PointerReaches(volume.slider)) return false;
+            foreach (var item in peerRows)
+                if (!PointerReaches(item.mute) || !PointerReaches(item.row.slider)) return false;
+            return true;
+        }
+
+        static bool PointerReaches(Selectable control)
+        {
+            var rect = (RectTransform)control.transform;
+            var point = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center));
+            var pointer = new PointerEventData(EventSystem.current) { position = point };
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(pointer, hits);
+            return hits.Count > 0 && hits[0].gameObject.GetComponentInParent<Selectable>() == control;
+        }
+
+        internal bool ReviewVoiceGeometry()
+        {
+            var content = scroll.content;
+            Rect Bounds(RectTransform rect)
+            {
+                var lo = content.InverseTransformPoint(rect.TransformPoint(rect.rect.min));
+                var hi = content.InverseTransformPoint(rect.TransformPoint(rect.rect.max));
+                return Rect.MinMaxRect(lo.x,lo.y,hi.x,hi.y);
+            }
+            var ordered = new List<Component> { rows[6], voiceHeading, chat, microphone, binding };
+            if (conflictNote.gameObject.activeSelf) ordered.Add(conflictNote);
+            ordered.AddRange(new Component[] { volume, deviceNote, test, inputLevel });
+            if (crewHeading.gameObject.activeSelf)
+            {
+                ordered.Add(crewHeading);
+                if (peerRows.Count == 0) ordered.Add(emptyCrew);
+                foreach (var item in peerRows)
+                {
+                    ordered.Add(item.row);
+                    if (Bounds(item.row.caption.rectTransform).xMax > Bounds(item.muteLabel.rectTransform).xMin ||
+                        Bounds(item.muteLabel.rectTransform).xMax > Bounds((RectTransform)item.row.slider.transform).xMin) return false;
+                }
+            }
+            ordered.Add(content.Find(UiText.CameraGroup));
+            ordered.Add(reset);
+            float previousBottom = content.rect.yMax;
+            foreach (var element in ordered)
+            {
+                var bounds = Bounds((RectTransform)element.transform);
+                if (bounds.yMax > previousBottom + .5f || bounds.yMin < content.rect.yMin - .5f ||
+                    bounds.xMin < -.5f || bounds.xMax > content.rect.width + .5f) return false;
+                previousBottom = bounds.yMin;
+            }
+            var outline = chat.transform.Find("Row outline");
+            return Mathf.Approximately(content.rect.width, inPause ? 720 : 841) &&
+                (!outline || outline.gameObject.activeSelf == inPause);
         }
 #endif
     }
