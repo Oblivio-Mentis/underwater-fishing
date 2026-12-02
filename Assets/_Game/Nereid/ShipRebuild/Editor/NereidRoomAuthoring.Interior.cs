@@ -5,8 +5,6 @@ namespace Raid.Nereid.Editor
 {
     public static partial class NereidRoomAuthoring
     {
-        static readonly Color incandescent=new(1,.71f,.46f);
-        static readonly Color submerged=new(.30f,.87f,.98f);
 
         // A chamfered panoramic light between fitted metal panels, with continuous collision
         // through the window. Baked under its room prefab, selectable as a single bay in Unity.
@@ -183,7 +181,7 @@ namespace Raid.Nereid.Editor
                     soffit.Box(dark,c,new(.63f,.31f,1.33f));
                     soffit.Box(warm,c-Vector3.up*.157f,new(.46f,.042f,1.10f));
                     foreach(float dz in new[]{-.44f,0,.44f})soffit.Box(steel,c+new Vector3(0,-.191f,dz),new(.51f,.044f,.033f));
-                    soffit.Lamp("Work lamp",incandescent,c-Vector3.up*.30f,48,9);
+                    soffit.Lamp("Work lamp",NereidPracticalBeam.WorkLightColour,c-Vector3.up*.30f,48,9);
                 }
             }
             var ceiling=Part("Coffer and lift well",new(0,4.7f,-3));

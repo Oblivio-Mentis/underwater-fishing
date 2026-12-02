@@ -170,22 +170,22 @@ namespace Raid.Nereid.Editor
             foreach(float z in new[]{-7.48f,-1.97f,3.91f})foreach(int side in new[]{-1,1})
             {
                 var lamp=new GameObject("Caged luminaire downlight");lamp.transform.SetParent(root,false);lamp.transform.localPosition=new Vector3(side*3.89f,3.53f,z);lamp.transform.localRotation=Quaternion.Euler(90,0,0);
-                var spot=lamp.AddComponent<Light>();spot.type=LightType.Spot;spot.color=new Color(1,.76f,.49f);spot.intensity=z<0?77:66;spot.range=7.8f;spot.spotAngle=105;spot.innerSpotAngle=65;spot.shadows=z==-1.97f?LightShadows.Soft:LightShadows.None;spot.shadowBias=.025f;spot.shadowNormalBias=.15f;
+                var spot=lamp.AddComponent<Light>();spot.type=LightType.Spot;spot.color=NereidPracticalBeam.WorkLightColour;spot.intensity=z<0?77:66;spot.range=7.8f;spot.spotAngle=105;spot.innerSpotAngle=65;spot.shadows=z==-1.97f?LightShadows.Soft:LightShadows.None;spot.shadowBias=.025f;spot.shadowNormalBias=.15f;
                 Light("Cold pressure window bounce",new Vector3(side*5.1f,2.6f,z),new Color(.27f,.53f,.68f),7,5.4f,false);
             }
-            foreach(float z in new[]{-5.5f,1.5f})foreach(int side in new[]{-1,1})Light("Warm reflected working-plane fill",new Vector3(side*2.7f,2.2f,z),new Color(1,.789f,.61f),13,5,false);
-            Light("Aft loading room",new Vector3(0,2.84f,-12.25f),new Color(1,.679f,.386f),19,7,true);
-            Light("Aft loading work light",new Vector3(1.97f,2.82f,-14.72f),new Color(1,.749f,.452f),10,4.8f,false);
+            foreach(float z in new[]{-5.5f,1.5f})foreach(int side in new[]{-1,1})Light("Warm reflected working-plane fill",new Vector3(side*2.7f,2.2f,z),NereidPracticalBeam.WorkLightColour,13,5,false);
+            Light("Aft loading room",new Vector3(0,2.84f,-12.25f),NereidPracticalBeam.WorkLightColour,19,7,true);
+            Light("Aft loading work light",new Vector3(1.97f,2.82f,-14.72f),NereidPracticalBeam.WorkLightColour,10,4.8f,false);
             Light("Reservoir reflected water",new Vector3(0,2.9f,-3),new Color(.28f,.72f,.84f),10,5.2f,false);
-            Light("Workshop task light",new Vector3(-2.5f,2.65f,-11.5f),new Color(1,.74f,.46f),20,5.5f,true);
-            Light("Living mouth inspection",new Vector3(-1.7f,2.9f,5.8f),new Color(.4f,.65f,.72f),6,5,false);
+            Light("Workshop task light",new Vector3(-2.5f,2.65f,-11.5f),NereidPracticalBeam.WorkLightColour,20,5.5f,true);
+            Light("Living mouth inspection",new Vector3(-1.7f,2.9f,5.8f),NereidPracticalBeam.WorkLightColour,6,5,false);
             foreach(int side in new[]{-1,1})
             {
                 Solid("Mouth inspection lamp casing",new Vector3(side*1.9f,1.55f,6.2f),new Vector3(.28f,.32f,.18f),"Nereid_Dark");
                 Solid("Mouth inspection lamp lens",new Vector3(side*1.9f,1.55f,6.31f),new Vector3(.19f,.23f,.035f),"Nereid_Lamp");
-                Light("Warm graft inspection",new Vector3(side*1.9f,1.55f,6.45f),new Color(1,.78f,.61f),side<0?9:5,3.2f,false);
+                Light("Warm graft inspection",new Vector3(side*1.9f,1.55f,6.45f),NereidPracticalBeam.WorkLightColour,side<0?9:5,3.2f,false);
             }
-            Light("Stern dock light",new Vector3(7.6f,3.3f,-14),new Color(1,.7f,.4f),7,6,true);
+            Light("Stern dock light",new Vector3(7.6f,3.3f,-14),NereidPracticalBeam.WorkLightColour,7,6,true);
             Light("Bow reflected ocean light",new Vector3(-6,5,14),new Color(.28f,.54f,.7f),20,14,false);
             var waterLight=new GameObject("Daylight above the bow");
             waterLight.transform.SetParent(root,false);
@@ -464,10 +464,10 @@ namespace Raid.Nereid.Editor
             Mat("Nereid_Steel",new Color(.244f,.305f,.307f),.48f,.37f);
             Mat("Nereid_Dark",new Color(.067f,.086f,.095f),.29f,.32f);
             Mat("Nereid_Trim",new Color(.52f,.576f,.553f),.24f,.48f);
-            Mat("Nereid_Ochre",new Color(.61f,.37f,.105f),.3f,.32f);
+            Mat("Nereid_Ochre",new Color(.40f,.447f,.47f),.3f,.32f);
             Mat("Nereid_Grate",new Color(.101f,.123f,.127f),.42f,.40f);
             Mat("Nereid_Rubber",new Color(.025f,.034f,.038f),.05f,.2f);
-            Mat("Nereid_Lamp",new Color(1,.77f,.50f),.05f,.4f,2.45f);
+            Mat("Nereid_Lamp",new Color(.89f,.93f,.97f),.05f,.4f,2.45f);
             Mat("Nereid_CreatureSkin",new Color(.218f,.260f,.281f),0,.145f);
             Mat("Nereid_CreatureDark",new Color(.145f,.173f,.198f),0,.17f);
             Mat("Nereid_CreatureGill",new Color(.296f,.219f,.248f),0,.17f);

@@ -48,7 +48,7 @@ namespace Raid.Nereid.Editor
             Lens(o,pos+Vector3.down*.24f,x*1.25f,zAxis,.60f,glass);
             for(int side=-1;side<=1;side+=2)
                 HoodedLamp(o,pos+new Vector3(side*.98f,-.37f,0),zAxis,Vector3.left,.45f,.185f);
-            o.Lamp("Reservoir optical bounce",new Color(.76f,.85f,.84f),pos+Vector3.down*.68f,15f,10f);
+            o.Lamp("Reservoir optical bounce",NereidPracticalBeam.WorkLightColour,pos+Vector3.down*.68f,15f,10f);
         }
 
         static Vector2[] ShoulderOutline()
@@ -71,7 +71,7 @@ namespace Raid.Nereid.Editor
             {
                 HoodedLamp(nav,p+new Vector3(side*1.21f,-.20f,0),z,Vector3.left,.62f,.21f);
             }
-            nav.Lamp("Chart canopy indirect light",new Color(.78f,.84f,.83f),p-Vector3.up*.58f,10,8);
+            nav.Lamp("Chart canopy indirect light",NereidPracticalBeam.WorkLightColour,p-Vector3.up*.58f,10,8);
             foreach(int side in new[]{-1,1})
             {
                 var console=Part((side<0?"Port":"Starboard")+" navigation binnacle",new(side*3.09f,6.5f,-29.22f));

@@ -15,10 +15,10 @@ namespace Raid.Nereid.Editor
                 optics.Ring(black,u=>Side(side,Mix(-7.68f,7.57f,u),.36f)+Vector3.right*side*.086f,.147f,9);
                 foreach(float station in new[]{-6.66f,5.35f})
                     optics.Ring(amber,u=>Side(side,station+.56f*u,.36f)+Vector3.right*side*.206f,.056f,1);
-                foreach(float z in new[]{-6.53f,5.49f})
+                foreach(float z in new[]{-7.72f,5.49f})
                 {
-                    Vector3 at=Lower(side,z,.89f);
-                    Vector3 facing=new Vector3(side*.81f,-.56f,.13f).normalized;
+                    Vector3 at=Lower(side,z,.24f);
+                    Vector3 facing=new Vector3(-side*.14f,-1,.06f).normalized;
                     Vector3 across=Vector3.Cross(facing,Vector3.up).normalized;
                     Vector3 up=Vector3.Cross(across,facing);
                     Vector3 Rim(float t)=>across*.72f*Mathf.Cos(t*2*Mathf.PI)+up*.29f*Mathf.Sin(t*2*Mathf.PI);
@@ -29,8 +29,8 @@ namespace Raid.Nereid.Editor
                     var light=new GameObject("Downward work beam").AddComponent<Light>();
                     light.transform.SetParent(optics.node,false);light.transform.localPosition=at+facing*.29f-optics.node.localPosition;
                     light.transform.localRotation=Quaternion.LookRotation(facing);light.type=LightType.Spot;
-                    light.spotAngle=54;light.innerSpotAngle=26;light.range=24;light.color=new(1,.77f,.52f);
-                    light.intensity=180;light.shadows=LightShadows.None;
+                    light.spotAngle=78;light.innerSpotAngle=42;light.range=27;light.color=NereidPracticalBeam.WorkLightColour;
+                    light.intensity=245;light.shadows=LightShadows.None;
                     if (z < 0) FitBeam(light);
                 }
                 PaintMark(side);
@@ -73,7 +73,7 @@ namespace Raid.Nereid.Editor
             wash.transform.localPosition = source - collar.node.localPosition;
             wash.transform.localRotation = Quaternion.LookRotation(new Vector3(11.20f,.12f,-14.64f)-source);
             wash.type=LightType.Spot;wash.range=12;wash.spotAngle=88;wash.innerSpotAngle=49;
-            wash.color=new Color(1f,.74f,.49f);wash.intensity=180;wash.shadows=LightShadows.None;
+            wash.color=NereidPracticalBeam.WorkLightColour;wash.intensity=180;wash.shadows=LightShadows.None;
         }
 
         static void FitBeam(Light fixture)

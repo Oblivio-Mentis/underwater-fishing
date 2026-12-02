@@ -26,7 +26,7 @@ Material:
     m_Ints: []
     m_Floats: []
     m_Colors:
-    - _Watch: {r: 0.39, g: 0.72, b: 0.70, a: 1}
+    - _Watch: {r: 0.63, g: 0.66, b: 0.68, a: 1}
     - _Amber: {r: 1.18, g: 0.57, b: 0.15, a: 1}
     - _Red: {r: 1.46, g: 0.20, b: 0.09, a: 1}
   m_BuildTextureStacks: []

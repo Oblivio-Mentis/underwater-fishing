@@ -92,7 +92,7 @@ namespace Raid.Nereid.Editor
                 s.Box(m.frame,new(.22f,3.32f,z),new(1.75f,.23f,.50f));
                 s.Box(m.steel,new(.22f,3.172f,z),new(1.61f,.09f,.39f));
                 s.Box(m.warm,new(.22f,3.114f,z),new(1.45f,.030f,.25f));
-                s.Lamp("Service deck downlight",new Color(.95f,.82f,.65f),new(.22f,2.10f,z),13f,8.2f);
+                s.Lamp("Service deck downlight",NereidPracticalBeam.WorkLightColour,new(.22f,2.10f,z),13f,8.2f);
             }
             StoreWorkshopMesh(s,"service deck covers");
         }
@@ -127,7 +127,7 @@ namespace Raid.Nereid.Editor
             // High grab rail and foot guard protect the service side from passing crew.
             Pipe(s,m.ochre,.032f,new(-.98f,.25f,-.47f),new(-.98f,1.30f,-.47f),
                 new(-.83f,1.44f,-.47f),new(.82f,1.44f,-.47f),new(.99f,1.28f,-.47f),new(.99f,.25f,-.47f));
-            s.Lamp("Pump service bounce",new Color(.69f,.83f,.89f),new(0,1.75f,.82f),3.4f,3.4f);
+            s.Lamp("Pump service bounce",NereidPracticalBeam.WorkLightColour,new(0,1.75f,.82f),3.4f,3.4f);
             StoreWorkshopMesh(s,"proof pump");
         }
 
@@ -168,7 +168,7 @@ namespace Raid.Nereid.Editor
             s.Beam(m.rubber,new(.68f,1.13f,.51f),new(.86f,1.35f,.51f),.035f,.035f);
             s.Box(m.frame,new(0,2.69f,-.12f),new(3.17f,.12f,.52f));
             s.Box(m.warm,new(0,2.616f,.012f),new(2.54f,.036f,.104f));
-            s.Lamp("Repair work light",new Color(1,.81f,.60f),new(0,1.91f,.80f),5.2f,3.2f);
+            s.Lamp("Repair work light",NereidPracticalBeam.WorkLightColour,new(0,1.91f,.80f),5.2f,3.2f);
             StoreWorkshopMesh(s,"valve bench");
         }
 

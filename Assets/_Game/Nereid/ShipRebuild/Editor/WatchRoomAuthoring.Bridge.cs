@@ -75,7 +75,7 @@ namespace Raid.Nereid.Editor
                 topo.Box(frame,p,new(.19f,.23f,.16f),default,.044f);
                 topo.Box(lamp,p+new Vector3(0,.057f,-.085f),new(.12f,.085f,.035f));
             }
-            topo.Lamp("Chart reading light",new(1,.82f,.61f),c0+new Vector3(.26f,1.37f,-.20f),3f,2.2f);
+            topo.Lamp("Chart reading light",NereidPracticalBeam.WorkLightColour,c0+new Vector3(.26f,1.37f,-.20f),3f,2.2f);
             var illuminator=topo.node.GetComponentInChildren<Light>();
             illuminator.type=LightType.Spot;illuminator.innerSpotAngle=38;illuminator.spotAngle=78;
             illuminator.transform.localRotation=Quaternion.LookRotation(new Vector3(-.14f,-1,.18f));

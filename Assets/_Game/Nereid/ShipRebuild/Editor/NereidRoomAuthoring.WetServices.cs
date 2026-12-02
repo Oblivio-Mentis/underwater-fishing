@@ -37,7 +37,7 @@ namespace Raid.Nereid.Editor
             var lever=arm+n*.060f;
             control.Beam(deck,lever,lever-u*.165f+v*.17f,.066f,.07f);
             control.Tube(ochre,lever-u*.165f+v*.17f,lever-u*.165f+v*.17f+n*.09f,.059f,-1,9);
-            control.Lamp("Pressure gauge wash",new Color(.82f,.86f,.81f),at+new Vector3(-.38f,.51f,.65f),2.8f,4.2f);
+            control.Lamp("Pressure gauge wash",NereidPracticalBeam.WorkLightColour,at+new Vector3(-.38f,.51f,.65f),2.8f,4.2f);
 
         }
 
@@ -68,7 +68,7 @@ namespace Raid.Nereid.Editor
             HoodedLamp(track,center+u*.30f+v*.27f,u,v,.57f,.21f);
             var pad=center+u*.17f-v*.11f;
             Casting(track,pad,u,v,Shield(.97f,.32f,.36f),.057f,rubber,deck,water,.94f);
-            track.Lamp("Bunk reading pool",new Color(.95f,.82f,.63f),a+new Vector3(-.65f,.34f,.35f),3.4f,3.7f);
+            track.Lamp("Bunk reading pool",NereidPracticalBeam.WorkLightColour,a+new Vector3(-.65f,.34f,.35f),3.4f,3.7f);
 
         }
     }

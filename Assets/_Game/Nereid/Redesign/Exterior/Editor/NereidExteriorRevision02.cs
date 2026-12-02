@@ -64,7 +64,7 @@ namespace Raid.Nereid.Editor
             mount.transform.SetLocalPositionAndRotation(location,Quaternion.LookRotation(direction));
             var light = mount.GetComponent<Light>();
             light.type = LightType.Spot;
-            light.color = new Color(1,.68f,.34f);
+            light.color = NereidPracticalBeam.WorkLightColour;
             light.range = range;
             light.spotAngle = angle;
             light.innerSpotAngle = angle*.53f;

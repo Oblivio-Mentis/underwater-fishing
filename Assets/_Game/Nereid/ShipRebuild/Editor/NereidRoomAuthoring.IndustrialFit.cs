@@ -35,7 +35,7 @@ namespace Raid.Nereid.Editor
             }
             BourdonGauge(frame,panel+new Vector3(.96f,.21f,.24f),x,y,.31f,34);
             HoodedLamp(frame,panel+new Vector3(.94f,-.46f,.24f),x,y,.61f,.20f);
-            frame.Lamp("Cargo signal bounce",new Color(.84f,.81f,.71f),panel+new Vector3(.89f,-.32f,.93f),9f,6.5f);
+            frame.Lamp("Cargo signal bounce",NereidPracticalBeam.WorkLightColour,panel+new Vector3(.89f,-.32f,.93f),9f,6.5f);
         }
 
         static void FitContainment()
@@ -71,7 +71,7 @@ namespace Raid.Nereid.Editor
                 HoodedLamp(crown,p+Vector3.down*.30f,Vector3.right,Vector3.forward,.57f,.21f);
                 crown.Beam(steel,new(side*.86f,4.19f,7.80f),new(side*2.57f,4.19f,6.64f),.14f,.15f);
             }
-            crown.Lamp("Containment reflected task light",new Color(.63f,.74f,.79f),new Vector3(-3.27f,3.55f,6.20f),10,7);
+            crown.Lamp("Containment reflected task light",NereidPracticalBeam.WorkLightColour,new Vector3(-3.27f,3.55f,6.20f),10,7);
         }
 
         static void FitEngineering()
@@ -102,7 +102,7 @@ namespace Raid.Nereid.Editor
                 Intake(riser,face+z*.053f,x,Vector3.up,.68f,.38f);
             }
             HoodedLamp(riser,p+new Vector3(.21f,-.43f,.23f),x,Vector3.up,.73f,.19f);
-            riser.Lamp("Service task bounce",new Color(.93f,.83f,.69f),p+new Vector3(.21f,-.38f,.87f),11,8);
+            riser.Lamp("Service task bounce",NereidPracticalBeam.WorkLightColour,p+new Vector3(.21f,-.38f,.87f),11,8);
         }
     }
 }

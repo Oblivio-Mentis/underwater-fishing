@@ -198,9 +198,9 @@ namespace Raid.Nereid.Editor
             ceramic=Make("Ivory ceramic panels",new(.67f,.65f,.57f),.045f,.39f,coat:true);
             deck=Make("Matte graphite deck",new(.25f,.29f,.32f),.19f,.28f,coat:true,floor:true);
             steel=Make("Machined titanium",new(.48f,.53f,.54f),.52f,.43f);
-            ochre=Make("Rescue ochre",new(.80f,.51f,.20f),.075f,.32f,coat:true);
-            warm=Make("Amber work light",new(0.97f,0.72f,0.445f),0.02f,0.44f,1.56f);
-            cyan=Make("Reservoir teal light",new(0.43f,0.68f,0.69f),0.015f,0.42f,1.18f);
+            ochre=Make("Rescue ochre",new(.42f,.473f,.492f),.075f,.32f,coat:true);
+            warm=Make("Amber work light",new(.88f,.925f,.96f),0.02f,0.44f,1.56f);
+            cyan=Make("Reservoir teal light",new(.74f,.80f,.83f),0.015f,0.42f,1.18f);
             alarm=Make("Containment signal",new(0.78f,0.24f,0.13f),0.08f,0.33f,1.46f);
             rubber=Make("Reinforced hose rubber",new(.040f,.063f,.068f),.04f,.27f);
             glass=Make("Laminated observation glass",new(.22f,.58f,.64f,.13f),.06f,.82f,transparent:true);

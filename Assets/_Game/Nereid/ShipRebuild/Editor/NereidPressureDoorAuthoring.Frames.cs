@@ -204,7 +204,7 @@ namespace Raid.Nereid.Editor
             }
             c.Box(Iron,new(0,top-.012f,depth*.56f),new(.92f,.16f,.37f));
             c.Box(Finish("Dispatch key inlay"),new(0,top-.104f,depth*.56f),new(.69f,.036f,.21f));
-            c.Lamp("Berth service light",new Color(1f,.79f,.56f),new(0,top-.21f,depth*.56f),.95f,3.4f);
+            c.Lamp("Berth service light",NereidPracticalBeam.WorkLightColour,new(0,top-.21f,depth*.56f),.95f,3.4f);
             c.Store(Root+"/Meshes/Berth shelter return.asset");
         }
 

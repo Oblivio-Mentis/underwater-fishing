@@ -56,7 +56,7 @@ namespace Raid.Nereid.Editor
             {
                 float z=-14.85f+i*2.76f;
                 canopy.Beam(steel,new(-5.67f,3.56f,z),new(5.67f,3.56f,z),.12f,.18f);
-                LightStrip(canopy,new(i%2==0?1.79f:-1.49f,3.38f,z),1.06f,warm,incandescent,39);
+                LightStrip(canopy,new(i%2==0?1.79f:-1.49f,3.38f,z),1.06f,warm,NereidPracticalBeam.WorkLightColour,39);
             }
             // Source props remain nested model prefabs so their mesh importers and material slots can be changed.
             Model(Expedition+"Prop_Crate4.fbx","Latched transit case",new(-5.24f,.41f,-12.08f),new(.93f,.77f,.98f),ochre,-4);
@@ -97,7 +97,7 @@ namespace Raid.Nereid.Editor
                 bench.Tube(steel,upper,upper+axis*.14f,.071f,.009f);
                 bench.Beam(rubber,lower,lower+new Vector3(0,-.09f,-.17f),.074f,.11f);
             }
-            LightStrip(bench,new(3.20f,2.82f,-18.60f),.72f,warm,incandescent,36);
+            LightStrip(bench,new(3.20f,2.82f,-18.60f),.72f,warm,NereidPracticalBeam.WorkLightColour,36);
             Model(Expedition+"Prop_AccessPoint.fbx","Workshop battery cabinet",new(.87f,.73f,-24.39f),new(1.03f,1.43f,.53f),enamel);
             var rack=Part("Diving equipment drying rack",new(-.60f,1.04f,-24.47f));
             rack.Box(ochre,new(-.65f,1.89f,-24.53f),new(2.26f,.13f,.21f));
@@ -114,7 +114,7 @@ namespace Raid.Nereid.Editor
                     rack.Box(ochre,new(x+side*.12f,.29f,-24.37f),new(.17f,.087f,.29f));
                 }
             }
-            LightStrip(rack,new(-.65f,2.25f,-24.20f),1.74f,warm,incandescent,28);
+            LightStrip(rack,new(-.65f,2.25f,-24.20f),1.74f,warm,NereidPracticalBeam.WorkLightColour,28);
         }
 
         static void CommandBridge()
@@ -130,7 +130,7 @@ namespace Raid.Nereid.Editor
             for(int i=0;i<5;i++)panorama.Beam(steel,new(-4.27f+i*2.14f,5.35f,-30.42f),new(-4.27f+i*2.14f,6.88f,-30.42f),.083f,.14f);
             var crown=Part("Chart room crown",new(0,7.38f,-27.64f));
             crown.Slab(hull,new(0,7.52f,-27.65f),new(8.73f,.22f,5.66f));
-            foreach(int d in new[]{-1,1})LightStrip(crown,new(d*2.64f,7.29f,-27.82f),1.35f,warm,incandescent,28);
+            foreach(int d in new[]{-1,1})LightStrip(crown,new(d*2.64f,7.29f,-27.82f),1.35f,warm,NereidPracticalBeam.WorkLightColour,28);
             // Full headroom over the landing, split wall flanks leave the proper stair aperture.
             crown.Slab(enamel,new(1.425f,6.15f,-24.73f),new(5.82f,2.60f,.19f));
             crown.Slab(enamel,new(-3.98f,6.15f,-24.73f),new(.70f,2.60f,.19f));
