@@ -36,6 +36,7 @@ namespace Raid
             camera.CopyFrom(host.GetComponentInChildren<Camera>());
             camera.enabled=false;
             camera.fieldOfView=61;
+            bool record=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-raid-record-kraken")>=0;
 
             try
             {
@@ -43,8 +44,16 @@ namespace Raid
                 host.Teleport(origin+forward*3.5f-Vector3.up*.9f);
                 if(peer)peer.Teleport(origin+forward*5f+right*4.6f-Vector3.up*.9f);
                 host.LookAtConsole(origin);
-                if(world.Team.TechRank("charge","unlock")==0)
-                    world.Team.techPurchases.Add(new TechPurchase{item="charge",upgrade="unlock",rank=1});
+                if(record)FishingRecorder.Begin(Path.Combine(output,"breath-film"),6,24,true);
+                void EquipTrialCrew(SkillId skill)
+                {
+                    if(world.Team.teamSkills.Contains(skill))return;
+                    foreach(var prerequisite in SkillTreeDefinition.Dependencies(skill))
+                        EquipTrialCrew(prerequisite);
+                    world.Team.teamSkills.Add(skill);
+                }
+                EquipTrialCrew(SkillTreeDefinition.Id(TechCatalog.Find("charge").Upgrade("unlock").Perk.Line,1));
+                Check(world.Team.TechRank("charge","unlock")>0,"The trial crew has the live charge blueprint");
                 var start=intake.position-intake.forward*1.65f;
                 var charge=Stage("charge",start);
                 charge.mode="fuse";charge.timer=3.7f;charge.anchor=intake.forward*10;
@@ -83,9 +92,12 @@ namespace Raid
                 BowFrame(camera,factory.processorIntake.position+Vector3.up*.82f+right*.58f+forward*1.64f,
                     factory.processorIntake.position+Vector3.down*.12f,"grinder-fragments.png");
                 yield return Wait("processing batch finishes",()=>!world.FishRoute.active,7);
-                int foodBefore=world.Team.offeringPoints;
+                int cycle=world.Team.feedingCycle;
+                host.Teleport(origin+forward*4+right*1.1f-Vector3.up*.4f);
+                host.LookAtConsole(origin);
                 yield return StageTransfer(factory,true);
                 yield return Wait("water reaches the final feeding sight glass",()=>factory.Elapsed>6.9f,13);
+                if(record)FishingRecorder.Begin(Path.Combine(output,"meal-film"),5,24,true);
                 Check(VisiblePipeWater(factory.feedRoute),"Water fills the feeding sight glass from the inside");
                 Check(JoinedPipeWater(factory.feedRoute),"The feeding pipe bore shares actual mesh faces with the falling water");
                 var barrier=mouth.Find("Mouth concealed throat barrier");
@@ -111,13 +123,14 @@ namespace Raid
                 Vector4 flow=discharge.GetVector("_Window");
                 Check(runningWater.enabled && flow.x>flow.z+flow.w && flow.y<flow.z+flow.w,
                     "The same water surface keeps pouring after the final fish reaches the mouth");
-                Check(world.Team.offeringPoints>foodBefore &&
+                Check(world.Team.feedingCycle>cycle && world.Team.feedingHistory.Count>0 &&
+                    world.Team.feedingHistory[world.Team.feedingHistory.Count-1].actualFed>0 &&
                     !world.Team.tank.Exists(fish=>fish.id>=81000 && fish.id<=81013),
-                    "Both routed batches completed and the fed fish contributed to the offering");
+                    "Both batches left the reservoir and the completed feeding recorded the fish");
                 Check(world.TrialBowSave(),"The completed batches left a valid campaign ledger");
                 report.screenshot="kraken-fire.png";
             }
-            finally { if(camera)Destroy(camera.gameObject); }
+            finally { if(record)FishingRecorder.Stop(); if(camera)Destroy(camera.gameObject); }
         }
 
         static bool VisiblePipeWater(Nereid.NereidPipeRoute route)
@@ -176,6 +189,11 @@ namespace Raid
 
         internal bool StageBowTransfer(bool feeding)
         {
+            if(feeding && !CanBeginFeeding)
+            {
+                team.BeginFeedingDay(progression,FeedingRoll);
+                team.TickFeedingCycle(team.feedingTimer.hiddenFeedingTime+1,CountAvailableFood(),false,progression,FeedingRoll);
+            }
             int first=feeding?81010:81000;
             var destination=feeding?CatchDestination.Feed:CatchDestination.Process;
             for(int n=0;n<4;n++)
