@@ -17,11 +17,16 @@ namespace Raid.UI
         public Button backButton;
         public UiSkillNodeView nodePrefab;
         public SkillWires wires;
-        public Sprite[] branchIcons, harpoonComponents;
+        public Sprite[] branchIcons, harpoonComponents, resourceMarks;
+        public Texture2D marksTexture;
+        SkillMarks marks;
+        void OnDestroy() { marks?.Dispose(); if(ink) Destroy(ink); }
+        public Material armMaterial;
+        public TextAsset perkIconKeys;
         public Button hubBack, previousColumn, nextColumn, zoomIn, zoomOut, centerGraph;
         public SkillGraphPan graphInput;
         public UiSoundFeedback sound;
-        public Color personalAccent = new(.72f, .25f, .31f), teamAccent = new(.25f, .57f, .78f), technologyAccent = new(.57f, .36f, .78f);
+        public Color personalAccent = new(.72f, .25f, .31f), teamAccent = new Color32(243, 205, 74, 255), technologyAccent = new(.57f, .36f, .78f);
         public float transitionSeconds = .28f;
         [Header("Branch layout in monitor pixels")]
         [Min(1)] public float columnSpacing = 246, rowSpacing = 165;
@@ -46,6 +51,9 @@ namespace Raid.UI
             if (enteringPage) enteringPage.alpha = 1;
             enteringPage = hubPage.gameObject.activeSelf ? hubContent : branchContent;
             transitionStarted = Time.unscaledTime;
+            if (branch >= 0 && !App.Settings.reduceInterfaceMotion)
+                foreach (var node in nodes)
+                    if (node.gameObject.activeSelf) node.Reveal(false, Mathf.Clamp01((((RectTransform)node.transform).anchoredPosition.x + 450) / 900) * .14f);
             UpdatePageTransition();
         }
 
@@ -69,24 +77,75 @@ namespace Raid.UI
         }
         RectTransform mouthArt;
         CanvasRenderer mouthGlow;
-        // The V6 hub shows a different number of choices on each page. The equipment
-        // controls occupy the lower right, so their page uses the upper arc.
+        Material ink;
+        readonly Vector4[] pulses = new Vector4[12];
+        int hovered = -1, lastChoice = -1;
+        bool reducedMotion;
+        Image echo;
+        float echoEnd;
+
         void ArrangeHub(int count, bool equipment = false)
         {
-            for (int i = 0; i < count; i++)
+            // Reserve the bottom band for rig controls only on equipment pages.
+            var origin = new Vector2(0, equipment ? -15 : -26);
+            mouthArt.anchoredPosition = origin;
+            float radius = count >= 5 ? 102 : count == 4 ? 113 : 131;
+            float height = count >= 5 ? 66 : 77;
+            for (int i=0;i<count;i++)
             {
-                float angle = equipment ? Mathf.Lerp(155, 25, count == 1 ? .5f : i / (count - 1f))
-                    : 180f - (i + (count == 4 || count == 6 ? .5f : 0f)) * 360f / count;
-                float radians = angle * Mathf.Deg2Rad;
-                Vector2 radius = new(Mathf.Cos(radians) * 403, Mathf.Sin(radians) * 221);
-                var category = categories[i];
-                var point = (RectTransform)category.transform;
-                point.anchoredPosition = mouthArt.anchoredPosition + radius;
-                var arm = category.tentacle.rectTransform;
-                arm.anchoredPosition = -radius + radius.normalized * 79;
-                arm.sizeDelta = new Vector2(158, radius.magnitude + 5);
-                arm.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(-radius.x, radius.y) * Mathf.Rad2Deg);
+                float angle = count == 1 ? 0 : count == 2 ? 180 - i*180 :
+                    count == 3 ? 180-i*120 : 180-(i+.5f)*360/count;
+                if(equipment && count>1) angle = count==2 ? 167-154*i : 170-160*i/(count-1f);
+                float radians=angle*Mathf.Deg2Rad;
+                Vector2 offset=new(Mathf.Cos(radians)*(count==1?307:400),Mathf.Sin(radians)*(equipment?120:count>=5?192:161));
+                var c=categories[i];
+                ((RectTransform)c.transform).anchoredPosition=origin+offset;
+                c.button.GetComponent<RectTransform>().sizeDelta=new Vector2(radius*1.74f,height*1.66f);
+                var art=c.tentacle.rectTransform;
+                art.pivot=Vector2.one*.5f;
+                art.anchoredPosition=-offset;
+                art.localRotation=Quaternion.identity;
+                art.sizeDelta=new Vector2(1160,660);
+                c.Ink.Layout(offset,new Vector2(radius,height),i);
+                pulses[i]=new Vector4(-100,0,-100,-100);
             }
+            hovered=-1;
+            ink.SetVectorArray("_Signals",pulses);
+        }
+
+        void FocusArm(int index)
+        {
+            if(index==hovered)return;
+            if(hovered>=0){pulses[hovered].y=0;pulses[hovered].w=Time.time;categories[hovered].icon.color=UiTheme.Text;}
+            if(index>=0){pulses[index].x=Time.time;pulses[index].y=1;categories[index].icon.color=Color.white;}
+            hovered=index;
+            ink.SetVectorArray("_Signals",pulses);
+        }
+
+        void TraceArm(int index, bool leaving)
+        {
+            if(index<0 || index>=categories.Length)return;
+            var arm=categories[index].tentacle;
+            if(!arm.gameObject.activeInHierarchy)return;
+            if(leaving && !App.Settings.reduceInterfaceMotion)
+            {
+                if(!echo){
+                    var go=new GameObject("Returning impulse",typeof(RectTransform),typeof(CanvasRenderer),typeof(Image),typeof(TentacleInk));
+                    echo=go.GetComponent<Image>();
+                    echo.raycastTarget=false;
+                    echo.rectTransform.SetParent(hubPage.parent,false);
+                }
+                echo.rectTransform.position=arm.rectTransform.position;
+                echo.rectTransform.rotation=arm.rectTransform.rotation;
+                echo.rectTransform.sizeDelta=arm.rectTransform.sizeDelta;
+                echo.rectTransform.SetAsLastSibling();
+                echo.material=ink;echo.color=arm.color;
+                echo.GetComponent<TentacleInk>().CopyPath(categories[index].Ink);
+                echo.gameObject.SetActive(true);echoEnd=Time.unscaledTime+.31f;
+                pulses[index].z=Time.time;
+            }
+            else pulses[index].x=Time.time;
+            ink.SetVectorArray("_Signals",pulses);
         }
         bool CanHold(UiSkillNodeView view)
         {
@@ -115,6 +174,8 @@ namespace Raid.UI
         public override void Bind(UiRoot app)
         {
             base.Bind(app);
+            marks = new SkillMarks(marksTexture,perkIconKeys);
+            ink=new Material(armMaterial);
             backButton.onClick.AddListener(() => Back());
             hubBack.onClick.AddListener(() => Back());
             previousColumn.onClick.AddListener(() => Pan(Vector2.right * columnSpacing * targetZoom * 2));
@@ -132,6 +193,7 @@ namespace Raid.UI
             {
                 int index = i;
                 categories[i].branch = index;
+                categories[i].tentacle.material=ink;
                 categories[i].button.name="Skill category "+index;
                 categories[i].button.onClick.AddListener(() => OpenCategory(index));
             }
@@ -151,16 +213,18 @@ namespace Raid.UI
             ShowHub();
         }
 
-        internal void Close() => Subscribe(null);
+        internal void Close() { SavePosition(); Subscribe(null); if(echo)echo.gameObject.SetActive(false); }
 
         internal bool Back()
         {
             if (branch >= 0)
             {
+                SavePosition();
                 branch = -1;
                 built = false;
                 if (technologyMode) ShowTechnologyItems(technologyCategory);
                 else ShowHub();
+                TraceArm(lastChoice,false);
                 return true;
             }
             if (technologyMode && technologyCategory >= 0)
@@ -202,7 +266,7 @@ namespace Raid.UI
                 category.caption.color = UiTheme.Text;
                 var accent = key == "technology" ? technologyAccent : key == "team" || index >= 3 ? teamAccent : personalAccent;
                 category.crown.color = category.rim.color = category.tentacle.color = accent;
-                category.icon.sprite = index >= 0 ? CategorySprite(index) : DiveInstruments.Art(key == "team" ? DiveInstruments.Mark.Submarine : DiveInstruments.Mark.Helmet);
+                category.icon.sprite = marks.For(key);
             }
             RefreshTreasury();
             BeginPageTransition();
@@ -211,6 +275,8 @@ namespace Raid.UI
 
         void OpenCategory(int index)
         {
+            lastChoice=index;
+            TraceArm(index,true);
             if (technologyMode)
             {
                 if (technologyCategory < 0 && index < TechnologyCategories.Length) ShowTechnologyItems(index);
@@ -271,10 +337,10 @@ namespace Raid.UI
             var positions = new Dictionary<string, Vector2>();
             var levels = new Dictionary<string, int>();
             var connections = new List<SkillWires.Link>();
-            var sprite = technologyMode ? TechnologySprite(selectedTechnology) : CategorySprite(branch);
+            var sprite = technologyMode ? TechnologySprite(selectedTechnology) : marks.For(BranchSections[branch], CategorySprite(branch));
             var cardSize = ((RectTransform)nodePrefab.transform).sizeDelta;
             float horizontal = Mathf.Max(columnSpacing, cardSize.x + 38);
-            float vertical = Mathf.Max(rowSpacing, cardSize.y + 75);
+            float vertical = Mathf.Max(rowSpacing, cardSize.y + 46);
 
             string[] Parents(PerkDefinition definition) => !string.IsNullOrEmpty(definition.gate)
                 ? new[] { definition.gate } : definition.requires;
@@ -284,52 +350,77 @@ namespace Raid.UI
                 var inputs = gates.TryGetValue(key, out var gate) ? gate.requires : Parents(byKey[key]);
                 return levels[key] = inputs.Length == 0 ? 0 : inputs.Max(Level) + 1;
             }
-            bool Invested(string key) => SkillTreeDefinition.Rank(owned, byKey[key].Line) > 0;
             bool IsFull(string key) => SkillTreeDefinition.Rank(owned, byKey[key].Line) == byKey[key].MaxRank;
-            bool Visible(PerkDefinition definition) => definition.Inputs.Count == 0 || definition.Inputs.Any(Invested) ||
-                definition.Inputs.All(key => byKey[key].Inputs.Count == 0 && !technologyMode);
+            bool Visible(PerkDefinition definition, IReadOnlyList<SkillId> skills) =>
+                SkillTreeDefinition.Rank(skills, definition.Line) > 0 ||
+                definition.Inputs.All(key => SkillTreeDefinition.Rank(skills, byKey[key].Line) >= byKey[key].MaxRank);
 
             foreach (var perk in perks) Level(perk.key);
             foreach (var row in levels.Keys.ToArray().GroupBy(Level).OrderBy(row => row.Key))
             {
-                var keys = row.OrderBy(key => gates.ContainsKey(key) ? perks.Length : Array.IndexOf(perks, byKey[key])).ToArray();
-                for (int i = 0; i < keys.Length; i++)
-                    positions[keys[i]] = new Vector2((i - (keys.Length - 1) * .5f) * horizontal, rootHeight - row.Key * vertical);
+                // Reserve lanes for the entire V6 branch, including its currently hidden frontier.
+                // Each successor prefers its parents' lane. Siblings fan out without moving learned cards.
+                float Preferred(string key)
+                {
+                    if (row.Key == 0) return Array.IndexOf(perks, byKey[key]);
+                    var inputs = gates.TryGetValue(key, out var gate) ? gate.requires : Parents(byKey[key]);
+                    return inputs.Average(parent => positions[parent].x);
+                }
+                var keys = row.OrderBy(Preferred).ToArray();
+                var lanes = keys.Select((key,i) => row.Key == 0 ? (i - (keys.Length - 1) * .5f) * horizontal : Preferred(key)).ToArray();
+                for (int i = 0; i < lanes.Length; )
+                {
+                    int end = i + 1;
+                    float center = lanes[i];
+                    while (end < lanes.Length && lanes[end] < center + (end - i + 1) * horizontal * .5f)
+                    {
+                        center += (lanes[end] - center) / (end - i + 1);
+                        end++;
+                    }
+                    for (int j = i; j < end; j++)
+                        positions[keys[j]] = new Vector2(center + (j - (i + end - 1) * .5f) * horizontal, rootHeight - row.Key * vertical);
+                    i = end;
+                }
             }
 
-            var root = new Vector2(0, rootHeight + vertical);
-            if (!technologyMode) AddStructural(SkillTreeDefinition.Branches[branch].Name, sprite, root);
+            var root = new Vector2(0, rootHeight + cardSize.y * .5f + 84);
+            if (!technologyMode)
+            {
+                int studied = perks.Sum(perk => SkillTreeDefinition.Rank(owned, perk.Line));
+                AddStructural($"Ранги   {studied} / {perks.Sum(perk => perk.MaxRank)}", sprite, root);
+            }
 
             foreach (var gate in gates.Values)
             {
-                if (!positions.ContainsKey(gate.key) || !perks.Any(perk => perk.gate == gate.key && Visible(perk))) continue;
+                if (!positions.ContainsKey(gate.key) || !perks.Any(perk => perk.gate == gate.key && Visible(perk, owned))) continue;
                 AddStructural("Объединение", sprite, positions[gate.key]);
                 foreach (string input in gate.requires)
-                    if (Visible(byKey[input]))
+                    if (Visible(byKey[input], owned))
                         connections.Add(Connect(positions[input], positions[gate.key], false, true, IsFull(input)));
             }
 
             foreach (var definition in perks)
             {
-                if (!Visible(definition)) continue;
+                if (!Visible(definition, owned)) continue;
                 int rank = SkillTreeDefinition.Rank(owned, definition.Line);
                 int prior = SkillTreeDefinition.Rank(displayedOwned, definition.Line);
                 var point = positions[definition.key];
                 var view = AddPerk(definition, rank, point, sprite);
                 if (animateAcquired && rank > prior) Celebrate(view);
                 else if (animateAcquired && rank == 0 && definition.Inputs.Count > 0 &&
-                    !definition.Inputs.Any(key => SkillTreeDefinition.Rank(displayedOwned, byKey[key].Line) > 0))
-                    view.Reveal(App.Settings.reduceInterfaceMotion);
+                    !Visible(definition, displayedOwned))
+                    view.Reveal(App.Settings.reduceInterfaceMotion,.16f);
                 if (definition.Inputs.Count == 0 && !technologyMode)
                     connections.Add(Connect(root, point, true, false, rank > 0));
                 foreach (string parent in Parents(definition))
-                    if (gates.ContainsKey(parent) || Visible(byKey[parent]))
+                    if (gates.ContainsKey(parent) || Visible(byKey[parent], owned))
                         connections.Add(Connect(positions[parent], point, gates.ContainsKey(parent), false, rank > 0));
             }
             displayedOwned.Clear();
             displayedOwned.AddRange(owned);
             wires.SetLinks(connections);
             built = true;
+            UpdateDetail();
         }
 
         SkillWires.Link Connect(Vector2 start, Vector2 end, bool fromCircle, bool toCircle, bool owned)
@@ -370,20 +461,20 @@ namespace Raid.UI
             view.technology = definition.IsTechnology ? selectedTechnology : null;
             view.upgrade = selectedTechnology?.Upgrade(definition.upgrade);
             view.rank = rank;
-            view.caption.text = definition.title + (definition.IsUnlock
-                ? (complete ? " · Открыто" : " · Закрыто") : $"  {rank}/{definition.MaxRank}");
-            view.effect.text = definition.rankDescriptions[complete ? rank - 1 : rank];
-            if (!string.IsNullOrEmpty(definition.blocker)) view.effect.text += "\n" + definition.blocker;
-            view.icon.sprite = icon;
+            view.caption.text = definition.title;
+            view.rankLabel.text = definition.IsUnlock ? (complete ? "ИЗУЧЕНО" : "ОТКРЫТИЕ") :
+                $"РАНГ   {rank} / {definition.MaxRank}";
+            string description = definition.rankDescriptions[complete ? rank - 1 : rank];
+            int split = description.IndexOf(" к ", StringComparison.Ordinal);
+            bool metric = split > 0 && split <= 10 && description.Substring(0, split).Any(char.IsDigit);
+            view.metric.text = metric ? description.Substring(0, split) : "";
+            view.effect.text = metric ? description.Substring(split + 1) : description;
+            view.effect.rectTransform.anchoredPosition = new Vector2(metric ? 56 : 0, 0);
+            view.effect.rectTransform.sizeDelta = new Vector2(metric ? 193 : 307, 52);
+
+            view.icon.sprite = marks.Perk(definition.key,icon);
             view.RootPosition(position);
             view.SetStructural(false);
-            if (definition.IsUnlock)
-            {
-                view.frame.ellipse = true;
-                view.frame.SetVerticesDirty();
-                ((RectTransform)view.transform).sizeDelta = view.CardSize + new Vector2(70, 32);
-                view.outline.enabled = false;
-            }
             view.Purchase = complete ? null : () => Buy(id);
             PresentNode(view, complete, !complete && SkillTreeDefinition.IsAvailable(id, Owned(branch)),
                 complete ? default : SkillTreeDefinition.Get(id).Cost);
@@ -393,28 +484,40 @@ namespace Raid.UI
         void PresentNode(UiSkillNodeView view, bool owned, bool available, MaterialCost cost)
         {
             var money = App.Context.View.Treasury;
-            view.background.color = view.frame.ellipse ? Color.clear : Color.Lerp(UiTheme.Steel,Accent,owned ? .24f : .042f);
+            bool learned = view.rank > 0;
+            view.background.color = Color.Lerp(new Color(.105f,.205f,.23f), Accent, learned ? .29f : .045f);
+            view.icon.color = Color.Lerp(Accent, Color.white, learned ? .59f : .22f);
+            view.rankLabel.color = Color.Lerp(Accent, UiTheme.Text, learned ? .47f : .29f);
             view.button.charge.color=Color.Lerp(Accent,Color.white,.22f);
             view.effect.color = new Color(.82f,.90f,.89f);
-            view.outline.color = owned ? Color.Lerp(Accent, UiTheme.Text, .52f) : Color.Lerp(UiTheme.Panel,Accent,available && money.Covers(cost) && canAct ? .79f : .38f);
+            view.outline.color = owned ? Color.Lerp(Accent, UiTheme.Text, .52f) : Color.Lerp(UiTheme.Panel,Accent,available && money.Covers(cost) && canAct ? .48f : .24f);
             view.frame.color = view.outline.color;
-            view.frame.fill = owned ? .10f : .04f;
+            view.frame.fill = learned ? .16f : .025f;
+            var def=SkillTreeDefinition.Get(view.skill).Definition;
+            string state=owned ? "МАКС." : !canAct ? "ПАУЗА" : !money.Covers(cost) ? "ДЕФИЦИТ" : learned ? "ИЗУЧЕНО" : "ДОСТУПНО";
+            view.rankLabel.text = $"{state}   {view.rank} / {def.MaxRank}";
+            view.wash.color = new Color(Accent.r, Accent.g, Accent.b, learned ? .32f : .14f);
+            view.metric.color = learned ? Color.Lerp(Accent, Color.white, .76f) : UiTheme.Text;
             view.frame.SetVerticesDirty();
             view.button.interactable = available && !owned && money.Covers(cost) && canAct;
             var colors = view.button.colors;
             colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1);
             colors.disabledColor = Color.white;
             view.button.colors = colors;
+            int slot = 0;
             for (int i = 0; i < view.costs.Length; i++)
             {
                 int required = MaterialStrip.Amount(cost, i);
                 Active(view.costs[i], required > 0);
                 Active(view.costIcons[i], required > 0);
                 if (required <= 0) continue;
+                ((RectTransform)view.costs[i].transform.parent).anchoredPosition =
+                    new Vector2(-78 + 155 * (slot % 2), -49 - 27 * (slot / 2));
+                slot++;
                 int current = MaterialStrip.Amount(money, i);
                 view.costs[i].text = UiNumber.Integer(current) + " / " + UiNumber.Grams(required);
                 view.costs[i].color = current < required && !owned ? UiTheme.Amber : UiTheme.Text;
-                view.costIcons[i].sprite = DiveInstruments.Art(MaterialStrip.Icon(i));
+                view.costIcons[i].sprite = i==0 ? marks.For("process.bio1") : resourceMarks[i];
             }
         }
 
@@ -526,8 +629,8 @@ namespace Raid.UI
             var money = App.Context.View.Treasury;
             for (int i = 0; i < treasury.Length; i++)
             {
-                treasury[i].caption.text = MaterialStrip.Label(i);
-                treasury[i].icon.sprite = DiveInstruments.Art(MaterialStrip.Icon(i));
+                treasury[i].caption.text = ReservoirCardArt.ResourceNames[i];
+                treasury[i].icon.sprite = i==0 ? marks.For("process.bio1") : resourceMarks[i];
                 treasury[i].SetBalance(MaterialStrip.Amount(money, i));
             }
         }
@@ -542,6 +645,7 @@ namespace Raid.UI
         {
             targetPan=pan=ClampPan(graph.anchoredPosition+delta,zoom);
             graph.anchoredPosition=pan;
+            UpdateDetail();
         }
 
         internal void Pan(Vector2 delta)
@@ -604,46 +708,84 @@ namespace Raid.UI
             targetPan = ClampPan(-(Vector2)bounds.center * targetZoom, targetZoom);
         }
 
-        void ResetGraph()
+        readonly Dictionary<string,(float scale, Vector2 position)> savedViews = new();
+        string ViewKey => technologyMode ? selectedTechnology?.id : branch.ToString();
+        void SavePosition()
         {
-            var cardSize = ((RectTransform)nodePrefab.transform).sizeDelta;
-            int firstRowCount = 0;
-            foreach (var node in nodes)
-                if (node.gameObject.activeSelf && node.skill != SkillId.None &&
-                    Mathf.Abs(((RectTransform)node.transform).anchoredPosition.y - rootHeight) < 1)
-                    firstRowCount++;
-            float step = Mathf.Max(columnSpacing, cardSize.x + 38);
-            float visibleWidth = cardSize.x + (Mathf.Clamp(firstRowCount, 1, 3) - 1) * step;
-            targetZoom = zoom = Mathf.Min(openingZoom, (graphViewport.rect.width - 30) / visibleWidth);
-            // Keep the first purchasable row in view. Overview is the explicit fit-to-tree action.
-            float rowHeight = Mathf.Max(rowSpacing, ((RectTransform)nodePrefab.transform).sizeDelta.y + 75);
-            float firstRowY = technologyMode ? 0 : graphViewport.rect.height * .5f - 14
-                - (rowHeight + nodePrefab.structuralSize.y * .5f) * zoom;
-            targetPan = pan = ClampPan(new Vector2(openingPan.x, firstRowY - rootHeight * zoom), zoom);
-            graph.localScale = Vector3.one * zoom;
-            graph.anchoredPosition = pan;
+            if(branch>=0 && built && ViewKey!=null) savedViews[ViewKey]=(targetZoom,targetPan);
         }
 
+        void ResetGraph()
+        {
+            if(savedViews.TryGetValue(ViewKey,out var saved))
+            {
+                zoom=targetZoom=saved.scale; pan=targetPan=ClampPan(saved.position,zoom);
+            }
+            else
+            {
+                var size=nodePrefab.CardSize;
+                if(size.x<1)size=((RectTransform)nodePrefab.transform).sizeDelta;
+                float left=float.MaxValue;
+                int count=0;
+                foreach(var n in nodes)
+                {
+                    if(!n.gameObject.activeSelf || n.skill==SkillId.None)continue;
+                    var xy=((RectTransform)n.transform).anchoredPosition;
+                    if(Mathf.Abs(xy.y-rootHeight)>1)continue;
+                    left=Mathf.Min(left,xy.x);count++;
+                }
+                int visible=Mathf.Clamp(count,1,3);
+                float spacing=Mathf.Max(columnSpacing,size.x+38);
+                float availableWidth=graphViewport.rect.width-40;
+                zoom=targetZoom=Mathf.Min(visible==1?1.58f:visible==2?1.34f:1.04f,availableWidth/(size.x+(visible-1)*spacing));
+                float x=count>visible ? -(left+(visible-1)*spacing*.5f)*zoom : 0;
+                pan=targetPan=ClampPan(new Vector2(x, -rootHeight*zoom+(technologyMode ? 0 : -18)),zoom);
+            }
+            graph.localScale=Vector3.one*zoom;graph.anchoredPosition=pan;
+            UpdateDetail();
+        }
+
+        void UpdateDetail()
+        {
+            float detail=Mathf.SmoothStep(0,1,(zoom-.64f)/.22f);
+            foreach(var node in nodes)
+                if(node.isActiveAndEnabled && node.skill!=SkillId.None) node.Detail(detail);
+            var b=GraphBounds();
+            float left=b.min.x*zoom+pan.x,right=b.max.x*zoom+pan.x;
+            float half=graphViewport.rect.width*.5f;
+            previousColumn.interactable=left < -half+2;
+            nextColumn.interactable=right > half-2;
+        }
         internal void Animate(float dt)
         {
             if (!gameObject.activeInHierarchy) return;
             UpdatePageTransition();
+            if(echo && echo.gameObject.activeSelf){
+                float alpha=Mathf.Clamp01((echoEnd-Time.unscaledTime)/.31f);
+                echo.canvasRenderer.SetAlpha(alpha*.74f);
+                if(alpha<=0)echo.gameObject.SetActive(false);
+            }
             if(hubPage.gameObject.activeSelf)
             {
-                float wave=App.Settings.reduceInterfaceMotion ? 0 : Mathf.Sin(Time.unscaledTime*1.05f);
-                mouthGlow.SetAlpha(.82f + .12f * wave);
-                bool anyHover = false;
-                foreach (var category in categories)
-                    anyHover |= category.gameObject.activeSelf && category.Hovered;
-                foreach(var category in categories)
-                    if(category.gameObject.activeSelf) category.Animate(dt,wave,anyHover);
+                bool still=App.Settings.reduceInterfaceMotion;
+                if(still!=reducedMotion){ink.SetFloat("_Still",still?1:0);reducedMotion=still;}
+                float wave=still ? 0 : Mathf.Sin(Time.time*.805f);
+                mouthGlow.SetAlpha(.76f+.10f*wave);
+                int pointed=-1;
+                for(int i=0;i<categories.Length;i++)
+                    if(categories[i].gameObject.activeSelf && categories[i].Hovered)pointed=i;
+                FocusArm(pointed);
                 return;
             }
+            if(zoom==targetZoom && pan==targetPan)return;
             float blend = App.Settings.reduceInterfaceMotion ? 1 : 1 - Mathf.Exp(-16 * dt);
             zoom = Mathf.Lerp(zoom, targetZoom, blend);
             pan = Vector2.Lerp(pan, targetPan, blend);
+            if(Mathf.Abs(zoom-targetZoom)<.0008f)zoom=targetZoom;
+            if((pan-targetPan).sqrMagnitude<.015f)pan=targetPan;
             graph.localScale = Vector3.one * zoom;
             graph.anchoredPosition = pan;
+            UpdateDetail();
         }
     }
 
@@ -660,7 +802,9 @@ namespace Raid.UI
             view.outline.sprite = structural ? view.structuralOutline : view.cardOutline;
             view.background.type = view.outline.type = Image.Type.Sliced;
             view.frame.ellipse = false;
-            view.frame.corner = structural ? 22 : 10;
+            view.frame.enabled = !structural;
+            view.background.enabled = !structural;
+            view.frame.corner = 12;
             view.frame.SetVerticesDirty();
             var separate = view.structuralIcon && view.structuralCaption;
             if (separate)
@@ -672,13 +816,14 @@ namespace Raid.UI
                 }
                 view.structuralIcon.gameObject.SetActive(structural);
                 view.structuralCaption.gameObject.SetActive(structural);
-                bool trapCard = !structural && view.technology?.id is ("trap" or "cage");
-                bool device = !structural && view.technology != null && view.upgrade?.id == "unlock";
-                view.icon.gameObject.SetActive(trapCard || device);
-                view.caption.margin = new Vector4(trapCard || device ? view.iconCaptionInset : 0, 0, 0, 0);
+                view.icon.gameObject.SetActive(!structural);
+                view.rankLabel.gameObject.SetActive(!structural);
+                view.metric.gameObject.SetActive(!structural);
+                view.wash.enabled = !structural;
+                view.caption.margin = Vector4.zero;
                 view.caption.gameObject.SetActive(!structural);
             }
-            view.transform.Find("Cost divider")?.gameObject.SetActive(false);
+            view.transform.Find("Cost divider")?.gameObject.SetActive(!structural && view.rank < (SkillTreeDefinition.Get(view.skill)?.Definition.MaxRank ?? 0));
             view.effect.gameObject.SetActive(!structural);
             foreach (var cost in view.costs) cost.transform.parent.gameObject.SetActive(!structural);
         }

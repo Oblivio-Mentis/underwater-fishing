@@ -45,7 +45,7 @@ namespace Raid.UI
                 if (i >= TechnologyCategories.Length) continue;
                 categories[i].caption.text = TechnologyCategories[i];
                 categories[i].crown.color = categories[i].rim.color = categories[i].tentacle.color = technologyAccent;
-                categories[i].icon.sprite = DiveInstruments.Art(i == 0 ? DiveInstruments.Mark.Spear : i == 1 ? DiveInstruments.Mark.Ray : i == 2 ? DiveInstruments.Mark.Jaw : DiveInstruments.Mark.Wrench);
+                categories[i].icon.sprite = marks.For(i == 0 ? "active" : i == 1 ? "passive" : i == 2 ? "hunt" : "industry");
             }
             BeginPageTransition();
             sound?.PlayOpen();
@@ -92,7 +92,7 @@ namespace Raid.UI
 
         Sprite TechnologySprite(TechItem item)
         {
-            return DiveInstruments.PackIcon(item.id) ?? DiveInstruments.InventionIcon(item.id);
+            return marks.For(item.id, DiveInstruments.InventionIcon(item.id));
         }
 
         void BrowseRig(int delta)
