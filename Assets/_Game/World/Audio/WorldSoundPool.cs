@@ -6,6 +6,8 @@ namespace Raid
     public sealed class WorldSoundPool : MonoBehaviour
     {
         const int Capacity = 12;
+        const int DangerReserve = 2;
+        const int DangerPriority = 64;
         sealed class Slot
         {
             public AudioSource source;
@@ -14,11 +16,16 @@ namespace Raid
             public Transform anchor;
             public WorldSoundBank.Cue cue;
             public float weight, envelope, barrierGain, cutoff, wetMix, nextProbe;
-            public int renewed;
+            public int renewed, started;
         }
 
         readonly Slot[] slots = new Slot[Capacity];
-        readonly RaycastHit[] hits = new RaycastHit[12];
+        readonly RaycastHit[] hits = new RaycastHit[32];
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal readonly int[] ShotRequests = new int[System.Enum.GetValues(typeof(WorldSound)).Length];
+        internal readonly int[] Starts = new int[System.Enum.GetValues(typeof(WorldSound)).Length];
+        internal int Preemptions { get; private set; }
+#endif
         WorldSoundBank bank;
         int cursor;
         Camera eye;
@@ -63,6 +70,9 @@ namespace Raid
 
         internal void Shot(WorldSound id, Vector3 position, float weight = 1f, AudioClip clip = null)
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            ShotRequests[(int)id]++;
+#endif
             Request(id, position, null, weight, clip, false);
         }
 
@@ -77,12 +87,16 @@ namespace Raid
             if (!bank || UI.UiInputGate.WorldLoading || !eye || weight <= 0f) return;
             var cue = bank.Find(id);
             if (cue == null || cue.loop != loop) return;
-            if (!clip) clip = cue.clip;
+            if (cue.clip) clip = cue.clip;
             if (!clip || (cue.spatialBlend > .99f && (eye.transform.position-position).sqrMagnitude >= cue.far*cue.far)) return;
-            Slot free = null, lessImportant = null;
+            bool danger = cue.priority <= DangerPriority;
+            Slot free = null, victim = null, oldestSame = null;
             int count = 0;
-            foreach (var item in slots)
+            for (int i = 0; i < slots.Length; i++)
             {
+                if (!danger && i >= Capacity - DangerReserve) break;
+                var item = slots[i];
+                if (item.cue != null && !item.source.isPlaying) Stop(item);
                 if (item.cue == cue)
                 {
                     if (loop && item.anchor == anchor)
@@ -92,15 +106,22 @@ namespace Raid
                         return;
                     }
                     count++;
+                    if (oldestSame == null || item.started < oldestSame.started) oldestSame = item;
                 }
                 if (item.cue == null) free ??= item;
-                else if (item.cue.priority > cue.priority &&
-                    (lessImportant == null || item.cue.priority > lessImportant.cue.priority))
-                    lessImportant = item;
+                else if ((item.cue.priority > cue.priority || danger) &&
+                    (victim == null || item.cue.priority > victim.cue.priority ||
+                    (item.cue.priority == victim.cue.priority && item.started < victim.started)))
+                    victim = item;
             }
-            if (count >= cue.instances) return;
-            var slot = free ?? lessImportant;
+            // At its per-event cap a fresh danger transient replaces its oldest instance.
+            // Other events cannot consume the two reserved voices.
+            var slot = count < cue.instances ? free ?? victim : danger && !loop ? oldestSame : null;
             if (slot == null) return;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (slot.cue != null) Preemptions++;
+            Starts[(int)id]++;
+#endif
             var source = slot.source;
             source.Stop();
             slot.anchor = anchor;
@@ -108,6 +129,7 @@ namespace Raid
             slot.weight = Mathf.Clamp01(weight);
             slot.envelope = loop ? 0 : 1;
             slot.renewed = Time.frameCount;
+            slot.started = Time.frameCount;
             slot.nextProbe = 0;
             slot.barrierGain = 1;
             source.transform.position = position;
@@ -197,7 +219,7 @@ namespace Raid
                 var delta = pos - listener;
                 float distance = delta.magnitude;
                 if (distance >= slot.cue.far) continue;
-                bool blocked = slot.cue.occlusion && IsBlocked(listener, delta, distance);
+                bool blocked = slot.cue.occlusion && WorldAcoustics.Obstructed(listener, pos, hits, bank.obstructionLayers);
                 float sourceWet = WorldAcoustics.Wetness(pos);
                 slot.wetMix = bank.interiorReflection * (1 - listenerWet) * (1 - sourceWet);
                 slot.cutoff = WorldAcoustics.Cutoff(listenerWet, sourceWet,
@@ -205,23 +227,6 @@ namespace Raid
                 slot.barrierGain = (blocked ? .76f : 1f) * Mathf.Lerp(1f, .84f, Mathf.Abs(sourceWet - listenerWet));
                 return;
             }
-        }
-
-        bool IsBlocked(Vector3 origin, Vector3 delta, float distance)
-        {
-            if (distance < .8f) return false;
-            var direction = delta / distance;
-            int count = Physics.RaycastNonAlloc(origin + direction * .3f, direction, hits,
-                distance - .65f, bank.obstructionLayers, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < count; i++)
-            {
-                var collider = hits[i].collider;
-                if (collider.attachedRigidbody || collider.GetComponentInParent<DiverMotor>() ||
-                    collider.GetComponentInParent<FishActor>()) continue;
-                if (collider.GetComponentInParent<Nereid.NereidVessel>() ||
-                    collider.GetComponentInParent<Nereid.ProceduralReef>()) return true;
-            }
-            return false;
         }
 
         static void Stop(Slot slot)

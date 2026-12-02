@@ -23,13 +23,12 @@ namespace Raid
                 bool active = state.AnglerStage is ThreatDirector.HuntStage.Circle or ThreatDirector.HuntStage.Display
                     or ThreatDirector.HuntStage.Pursuit;
                 float stroke = Mathf.SmoothStep(0, 1, Mathf.Clamp01((Mathf.Sin(Time.time * 1.32f) + .19f) * 1.4f));
-                if (profile.bodyWash)
-                    sounds.Loop(WorldSound.PredatorWash, body, profile.reefVolume * (.1f + stroke * .5f), profile.bodyWash);
-                if (hasSnapshot && state.BiteSequence != lastBite && profile.jawImpact)
+                sounds.Loop(WorldSound.PredatorWash, body, profile.reefVolume * (.1f + stroke * .5f), profile.bodyWash);
+                if (hasSnapshot && state.BiteSequence != lastBite)
                     sounds.Shot(WorldSound.PredatorBite, position, profile.reefVolume, profile.jawImpact);
-                else if (hasSnapshot && state.AnglerStage == ThreatDirector.HuntStage.Pursuit && previous != state.AnglerStage && profile.rushingWater)
+                else if (hasSnapshot && state.AnglerStage == ThreatDirector.HuntStage.Pursuit && previous != state.AnglerStage)
                     sounds.Shot(WorldSound.PredatorRush, position, profile.reefVolume, profile.rushingWater);
-                else if (hasSnapshot && !active && Time.time >= callAt && profile.farCall &&
+                else if (hasSnapshot && !active && Time.time >= callAt &&
                     (diver.transform.position - position).sqrMagnitude > 36)
                 {
                     sounds.Shot(WorldSound.PredatorCall, position, profile.reefVolume, profile.farCall);

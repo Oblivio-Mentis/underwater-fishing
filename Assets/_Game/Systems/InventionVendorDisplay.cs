@@ -147,7 +147,7 @@ namespace Raid
             dispatching=TechCatalog.Find(item);
             RefreshReadout();
             until=Time.unscaledTime+.8f;
-            if (sound && RaidWorld.Instance?.Sounds is WorldSoundPool sounds)
+            if (RaidWorld.Instance?.Sounds is WorldSoundPool sounds)
                 sounds.Shot(WorldSound.VendorDispatch, audioCue ? audioCue.transform.position : transform.position, 1f, sound);
             else if (audioCue && sound)
                 audioCue.PlayOneShot(sound, .55f);
