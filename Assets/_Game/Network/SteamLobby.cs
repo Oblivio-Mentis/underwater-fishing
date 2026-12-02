@@ -45,9 +45,11 @@ namespace Raid
             id = State == Phase.Prepared && OwnsLobby() ? LobbyId : "";
             return id.Length > 0;
         }
-        public bool ContainsMember(string address)
+        internal CSteamID VoiceRoom => currentLobby;
+        public bool ContainsMember(string address) => ulong.TryParse(address,out ulong id) && ContainsMember(id);
+        internal bool ContainsMember(ulong id)
         {
-            if(!initialized || !currentLobby.IsValid() || !ulong.TryParse(address,out ulong id)) return false;
+            if(!initialized || !currentLobby.IsLobby() || id==0) return false;
             int count=SteamMatchmaking.GetNumLobbyMembers(currentLobby);
             for(int i=0;i<count;i++) if(SteamMatchmaking.GetLobbyMemberByIndex(currentLobby,i).m_SteamID==id) return true;
             return false;
@@ -300,6 +302,7 @@ namespace Raid
 
         public void Leave()
         {
+            session?.Voice?.LeaveRoom();
             ++generation;
             CSteamID oldLobby = currentLobby;
             if (OwnsLobby()) {
@@ -383,6 +386,7 @@ namespace Raid
             overlayChanged?.Dispose();
             disconnected?.Dispose();
             kicked?.Dispose();
+            session?.Voice?.Shutdown();
             if (initialized) SteamAPI.Shutdown();
             initialized = false;
         }

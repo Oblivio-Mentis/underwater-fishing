@@ -11,6 +11,9 @@ namespace Raid.UI
         public UiSoundSet defaults;
         float nextChangeAt;
 
+        public AudioMixerGroup VoiceGroup { get; private set; }
+        internal float VoiceGain => targetVoice;
+        float currentVoice=1, targetVoice=1;
         public AudioClip score;
         AudioSource musicSource;
         AudioListener menuListener;
@@ -30,7 +33,11 @@ namespace Raid.UI
             }
             if(!listener.TryGetComponent<AudioSource>(out _))
                 mixTransition=listener.gameObject.AddComponent<SettingsMixTransition>();
-            current=target;started=true;WriteMix();
+            if(mixer){
+                var voices=mixer.FindMatchingGroups("VoiceChat");
+                if(voices.Length>0)VoiceGroup=voices[0];
+            }
+            currentVoice=targetVoice;current=target;started=true;WriteMix();
             if(score && music){
                 musicSource=gameObject.AddComponent<AudioSource>();musicSource.playOnAwake=false;
                 musicSource.spatialBlend=0;musicSource.outputAudioMixerGroup=music;
@@ -41,7 +48,8 @@ namespace Raid.UI
         {
             if(menuListener && Camera.main is Camera eye)menuListener.transform.SetPositionAndRotation(eye.transform.position,eye.transform.rotation);
             if(started && current.x==0 && Time.unscaledTime>=muteAt)AudioListener.volume=0;
-            if(!started||current==target)return;
+            if(!started||(current==target && currentVoice==targetVoice))return;
+            currentVoice=Mathf.MoveTowards(currentVoice,targetVoice,Time.unscaledDeltaTime*18);
             current=Vector4.MoveTowards(current,target,Time.unscaledDeltaTime*18);
             if((current-target).sqrMagnitude<.0000001f)current=target;
             WriteMix();
@@ -49,12 +57,14 @@ namespace Raid.UI
         public void Apply(UiSettings settings)
         {
             if(settings==null)return;
+            targetVoice=Mathf.Clamp01(settings.voiceVolume);
             target=new Vector4(settings.masterVolume,settings.musicVolume,settings.effectsVolume,settings.uiVolume);
         }
         void WriteMix()
         {
             if(!mixer)return;
             mixTransition?.GainChanged();
+            SetVolume("VoiceVolume",currentVoice);
             SetVolume("MasterVolume",current.x);SetVolume("MusicVolume",current.y);
             SetVolume("EffectsVolume",current.z);SetVolume("UiVolume",current.w);
             if(current.x>0){silencing=false;AudioListener.volume=launchVolume;}

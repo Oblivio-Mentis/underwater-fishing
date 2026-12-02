@@ -1,0 +1,214 @@
+using System;
+using System.Collections.Generic;
+using Raid.UI;
+using Raid.Voice;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+
+namespace Raid
+{
+    [DisallowMultipleComponent]
+    public sealed class RaidVoice : MonoBehaviour
+    {
+        [SerializeField,Min(.1f)] float nearDistance=3;
+        [SerializeField,Min(1)] float farDistance=35;
+        readonly SteamVoiceCodec codec=new SteamVoiceCodec();
+        VoiceCapture capture;
+        SteamVoiceChannel channel;
+        RaidSession session;
+        VoicePreferences preferences;
+        InputAction talk;
+        InputActionRebindingExtensions.RebindingOperation rebind;
+        Action<VoiceDestination,byte[],int> deliver;
+        Action<VoicePeer,uint,byte[],int> accept;
+        string binding;
+        bool testing, releaseRequired=true, micBlocked, chatBlocked, failed;
+        int previousMode=-1;
+        byte phase;
+        DiverMotor listener;
+        double now;
+        float saveAt=-1;
+        public bool Recording => capture?.Recording==true && !testing;
+        public bool Testing => testing;
+        public bool MicSuppressed => micBlocked || chatBlocked;
+        public bool Rebinding => rebind!=null;
+        public bool Available => !failed && session && session.lobby && session.lobby.IsInitialized && session.lobby.IsOnline;
+        public bool CaptureError => failed || capture?.Error==true;
+        public float Level { get; private set; }
+        public IReadOnlyList<VoicePeer> Peers => channel?.Peers ?? Array.Empty<VoicePeer>();
+
+        void Awake()
+        {
+            session=GetComponent<RaidSession>();
+            capture=new VoiceCapture(codec);preferences=VoicePreferences.Load();
+            deliver=Deliver;accept=Accept;
+            talk=new InputAction("Crew push-to-talk",InputActionType.Button,UiSettings.DefaultVoiceBinding);
+            talk.Enable();
+        }
+
+        public void PreviewPrivacy(bool chatEnabled,int micMode)
+        {
+            if(!chatEnabled)chatBlocked=true;
+            if(micMode==2 || (previousMode==1 && micMode!=1))micBlocked=true;
+            if(chatBlocked || micBlocked)Revoke();
+            if(chatBlocked)channel?.End();
+        }
+        public void CommitPrivacy(){Revoke();micBlocked=chatBlocked=false;}
+        public void SetTest(bool enabled)
+        {
+            if(enabled==testing)return;
+            Revoke();
+            if(enabled && !Rebinding && Application.isFocused && !chatBlocked && !micBlocked &&
+                UiRoot.Instance?.Settings is UiSettings s && s.voiceChat && s.micMode!=2)
+            {
+                if(session.lobby && !session.lobby.IsInitialized)session.lobby.Enable();
+                testing=Available;
+            }
+        }
+        public void BeginRebind(Action<string> applied)
+        {
+            CancelRebind();Revoke();talk.Disable();
+            rebind=talk.PerformInteractiveRebinding()
+                .WithControlsHavingToMatchPath("<Keyboard>/*")
+                .WithCancelingThrough("<Keyboard>/escape")
+                .OnPotentialMatch(op=>{
+                    if(op.selectedControl is KeyControl key){
+                        string path="<Keyboard>/"+key.name;
+                        if(string.Equals(path,UiSettings.ValidateVoiceBinding(path),StringComparison.OrdinalIgnoreCase)){
+                            op.Complete();return;
+                        }
+                    }
+                    if(op.selectedControl!=null)op.RemoveCandidate(op.selectedControl);
+                })
+                .OnApplyBinding((op,path)=>applied?.Invoke(path))
+                .OnComplete(_=>FinishRebind())
+                .OnCancel(_=>FinishRebind());
+            rebind.Start();
+        }
+        public void CancelRebind(){rebind?.Cancel();}
+        void FinishRebind(){rebind?.Dispose();rebind=null;releaseRequired=true;talk.Enable();}
+        void Revoke()
+        {
+            testing=false;Level=0;releaseRequired=true;
+            if(session && session.lobby && session.lobby.IsInitialized)capture?.Revoke();
+        }
+        public float PeerGain(ulong id)=>channel?.Find(id)?.Gain ?? 1;
+        public bool PeerMuted(ulong id)=>channel?.Find(id)?.Muted ?? false;
+        public void SetPeerGain(ulong id,float gain)
+        {
+            var p=channel?.Find(id);
+            if(p==null || float.IsNaN(gain))return;
+            p.Gain=Mathf.Clamp01(gain);SavePeer(p);
+        }
+        public void SetPeerMuted(ulong id,bool muted)
+        {
+            var p=channel?.Find(id);if(p==null)return;
+            p.Muted=muted;if(muted)p.Silence();SavePeer(p);
+        }
+        void SavePeer(VoicePeer p)
+        {
+            preferences.Save(p.Key,p.Gain,p.Muted);
+            saveAt=Time.unscaledTime+.4f;
+        }
+        public bool IsSpeaking(ulong id)=>channel?.Find(id)?.Playback?.Speaking==true;
+        public bool IsDiverSpeaking(int ownerId)
+        {
+            for(int i=0;i<Peers.Count;i++)
+                if(Peers[i].Diver && Peers[i].Diver.OwnerId==ownerId)return Peers[i].Playback?.Speaking==true;
+            return false;
+        }
+
+        void Update()
+        {
+            if(saveAt>=0 && Time.unscaledTime>=saveAt){PlayerPrefs.Save();saveAt=-1;}
+            if(failed || !session.lobby || !session.lobby.IsInitialized)return;
+            try { Tick(); }
+            catch(Exception e)
+            {
+                failed=true;
+                try { Shutdown(); } catch(Exception) { }
+                Debug.LogWarning("Steam voice stopped ("+e.GetType().Name+").");
+            }
+        }
+        void Tick()
+        {
+            var app=UiRoot.Instance;
+            if(!app || app.Settings==null){Revoke();return;}
+            var settings=app.Settings;
+            now=Time.realtimeSinceStartupAsDouble;
+            bool online=session.lobby.IsOnline;
+            bool chat=online && settings.voiceChat && !chatBlocked;
+            listener=app.Context.Player;
+            byte next=0;
+            if(chat && session.SteamMode && !UiInputGate.WorldLoading)
+            {
+                if(session.lobby.AwaitingPlayer)next=1;
+                else if(session.lobby.State==SteamLobby.Phase.InGame && session.Connected &&
+                    listener && listener.IsClientInitialized && !listener.IsDead &&
+                    app.Context.World && app.Context.World.IsClientInitialized && app.Context.World.TravelRemaining<=0)next=2;
+            }
+            if(next!=phase || (previousMode!=-1 && settings.micMode!=previousMode))Revoke();
+            phase=next;previousMode=settings.micMode;
+            if(online && session.lobby.VoiceRoom.IsLobby())channel??=new SteamVoiceChannel(session.lobby,preferences);
+            channel?.Sync(online ? session.lobby.VoiceRoom : default,phase,now);
+            UpdatePeers(app);
+            channel?.Receive(now,accept);
+            if(!Rebinding && binding!=settings.voiceBinding)
+            {
+                binding=settings.voiceBinding;talk.ApplyBindingOverride(UiSettings.ValidateVoiceBinding(binding));releaseRequired=true;
+            }
+            var selected=EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
+            bool editing=selected && (selected.GetComponentInParent<TMPro.TMP_InputField>() || selected.GetComponentInParent<UnityEngine.UI.InputField>());
+            bool allowed=chat && !micBlocked && settings.micMode!=2 && Application.isFocused &&
+                !session.lobby.OverlayActive && !UiInputGate.WorldLoading && !Rebinding && !app.CheatsOpen && !app.HasDialog && !editing;
+            if(!allowed || (testing && app.Page!=UiPage.Settings))Revoke();
+            bool pressed=talk.enabled && talk.IsPressed();
+            if(!pressed && allowed && phase!=0)releaseRequired=false;
+            bool ptt=allowed && phase!=0 && !testing && settings.micMode==0 && !releaseRequired;
+            var wanted=testing && allowed ? VoiceDestination.Test :
+                allowed && phase!=0 && (settings.micMode==1 || ptt && pressed) ? VoiceDestination.Team : VoiceDestination.None;
+            capture.Tick(wanted,ptt && !pressed,now,deliver);
+            Level=Mathf.MoveTowards(Level,0,Time.unscaledDeltaTime*1.5f);
+        }
+        void UpdatePeers(UiRoot app)
+        {
+            for(int i=0;i<Peers.Count;i++)
+            {
+                var peer=Peers[i];DiverMotor avatar=null;
+                if(phase==2){
+                    var crew=DiverMotor.VisibleCrew;
+                    for(int j=0;j<crew.Count;j++){
+                        var d=crew[j];
+                        if(d && d.IsClientInitialized && !d.IsOwner && !d.IsDead && d.VoiceIdentity==peer.Id){avatar=d;break;}
+                    }
+                }
+                if(avatar!=peer.Diver || peer.Muted || now-peer.LastFrame>1.5)peer.Silence();
+                peer.Diver=avatar;
+                peer.Playback?.Tick(codec,listener,peer.Gain,app.audio.VoiceGain*app.Settings.masterVolume,now);
+            }
+        }
+        void Accept(VoicePeer peer,uint sequence,byte[] buffer,int length)
+        {
+            var group=UiRoot.Instance.audio.VoiceGroup;
+            if(!group || peer.Gain<=0)return;
+            Transform anchor=phase==2 ? peer.Diver.transform : transform;
+            peer.Playback??=new VoicePlayback(anchor,phase==2,group,nearDistance,farDistance);
+            peer.LastFrame=now;peer.Playback.Push(sequence,buffer,length,now);
+        }
+        void Deliver(VoiceDestination destination,byte[] data,int length)
+        {
+            if(destination==VoiceDestination.Team){channel?.Send(data,length);return;}
+            if(!testing || !codec.Decode(data,length,out var samples,out int bytes))return;
+            float sum=0;
+            for(int i=0;i<bytes;i+=2){float v=VoicePcm.Sample(samples[i],samples[i+1]);sum+=v*v;}
+            Level=Mathf.Clamp01(Mathf.Sqrt(sum/(bytes/2))*3);
+        }
+        internal void LeaveRoom(){Revoke();phase=0;channel?.End();}
+        internal void Shutdown(){LeaveRoom();channel?.Dispose();channel=null;}
+        void OnApplicationFocus(bool focus){if(!focus){CancelRebind();Revoke();}}
+        void OnDisable(){CancelRebind();LeaveRoom();}
+        void OnDestroy(){Shutdown();talk?.Dispose();if(saveAt>=0)PlayerPrefs.Save();}
+    }
+}

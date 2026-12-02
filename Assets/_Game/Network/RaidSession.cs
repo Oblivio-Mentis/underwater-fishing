@@ -29,6 +29,9 @@ namespace Raid
         private string lobbyId = "";
         private float startedAt;
 
+        public RaidVoice Voice { get; private set; }
+        void Awake() => Voice = gameObject.AddComponent<RaidVoice>();
+
         private void Start()
         {
             Application.runInBackground = true;

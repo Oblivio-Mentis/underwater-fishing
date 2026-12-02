@@ -131,9 +131,14 @@ namespace Raid
             _state.UpdateSettings(new SyncTypeSettings(Mathf.Max(0.02f, tuning.sendInterval)));
         }
 
+        readonly SyncVar<ulong> voiceIdentity = new();
+        internal ulong VoiceIdentity => voiceIdentity.Value;
+
         public override void OnStartServer()
         {
             ServerDivers.Add(this);
+            // FishySteamworks supplies the authenticated owner address, including the host client.
+            voiceIdentity.Value = Owner.IsValid && ulong.TryParse(Owner.GetAddress(), out var id) ? id : 0;
             ResetRaidGrip();
             departureAir = default;
             usedReserve=false;reserveSeconds=reserveReadyAt=dashUntil=dashReadyAt=dryDuration=0;
