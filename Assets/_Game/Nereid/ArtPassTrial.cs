@@ -319,7 +319,7 @@ namespace Raid.Nereid
                 if(!found)throw new InvalidOperationException("No first-hit ray to the featured fish at "+center);
                 owner.LookAtConsole(hit.point);
                 yield return new WaitForSecondsRealtime(.25f);
-                if(!inventory.QaFireOwned())throw new InvalidOperationException("The owned harpoon could not fire at the featured fish.");
+                if(!inventory.QaFireOwned(backgroundCapture: true))throw new InvalidOperationException("The owned harpoon could not fire at the featured fish.");
                 yield return Await("Physical hunt connects to the ray",()=>inventory.HookedFish==featured,3);
                 yield return new WaitForSecondsRealtime(.18f);
             }

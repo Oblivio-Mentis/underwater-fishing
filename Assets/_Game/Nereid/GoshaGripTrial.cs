@@ -16,12 +16,12 @@ namespace Raid.Nereid
             var initialAim=camera.forward;
             yield return new WaitForSeconds(.22f);
             var ball=camera.Find("Ball in diving gloves");
-            var icon=Array.Find(ui.QaHudRoot.GetComponentsInChildren<UnityEngine.UI.Image>(),image=>
-                image.enabled && image.sprite==DiveInstruments.Art(DiveInstruments.Mark.Ball));
             var tool=holder.GetComponent<HarpoonTool>();
+            var instruments=ui.QaHudRoot.GetComponentInChildren<DiveInstruments>();
+            var icon=instruments.slots[tool.ActiveSlot].icon;
             check("Held ball icon appears inside the selected numbered pocket",
-                ball!=null && ball.gameObject.activeInHierarchy && icon!=null &&
-                icon.transform.parent.parent.name=="Slot "+(tool.ActiveSlot+1));
+                ball!=null && ball.gameObject.activeInHierarchy && icon.isActiveAndEnabled &&
+                icon.sprite!=null && icon.sprite==DiveInstruments.PackIcon("Ball"));
             var position=ball.localPosition;
             var rotation=ball.localRotation;
             int ballSlot=tool.ActiveSlot;
