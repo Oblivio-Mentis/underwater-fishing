@@ -9,11 +9,11 @@ namespace Raid.Nereid.Editor
     public sealed class NereidCreaturePoses : AssetPostprocessor
     {
         const string CreaturePath = "Assets/_Game/Nereid/Art/Creature/Nereid_BowCreature.fbx";
-        public override uint GetVersion() => 10;
+        public override uint GetVersion() => 11;
 
         void OnPostprocessModel(GameObject imported)
         {
-            if (assetPath != CreaturePath) return;
+            if (assetPath != CreaturePath && assetPath != "Assets/_Game/Nereid/Resources/NereidBowDistance.fbx") return;
             foreach (var filter in imported.GetComponentsInChildren<MeshFilter>())
             {
                 var mesh = filter.sharedMesh;

@@ -8,6 +8,9 @@ namespace Raid.Nereid
     {
         public Renderer[] eyes;
 
+        [Tooltip("Projected screen height at which the distant bow silhouette takes over.")]
+        [Range(.2f,.9f)] public float nearScreenHeight=.68f;
+
         [Header("Mantle and water")]
         [Tooltip("Seconds per quiet cycle, including movement of the gills and the exhalation.")]
         [Range(4f,14f)] public float breathingPeriod=7.95f;
@@ -46,27 +49,32 @@ namespace Raid.Nereid
             restScale=transform.localScale;
             restPosition=transform.localPosition;
             block=new MaterialPropertyBlock();
+            var lodMeshes = Resources.LoadAll<Mesh>("NereidBowDistance");
+            var close = new List<Renderer>();
+            var distant = new List<Renderer>();
             foreach(var filter in GetComponentsInChildren<MeshFilter>())
             {
                 var mesh=filter.sharedMesh;
                 var original=filter.GetComponent<MeshRenderer>();
                 if (!original || !mesh || mesh.GetBlendShapeIndex("NereidInhale")<0) continue;
-                var go=new GameObject("Breathing surface");
-                go.transform.SetParent(filter.transform,false);
-                var animated=go.AddComponent<SkinnedMeshRenderer>();
-                animated.sharedMesh=mesh;
-                animated.sharedMaterials=original.sharedMaterials;
-                animated.shadowCastingMode=original.shadowCastingMode;
-                animated.receiveShadows=original.receiveShadows;
-                var limits=mesh.bounds;
-                limits.Expand(Vector3.one*3);
-                animated.localBounds=limits;
-                articulated.Add(new Surface { renderer=animated, inhale=mesh.GetBlendShapeIndex("NereidInhale"),
-                    reach=mesh.GetBlendShapeIndex("NereidReach"),curl=mesh.GetBlendShapeIndex("NereidCurl"),
-                    lids=mesh.GetBlendShapeIndex("NereidLids"),
-                    responsive=original.sharedMaterial && original.sharedMaterial.HasProperty(MantleResponse) });
+                var animated=CreateSurface("Breathing surface",filter.transform,mesh,original);
+                close.Add(animated);
+                var lodMesh=System.Array.Find(lodMeshes, m=>m.name==mesh.name);
+                if (lodMesh && lodMesh.GetBlendShapeIndex("NereidInhale")>=0)
+                    distant.Add(CreateSurface("Distant surface",filter.transform,lodMesh,original));
+                else
+                    distant.Add(animated);
                 if(eyes!=null) for(int i=0;i<eyes.Length;i++) if(eyes[i]==original) eyes[i]=animated;
                 original.enabled=false;
+            }
+            if (close.Count>0 && lodMeshes.Length>0)
+            {
+                var group=gameObject.AddComponent<LODGroup>();
+                group.fadeMode=LODFadeMode.CrossFade;
+                group.animateCrossFading=false;
+                group.SetLODs(new[]{new LOD(nearScreenHeight,close.ToArray()) {fadeTransitionWidth=.15f},
+                                    new LOD(0f,distant.ToArray())});
+                group.RecalculateBounds();
             }
             if(eyes!=null)
                 foreach(var eye in eyes)
@@ -81,6 +89,25 @@ namespace Raid.Nereid
                     if (coats[i] && coats[i].HasProperty(Tendon) && coats[i].GetFloat(Tendon)>.5f)
                         attachments.Add(new Coat {renderer=renderer,slot=i});
             }
+        }
+
+        SkinnedMeshRenderer CreateSurface(string label,Transform parent,Mesh mesh,MeshRenderer original)
+        {
+            var go=new GameObject(label);
+            go.transform.SetParent(parent,false);
+            var animated=go.AddComponent<SkinnedMeshRenderer>();
+            animated.sharedMesh=mesh;
+            animated.sharedMaterials=original.sharedMaterials;
+            animated.shadowCastingMode=original.shadowCastingMode;
+            animated.receiveShadows=original.receiveShadows;
+            var limits=mesh.bounds;
+            limits.Expand(Vector3.one*3);
+            animated.localBounds=limits;
+            articulated.Add(new Surface { renderer=animated, inhale=mesh.GetBlendShapeIndex("NereidInhale"),
+                reach=mesh.GetBlendShapeIndex("NereidReach"),curl=mesh.GetBlendShapeIndex("NereidCurl"),
+                lids=mesh.GetBlendShapeIndex("NereidLids"),
+                responsive=original.sharedMaterial && original.sharedMaterial.HasProperty(MantleResponse) });
+            return animated;
         }
 
         public void ConfirmedSwallow() { swallowedAt=Time.time; swallowWaterStep=0; }

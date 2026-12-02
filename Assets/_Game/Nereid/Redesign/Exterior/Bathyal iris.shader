@@ -13,6 +13,7 @@ Shader "RAID/NEREID/Bathyal iris"
         Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
         CBUFFER_START(UnityPerMaterial)
         half4 _BaseColor;
         half4 _VeinColor;
@@ -21,12 +22,19 @@ Shader "RAID/NEREID/Bathyal iris"
         half4 _NereidMantleResponse;
         CBUFFER_END
         struct Attributes {float4 positionOS:POSITION;float3 normalOS:NORMAL;half4 motif:COLOR;};
+        void FadeBowLOD(float4 clip)
+        {
+            #if defined(LOD_FADE_CROSSFADE)
+            LODFadeCrossFade(clip);
+            #endif
+        }
         ENDHLSL
         Pass
         {
             Tags {"LightMode"="UniversalForward"}
             HLSLPROGRAM
             #pragma target 3.5
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
@@ -47,6 +55,7 @@ Shader "RAID/NEREID/Bathyal iris"
             }
             half4 frag(Varyings input):SV_Target
             {
+                FadeBowLOD(input.positionCS);
 
                 float2 uv=input.motif.rg*2-1;
                 half3 normal=normalize(input.normalWS);
@@ -88,6 +97,7 @@ Shader "RAID/NEREID/Bathyal iris"
             Tags {"LightMode"="ShadowCaster"}
             ZWrite On ZTest LEqual ColorMask 0
             HLSLPROGRAM
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma vertex shadowVert
             #pragma fragment depthFrag
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -109,7 +119,7 @@ Shader "RAID/NEREID/Bathyal iris"
                 #endif
                 return clip;
             }
-            half4 depthFrag():SV_Target {return 0;}
+            half4 depthFrag(float4 clip:SV_POSITION):SV_Target {FadeBowLOD(clip);return 0;}
             ENDHLSL
         }
         Pass
@@ -118,10 +128,11 @@ Shader "RAID/NEREID/Bathyal iris"
             Tags {"LightMode"="DepthOnly"}
             ZWrite On ColorMask R
             HLSLPROGRAM
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma vertex depthVert
             #pragma fragment depthFrag
             float4 depthVert(Attributes input):SV_POSITION {return TransformObjectToHClip(input.positionOS.xyz);}
-            half4 depthFrag():SV_Target {return 0;}
+            half4 depthFrag(float4 clip:SV_POSITION):SV_Target {FadeBowLOD(clip);return 0;}
             ENDHLSL
         }
     }

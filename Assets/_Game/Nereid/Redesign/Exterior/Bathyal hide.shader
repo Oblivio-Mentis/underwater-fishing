@@ -22,6 +22,7 @@ Shader "RAID/NEREID/Bathyal hide"
         Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
         CBUFFER_START(UnityPerMaterial)
         half4 _BaseColor;
         half4 _VeinColor;
@@ -48,12 +49,19 @@ Shader "RAID/NEREID/Bathyal hide"
             pos.y += bed.x*weight;
         }
         struct Attributes {float4 positionOS:POSITION;float3 normalOS:NORMAL;half4 motif:COLOR;float4 anatomy:TEXCOORD2;};
+        void FadeBowLOD(float4 clip)
+        {
+            #if defined(LOD_FADE_CROSSFADE)
+            LODFadeCrossFade(clip);
+            #endif
+        }
         ENDHLSL
         Pass
         {
             Tags {"LightMode"="UniversalForward"}
             HLSLPROGRAM
             #pragma target 3.5
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
@@ -76,6 +84,7 @@ Shader "RAID/NEREID/Bathyal hide"
             }
             half4 frag(Varyings input):SV_Target
             {
+                FadeBowLOD(input.positionCS);
                 half3 normal=SafeNormalize(lerp(normalize(input.normalWS),FacetNormalWS(input.positionWS,input.normalWS),.19));
                 half3 maps=saturate(input.motif);
                 half cavity=maps.b*_CavityDepth;
@@ -143,6 +152,7 @@ Shader "RAID/NEREID/Bathyal hide"
             ZWrite On ZTest LEqual ColorMask 0
             HLSLPROGRAM
             #pragma target 3.5
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma vertex shadowVert
             #pragma fragment depthFrag
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -165,7 +175,7 @@ Shader "RAID/NEREID/Bathyal hide"
                 #endif
                 return clip;
             }
-            half4 depthFrag():SV_Target {return 0;}
+            half4 depthFrag(float4 clip:SV_POSITION):SV_Target {FadeBowLOD(clip);return 0;}
             ENDHLSL
         }
         Pass
@@ -175,6 +185,7 @@ Shader "RAID/NEREID/Bathyal hide"
             ZWrite On ColorMask R
             HLSLPROGRAM
             #pragma target 3.5
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma vertex depthVert
             #pragma fragment depthFrag
             float4 depthVert(Attributes input):SV_POSITION
@@ -183,7 +194,7 @@ Shader "RAID/NEREID/Bathyal hide"
                 FitToShelf(w,n);
                 return TransformWorldToHClip(w);
             }
-            half4 depthFrag():SV_Target {return 0;}
+            half4 depthFrag(float4 clip:SV_POSITION):SV_Target {FadeBowLOD(clip);return 0;}
             ENDHLSL
         }
     }
