@@ -177,7 +177,7 @@ namespace Raid.Nereid
             {
                 fish.enabled = true;
                 var barycentric = Vector3.one / 3;
-                Vector3 contact = default;
+                Vector3? contact = null;
                 foreach (float distance in new[] {2f, 160f, 2f})
                 {
                     fish.transform.position = eye.transform.position + eye.transform.forward * distance;
@@ -185,10 +185,9 @@ namespace Raid.Nereid
                     yield return Await("Owned camera selects " + expected.name, () => fish.skin.sharedMesh == expected, 3);
                     if (!fish.TryContact(false, 0, barycentric, out var point, out var normal) || normal.sqrMagnitude < .5f)
                         throw new InvalidOperationException("Lost the body contact surface across fish LODs.");
-                    var local = fish.transform.InverseTransformPoint(point);
-                    if (contact != default && Vector3.Distance(local, contact) > .005f)
+                    if (contact.HasValue && Vector3.Distance(point, contact.Value) > .005f)
                         throw new InvalidOperationException("The same harpoon hit moved relative to its bones after a LOD swap.");
-                    contact = local;
+                    contact = point;
                 }
                 var floor = ProceduralReef.Active.Bed;
                 if (!floor || !floor.Raycast(new Ray(floor.bounds.center + Vector3.up * (floor.bounds.extents.y+2),

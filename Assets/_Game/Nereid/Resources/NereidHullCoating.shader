@@ -73,17 +73,19 @@ Shader "RAID/Nereid Hull Coating"
                 // Surface return separates the upper chines from the deep side plates at grazing distance.
                 half3 light=half3(.15,.23,.27)+half3(.23,.45,.52)*sky + half3(.16,.20,.19)*sky*sky;
                 // Approximate the diffuse return from the actual floodlit patches on the sandy bed.
-                UNITY_BRANCH if (!NereidInWorkLightRange(positionWS)) return light;
-                [unroll] for(int i=0;i<NEREID_WORK_LIGHT_COUNT;i++)
+                UNITY_BRANCH if (NereidInWorkLightRange(positionWS))
                 {
-                    float4 origin=_NereidWorkLightPositions[i];
-                    float3 axis=_NereidWorkLightDirections[i].xyz;
-                    float travel=max(0.,origin.y-_NereidWorkLightSeabed)/max(.02,-axis.y);
-                    float reach=saturate(1.-travel*travel*origin.w)*saturate(-axis.y*4.);
-                    float3 toPatch=origin.xyz+axis*travel-positionWS;
-                    float distance2=max(dot(toPatch,toPatch),.01);
-                    half facing=saturate(.20+.8*dot(normal,toPatch*rsqrt(distance2)));
-                    light+=_NereidWorkLightRadiance[i].rgb*(reach*facing/(2800.+distance2*16.));
+                    [unroll] for(int i=0;i<NEREID_WORK_LIGHT_COUNT;i++)
+                    {
+                        float4 origin=_NereidWorkLightPositions[i];
+                        float3 axis=_NereidWorkLightDirections[i].xyz;
+                        float travel=max(0.,origin.y-_NereidWorkLightSeabed)/max(.02,-axis.y);
+                        float reach=saturate(1.-travel*travel*origin.w)*saturate(-axis.y*4.);
+                        float3 toPatch=origin.xyz+axis*travel-positionWS;
+                        float distance2=max(dot(toPatch,toPatch),.01);
+                        half facing=saturate(.20+.8*dot(normal,toPatch*rsqrt(distance2)));
+                        light+=_NereidWorkLightRadiance[i].rgb*(reach*facing/(2800.+distance2*16.));
+                    }
                 }
                 return light;
             }

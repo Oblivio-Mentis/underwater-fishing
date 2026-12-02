@@ -59,19 +59,21 @@ Shader "RAID/Nereid Reef"
             #include "NereidWorkLights.hlsl"
             half3 HullIrradiance(float3 position,half3 n)
             {
-                UNITY_BRANCH if (!NereidInWorkLightRange(position)) return 0;
                 float3 total=0;
-                [unroll] for(int j=0;j<NEREID_WORK_LIGHT_COUNT;j++)
+                UNITY_BRANCH if (NereidInWorkLightRange(position))
                 {
-                    float4 source=_NereidWorkLightPositions[j], axis=_NereidWorkLightDirections[j], lamp=_NereidWorkLightRadiance[j];
-                    float3 ray=position-source.xyz;
-                    float squared=max(dot(ray,ray),.01);
-                    float3 dir=ray*rsqrt(squared);
-                    float spot=saturate((dot(axis.xyz,dir)-axis.w)*lamp.w);
-                    float fraction=squared*source.w;
-                    float falloff=saturate(1-fraction*fraction);
-                    float incidence=saturate(dot(n,-dir));
-                    total+=lamp.rgb*(spot*spot*falloff*falloff*incidence/max(4.,squared));
+                    [unroll] for(int j=0;j<NEREID_WORK_LIGHT_COUNT;j++)
+                    {
+                        float4 source=_NereidWorkLightPositions[j], axis=_NereidWorkLightDirections[j], lamp=_NereidWorkLightRadiance[j];
+                        float3 ray=position-source.xyz;
+                        float squared=max(dot(ray,ray),.01);
+                        float3 dir=ray*rsqrt(squared);
+                        float spot=saturate((dot(axis.xyz,dir)-axis.w)*lamp.w);
+                        float fraction=squared*source.w;
+                        float falloff=saturate(1-fraction*fraction);
+                        float incidence=saturate(dot(n,-dir));
+                        total+=lamp.rgb*(spot*spot*falloff*falloff*incidence/max(4.,squared));
+                    }
                 }
                 return total;
             }

@@ -75,22 +75,24 @@ half3 FaunaLampLight(float3 p,half3 n,half3 v,half3 pigment,half3 cool,half3 war
     }
     // The work lights on the hull reveal a passing shoulder and warm fin tissue
     // against the cool water. Skip unassigned work lights in preview and other scenes.
-    UNITY_BRANCH if (!NereidInWorkLightRange(p)) return result;
-    [unroll] for(int k=0;k<NEREID_WORK_LIGHT_COUNT;k++)
+    UNITY_BRANCH if (NereidInWorkLightRange(p))
     {
-        float4 source=_NereidWorkLightPositions[k];
-        if(source.w<=0)continue;
-        float3 ray=p-source.xyz;
-        float d2=max(dot(ray,ray),.01);
-        half3 l=-ray*rsqrt(d2);
-        float4 axis=_NereidWorkLightDirections[k],lamp=_NereidWorkLightRadiance[k];
-        half spot=saturate((dot(axis.xyz,-l)-axis.w)*lamp.w);
-        float q=d2*source.w;
-        half window=saturate(1-q*q);
-        if(spot*window<=0)continue;
-        half3 flux=min(2.8,lamp.rgb*(spot*spot*window*window/max(4.,d2)));
-        result+=flux*pigment*(.12+.88*saturate(dot(n,l)));
-        result+=FaunaLitCoat(n,v,l,flux,cool,warm,finish,membrane);
+        [unroll] for(int k=0;k<NEREID_WORK_LIGHT_COUNT;k++)
+        {
+            float4 source=_NereidWorkLightPositions[k];
+            if(source.w<=0)continue;
+            float3 ray=p-source.xyz;
+            float d2=max(dot(ray,ray),.01);
+            half3 l=-ray*rsqrt(d2);
+            float4 axis=_NereidWorkLightDirections[k],lamp=_NereidWorkLightRadiance[k];
+            half spot=saturate((dot(axis.xyz,-l)-axis.w)*lamp.w);
+            float q=d2*source.w;
+            half window=saturate(1-q*q);
+            if(spot*window<=0)continue;
+            half3 flux=min(2.8,lamp.rgb*(spot*spot*window*window/max(4.,d2)));
+            result+=flux*pigment*(.12+.88*saturate(dot(n,l)));
+            result+=FaunaLitCoat(n,v,l,flux,cool,warm,finish,membrane);
+        }
     }
     return result;
 }
