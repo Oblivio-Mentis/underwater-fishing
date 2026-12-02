@@ -16,7 +16,7 @@ MonoBehaviour:
   atlas: {fileID: 2800000, guid: c35497054f7d0d44493d7f9c3b527b52, type: 3}
   shader: {fileID: 4800000, guid: 67ee4c910a944433829dce73b66ce832, type: 3}
   edge: {r: 0.00392, g: 0.05098, b: 0.0902, a: 1}
-  waterLight: {r: 0.02353, g: 0.16863, b: 0.23922, a: 1}
+  waterLight: {r: 0.03922, g: 0.19373, b: 0.27059, a: 1}
   coreLight: {r: 0.05490, g: 0.30196, b: 0.4, a: 1}
   coreStrength: 1
   ringStrength: 1

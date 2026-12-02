@@ -63,7 +63,7 @@ namespace Raid.UI
             if (!Visible) return false;
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
             {
-                session.Disconnect();
+                if (session.Busy || !session.manager.IsOffline) session.Disconnect();
                 Hide();
                 return true;
             }

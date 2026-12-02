@@ -9,7 +9,7 @@ namespace Raid.UI
         public Shader shader;
         [Header("Deep water (display colours)")]
         public Color edge = new Color32(1, 13, 23, 255);
-        public Color waterLight = new Color32(6, 43, 61, 255);
+        public Color waterLight = new Color32(10, 49, 69, 255);
         public Color coreLight = new Color32(14, 77, 102, 255);
         [Range(0, 2)] public float coreStrength = 1;
         [Range(0, 2)] public float ringStrength = 1;

@@ -1,4 +1,4 @@
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || RAID_IGUI_REVIEW
 using System;
 using System.Collections;
 using System.Globalization;
@@ -44,6 +44,11 @@ namespace Raid.UI
             folder = Arg("-igui-review"); scenario = Arg("-igui-case") ?? "idle";
             Directory.CreateDirectory(folder);
             yield return new WaitForSecondsRealtime(1.5f);
+            if (int.TryParse(Arg("-screen-width"), out int width) && int.TryParse(Arg("-screen-height"), out int height))
+            {
+                Screen.SetResolution(width, height, FullScreenMode.Windowed);
+                yield return new WaitForSecondsRealtime(.8f);
+            }
             root = UiRoot.Instance;
             graphic = root.GetComponentInChildren<FishSchoolGraphic>(true);
             Note($"{Application.unityVersion} {SystemInfo.processorType} {SystemInfo.graphicsDeviceName} {SystemInfo.graphicsDeviceType} {Screen.width}x{Screen.height} quality={QualitySettings.names[QualitySettings.GetQualityLevel()]} vsync={QualitySettings.vSyncCount}");
@@ -74,7 +79,7 @@ namespace Raid.UI
                 else
                 {
                     Time.timeScale = 0;
-                    Note("timescale=0; input module enabled=" + root.GetComponentInChildren<InputSystemUIInputModule>(true)?.enabled + " blocked=" + UiInputGate.Blocked);
+                    Note("timescale=0; input module enabled=" + FindAnyObjectByType<InputSystemUIInputModule>(FindObjectsInactive.Include)?.enabled + " blocked=" + UiInputGate.Blocked);
                     File.WriteAllText(Path.Combine(folder, "record.ready"), "");
                     for (int i = 0; i < 6; i++)
                     {
@@ -95,6 +100,7 @@ namespace Raid.UI
         IEnumerator NetworkCase()
         {
             var session = FindAnyObjectByType<RaidSession>();
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-igui-no-picture") >= 0) graphic.enabled = false;
             File.WriteAllText(Path.Combine(folder, "record.ready"), "");
             // Pre-roll belongs to the recorder. No wait is inserted after a production start action.
             yield return new WaitForSecondsRealtime(2);
@@ -109,6 +115,8 @@ namespace Raid.UI
                 double clockTotal = 0;
                 long maxAlloc = 0;
                 using var clock = ProfilerRecorder.StartNew(ProfilerCategory.Scripts, "IGUI.FishSchool.Clock");
+                using var batches = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count");
+                var samples = new Frame[4096];
                 while (Time.realtimeSinceStartup - start < 35)
                 {
                     yield return EndFrame;
@@ -118,13 +126,23 @@ namespace Raid.UI
                         saw=true; frames++; blocked |= UiInputGate.Blocked;
                         maxAlloc=Math.Max(maxAlloc,graphic.LastClockAlloc);
                         if(clock.Valid) clockTotal+=clock.LastValue;
+                        if(frames <= samples.Length)
+                        {
+                            FrameTimingManager.CaptureFrameTimings();
+                            bool timed = FrameTimingManager.GetLatestTimings(1,timing)>0;
+                            samples[frames-1]=new Frame { clock=clock.Valid?clock.LastValue:-1, batches=batches.Valid?batches.LastValue:-1,
+                                alloc=graphic.LastClockAlloc, gpu=timed?timing[0].gpuFrameTime:-1, dt=Time.unscaledDeltaTime*1000, gameGc=-1, main=-1 };
+                        }
                         if(scenario=="cancel" && frames>=2) session.Disconnect();
                     }
                     if (!ScreenView.Visible && (saw || !session.Busy && Time.realtimeSinceStartup-start>2)) break;
                 }
                 Note($"case={scenario} run={run+1} presented={frames} blocked={blocked} visible={ScreenView.Visible} connected={root.Context.Connected} world={root.Context.World && root.Context.World.IsClientInitialized} page={root.Page} gateReleased={!UiInputGate.WorldLoading} duration={Time.realtimeSinceStartup-start:F3} maxClockGC={maxAlloc} sumClockNs={clockTotal} objects={root.GetComponentsInChildren<FishSchoolGraphic>(true).Length}");
+                WriteSamples("transition-"+(run+1),samples,Math.Min(frames,samples.Length));
                 if(scenario=="host") yield return new WaitForSecondsRealtime(22);
                 if(scenario=="peer") yield return new WaitForSecondsRealtime(24);
+                if(scenario=="solo" && root.Context.Connected) yield return new WaitForSecondsRealtime(3);
+                yield return EndFrame;
                 if(run==0) Shot("outcome");
                 session.Disconnect();
                 yield return new WaitForSecondsRealtime(1.5f);
@@ -150,6 +168,11 @@ namespace Raid.UI
                     gameGc=gc.Valid?gc.LastValue:-1, alloc=graphic.enabled?graphic.LastClockAlloc:0, main=main.Valid?main.LastValue:-1,
                     gpu=available?timing[0].gpuFrameTime:-1, dt=Time.unscaledDeltaTime*1000 };
             }
+            WriteSamples(name,rows,count);
+        }
+
+        void WriteSamples(string name,Frame[] rows,int count)
+        {
             var csv=new StringBuilder("clock_ns,batches,frame_gc_bytes,clock_gc_bytes,main_ns,gpu_ms,dt_ms\n");
             for(int i=0;i<count;i++)
             {

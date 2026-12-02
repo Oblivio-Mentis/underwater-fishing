@@ -17,13 +17,13 @@ namespace Raid.UI
             new(2, .052f, .013f, 2), new(34, .130f, .008f, 1), new(54, .031f, .009f, 2),
             new(74, .213f, .003f, 0), new(103, .066f, -.009f, 2), new(130, .109f, .025f, 1),
             new(155, .046f, .031f, 2), new(192, .193f, -.002f, 3), new(221, .046f, .008f, 2),
-            new(249, .161f, -.014f, 1), new(284, .039f, .023f, 2), new(298, .080f, -.014f, 3),
+            new(249, .186f, -.014f, 1), new(284, .039f, .023f, 2), new(298, .080f, -.014f, 3),
             new(335, .140f, -.005f, 0)
         };
         FishSchoolStyle style;
         Material ink;
         double epoch;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || RAID_IGUI_REVIEW
         internal long LastClockAlloc { get; private set; }
 #endif
 
@@ -52,11 +52,11 @@ namespace Raid.UI
 
         void Update()
         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || RAID_IGUI_REVIEW
             long before = GC.GetAllocatedBytesForCurrentThread();
 #endif
             using (TickMarker.Auto()) ink.SetFloat(Clock, (float)(Time.realtimeSinceStartupAsDouble - epoch));
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || RAID_IGUI_REVIEW
             LastClockAlloc = GC.GetAllocatedBytesForCurrentThread() - before;
 #endif
         }

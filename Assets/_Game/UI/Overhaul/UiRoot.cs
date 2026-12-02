@@ -61,7 +61,7 @@ namespace Raid.UI
         public void PullEdge(Vector2 direction,float strength){if(hud!=null)hud.PullEdge(direction,strength);}
         InputSystemUIInputModule inputModule;
         FishSchoolTransition loading;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || RAID_IGUI_REVIEW
         internal FishSchoolTransition LoadingForReview => loading;
 #endif
         RectTransform canvasRect,shade,confirmation;
@@ -142,7 +142,9 @@ namespace Raid.UI
         void Start()
         {
             var session = FindAnyObjectByType<RaidSession>();
-            if (session && session.manager) loading = new FishSchoolTransition(this, session, inputModule);
+            if (!session || !session.manager) return;
+            loading = new FishSchoolTransition(this, session, inputModule);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-igui-preview") >= 0) loading.Show();
         }
 
         void MakeConfirmation()
