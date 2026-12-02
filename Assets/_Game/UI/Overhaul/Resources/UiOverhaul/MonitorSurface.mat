@@ -29,9 +29,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Glow: 0.08
-    - _Scan: 0.016
-    - _ScanCount: 196
+    - _Glow: 0.125
     m_Colors:
     - _BaseColor: {r: 0.04099998, g: 0.09499996, b: 0.108999975, a: 1}
     - _Phosphor: {r: 0.101999976, g: 0.39399996, b: 0.40699998, a: 1}

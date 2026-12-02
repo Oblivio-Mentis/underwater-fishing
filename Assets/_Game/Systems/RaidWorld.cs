@@ -14,6 +14,9 @@ namespace Raid
     public sealed partial class RaidWorld : NetworkBehaviour
     {
         public static RaidWorld Instance {get; private set;}
+#if UNITY_EDITOR
+        public static string EditorReviewSavePath { private get; set; }
+#endif
         public WorldTuning tuning;
         public Nereid.ExpeditionLayout expeditionLayout;
         public Vector3 CargoLoadingPosition
@@ -81,6 +84,9 @@ namespace Raid
             string[] args=Environment.GetCommandLineArgs();
             int saveArg=Array.IndexOf(args,"-raid-save");
             if(saveArg>=0 && saveArg+1<args.Length) savePath=args[saveArg+1];
+#if UNITY_EDITOR
+            if (!string.IsNullOrEmpty(EditorReviewSavePath)) savePath=EditorReviewSavePath;
+#endif
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if(FeedingCycleTrial.Active)savePath=FeedingCycleTrial.SavePath;
 #endif
@@ -89,8 +95,34 @@ namespace Raid
                 var absolute=Path.GetFullPath(savePath);
                 savePath=Path.Combine(Path.GetDirectoryName(absolute),"raid019-"+Guid.NewGuid().ToString("N")+".json");
             }
+            string rejected=null;
+            bool restarted=false;
             try { team=File.Exists(savePath)?TeamSave.Load(savePath,progression):new TeamProgress(progression); }
-            catch(Exception e) { saveFailed=true; team=new TeamProgress(progression); message.Value="РЎРѕС…СЂР°РЅРµРЅРёРµ РЅРµСЃРѕРІРјРµСЃС‚РёРјРѕ РёР»Рё РїРѕРІСЂРµР¶РґРµРЅРѕ. Р—Р°РїСѓСЃС‚РёС‚Рµ РЅРѕРІСѓСЋ РєР°РјРїР°РЅРёСЋ РёР· Start-New-Campaign.cmd"; Debug.LogError("[RAID Save] "+e.Message); }
+            catch(Exception e)
+            {
+                // An unreadable or pre-V6 expedition cannot be carried forward: keep the
+                // rejected file under its own name and start a fresh campaign, so the
+                // session can save again and the old expedition stays on disk for review.
+                Debug.LogError("[RAID Save] "+e.Message);
+                if(File.Exists(savePath))
+                {
+                    try
+                    {
+                        var absolute=Path.GetFullPath(savePath);
+                        rejected=Path.Combine(Path.GetDirectoryName(absolute),
+                            Path.GetFileNameWithoutExtension(absolute)+".rejected-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".json");
+                        File.Copy(absolute,rejected,false);
+                    }
+                    catch(Exception copy) { rejected=null; Debug.LogError("[RAID Save] backup copy failed: "+copy.Message); }
+                }
+                team=new TeamProgress(progression);
+                saveFailed=false;
+                restarted=true;
+                message.Value=rejected==null
+                    ? "Сохранение несовместимо или повреждено. Начата новая кампания."
+                    : "Сохранение несовместимо или повреждено. Начата новая кампания; прежний файл сохранён как "+Path.GetFileName(rejected)+".";
+            }
+            bool seeded=StartWorld();
             pendingDepth=team.expeditionDepth;
             feedingRandom=MarineSpawn.NewStream(271828);
             feedingRoll=FeedingRoll;
@@ -100,6 +132,7 @@ namespace Raid
             ClearRackOrders();
             StartGosha();
             if(threats!=null) threats.StockAttacked+=OnStockAttacked;
+            if(restarted || seeded) Save();
             Publish();
         }
         public override void OnStartClient()
@@ -108,6 +141,7 @@ namespace Raid
             StartDroppedViews();
             WetCargoShoal.Attach(this);
             snapshot.OnChange+=OnSnapshot;
+            WatchWorldSeed();
             OnSnapshot("",snapshot.Value,IsServerInitialized);
             interact=new InputAction("Use",InputActionType.Button,"<Keyboard>/e"); interact.Enable();
         }
@@ -117,7 +151,7 @@ namespace Raid
             StopGosha();
             Save(); if(threats!=null) threats.StockAttacked-=OnStockAttacked;
         }
-        public override void OnStopClient() { ClearVendingAim();ClearRackParcelViews();StopTechPresentation();StopCrabViews();StopDroppedViews();HideGosha();snapshot.OnChange-=OnSnapshot; interact?.Dispose(); interact=null; localDiver=null; LocalProgress=null; }
+        public override void OnStopClient() { ClearVendingAim();ClearRackParcelViews();StopTechPresentation();StopCrabViews();StopDroppedViews();HideGosha();snapshot.OnChange-=OnSnapshot; UnwatchWorldSeed(); interact?.Dispose(); interact=null; localDiver=null; LocalProgress=null; }
         private void OnSnapshot(string oldValue,string newValue,bool server)
         {
             // A host already consumed the authoritative callback. FishNet also delivers
@@ -170,6 +204,7 @@ namespace Raid
             TickKrakenBreath(Time.fixedDeltaTime);
             TickGosha();
             TickRouteClock();
+            TickCoastSalvage();
             AbsorbCageDrops();
             var beforeHoist=team.Treasury;
             var previousHoist=team.hoistPhase;
@@ -179,7 +214,7 @@ namespace Raid
             if(previousHoist!=team.hoistPhase)
             {
                 if(team.hoistPhase==HoistPhase.Returning && team.cargo.Count>0)
-                    message.Value=$"РљР»РµС‚СЊ РІРѕР·РІСЂР°С‰Р°РµС‚ РѕСЃС‚Р°С‚РѕРє РіСЂСѓР·Р°: {team.cargo.Count} С€С‚.";
+                    message.Value=$"Клеть возвращает остаток груза: {team.cargo.Count} шт.";
                 Publish();
                 Save();
             }
@@ -305,7 +340,7 @@ namespace Raid
                     if(threats && threats.WaveActive){Respond(sender,requestId,false,"defense");return;}
                     int chosen=action==WorldAction.DiveOne?1:2;
                     if(chosen==CurrentDepth || !team.CanVisitDepth(chosen) || !AllInside() || team.hoistPhase!=HoistPhase.Loading || team.cargo.Count>0) break;
-                    pendingDepth=chosen; transitionRemaining=tuning.transitionSeconds; message.Value="Changing depthвЂ¦"; success=true; break;
+                    pendingDepth=chosen; transitionRemaining=tuning.transitionSeconds; message.Value="Changing depth…"; success=true; break;
                 case WorldAction.Process: success=factory?ChooseFishRoute(id,CatchDestination.Process):ProcessDeliveredFish(id); break;
                 case WorldAction.Feed:
                     if(factory)success=ChooseFishRoute(id,CatchDestination.Feed);
@@ -411,6 +446,7 @@ namespace Raid
             Save();
             foreach(var fish in FishActor.FindObjectsByType<FishActor>()) fish.EnterHabitat(fish.depthTier==pendingDepth);
             ApplyCycleToHabitat();
+            LayOutCoastSalvage();
             foreach(var loot in FindObjectsByType<LootActor>()) loot.SetDepth(pendingDepth);
             if(threats!=null){threats.SetDepth(pendingDepth);threats.ResumeDefense(team.ongoingDefense);}
             if(!saveFailed) message.Value="Depth "+depth.Value+": catch fish and deliver cargo";
@@ -449,9 +485,9 @@ namespace Raid
             GUILayout.BeginArea(new Rect(Screen.width-420,16,400,Screen.height-160),GUI.skin.box);
             GUILayout.Label("DEPTH "+depth.Value);
             GUILayout.Label(message.Value);
-            GUILayout.Label("B "+view.biomass+" В· Chitin "+view.chitin+" В· Scrap "+view.scrap+" В· Electronics "+view.electronics);
-            GUILayout.Label("Lifetime "+view.lifetimeCatch+" В· Tank "+view.tank.Count+" В· Food "+view.offering+" В· Hunger "+view.hungerRemaining.ToString("F0")+"s");
-            GUILayout.Label("Cargo "+view.CargoUsed+"/"+view.Capacity(progression)+" В· "+view.hoistPhase+" "+view.hoistRemaining.ToString("F0"));
+            GUILayout.Label("B "+view.biomass+" · Chitin "+view.chitin+" · Scrap "+view.scrap+" · Electronics "+view.electronics);
+            GUILayout.Label("Lifetime "+view.lifetimeCatch+" · Tank "+view.tank.Count+" · Food "+view.offering+" · Hunger "+view.hungerRemaining.ToString("F0")+"s");
+            GUILayout.Label("Cargo "+view.CargoUsed+"/"+view.Capacity(progression)+" · "+view.hoistPhase+" "+view.hoistRemaining.ToString("F0"));
             if(threats!=null) GUILayout.Label(threats.Message);
             bool nearCargo=Vector3.Distance(localDiver.transform.position,CargoLoadingPosition)<tuning.interactionRange;
             bool nearTerminal=CanUseTerminal;
@@ -460,13 +496,13 @@ namespace Raid
                 if(GUILayout.Button("Load carried catch [E]")) Command(WorldAction.LoadCargo,0);
                 if(GUILayout.Button("Start hoist")) Command(WorldAction.Hoist,0);
             }
-            if(nearTerminal) GUILayout.Label("[E] Reservoir terminal В· Esc opens cursor");
+            if(nearTerminal) GUILayout.Label("[E] Reservoir terminal · Esc opens cursor");
             if(nearTerminal && showTerminal)
             {
                 GUI.enabled=CurrentDepth!=1;
-                if(GUILayout.Button("Depth 1 В· Biomass / Scrap В· light threats")) Command(WorldAction.DiveOne,0);
+                if(GUILayout.Button("Depth 1 · Biomass / Scrap · light threats")) Command(WorldAction.DiveOne,0);
                 GUI.enabled=CurrentDepth!=2 && view.CanVisitDepth(2);
-                if(GUILayout.Button("Depth 2 В· Chitin / Electronics В· dangerous predator")) Command(WorldAction.DiveTwo,0);
+                if(GUILayout.Button("Depth 2 · Chitin / Electronics · dangerous predator")) Command(WorldAction.DiveTwo,0);
                 GUI.enabled=true;
                 if(!view.CanVisitDepth(2)) GUILayout.Label("Depth 2 requires Hull I");
                 for(int i=0;i<Mathf.Min(view.tank.Count,8);i++)

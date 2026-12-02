@@ -2782,9 +2782,9 @@ MonoBehaviour:
       m_Calls: []
   ellipse: 0
   corner: 15
-  halo: 3
-  stroke: 1.1
-  fill: 0.045
+  halo: 2
+  stroke: 1.15
+  fill: 0.035
 --- !u!222 &7772840221268205247
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -3754,9 +3754,9 @@ MonoBehaviour:
       m_Calls: []
   ellipse: 0
   corner: 15
-  halo: 3
-  stroke: 1.1
-  fill: 0.045
+  halo: 2
+  stroke: 1.15
+  fill: 0.035
 --- !u!222 &8839564472926286220
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -3838,7 +3838,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 44, y: 44}
+  m_SizeDelta: {x: 46, y: 46}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6004974982633704344
 CanvasRenderer:
@@ -5464,7 +5464,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 44, y: 44}
+  m_SizeDelta: {x: 46, y: 46}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7503108316155341927
 CanvasRenderer:
@@ -6568,9 +6568,9 @@ MonoBehaviour:
       m_Calls: []
   ellipse: 0
   corner: 15
-  halo: 3
-  stroke: 1.1
-  fill: 0.045
+  halo: 2
+  stroke: 1.15
+  fill: 0.035
 --- !u!222 &6088126076606531235
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -6638,9 +6638,9 @@ MonoBehaviour:
       m_Calls: []
   ellipse: 0
   corner: 15
-  halo: 3
-  stroke: 1.1
-  fill: 0.045
+  halo: 2
+  stroke: 1.15
+  fill: 0.035
 --- !u!222 &4084279855865677065
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -8976,9 +8976,9 @@ MonoBehaviour:
       m_Calls: []
   ellipse: 0
   corner: 15
-  halo: 3
-  stroke: 1.1
-  fill: 0.045
+  halo: 2
+  stroke: 1.15
+  fill: 0.035
 --- !u!222 &230247875987219894
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -9196,9 +9196,9 @@ MonoBehaviour:
       m_Calls: []
   ellipse: 0
   corner: 15
-  halo: 3
-  stroke: 1.1
-  fill: 0.045
+  halo: 2
+  stroke: 1.15
+  fill: 0.035
 --- !u!222 &1959613340826905457
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -9818,7 +9818,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 44, y: 44}
+  m_SizeDelta: {x: 46, y: 46}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7147719378052989260
 CanvasRenderer:
@@ -12027,7 +12027,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 44, y: 44}
+  m_SizeDelta: {x: 46, y: 46}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &675093431309407196
 CanvasRenderer:
@@ -15258,9 +15258,9 @@ MonoBehaviour:
       m_Calls: []
   ellipse: 0
   corner: 15
-  halo: 3
-  stroke: 1.1
-  fill: 0.045
+  halo: 2
+  stroke: 1.15
+  fill: 0.035
 --- !u!222 &5768011300994351898
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -15809,7 +15809,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 44, y: 44}
+  m_SizeDelta: {x: 46, y: 46}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1319330439298384108
 CanvasRenderer:
@@ -16422,9 +16422,9 @@ MonoBehaviour:
       m_Calls: []
   ellipse: 0
   corner: 15
-  halo: 3
-  stroke: 1.1
-  fill: 0.045
+  halo: 2
+  stroke: 1.15
+  fill: 0.035
 --- !u!222 &6407803302456550403
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -19830,7 +19830,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 44, y: 44}
+  m_SizeDelta: {x: 46, y: 46}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &638284100346045013
 CanvasRenderer:
@@ -20169,9 +20169,9 @@ MonoBehaviour:
       m_Calls: []
   ellipse: 0
   corner: 15
-  halo: 3
-  stroke: 1.1
-  fill: 0.045
+  halo: 2
+  stroke: 1.15
+  fill: 0.035
 --- !u!222 &414654844040887148
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -20616,7 +20616,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 44, y: 44}
+  m_SizeDelta: {x: 46, y: 46}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3275065587166075906
 CanvasRenderer:
@@ -23467,7 +23467,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 44, y: 44}
+  m_SizeDelta: {x: 46, y: 46}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2267187357133095011
 CanvasRenderer:
@@ -23938,7 +23938,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 44, y: 44}
+  m_SizeDelta: {x: 46, y: 46}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6936602008449994923
 CanvasRenderer:
@@ -24629,7 +24629,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 44, y: 44}
+  m_SizeDelta: {x: 46, y: 46}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3214286374139573055
 CanvasRenderer:
@@ -24955,9 +24955,9 @@ MonoBehaviour:
       m_Calls: []
   ellipse: 0
   corner: 15
-  halo: 3
-  stroke: 1.1
-  fill: 0.045
+  halo: 2
+  stroke: 1.15
+  fill: 0.035
 --- !u!222 &4097869282041288516
 CanvasRenderer:
   m_ObjectHideFlags: 0

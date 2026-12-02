@@ -17,25 +17,53 @@ namespace Raid.Nereid
         };
         const int OpeningCount=3;
         static readonly int SurfaceOpenings=Shader.PropertyToID("_NereidSurfaceOpenings");
+        static readonly int GardenSunlight=Shader.PropertyToID("_NereidGardenSunlight");
+        float generatedDaylight;
         readonly Vector4[] projectedOpenings=new Vector4[OpeningCount];
         int shownDepth;
 
         void OnEnable()=>PublishSunlight();
+        void OnDisable()=>Shader.SetGlobalFloat(GardenSunlight, 0f);
         public void PublishSunlight()
         {
             for(int i=0;i<OpeningCount;i++)
             {
-                if(surfaceOpenings==null || i>=surfaceOpenings.Length){projectedOpenings[i]=Vector4.zero;continue;}
+                if(surfaceOpenings==null || i>=surfaceOpenings.Length || surfaceOpenings[i].z<=0 || surfaceOpenings[i].w<=0){projectedOpenings[i]=Vector4.zero;continue;}
                 var p=surfaceOpenings[i];
                 var centre=transform.TransformPoint(new Vector3(p.x,-17,p.y));
                 var scale=transform.lossyScale;
                 projectedOpenings[i]=new Vector4(centre.x,centre.z,1/Mathf.Max(.25f,Mathf.Abs(p.z*scale.x)),1/Mathf.Max(.25f,Mathf.Abs(p.w*scale.z)));
             }
             Shader.SetGlobalVectorArray(SurfaceOpenings,projectedOpenings);
+            Shader.SetGlobalFloat(GardenSunlight, shownDepth == 2 ? 0f : generatedDaylight);
         }
 
         public GameObject Shoal => shoal;
         public GameObject Rift => abyss;
+
+        // The generated first location replaces the hand-built shoal for the whole session.
+        internal void UseGeneratedShoal(GameObject region, MeshCollider bed)
+        {
+            if (shoal && shoal != region) shoal.SetActive(false);
+            shoal = region;
+            shallowBed = bed;
+            shownDepth = 0;
+            SelectDepth();
+        }
+
+        internal void SetSurfaceOpenings(Vector4[] openings, float daylight)
+        {
+            generatedDaylight = daylight;
+            surfaceOpenings = openings == null ? new Vector4[0] : (Vector4[])openings.Clone();
+            // Generated openings are already in world XZ; the reef root sits at the origin.
+            for (int i = 0; i < surfaceOpenings.Length; i++)
+            {
+                var local = transform.InverseTransformPoint(new Vector3(surfaceOpenings[i].x, -17, surfaceOpenings[i].y));
+                surfaceOpenings[i].x = local.x;
+                surfaceOpenings[i].y = local.z;
+            }
+            PublishSunlight();
+        }
 
         void Awake()
         {
@@ -51,6 +79,7 @@ namespace Raid.Nereid
             int depth = RaidWorld.Instance && RaidWorld.Instance.CurrentDepth >= 2 ? 2 : 1;
             if (depth == shownDepth || !shoal || !abyss) return;
             shownDepth = depth;
+            Shader.SetGlobalFloat(GardenSunlight, depth == 1 ? generatedDaylight : 0f);
             shoal.SetActive(depth == 1);
             abyss.SetActive(depth == 2);
             if(depth==2)EnsureDeepVegetation();

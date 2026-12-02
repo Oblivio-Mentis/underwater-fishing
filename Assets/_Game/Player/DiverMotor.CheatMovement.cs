@@ -63,7 +63,20 @@ namespace Raid
             if (!CheatNoclip)
             {
                 if(Nereid.NereidVessel.Active)
-                    displacement=MarineSpawn.LimitExpedition(transform.position+displacement)-transform.position;
+                {
+                    var target=transform.position+displacement;
+                    var coast=Nereid.ProceduralReef.Active;
+                    if(RaidWorld.Instance && RaidWorld.Instance.CurrentDepth==1 && coast && coast.Layout!=null)
+                    {
+                        // The shelf current stops normal strokes before this reserve. Only a
+                        // large external impulse should reach the safety margin inside the bed mesh.
+                        var s=coast.Layout.Settings;
+                        var horizontal=Vector2.ClampMagnitude(new Vector2(target.x,target.z),s.radius+s.wallStart+s.wallRise+12);
+                        target=new Vector3(horizontal.x,target.y,horizontal.y);
+                    }
+                    else target=MarineSpawn.LimitExpedition(target);
+                    displacement=target-transform.position;
+                }
                 return _controller.Move(displacement);
             }
             if (displacement.sqrMagnitude > 0f)

@@ -6,7 +6,11 @@ namespace Raid
     // Only called by the authoritative fish/director. The selected world position travels in their snapshots.
     internal static class MarineSpawn
     {
-        internal const float ExpeditionRadius=100f;
+        internal const float HandBuiltRadius=100f;
+        // The generated first location is larger; the rift keeps its hand-built size.
+        internal static float GeneratedShallowRadius;
+        internal static float ExpeditionRadius =>
+            GeneratedShallowRadius>0 && (RaidWorld.Instance==null || RaidWorld.Instance.CurrentDepth<2) ? GeneratedShallowRadius : HandBuiltRadius;
         static NereidReef reef;
         internal static System.Random NewStream(int salt) => new(System.Guid.NewGuid().GetHashCode() ^ salt);
 

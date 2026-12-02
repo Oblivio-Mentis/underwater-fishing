@@ -8,7 +8,6 @@ namespace Raid.Nereid
     {
         internal const int QueryLayer=2;
 
-#if UNITY_EDITOR
         internal static void AddTo(GameObject scenery)
         {
             if(!scenery.TryGetComponent<MeshFilter>(out var source) || !source.sharedMesh ||
@@ -22,6 +21,5 @@ namespace Raid.Nereid
             surface.excludeLayers=Physics.AllLayers;
             surface.layerOverridePriority=10;
         }
-#endif
     }
 }

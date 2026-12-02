@@ -58,11 +58,11 @@ namespace Raid.UI
             mesh.Clear();
             var rect = rectTransform.rect;
             if (rect.width < 2 || rect.height < 2) return;
-            float width = stroke + hover * 1.8f + charge * .85f;
+            float width = stroke + hover * .75f + charge * .85f;
             Band(mesh, rect, -halo * (1 + .8f * hover + .7f * charge), 0);
             Band(mesh, rect, 0, .8f);
             Band(mesh, rect, width, .94f);
-            Band(mesh, rect, width + halo, fill + .16f * hover);
+            Band(mesh, rect, width + halo, fill + .075f * hover);
             int center = mesh.currentVertCount;
             mesh.AddVert(rect.center, Ink(fill * .30f), Vector2.zero);
             for (int i = 0; i < Samples; i++)

@@ -56,7 +56,7 @@ namespace Raid
         [Range(0,36)] public float turnBank = 22f;
 
         [Header("Reef soundscape")]
-        public AudioClip waterBed, regulator, farCall, bodyWash, rushingWater, jawImpact;
+        public AudioClip waterBed, farCall, bodyWash, rushingWater, jawImpact;
         [Range(0, 1)] public float reefVolume = .62f;
 
         [Header("Investigate and circle")]

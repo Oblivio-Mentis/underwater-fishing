@@ -8,6 +8,16 @@ float3 _NereidExtinction;
 // 1 while the volumetric pass owns distance fog; materials then return their
 // un-veiled surface radiance only, so no pixel is fogged twice.
 float _NereidUnified;
+float2 _NereidCoastRanges;
+
+// Screen-door coverage lets the more distant water or reef show between the leaves.
+// The same threshold in Forward and DepthOnly keeps their silhouettes in register.
+void NereidRangeClip(float distanceWS, float range, float2 pixel)
+{
+    if (range <= 0. || distanceWS < range * .66) return;
+    float noise = frac(52.9829189 * frac(dot(floor(pixel),float2(.06711056,.00583715))));
+    clip(1. - smoothstep(range*.66,range,distanceWS) - noise - .0001);
+}
 
 float3 NereidExtinction()
 {

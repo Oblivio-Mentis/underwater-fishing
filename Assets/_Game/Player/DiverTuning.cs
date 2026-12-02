@@ -6,6 +6,8 @@ namespace Raid
     public sealed class DiverTuning : ScriptableObject
     {
         public float swimSpeed = 4f;
+        [Tooltip("Open-water current speed in metres per second. Flooded rooms shelter the swimmer.")]
+        [Min(0)] public float ambientCurrentSpeed = .16f;
         public float sprintMultiplier = 1.6f;
         public float verticalSpeed = 2f;
         public float lookSensitivity = 0.12f;

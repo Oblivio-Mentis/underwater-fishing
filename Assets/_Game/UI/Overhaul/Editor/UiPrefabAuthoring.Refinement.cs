@@ -31,11 +31,26 @@ namespace Raid.UI.Editor
         static void QuietFrame(Transform surface)
         {
             var border=surface.Find("Screen border").GetComponent<Image>();
-            border.color=new Color(.49f,.65f,.63f,.17f);
+            border.color=new Color(.49f,.65f,.63f,.085f);
             border.pixelsPerUnitMultiplier=6;
             var rule=surface.Find("Header rule").GetComponent<Image>();
             rule.color=new Color(.55f,.71f,.69f,.28f);
-            rule.rectTransform.sizeDelta=new Vector2(1088,1);
+            rule.rectTransform.sizeDelta=new Vector2(1128,1);
+        }
+
+        static void QuietKey(Button key)
+        {
+            if (key.targetGraphic is Image face)
+            {
+                face.color = Hex("142628");
+                face.pixelsPerUnitMultiplier = 4;
+            }
+            var target = key.GetComponent<InstrumentTarget>();
+            if (!target || !target.frame) return;
+            target.frame.stroke = 1;
+            target.frame.halo = 1.4f;
+            target.frame.fill = .025f;
+            target.frame.color = Hex("748C8D");
         }
 
         static void Refine(UiSkillNodeView n)
@@ -43,7 +58,7 @@ namespace Raid.UI.Editor
             ((RectTransform)n.transform).sizeDelta = new Vector2(394, 222);
             if (!n.TryGetComponent(out n.revealGroup)) n.revealGroup = n.gameObject.AddComponent<CanvasGroup>();
             n.structuralSize = new Vector2(242, 87);
-            n.frame.stroke=1.1f; n.frame.halo=2; n.frame.fill=.05f;
+            n.frame.stroke=1.4f; n.frame.halo=1.7f; n.frame.fill=.05f;
             Place(n.structuralIcon, -93, 0, 34, 34);
             Place(n.structuralCaption, 23, 0, 176, 67);
             FitWrapped(n.structuralCaption, 176, 67, 14, 22);
@@ -89,6 +104,9 @@ namespace Raid.UI.Editor
         {
             var surface = v.transform.Find("Surface");
             QuietFrame(surface);
+            v.branchIcons[7] = GeneratedSprite("Gosha");
+            foreach (var key in new[]{v.previousColumn, v.nextColumn, v.zoomIn, v.zoomOut, v.centerGraph, v.backButton, v.hubBack})
+                QuietKey(key);
             if (!v.hubPage.TryGetComponent(out v.hubContent))
                 v.hubContent = v.hubPage.gameObject.AddComponent<CanvasGroup>();
             if (!v.branchPage.TryGetComponent(out v.branchContent))
@@ -103,7 +121,9 @@ namespace Raid.UI.Editor
             if (!v.pageSweep.TryGetComponent<CanvasRenderer>(out _))
                 v.pageSweep.gameObject.AddComponent<CanvasRenderer>();
             v.personalAccent=Hex("C4777B"); v.teamAccent=Hex("69B4CE"); v.technologyAccent=Hex("B18ACD");
-            v.transitionSeconds = .38f;
+            v.transitionSeconds = .24f;
+            Place(v.graphViewport,0,-66,1128,532);
+            v.openingZoom = 1.02f;
             v.columnSpacing=430; v.rowSpacing=250; v.firstPerkHeight=-148;
             v.capstonePosition=new Vector2(0,-2660);
             v.openingPan = new Vector2(0, 30);
@@ -115,8 +135,8 @@ namespace Raid.UI.Editor
             {
                 c.focusGlow = c.transform.Find("Category glow").GetComponent<Image>();
                 Place(c.focusGlow, 0, 3, 141, 103);
-                Place(c.icon,0,20,51,51); Place(c.caption,0,-25,130,42);
-                FitWrapped(c.caption,130,42,12,19);
+                Place(c.icon,0,22,55,55); Place(c.caption,0,-27,151,46);
+                FitWrapped(c.caption,151,46,15,20);
                 if(!c.tentacle.TryGetComponent<TentacleInk>(out _)) c.tentacle.gameObject.AddComponent<TentacleInk>();
             }
             var mouth=v.hubPage.Find("Central mouth");
@@ -147,6 +167,7 @@ namespace Raid.UI.Editor
         static void Refine(TerminalView v)
         {
             QuietFrame(v.transform.Find("Surface"));
+            foreach (var key in new[]{v.backButton, v.decrement, v.increment, v.selectAll}) QuietKey(key);
             if (!v.catalogPage.TryGetComponent(out v.catalogInk)) v.catalogInk = v.catalogPage.gameObject.AddComponent<CanvasGroup>();
             if (!v.cardPage.TryGetComponent(out v.detailInk)) v.detailInk = v.cardPage.gameObject.AddComponent<CanvasGroup>();
             // A diffuse pool separates the specimen from the table without framing the illustration.
@@ -161,7 +182,11 @@ namespace Raid.UI.Editor
             foreach (var header in v.catalogMaterials)
                 if (header.transform.Find("Column rule") is Transform rule)
                     rule.GetComponent<Image>().color = new Color(.42f,.60f,.58f,.24f);
-            v.compactTile=new Vector2(247,175); v.featuredTile=new Vector2(262,180);
+            Place(v.catalogScroll,0,-58,1130,618);
+            var grid = v.gridContent.GetComponent<GridLayoutGroup>();
+            grid.spacing = new Vector2(14,14);
+            grid.padding = new RectOffset(6,6,6,6);
+            v.compactTile=new Vector2(261,182); v.featuredTile=new Vector2(262,182);
             v.dispatchHint.gameObject.SetActive(false);
             Place(v.selectedValue,195,206,440,65);
             Place(v.availableValue,195,154,440,34);
@@ -172,7 +197,9 @@ namespace Raid.UI.Editor
                 Place(tab.transform.Find("Destination"),-112,0,26,26);
                 var label=tab.GetComponentInChildren<TMP_Text>(); Place(label,15,0,237,39);
                 FitLabel(label,237,39,15,21);
-                tab.targetGraphic.color=Hex("172D30");
+                tab.targetGraphic.color=Hex("192B2D");
+                var target=tab.GetComponent<InstrumentTarget>();
+                if(target && target.frame) { target.frame.stroke=1; target.frame.halo=1.7f; target.frame.fill=.026f; }
             }
             Place(v.decrement,-104,55,59,47); Place(v.quantitySlider,135,55,402,46);
             Place(v.increment,373,55,59,47); Place(v.selectAll,469,55,99,47);
@@ -200,9 +227,9 @@ namespace Raid.UI.Editor
             }
             foreach(var slot in v.slots)
             {
-                slot.icon.rectTransform.sizeDelta=Vector2.one*44;
+                slot.icon.rectTransform.sizeDelta=Vector2.one*46;
                 slot.rim.pixelsPerUnitMultiplier=2.2f;
-                slot.selectionFrame.stroke=1.1f; slot.selectionFrame.fill=.045f; slot.selectionFrame.halo=3;
+                slot.selectionFrame.stroke=1.15f; slot.selectionFrame.fill=.035f; slot.selectionFrame.halo=2;
                 var glow=slot.icon.GetComponent<Shadow>() ?? slot.icon.gameObject.AddComponent<Shadow>();
                 glow.effectColor=new Color(.84f,.94f,.91f,.20f); glow.effectDistance=new Vector2(.8f,-.8f);
             }
@@ -217,6 +244,7 @@ namespace Raid.UI.Editor
                 shadow.effectColor = new Color(.015f,.046f,.05f,.75f);
                 shadow.effectDistance = new Vector2(.8f,-1.2f);
             }
+            hud.reel.screenOffset = Vector2.zero;
             hud.reel.tensionArc.easy=Hex("9ACAA8"); hud.reel.tensionArc.loaded=Hex("E6CE91");
             hud.reel.tensionArc.critical=Hex("D88789"); hud.reel.staminaArc.stamina=Hex("D7E5DF");
         }

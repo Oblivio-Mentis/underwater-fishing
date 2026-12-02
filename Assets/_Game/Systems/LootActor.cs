@@ -10,6 +10,9 @@ namespace Raid
     public sealed class LootActor : NetworkBehaviour
     {
         public int tier=1,scrap=2,electronics;
+        [Tooltip("Expedition depth where this salvage lies. 0 uses the tier.")]
+        [SerializeField, Min(0)] int homeDepth;
+        public int HomeDepth => homeDepth>0 ? homeDepth : tier;
         public long CargoId => cargoId.Value;
         public string Collector { get; private set; }
         public int CarrierOwnerId => carrier.Value == null ? -1 : carrier.Value.OwnerId;
@@ -31,6 +34,9 @@ namespace Raid
         private Collider shape;
         private Vector3 spawn;
         bool inGoshaBerth;
+        [SerializeField] bool stationSupply;
+        internal bool HasStationBerth { get; set; }
+        internal bool CargoSecured => carrier.Value != null || goshaCarried.Value || (inGoshaBerth && IsVisible);
 
         private void OnEnable() => spawned.Add(this);
         private void OnDisable() => spawned.Remove(this);
@@ -65,7 +71,8 @@ namespace Raid
 
         public void SetDepth(int depth)
         {
-            if(IsServerInitialized && carrier.Value==null && (!inGoshaBerth || !IsVisible))ResetStock(depth==tier);
+            if (!IsServerInitialized || CargoSecured || RaidWorld.Instance && RaidWorld.Instance.StoredInEquipment(CargoId)) return;
+            ResetStock(depth == HomeDepth && (!stationSupply || HasStationBerth));
         }
 
         private void ResetStock(bool available)
@@ -78,6 +85,19 @@ namespace Raid
             goshaCarried.Value=false;
             visible.Value=available;
             shape.enabled=available;
+        }
+
+        /// <summary>Server: recovered and gone from the world, so it may be laid out again.</summary>
+        internal float Clearance => -MeshBounds.min.y*Mathf.Abs(transform.lossyScale.y);
+        internal bool IsSpent => IsServerInitialized && !visible.Value && carrier.Value==null && !goshaCarried.Value;
+
+        /// <summary>Server: a fresh piece of salvage appears on a dungeon berth.</summary>
+        internal void Restock(Vector3 positionOnBed,float yaw)
+        {
+            if(!IsServerInitialized)return;
+            spawn=positionOnBed;
+            transform.rotation=Quaternion.Euler(0,yaw,0);
+            ResetStock(true);
         }
 
         /// <summary>Server: the pet grabbed this item off the seabed. One holder at a time.</summary>

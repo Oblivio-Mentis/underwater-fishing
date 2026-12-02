@@ -26,8 +26,31 @@ namespace Raid
         }
         public static readonly List<ShipConsole> Stations=new List<ShipConsole>();
         public string Caption => kind==ShipConsoleKind.Sleep?"Пойти спать":kind==ShipConsoleKind.CargoControl?"Грузовой подъёмник":kind==ShipConsoleKind.SkillTree?"Дерево навыков":kind==ShipConsoleKind.Process?"Переработчик":kind==ShipConsoleKind.Feed?"Кормление":kind==ShipConsoleKind.Workshop?"Сервисный пульт":kind==ShipConsoleKind.Depths?"Навигация":"Резервуар";
-        void OnEnable() { if(kind!=ShipConsoleKind.Workshop && !Stations.Contains(this))Stations.Add(this); }
-        void OnDisable() { Stations.Remove(this); }
+        void OnEnable() { if(kind!=ShipConsoleKind.Workshop && !Stations.Contains(this))Stations.Add(this); if (displayLight) displayLight.enabled = true; }
+        [Header("Display spill")]
+        [SerializeField, Range(0, 2)] float displayIntensity = .55f;
+        [SerializeField, Range(.4f, 1.4f)] float displayReach = 1.05f;
+        Light displayLight;
+
+        void Start()
+        {
+            if (!IsMonitor || !screenAnchor || Application.isBatchMode && SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            var housing = new GameObject("Display reflected light");
+            housing.transform.SetParent(screenAnchor, false);
+            // The face looks toward local -Z. Graze the keyboard and lower lip.
+            housing.transform.SetPositionAndRotation(screenAnchor.position - screenAnchor.up * (DisplaySize.y * .28f)
+                - screenAnchor.forward * .12f, Quaternion.LookRotation(-screenAnchor.forward * .48f - screenAnchor.up, screenAnchor.right));
+            displayLight = housing.AddComponent<Light>();
+            displayLight.type = LightType.Spot;
+            displayLight.spotAngle = 126;
+            displayLight.innerSpotAngle = 63;
+            displayLight.range = displayReach;
+            displayLight.intensity = displayIntensity;
+            displayLight.color = new Color(.73f, .92f, .91f);
+            displayLight.shadows = LightShadows.None;
+        }
+
+        void OnDisable() { Stations.Remove(this); if (displayLight) displayLight.enabled = false; }
         public bool InRange(DiverMotor diver) => diver!=null && (diver.transform.position-transform.position).sqrMagnitude<=range*range;
         public bool IsMonitor => kind==ShipConsoleKind.Depths || kind==ShipConsoleKind.Reservoir || kind==ShipConsoleKind.SkillTree;
 

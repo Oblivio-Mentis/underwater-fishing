@@ -18,6 +18,7 @@ Shader "Hidden/RAID/Volumetric Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "NereidWaterOptics.hlsl"
+            #include "NereidSunOpenings.hlsl"
 
             float _NereidTurbidity;
             float _NereidVolumetricStrength;
@@ -93,6 +94,10 @@ Shader "Hidden/RAID/Volumetric Water"
                 float3 sigma = NereidExtinction();
                 float3 scatterCoefficient = sigma * .0795775;
                 float3 accumulated = 0;
+                float3 gardenLight = lerp(_NereidSunRadiance.rgb,
+                    dot(_NereidSunRadiance.rgb,float3(.21,.72,.07))*float3(.70,1.43,1.24),.64);
+                bool gardenRay = _NereidGardenSunlight > .001 && _NereidSunRadiance.w > .001 &&
+                    NereidRayThroughOpening(NereidSunFoot(_WorldSpaceCameraPos), NereidSunFoot(_WorldSpaceCameraPos+ray*marchLength));
 
                 [loop]
                 for (int step = 0; step < steps; step++)
@@ -119,6 +124,15 @@ Shader "Hidden/RAID/Volumetric Water"
                         + .6 * sin(p.x * .07 + _Time.y * .09));
                     daylight += _NereidSunRadiance.rgb * _NereidSunRadiance.w *
                         (sunPhase * shadow * surfaceField * patches * .35);
+                    if (gardenRay)
+                    {
+                        float2 foot = NereidSunFoot(p);
+                        half opening = NereidOpening(foot);
+                        if (opening > .008)
+                            daylight += gardenLight * (_NereidSunRadiance.w * shadow *
+                                min(sunPhase + 1.9, 6.) * opening * NereidSunFolds(foot,_Time.y) *
+                                _NereidGardenSunlight * 19.);
+                    }
 
                     float3 lamps = 0;
                     // Helmet inspection lamp.
@@ -189,6 +203,7 @@ Shader "Hidden/RAID/Volumetric Water"
             float _NereidTurbidity;
             float _NereidVolumetricDistance;
             float _NereidVisibilityFloor;
+            float _NereidCoastHorizon;
             float4 _HalfTexel;
             float3 _NereidReefClarity;
             TEXTURE2D_X(_VolumetricColor);
@@ -204,8 +219,9 @@ Shader "Hidden/RAID/Volumetric Water"
                 float eyeDepth = LinearEyeDepth(rawDepth, _ZBufferParams);
                 float3 world = ComputeWorldSpacePosition(uv, rawDepth, UNITY_MATRIX_I_VP);
                 float3 toPoint = world - _WorldSpaceCameraPos;
-                float pathLength = min(length(toPoint), _NereidVolumetricDistance);
-                float3 ray = toPoint / max(length(toPoint), .0001);
+                float opticalLength = length(toPoint);
+                float pathLength = min(opticalLength, _NereidVolumetricDistance);
+                float3 ray = toPoint / max(opticalLength, .0001);
 
                 // Depth-aware upsample of the half-resolution in-scatter. A 1-2-1 tent
                 // folded into the bilinear weights spans 4x4 half-res texels, which
@@ -232,7 +248,9 @@ Shader "Hidden/RAID/Volumetric Water"
                 }
                 half3 inscatter = inscatterSum / max(weightSum, .0001);
 
-                half3 transmittance = NereidTransmittance(pathLength);
+                // Continue analytical extinction beyond the last scattering sample without
+                // stretching the marching steps or increasing their cost near the diver.
+                half3 transmittance = NereidTransmittance(lerp(pathLength,opticalLength,_NereidCoastHorizon));
                 half3 column = WaterColumnColor(ray, _NereidReefClarity.x);
                 // Distant objects keep a floor of their own contrast, so the design's
                 // detection range survives night and the defense blackout. That floor

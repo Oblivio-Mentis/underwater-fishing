@@ -18,6 +18,20 @@ namespace Raid.Nereid
         public Vector3 FirstHoldfast => firstHoldfast;
         public bool ShowingSuspension => clouds[0] != null && clouds[0].enabled;
         public int VisibleGroves { get; private set; }
+        internal Material KelpMaterial => kelp;
+        internal NereidWaterTuning Tuning => tuning;
+        ProceduralReefTuning coastTuning;
+        static readonly int KelpRangeId = Shader.PropertyToID("_KelpDrawRange");
+
+        // The generated first location brings its own laminaria; they share the runtime material.
+        internal void UseShallowGroves(List<MeshRenderer> generated, ProceduralReefTuning coast)
+        {
+            coastTuning = coast;
+            foreach (var r in groves[0]) if (r) r.enabled = false;
+            groves[0].Clear();
+            groves[0].AddRange(generated);
+            foreach (var r in generated) if (r && kelp) r.sharedMaterial = kelp;
+        }
 
         bool runtimeMaterials;
 
@@ -266,12 +280,25 @@ namespace Raid.Nereid
             var eye = look != null ? look.DiverCamera : null;
             bool wet = eye != null && eye.isActiveAndEnabled && look.EyeSubmerged;
             bool deep=RaidWorld.Instance!=null && RaidWorld.Instance.CurrentDepth>=2;
+            bool coast = !deep && coastTuning;
+            float range = coast ? coastTuning.kelpRange : tuning.kelpVisibility * (deep ? .72f : 1f);
+            bool visible = eye && eye.isActiveAndEnabled && (wet || coast);
+            var eyePosition = visible ? eye.transform.position : Vector3.zero;
+            float detailRange = range*.45f;
+            kelp.SetFloat(KelpRangeId,coast ? range : 0f);
             VisibleGroves = 0;
             for(int region=0;region<groves.Length;region++)
             foreach(var r in groves[region])
             {
-                float range=deep?tuning.kelpVisibility*.72f:tuning.kelpVisibility;
-                r.enabled=wet && region==(deep?1:0) && Vector3.SqrMagnitude(r.bounds.ClosestPoint(eye.transform.position)-eye.transform.position)<range*range;
+                bool activeRegion = visible && region==(deep?1:0);
+                float distanceSquared = activeRegion ? r.bounds.SqrDistance(eyePosition) : float.PositiveInfinity;
+                bool show = distanceSquared < range*range;
+                if (coast && region == 0 && show)
+                {
+                    short lod = distanceSquared < detailRange*detailRange ? (short)0 : (short)1;
+                    if (r.forceMeshLod != lod) r.forceMeshLod = lod;
+                }
+                if (r.enabled != show) r.enabled = show;
                 if(r.enabled)VisibleGroves++;
             }
             if (clouds.Length > 0 && clouds[0] != null)
@@ -303,7 +330,7 @@ namespace Raid.Nereid
                 {
                     float nearest=float.PositiveInfinity;
                     foreach(var grove in groves[0])
-                        if(grove.enabled) nearest=Mathf.Min(nearest,(grove.bounds.ClosestPoint(pos)-pos).sqrMagnitude);
+                        if(grove.enabled) nearest=Mathf.Min(nearest,grove.bounds.SqrDistance(pos));
                     lee*=Mathf.Clamp01(.56f+.29f*bottom+.15f/(1+.12f*nearest));
                 }
                 specks.SetFloat("_Density",deep?tuning.deepDensity:lee);

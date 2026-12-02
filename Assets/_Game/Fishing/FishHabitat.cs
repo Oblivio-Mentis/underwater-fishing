@@ -29,6 +29,8 @@ namespace Raid
         }
 
         [Min(1)] public int populationPerDepth = 20;
+        [Tooltip("Maximum wild actors on the generated first coast. The expedition scene supplies 24.")]
+        [Range(1,24)] public int firstReefPopulation = 24;
         [Min(1)] public int fishPerZone = 4;
         public Zone[] zones = Array.Empty<Zone>();
 

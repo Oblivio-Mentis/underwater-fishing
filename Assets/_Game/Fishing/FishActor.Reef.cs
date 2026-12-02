@@ -8,7 +8,7 @@ namespace Raid
     public sealed partial class FishActor
     {
         internal static readonly List<FishActor> ServerSchool=new();
-        static readonly FishHabitat.Zone[] zoneBuffer=new FishHabitat.Zone[24];
+        static readonly FishHabitat.Zone[] zoneBuffer=new FishHabitat.Zone[32];
         static readonly int[] zoneRank=new int[zoneBuffer.Length];
         readonly RaycastHit[] swimHits=new RaycastHit[12];
         bool arrivalPending,staggered;
@@ -32,7 +32,12 @@ namespace Raid
         public Vector3 SwimVelocity => velocity;
         public float FleeSpeed => Profile.fleeSpeed;
         public bool InHabitat => _snapshot.Value.Active;
-        public int HabitatPopulationLimit => Profile.habitat ? Mathf.Max(1,Profile.habitat.populationPerDepth) : 20;
+        bool OnGeneratedCoast => depthTier==1 && Nereid.ProceduralReef.ShallowZones is {Length: > 0};
+        public int HabitatPopulationLimit => Profile.habitat
+            ? Mathf.Max(1, OnGeneratedCoast ? Profile.habitat.firstReefPopulation : Profile.habitat.populationPerDepth) : 20;
+        FishHabitat.Zone transitLane;
+        static float nextCrewSurvey;
+        static int nextCrewIndex;
         public bool Startled => _snapshot.Value.Startled;
         FishSpeciesProfile Profile => speciesProfile!=null ? speciesProfile : legacyProfile!=null ? legacyProfile : legacyProfile=FishSpeciesProfile.Legacy(SpeciesId);
         System.Random Rng => rng ??= MarineSpawn.NewStream(ObjectId * 7919 + depthTier);
@@ -66,6 +71,15 @@ namespace Raid
 
         int GatherZones(out FishHabitat.Zone[] zones)
         {
+            // The generated first location brings its own fishing grounds.
+            var generated=depthTier==1?Nereid.ProceduralReef.ShallowZones:null;
+            if(generated is {Length: > 0})
+            {
+                int count=Mathf.Min(generated.Length,zoneBuffer.Length);
+                System.Array.Copy(generated,zoneBuffer,count);
+                zones=zoneBuffer;
+                return count;
+            }
             var asset=Profile.habitat;
             if(asset!=null)
             {
@@ -74,6 +88,58 @@ namespace Raid
             }
             zones=FishHabitat.Legacy(depthTier);
             return zones.Length;
+        }
+
+        // A split party can exhaust one side of the coast while the other side is full.
+        // Count only nearby, freely catchable fish that one diver can reel in.
+        static DiverMotor UnderservedDiver()
+        {
+            DiverMotor focus=null;
+            int least=2;
+            var crew=DiverMotor.ServerDivers;
+            int start=nextCrewIndex;
+            for(int i=0;i<crew.Count;i++)
+            {
+                int index=(start+i)%crew.Count;
+                var diver=crew[index];
+                if(!diver || diver.IsInside || diver.IsDead || ReefHabitats.InShelter(diver.transform.position))continue;
+                int count=0;
+                foreach(var fish in ServerSchool)
+                {
+                    if(!fish || fish.depthTier!=1 || !fish.IsFreeSwimming || fish.RequiresPartner ||
+                        fish.lines.Count>0 || fish.leaving)continue;
+                    if((fish.transform.position-diver.transform.position).sqrMagnitude<46f*46f && ++count>=least)break;
+                }
+                if(count>=least)continue;
+                focus=diver;
+                nextCrewIndex=(index+1)%crew.Count;
+                least=count;
+                if(count==0)break;
+            }
+            return focus;
+        }
+
+        // Away from a named fishing ground, create a short swim lane on the actual terrain.
+        // Its first arrival still has to pass the same sight, hull and body-clearance tests.
+        FishHabitat.Zone NearbyLane(Vector3 eye)
+        {
+            transitLane??=new FishHabitat.Zone {name="Coastal feeding lane",depthTier=1,
+                anchors=new Vector3[3],radius=1.6f,fallbackLane=.3f};
+            Vector3 side=Quaternion.Euler(0,Rand(0,360),0)*Vector3.forward;
+            Vector3 along=Vector3.Cross(side,Vector3.up);
+            var centre=eye+side*Rand(22,33);
+            float top=float.NegativeInfinity;
+            for(int i=0;i<3;i++)
+            {
+                var point=centre+along*(i-1)*7f+side*(i==1?4:0);
+                if(!MarineSpawn.WithinExpedition(point,5f) || !MarineSpawn.Floor(1,point,out var floor))return null;
+                point.y=floor.point.y+Mathf.Lerp(Profile.floorClearanceMin,Profile.floorClearanceMax,.6f);
+                transitLane.anchors[i]=point;
+                top=Mathf.Max(top,point.y);
+            }
+            transitLane.ceiling=top+4;
+            transitLane.role=Profile.preferredHabitat;
+            return transitLane;
         }
 
         void TryArrive()
@@ -90,6 +156,13 @@ namespace Raid
             float visibility = depthTier > 1 ? 36f : 48f;
             if (count == 0) { arrivalAt = Time.time + 2; return; }
             if (zones != zoneBuffer) System.Array.Copy(zones,zoneBuffer,count);
+            var focus=OnGeneratedCoast && !RequiresPartner ? UnderservedDiver() : null;
+            if(focus && count<zoneBuffer.Length)
+            {
+                float nearest=float.MaxValue;
+                for(int i=0;i<count;i++)nearest=Mathf.Min(nearest,(zoneBuffer[i].Anchor-focus.transform.position).sqrMagnitude);
+                if(nearest>30f*30f && NearbyLane(focus.transform.position) is {} lane)zoneBuffer[count++]=lane;
+            }
             for (int i = count-1; i > 0; i--)
             {
                 int j=Rng.Next(i+1);
@@ -103,9 +176,10 @@ namespace Raid
                 foreach (var other in ServerSchool)
                     if (other != this && other.IsWildInHabitat && other.habitat == zone) localCount++;
                 // First seed the approach to the dive, then spread each wave across the map.
-                int entryBonus=zone.entrySchool && !RequiresPartner && localCount<3 ? 16 : 0;
+                int entryBonus=!focus && zone.entrySchool && !RequiresPartner && localCount<3 ? 16 : 0;
+                int travel=focus ? Mathf.RoundToInt(Vector3.Distance(zone.Anchor,focus.transform.position)*1.1f) : 0;
                 zoneRank[i]=localCount>=capacity || zone.anchors==null || zone.anchors.Length==0
-                    ? int.MaxValue : 4*localCount+(zone.role==spec.preferredHabitat?0:2)+(zone==lastHabitat?1:0)-entryBonus;
+                    ? int.MaxValue : travel+4*localCount+(zone.role==spec.preferredHabitat?0:2)+(zone==lastHabitat?1:0)-entryBonus;
             }
             System.Array.Sort(zoneRank,zoneBuffer,0,count);
             for (int i = 0; i < count && zoneRank[i]!=int.MaxValue; i++)
@@ -200,6 +274,27 @@ namespace Raid
         {
             if (!staggered || habitat == null || Mode != FishMode.Roam || DesiredState != FishMode.Roam || lines.Count > 0)
                 return false;
+            if(OnGeneratedCoast && Time.time>=nextCrewSurvey)
+            {
+                nextCrewSurvey=Time.time+2;
+                if(UnderservedDiver())
+                {
+                    FishActor spare=null;
+                    float farthest=64f*64f;
+                    foreach(var fish in ServerSchool)
+                    {
+                        if(!fish || fish.depthTier!=1 || !fish.IsFreeSwimming || fish.RequiresPartner || fish.leaving ||
+                            fish.lines.Count>0 || fish.fleeRemaining>0 || fish.habitat==null)continue;
+                        float nearest=float.MaxValue;
+                        foreach(var diver in DiverMotor.ServerDivers)
+                            if(diver && !diver.IsDead)nearest=Mathf.Min(nearest,(diver.transform.position-fish.transform.position).sqrMagnitude);
+                        if(nearest>farthest){farthest=nearest;spare=fish;}
+                    }
+                    if(spare && ReefHabitats.CanArrive(spare.transform.position,19,48,true))
+                        spare.ScheduleAt(Time.time+spare.Rand(.4f,1.3f));
+                    if(spare==this && arrivalPending)return true;
+                }
+            }
             if (Time.time <= departureAt) return false;
             // Wild population turnover must not depend on a fish reaching an exact point
             // behind reef geometry. Let it depart from clear water out of the divers' view.

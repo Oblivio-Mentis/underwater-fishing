@@ -6,6 +6,23 @@ namespace Raid
     public sealed partial class DiverMotor
     {
         Vector3 swimVelocity;
+        bool resolvingSwimContacts;
+
+        internal Vector3 AmbientCurrentAt(Vector3 position, bool abyss)
+        {
+            float speed = tuning ? tuning.ambientCurrentSpeed : .16f;
+            var coast = Nereid.ProceduralReef.Active;
+            if (!abyss && coast && coast.Layout != null) return coast.Layout.AmbientCurrent(position, speed);
+            float heading = (abyss ? 128f : 24f) * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Sin(heading), 0, Mathf.Cos(heading)) * (speed * (abyss ? .7f : 1f));
+        }
+
+        void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            if (!resolvingSwimContacts) return;
+            float inward = Vector3.Dot(swimVelocity, hit.normal);
+            if (inward < 0) swimVelocity -= hit.normal * inward;
+        }
         float dashUntil,dashReadyAt,reserveSeconds,reserveReadyAt;
         bool usedReserve,rearmedAtDeck;
         const float DryRearmSeconds=2f;

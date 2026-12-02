@@ -350,7 +350,6 @@ namespace Raid
             else
             {
                 _indoorVerticalVelocity=0;_serverJumpQueued=false;
-                // Previous scenes and open water retain their original pitch-driven swimming.
                 Vector3 direction = Quaternion.Euler(_serverPitch, _serverYaw, 0f) * new Vector3(axes.x, 0f, axes.z);
                 direction = Vector3.ClampMagnitude(direction + Vector3.up * axes.y, 1f);
                 float speed = Mathf.Max(0f,tuning.swimSpeed)*equipmentPace*speedScale*(SpeedMultiplier+Personal(SkillLine.Fins));
@@ -366,24 +365,39 @@ namespace Raid
                 if(PressureEnabled && state.Stress>=tuning.stressDanger) speed*=.5f;
                 Vector3 velocity = direction * speed;
                 velocity.y = Mathf.Clamp(velocity.y, -verticalLimit, verticalLimit);
-                var swimTuning=RaidWorld.Instance?.progression;
-                if(!state.Noclip && swimTuning!=null && !IsTrapped && !tetheredBait && !IsHelpless)
+                bool freeSwimming = !state.Noclip && !IsTrapped && !tetheredBait && !IsHelpless;
+                if (freeSwimming)
                 {
-                    bool accelerating=velocity.sqrMagnitude>.002f && Vector3.Dot(swimVelocity,velocity)>=0;
-                    float acceleration=swimTuning.swimStartAcceleration*(1+Mathf.Clamp(Personal(SkillLine.SwimStart),0,.60f));
-                    float rate=accelerating?acceleration:swimTuning.swimBrakingAcceleration;
-                    if(inHatch)rate=Mathf.Max(rate,accelerating?34f:46f);
-                    rate*=speedScale;
-                    if(velocity.sqrMagnitude>.002f && swimVelocity.sqrMagnitude>.002f)
+                    var swimTuning = RaidWorld.Instance?.progression;
+                    bool stroking = velocity.sqrMagnitude > .0001f;
+                    float alignment = Vector3.Dot(swimVelocity.normalized, velocity.normalized);
+                    bool accelerating = stroking && alignment >= 0;
+                    float acceleration = accelerating
+                        ? (swimTuning?.swimStartAcceleration ?? 18f) * (1 + Mathf.Clamp(Personal(SkillLine.SwimStart), 0, .60f))
+                        : swimTuning?.swimBrakingAcceleration ?? 18f;
+                    if (inHatch) acceleration = Mathf.Max(acceleration, accelerating ? 34f : 46f);
+                    float response = acceleration / Mathf.Max(.1f, tuning.swimSpeed);
+                    if (stroking && swimVelocity.sqrMagnitude > .0001f)
                     {
-                        float turnRate=Mathf.Clamp(Personal(SkillLine.SwimmingTurn),0,.50f)*rate/Mathf.Max(.5f,swimVelocity.magnitude);
-                        swimVelocity=Vector3.RotateTowards(swimVelocity,velocity,turnRate*Time.fixedDeltaTime,0);
+                        response *= 1 + .5f * (1 - alignment) * Mathf.Clamp(Personal(SkillLine.SwimmingTurn), 0, .50f);
                     }
-                    swimVelocity=Vector3.MoveTowards(swimVelocity,velocity,rate*Time.fixedDeltaTime);
+                    swimVelocity = Vector3.Lerp(swimVelocity, velocity, 1 - Mathf.Exp(-response * Time.fixedDeltaTime));
+                    if (!stroking && swimVelocity.sqrMagnitude < .000004f) swimVelocity = Vector3.zero;
                 }
                 else swimVelocity=velocity;
                 swimVelocity.y=Mathf.Clamp(swimVelocity.y,-verticalLimit,verticalLimit);
-                var collision=MoveSwimmer(swimVelocity*Time.fixedDeltaTime);
+                var waterVelocity=swimVelocity;
+                var coast=Nereid.ProceduralReef.Active;
+                if (freeSwimming && !state.Inside && !inHatch)
+                {
+                    bool abyss = RaidWorld.Instance && RaidWorld.Instance.CurrentDepth != 1;
+                    waterVelocity += AmbientCurrentAt(transform.position, abyss);
+                    if (!abyss && coast && coast.Layout != null)
+                        waterVelocity = coast.Layout.ApplyBoundaryCurrent(transform.position, waterVelocity);
+                }
+                resolvingSwimContacts = freeSwimming;
+                var collision=MoveSwimmer(waterVelocity*Time.fixedDeltaTime);
+                resolvingSwimContacts = false;
                 if((swimVelocity.y>0 && (collision&CollisionFlags.Above)!=0) ||
                    (swimVelocity.y<0 && (collision&CollisionFlags.Below)!=0))swimVelocity.y=0;
             }

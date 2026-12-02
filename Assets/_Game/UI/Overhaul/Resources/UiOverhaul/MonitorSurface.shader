@@ -6,8 +6,6 @@ Shader "Raid/UI/Monitor Surface"
         _BaseColor ("Display black level", Color) = (0.041, 0.095, 0.109, 1)
         _Phosphor ("Phosphor", Color) = (0.102, 0.394, 0.407, 1)
         _Glow ("Phosphor intensity", Range(0, 0.4)) = 0.08
-        _Scan ("Scan intensity", Range(0, 0.08)) = 0.016
-        _ScanCount ("Visible scan lines", Range(32, 500)) = 196
     }
 
     SubShader
@@ -31,8 +29,6 @@ Shader "Raid/UI/Monitor Surface"
                 half4 _BaseColor;
                 half4 _Phosphor;
                 half _Glow;
-                half _Scan;
-                half _ScanCount;
             CBUFFER_END
 
             struct Attributes
@@ -64,12 +60,8 @@ Shader "Raid/UI/Monitor Surface"
                 float vignette = saturate(1 - dot(panel * float2(.56, .64), panel * float2(.56, .64)));
                 float2 radius = (i.uv - float2(.49, .69)) * float2(1.63, 1.45);
                 float bloom = exp2(-4.2 * dot(radius, radius));
-                float rasterLine = i.uv.y * _ScanCount;
-                float pixelVisibility = 1 - smoothstep(.2, .6, fwidth(rasterLine));
-                float scan = (.5 + .5 * cos(rasterLine * 6.283185)) * pixelVisibility;
-                float sweep = 1 - smoothstep(0, .09, abs(i.uv.y - frac(_Time.y * .095)));
                 half3 rgb = _BaseColor.rgb * lerp(.5, 1, vignette) +
-                    _Phosphor.rgb * (bloom * _Glow + (scan + sweep * .25) * _Scan);
+                    _Phosphor.rgb * (bloom * _Glow);
                 return half4(rgb * i.color.rgb * i.color.a, i.color.a);
             }
             ENDHLSL

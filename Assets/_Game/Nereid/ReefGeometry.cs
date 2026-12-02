@@ -9,6 +9,17 @@ namespace Raid.Nereid
         readonly List<Vector3> points=new();
         readonly List<Color> colours=new();
         readonly List<int> indices=new();
+        List<Vector4> practicals;
+        // Station geometry is batched across rooms. Each room keeps the local source for its
+        // emergency lighting in UV1, so a lit shelf never illuminates through the next bulkhead.
+        internal void SetPractical(int first, Vector3 lamp, int circuit)
+        {
+            practicals ??= new List<Vector4>();
+            while (practicals.Count < first) practicals.Add(Vector4.zero);
+            var data = new Vector4(lamp.x, lamp.y, lamp.z, circuit == 1 ? 1f : 0f);
+            while (practicals.Count < points.Count) practicals.Add(data);
+        }
+
         internal int VertexCount => points.Count;
         public int Add(Vector3 point, Color colour)
         {
@@ -74,7 +85,13 @@ namespace Raid.Nereid
         {
             var result=new Mesh{name=name};
             if(points.Count>65534) result.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
-            result.SetVertices(points);result.SetColors(colours);result.SetTriangles(indices,0);result.RecalculateNormals();result.RecalculateBounds();
+            result.SetVertices(points);
+            if (practicals != null)
+            {
+                while (practicals.Count < points.Count) practicals.Add(Vector4.zero);
+                result.SetUVs(1, practicals);
+            }
+            result.SetColors(colours);result.SetTriangles(indices,0);result.RecalculateNormals();result.RecalculateBounds();
             return result;
         }
     }

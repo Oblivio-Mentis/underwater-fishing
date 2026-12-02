@@ -13,13 +13,22 @@ namespace Raid.UI
         [HideInInspector] public int branch;
         InstrumentTarget target;
         float focus;
-        internal void Animate(float dt,float wave)
+        TentacleInk ink;
+        internal bool Hovered => target && target.IsHovered;
+        void Awake()
         {
-            target ??= button.GetComponent<InstrumentTarget>();
-            focus=Mathf.MoveTowards(focus,target && target.IsHovered ? 1 : 0,dt*7);
+            target = button.GetComponent<InstrumentTarget>();
+            ink = tentacle.GetComponent<TentacleInk>();
+        }
+        void OnDisable() { focus = 0; }
+        internal void Animate(float dt,float wave,bool anyHover)
+        {
+            bool reduced = UiRoot.Instance.Settings.reduceInterfaceMotion;
+            focus = Mathf.MoveTowards(focus, Hovered ? 1 : 0, reduced ? 1 : dt * 4.5f);
+            if (ink) ink.SetSignal(reduced ? 0 : focus);
             float breath = UiRoot.Instance.Settings.reduceInterfaceMotion ? 0 :
                 Mathf.Sin(Time.unscaledTime * 1.05f - branch * .72f);
-            tentacle.canvasRenderer.SetAlpha(.74f + .23f * focus + .025f * breath);
+            tentacle.canvasRenderer.SetAlpha((anyHover ? .63f : .80f) + (anyHover ? .35f : .17f) * focus + .018f * breath);
             if (focusGlow)
             {
                 focusGlow.color = Color.Lerp(Color.white, tentacle.color, .55f);

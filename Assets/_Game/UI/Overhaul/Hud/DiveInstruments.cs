@@ -35,8 +35,19 @@ namespace Raid.UI
         public Image[] predators;
         DiverMotor mapDiver;
         int mapLevel;
+        DiverMotor vitalsOwner;
+        float targetHealth, targetAir;
+        int cycleStyle = -1;
+        void OnDisable() { vitalsOwner = null; cycleStyle = -1; }
+
         void LateUpdate()
         {
+            if (vitalsOwner && vitals.gameObject.activeInHierarchy)
+            {
+                float step = Time.unscaledDeltaTime * 10;
+                healthBar.fillAmount = Mathf.MoveTowards(healthBar.fillAmount, targetHealth, step);
+                oxygenBar.fillAmount = Mathf.MoveTowards(oxygenBar.fillAmount, targetAir, step);
+            }
             if (chart && chart.isActiveAndEnabled && mapDiver) chart.Navigate(mapDiver.transform.position,mapDiver.transform.eulerAngles.y,mapLevel);
         }
         public Image[] contacts;
@@ -73,9 +84,9 @@ namespace Raid.UI
                 Fraction(row.health, health);
                 Fraction(row.oxygen, oxygen);
                 Fraction(row.pressure, 1 - stress);
-                row.health.color = health < .25f ? UiTheme.Red : UiTheme.Text;
-                row.oxygen.color = oxygen < .14f ? UiTheme.Red : oxygen < .25f ? UiTheme.Amber : new Color(.77f,.88f,.91f);
-                row.pressure.color = stress > .8f ? UiTheme.Red : stress > .55f ? UiTheme.Amber : UiTheme.Text;
+                row.health.color = health < .25f ? UiTheme.Red : new Color(.84f,.57f,.59f);
+                row.oxygen.color = oxygen < .14f ? UiTheme.Red : oxygen < .25f ? UiTheme.Amber : new Color(.61f,.80f,.89f);
+                row.pressure.color = stress > .8f ? UiTheme.Red : stress > .55f ? UiTheme.Amber : new Color(.75f,.66f,.84f);
                 Active(row.pressure, DiverMotor.PressureEnabled);
                 Set(row.caption, UiText.HudPlayerName(player));
                 Set(row.state, player.IsDead ? "×" : player.IsTrapped || player.IsHelpless ? "SOS" : player.IsHypoxic ? "O₂" : "");
@@ -89,12 +100,16 @@ namespace Raid.UI
         {
             float health = Mathf.Clamp01(diver.Health / 100f);
             float stress = Mathf.Clamp01(diver.PressureStress / 100f);
-            Fraction(healthBar, health);
-            Fraction(oxygenBar, air);
+            bool snap = vitalsOwner != diver || diver.IsDead || UiRoot.Instance.Settings.reduceInterfaceMotion;
+            targetHealth = health;
+            targetAir = air;
+            if (snap || health < .2f || diver.IsHypoxic) Fraction(healthBar, health);
+            if (snap || air < .14f) Fraction(oxygenBar, air);
+            vitalsOwner = diver;
             Fraction(pressureBar, 1 - stress);
             healthBar.color = diver.IsHypoxic || health < .2f ? UiTheme.Red : health < .45f ? UiTheme.Amber : new Color(.90f,.83f,.83f);
             oxygenBar.color = air < .14f ? UiTheme.Red : air < .25f ? UiTheme.Amber : UiTheme.Text;
-            pressureBar.color = stress > .8f ? UiTheme.Red : stress > .55f ? UiTheme.Amber : UiTheme.Text;
+            pressureBar.color = stress > .8f ? UiTheme.Red : stress > .55f ? UiTheme.Amber : new Color(.75f,.66f,.84f);
             Set(healthValue, Mathf.CeilToInt(diver.Health) + "%");
             Set(oxygenValue, Mathf.RoundToInt(air * 100) + "%");
             Set(pressureValue, Mathf.RoundToInt((1 - stress) * 100) + "%");
@@ -123,16 +138,17 @@ namespace Raid.UI
                 bool selected = heavy || salvage || holdingRig || i == tool.ActiveSlot && !tool.HandsFull;
                 slot.Select(selected);
 
-                slot.key.color = selected ? UiTheme.Cyan : UiTheme.Text;
+                slot.key.color = selected ? UiTheme.Text : UiTheme.Muted;
                 Set(slot.key, i == 9 ? "0" : (i + 1).ToString());
                 bool empty = !(heavy || holdingRig || stack.count > 0 || ball || fish != null || salvage || i == 0 && tool.OwnsHarpoon);
                 slot.icon.enabled = true;
                 if (holdingRig || stack.count > 0) slot.icon.sprite = PackIcon(holdingRig ? rig.kind : stack.kind);
-                else slot.icon.sprite = PackIcon(empty ? "Glove" : heavy ? CatchMark(tool.CargoSpeciesForLoad).ToString() : i == 0 ? "Spear" : salvage ? "Crate" : ball ? "Ball" : CatchMark(tool.CatchSpeciesInSlot(i)).ToString());
+                else if (heavy || fish != null) slot.icon.sprite = Art(CatchMark(heavy ? tool.CargoSpeciesForLoad : tool.CatchSpeciesInSlot(i)));
+                else slot.icon.sprite = PackIcon(empty ? "Glove" : i == 0 ? "Spear" : salvage ? "Crate" : "Ball");
                 slot.icon.color = empty && !selected ? new Color(.61f,.75f,.72f,.55f) : Color.white;
                 int count = stack.count > 0 ? stack.count : tool.FishCountInSlot(i);
                 Active(slot.amount, stack.count > 0 || count > 1);
-                if (count > 0) Set(slot.amount, "×" + count);
+                if (count > 0) SetAccented(slot.amount, "×" + count);
             }
         }
 
@@ -152,7 +168,14 @@ namespace Raid.UI
             Active(defense, combat);
             Active(stock, hasView && !combat);
             Active(stockIcon, hasView && !combat);
-            if (!hasView) return;
+            if (!hasView) { cycleStyle = -1; return; }
+            int style = combat ? 3 : warning ? 2 : urgent ? 1 : ordinary ? 0 : 4;
+            if (cycleStyle >= 0 && cycleStyle != style && style != 4 && !UiRoot.Instance.Settings.reduceInterfaceMotion)
+            {
+                var value = combat ? defenseWave : ordinary ? minimum : urgentCaption;
+                PulseNumber(value);
+            }
+            cycleStyle = style;
 
             int currentStock = 0;
             foreach (var item in view.tank) if (item != null && !item.IsSalvage) currentStock++;
@@ -177,12 +200,12 @@ namespace Raid.UI
             }
             if (combat)
             {
-                Set(defenseWave, Mathf.Max(1, field.wave).ToString());
-                Set(defenseShield, Mathf.Clamp(Mathf.CeilToInt(field.Ratio * 100), 0, 100) + "%");
+                SetAccented(defenseWave, Mathf.Max(1, field.wave).ToString());
+                SetAccented(defenseShield, Mathf.Clamp(Mathf.CeilToInt(field.Ratio * 100), 0, 100) + "%");
                 bool waveKnown = field.waveTelemetryValid;
-                Set(defenseEnemies, waveKnown ? UiNumber.Integer(field.waveRemaining) + " / " + UiNumber.Integer(field.waveTotal) : "—");
+                SetAccented(defenseEnemies, waveKnown ? UiNumber.Integer(field.waveRemaining) + " / " + UiNumber.Integer(field.waveTotal) : "—");
                 bool stockKnown = field.initialStockValid;
-                Set(defenseStock, stockKnown ? UiNumber.Integer(currentStock) + " / " + UiNumber.Integer(field.initialStock) : "—");
+                SetAccented(defenseStock, stockKnown ? UiNumber.Integer(currentStock) + " / " + UiNumber.Integer(field.initialStock) : "—");
             }
         }
 

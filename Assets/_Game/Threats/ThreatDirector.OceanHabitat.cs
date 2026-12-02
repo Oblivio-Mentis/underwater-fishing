@@ -24,8 +24,9 @@ namespace Raid
             if(!bed)return;
             // One survey per seabed, limited to the playable expedition. The foot of a measured
             // escarpment provides cover even where the art is baked into the seabed collider.
-            const int rings=11;
-            const int side=rings*2+1;
+            // About nine metres between survey points, whatever the size of the map.
+            int rings=Mathf.Max(11,Mathf.CeilToInt(MarineSpawn.ExpeditionRadius/9f));
+            int side=rings*2+1;
             float step=MarineSpawn.ExpeditionRadius/rings;
             var vessel=NereidVessel.Active;
             var centre=vessel.transform.position;
@@ -204,23 +205,48 @@ namespace Raid
             if(remora || squid)FindReefLedges();
             int firstLedge=reefLedges.Count>0?oceanRandom.Next(reefLedges.Count):0;
             int firstPlant=kelpCover.Count>0?oceanRandom.Next(kelpCover.Count):0;
+            var coast = depthTier == 1 && ProceduralReef.Active ? ProceduralReef.Active.Layout : null;
             Vector3 origin=DefenseCenter;
+            float bestCoverage=-1;
             foreach(var diver in DiverMotor.ServerDivers)
-                if(EligibleVictim(diver,ocean:true)){origin=Vector3.Lerp(origin,diver.transform.position,.75f);break;}
+            {
+                if(!EligibleVictim(diver,ocean:true))continue;
+                if(coast==null){origin=Vector3.Lerp(origin,diver.transform.position,.75f);break;}
+                float clearance=150f*150f;
+                foreach(var predator in attackers)
+                    if(predator.data.ocean && predator.labRoom==null)
+                        clearance=Mathf.Min(clearance,(diver.transform.position-predator.data.position).sqrMagnitude);
+                if(clearance<=bestCoverage)continue;
+                bestCoverage=clearance;
+                origin=diver.transform.position;
+            }
             var territories = kind == DefenseSpecies.Stalker ? SpawnLayout?.anglerTerritories : null;
             bool hasTerritories = territories is {Length: > 0};
+            // On the generated coast leeches keep to dark pockets, squids to the kelp,
+            // and the roaming hunters start anywhere along the map-wide patrol ring.
+            var darkSpots = coast?.DarkSpots;
+            var anchors = coast?.PatrolAnchors;
+            if(squid)FindKelpCover();
+            int firstDark = darkSpots is {Count: > 0} ? oceanRandom.Next(darkSpots.Count) : 0;
+            int firstAnchor = anchors is {Count: > 0} ? oceanRandom.Next(anchors.Count) : 0;
             int firstTerritory = hasTerritories ? oceanRandom.Next(territories.Length) : 0;
             float best=float.NegativeInfinity;
             for(int i=0;i<58;i++)
             {
                 float rise=.88f+(float)oceanRandom.NextDouble()*1.45f;
                 var territory = hasTerritories && i < 37 ? territories[(firstTerritory + i) % territories.Length] : null;
-                bool plant=remora && kelpCover.Count>0 && i<32;
-                bool ledge=!plant && reefLedges.Count>0 && (squid || remora) && i<50;
+                bool dark=remora && darkSpots is {Count: > 0} && i<22;
+                bool plant=!dark && (remora || squid && coast!=null) && kelpCover.Count>0 && i<(squid?30:40);
+                bool ledge=!plant && !dark && reefLedges.Count>0 && (squid || remora) && i<50;
+                bool patrol=roaming && !hasTerritories && anchors is {Count: > 0} && i<30;
                 float crest=float.NegativeInfinity;
                 Vector3 sample;
-                if(plant)
+                if(dark)
+                    sample=darkSpots[(firstDark+i)%darkSpots.Count]+MarineSpawn.Scatter(oceanRandom,1.2f);
+                else if(plant)
                     sample=kelpCover[(firstPlant+i)%kelpCover.Count]+MarineSpawn.Scatter(oceanRandom,2.2f);
+                else if(patrol)
+                    sample=anchors[(firstAnchor+i)%anchors.Count]+MarineSpawn.Scatter(oceanRandom,10f);
                 else if(ledge)
                 {
                     var bank=reefLedges[(firstLedge+i)%reefLedges.Count];
@@ -240,8 +266,8 @@ namespace Raid
 
                 float altitude=remora?rise:squid?1.4f+rise:4+rise*1.8f;
                 if(!TryOceanWater(kind,sample,altitude,scale,out var point) || !HiddenOceanArrival(point, (squid ? 2.3f : 1.85f) * scale))continue;
-                float cover=plant?2f:0f;
-                if(!plant && (squid || remora))
+                float cover=plant||dark?2f:0f;
+                if(!plant && !dark && (squid || remora))
                 {
                     float riseAboveFoot=crest-(point.y-altitude);
                     float ridgeCover=2*Mathf.Clamp01(riseAboveFoot/altitude);
@@ -250,7 +276,16 @@ namespace Raid
                 }
                 float distance=Vector3.Distance(origin,point);
                 float score=cover*3-Mathf.Abs(distance-(squid?39:30))*.13f+(float)oceanRandom.NextDouble()*2;
-                if(territory || plant)score+=12;
+                if(territory || plant || dark)score+=12;
+                if(coast!=null && roaming)
+                {
+                    float territorySpacing=62;
+                    foreach(var existing in attackers)
+                        if(existing.data.ocean && existing.labRoom==null && existing.data.kind==kind)
+                            territorySpacing=Mathf.Min(territorySpacing,Vector3.Distance(existing.data.position,point));
+                    if(territorySpacing<28)continue;
+                    score+=territorySpacing*.12f;
+                }
                 if(score<=best || roaming && !OpenRoamingSite(kind,point,scale))continue;
                 var heading=OceanSpawnHeading(point);
                 bool clear=squid?SquidSpawnClear(point,heading,scale) && TryPatrolRecovery(kind,point,heading,point,scale,out _):
@@ -322,6 +357,10 @@ namespace Raid
             if(a.patrolStall>.65f && !a.patrolRecovering)a.patrolUntil=DefenseClock;
             if(DefenseClock>=a.nextPatrolPick && (arrived || DefenseClock>=a.patrolUntil))
             {
+                // Hunters and rammers drift on to another stretch of the generated coast now and then.
+                var coast=depthTier==1 && ProceduralReef.Active ? ProceduralReef.Active.Layout : null;
+                if(roaming && arrived && coast!=null && coast.PatrolAnchors.Count>0 && oceanRandom.NextDouble()<.22)
+                    a.exit=coast.PatrolAnchors[oceanRandom.Next(coast.PatrolAnchors.Count)];
                 if(PickOceanPatrol(a,out var next))
                 {
                     a.previousPatrol=a.patrolPoint;

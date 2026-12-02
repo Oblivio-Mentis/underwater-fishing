@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: DiverTuning
   m_EditorClassIdentifier: Assembly-CSharp::Raid.DiverTuning
   swimSpeed: 4
+  ambientCurrentSpeed: 0.16
   sprintMultiplier: 1.6
   verticalSpeed: 2
   lookSensitivity: 0.12

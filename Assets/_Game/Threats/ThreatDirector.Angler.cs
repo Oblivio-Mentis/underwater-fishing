@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Raid
 {
-    // РЎС‚Р°Р»РєРµСЂ: the reef stalker. Server-only hunt cycle; every number comes from PredatorProfile.
+    // Сталкер: the reef stalker. Server-only hunt cycle; every number comes from PredatorProfile.
     // Patrol в†’ (sight | struggle noise в†’ Investigate) в†’ Circle в†’ Display в†’ Pursuit в†’ Overshoot в†’ Circle again or Recovery.
     public sealed partial class ThreatDirector
     {
@@ -498,7 +498,7 @@ namespace Raid
             main.BiteSequence++;
             main.BiteVictim = victim.OwnerId;
             main.BiteDirection = main.AnglerHeading;
-            main.Message = "РЎС‚Р°Р»РєРµСЂ СѓРєСѓСЃРёР» РІРѕРґРѕР»Р°Р·Р° Рё СѓС€С‘Р» РІ СЂР°Р·РІРѕСЂРѕС‚.";
+            main.Message = "Сталкер СѓРєСѓСЃРёР» РІРѕРґРѕР»Р°Р·Р° Рё СѓС€С‘Р» РІ СЂР°Р·РІРѕСЂРѕС‚.";
         }
 
         void TickOvershoot(ref ThreatSnapshot main, float dt)
@@ -515,7 +515,7 @@ namespace Raid
             if (anglerBites >= P.bitesToAggressionReset)
             {
                 AnglerRecover(ref main, P.satiatedCooldown);
-                main.Message = "РЎС‚Р°Р»РєРµСЂ РЅР°СЃС‹С‚РёР»СЃСЏ Рё СѓС€С‘Р» РІ РіР»СѓР±РёРЅСѓ.";
+                main.Message = "Сталкер РЅР°СЃС‹С‚РёР»СЃСЏ Рё СѓС€С‘Р» РІ РіР»СѓР±РёРЅСѓ.";
             }
             else if (anglerPasses >= P.passesPerHunt || !CanPursue(anglerTarget)) AnglerRecover(ref main, P.lostInterestCooldown);
             else BeginCircle(ref main, anglerTarget);
@@ -528,7 +528,7 @@ namespace Raid
             anglerHits++;
             if (anglerHits < P.hitsToDisengage) return;
             AnglerRecover(ref main, P.disengageCooldown);
-            main.Message = "РЎС‚Р°Р»РєРµСЂ РѕС‚РїСЂСЏРЅСѓР» РѕС‚ РіР°СЂРїСѓРЅРѕРІ.";
+            main.Message = "Сталкер РѕС‚РїСЂСЏРЅСѓР» РѕС‚ РіР°СЂРїСѓРЅРѕРІ.";
         }
 
         void AnglerRecover(ref ThreatSnapshot main, float seconds)

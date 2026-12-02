@@ -1158,24 +1158,12 @@ MonoBehaviour:
     purpose: 
     description: 
     category: 0
-    stage: 0
     limit: 0
     capacity: 0
     stackBase: 1
     interval: 0
     radius: 0
     range: 0
-    upgrades: []
-  upgrade:
-    id: 
-    title: 
-    kind: 
-    description: 
-    values: []
-    biomass: 0
-    chitin: 0
-    scrap: 0
-    electronics: 0
   rank: 0
   revealGroup: {fileID: 6054899607745234415}
 --- !u!114 &703786753891250293
@@ -2146,8 +2134,8 @@ MonoBehaviour:
       m_Calls: []
   ellipse: 0
   corner: 15
-  halo: 2
-  stroke: 1.1
+  halo: 1.7
+  stroke: 1.4
   fill: 0.05
 --- !u!222 &4517180527062440852
 CanvasRenderer:

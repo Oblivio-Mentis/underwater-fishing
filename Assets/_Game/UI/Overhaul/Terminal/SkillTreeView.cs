@@ -68,6 +68,26 @@ namespace Raid.UI
             wires.Illuminate(((RectTransform)node.transform).anchoredPosition);
         }
         RectTransform mouthArt;
+        CanvasRenderer mouthGlow;
+        // The V6 hub shows a different number of choices on each page. The equipment
+        // controls occupy the lower right, so their page uses the upper arc.
+        void ArrangeHub(int count, bool equipment = false)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                float angle = equipment ? Mathf.Lerp(155, 25, count == 1 ? .5f : i / (count - 1f))
+                    : 180f - (i + (count == 4 || count == 6 ? .5f : 0f)) * 360f / count;
+                float radians = angle * Mathf.Deg2Rad;
+                Vector2 radius = new(Mathf.Cos(radians) * 403, Mathf.Sin(radians) * 221);
+                var category = categories[i];
+                var point = (RectTransform)category.transform;
+                point.anchoredPosition = mouthArt.anchoredPosition + radius;
+                var arm = category.tentacle.rectTransform;
+                arm.anchoredPosition = -radius + radius.normalized * 79;
+                arm.sizeDelta = new Vector2(158, radius.magnitude + 5);
+                arm.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(-radius.x, radius.y) * Mathf.Rad2Deg);
+            }
+        }
         bool CanHold(UiSkillNodeView view)
         {
             if (!canAct || pending!=SkillId.None) return false;
@@ -91,7 +111,6 @@ namespace Raid.UI
         static ProgressionSection Section(string key) => SkillTreeDefinition.Sections.First(section => section.key == key);
         TechItem selectedTechnology;
         readonly List<TechItem> categoryItems = new();
-        readonly Dictionary<string, Sprite> technologyIcons = new();
 
         public override void Bind(UiRoot app)
         {
@@ -105,6 +124,7 @@ namespace Raid.UI
             centerGraph.onClick.AddListener(Overview);
             graphInput.View = this;
             mouthArt=(RectTransform)hubPage.Find("Central mouth");
+            mouthGlow=mouthArt.Find("Glow").GetComponent<CanvasRenderer>();
             branchTitle.enableAutoSizing = true;
             branchTitle.fontSizeMin = 16f;
             BindTechnology();
@@ -170,6 +190,7 @@ namespace Raid.UI
             Active(equipmentPanel, false);
             Set(hubTitle, Section(scope.Length == 0 ? "progression" : scope).title);
             var choices = PresentedSections();
+            ArrangeHub(choices.Length);
             for (int i = 0; i < categories.Length; i++)
             {
                 Active(categories[i], i < choices.Length);
@@ -181,7 +202,7 @@ namespace Raid.UI
                 category.caption.color = UiTheme.Text;
                 var accent = key == "technology" ? technologyAccent : key == "team" || index >= 3 ? teamAccent : personalAccent;
                 category.crown.color = category.rim.color = category.tentacle.color = accent;
-                category.icon.sprite = CategorySprite(index >= 0 ? index : key == "team" ? 3 : 0);
+                category.icon.sprite = index >= 0 ? CategorySprite(index) : DiveInstruments.Art(key == "team" ? DiveInstruments.Mark.Submarine : DiveInstruments.Mark.Helmet);
             }
             RefreshTreasury();
             BeginPageTransition();
@@ -585,10 +606,20 @@ namespace Raid.UI
 
         void ResetGraph()
         {
-            var bounds = GraphBounds();
-            float fitWidth = (graphViewport.rect.width - 44f) / Mathf.Max(1f, bounds.size.x);
-            targetZoom = zoom = Mathf.Clamp(fitWidth, Mathf.Min(.66f, openingZoom), openingZoom);
-            targetPan = pan = ClampPan(new Vector2(openingPan.x, graphViewport.rect.height * .25f - rootHeight * zoom), zoom);
+            var cardSize = ((RectTransform)nodePrefab.transform).sizeDelta;
+            int firstRowCount = 0;
+            foreach (var node in nodes)
+                if (node.gameObject.activeSelf && node.skill != SkillId.None &&
+                    Mathf.Abs(((RectTransform)node.transform).anchoredPosition.y - rootHeight) < 1)
+                    firstRowCount++;
+            float step = Mathf.Max(columnSpacing, cardSize.x + 38);
+            float visibleWidth = cardSize.x + (Mathf.Clamp(firstRowCount, 1, 3) - 1) * step;
+            targetZoom = zoom = Mathf.Min(openingZoom, (graphViewport.rect.width - 30) / visibleWidth);
+            // Keep the first purchasable row in view. Overview is the explicit fit-to-tree action.
+            float rowHeight = Mathf.Max(rowSpacing, ((RectTransform)nodePrefab.transform).sizeDelta.y + 75);
+            float firstRowY = technologyMode ? 0 : graphViewport.rect.height * .5f - 14
+                - (rowHeight + nodePrefab.structuralSize.y * .5f) * zoom;
+            targetPan = pan = ClampPan(new Vector2(openingPan.x, firstRowY - rootHeight * zoom), zoom);
             graph.localScale = Vector3.one * zoom;
             graph.anchoredPosition = pan;
         }
@@ -600,9 +631,12 @@ namespace Raid.UI
             if(hubPage.gameObject.activeSelf)
             {
                 float wave=App.Settings.reduceInterfaceMotion ? 0 : Mathf.Sin(Time.unscaledTime*1.05f);
-                mouthArt.localScale=Vector3.one*(1+.013f*wave);
+                mouthGlow.SetAlpha(.82f + .12f * wave);
+                bool anyHover = false;
+                foreach (var category in categories)
+                    anyHover |= category.gameObject.activeSelf && category.Hovered;
                 foreach(var category in categories)
-                    if(category.gameObject.activeSelf) category.Animate(dt,wave);
+                    if(category.gameObject.activeSelf) category.Animate(dt,wave,anyHover);
                 return;
             }
             float blend = App.Settings.reduceInterfaceMotion ? 1 : 1 - Mathf.Exp(-16 * dt);
@@ -620,7 +654,8 @@ namespace Raid.UI
         {
             view.button.transition = Selectable.Transition.ColorTint;
             ((RectTransform)view.transform).sizeDelta = structural ? view.structuralSize : view.CardSize;
-            view.background.enabled = view.outline.enabled = true;
+            view.background.enabled = true;
+            view.outline.enabled = false; // InstrumentFrame owns the single contour.
             view.background.sprite = view.cardBackground;
             view.outline.sprite = structural ? view.structuralOutline : view.cardOutline;
             view.background.type = view.outline.type = Image.Type.Sliced;
@@ -643,7 +678,7 @@ namespace Raid.UI
                 view.caption.margin = new Vector4(trapCard || device ? view.iconCaptionInset : 0, 0, 0, 0);
                 view.caption.gameObject.SetActive(!structural);
             }
-            view.transform.Find("Cost divider")?.gameObject.SetActive(!structural);
+            view.transform.Find("Cost divider")?.gameObject.SetActive(false);
             view.effect.gameObject.SetActive(!structural);
             foreach (var cost in view.costs) cost.transform.parent.gameObject.SetActive(!structural);
         }

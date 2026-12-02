@@ -37,7 +37,8 @@ namespace Raid.UI
             Active(hubPage, true);
             Active(branchPage, false);
             Active(equipmentPanel, false);
-            Set(hubTitle, "ТЕХНОЛОГИИ");
+            Set(hubTitle, "Технологии");
+            ArrangeHub(TechnologyCategories.Length);
             for (int i = 0; i < categories.Length; i++)
             {
                 Active(categories[i], i < TechnologyCategories.Length);
@@ -60,6 +61,7 @@ namespace Raid.UI
             Active(branchPage, false);
             Active(equipmentPanel, true);
             Set(hubTitle, TechnologyCategories[category]);
+            ArrangeHub(categoryItems.Count, true);
             for (int i = 0; i < categories.Length; i++)
             {
                 Active(categories[i], i < categoryItems.Count);
@@ -90,12 +92,7 @@ namespace Raid.UI
 
         Sprite TechnologySprite(TechItem item)
         {
-            if (item.id is "trap" or "cage") return DiveInstruments.PackIcon(item.id);
-            if (technologyIcons.TryGetValue(item.id, out var sprite) && sprite != null) return sprite;
-            var texture = Resources.Load<Texture2D>("Technology/Icons/" + item.id);
-            sprite = texture ? Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(.5f, .5f)) : DiveInstruments.Art(DiveInstruments.Mark.Wrench);
-            technologyIcons[item.id] = sprite;
-            return sprite;
+            return DiveInstruments.PackIcon(item.id) ?? DiveInstruments.InventionIcon(item.id);
         }
 
         void BrowseRig(int delta)

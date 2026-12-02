@@ -17,7 +17,13 @@ namespace Raid.UI
             if(!known || available!=lastInteractable)
             {known=true;lastInteractable=available;caption.color=!available?UiTheme.Text:primary?UiTheme.Steel:UiTheme.Text;RefreshBorder();}
         }
-        void RefreshBorder(){if(border!=null)border.effectColor=button!=null&&button.IsInteractable()&&(hovered||selected)?UiTheme.Amber:UiTheme.Edge;}
+        void RefreshBorder()
+        {
+            if (border == null) return;
+            bool focus = button && button.IsInteractable() && (hovered || selected);
+            border.effectColor = focus ? UiTheme.Cyan : UiTheme.Edge;
+        }
+        void OnDisable() { hovered = selected = known = false; }
         public void OnPointerEnter(PointerEventData e){hovered=true;RefreshBorder();}
         public void OnPointerExit(PointerEventData e){hovered=false;RefreshBorder();}
         public void OnSelect(BaseEventData e){selected=true;RefreshBorder();}

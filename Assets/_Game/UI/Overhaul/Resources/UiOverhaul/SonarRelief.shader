@@ -37,21 +37,21 @@ Shader "Raid/UI/Live sonar relief"
             {
                 float4 sample=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv);
                 float height=(dot(sample.rg,float2(256,1))/257-.5)*1024;
-                float band=height*.25;
+                float band=height*.16;
                 float slopeAA=max(fwidth(band),.012);
                 float isoline=Line(frac(band+.5)-.5,min(slopeAA*1.12,.42));
                 // Flat terraces carry tone only. Avoid a solid line on a shelf at an exact contour height.
                 isoline*=smoothstep(.006,.045,slopeAA)*smoothstep(.97,1,sample.a);
                 float terrain=saturate(.38+.55*(sample.b-.45)+.065*sin(height*.09));
                 half3 ink=lerp(_Paper.rgb,_Relief.rgb,terrain*sample.a);
-                ink=lerp(ink,_Contour.rgb,isoline*_ContourStrength);
+                ink=lerp(ink,_Contour.rgb,isoline*_ContourStrength*(1-smoothstep(.22,.6,slopeAA)));
                 float radius=length(i.dial), aa=max(fwidth(radius),.0025);
                 float rings=max(Line(radius-.34,aa),Line(radius-.68,aa));
                 float edge=Line(radius-.986,aa*1.45);
                 float axes=min(abs(i.dial.x),abs(i.dial.y));
                 float angle=atan2(i.dial.y,i.dial.x+.000001)*3.819719;
                 float ticks=Line(frac(angle+.5)-.5,min(fwidth(angle),.10))*step(.945,radius);
-                float grid=max(edge*.90,max(ticks*.68,max(rings*.42,Line(axes,aa)*.21)));
+                float grid=max(edge*.90,max(ticks*.68,max(rings*.31,Line(axes,aa)*.15)));
                 return half4(lerp(ink,_Grid.rgb,grid),.92*(1-smoothstep(1-aa,1,radius)));
             }
             ENDHLSL

@@ -60,6 +60,8 @@ namespace Raid
         public long lifetimeCatch;
         public bool goshaMet,goshaTamed;
         public int expeditionDepth = 1;
+        // The first location is generated from this. 0 in older saves: a seed is minted on load.
+        public int worldSeed;
         public int highestDepth => HasTeamLine(SkillLine.DeepVessel) ? 2 : 1;
         public int rationCyclesUntilReady;
         public float hungerRemaining = 300f;

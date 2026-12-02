@@ -174,15 +174,18 @@ namespace Raid
             float dt=Time.unscaledDeltaTime;
             wetBlend=Mathf.MoveTowards(wetBlend,wet?1:0,dt*2.4f);
             var threats=ThreatDirector.Instance;
+            var coast = Nereid.ProceduralReef.Active;
+            bool onCoast = coast && coast.ShowingCoast;
             if(camera)
             {
-                float range=threats && threats.DefenseActive
-                    ?Nereid.DefenseAtmosphereView.Stock.BankViewDistance+80
-                    :DiverMotor.NormalViewDistance;
+                float range=onCoast ? Mathf.Max(DiverMotor.NormalViewDistance,coast.PanoramaRange) : DiverMotor.NormalViewDistance;
+                if (threats && threats.DefenseActive)
+                    range=Mathf.Max(range,Nereid.DefenseAtmosphereView.Stock.BankViewDistance+80);
                 if(camera.farClipPlane!=range)camera.farClipPlane=range;
             }
             float blackout=threats?threats.DefenseBlackout:0;
             float concealment=threats?threats.DefenseConcealment:0;
+            Shader.SetGlobalFloat("_NereidCoastHorizon",onCoast ? 1f-Mathf.Clamp01(concealment) : 0f);
             bool abyss=RaidWorld.Instance!=null && RaidWorld.Instance.CurrentDepth>=2;
             Shader.SetGlobalVector(WaterLightShader,new Vector4(abyss?1:-1,blackout,blackout*(1-grading.defenseReefDaylight),0));
             float dryHaze=(1-wetBlend)*concealment;
@@ -234,7 +237,7 @@ namespace Raid
             else {ResetFog();PresentSeaThroughGlass(abyss,concealment);}
             Shader.SetGlobalFloat(WaterShader,wetBlend);
             PublishWaterOptics(state,lowerWater,blackout,concealment);
-            PublishFlow(wetBlend,abyss,concealment);
+            PublishFlow(wetBlend,abyss);
             if(oceanFill!=null)
             {
                 // The reflected light lifts the equipment silhouette while the helmet illuminates the central subject.
@@ -339,19 +342,23 @@ namespace Raid
             Shader.SetGlobalFloat(PeerCountShader,count);
         }
 
-        // A slow, shared current for suspension, kelp, plankton and silt. Presentation
-        // only: it never changes swimming, fishing, oxygen or the server simulation.
-        // World-space visual current in m/s, shared with particle systems that cannot
-        // read the shader field. Zero out of water; presentation only, never gameplay.
+        // World-space drift for kelp, silt and suspension, sampled from the swimmer's current.
         public static Vector3 VisualCurrent {get;private set;}
 
-        void PublishFlow(float wet, bool abyss, float concealment)
+        void PublishFlow(float wet, bool abyss)
         {
-            float heading=(abyss?128f:24f)+18f*Mathf.Sin(Time.time*.013f);
-            float speed=(abyss?.14f:.22f)*Mathf.Max(0f,1f-concealment*.4f)*wet;
-            float radians=heading*Mathf.Deg2Rad;
-            VisualCurrent=new Vector3(Mathf.Sin(radians),0f,Mathf.Cos(radians))*speed;
-            Shader.SetGlobalVector(FlowShader,new Vector4(Mathf.Sin(radians),0f,Mathf.Cos(radians),speed));
+            VisualCurrent = wet > 0 && camera && viewed
+                ? viewed.AmbientCurrentAt(camera.transform.position, abyss) * wet
+                : Vector3.zero;
+            var coast=Nereid.ProceduralReef.Active;
+            if (!abyss && wet>0 && camera && coast && coast.Layout!=null)
+            {
+                var p=camera.transform.position;
+                var edge=coast.Layout.BoundaryCurrent(new Vector2(p.x,p.z),out _);
+                VisualCurrent+=new Vector3(edge.x,0,edge.y)*wet;
+            }
+            var direction=VisualCurrent.normalized;
+            Shader.SetGlobalVector(FlowShader,new Vector4(direction.x,0,direction.z,VisualCurrent.magnitude));
             Shader.SetGlobalFloat(FlowTimeShader,Time.time);
         }
 

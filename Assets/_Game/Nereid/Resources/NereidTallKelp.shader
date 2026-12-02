@@ -9,6 +9,7 @@ Shader "RAID/Tall laminaria"
         _FrondSway("Current displacement (m)", Range(0,.65)) = .29
         _CurrentRate("Current speed", Range(.15,2)) = .78
         _TipFlutter("Ripple along blade edges (m)", Range(0,.16)) = .054
+        [HideInInspector] _KelpDrawRange("Coast visibility (m)", Float) = 0
     }
     SubShader
     {
@@ -24,9 +25,11 @@ Shader "RAID/Tall laminaria"
             #include "NereidDiveLamp.hlsl"
             #include "NereidWaterFlow.hlsl"
             #include "NereidWaterColumn.hlsl"
+            #include "NereidSunOpenings.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _BladeShade, _BladeTip;
                 float _BladeTransmission, _BladeLampGain;
+                float _KelpDrawRange;
                 float _BendRadius, _BendMetres, _FrondSway, _CurrentRate, _TipFlutter;
                 float4 _KelpSwimmers[5], _KelpHunter, _KelpHunterForward;
             CBUFFER_END
@@ -54,7 +57,13 @@ Shader "RAID/Tall laminaria"
                 // The same visual current that carries the suspension leans every bank;
                 // each blade keeps its own swell and flutter on top of that drift.
                 current+=normalize(NereidFlowAt(center).xz+float2(.0003,.0002))
-                    *_FrondSway*.30*rhythm.y*frond*(1+seaState*.32);
+                    *_FrondSway*(.30+.24*saturate((_NereidFlow.w-.65)/2.5))*rhythm.y*frond*(1+seaState*.32);
+                // The edges roll around the midrib as the swell passes; the stalk stays planted.
+                float3 bladeOffset=p-center;
+                float roll=.26*sin(t*.94+phase+h*5)*frond;
+                float2 crossCurrent=normalize(float2(.38,.92));
+                p.y+=dot(bladeOffset.xz,crossCurrent)*roll;
+                p.xz-=crossCurrent*bladeOffset.y*roll;
                 p.xz+=current; center.xz+=current;
                 float2 push=0;
                 [unroll] for(int i=0;i<5;i++)
@@ -80,16 +89,29 @@ Shader "RAID/Tall laminaria"
                 half3 tissue=lerp(_BladeShade.rgb,_BladeTip.rgb,crown);
                 half3 key=normalize(half3(-.49,.84,-.21));
                 half3 n=TransformObjectToWorldNormal(v.normal);
+                n=normalize(n+half3(-crossCurrent.x*n.y, dot(n.xz,crossCurrent), -crossCurrent.y*n.y)*roll);
                 half incidence=abs(dot(n,key));
                 half transmission=saturate(dot(SafeNormalize(p-GetCameraPositionWS()),key))*crown;
                 o.normal=n;
                 o.color=v.color.rgb*tissue*(.50+.54*incidence+_BladeTransmission*transmission);
+                if (_NereidGardenSunlight>.001)
+                {
+                    float2 foot=NereidSunFoot(p);
+                    half opening=NereidOpening(foot);
+                    half edge=saturate(length(bladeOffset)*1.8);
+                    half skylight=crown*(1.-saturate(_NereidWaterLight.y));
+                    half window=opening*NereidSunFolds(foot,_Time.y)*skylight*_NereidGardenSunlight;
+                    o.color*=lerp(half3(.67,.89,.93),half3(1.,1.,1.),saturate(.6*crown+opening));
+                    o.color+=v.color.rgb*half3(.32,.54,.34)*sqrt(opening)*skylight*edge*_NereidGardenSunlight;
+                    o.color+=v.color.rgb*half3(1.48,1.27,.38)*window*(.19+.55*edge+.50*transmission);
+                }
                 return o;
             }
             half4 frag(Vary i):SV_Target
             {
                 float3 ray=i.pos-GetCameraPositionWS();
                 float d=max(.001,length(ray));
+                NereidRangeClip(d,_KelpDrawRange,i.clip.xy);
                 float glint=NereidBeam(i.pos);
                 // A folded blade reflects the mask light differently on each side of its
                 // midrib. Roll off the wet highlight when the diver is right on the leaf.

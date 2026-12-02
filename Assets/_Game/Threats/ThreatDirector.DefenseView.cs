@@ -366,6 +366,14 @@ namespace Raid
                 next=ContactPosition(snapshot,snapshot.shieldContact,out var normal);
                 attachedRotation=Quaternion.LookRotation(-normal);
             }
+            else if(snapshot.ceilingPerched && snapshot.hookCount==0 && snapshot.victim<0)
+            {
+                facePinned=true;
+                float coil=snapshot.pose==AttackerPose.Windup
+                    ? Mathf.SmoothStep(0,1,(float)(DefenseClock-snapshot.poseAt)/.69f):0;
+                attachedRotation=Quaternion.LookRotation(snapshot.forward,Vector3.down)*Quaternion.Euler(-14*coil,0,0);
+                next=snapshot.position-Vector3.up*(.11f*coil);
+            }
             else if(faceLatch && ViewFaceLatch(snapshot,root.forward,blend,out var faceAt,out var faceRotation))
             {
                 facePinned=true;
@@ -397,6 +405,7 @@ namespace Raid
                 AttackerPose.Fight=>fightingStroke,
                 _=>Mathf.Lerp(.20f,.84f,pace)
             };
+            if(snapshot.ceilingPerched && snapshot.hookCount==0)strength=snapshot.pose==AttackerPose.Windup?.36f:.055f;
             bool freeSwim=!snapshot.ocean && !attached && !facePinned && snapshot.hookCount==0 &&
                 snapshot.pose is (AttackerPose.Approach or AttackerPose.Retreat);
             float drive=1;

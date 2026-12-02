@@ -22,6 +22,11 @@ namespace Raid
         {
             public AttackerSnapshot data;
             public DefenseTuning.Species card;
+            public World.RoomPlan labRoom;
+            public World.DungeonPlan labStation;
+            public Vector3 labPerch, labHeading;
+            public double labShiftAt;
+            public int labSocket;
             public int cost;
             public float combatScale;
             public float vitality, progress, windAim, latchTick, life, rescuePull, gripObstruction;

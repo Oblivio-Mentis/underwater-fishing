@@ -54,7 +54,8 @@ namespace Raid
         [Range(0,1)] public float cloakBaseCatchLoss = .5f;
         public string hydroBinding="<Keyboard>/b";
         [Min(.1f)] public float hydroSeconds=1f,hydroCooldown=12f;
-        [Min(.1f)] public float swimStartAcceleration=22f, swimBrakingAcceleration=34f;
+        [Tooltip("Initial acceleration or drag from base cruise speed (m/s²). Both ease as the target velocity approaches.")]
+        [Min(.1f)] public float swimStartAcceleration=18f, swimBrakingAcceleration=18f;
         [Min(.1f)] public float scanSeconds=3.5f,scanCooldown=5f;
 
         public SkillNode Skill(SkillId id) => SkillTreeDefinition.Get(id);

@@ -6,7 +6,7 @@ namespace Raid
     internal sealed class ReefEncounterAudio : MonoBehaviour
     {
         PredatorProfile profile;
-        AudioSource bed, regulator, wash, animal;
+        AudioSource wash, animal;
         AudioLowPassFilter animalFilter;
         Transform emitter;
         ThreatDirector.HuntStage previous;
@@ -17,8 +17,6 @@ namespace Raid
         public void Bind(PredatorProfile settings)
         {
             profile = settings;
-            bed = Source(transform, settings.waterBed, true, false);
-            regulator = Source(transform, settings.regulator, true, false);
             emitter = new GameObject("Reef stalker sound position").transform;
             emitter.SetParent(transform, false);
             wash = Source(emitter, settings.bodyWash, true, true);
@@ -56,11 +54,8 @@ namespace Raid
             presence = Mathf.MoveTowards(presence, near * (active ? 1 : .32f), Time.deltaTime * (active ? .6f : .17f));
             float mix = water * profile.reefVolume;
             emitter.position = displayedPosition;
-            RunLoop(bed, mix * Mathf.Lerp(.8f, .48f, presence));
-            RunLoop(regulator, mix * Mathf.Lerp(.66f, .94f, presence));
-            regulator.pitch = 1 + .12f * presence;
-            // A flank only pushes audible water for part of a stroke; silence between strokes
-            // leaves the diver listening to their regulator. A remote patrol has no locator loop.
+            // A flank only pushes audible water for part of a stroke; the gaps keep
+            // distant swims locatable. A remote patrol has no locator loop.
             float stroke = Mathf.SmoothStep(0,1,Mathf.Clamp01((Mathf.Sin(Time.time*1.32f)+.19f)*1.4f));
             float washLevel = audible && distance < 16 ? mix * near * (.10f + stroke * .50f) : 0;
             RunLoop(wash, Mathf.MoveTowards(wash.volume,washLevel,Time.deltaTime*.82f));
@@ -105,9 +100,7 @@ namespace Raid
         {
             hasSnapshot = false;
             water = presence = 0;
-            if (!bed) return;
-            bed.Stop();
-            regulator.Stop();
+            if (!wash) return;
             wash.Stop();
             animal.Stop();
         }

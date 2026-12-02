@@ -30,6 +30,7 @@ namespace Raid.UI
         string selectedSpecies;
         readonly Dictionary<string, (int available, int assigned)> stockBySpecies = new();
         readonly List<string> speciesOrder = new();
+        readonly long[] catalogPoints = new long[4], detailPoints = new long[4];
         CatchDestination lane = CatchDestination.Process;
         float catalogPosition = 1;
         bool dragging, editing;
@@ -93,7 +94,8 @@ namespace Raid.UI
         {
             var view = App.Context.View;
             var treasury = view.Treasury;
-            ForecastAll(out long[] points, out long food);
+            var points = catalogPoints;
+            ForecastAll(points, out long food);
             decimal required = Math.Max(1, App.Context.FoodRequired * TeamProgress.FoodScale);
             for (int i = 0; i < catalogMaterials.Length; i++)
             {
@@ -296,7 +298,8 @@ namespace Raid.UI
             Set(selectedValue, UiNumber.Integer(selected));
             Set(availableValue, "из " + UiNumber.Integer(max));
             Set(selectedColumn, "По назначению");
-            ForecastSpecies(selectedSpecies, selected, out long[] points, out long food);
+            var points = detailPoints;
+            ForecastSpecies(selectedSpecies, selected, points, out long food);
 
             decimal required = Math.Max(1, App.Context.FoodRequired * TeamProgress.FoodScale);
             var sampleQuote = sample == null ? default : view.ProcessPreview(sample, App.Context.Tuning);
@@ -308,14 +311,14 @@ namespace Raid.UI
                     unit = saturation ? view.FoodValue(sample, App.Context.Tuning) / required * 100m : MaterialStrip.Amount(sampleQuote, i) / 100m;
                 decimal total = saturation ? food / required * 100m : points[i] / 100m;
                 Set(perOne[i], saturation ? UiNumber.Percent(unit) : UiNumber.Grams(unit));
-                Set(perSelection[i], saturation ? UiNumber.Percent(total) : UiNumber.Grams(total));
+                SetAccented(perSelection[i], saturation ? UiNumber.Percent(total) : UiNumber.Grams(total));
                 perSelection[i].color = UiTheme.Cyan;
             }
         }
 
-        void ForecastSpecies(string species, int count, out long[] points, out long food)
+        void ForecastSpecies(string species, int count, long[] points, out long food)
         {
-            points = new long[4];
+            Array.Clear(points, 0, points.Length);
             food = 0;
             if (App.Context.World == null) return;
             var process = PlannedPreview(species, CatchDestination.Process, count);
@@ -337,9 +340,9 @@ namespace Raid.UI
                 .OrderByDescending(item => item.destination == destination)
                 .Take(lane == destination ? count : Assigned(species, destination));
 
-        void ForecastAll(out long[] points, out long food)
+        void ForecastAll(long[] points, out long food)
         {
-            points = new long[4];
+            Array.Clear(points, 0, points.Length);
             food = 0;
             foreach (var item in App.Context.View.tank)
             {

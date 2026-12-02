@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: ReefHabitat
   m_EditorClassIdentifier: Assembly-CSharp::Raid.FishHabitat
   populationPerDepth: 20
+  firstReefPopulation: 24
   fishPerZone: 4
   zones:
   - name: Beyond the Limestone Gate

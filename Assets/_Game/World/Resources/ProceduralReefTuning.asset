@@ -1,0 +1,88 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d938c3c25ba7af04493c8a6ff997240d, type: 3}
+  m_Name: ProceduralReefTuning
+  m_EditorClassIdentifier: Assembly-CSharp::Raid.Nereid.ProceduralReefTuning
+  layout:
+    radius: 224
+    baseHeight: -17.6
+    duneAmplitude: 1.1
+    shelfAmplitude: 7.5
+    ridgeAmplitude: 12
+    ravineDepth: 15
+    terraceStep: 2.2
+    weathering: 1
+    wallStart: 10
+    wallRise: 34
+    wallHeight: 46
+    boundaryBand: 32
+    returnCurrent: 4.2
+    plateauCentre: {x: 2, y: -22}
+    plateauHalfSize: {x: 26, y: 38}
+    plateauHeight: -21.2
+    plateauBlend: 24
+    cargoBerth: {x: 23, y: -28}
+    cargoBerthRadius: 4.5
+    berthScour: 5.2
+    dungeons: {x: 5, y: 9}
+    caves: {x: 8, y: 14}
+    arches: {x: 10, y: 17}
+    coralReefs: {x: 20, y: 30}
+    kelpForests: {x: 18, y: 28}
+    boneGardens: {x: 2, y: 4}
+    towers: {x: 20, y: 30}
+    shells: {x: 10, y: 16}
+    giantKelp: {x: 10, y: 17}
+    rifts: {x: 4, y: 7}
+    chains: {x: 4, y: 6}
+    chainRelief: {x: 27, y: 47}
+    faultDepth: {x: 16, y: 29}
+    stationHallSize: {x: 26, y: 19.5}
+    stationWingSize: {x: 14, y: 11.5}
+    liftHallHeight: {x: 11.9, y: 14}
+    serviceRoomHeight: {x: 4.8, y: 5.7}
+    stationSink: 10.5
+    hullClearance: 34
+    fishZones: 34
+    patrolAnchors: 20
+  surveyWreck:
+    shell: {fileID: 4300000, guid: a1c0f95c67cede440a0377d1e8e92e54, type: 2}
+    trim: {fileID: 4300000, guid: 100be757feaf9674fa950752045e6281, type: 2}
+    lamps: {fileID: 4300000, guid: 45c2a3e94ac21354d93340e154e77ab8, type: 2}
+  sonarRelay:
+    shell: {fileID: 4300000, guid: a0fdd0407c3d2384190194e9276a73a1, type: 2}
+    trim: {fileID: 0}
+    lamps: {fileID: 4300000, guid: 71f8037ad0b117e43a09833dbc56c450, type: 2}
+  surveySkiff:
+    shell: {fileID: 4300000, guid: d9374fafe7f1c984f9a3e60eb4fa8790, type: 2}
+    trim: {fileID: 0}
+    lamps: {fileID: 0}
+  cabinInterior: {fileID: 2100000, guid: 5896cd25d85e437b80e6934a4d96f8b9, type: 2}
+  chunksPerSide: 8
+  cellsPerChunk: 40
+  rockCell: 7
+  rockChance: 0.7
+  growthCell: 4.2
+  growthChance: 0.85
+  kelpDensity: 0.5
+  forestBladeHeight: {x: 10, y: 22}
+  gardenOutcrops: 3
+  gardenSunlight: 1
+  backgroundShoals: 44
+  visibleShoals: 9
+  roamingPacks: 2
+  detailRange: 100
+  kelpRange: 145
+  sandLightWaves: 1.15
+  solidRange: 250
+  salvageRespawnSeconds: 150
+  salvageHiddenDistance: 22

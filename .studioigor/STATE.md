@@ -1,9 +1,9 @@
 # studioigor - Underwater Fishing
 PROJECT: Underwater Fishing
 PHASE: 4 — Environment
-UPDATED: 2026-11-29 23:39
+UPDATED: 2026-12-02 19:32
 ## Now
-Плейтест экипажем нового цикла кормления и баланса; отдельная проверка клиента на втором устройстве.
+User playtest of the enlarged laboratories, their two underwater approaches and swim inertia. On the review coast, the main hall is 26.2 × 21.3 × 12.2 m. The swimmer drifted 1.08 m in six seconds in open water and stayed still in the hall. Both portals passed capsule sweeps in both directions across 14 stations on four seeds.
 
 ## Open questions
 Плейтест экипажем через интернет с двух устройств и Steam-аккаунтов остаётся открытым.
@@ -25,3 +25,6 @@ UPDATED: 2026-11-29 23:39
 | 2026-11-23 21:15 | 6 — Mechanics | В RAID-020 объединены актуальная NEREID, прогрессия RAID-019, визуал Claude и QA-G. Проверены Windows x64, сцена, 61 EditMode, рывок и камера, аквариум, клеть, Гоша и прокачка. Подробности и ограничения в Docs/RAID-020/FOUNDATION.md. | Рабочая основа RAID-020 готова. Сохранена резервная сцена. Следующий этап определяется отдельно. |
 | 2026-11-25 23:21 | 6 — Mechanics | RAID-024 Гоша: живая охота без заморозки рыбы (подтверждено Play Mode, hunt-phase-a.json), командный сектор 31 узел, материалы со дна, доставка руки→клеть→приёмник→аквариум, VFX, сумка/трал. Ветка Kimi 021-023 влита. 72 EditMode. Исправлено дёргание рыбы на хосте. | Сборка RAID024-Gosha-Windows, плейтест экипажем: погоня, доставка, приёмник, прокачка. Плейтест рыба: проверить, что дёргание ушло. Отдельно: префабы органики/тайников для Нюха III–V, двухпроцессный прогон, видео. |
 | 2026-11-29 23:39 | 4 — Environment | Реализован адаптивный таймер кормления с историей двух циклов, фазами дня/кормления/ночи, ночной прокачкой, сном, диагностикой и дополнительным ночным Сетевиком. 146 EditMode; интеграционный Play Mode и HUD проверены на временном сохранении. | Плейтест экипажем нового цикла кормления и баланса; отдельная проверка клиента на втором устройстве. |
+| 2026-12-02 00:26 | 4 — Environment | Merged UI progression branch into atmosphere, pushed main 9cddfdf4, release build Builds/0.1.0-Atmosphere01 boots to menu; 162/162 progression tests green | Play the build; next atmosphere phase is ocean surface light, depth profiles and gallery captures |
+| 2026-12-02 11:56 | 4 — Environment | Procedural first location: seed per campaign, x2.5 map, plateau under hull, caves/arches/reefs/kelp forests/dungeons, respawning salvage, fish zones, map-wide patrols, leeches in dark spots, squids in kelp; 167 EditMode green; defense raid and swarm checked | User playtest of 0.2.0-ProceduralReef01; then two-peer LAN check of the coast fingerprint and art pass on containers/stations |
+| 2026-12-02 17:56 | 4 - Environment | Living coast: return currents, two-ended galleries, lab ceiling ambushes, salvage, fish habitat routes. 177 EditMode tests, four coasts and independent Windows host/client verified on seed 424242. | Crew playtest of encounter frequency and room readability. |
