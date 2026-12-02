@@ -380,4 +380,6 @@ if __name__=="__main__":
         perform()
         from Bow03.surface_finish import finish
         finish()
+        from Bow03.arm_muscles import perform as heal_arms
+        heal_arms()
     publish()
