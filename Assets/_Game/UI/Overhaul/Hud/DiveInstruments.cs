@@ -52,10 +52,10 @@ namespace Raid.UI
             cycleOnLeft = left;
         }
 
-        void KeepCycleClearOfCard()
+        void KeepCycleClearOfMonitor()
         {
             var ui = UiRoot.Instance;
-            if (!ui || ui.Page != UiPage.Terminal || !ui.terminal.cardPage.gameObject.activeInHierarchy ||
+            if (!ui || (ui.Page != UiPage.SkillTree && (ui.Page != UiPage.Terminal || !ui.terminal.cardPage.gameObject.activeInHierarchy)) ||
                 ui.overlayCanvas.renderMode != RenderMode.WorldSpace)
             {
                 SetCycleCorner(false);
@@ -63,7 +63,7 @@ namespace Raid.UI
             }
             var group = (RectTransform)normalFeeding.parent;
             var cam = ui.overlayCanvas.worldCamera;
-            var card = ui.terminal.cardPage;
+            var card = ui.Page == UiPage.SkillTree ? (ui.skills.hubPage.gameObject.activeInHierarchy ? ui.skills.hubPage : ui.skills.branchPage) : ui.terminal.cardPage;
             var viewport = ui.hudCanvas.pixelRect;
             // Check both the timer and the lower stock line at each possible HUD corner.
             int right = 0, left = 0;
@@ -80,7 +80,7 @@ namespace Raid.UI
 
         void LateUpdate()
         {
-            KeepCycleClearOfCard();
+            KeepCycleClearOfMonitor();
             if (vitalsOwner && vitals.gameObject.activeInHierarchy)
             {
                 float step = Time.unscaledDeltaTime * 10;

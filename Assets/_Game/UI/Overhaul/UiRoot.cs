@@ -768,7 +768,7 @@ namespace Raid.UI
                 else
                 {
                     float framedFov = desiredFov;
-                    if (computerSurface && terminal.cardPage.gameObject.activeInHierarchy && viewCamera.aspect < 1.65f)
+                    if (computerSurface && (Page == UiPage.SkillTree || terminal.cardPage.gameObject.activeInHierarchy) && viewCamera.aspect < 1.65f)
                     {
                         // Keep the usable horizontal angle of the reservoir glass on a narrow viewport.
                         float tangent = Mathf.Tan(desiredFov * Mathf.Deg2Rad * .5f) * 1.65f / viewCamera.aspect;

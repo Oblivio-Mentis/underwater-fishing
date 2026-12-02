@@ -89,6 +89,7 @@ namespace Raid.UI.Editor
             fill.transform.SetSiblingIndex(n.background.transform.GetSiblingIndex()+1);
             if(!fill.TryGetComponent<SkillChargeInk>(out _)) fill.gameObject.AddComponent<SkillChargeInk>();
             fill.enabled=false; fill.fillAmount=0;
+            StyleAbility(n);
         }
 
         static void FitWrapped(TMP_Text label, float width, float height, float min, float max)
@@ -146,6 +147,7 @@ namespace Raid.UI.Editor
             Place(v.hubTitle, 0, -20, 112, 31);
             FitWrapped(v.hubTitle, 112, 31, 11, 17);
             var glow=mouth.Find("Glow").GetComponent<Image>(); glow.color=new Color(.70f,.87f,.82f,.16f);
+            StyleProgression(v);
         }
 
         static void Refine(UiFishTileView t)

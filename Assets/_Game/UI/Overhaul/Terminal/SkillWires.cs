@@ -67,8 +67,13 @@ namespace Raid.UI
                 Vector2 next = s * s * s * start + 3 * s * s * t * first + 3 * s * t * t * second + t * t * t * end;
                 Stroke(mesh, previous, next, width + 3, glow);
                 float pulse=0;
-                if(impulseEnds>0 && Mathf.Abs(start.x-impulseAt.x)<1 && Mathf.Abs(start.y-impulseAt.y)<115)
-                    pulse=Mathf.Clamp01(1-5*Mathf.Abs(t-(1-(impulseEnds-Time.unscaledTime)/impulseSeconds)));
+                if (impulseEnds > 0)
+                {
+                    bool from = Mathf.Abs(start.x - impulseAt.x) < 1 && Mathf.Abs(start.y - impulseAt.y) < 125;
+                    bool to = Mathf.Abs(end.x - impulseAt.x) < 1 && Mathf.Abs(end.y - impulseAt.y) < 125;
+                    float elapsed = 1 - (impulseEnds - Time.unscaledTime) / impulseSeconds;
+                    if (from || to) pulse = Mathf.Clamp01(1 - 4.5f * Mathf.Abs((from ? t : 1 - t) - elapsed));
+                }
                 if (pulse > 0) Stroke(mesh, previous, next, width + 5 * pulse, new Color(tint.r,tint.g,tint.b,pulse*.26f));
                 Stroke(mesh, previous, next, width + 2*pulse, Color.Lerp(tint,UiTheme.Text,pulse));
                 previous = next;

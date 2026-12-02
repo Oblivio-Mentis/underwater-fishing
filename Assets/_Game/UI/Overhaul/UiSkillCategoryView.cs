@@ -25,7 +25,7 @@ namespace Raid.UI
         {
             bool reduced = UiRoot.Instance.Settings.reduceInterfaceMotion;
             focus = Mathf.MoveTowards(focus, Hovered ? 1 : 0, reduced ? 1 : dt * 4.5f);
-            if (ink) ink.SetSignal(reduced ? 0 : focus);
+            if (ink) ink.Animate(Hovered, reduced, branch);
             float breath = UiRoot.Instance.Settings.reduceInterfaceMotion ? 0 :
                 Mathf.Sin(Time.unscaledTime * 1.05f - branch * .72f);
             tentacle.canvasRenderer.SetAlpha((anyHover ? .63f : .80f) + (anyHover ? .35f : .17f) * focus + .018f * breath);
