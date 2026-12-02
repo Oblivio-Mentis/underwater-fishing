@@ -101,6 +101,7 @@ namespace Raid
             WetCargoShoal shoal=null;
             bool filmSquid=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-squid-arms")>=0;
             bool filmedGrip=false;
+            float firstGripTime=-1;
             bool filmPeel=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-observe-peel")>=0;
             string folder=Path.GetDirectoryName(path);
             float expires=Time.realtimeSinceStartup+260;
@@ -121,8 +122,17 @@ namespace Raid
                     if(filmSquid && !filmedGrip && UI.UiRoot.Instance?.Context?.Player is DiverMotor captive &&
                         captive.RaidGripVisual > 0 && d.DefenseFixtureTongueWrap(captive.RaidGripVisual,out _,out _))
                     {
-                        UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"captive.png"),1600);
-                        filmedGrip=true;
+                        if (firstGripTime < 0)
+                        {
+                            UI.UiRoot.Instance.ShowPage(UI.UiPage.None);
+                            captive.CameraImpulse.BeginBackgroundQa(10);
+                            firstGripTime=Time.unscaledTime;
+                        }
+                        if (Time.unscaledTime-firstGripTime > .72f)
+                        {
+                            UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"captive.png"),1600);
+                            filmedGrip=true;
+                        }
                     }
                     if(filmPeel && UI.UiRoot.Instance?.Context?.Player is DiverMotor guest)
                         for(int i=0;i<d.DefenseActorCount;i++)
@@ -613,6 +623,7 @@ namespace Raid
             bool opposite=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-opposite-latch")>=0;
             bool filmSquid=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-squid-arms")>=0;
             bool filmedGrip=false;
+            float firstGripTime=-1;
             bool filmPeel=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-peel-only")>=0;
             if(!d.DefenseFixtureSpawn(DefenseSpecies.Remora,titan,opposite?9:1,opposite?9:8))throw new InvalidOperationException("No remora entry");
             float nextMotionLog=0;

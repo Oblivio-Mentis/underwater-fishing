@@ -11,6 +11,8 @@ namespace Raid
         {
             var director = RaidWorld.Instance.threats;
             var observer = UI.UiRoot.Instance.Context.Player;
+            UI.UiRoot.Instance.ShowPage(UI.UiPage.None);
+            observer.CameraImpulse.BeginBackgroundQa(30);
             DiverMotor captive = null;
             foreach (var player in DiverMotor.ServerDivers)
                 if (player && player != observer) captive = player;
@@ -29,8 +31,9 @@ namespace Raid
             var observerSpot = surface.position + side * 5 + away * 7;
             if (MarineSpawn.InOpenWater(RaidWorld.Instance.CurrentDepth, observerSpot, .65f))
                 observer.Teleport(observerSpot);
+            await Awaitable.NextFrameAsync();
             observer.LookAtConsole(surface.position);
-            await Awaitable.WaitForSecondsAsync(.12f);
+            await Awaitable.WaitForSecondsAsync(.24f);
             UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder, "swim.png"), 1600);
             report.Check(captive.RaidGripVisual == id || director.DefenseFixtureCapture(captive), "The encounter attaches the squid to the designated diver.");
             await Wait(() => captive.RaidGripVisual == id, "captive replication", 4);
@@ -40,6 +43,7 @@ namespace Raid
             var victimStart = captive.transform.position;
             var rescuer = victimStart + side * 3.7f + away * 1.65f;
             if (MarineSpawn.InOpenWater(RaidWorld.Instance.CurrentDepth, rescuer, .65f)) observer.Teleport(rescuer);
+            await Awaitable.NextFrameAsync();
             observer.LookAtConsole(captive.transform.position + Vector3.up*.29f);
             await Awaitable.WaitForSecondsAsync(.18f);
             UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder, "rescue-view.png"), 1600);
