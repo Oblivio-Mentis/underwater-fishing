@@ -163,8 +163,43 @@ namespace Raid.Nereid
             if(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
             {result.pipeline=urp.name;result.msaa=urp.msaaSampleCount;result.renderScale=urp.renderScale;}
             foreach(var mark in marks)yield return CaptureMark(mark);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-raid-shelf-lod") >= 0)
+                yield return CheckShelfDetail();
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-transit-film")>=0)
                 yield return NereidTransitFilm.Record(world,eye,folder);
+        }
+
+        IEnumerator CheckShelfDetail()
+        {
+            // Isolated visual specimen. Use the same retained contact triangles the harpoon reads.
+            var fish = Instantiate(TripoSwimRig.Prefab("Bristlefish")).GetComponent<TripoSwimRig>();
+            try
+            {
+                fish.enabled = true;
+                var barycentric = Vector3.one / 3;
+                Vector3 contact = default;
+                foreach (float distance in new[] {2f, 160f, 2f})
+                {
+                    fish.transform.position = eye.transform.position + eye.transform.forward * distance;
+                    var expected = distance > 100 ? fish.distantSkin : fish.fullSkin;
+                    yield return Await("Owned camera selects " + expected.name, () => fish.skin.sharedMesh == expected, 3);
+                    if (!fish.TryContact(false, 0, barycentric, out var point, out var normal) || normal.sqrMagnitude < .5f)
+                        throw new InvalidOperationException("Lost the body contact surface across fish LODs.");
+                    var local = fish.transform.InverseTransformPoint(point);
+                    if (contact != default && Vector3.Distance(local, contact) > .005f)
+                        throw new InvalidOperationException("The same harpoon hit moved relative to its bones after a LOD swap.");
+                    contact = local;
+                }
+                var floor = ProceduralReef.Active.Bed;
+                if (!floor || !floor.Raycast(new Ray(floor.bounds.center + Vector3.up * (floor.bounds.extents.y+2),
+                    Vector3.down), out _, floor.bounds.size.y+4))
+                    throw new InvalidOperationException("Generated seabed does not support a downward raycast.");
+                var coarse = FindObjectsByType<MeshRenderer>().Where(r => r.forceMeshLod == 1 &&
+                    r.enabled && r.TryGetComponent<MeshCollider>(out var c) && c.enabled && c.sharedMesh).ToArray();
+                if (coarse.Length == 0) throw new InvalidOperationException("No distant rock with active collision at this review mark.");
+                Debug.Log($"[Shelf review] Full ? distant ? full skin, stable harpoon anchor, seabed ray, {coarse.Length} coarse rock chunks with collision.");
+            }
+            finally { Destroy(fish.gameObject); }
         }
 
         IEnumerator CaptureMark(Mark mark)
