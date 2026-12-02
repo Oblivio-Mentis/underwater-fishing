@@ -30,10 +30,10 @@ namespace Raid.Nereid.Editor
                     var light=new GameObject("Downward work beam").AddComponent<Light>();
                     light.transform.SetParent(optics.node,false);light.transform.localPosition=at+facing*.29f-optics.node.localPosition;
                     // Cant the reflector inside the recessed lens towards the working apron.
-                    Vector3 aim=z<0 ? new Vector3(side*.19f,-1,-.06f) : new Vector3(side*.34f,-1,.10f);
+                    Vector3 aim=z<0 ? new Vector3(side*.50f,-1,.12f) : new Vector3(side*.65f,-1,-.12f);
                     light.transform.localRotation=Quaternion.LookRotation(aim);light.type=LightType.Spot;
-                    light.spotAngle=78;light.innerSpotAngle=56;light.range=z<0?36:40;light.color=NereidPracticalBeam.WorkLightColour;
-                    light.intensity=z<0?1370:1520;light.shadows=LightShadows.None;
+                    light.spotAngle=100;light.innerSpotAngle=64;light.range=z<0?46:48;light.color=NereidPracticalBeam.WorkLightColour;
+                    light.intensity=z<0?1290:1390;light.shadows=LightShadows.None;
                     lights.Add(light);
                     if (z < 0) FitBeam(light);
                 }
@@ -42,6 +42,7 @@ namespace Raid.Nereid.Editor
             var bank = body.gameObject.AddComponent<NereidWorkLightBank>();
             bank.sources = lights.ToArray();
             bank.waterScatter = .43f;
+            bank.sandReturn = .56f;
             AirlockSkin();
             var aerial=Part("Folded command sensor blade",new(0,8.49f,-27.48f),true);
             Vector3 Blade(int side,float u,float v)

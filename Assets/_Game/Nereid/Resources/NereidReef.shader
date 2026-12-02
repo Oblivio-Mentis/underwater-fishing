@@ -71,9 +71,11 @@ Shader "RAID/Nereid Reef"
             // This large generated terrain is shared by both Forward renderers. Read the
             // actual spot lights so distant per-object light selection cannot move their footprints.
             #include "NereidWorkLights.hlsl"
+            float _NereidWorkLightSandReturn;
             half3 HullIrradiance(float3 position,half3 n)
             {
-                float3 total=0;
+                float3 total=0, floorReturn=0;
+                float sediment=_Sand*(1.-_Rift)*_NereidWorkLightSandReturn*smoothstep(.08,.83,n.y);
                 UNITY_BRANCH if (NereidInWorkLightRange(position))
                 {
                     [unroll] for(int j=0;j<NEREID_WORK_LIGHT_COUNT;j++)
@@ -81,15 +83,28 @@ Shader "RAID/Nereid Reef"
                         float4 source=_NereidWorkLightPositions[j], axis=_NereidWorkLightDirections[j], lamp=_NereidWorkLightRadiance[j];
                         float3 ray=position-source.xyz;
                         float squared=max(dot(ray,ray),.01);
+                        float fraction=squared*source.w;
+                        if(source.w<=0. || fraction>=1.)continue;
                         float3 dir=ray*rsqrt(squared);
                         float spot=saturate((dot(axis.xyz,dir)-axis.w)*lamp.w);
-                        float fraction=squared*source.w;
                         float falloff=saturate(1-fraction*fraction);
                         float incidence=saturate(dot(n,-dir));
-                        total+=lamp.rgb*(spot*spot*falloff*falloff*incidence/max(4.,squared));
+                        float3 flux=lamp.rgb*falloff*falloff;
+                        total+=flux*(spot*spot*incidence/max(4.,squared));
+                        if(sediment>0. && axis.y<-.6 && ray.y<-1.)
+                        {
+                            // Project this fixture onto the local bed elevation. Light returned by
+                            // the lit sediment wraps onto nearby slopes even when they face away.
+                            float height=-ray.y;
+                            float2 fromPool=ray.xz-axis.xz*(height/-axis.y);
+                            float radius=4.+height*.96;
+                            float kernel=rcp(1.+dot(fromPool,fromPool)/(radius*radius));
+                            floorReturn+=flux*(kernel*kernel/(max(49.,height*height)+36.));
+                        }
                     }
                 }
-                return total;
+                // Keep the clean direct highlights in the centre of each beam.
+                return max(total,floorReturn*sediment);
             }
             struct Input {float3 pos:POSITION;float3 norm:NORMAL;half4 color:COLOR;float2 bladeFlex:TEXCOORD3;};
             struct Vary {float4 clip:SV_POSITION;float3 pos:TEXCOORD0;half3 norm:TEXCOORD1;half4 color:COLOR;float3 local:TEXCOORD2;};

@@ -12,7 +12,10 @@ namespace Raid.Nereid
 
         [Tooltip("Relative scattering in the water between each flood and its working surface.")]
         [Range(0,2)] public float waterScatter = 1f;
+        [Tooltip("Diffuse return from loose sediment around the four work light footprints.")]
+        [Range(0,1)] public float sandReturn;
 
+        static readonly int SandReturn = Shader.PropertyToID("_NereidWorkLightSandReturn");
         static readonly int WaterScatter = Shader.PropertyToID("_NereidWorkLightWaterScatter");
         static readonly int Positions = Shader.PropertyToID("_NereidWorkLightPositions");
         static readonly int Directions = Shader.PropertyToID("_NereidWorkLightDirections");
@@ -20,14 +23,14 @@ namespace Raid.Nereid
         static readonly int Region = Shader.PropertyToID("_NereidWorkLightRegion");
         readonly Vector4[] positions = new Vector4[Capacity], directions = new Vector4[Capacity], radiance = new Vector4[Capacity];
         bool uploaded;
-        float publishedScatter;
+        float publishedScatter, publishedReturn;
 
         void OnEnable() => uploaded = false;
 
         void LateUpdate()
         {
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
-            bool changed = !uploaded || publishedScatter != waterScatter;
+            bool changed = !uploaded || publishedScatter != waterScatter || publishedReturn != sandReturn;
             float maxRange = 0;
             Bounds centres = default;
             for (int i = 0; i < Capacity; i++)
@@ -58,6 +61,8 @@ namespace Raid.Nereid
             float radius = centres.extents.magnitude + maxRange;
             Vector3 c = centres.center;
             publishedScatter = waterScatter;
+            publishedReturn = sandReturn;
+            Shader.SetGlobalFloat(SandReturn, sandReturn);
             Shader.SetGlobalFloat(WaterScatter, waterScatter);
             Shader.SetGlobalVector(Region, new Vector4(c.x, c.y, c.z, radius * radius));
             Shader.SetGlobalVectorArray(Positions, positions);

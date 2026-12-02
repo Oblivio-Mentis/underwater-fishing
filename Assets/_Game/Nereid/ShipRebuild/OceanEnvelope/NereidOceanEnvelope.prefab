@@ -469,7 +469,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 634830380251495980}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.374934814, y: 0.623574815, z: -0.511585902, w: 0.457010067}
+  m_LocalRotation: {x: 0.409074571, y: 0.528487306, z: -0.322513087, w: 0.670331613}
   m_LocalPosition: {x: -4.4102392, y: -5.3362085, z: -6.7027984}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -488,10 +488,10 @@ Light:
   serializedVersion: 13
   m_Type: 0
   m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
-  m_Intensity: 1370
-  m_Range: 36
-  m_SpotAngle: 78
-  m_InnerSpotAngle: 56
+  m_Intensity: 1290
+  m_Range: 46
+  m_SpotAngle: 100
+  m_InnerSpotAngle: 64
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 0
@@ -1608,7 +1608,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3011518581795861434}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.462024686, y: 0.489290612, z: -0.345704404, w: 0.653923812}
+  m_LocalRotation: {x: 0.302963027, y: 0.676954438, z: -0.364014325, w: 0.563417842}
   m_LocalPosition: {x: -4.4776773, y: -5.0294442, z: 6.5072016}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -1626,10 +1626,10 @@ Light:
   serializedVersion: 13
   m_Type: 0
   m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
-  m_Intensity: 1520
-  m_Range: 40
-  m_SpotAngle: 78
-  m_InnerSpotAngle: 56
+  m_Intensity: 1390
+  m_Range: 48
+  m_SpotAngle: 100
+  m_InnerSpotAngle: 64
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 0
@@ -4207,7 +4207,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6791536078120120788}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.374934814, y: -0.623574815, z: 0.511585902, w: 0.457010067}
+  m_LocalRotation: {x: 0.409074571, y: -0.528487306, z: 0.322513087, w: 0.670331613}
   m_LocalPosition: {x: 4.4102392, y: -5.3362085, z: -6.7027984}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -4226,10 +4226,10 @@ Light:
   serializedVersion: 13
   m_Type: 0
   m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
-  m_Intensity: 1370
-  m_Range: 36
-  m_SpotAngle: 78
-  m_InnerSpotAngle: 56
+  m_Intensity: 1290
+  m_Range: 46
+  m_SpotAngle: 100
+  m_InnerSpotAngle: 64
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 0
@@ -4654,7 +4654,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7543673161270002110}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.462024686, y: -0.489290612, z: 0.345704404, w: 0.653923812}
+  m_LocalRotation: {x: 0.302963027, y: -0.676954438, z: 0.364014325, w: 0.563417842}
   m_LocalPosition: {x: 4.4776773, y: -5.0294442, z: 6.5072016}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -4672,10 +4672,10 @@ Light:
   serializedVersion: 13
   m_Type: 0
   m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
-  m_Intensity: 1520
-  m_Range: 40
-  m_SpotAngle: 78
-  m_InnerSpotAngle: 56
+  m_Intensity: 1390
+  m_Range: 48
+  m_SpotAngle: 100
+  m_InnerSpotAngle: 64
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 0
@@ -5486,6 +5486,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b48d92f99e2a43e58ee042647a0ddd51, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+  sandReturn: 0.56
   waterScatter: 0.43
   sources:
   - {fileID: 6441025203622129173}
