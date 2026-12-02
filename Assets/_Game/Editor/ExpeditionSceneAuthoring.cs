@@ -141,36 +141,7 @@ namespace Raid.Editor
             return layout;
         }
 
-        public static GoshaModel CompanionModel()
-        {
-            const string path=Models+"/Gosha.prefab";
-            var saved=AssetDatabase.LoadAssetAtPath<GoshaModel>(path);
-            if(saved)return saved;
-
-            var preview=EditorSceneManager.NewPreviewScene();
-            var root=new GameObject("Gosha");
-            SceneManager.MoveGameObjectToScene(root,preview);
-            var view=root.AddComponent<GoshaView>();
-            try
-            {
-                var model=view.BuildAuthoringTemplate();
-                var material=SaveMaterial("Gosha lacquer and woven ball",model.ball.sharedMaterial);
-                int index=0;
-                foreach(var filter in root.GetComponentsInChildren<MeshFilter>(true))
-                {
-                    filter.sharedMesh=Asset($"Gosha rig {++index:00} {filter.name}",Object.Instantiate(filter.sharedMesh));
-                    filter.GetComponent<MeshRenderer>().sharedMaterial=material;
-                }
-                view.ReleaseAuthoringTemplate();
-                Object.DestroyImmediate(view);
-                return PrefabUtility.SaveAsPrefabAsset(root,path).GetComponent<GoshaModel>();
-            }
-            finally
-            {
-                if(view)view.ReleaseAuthoringTemplate();
-                EditorSceneManager.ClosePreviewScene(preview);
-            }
-        }
+        public static GoshaModel CompanionModel() => GoshaModel.Default;
 
         static void InstallJunkSites(ExpeditionLayout layout,Transform hull,GoshaReceiver receiver,NereidPressureDoors lockRoom)
         {
