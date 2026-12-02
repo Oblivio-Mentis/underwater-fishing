@@ -4,6 +4,7 @@ namespace Raid
 
     public sealed partial class RaidWorld
     {
+        internal InventionVendorDisplay AimedVendor => AimingAtVendingMachine ? rackDisplay : null;
         internal bool AimingAtVendingMachine { get; private set; }
         internal const string VendorTeamLimitReason="Достигнут лимит команды";
 

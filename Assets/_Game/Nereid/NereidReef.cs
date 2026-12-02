@@ -10,6 +10,12 @@ namespace Raid.Nereid
         [SerializeField] MeshCollider shallowBed, deepBed;
         internal MeshCollider BedFor(int depth) => depth >= 2 ? deepBed : shallowBed;
         internal MeshCollider Seabed => BedFor(shownDepth);
+        internal bool CollisionReady(int depth)
+        {
+            var bed = BedFor(depth);
+            return shownDepth == (depth >= 2 ? 2 : 1) && bed && bed.enabled &&
+                bed.gameObject.activeInHierarchy && bed.sharedMesh && bed.sharedMesh.vertexCount > 0;
+        }
         [Header("First horizon | sunlight footprints")]
         [Tooltip("Local X, Z and the two radii in metres on the sandy bank. Select the reef to move the openings in the Scene view.")]
         [SerializeField] Vector4[] surfaceOpenings = {
@@ -78,6 +84,7 @@ namespace Raid.Nereid
         {
             int depth = RaidWorld.Instance && RaidWorld.Instance.CurrentDepth >= 2 ? 2 : 1;
             if (depth == shownDepth || !shoal || !abyss) return;
+            if (UI.UiRoot.Instance && !UI.UiRoot.Instance.CanActivateDepth(depth)) return;
             shownDepth = depth;
             Shader.SetGlobalFloat(GardenSunlight, depth == 1 ? generatedDaylight : 0f);
             shoal.SetActive(depth == 1);

@@ -60,6 +60,12 @@ namespace Raid.UI
         public void HitMark(Color color,float strength){if(hud!=null)hud.HitMark(color,strength);}
         public void PullEdge(Vector2 direction,float strength){if(hud!=null)hud.PullEdge(direction,strength);}
         InputSystemUIInputModule inputModule;
+        FishSchoolTransition loading;
+        PauseMenu pause;
+        bool leavingSession;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || RAID_IGUI_REVIEW
+        internal FishSchoolTransition LoadingForReview => loading;
+#endif
         RectTransform canvasRect,shade,confirmation;
         CheatPanel cheats;
         int ignoreWorldPointerThroughFrame = -1;
@@ -132,11 +138,32 @@ namespace Raid.UI
             events.sendNavigationEvents=true;
             boardInput=new ReticleBoardInput(overlayCanvas.GetComponent<GraphicRaycaster>(),events);
             menu.Bind(this);hud.Bind(this);processingReceipt.Bind(this);terminal.Bind(this);cargo.Bind(this);skills.Bind(this);confirmationView.Bind(this);
-            modalGroups=new[]{menu.Root.GetComponent<CanvasGroup>(),terminal.Root.GetComponent<CanvasGroup>(),cargo.Root.GetComponent<CanvasGroup>(),skills.Root.GetComponent<CanvasGroup>()};
+            pause = new PauseMenu(this);
+            modalGroups=new[]{pause.Group,menu.Root.GetComponent<CanvasGroup>(),terminal.Root.GetComponent<CanvasGroup>(),cargo.Root.GetComponent<CanvasGroup>(),skills.Root.GetComponent<CanvasGroup>()};
             MakeConfirmation();
             SettingsDisplay.Validate(Settings,SettingsDisplay.Sizes());
             ApplySettings();ShowPage(UiPage.Main);
         }
+        void Start()
+        {
+            var session = FindAnyObjectByType<RaidSession>();
+            if (!session || !session.manager) return;
+            loading = new FishSchoolTransition(this, session, inputModule);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-igui-preview") >= 0) loading.Show();
+        }
+
+        internal bool PresentWorld(string role, Action connect)
+        {
+            if (loading == null) return false;
+            loading.Begin(role, connect);
+            return true;
+        }
+
+        internal void TraceWorldLoad(string stage, int seed) => loading?.Trace(stage, "seed=" + seed);
+        internal void CancelWorldPresentation() => loading?.Cancel();
+        internal void RestoreLocalCursor() => SetCursor();
+        internal bool CanActivateDepth(int depth) => loading?.CanActivateDepth(depth) ?? true;
+
         void MakeConfirmation()
         {
             cancelConfirmationButton=confirmationView.cancel.gameObject;
@@ -182,6 +209,14 @@ namespace Raid.UI
             UiInputGate.ResumeAt=Time.unscaledTime+.15f;SetCursor();
             if(Page==UiPage.Main)menu.presentation?.RestoreFocus();
             cancelled?.Invoke();
+            if(Page==UiPage.Pause)pause.Focus();
+        }
+        internal void LeaveSession()
+        {
+            if (leavingSession || Context.Session == null) return;
+            leavingSession = true;
+            pause.Group.interactable = false;
+            Context.Session.Disconnect();
         }
         public void ShowPage(UiPage value)
         {
@@ -200,6 +235,9 @@ namespace Raid.UI
                 if (value != UiPage.None && menu.CreationStarting) return;
                 if (value != UiPage.None) menu.CancelCreation();
             }
+            if(value == UiPage.Pause && (!Context.Connected || UiInputGate.WorldLoading)) return;
+            if(Context.Connected && Context.Player.IsDead && (value == UiPage.Pause || value == UiPage.Settings)) return;
+            if(value == UiPage.None && Page != UiPage.None) UiInputGate.WaitForRelease();
             if(value!=UiPage.None)CancelBallGesture();
             bool wasMonitor=computerSurface;
             Page=value;
@@ -209,20 +247,24 @@ namespace Raid.UI
             ConfigureSurface(value);
             if(toastPanel!=null)UiKit.Place(toastPanel.rectTransform,new Vector2(.5f,1),new Vector2(.5f,1),
                 new Vector2(0,value==UiPage.None?-270:0),new Vector2(value==UiPage.None?760:1080,38));
-            bool menuPage=value==UiPage.Main||value==UiPage.CreateSession||value==UiPage.JoinSession||value==UiPage.Connection||value==UiPage.Crew||value==UiPage.Pause||value==UiPage.Settings;
+            bool menuPage=value==UiPage.Main||value==UiPage.CreateSession||value==UiPage.JoinSession||value==UiPage.Connection||value==UiPage.Crew||value==UiPage.Settings;
             menu.Root.gameObject.SetActive(menuPage);if(menuPage)menu.Open(value);
             terminal.Root.gameObject.SetActive(value==UiPage.Terminal);cargo.Root.gameObject.SetActive(value==UiPage.Cargo);skills.Root.gameObject.SetActive(value==UiPage.SkillTree);
-            shade.gameObject.SetActive(value!=UiPage.None&&!computerSurface);
-            hud.Root.gameObject.SetActive(Context.Connected && (value==UiPage.None || computerSurface));
+            bool inGameMenu = Context.Connected && (value == UiPage.Pause || value == UiPage.Settings && settingsBack == UiPage.Pause);
+            pause.Set(value == UiPage.Pause, inGameMenu, value != UiPage.None && value != UiPage.Pause || !Context.Connected);
+            shade.gameObject.SetActive(value!=UiPage.None&&!computerSurface&&!inGameMenu);
+            hud.Root.gameObject.SetActive(Context.Connected && (value==UiPage.None || computerSurface || inGameMenu));
             if(!computerSurface && !(wasMonitor && value==UiPage.None))UiInputGate.ResumeAt=Time.unscaledTime+.15f;
             SetCursor();
             if (value == UiPage.Main && menu.presentation && Context.Session) menu.presentation.RestoreFocus();
+            else if(value==UiPage.Pause)pause.Focus();
             else if (value == UiPage.CreateSession) menu.creation.Focus();
             else if (value == UiPage.JoinSession) menu.joining.Focus();
             else if(value==UiPage.Settings)menu.settings.Focus();
             else if (value == UiPage.Connection && menu.presentation)
                 EventSystem.current?.SetSelectedGameObject(menu.back.gameObject);
             else EventSystem.current?.SetSelectedGameObject(null);
+            if(inGameMenu)hud.RefreshPrompt(Context,null);
             if(Context.Connected && value==UiPage.Terminal)terminal.Refresh();if(Context.Connected&&value==UiPage.Cargo)cargo.Refresh();
             if(value==UiPage.SkillTree)skills.Refresh();
             Canvas.ForceUpdateCanvases();
@@ -259,6 +301,14 @@ namespace Raid.UI
         }
         internal void LeaveSettings() => ShowPage(settingsBack);
 
+        internal void HandleEscape()
+        {
+            if(confirmation.gameObject.activeSelf)CancelConfirmation();
+            else if(CheatsOpen)CloseCheats();
+            else if(Page==UiPage.SkillTree && skills.Back())boardInput.Clear();
+            else if(Page==UiPage.None)ShowPage(UiPage.Pause);
+            else ClosePanel();
+        }
         void ClearSkillStation()
         {
             activeSkillStation=null;
@@ -272,17 +322,28 @@ namespace Raid.UI
             if(inputModule!=null)
             {
                 inputModule.cursorLockBehavior=computerSurface?InputSystemUIInputModule.CursorLockBehavior.ScreenCenter:InputSystemUIInputModule.CursorLockBehavior.OutsideScreen;
-                inputModule.enabled=Application.isFocused&&!overlay&&!computerSurface;
+                inputModule.enabled=Application.isFocused&&!overlay&&!computerSurface&&!UiInputGate.WorldLoading;
             }
             if(EventSystem.current!=null)EventSystem.current.sendNavigationEvents=!computerSurface && !CheatsOpen;
-            UiInputGate.MonitorLook=computerSurface && !overlay;
+            UiInputGate.MonitorLook=computerSurface && !overlay && !UiInputGate.WorldLoading;
             UiInputGate.Modal=(!computerSurface && Page!=UiPage.None) || confirmation.gameObject.activeSelf || overlay;
-            bool locked=Context.Connected && !CheatsOpen && (!UiInputGate.Modal || UiInputGate.MonitorLook) && Application.isFocused;
+            bool locked=!UiInputGate.WorldLoading && Context.Connected && !CheatsOpen && (!UiInputGate.Modal || UiInputGate.MonitorLook) && Application.isFocused;
             Cursor.lockState=locked?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!locked;
         }
         void Update()
         {
             if(menu==null)return;
+            UiInputGate.PollRelease();
+            pause.Tick();
+            if (leavingSession && (Context.Session == null || Context.Session.manager.IsOffline))
+            {
+                leavingSession = false;
+                Context.Refresh();
+                connectedBefore = false;
+                CommandPending = false;
+                ShowPage(UiPage.Main);
+            }
+            if (loading != null && loading.WaitForWorld(Context)) return;
             bool overlay=Context.Session!=null&&Context.Session.lobby!=null&&Context.Session.lobby.OverlayActive;
             if(overlay!=overlayBefore){overlayBefore=overlay;if(Context.Connected && Page==UiPage.None)ShowPage(UiPage.Pause);SetCursor();}
             if (CheatsOpen && (!Context.Connected || Context.Player.IsHelpless)) CloseCheats();
@@ -303,12 +364,9 @@ namespace Raid.UI
                     SetCursor();
                 }
             }
-            if(Application.isFocused && !overlayBefore && !EditingCheatQuantity && Time.unscaledTime>=UiInputGate.ResumeAt && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            if(!leavingSession && Application.isFocused && !overlayBefore && !EditingCheatQuantity && (Page == UiPage.Pause || Time.unscaledTime>=UiInputGate.ResumeAt) && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
-                if(confirmation.gameObject.activeSelf)CancelConfirmation();
-                else if(Page==UiPage.SkillTree && skills.Back())boardInput.Clear();
-                else if(Page==UiPage.None)ShowPage(UiPage.Pause);
-                else ClosePanel();
+                HandleEscape();
             }
             Context.Player?.ApplyLookInputForFrame();
             var mouse=Application.isFocused?Mouse.current:null;
@@ -325,13 +383,17 @@ namespace Raid.UI
                 held=true;pressed=false;released=false;pointerAllowed=true;
             }
 #endif
+            var previousPad=aimedPad;
+            var previousCargo=CargoButton;
+            var previousStation=PhysicalStation;
             bool consumed=false;
             if (CheatsOpen || Time.frameCount <= ignoreWorldPointerThroughFrame)
             {
                 Context.World?.ClearVendingAim();
                 UiInputGate.PointerReserved = true;
                 aimedPad = null;
-                AimedCargoDispatch = false;
+                CargoButton = null;
+                PhysicalStation = null;
             }
             else
             {
@@ -346,17 +408,20 @@ namespace Raid.UI
             }
             else cargoSightLostAt=-1;
             cargoHoldSeen=false;
-            hud.ShowCargoHold(CargoHoldProgress);
+            hud.ShowCargoHold(hud.SpatialCargoHold ? 0 : CargoHoldProgress);
             skills.Animate(Time.unscaledDeltaTime);
             if(interact && !consumed && !UiInputGate.Blocked && Context.Connected && Page==UiPage.None &&
                (Context.Interaction==UiInteraction.DroppedItem || Context.World?.AimingAtVendingMachine!=true))Interact();
+            if(Time.unscaledTime<nextRefresh && CanPresentInteraction &&
+               (previousPad!=aimedPad || previousCargo!=CargoButton || previousStation!=PhysicalStation))
+                hud.RefreshPrompt(Context,null);
             if(Time.unscaledTime>=nextRefresh)
             {
                 nextRefresh=Time.unscaledTime+.1f;Context.Refresh();
                 if(subscribedWorld!=Context.World)
                 {if(subscribedWorld!=null)subscribedWorld.CommandResponded-=OnCommandReply;subscribedWorld=Context.World;if(subscribedWorld!=null)subscribedWorld.CommandResponded+=OnCommandReply;}
                 bool connected=Context.Connected;
-                if(connected!=connectedBefore)
+                if(!leavingSession && connected!=connectedBefore)
                 {
                     connectedBefore=connected;CommandPending=false;
                     if(confirmation.gameObject.activeSelf)CancelConfirmation();ShowPage(connected?UiPage.None:UiPage.Main);
@@ -400,7 +465,12 @@ namespace Raid.UI
             EventSystem.current?.SetSelectedGameObject(null);
             SetCursor();
         }
-        public bool AimedCargoDispatch { get; private set; }
+        public bool AimedCargoDispatch => CargoButton;
+        internal CargoDispatch CargoButton { get; private set; }
+        internal RaycastHit PointerHit { get; private set; }
+        internal ShipConsole PhysicalStation { get; private set; }
+        internal bool CanPresentInteraction => Context.Connected && Page==UiPage.None && !CheatsOpen &&
+            !overlayBefore && !UiInputGate.WorldLoading && !UiInputGate.Modal && !Context.Player.IsHelpless;
         const float CargoHoldSeconds=.76f;
         internal float CargoDispatchHold => cargoHoldMode==1?CargoHoldProgress:0;
         internal float CargoHoldProgress => cargoHoldMode==0?0:Mathf.Clamp01((Time.unscaledTime-cargoHoldStart)/CargoHoldSeconds);
@@ -477,7 +547,9 @@ namespace Raid.UI
         {
             UiInputGate.PointerReserved=false;
             aimedPad=null;
-            AimedCargoDispatch=false;
+            CargoButton=null;
+            PhysicalStation=null;
+            PointerHit=default;
             var player=Context.Player;
             if(activeSkillStation!=null && (player==null || player!=skillStationPlayer || player.IsHelpless ||
                 !player.IsInside || !activeSkillStation.InRange(player)))ClearSkillStation();
@@ -489,6 +561,7 @@ namespace Raid.UI
             }
             var cam=player.GetComponentInChildren<Camera>();
             var station=ShipConsole.ResolveSight(player,cam);
+            PhysicalStation=station;
             if(station!=dismissedMonitor)dismissedMonitor=null;
             if(computerSurface && (station!=Context.SelectedConsole || player.IsHelpless))
             {
@@ -530,10 +603,11 @@ namespace Raid.UI
                 UiInputGate.PointerReserved=true;
                 return false;
             }
-            aimedPad=Nereid.AirlockPad.Aimed(player,cam);
-            if(Page==UiPage.None && CargoDispatch.Aimed(player,cam)!=null)
+            aimedPad=Nereid.AirlockPad.Aimed(player,cam,out var pointerHit);
+            PointerHit=pointerHit;
+            CargoButton=Page==UiPage.None?CargoDispatch.Aimed(player,cam):null;
+            if(CargoButton)
             {
-                AimedCargoDispatch=true;
                 UiInputGate.PointerReserved=true;
                 bool ready=Context.View?.cargo.Count>0 && !CommandPending;
                 WatchCargoHold(1,clicked,released,held,allowed && ready,()=>Send(WorldAction.Hoist));
@@ -834,11 +908,13 @@ namespace Raid.UI
         void OnApplicationFocus(bool focused)
         {
             if(menu==null)return;
-            if(!focused && Context.Connected && (Page==UiPage.None||computerSurface)){if(confirmAction!=null)CancelConfirmation();ShowPage(UiPage.Pause);Toast(UiText.FocusPause);}
+            if(!focused && !UiInputGate.WorldLoading && Context.Connected && (Page==UiPage.None||computerSurface)){if(confirmAction!=null)CancelConfirmation();ShowPage(UiPage.Pause);Toast(UiText.FocusPause);}
             else SetCursor();
         }
         void OnDestroy()
         {
+            pause?.Dispose();
+            loading?.Dispose();
             if(Instance!=this)return;if(subscribedWorld!=null)subscribedWorld.CommandResponded-=OnCommandReply;
             if(CheatsOpen)cheats.Close();
             terminal?.Close();processingReceipt?.Dispose();skills?.Close();UiInputGate.Reset();Instance=null;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;

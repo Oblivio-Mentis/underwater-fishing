@@ -43,6 +43,8 @@ namespace Raid
         readonly SyncVar<GoshaSnapshot> gosha=new();
         readonly GoshaDeck deck=new();
         GoshaBallBody ballBody;
+        internal Transform PetPromptAnchor(bool ball) => !goshaView ? null :
+            ball ? goshaView.BallAnchor : goshaView.PetAnchor;
         GoshaView goshaView;
         GoshaSnapshot pet;
         float moodTime,ballAge,knockTime,petCooldown,pathClock,blockedTime;

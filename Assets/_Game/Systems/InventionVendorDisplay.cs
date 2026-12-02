@@ -77,6 +77,12 @@ namespace Raid
         float until;
         int lastRevision=-1, lastPurchaseCount=-1;
         TechItem aimed,dispatching;
+        internal Transform PromptAnchor => aimed!=null && products.TryGetValue(aimed.id,out var target) ? target : null;
+        internal VendorAction PromptAction => action;
+        internal string PromptReason => action switch {
+            VendorAction.Locked => "Нужен чертёж", VendorAction.Full => "Нет места",
+            VendorAction.TeamLimit => RaidWorld.VendorTeamLimitReason, _ => null
+        };
         VendorAction action;
 
         internal void RefreshLabels(TeamProgress team)
@@ -117,7 +123,7 @@ namespace Raid
             title.text=product?.title??ReadyTitle;
             purpose.text=product?.purpose??"";
             status.text=receipt?"Выдача началась":action switch {
-                VendorAction.Ready => "ЛКМ · Получить",
+                VendorAction.Ready => UI.UiRoot.Instance ? "Готов к выдаче" : "ЛКМ · Получить",
                 VendorAction.Locked => "Нужен чертёж",
                 VendorAction.Full => "Нет места",
                 VendorAction.TeamLimit => RaidWorld.VendorTeamLimitReason,

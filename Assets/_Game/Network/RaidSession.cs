@@ -78,7 +78,7 @@ namespace Raid
         {
             if (!SelectTransport(false)) return;
             SetStatus("Запускается локальный хост…");
-            if (!multipass.StartConnection(true, 0)) Disconnect();
+            PresentWorld("local-host", () => { if (!multipass.StartConnection(true, 0)) Disconnect(); });
         }
 
         public void JoinLocal()
@@ -86,20 +86,38 @@ namespace Raid
             if (!SelectTransport(false)) return;
             localTransport.SetClientAddress(address);
             SetStatus("Подключение к " + address);
-            if (!manager.ClientManager.StartConnection()) Disconnect();
+            PresentWorld("local-client", () => { if (!manager.ClientManager.StartConnection()) Disconnect(); });
         }
 
         public void StartSteamHost()
         {
             SetStatus("Запускается Steam-хост…");
-            if (!multipass.StartConnection(true, 1) && !lobby.RestorePrepared()) Disconnect();
+            PresentWorld("steam-host", () =>
+            {
+                if (multipass.StartConnection(true, 1)) return;
+                UI.UiRoot.Instance?.CancelWorldPresentation();
+                if (!lobby.RestorePrepared()) Disconnect();
+            });
         }
 
         public void StartSteamClient(string owner)
         {
             steamTransport.SetClientAddress(owner);
             SetStatus("Подключение к Steam-хосту…");
-            if (!manager.ClientManager.StartConnection()) Disconnect();
+            void ConnectClient()
+            {
+                if (!manager.ClientManager.StartConnection()) Disconnect();
+            }
+            // PublishHost calls back here after the presented host transition starts its server.
+            if (manager.IsServerStarted) ConnectClient();
+            else PresentWorld("steam-client", ConnectClient);
+        }
+
+        void PresentWorld(string role, Action connect)
+        {
+            var ui = UI.UiRoot.Instance;
+            if (ui && ui.PresentWorld(role, connect)) return;
+            connect();
         }
 
         private void OnServerState(ServerConnectionStateArgs args)
@@ -139,6 +157,7 @@ namespace Raid
 
         public void Disconnect()
         {
+            UI.UiRoot.Instance?.CancelWorldPresentation();
             Busy = false;
             if (lobby != null) lobby.Leave();
             manager.ClientManager.StopConnection();

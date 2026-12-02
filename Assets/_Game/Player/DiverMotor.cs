@@ -42,6 +42,7 @@ namespace Raid
         private InputActionMap _actions;
         private InputAction _move, _rise, _sink, _sprint, _look, _release, _capture, _hydro, _scan;
         private Camera _camera;
+        internal bool LocalViewReady => IsClientInitialized && IsOwner && AirCapacity > 0 && _camera && _camera.isActiveAndEnabled && _actions != null && _actions.enabled;
         private Renderer[] _body;
         private Vector3 _serverInput;
         private float _serverYaw, _serverPitch, _lastInputTime, _nextSend;

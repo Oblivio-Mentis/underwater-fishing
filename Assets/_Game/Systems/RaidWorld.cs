@@ -64,6 +64,7 @@ namespace Raid
 
         public override void OnStartServer()
         {
+            publishedDepth.Value=0;
             crewProfiles.Clear();
             ServerManager.OnRemoteConnectionState+=UnbindProfile;
             catchOwners.Clear();
@@ -340,7 +341,7 @@ namespace Raid
                     if(threats && threats.WaveActive){Respond(sender,requestId,false,"defense");return;}
                     int chosen=action==WorldAction.DiveOne?1:2;
                     if(chosen==CurrentDepth || !team.CanVisitDepth(chosen) || !AllInside() || team.hoistPhase!=HoistPhase.Loading || team.cargo.Count>0) break;
-                    pendingDepth=chosen; transitionRemaining=tuning.transitionSeconds; message.Value="Changing depth…"; success=true; break;
+                    publishedDepth.Value=0; pendingDepth=chosen; transitionRemaining=tuning.transitionSeconds; message.Value="Changing depth…"; success=true; break;
                 case WorldAction.Process: success=factory?ChooseFishRoute(id,CatchDestination.Process):ProcessDeliveredFish(id); break;
                 case WorldAction.Feed:
                     if(factory)success=ChooseFishRoute(id,CatchDestination.Feed);
@@ -449,6 +450,7 @@ namespace Raid
             LayOutCoastSalvage();
             foreach(var loot in FindObjectsByType<LootActor>()) loot.SetDepth(pendingDepth);
             if(threats!=null){threats.SetDepth(pendingDepth);threats.ResumeDefense(team.ongoingDefense);}
+            publishedDepth.Value=depth.Value;
             if(!saveFailed) message.Value="Depth "+depth.Value+": catch fish and deliver cargo";
         }
         private void OnStockAttacked(float severity)
