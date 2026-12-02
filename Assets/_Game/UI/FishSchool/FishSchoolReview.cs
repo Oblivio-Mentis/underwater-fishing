@@ -6,6 +6,8 @@ using System.IO;
 using System.Text;
 using Unity.Profiling;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.Profiling;
 
@@ -92,6 +94,14 @@ namespace Raid.UI
                 ScreenView.Hide();
                 Note("hidden=" + !graphic.isActiveAndEnabled + " gateReleased=" + !UiInputGate.WorldLoading);
             }
+            else if (scenario == "lobby-boundary")
+            {
+                var session = FindAnyObjectByType<RaidSession>();
+                bool selected = session.SelectTransport(true);
+                yield return EndFrame;
+                Note($"transport selected={selected} busy={session.Busy} offline={session.manager.IsOffline} visible={ScreenView.Visible} gate={UiInputGate.WorldLoading}");
+                session.Disconnect();
+            }
             else yield return NetworkCase();
             File.WriteAllText(Path.Combine(folder, "finished"), "");
             Application.Quit();
@@ -133,12 +143,15 @@ namespace Raid.UI
                             samples[frames-1]=new Frame { clock=clock.Valid?clock.LastValue:-1, batches=batches.Valid?batches.LastValue:-1,
                                 alloc=graphic.LastClockAlloc, gpu=timed?timing[0].gpuFrameTime:-1, dt=Time.unscaledDeltaTime*1000, gameGc=-1, main=-1 };
                         }
-                        if(scenario=="cancel" && frames>=2) session.Disconnect();
+                        if(scenario=="cancel" && frames==2 && Keyboard.current != null)
+                            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.Escape));
                     }
                     if (!ScreenView.Visible && (saw || !session.Busy && Time.realtimeSinceStartup-start>2)) break;
                 }
                 Note($"case={scenario} run={run+1} presented={frames} blocked={blocked} visible={ScreenView.Visible} connected={root.Context.Connected} world={root.Context.Connected && root.Context.World && root.Context.World.IsClientInitialized} page={root.Page} gateReleased={!UiInputGate.WorldLoading} duration={Time.realtimeSinceStartup-start:F3} maxClockGC={maxAlloc} sumClockNs={clockTotal} objects={root.GetComponentsInChildren<FishSchoolGraphic>(true).Length}");
                 WriteSamples("transition-"+(run+1),samples,Math.Min(frames,samples.Length));
+                if(scenario=="cancel" && Keyboard.current != null)
+                    InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
                 if(scenario=="host") yield return new WaitForSecondsRealtime(22);
                 if(scenario=="peer") yield return new WaitForSecondsRealtime(24);
                 if(scenario=="solo" && root.Context.Connected) yield return new WaitForSecondsRealtime(3);
