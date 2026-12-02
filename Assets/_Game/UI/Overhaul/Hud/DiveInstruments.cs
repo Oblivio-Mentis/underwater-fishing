@@ -213,7 +213,7 @@ namespace Raid.UI
             Active(stockIcon, hasView && !combat);
             if (!hasView) { cycleStyle = -1; return; }
             int style = combat ? 3 : warning ? 2 : urgent ? 1 : ordinary ? 0 : 4;
-            if (cycleStyle >= 0 && cycleStyle != style && style != 4 && !UiRoot.Instance.Settings.reduceInterfaceMotion)
+            if (cycleStyle >= 0 && cycleStyle != style && style != 4 && !combat && !UiRoot.Instance.Settings.reduceInterfaceMotion)
             {
                 var value = combat ? defenseWave : ordinary ? minimum : urgentCaption;
                 PulseNumber(value);
@@ -249,15 +249,7 @@ namespace Raid.UI
                 Set(urgentValue, UiNumber.CompactTime(threats.DefenseCountdown));
                 urgentCaption.color = urgentValue.color = UiTheme.Amber;
             }
-            if (combat)
-            {
-                SetAccented(defenseWave, Mathf.Max(1, field.wave).ToString());
-                SetAccented(defenseShield, Mathf.Clamp(Mathf.CeilToInt(field.Ratio * 100), 0, 100) + "%");
-                bool waveKnown = field.waveTelemetryValid;
-                SetAccented(defenseEnemies, waveKnown ? UiNumber.Integer(field.waveRemaining) + " / " + UiNumber.Integer(field.waveTotal) : "—");
-                bool stockKnown = field.initialStockValid;
-                SetAccented(defenseStock, stockKnown ? UiNumber.Integer(currentStock) + " / " + UiNumber.Integer(field.initialStock) : "—");
-            }
+            PresentDefenseReadout(context,currentStock,combat);
         }
 
         void RefreshRadar(UiContext context, DiverMotor diver, bool unobstructed)

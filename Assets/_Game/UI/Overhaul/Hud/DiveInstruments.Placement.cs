@@ -50,7 +50,8 @@ namespace Raid.UI
             Vector2 size=station.DisplaySize;
             var bounds=ProjectFace(station.screenAnchor,cam,size);
             int taken=0;
-            Dock(cycle,0,0,cycle.rect.size,bounds,ref taken,reduced);
+            Vector2 cycleSize=defense.gameObject.activeSelf ? Vector2.Scale(defense.rect.size,defense.localScale) : cycle.rect.size;
+            Dock(cycle,0,0,cycleSize,bounds,ref taken,reduced);
             int rows=0;
             foreach(var indicator in indicators)if(indicator.gameObject.activeSelf)rows++;
             if(rows>0)Dock((RectTransform)crewGroup.transform,1,1,new Vector2(288,rows*102),bounds,ref taken,reduced);

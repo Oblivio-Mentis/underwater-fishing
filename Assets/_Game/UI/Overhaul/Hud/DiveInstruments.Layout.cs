@@ -112,7 +112,7 @@ namespace Raid.UI
             At(urgentIcon.rectTransform,Vector2.one,Vector2.one,-123,-32,26,26);
             cycle.Find("Shade").gameObject.SetActive(false);
             // The wave presentation keeps its authored dimensions when its compact parent changes.
-            At(defense,Vector2.one,Vector2.one,0,0,320,140);
+            InitializeDefenseReadout();
         }
 
         void SetGauge(Image fill,TMP_Text value,int cell,float y)
