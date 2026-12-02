@@ -24,6 +24,23 @@ namespace Raid.UI
         [HideInInspector] public TechUpgrade upgrade;
         [HideInInspector] public int rank;
         public CanvasGroup revealGroup;
+        CanvasRenderer divider;
+        float previousDetail=-1;
+        public CanvasGroup descriptionGroup;
+        internal void Detail(float amount)
+        {
+            if(Mathf.Abs(amount-previousDetail)<.008f && amount!=0 && amount!=1 || previousDetail==amount)return;
+            previousDetail=amount;
+            if(descriptionGroup)descriptionGroup.alpha=amount;
+            if(!divider)divider=transform.Find("Cost divider")?.GetComponent<CanvasRenderer>();
+            if(divider)divider.SetAlpha(amount);
+            icon.rectTransform.anchoredPosition=Vector2.Lerp(new Vector2(-110,5),new Vector2(-127,54),amount);
+            icon.rectTransform.localScale=Vector3.one*Mathf.Lerp(1.48f,1,amount);
+            caption.rectTransform.anchoredPosition=Vector2.Lerp(new Vector2(43,6),new Vector2(32,54),amount);
+            caption.rectTransform.localScale=Vector3.one*Mathf.Lerp(1.15f,1,amount);
+            rankLabel.rectTransform.anchoredPosition=Vector2.Lerp(new Vector2(43,-55),new Vector2(26,83),amount);
+            rankLabel.rectTransform.localScale=Vector3.one*Mathf.Lerp(1.38f,1,amount);
+        }
         internal void Reveal(bool reducedMotion, float delay = 0)
         {
             if (!revealGroup || reducedMotion) return;
@@ -38,7 +55,7 @@ namespace Raid.UI
         }
         void OnDisable()
         {
-            if (revealGroup) revealGroup.alpha = 1;
+            if (revealGroup) revealGroup.alpha = 1; previousDetail=-1;
         }
         public Action Purchase { set => button.Purchase = value; }
     }

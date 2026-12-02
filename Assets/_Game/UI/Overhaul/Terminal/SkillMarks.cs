@@ -1,13 +1,21 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 namespace Raid.UI
 {
     internal sealed class SkillMarks
     {
-        const int Columns = 8, Rows = 7;
+        const int Columns = 12, Rows = 13;
         readonly Texture2D sheet;
-        readonly Sprite[] sprites = new Sprite[49];
-        public SkillMarks(Texture2D sheet) => this.sheet = sheet;
+        readonly Sprite[] sprites = new Sprite[147];
+        readonly Dictionary<string,int> perkSlots = new();
+        public SkillMarks(Texture2D sheet, TextAsset keys) {
+            this.sheet=sheet;
+            if(!keys)return;
+            var ordered=keys.text.Trim().Split('\n');
+            for(int i=0;i<ordered.Length;i++)perkSlots[ordered[i].Trim()]=50+i;
+        }
+        public Sprite Perk(string key,Sprite fallback) => perkSlots.TryGetValue(key,out var slot) ? At(slot) : For(key,fallback);
 
         public Sprite For(string key, Sprite fallback = null)
         {
@@ -36,7 +44,8 @@ namespace Raid.UI
                 "ship.airlock1" => 20,
                 "ship.deep" => 21,
                 "ship.flood" => 22,
-                "logistics.cage1" or "monster" or "cage" or "monster.strength1" => 23,
+                "monster" => 49,
+                "logistics.cage1" or "cage" or "monster.strength1" => 23,
                 "logistics.winch1" => 24,
                 "logistics.loader" or "logistics" or "monster.transport" => 25,
                 "logistics.return" => 26,
@@ -65,9 +74,16 @@ namespace Raid.UI
                 _ => -1
             };
             if (index < 0 || !sheet) return fallback;
+            return At(index);
+        }
+        Sprite At(int index)
+        {
             if (sprites[index]) return sprites[index];
-            float width = sheet.width / (float)Columns, height = sheet.height / (float)Rows;
-            var rect = new Rect(index % Columns * width, (Rows - 1 - index / Columns) * height, width, height);
+            // Work in texture pixels, also when a quality setting downsamples the atlas.
+            int col=index%Columns, row=Rows-1-index/Columns;
+            int x=col*sheet.width/Columns, y=row*sheet.height/Rows;
+            int width=(col+1)*sheet.width/Columns-x, height=(row+1)*sheet.height/Rows-y;
+            var rect=new Rect(x,y,width,height);
             return sprites[index] = Sprite.Create(sheet, rect, Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
         }
         public void Dispose()

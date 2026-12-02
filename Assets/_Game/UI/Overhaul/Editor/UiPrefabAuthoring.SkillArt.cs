@@ -63,17 +63,65 @@ namespace Raid.UI.Editor
                 CardType(n.costs[i], 18, 0, 125, 25, 18, left, pale, FontWeight.Medium);
                 n.costs[i].textWrappingMode = TextWrappingModes.NoWrap;
             }
+            // Fade only secondary information when the player pulls out to the overview.
+            var detail = root.Find("Detailed engraving") as RectTransform ?? Full(root,"Detailed engraving");
+            if(!detail.TryGetComponent(out n.descriptionGroup))n.descriptionGroup=detail.gameObject.AddComponent<CanvasGroup>();
+            n.descriptionGroup.blocksRaycasts=false;
+            n.effect.rectTransform.SetParent(detail,false);
+            n.metric.rectTransform.SetParent(detail,false);
+            foreach(var amount in n.costs)amount.transform.parent.SetParent(detail,false);
+            detail.SetSiblingIndex(n.caption.transform.GetSiblingIndex());
+        }
+
+        static void SkillKey(Button key, ReservoirKeyInk.Key symbol, float x, float y, float width, float height, bool reverse = false)
+        {
+            if (!key.TryGetComponent<InstrumentTarget>(out _)) key.gameObject.AddComponent<InstrumentTarget>();
+            var face = key.transform.Find("Key surface") as RectTransform;
+            if (!face) face = Full(key, "Key surface");
+            if (!face.TryGetComponent<InstrumentFrame>(out _)) face.gameObject.AddComponent<InstrumentFrame>();
+            foreach (var old in key.GetComponentsInChildren<InstrumentFrame>(true))
+                if (old.transform != face) old.enabled = false;
+            var glyph = key.transform.Find("Key ink") as RectTransform;
+            if (!glyph) glyph = Full(key, "Key ink");
+            if (!glyph.TryGetComponent<ReservoirKeyInk>(out _)) glyph.gameObject.AddComponent<ReservoirKeyInk>();
+            key.image.sprite = Sprite("RoundedSurface");
+            CardKey(key, symbol, x, y, width, height, Hex("BCDAD1"));
+            glyph.localScale = new Vector3(reverse ? -1 : 1, 1, 1);
+        }
+
+        static void StyleSkillKeys(SkillTreeView v)
+        {
+            const float header = 231;
+            SkillKey(v.hubBack, ReservoirKeyInk.Key.Back, -519, header, 77, 50);
+            SkillKey(v.backButton, ReservoirKeyInk.Key.Back, -519, header, 77, 50);
+            SkillKey(v.previousColumn, ReservoirKeyInk.Key.Back, 230, header, 53, 46);
+            SkillKey(v.nextColumn, ReservoirKeyInk.Key.Back, 290, header, 53, 46, true);
+            SkillKey(v.zoomOut, ReservoirKeyInk.Key.Less, 367, header, 51, 46);
+            SkillKey(v.zoomIn, ReservoirKeyInk.Key.More, 425, header, 51, 46);
+            SkillKey(v.centerGraph, ReservoirKeyInk.Key.All, 518, header, 107, 46);
+            SkillKey(v.previousRig, ReservoirKeyInk.Key.Back, 145, -21, 51, 44);
+            SkillKey(v.nextRig, ReservoirKeyInk.Key.Back, 204, -21, 51, 44, true);
+            SkillKey(v.robotCamera, ReservoirKeyInk.Key.All, 368, -21, 177, 44);
+            SkillKey(v.trapDispatch, ReservoirKeyInk.Key.All, 368, -21, 177, 44);
         }
 
         static void StyleProgression(SkillTreeView v)
         {
             var surface = (RectTransform)v.transform.Find("Surface");
+            surface.Find("Screen border").gameObject.SetActive(false);
             var glass = surface.Find("Glass field") ?? Full(surface, "Glass field");
             glass.SetAsFirstSibling();
             var ground = glass.GetComponent<ReservoirCardGround>() ?? glass.gameObject.AddComponent<ReservoirCardGround>();
-            ground.baseInk = Hex("142C35"); ground.lightInk = Hex("315F65"); ground.raycastTarget = false;
+            ground.baseInk = Hex("18323C"); ground.lightInk = Hex("376D70"); ground.raycastTarget = false;
+            v.perkIconKeys=AssetDatabase.LoadAssetAtPath<TextAsset>(SkillArtFolder+"PerkIconKeys.txt");
+            string materialPath=SkillArtFolder+"LivingInk.mat";
+            v.armMaterial=AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+            if(!v.armMaterial){
+                v.armMaterial=new Material(AssetDatabase.LoadAssetAtPath<Shader>(SkillArtFolder+"LivingInk.shader"));
+                AssetDatabase.CreateAsset(v.armMaterial,materialPath);
+            }
             v.marksTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(SkillArtFolder + "SkillMarks.png");
-            v.personalAccent = Hex("EB9296"); v.teamAccent = Hex("7ACCE6"); v.technologyAccent = Hex("C9A0ED");
+            v.personalAccent = Hex("EC7586"); v.teamAccent = Hex("40BFE5"); v.technologyAccent = Hex("B481EA");
             v.transitionSeconds = .46f; v.columnSpacing = 369; v.rowSpacing = 248;
             v.openingZoom = 1.06f; v.wires.width = 1.75f; v.wires.halo = .16f;
             var resources = new[] { "MarkBiomass", "MarkChitin", "MarkScrap", "MarkElectronics" };
@@ -114,7 +162,9 @@ namespace Raid.UI.Editor
             Place(mouth, 0, -28, 223, 223);
             var emblem = mouth.Find("Kraken").GetComponent<Image>();
             emblem.gameObject.SetActive(true);
-            emblem.color = Hex("CAEAE0"); Place(emblem,0,0,62,62);
+            emblem.color = Hex("CAEAE0"); Place(emblem,0,12,64,59);
+            var legend=CardLabel(mouth,"Mouth legend","Улучшения",0,-28,128,30,18,chalk,TextAlignmentOptions.Center);
+            legend.raycastTarget=false;
             var rim = mouth.Find("Rim").GetComponent<Image>();
             rim.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SkillArtFolder + "jaw.png");
             rim.type = UnityEngine.UI.Image.Type.Simple;
@@ -145,12 +195,20 @@ namespace Raid.UI.Editor
                 Place(c.focusGlow, 0, 0, 220, 141);
                 CardType(c.caption, 0, -23, 173, 52, 23, TextAlignmentOptions.Center, chalk, FontWeight.Medium);
                 c.caption.textWrappingMode = TextWrappingModes.Normal;
-                c.rim.enabled = true; c.rim.ellipse = true;
+                c.focusGlow.enabled=false;
+                c.button.targetGraphic.color=new Color(0,0,0,.001f);
+                var target=c.button.GetComponent<InstrumentTarget>();
+                target.art=null;target.frame=null;target.label=null;
+                Place(c.icon,0,22,55,50);
+                c.caption.rectTransform.sizeDelta=new Vector2(158,55);
+                c.caption.fontSizeMin=17;c.caption.fontSizeMax=23;
+                c.rim.enabled = false; c.rim.ellipse = true;
                 c.rim.stroke = .95f; c.rim.halo = 1.3f; c.rim.fill = .055f;
                 c.rim.rectTransform.anchorMin = c.rim.rectTransform.anchorMax = Vector2.one * .5f;
                 Place(c.rim, 0, 2, 214, 137);
                 c.rim.raycastTarget = false;
             }
+            StyleSkillKeys(v);
         }
     }
 }
