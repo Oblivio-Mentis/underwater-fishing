@@ -75,10 +75,15 @@ namespace Raid.UI
     [System.Serializable]
     public sealed class UiSettings
     {
+        public const string DefaultVoiceBinding = "<Keyboard>/m";
         public float scale=1f, fov=80f, sensitivity=1f, fishingCamera=1f;
         public float cameraShake=1f, hitImpulse=1f;
         public bool reduceInterfaceMotion;
         public float masterVolume=1f, musicVolume=1f, effectsVolume=1f, uiVolume=1f;
+        public bool voiceChat=true;
+        public int micMode;
+        public float voiceVolume=1f;
+        public string voiceBinding=DefaultVoiceBinding;
         public int resolutionWidth, resolutionHeight, displayMode=1;
         public bool vsync=true;
         public int quality=2;
@@ -88,7 +93,38 @@ namespace Raid.UI
         public bool Same(UiSettings other) => SameVideo(other) && quality==other.quality && vsync==other.vsync &&
             scale==other.scale && fov==other.fov && sensitivity==other.sensitivity && fishingCamera==other.fishingCamera &&
             cameraShake==other.cameraShake && hitImpulse==other.hitImpulse && reduceInterfaceMotion==other.reduceInterfaceMotion &&
-            masterVolume==other.masterVolume && musicVolume==other.musicVolume && effectsVolume==other.effectsVolume && uiVolume==other.uiVolume;
+            masterVolume==other.masterVolume && musicVolume==other.musicVolume && effectsVolume==other.effectsVolume && uiVolume==other.uiVolume &&
+            voiceChat==other.voiceChat && micMode==other.micMode && voiceVolume==other.voiceVolume && voiceBinding==other.voiceBinding;
+
+        static float LoadVoiceVolume()
+        {
+            var value=PlayerPrefs.GetFloat("RAIDUI.voiceVolume",1f);
+            return float.IsNaN(value) || float.IsInfinity(value) ? 1f : Mathf.Clamp01(value);
+        }
+
+        static int LoadMicMode()
+        {
+            var value=PlayerPrefs.GetInt("RAIDUI.micMode",0);
+            return value>=0 && value<=2 ? value : 0;
+        }
+
+        public static string ValidateVoiceBinding(string binding)
+        {
+            const string prefix="<Keyboard>/";
+            if (string.IsNullOrEmpty(binding) || !binding.StartsWith(prefix,System.StringComparison.Ordinal)) return DefaultVoiceBinding;
+            var key=binding.Substring(prefix.Length);
+            switch (key.ToLowerInvariant())
+            {
+                case "escape": case "tab": case "enter": case "numpadenter": case "space": case "backspace":
+                case "uparrow": case "downarrow": case "leftarrow": case "rightarrow":
+                    return DefaultVoiceBinding;
+            }
+            var layout=InputSystem.LoadLayout("Keyboard");
+            if (layout==null) return DefaultVoiceBinding;
+            foreach (var control in layout.controls)
+                if (control.layout.ToString()=="Key" && string.Equals(control.name.ToString(),key,System.StringComparison.OrdinalIgnoreCase)) return binding;
+            return DefaultVoiceBinding;
+        }
 
         public static UiSettings Load() => new UiSettings {
             scale=Mathf.Clamp(PlayerPrefs.GetFloat("RAID011.scale",1f),.9f,1.2f),
@@ -102,6 +138,10 @@ namespace Raid.UI
             musicVolume=Mathf.Clamp01(PlayerPrefs.GetFloat("RAIDUI.musicVolume",1f)),
             effectsVolume=Mathf.Clamp01(PlayerPrefs.GetFloat("RAIDUI.effectsVolume",1f)),
             uiVolume=Mathf.Clamp01(PlayerPrefs.GetFloat("RAIDUI.uiVolume",1f)),
+            voiceChat=PlayerPrefs.GetInt("RAIDUI.voiceChat",1)!=0,
+            micMode=LoadMicMode(),
+            voiceVolume=LoadVoiceVolume(),
+            voiceBinding=ValidateVoiceBinding(PlayerPrefs.GetString("RAIDUI.voiceBinding",DefaultVoiceBinding)),
             resolutionWidth=PlayerPrefs.GetInt("RAIDUI.resolutionWidth",Screen.width),
             resolutionHeight=PlayerPrefs.GetInt("RAIDUI.resolutionHeight",Screen.height),
             displayMode=PlayerPrefs.GetInt("RAIDUI.displayMode",SettingsDisplay.ModeIndex),
@@ -113,6 +153,7 @@ namespace Raid.UI
         {
             scale=1;fov=80;sensitivity=1;fishingCamera=1;cameraShake=1;hitImpulse=1;reduceInterfaceMotion=false;
             masterVolume=musicVolume=effectsVolume=uiVolume=1;
+            voiceChat=true;micMode=0;voiceVolume=1;voiceBinding=DefaultVoiceBinding;
             resolutionWidth=SettingsDisplay.Desktop.x;resolutionHeight=SettingsDisplay.Desktop.y;displayMode=1;vsync=true;quality=2;
         }
 
@@ -125,6 +166,8 @@ namespace Raid.UI
             PlayerPrefs.SetFloat("RAID011.fov",fov); PlayerPrefs.SetFloat("RAID011.sensitivity",sensitivity);
             PlayerPrefs.SetFloat("RAIDUI.masterVolume",masterVolume);PlayerPrefs.SetFloat("RAIDUI.musicVolume",musicVolume);
             PlayerPrefs.SetFloat("RAIDUI.effectsVolume",effectsVolume);PlayerPrefs.SetFloat("RAIDUI.uiVolume",uiVolume);
+            PlayerPrefs.SetInt("RAIDUI.voiceChat",voiceChat?1:0);PlayerPrefs.SetInt("RAIDUI.micMode",micMode);
+            PlayerPrefs.SetFloat("RAIDUI.voiceVolume",voiceVolume);PlayerPrefs.SetString("RAIDUI.voiceBinding",voiceBinding);
             PlayerPrefs.SetInt("RAIDUI.resolutionWidth",resolutionWidth);PlayerPrefs.SetInt("RAIDUI.resolutionHeight",resolutionHeight);
             PlayerPrefs.SetInt("RAIDUI.displayMode",displayMode);PlayerPrefs.SetInt("RAIDUI.vsync",vsync?1:0);
             PlayerPrefs.SetInt("RAIDUI.quality",quality);
