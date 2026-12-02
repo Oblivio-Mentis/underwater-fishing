@@ -271,7 +271,7 @@ namespace Raid.UI
             menu.Root.gameObject.SetActive(menuPage);if(menuPage)menu.Open(value);
             terminal.Root.gameObject.SetActive(value==UiPage.Terminal);cargo.Root.gameObject.SetActive(value==UiPage.Cargo);skills.Root.gameObject.SetActive(value==UiPage.SkillTree);
             bool inGameMenu = Context.Connected && (value == UiPage.Pause || value == UiPage.Settings && settingsBack == UiPage.Pause);
-            pause.Set(value == UiPage.Pause, inGameMenu, value != UiPage.None && value != UiPage.Pause || !Context.Connected);
+            pause.Set(value == UiPage.Pause, inGameMenu, !inGameMenu && value != UiPage.None || !Context.Connected);
             shade.gameObject.SetActive(value!=UiPage.None&&!computerSurface&&!inGameMenu);
             hud.Root.gameObject.SetActive(Context.Connected && (value==UiPage.None || computerSurface || inGameMenu));
             if(!computerSurface && !(wasMonitor && value==UiPage.None))UiInputGate.ResumeAt=Time.unscaledTime+.15f;

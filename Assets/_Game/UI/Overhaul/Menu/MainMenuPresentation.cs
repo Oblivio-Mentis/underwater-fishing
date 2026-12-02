@@ -98,7 +98,7 @@ namespace Raid.UI
             joining.connect.Paint(joining.connect==active,blend);
             joining.back.Paint(joining.back==active,blend);
             settings.Paint(active,blend);
-            bool show = active && target!=panel && (page!=UiPage.Settings || active==settings.back || active==settings.apply);
+            bool show = active && target!=panel && !settings.InGame && (page!=UiPage.Settings || active==settings.back || active==settings.apply);
             marker.gameObject.SetActive(show);
             if (show) {
                 var rect=(RectTransform)brand.transform;
