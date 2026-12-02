@@ -1,0 +1,78 @@
+{
+  "players": 2,
+  "replicatedNight": true,
+  "serverChecks": [
+    "Disposable campaign outside player saves",
+    "FishNet snapshot confirms day",
+    "Upgrades disabled during day",
+    "Hidden deadline requests feeding",
+    "Start window begins at 45 seconds",
+    "Existing feeding dispatch starts with one second left",
+    "Pipe keeps running beyond original start deadline",
+    "Delivered fish completes full feeding and history",
+    "Night begins at 180 seconds after the pipe drains",
+    "Night enables upgrades",
+    "Client receives night without hidden algorithm",
+    "Night suppresses all free swimming fish",
+    "Shallow night leaves retired encounters absent",
+    "Deep night leaves retired encounters absent"
+  ],
+  "events": [
+    [
+      "host",
+      1,
+      0,
+      2,
+      0
+    ],
+    [
+      "host",
+      2,
+      0,
+      2,
+      0
+    ],
+    [
+      "client",
+      2,
+      0,
+      2,
+      0
+    ],
+    [
+      "host",
+      2,
+      1,
+      2,
+      0
+    ],
+    [
+      "client",
+      2,
+      1,
+      2,
+      0
+    ],
+    [
+      "client",
+      2,
+      1,
+      1,
+      0
+    ],
+    [
+      "host",
+      2,
+      2,
+      0,
+      0
+    ],
+    [
+      "client",
+      2,
+      2,
+      0,
+      0
+    ]
+  ]
+}

@@ -1,9 +1,9 @@
 # studioigor - Underwater Fishing
 PROJECT: Underwater Fishing
 PHASE: 4 — Environment
-UPDATED: 2026-12-02 19:32
+UPDATED: 2026-12-03 00:12
 ## Now
-User playtest of the enlarged laboratories, their two underwater approaches and swim inertia. On the review coast, the main hall is 26.2 × 21.3 × 12.2 m. The swimmer drifted 1.08 m in six seconds in open water and stayed still in the hall. Both portals passed capsule sweeps in both directions across 14 stations on four seeds.
+Art review the shelf against Style D and measure on the agreed minimum hardware.
 
 ## Open questions
 Плейтест экипажем через интернет с двух устройств и Steam-аккаунтов остаётся открытым.
@@ -28,3 +28,4 @@ User playtest of the enlarged laboratories, their two underwater approaches and 
 | 2026-12-02 00:26 | 4 — Environment | Merged UI progression branch into atmosphere, pushed main 9cddfdf4, release build Builds/0.1.0-Atmosphere01 boots to menu; 162/162 progression tests green | Play the build; next atmosphere phase is ocean surface light, depth profiles and gallery captures |
 | 2026-12-02 11:56 | 4 — Environment | Procedural first location: seed per campaign, x2.5 map, plateau under hull, caves/arches/reefs/kelp forests/dungeons, respawning salvage, fish zones, map-wide patrols, leeches in dark spots, squids in kelp; 167 EditMode green; defense raid and swarm checked | User playtest of 0.2.0-ProceduralReef01; then two-peer LAN check of the coast fingerprint and art pass on containers/stations |
 | 2026-12-02 17:56 | 4 - Environment | Living coast: return currents, two-ended galleries, lab ceiling ambushes, salvage, fish habitat routes. 177 EditMode tests, four coasts and independent Windows host/client verified on seed 424242. | Crew playtest of encounter frequency and room readability. |
+| 2026-12-03 00:12 | 4 — Environment | Style D shelf in isolated art/hybrid-faceted-shelf. Paired 2560x1440 Windows runs, two clients, fish LOD anchors, rock collision and feeding validated. Nine gameplay comparisons in Docs/ArtDirection/Hybrid-Faceted-Shelf. | Art review the shelf against Style D and measure on the agreed minimum hardware. |
