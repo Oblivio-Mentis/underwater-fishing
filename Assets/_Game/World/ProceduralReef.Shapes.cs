@@ -65,6 +65,10 @@ namespace Raid.Nereid
             Face(g, centre - z, x, y, tone * .81f);
         }
 
+        // Broad patches of encrusting growth follow the exposed shoulders. Store the
+        // pigment on the existing faces so the rock and its collider keep the same outline.
+        static readonly Color Encrustation = new(.108f, .162f, .135f);
+
         void Stone(ReefGeometry g, Vector3 basePoint, float size, Color tint, ref ReefRandom random)
         {
             var forms = Forms();
@@ -90,19 +94,26 @@ namespace Raid.Nereid
                 var p = form.placed[k];
                 form.placed[k].y += skirt * Mathf.Min(0,footing-p.y);
             }
+            float colony = Mathf.SmoothStep(0, 1, (ReefNoise.Value(basePoint.x * .09f, basePoint.z * .09f, BuiltSeed + 1247) - .46f) * 4f);
             for (int i = 0; i < form.triangles.Length; i += 3)
             {
                 var a = form.vertices[form.triangles[i]];
                 var b = form.vertices[form.triangles[i + 1]];
                 var c = form.vertices[form.triangles[i + 2]];
                 float lit = Mathf.Clamp01((a.y + b.y + c.y) * 1.1f);
-                var colour = tint * Mathf.Lerp(.72f, 1.2f, lit);
+                float exposure = Mathf.Clamp01((a.y + b.y + c.y) / (3f * form.height) + (a.x+b.x+c.x)*.22f - .35f);
+                var colour = Color.Lerp(tint, Encrustation, colony * exposure) * Mathf.Lerp(.75f, 1.12f, lit);
                 int face = g.Add(form.placed[form.triangles[i]], colour);
                 g.Add(form.placed[form.triangles[i+1]], colour);
                 g.Add(form.placed[form.triangles[i+2]], colour);
                 g.Face(face, face + 1, face + 2);
             }
         }
+
+        static readonly float[] OutcropRadius = { 1, .93f, .83f, .86f, .70f, .68f, .47f, .36f };
+        static readonly float[] OutcropElevation = { 0, .18f, .35f, .40f, .61f, .72f, .96f, 1 };
+        static readonly float[] PebbleRadius = { 1, .88f, .62f, .36f };
+        static readonly float[] PebbleElevation = { 0, .38f, .75f, 1 };
 
         // An eight-sided weathered boulder, as on the hand-built reef.
         Vector3 RockHeap(ReefGeometry g, Vector3 basePoint, float width, float height, Color tint, ref ReefRandom random, bool ground = false)
@@ -111,7 +122,9 @@ namespace Raid.Nereid
             var radii = new float[sides];
             for (int i = 0; i < sides; i++) radii[i] = random.Range(.77f, 1.15f);
             float spin = random.Range(0, 6), lean = random.Range(-.27f, .27f);
-            float[] shape = { 1, .93f, .83f, .86f, .70f, .68f, .47f, .36f }, elevation = { 0, .18f, .35f, .40f, .61f, .72f, .96f, 1 };
+            bool pebble = ground && width <= .65f;
+            var shape = pebble ? PebbleRadius : OutcropRadius;
+            var elevation = pebble ? PebbleElevation : OutcropElevation;
             var rings = new Vector3[shape.Length, sides];
             for (int j = 0; j < shape.Length; j++)
             for (int i = 0; i < sides; i++)
@@ -122,7 +135,7 @@ namespace Raid.Nereid
             }
             if (ground) BuryRockRing(rings, sides);
             var low = tint * .55f;
-            var lichen = Color.Lerp(tint, new Color(.106f, .162f, .145f), .5f);
+            var lichen = Color.Lerp(tint, Encrustation, .30f);
             int last = shape.Length - 1;
             var top = basePoint + new Vector3(lean * height, height, 0);
             for (int i = 0; i < sides; i++)
@@ -203,11 +216,11 @@ namespace Raid.Nereid
                     var pigment = ring switch
                     {
                         0 => skin * .35f, 1 => skin * .75f, 2 => skin,
-                        3 => Color.Lerp(skin, new Color(.88f,.71f,.55f), .46f),
+                        3 => Color.Lerp(skin, new Color(.55f,.52f,.47f), .33f),
                         4 => skin * .84f, _ => skin * .12f
                     };
-                    float flute = j % 2 == 0 ? 1.10f : .76f;
-                    g.Add(vertex, pigment * (flute + .08f * Mathf.Sin(a*5)));
+                    float flute = j % 2 == 0 ? 1.05f : .90f;
+                    g.Add(vertex, pigment * (flute + .025f * Mathf.Sin(a*3)));
                 }
                 if (ring == 0) continue;
                 int lower = first + (ring-1)*sides;
@@ -255,7 +268,7 @@ namespace Raid.Nereid
                 g.Add(mid - side * height*.13f, pigment*.69f);
                 g.Add(mid + axis * height*.08f, pigment);
                 g.Add(mid + side * height*.16f, pigment*.85f);
-                g.Add(tip, Color.Lerp(pigment,new Color(.87f,.49f,.65f),.31f));
+                g.Add(tip, Color.Lerp(pigment,new Color(.41f,.34f,.38f),.18f));
                 g.Quad(v,v+1,v+4,v+2);
                 g.Quad(v,v+2,v+4,v+3);
             }
@@ -268,7 +281,7 @@ namespace Raid.Nereid
             var flow = Layout.Current(centre);
             var side = new Vector2(-flow.y,flow.x);
             var drift = new Vector3(flow.x,0,flow.y);
-            var pigment = Color.Lerp(new Color(.34f,.09f,.28f), new Color(.63f,.17f,.34f), random.Value());
+            var pigment = Color.Lerp(new Color(.16f,.20f,.17f), new Color(.32f,.18f,.22f), random.Value());
             for (int group = 0; group < tuning.gardenOutcrops; group++)
             {
                 float t = (group + .5f) / tuning.gardenOutcrops;
@@ -281,7 +294,7 @@ namespace Raid.Nereid
                     if (InDungeon(q,0) || InCave(q)) continue;
                     var at = OnMeshBed(q,-.08f);
                     float size = (j == 0 ? 1.5f : .79f)*random.Range(.70f,1.22f);
-                    var skin = Color.Lerp(new Color(.44f,.24f,.11f),pigment,random.Value());
+                    var skin = Color.Lerp(new Color(.31f,.26f,.19f),pigment,random.Value());
                     BarrelSponge(Into(Batch.Growth,at),at,size,random.Range(0,6.28f),skin);
                 }
                 for (int j = 0; j < 22; j++)
@@ -333,7 +346,7 @@ namespace Raid.Nereid
             {
                 int a = first + i, b = first + (i + 1) % sides;
                 g.Face(centre, b, a);
-                g.Face(centre, a, b);
+                // The two-sided shader also draws the underside using these normals.
             }
         }
 
@@ -366,7 +379,7 @@ namespace Raid.Nereid
             return boost;
         }
 
-        static readonly Color StoneLow = new(.064f, .104f, .118f), StoneHigh = new(.150f, .195f, .178f);
+        static readonly Color StoneLow = new(.071f, .095f, .111f), StoneHigh = new(.196f, .222f, .234f);
 
         void BuildRocks()
         {
@@ -516,7 +529,7 @@ namespace Raid.Nereid
             }
         }
 
-        static readonly Color[] AlgaeLow = { new(.020f, .069f, .060f), new(.052f, .060f, .030f), new(.075f, .030f, .030f) };
+        static readonly Color[] AlgaeLow = { new(.027f, .066f, .050f), new(.046f, .064f, .039f), new(.049f, .061f, .057f) };
 
         void BuildScouredBanks()
         {
@@ -574,12 +587,13 @@ namespace Raid.Nereid
                     for (int j=0;j<4;j++)
                     {
                         var p=middle+tangent*random.Range(-half,half)-outward*random.Range(2.6f,4.2f);
-                        Stone(stone,OnMeshBed(p,-.13f),random.Range(.23f,.74f),pigment,ref random);
+                        var gravel = OnMeshBed(p,-.13f);
+                        Stone(Into(Batch.Growth,gravel),gravel,random.Range(.23f,.74f),pigment,ref random);
                     }
                 }
             }
         }
-        static readonly Color[] AlgaeHigh = { new(.105f, .245f, .122f), new(.215f, .210f, .080f), new(.300f, .100f, .085f) };
+        static readonly Color[] AlgaeHigh = { new(.110f, .210f, .136f), new(.160f, .196f, .106f), new(.114f, .183f, .165f) };
 
         void BuildGrowth()
         {
@@ -616,16 +630,16 @@ namespace Raid.Nereid
                         var offset = new Vector2(Mathf.Sin(current), Mathf.Cos(current)) * (fan - 1) * 1.25f + random.InCircle(.5f);
                         var foot = OnMeshBed(p + offset, -.05f);
                         Fan(Into(Batch.Growth, foot), foot, current + random.Range(-.3f,.3f), random.Range(.52f,1.34f),
-                            Color.Lerp(new Color(.37f,.12f,.09f), new Color(.40f,.25f,.14f), nursery));
+                            Color.Lerp(new Color(.28f,.18f,.16f), new Color(.31f,.25f,.20f), nursery));
                     }
                 }
-                else if (extra < .16f) Sponge(Into(Batch.Growth, spot), spot, random.Range(.5f, 1.1f), new Color(.32f, .159f, .092f) * random.Range(.8f, 1.2f));
-                else if (extra < .24f) Fan(Into(Batch.Growth, spot), spot, random.Range(0, 6.283f), random.Range(.6f, 1.1f), new Color(.51f, .16f, .28f));
+                else if (extra < .16f) Sponge(Into(Batch.Growth, spot), spot, random.Range(.5f, 1.1f), new Color(.28f, .216f, .17f) * random.Range(.8f, 1.2f));
+                else if (extra < .24f) Fan(Into(Batch.Growth, spot), spot, random.Range(0, 6.283f), random.Range(.6f, 1.1f), new Color(.34f, .19f, .24f));
             }
         }
 
-        static readonly Color[] CoralBark = { new(.397f, .117f, .156f), new(.207f, .140f, .295f), new(.120f, .240f, .230f) };
-        static readonly Color[] CoralTips = { new(.620f, .268f, .204f), new(.372f, .236f, .445f), new(.330f, .470f, .400f) };
+        static readonly Color[] CoralBark = { new(.295f, .160f, .185f), new(.199f, .164f, .226f), new(.135f, .218f, .203f) };
+        static readonly Color[] CoralTips = { new(.432f, .290f, .270f), new(.325f, .277f, .332f), new(.292f, .373f, .321f) };
 
         void BuildCoral()
         {
@@ -656,7 +670,7 @@ namespace Raid.Nereid
                     if (pick < .34f) Coral(g, at, scale, CoralBark[palette], CoralTips[palette], ref random);
                     else if (pick < .58f) Fan(g, at, angle, scale * 1.4f, CoralBark[(palette + 1) % 3] * 1.2f);
                     else if (pick < .78f) TableCoral(g, at, scale * 1.3f, CoralTips[(palette + 2) % 3] * .8f, ref random);
-                    else Sponge(g, at, scale * .9f, new Color(.32f, .159f, .092f) * random.Range(.8f, 1.25f));
+                    else Sponge(g, at, scale * .9f, new Color(.28f, .216f, .17f) * random.Range(.8f, 1.25f));
                 }
                 // A few cold glowing polyps make each reef a landmark in the dark.
                 int lanterns = random.Between(3, 7);
@@ -667,7 +681,7 @@ namespace Raid.Nereid
                     for (int k = 0; k < 4; k++)
                     {
                         var top = at + new Vector3(random.Range(-.25f, .25f), random.Range(.35f, .8f), random.Range(-.25f, .25f));
-                        g.Tube(new[] { at, top }, new[] { .05f, .02f }, new Color(.30f, .80f, .85f), 5);
+                        g.Tube(new[] { at, top }, new[] { .05f, .02f }, new Color(.20f, .38f, .36f), 5);
                     }
                 }
             }
@@ -1066,7 +1080,7 @@ namespace Raid.Nereid
             float sway = random.Range(0, 6.283f);
             Vector3 Point(float h) => root + Vector3.up * (height * (h - .11f*h*h*h)) + drift * (h*h*h) +
                 lateral * (height * .072f * Mathf.Sin(h * 6 + sway) * Mathf.Sin(h * Mathf.PI));
-            var stalk = new Color(.150f, .120f, .045f);
+            var stalk = new Color(.084f, .112f, .071f);
             int stalkStart = g.VertexCount;
             const int segments = 22;
             for (int row = 0; row <= segments; row++)
@@ -1099,7 +1113,7 @@ namespace Raid.Nereid
                 }
             }
             int blades = Mathf.Clamp(Mathf.RoundToInt(height / 1.45f), 10, 25);
-            var leaf = Color.Lerp(new Color(.064f, .255f, .13f), new Color(.38f, .35f, .095f), random.Value());
+            var leaf = Color.Lerp(new Color(.083f, .201f, .137f), new Color(.175f, .220f, .118f), random.Value());
             for (int k = 0; k < blades; k++)
             {
                 float fraction = (k + random.Range(.1f, .9f)) / blades;
@@ -1109,7 +1123,7 @@ namespace Raid.Nereid
                 var outward = new Vector3(Mathf.Cos(yaw), 0, Mathf.Sin(yaw));
                 float length = random.Range(3.8f, 6.7f) * Mathf.Lerp(.66f,1.10f,Mathf.Sin(h*Mathf.PI*.79f));
                 // The gas float: a small bead where the blade meets the stalk.
-                var floatTone = new Color(.34f, .27f, .07f); floatTone.a = h;
+                var floatTone = new Color(.21f, .225f, .13f); floatTone.a = h;
                 int f0 = g.Add(at + outward * .05f + Vector3.up * .12f, floatTone);
                 int f1 = g.Add(at + outward * .22f, floatTone * 1.2f);
                 int f2 = g.Add(at + outward * .05f - Vector3.up * .12f, floatTone);
@@ -1128,7 +1142,7 @@ namespace Raid.Nereid
                 {
                     float t = r / (float)rows;
                     var mid = BladePoint(t);
-                    float width = (.43f + .12f * Mathf.Sin(t * 13 + ripple)) * Mathf.Sin(Mathf.PI * Mathf.Min(1, t * 1.1f + .06f)) + .025f;
+                    float width = (.47f + .055f * Mathf.Sin(t * 9 + ripple)) * Mathf.Sin(Mathf.PI * (.06f + .94f * t)) + .025f;
                     var col = Color.Lerp(leaf * .6f, leaf, t); col.a = Mathf.Min(1, h + .08f * t);
                     var folded = Quaternion.AngleAxis(44 * Mathf.Sin(yaw + t * 5), outward) * cross;
                     float cup = width * (.24f + .13f * Mathf.Sin(yaw + t * 7));
@@ -1160,7 +1174,7 @@ namespace Raid.Nereid
                     midribs.Add(mid); midribs.Add(ridge); midribs.Add(ridge); midribs.Add(ridge); midribs.Add(end);
                     g.Face(v,v+1,v+2); g.Face(v,v+2,v+3);
                     g.Face(v+1,v+4,v+2); g.Face(v+2,v+4,v+3);
-                    DistantQuad(distant,v,v+1,v+4,v+3);
+                    if (blade == 0) DistantQuad(distant,v,v+1,v+4,v+3);
                 }
             }
             // Terminal blades unfurl at different levels. Their bases lift under buoyancy
@@ -1182,7 +1196,7 @@ namespace Raid.Nereid
                         Vector3.up * ((.81f - .12f*k)*t - .85f*t*t) +
                         cross * (.08f*t*Mathf.Sin(t*5+sway+k)));
                     float width = (.61f + .11f*Mathf.Sin(12*t+sway)) * Mathf.Sin(Mathf.PI*t) + .025f;
-                    var col = Color.Lerp(leaf,new Color(.47f,.39f,.12f),.2f*t); col.a = Mathf.Lerp(h,1,t);
+                    var col = Color.Lerp(leaf,new Color(.215f,.265f,.17f),.2f*t); col.a = Mathf.Lerp(h,1,t);
                     var folded = Quaternion.AngleAxis(44 * Mathf.Sin(yaw + t * 5), outward) * cross;
                     float cup = width * (.24f + .13f * Mathf.Sin(yaw + t * 7));
                     int a = g.Add(mid - folded * width, col);
@@ -1202,26 +1216,25 @@ namespace Raid.Nereid
         {
             var heading = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
             float wide = Mathf.Clamp(height * random.Range(.035f, .064f), .22f, .86f);
-            var shade = Color.Lerp(new Color(.048f, .195f, .102f), new Color(.225f, .208f, .064f), warm);
+            var shade = Color.Lerp(new Color(.068f, .172f, .117f), new Color(.150f, .192f, .103f), warm);
             int bladeStart = g.VertexCount;
-            const int segments = 17;
+            const int segments = 12;
             for (int row = 0; row <= segments; row++)
             {
                 float h = row / (float)segments;
                 float blade = Mathf.SmoothStep(0, 1, (h - .12f) * 5);
-                float shoulder = Mathf.Sin(h * Mathf.PI) * (1 + .19f * Mathf.Sin(h * 31 + angle));
-                float rip = .11f * Mathf.Pow(Mathf.Max(0, Mathf.Sin(h * 24 + angle)), 4);
-                float breadth = wide * (.037f + blade * shoulder * (1 - rip));
+                float shoulder = Mathf.Sin(h * Mathf.PI) * (1 + .09f * Mathf.Sin(h * 12 + angle));
+                float breadth = wide * (.037f + blade * shoulder);
                 var across = Quaternion.AngleAxis(46 * Mathf.Sin(6 * h + angle), Vector3.up) * Vector3.Cross(Vector3.up, heading);
                 var mid = root + Vector3.up * height * (h - .14f * h * h * h) + height*(heading*(.07f*h+.15f*h*h)+current*(.25f*h*h*h));
                 mid += across * (height * .078f * Mathf.Sin(h * 8 + angle) * h);
-                var col = Color.Lerp(shade * .41f, shade, h) * Mathf.Lerp(.84f, 1.09f, .5f + .5f * Mathf.Sin(h * 43 + angle * .4f));
+                var col = Color.Lerp(shade * .49f, shade, Mathf.SmoothStep(0f,1f,h));
                 col.a = h;
-                var rib = col; rib.r *= 1.45f; rib.g *= 1.29f;
-                float ripple = .069f * blade * Mathf.Sin(h * 44 + angle);
+                var rib = col; rib.r *= 1.12f; rib.g *= 1.09f;
+                float ripple = .12f * breadth * Mathf.Sin(h * 9 + angle);
                 int a = g.Add(mid - across * breadth + heading * ripple, col);
-                g.Add(mid + heading * breadth * .34f, rib);
-                g.Add(mid + across * breadth * (1 + .19f * Mathf.Sin(row + angle)) - heading * ripple, col);
+                g.Add(mid + heading * breadth * .27f, rib);
+                g.Add(mid + across * breadth * (1 + .12f * Mathf.Sin(h * 7 + angle)) - heading * ripple, col);
                 for (int i = 0; i < 3; i++) midribs.Add(mid);
                 if (row == 0) continue;
                 g.Quad(a - 3, a, a + 1, a - 2);
