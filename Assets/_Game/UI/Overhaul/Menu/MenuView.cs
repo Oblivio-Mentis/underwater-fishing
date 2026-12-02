@@ -150,7 +150,8 @@ namespace Raid.UI
                     var row = crewRows[i];
                     var player = i < context.Players.Count ? context.Players[i] : null;
                     Set(row.caption, player == null ? UiText.MenuCrewEmpty : UiText.PlayerName(player));
-                    Set(row.state, player == null ? UiText.MenuCrewWaiting : UiText.PlayerState(player));
+                    Set(row.state, player == null ? UiText.MenuCrewWaiting :
+                        session?.Voice?.IsDiverSpeaking(player.OwnerId) == true ? UiText.Speaking : UiText.PlayerState(player));
                     Color signal = player == null ? UiTheme.Edge : player.IsDead || player.IsHelpless || player.IsTrapped ? UiTheme.Red : player.IsHypoxic ? UiTheme.Amber : player.IsInside ? UiTheme.Green : UiTheme.Cyan;
                     row.icon.color = signal;
                     row.state.color = player == null ? UiTheme.Muted : signal;

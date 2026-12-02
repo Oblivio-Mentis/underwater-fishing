@@ -1,0 +1,30 @@
+namespace Raid.UI
+{
+    // Match the shipped Russian interface. All voice copy lives alongside the menu strings.
+    public static partial class UiText
+    {
+        public const string VoiceSection = "ГОЛОСОВОЙ ЧАТ";
+        public const string ChatEnabled = "Голосовой чат";
+        public const string MicMode = "Режим микрофона";
+        public static readonly string[] MicModes = { "По клавише", "Открытый", "Отключён" };
+        public const string TalkKey = "Клавиша разговора";
+        public const string PressTalkKey = "Нажмите клавишу…";
+        public const string VoiceVolume = "Громкость голосов";
+        public const string DeviceNote = "Микрофон выбирается в настройках Steam";
+        public const string VoiceOffline = "Для проверки подключите Steam";
+        public const string MicUnavailable = "Микрофон недоступен. Проверьте устройство в Steam";
+        public const string MicTest = "Проверка микрофона";
+        public const string StartMicTest = "Начать";
+        public const string StopMicTest = "Завершить";
+        public const string SignalLevel = "Уровень сигнала";
+        public const string CrewVoices = "ГОЛОСА НАПАРНИКОВ";
+        public const string NoPeers = "Других участников пока нет";
+        public const string PeerSilent = "Заглушён";
+        public const string PeerSound = "Со звуком";
+        public const string Speaking = "Говорит";
+        public const string MicOff = "МИКР. ВЫКЛ";
+        public const string MicLive = "●  МИКРОФОН";
+        public const string MicReady = "МИКР. ОЖИДАЕТ";
+        public const string MicTesting = "ТЕСТ МИКР.";
+    }
+}

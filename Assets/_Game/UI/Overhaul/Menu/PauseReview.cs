@@ -60,7 +60,8 @@ namespace Raid.UI
                 if(width>0 && height>0) Screen.SetResolution(width,height,FullScreenMode.Windowed);
                 await Delay(1.2f);
                 if(ui.Page==UiPage.Pause)ui.ClosePanel();
-                if(mode.StartsWith("coop") || mode.StartsWith("loss"))await Crew();
+                if(mode=="audio01") await VoiceSettings();
+                else if(mode.StartsWith("coop") || mode.StartsWith("loss"))await Crew();
                 else await Solo();
                 await Delay(.4f);
                 File.WriteAllText(PathOf("finished"),"done");
@@ -69,6 +70,25 @@ namespace Raid.UI
             Application.Quit();
         }
         PauseChoice[] Buttons()=>ui.overlayCanvas.GetComponentsInChildren<PauseChoice>(true);
+        async Awaitable VoiceSettings()
+        {
+            await Shot("audio01-gameplay-hud");
+            ui.ShowPage(UiPage.Pause);
+            await Delay(.35f);
+            await Shot("audio01-pause");
+            ui.ShowPage(UiPage.Settings);
+            await Delay(.35f);
+            bool chat = ui.Settings.voiceChat;
+            int mode = ui.Settings.micMode;
+            foreach (int count in new[] {0, 1, 3})
+            {
+                Check("voice settings display-only roster " + count, ui.menu.settings.ShowVoiceReviewRows(count));
+                await Delay(.3f);
+                await Shot("audio01-layout-" + count);
+            }
+            Check("layout review preserves microphone settings", chat == ui.Settings.voiceChat && mode == ui.Settings.micMode);
+            Check("game simulation continues in settings", Time.timeScale > 0 && network.IsClientStarted);
+        }
         async Awaitable Profile(string stage)
         {
             using var gc=ProfilerRecorder.StartNew(ProfilerCategory.Memory,"GC Allocated In Frame");

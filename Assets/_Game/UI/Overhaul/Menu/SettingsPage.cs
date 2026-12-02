@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace Raid.UI
 {
-    public sealed class SettingsPage : MonoBehaviour
+    public sealed partial class SettingsPage : MonoBehaviour
     {
         public CanvasGroup group;
         public RectTransform form;
@@ -39,7 +39,7 @@ namespace Raid.UI
             public Func<int,string> Format;
             public int Minimum;
         }
-        public bool Dirty => open && !draft.Same(app.Settings);
+        public bool Dirty => open && (!draft.Same(app.Settings) || disabledChat || disabledMic || revokedOpenMic);
         public bool PendingVideo => pending;
         static string Number(int n)=>n+"%";
         static string Switch(int n)=>n==1 ? UiText.SetOn : UiText.SetOff;
@@ -64,6 +64,7 @@ namespace Raid.UI
                 Percent(0,100,()=>draft.fishingCamera,v=>draft.fishingCamera=v),Percent(0,100,()=>draft.hitImpulse,v=>draft.hitImpulse=v),
                 Range(0,1,()=>draft.reduceInterfaceMotion?1:0,v=>draft.reduceInterfaceMotion=v!=0,Switch)
             };
+            BindVoice();
             for(int i=0;i<rows.Length;i++) {
                 int index=i;var row=rows[i];var binding=bindings[i];
                 if(row.slider) {
@@ -77,7 +78,12 @@ namespace Raid.UI
                 }
             }
             foreach(var item in navigation)item.gameObject.AddComponent<SettingsControlFeedback>();
-            reset.onClick.AddListener(()=>{draft.Reset();app.Audio.Apply(draft);Refresh();});
+            navigation.InsertRange(navigation.IndexOf(rows[7].slider), voiceControls);
+            reset.onClick.AddListener(()=>{
+                draft.Reset();
+                ChangeVoicePermission(draft.voiceChat, draft.micMode);
+                app.Audio.Apply(draft);
+            });
             apply.button.onClick.AddListener(Apply);
             back.button.onClick.AddListener(Back);
             navigation.Add(reset);navigation.Add(back.button);navigation.Add(apply.button);
@@ -89,6 +95,7 @@ namespace Raid.UI
             SettingsDisplay.Validate(draft,sizes);
             pauseSurface.SetActive(paused);
             Layout();scroll.StopMovement();scroll.verticalNormalizedPosition=1;
+            RefreshVoiceRoster();
             Refresh();
         }
         public void Focus()=>EventSystem.current?.SetSelectedGameObject(back.gameObject);
@@ -122,8 +129,13 @@ namespace Raid.UI
                     row.next.interactable=allow && v<b.Maximum();
                 }
             }
+            RefreshVoice();
             reset.interactable=!pending;
             apply.button.interactable=Dirty&&!pending;
+            RefreshNavigation();
+        }
+        void RefreshNavigation()
+        {
             for(int i=0;i<navigation.Count;i++){
                 var item=navigation[i];var nav=item.navigation;nav.mode=Navigation.Mode.Explicit;
                 nav.selectOnUp=Adjacent(i,-1);nav.selectOnDown=Adjacent(i,1);
@@ -143,7 +155,10 @@ namespace Raid.UI
         }
         void Save()
         {
-            app.CommitSettings(draft);draft=app.Settings.Copy();pending=false;Refresh();
+            app.CommitSettings(draft);
+            Voice?.CommitPrivacy();
+            revokedOpenMic = disabledChat = disabledMic = false;
+            draft=app.Settings.Copy();pending=false;Refresh();
             savedFlash=draft.reduceInterfaceMotion ? 0 : 1;
         }
         void Apply()
@@ -174,6 +189,7 @@ namespace Raid.UI
         public void Back()
         {
             if(!open)return;
+            if (Voice != null && (Voice.Rebinding || Time.frameCount <= rebindFrame + 1)) { Voice.CancelRebind(); return; }
             if(pending){leaveAfterApply=true;return;}
             if(app.HasDialog){app.CancelConfirmation();return;}
             if(!Dirty){app.LeaveSettings();return;}
@@ -183,12 +199,22 @@ namespace Raid.UI
         {
             if(!open)return;
             if(pending)SettingsDisplay.Apply(previousWindow);
+            CloseVoice();
             app.Audio.Apply(app.Settings);pending=false;open=false;
         }
+        void OnDisable(){if(open)Close();}
         void OnApplicationQuit(){if(open)Close();}
+        int rebindFrame = -10;
         void Update()
         {
             if(!open)return;
+            if (Voice != null && Voice.Rebinding) rebindFrame = Time.frameCount;
+            if (Time.unscaledTime >= nextRosterRefresh)
+            {
+                nextRosterRefresh = Time.unscaledTime + .12f;
+                RefreshVoice();
+                RefreshVoiceRoster();
+            }
 #if !UNITY_EDITOR
             if(pending){
                 float now=Time.realtimeSinceStartup;

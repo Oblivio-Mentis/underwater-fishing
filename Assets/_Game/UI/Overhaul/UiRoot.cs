@@ -62,6 +62,7 @@ namespace Raid.UI
         InputSystemUIInputModule inputModule;
         FishSchoolTransition loading;
         PauseMenu pause;
+        TMP_Text localVoiceLabel;
         bool leavingSession;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD || RAID_IGUI_REVIEW
         internal FishSchoolTransition LoadingForReview => loading;
@@ -141,6 +142,9 @@ namespace Raid.UI
             pause = new PauseMenu(this);
             modalGroups=new[]{pause.Group,menu.Root.GetComponent<CanvasGroup>(),terminal.Root.GetComponent<CanvasGroup>(),cargo.Root.GetComponent<CanvasGroup>(),skills.Root.GetComponent<CanvasGroup>()};
             MakeConfirmation();
+            localVoiceLabel = UiKit.Label(overlayCanvas.transform, "Microphone state", "", 19, Color.white);
+            UiKit.Place(localVoiceLabel.rectTransform, Vector2.one, Vector2.one, new Vector2(-30, -16), new Vector2(220, 30));
+            localVoiceLabel.alignment = TextAlignmentOptions.MidlineRight;
             SettingsDisplay.Validate(Settings,SettingsDisplay.Sizes());
             ApplySettings();ShowPage(UiPage.Main);
         }
@@ -335,6 +339,15 @@ namespace Raid.UI
             if(menu==null)return;
             UiInputGate.PollRelease();
             pause.Tick();
+            var voice = Context.Session?.Voice;
+            var lobby = Context.Session?.lobby;
+            bool showVoice = Context.Session && Context.Session.SteamMode && lobby &&
+                (lobby.AwaitingPlayer || lobby.State == SteamLobby.Phase.InGame && !UiInputGate.WorldLoading);
+            string micState = "";
+            if (voice != null && (showVoice || voice.Testing))
+                micState = voice.Testing ? UiText.MicTesting : voice.Recording ? UiText.MicLive :
+                    !Settings.voiceChat || Settings.micMode == 2 || voice.MicSuppressed ? UiText.MicOff : UiText.MicReady;
+            UiKit.Set(localVoiceLabel, micState);
             if (leavingSession && (Context.Session == null || Context.Session.manager.IsOffline))
             {
                 leavingSession = false;

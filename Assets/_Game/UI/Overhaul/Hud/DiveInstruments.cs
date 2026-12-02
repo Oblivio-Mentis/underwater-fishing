@@ -89,7 +89,9 @@ namespace Raid.UI
                 row.oxygen.color = oxygen < .14f ? UiTheme.Red : oxygen < .25f ? UiTheme.Amber : new Color(.61f,.80f,.89f);
                 row.pressure.color = stress > .8f ? UiTheme.Red : stress > .55f ? UiTheme.Amber : new Color(.75f,.66f,.84f);
                 Active(row.pressure, DiverMotor.PressureEnabled);
-                Set(row.caption, UiText.HudPlayerName(player));
+                string name = UiText.HudPlayerName(player);
+                bool speaking = context.Session?.Voice?.IsDiverSpeaking(player.OwnerId) == true;
+                Set(row.caption, speaking ? name + "  )))" : name);
                 Set(row.state, player.IsDead ? "×" : player.IsTrapped || player.IsHelpless ? "SOS" : player.IsHypoxic ? "O₂" : "");
                 row.state.color = string.IsNullOrEmpty(row.state.text) ? UiTheme.Text : UiTheme.Amber;
             }
