@@ -1,4 +1,7 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using System.Collections.Generic;
 namespace Raid.UI
 {
     [System.Serializable]
@@ -36,8 +39,24 @@ namespace Raid.UI
         public static bool Active, Modal, AllowAssist, PointerReserved, MonitorLook;
         public static float ResumeAt;
         internal static bool WorldLoading;
-        public static bool Blocked => WorldLoading || Active && (Modal || Time.unscaledTime < ResumeAt || !Application.isFocused);
-        public static void Reset() { Active=false; Modal=false; AllowAssist=false; PointerReserved=false; MonitorLook=false; WorldLoading=false; ResumeAt=0; }
+        static readonly List<ButtonControl> held = new();
+        internal static void WaitForRelease()
+        {
+            held.Clear();
+            if (Keyboard.current != null)
+                foreach (var key in Keyboard.current.allKeys) if (key.isPressed) held.Add(key);
+            var mouse = Mouse.current;
+            if (mouse?.leftButton.isPressed == true) held.Add(mouse.leftButton);
+            if (mouse?.rightButton.isPressed == true) held.Add(mouse.rightButton);
+            if (mouse?.middleButton.isPressed == true) held.Add(mouse.middleButton);
+        }
+        internal static void PollRelease()
+        {
+            for (int i = held.Count - 1; i >= 0; i--)
+                if (!held[i].device.added || !held[i].isPressed) held.RemoveAt(i);
+        }
+        public static bool Blocked => WorldLoading || Active && (Modal || held.Count != 0 || Time.unscaledTime < ResumeAt || !Application.isFocused);
+        public static void Reset() { held.Clear(); Active=false; Modal=false; AllowAssist=false; PointerReserved=false; MonitorLook=false; WorldLoading=false; ResumeAt=0; }
     }
     public enum UiPage { None, Main, Connection, Crew, Terminal, Cargo, Pause, Settings, SkillTree }
     public interface IUiController
