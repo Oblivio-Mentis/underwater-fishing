@@ -125,7 +125,7 @@ namespace Raid.UI
                 double clockTotal = 0;
                 long maxAlloc = 0;
                 using var clock = ProfilerRecorder.StartNew(ProfilerCategory.Scripts, "IGUI.FishSchool.Clock");
-                using var batches = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count");
+                using var draws = new DrawCounters();
                 var samples = new Frame[4096];
                 while (Time.realtimeSinceStartup - start < 35)
                 {
@@ -140,7 +140,7 @@ namespace Raid.UI
                         {
                             FrameTimingManager.CaptureFrameTimings();
                             bool timed = FrameTimingManager.GetLatestTimings(1,timing)>0;
-                            samples[frames-1]=new Frame { clock=clock.Valid?clock.LastValue:-1, batches=batches.Valid?batches.LastValue:-1,
+                            samples[frames-1]=new Frame { clock=clock.Valid?clock.LastValue:-1, batches=draws.Count,
                                 alloc=graphic.LastClockAlloc, gpu=timed?timing[0].gpuFrameTime:-1, dt=Time.unscaledDeltaTime*1000, gameGc=-1, main=-1 };
                         }
                         if(scenario=="cancel" && frames==2 && Keyboard.current != null)
@@ -166,7 +166,7 @@ namespace Raid.UI
         IEnumerator Sample(string name,float seconds)
         {
             using var clock = ProfilerRecorder.StartNew(ProfilerCategory.Scripts,"IGUI.FishSchool.Clock");
-            using var batches = ProfilerRecorder.StartNew(ProfilerCategory.Render,"Batches Count");
+            using var draws = new DrawCounters();
             using var gc = ProfilerRecorder.StartNew(ProfilerCategory.Memory,"GC Allocated In Frame");
             using var main = ProfilerRecorder.StartNew(ProfilerCategory.Internal,"Main Thread");
             int count=0;
@@ -177,7 +177,7 @@ namespace Raid.UI
                 yield return EndFrame;
                 FrameTimingManager.CaptureFrameTimings();
                 bool available=FrameTimingManager.GetLatestTimings(1,timing)>0;
-                rows[count++]=new Frame { clock=clock.Valid?clock.LastValue:-1, batches=batches.Valid?batches.LastValue:-1,
+                rows[count++]=new Frame { clock=clock.Valid?clock.LastValue:-1, batches=draws.Count,
                     gameGc=gc.Valid?gc.LastValue:-1, alloc=graphic.enabled?graphic.LastClockAlloc:0, main=main.Valid?main.LastValue:-1,
                     gpu=available?timing[0].gpuFrameTime:-1, dt=Time.unscaledDeltaTime*1000 };
             }
@@ -186,7 +186,7 @@ namespace Raid.UI
 
         void WriteSamples(string name,Frame[] rows,int count)
         {
-            var csv=new StringBuilder("clock_ns,batches,frame_gc_bytes,clock_gc_bytes,main_ns,gpu_ms,dt_ms\n");
+            var csv=new StringBuilder("clock_ns,draw_calls,frame_gc_bytes,clock_gc_bytes,main_ns,gpu_ms,dt_ms\n");
             for(int i=0;i<count;i++)
             {
                 var f=rows[i];
@@ -195,6 +195,37 @@ namespace Raid.UI
             File.WriteAllText(Path.Combine(folder,name+".csv"),csv.ToString());
         }
         struct Frame { public long clock,batches,gameGc,alloc,main; public double gpu,dt; }
+
+        sealed class DrawCounters : IDisposable
+        {
+            static readonly string[] Names = { "Standard Draw Calls Count", "Standard Indirect Draw Calls Count",
+                "Standard Instanced Draw Calls Count", "SRP Batcher Draw Calls Count", "BRG Draw Calls Count",
+                "BRG Indirect Draw Calls Count", "Null Geometry Draw Calls Count", "Null Geometry Indirect Draw Calls Count" };
+            readonly ProfilerRecorder[] counters = new ProfilerRecorder[Names.Length];
+            readonly bool wasEnabled;
+            public DrawCounters()
+            {
+                if (!Debug.isDebugBuild) return;
+                wasEnabled = Profiler.GetAreaEnabled(ProfilerArea.Rendering);
+                Profiler.SetAreaEnabled(ProfilerArea.Rendering,true);
+                for(int i=0;i<Names.Length;i++) counters[i]=ProfilerRecorder.StartNew(ProfilerCategory.Render,Names[i]);
+            }
+            public long Count
+            {
+                get
+                {
+                    long total=0; bool valid=false;
+                    foreach(var counter in counters)
+                        if(counter.Valid){total+=counter.LastValue;valid=true;}
+                    return valid?total:-1;
+                }
+            }
+            public void Dispose()
+            {
+                for(int i=0;i<counters.Length;i++) if(counters[i].Valid)counters[i].Dispose();
+                if(Debug.isDebugBuild) Profiler.SetAreaEnabled(ProfilerArea.Rendering,wasEnabled);
+            }
+        }
     }
 }
 #endif
