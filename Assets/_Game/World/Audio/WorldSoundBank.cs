@@ -8,7 +8,7 @@ namespace Raid
     {
         WaterBed, DiverBreath, HarpoonWake, FishTug, FieldImpact, LockFlow,
         PredatorWash, PredatorRush, PredatorBite, PredatorCall, Winch, GoshaSwim, GearWake,
-        VendorDispatch, SuitBreath
+        VendorDispatch, SuitBreath, FeedingWake, WaterlineCrossing
     }
 
     [CreateAssetMenu(menuName = "RAID/World sound bank")]
@@ -30,6 +30,8 @@ namespace Raid
         public AudioMixerGroup effects;
         [Min(.05f)] public float transitionSeconds = .4f;
         [Min(.05f)] public float occlusionInterval = .22f;
+        [Range(0, .2f)] public float interiorReflection = .075f;
+        [Range(12, 60)] public float reflectionDelayMs = 29;
         public LayerMask obstructionLayers = 1;
         public Cue[] cues;
 

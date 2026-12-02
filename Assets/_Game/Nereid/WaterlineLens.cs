@@ -53,6 +53,7 @@ namespace Raid
             bool wet = inChamber ? chamber.IsSubmerged(eye) : UnderwaterLook.Instance != null && UnderwaterLook.Instance.EyeSubmerged;
             if (hasHistory && wet != wasWet)
             {
+                RaidWorld.Instance?.Sounds?.Shot(WorldSound.WaterlineCrossing, eye);
                 if (wet) rush = 1f; else drying = 1f;
             }
             hasHistory = true; wasWet = wet;

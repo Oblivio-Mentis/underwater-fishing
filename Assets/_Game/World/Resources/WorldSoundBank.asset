@@ -15,6 +15,8 @@ MonoBehaviour:
   effects: {fileID: -6464285266927456443, guid: ab3bee93e6b8cbf4c8ec2eda0b0f9e2c, type: 2}
   transitionSeconds: 0.4
   occlusionInterval: 0.22
+  interiorReflection: 0.075
+  reflectionDelayMs: 29
   obstructionLayers:
     serializedVersion: 2
     m_Bits: 1
@@ -183,4 +185,26 @@ MonoBehaviour:
     priority: 150
     instances: 1
     loop: 1
+    occlusion: 0
+  - id: 15
+    clip: {fileID: 8300000, guid: 98bd4e62212b459e856905cf635c7dcb, type: 3}
+    gain: 0.39
+    spatialBlend: 1
+    pitch: {x: 0.72, y: 0.82}
+    near: 2
+    far: 31
+    priority: 88
+    instances: 2
+    loop: 0
+    occlusion: 1
+  - id: 16
+    clip: {fileID: 8300000, guid: 98bd4e62212b459e856905cf635c7dcb, type: 3}
+    gain: 0.2
+    spatialBlend: 1
+    pitch: {x: 1, y: 1.15}
+    near: 1
+    far: 7
+    priority: 130
+    instances: 1
+    loop: 0
     occlusion: 0

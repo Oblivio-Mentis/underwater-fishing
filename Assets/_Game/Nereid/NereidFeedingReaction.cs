@@ -192,6 +192,7 @@ namespace Raid.Nereid
             if(creature!=null)creature.ConfirmedSwallow();
             CameraImpulse?.Swallow(mouth.position);
             var point=mouth.TransformPoint(new Vector3(0,-.12f,-.48f));
+            RaidWorld.Instance?.Sounds?.Shot(WorldSound.FeedingWake, point);
             WaterFx.Emit(WaterFxKind.BubbleBurst,point,-mouth.forward,.62f);
             if(drops)
             {

@@ -10,9 +10,10 @@ namespace Raid
         {
             public AudioSource source;
             public AudioLowPassFilter filter;
+            public AudioEchoFilter reflection;
             public Transform anchor;
             public WorldSoundBank.Cue cue;
-            public float weight, envelope, barrierGain, cutoff, nextProbe;
+            public float weight, envelope, barrierGain, cutoff, wetMix, nextProbe;
             public int renewed;
         }
 
@@ -46,7 +47,12 @@ namespace Raid
                 source.rolloffMode = AudioRolloffMode.Linear;
                 var filter = node.AddComponent<AudioLowPassFilter>();
                 filter.lowpassResonanceQ = .75f;
-                pool.slots[i] = new Slot { source = source, filter = filter };
+                var reflection = node.AddComponent<AudioEchoFilter>();
+                reflection.delay = pool.bank.reflectionDelayMs;
+                reflection.decayRatio = .15f;
+                reflection.wetMix = 0;
+                reflection.enabled = false;
+                pool.slots[i] = new Slot { source = source, filter = filter, reflection = reflection };
             }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-raid-audio-showcase") >= 0)
@@ -115,6 +121,9 @@ namespace Raid
             source.priority = cue.priority;
             source.volume = cue.gain * slot.weight * slot.envelope;
             slot.filter.enabled = cue.spatialBlend > 0;
+            slot.wetMix = 0;
+            slot.reflection.wetMix = 0;
+            slot.reflection.enabled = false;
             slot.cutoff = slot.filter.cutoffFrequency = 12000f;
             source.Play();
         }
@@ -163,6 +172,12 @@ namespace Raid
                 slot.source.volume = Mathf.Lerp(slot.source.volume, cue.gain * slot.weight * slot.envelope * slot.barrierGain, blend);
                 if (slot.filter.enabled)
                     slot.filter.cutoffFrequency = Mathf.Lerp(slot.filter.cutoffFrequency, slot.cutoff, blend);
+                if (slot.wetMix > 0 || slot.reflection.enabled)
+                {
+                    float wet = Mathf.Lerp(slot.reflection.wetMix, slot.wetMix, blend);
+                    slot.reflection.wetMix = wet;
+                    slot.reflection.enabled = wet > .001f;
+                }
                 active++;
             }
             ActiveCount = active;
@@ -184,6 +199,7 @@ namespace Raid
                 if (distance >= slot.cue.far) continue;
                 bool blocked = slot.cue.occlusion && IsBlocked(listener, delta, distance);
                 float sourceWet = WorldAcoustics.Wetness(pos);
+                slot.wetMix = bank.interiorReflection * (1 - listenerWet) * (1 - sourceWet);
                 slot.cutoff = WorldAcoustics.Cutoff(listenerWet, sourceWet,
                     Mathf.InverseLerp(slot.cue.near, slot.cue.far, distance), blocked);
                 slot.barrierGain = (blocked ? .76f : 1f) * Mathf.Lerp(1f, .84f, Mathf.Abs(sourceWet - listenerWet));

@@ -43,6 +43,30 @@ namespace Raid.Tests
         }
 
         [Test]
+        public void NewClientPoolHasTwelveSilentEmittersAndNoListener()
+        {
+            var root = new GameObject("AUDIO-01 EditMode world");
+            try
+            {
+                var type = Type.GetType("Raid.WorldSoundPool" + AssemblyName, true);
+                var create = type.GetMethod("Create", BindingFlags.Static | BindingFlags.NonPublic);
+                var pool = (MonoBehaviour)create.Invoke(null, new object[] { root.transform });
+                var emitters = pool.GetComponentsInChildren<AudioSource>();
+                Assert.That(emitters, Has.Length.EqualTo(12));
+                Assert.That(pool.GetComponentsInChildren<AudioListener>(), Is.Empty);
+                pool.enabled = false;
+                foreach (var source in emitters)
+                {
+                    Assert.That(source.playOnAwake, Is.False);
+                    Assert.That(source.isPlaying, Is.False);
+                    Assert.That(source.rolloffMode, Is.EqualTo(AudioRolloffMode.Linear));
+                    Assert.That(source.outputAudioMixerGroup.name, Is.EqualTo("SFX"));
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        [Test]
         public void ClosedDoorAndHabitatBoundariesMuffleButPreserveTheSignal()
         {
             var method = Type.GetType("Raid.WorldAcoustics" + AssemblyName, true)
