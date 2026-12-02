@@ -10,9 +10,24 @@ namespace Raid
         AudioSource signal;
         AudioLowPassFilter filter;
         AudioClip chirp;
-        bool play, orbit, spatial = true, submerged, occluded;
+        bool play, orbit, spatial = true, submerged, occluded, film;
         float azimuth, elevation, radius = 4;
         float heading;
+
+        internal void SetFilmPose(bool playing, bool use3D, float azimuth, float elevation,
+            float range, bool water = false, bool door = false)
+        {
+            film = true;
+            orbit = false;
+            heading = 0;
+            play = playing;
+            spatial = use3D;
+            this.azimuth = azimuth;
+            this.elevation = Mathf.Clamp(elevation, -90, 90);
+            radius = Mathf.Clamp(range, 1, 38);
+            submerged = water;
+            occluded = door;
+        }
 
         internal void Bind(WorldSoundPool owner, WorldSoundBank bank)
         {
@@ -61,6 +76,7 @@ namespace Raid
 
         void OnGUI()
         {
+            if (film) return;
             GUILayout.BeginArea(new Rect(8, 8, 294, 360), GUI.skin.box);
             GUILayout.Label("AUDIO-01  /  synthetic reference");
             play = GUILayout.Toggle(play, "Play sweep");
