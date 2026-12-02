@@ -426,8 +426,17 @@ namespace Raid.UI
             var position = scroll.content.anchoredPosition;
             position.y = -voiceHeading.rectTransform.anchoredPosition.y - 36;
             scroll.content.anchoredPosition = position;
-            Canvas.ForceUpdateCanvases();
-            if (peerRows.Count != count || !ReviewVoiceGeometry() || !PointerReaches(bindButton) ||
+            return peerRows.Count == count;
+        }
+
+        internal bool ReviewVoiceControls()
+        {
+            if (!ReviewVoiceGeometry())
+            {
+                Debug.LogWarning("Voice settings review: row bounds overlap or exceed scroll content.");
+                return false;
+            }
+            if (!PointerReaches(bindButton) ||
                 !PointerReaches(volume.slider)) return false;
             foreach (var item in peerRows)
                 if (!PointerReaches(item.mute) || !PointerReaches(item.row.slider)) return false;
@@ -441,7 +450,11 @@ namespace Raid.UI
             var pointer = new PointerEventData(EventSystem.current) { position = point };
             var hits = new List<RaycastResult>();
             EventSystem.current.RaycastAll(pointer, hits);
-            return hits.Count > 0 && hits[0].gameObject.GetComponentInParent<Selectable>() == control;
+            if (hits.Count > 0 && hits[0].gameObject.GetComponentInParent<Selectable>() == control) return true;
+            string hit = hits.Count == 0 ? "(none)" : hits[0].gameObject.name;
+            Debug.LogWarning("Voice settings review: " + control.transform.parent.name + "/" + control.name +
+                " at " + point + " hit " + hit + " instead.");
+            return false;
         }
 
         internal bool ReviewVoiceGeometry()

@@ -94,8 +94,10 @@ namespace Raid.UI
             int mode = ui.Settings.micMode;
             foreach (int count in new[] {0, 1, 3})
             {
-                Check("voice settings display-only roster " + count, ui.menu.settings.ShowVoiceReviewRows(count));
+                bool shown = ui.menu.settings.ShowVoiceReviewRows(count);
+                await Awaitable.EndOfFrameAsync();
                 await Delay(.3f);
+                Check("voice settings display-only roster " + count, shown && ui.menu.settings.ReviewVoiceControls());
                 await Shot("audio01-layout-" + count);
             }
             if (mode == 0)
