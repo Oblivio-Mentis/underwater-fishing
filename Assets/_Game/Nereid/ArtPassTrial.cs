@@ -23,6 +23,7 @@ namespace Raid.Nereid
         {
             public string name, station, prop, workload;
             public int depth;
+            public float bottomClearance;
             public Vector3 feet, look;
             // Relative to the observing diver: metres right, up and forward.
             public Vector3[] crewOffsets;
@@ -215,6 +216,14 @@ namespace Raid.Nereid
             var hull=NereidVessel.Active.transform;
             Vector3 feet=mark.shipLocal?hull.TransformPoint(mark.feet):mark.feet;
             Vector3 look=mark.shipLocal?hull.TransformPoint(mark.look):mark.look;
+            if (mark.bottomClearance > 0f)
+            {
+                var bed = ProceduralReef.Active.Bed;
+                var top = new Vector3(feet.x, bed.bounds.max.y + 2f, feet.z);
+                if (!bed.Raycast(new Ray(top, Vector3.down), out var floor, bed.bounds.size.y + 4f))
+                    throw new InvalidOperationException("No seabed under " + mark.name);
+                feet.y = floor.point.y + mark.bottomClearance;
+            }
             if (mark.workload == "school")
             {
                 var schools = FindAnyObjectByType<NereidDecorativeShoals>();
