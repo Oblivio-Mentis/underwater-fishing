@@ -19,6 +19,8 @@ namespace Raid.UI
         public Button reset;
         public TMP_Text heading;
         UiRoot app;
+        InGameSettingsLayout inGameLayout;
+        internal bool InGame => open && inPause;
         UiSettings draft;
         UiSettings previousWindow;
         List<Vector2Int> sizes;
@@ -87,7 +89,9 @@ namespace Raid.UI
             open=true;inPause=paused;pending=false;leaveAfterApply=false;savedFlash=0;lastFocus=null;
             sizes=SettingsDisplay.Sizes();draft=app.Settings.Copy();
             SettingsDisplay.Validate(draft,sizes);
-            pauseSurface.SetActive(paused);
+            pauseSurface.SetActive(false);
+            if(paused)inGameLayout ??= new InGameSettingsLayout(this);
+            inGameLayout?.Set(paused,app.Settings.reduceInterfaceMotion);
             Layout();scroll.StopMovement();scroll.verticalNormalizedPosition=1;
             Refresh();
         }
@@ -96,9 +100,11 @@ namespace Raid.UI
         {
             if(!form)return;
             var area=((RectTransform)transform).rect.size;
-            float s=Mathf.Min(area.x/1920f,area.y/1080f)*(inPause ? .84f : 1);
+            float s=inPause ? Mathf.Min(1,Mathf.Min(area.x/(InGameSettingsLayout.Width+64),area.y/1044f)) :
+                Mathf.Min(area.x/1920f,area.y/1080f);
             form.localScale=new Vector3(s,s,1);
-            form.anchoredPosition=new Vector2(inPause ? (area.x-1050*s)/2 : area.x*.071f-136*s,0);
+            form.anchoredPosition=inPause ? new Vector2((area.x-InGameSettingsLayout.Width*s)*.5f,58*s) :
+                new Vector2(area.x*.071f-136*s,0);
         }
         void OnRectTransformDimensionsChange(){if(open)Layout();}
         void Change(int index,int value)
@@ -184,11 +190,13 @@ namespace Raid.UI
             if(!open)return;
             if(pending)SettingsDisplay.Apply(previousWindow);
             app.Audio.Apply(app.Settings);pending=false;open=false;
+            if(inPause)inGameLayout.Set(false,true);
         }
         void OnApplicationQuit(){if(open)Close();}
         void Update()
         {
             if(!open)return;
+            if(inPause)inGameLayout.Animate(app.Settings.reduceInterfaceMotion);
 #if !UNITY_EDITOR
             if(pending){
                 float now=Time.realtimeSinceStartup;
@@ -226,6 +234,12 @@ namespace Raid.UI
         }
         internal void Paint(MainMenuChoice selected,float blend)
         {
+            if(InGame)
+            {
+                inGameLayout.Paint(blend,savedFlash);
+                savedFlash=Mathf.Max(0,savedFlash-Time.unscaledDeltaTime*4);
+                return;
+            }
             back.Paint(selected==back,blend);apply.Paint(selected==apply,blend);
             if(savedFlash>0){apply.halo.alpha=savedFlash*.38f;savedFlash=Mathf.Max(0,savedFlash-Time.unscaledDeltaTime*4);}
         }

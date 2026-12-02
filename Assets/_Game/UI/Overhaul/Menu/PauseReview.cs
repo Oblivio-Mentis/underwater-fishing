@@ -12,7 +12,7 @@ using UnityEngine.InputSystem.LowLevel;
 
 namespace Raid.UI
 {
-    internal sealed class PauseReview : MonoBehaviour
+    internal sealed partial class PauseReview : MonoBehaviour
     {
         string dir, mode;
         int width, height;
@@ -60,7 +60,8 @@ namespace Raid.UI
                 if(width>0 && height>0) Screen.SetResolution(width,height,FullScreenMode.Windowed);
                 await Delay(1.2f);
                 if(ui.Page==UiPage.Pause)ui.ClosePanel();
-                if(mode.StartsWith("coop") || mode.StartsWith("loss"))await Crew();
+                if(mode.StartsWith("settings-"))await VerifySettings();
+                else if(mode.StartsWith("coop") || mode.StartsWith("loss"))await Crew();
                 else await Solo();
                 await Delay(.4f);
                 File.WriteAllText(PathOf("finished"),"done");
@@ -77,7 +78,7 @@ namespace Raid.UI
             using var canvas=ProfilerRecorder.StartNew(ProfilerCategory.Render,"Canvas.BuildBatch");
             using var cpu=ProfilerRecorder.StartNew(ProfilerCategory.Internal,"Main Thread");
             var timing=new FrameTiming[1];
-            using var pause=ProfilerRecorder.StartNew(ProfilerCategory.Scripts,"IGUI03.PauseMenu");
+            using var pause=ProfilerRecorder.StartNew(ProfilerCategory.Scripts,stage=="settings"?"IGUI04.SettingsPresentation":"IGUI03.PauseMenu");
             var data=new double[100,8];
             for(int i=0;i<100;i++)
             {
