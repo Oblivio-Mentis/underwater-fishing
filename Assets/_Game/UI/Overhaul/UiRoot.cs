@@ -60,6 +60,10 @@ namespace Raid.UI
         public void HitMark(Color color,float strength){if(hud!=null)hud.HitMark(color,strength);}
         public void PullEdge(Vector2 direction,float strength){if(hud!=null)hud.PullEdge(direction,strength);}
         InputSystemUIInputModule inputModule;
+        FishSchoolTransition loading;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal FishSchoolTransition LoadingForReview => loading;
+#endif
         RectTransform canvasRect,shade,confirmation;
         CheatPanel cheats;
         int ignoreWorldPointerThroughFrame = -1;
@@ -135,6 +139,12 @@ namespace Raid.UI
             MakeConfirmation();
             ApplySettings();ShowPage(UiPage.Main);
         }
+        void Start()
+        {
+            var session = FindAnyObjectByType<RaidSession>();
+            if (session && session.manager) loading = new FishSchoolTransition(this, session, inputModule);
+        }
+
         void MakeConfirmation()
         {
             cancelConfirmationButton=confirmationView.cancel.gameObject;
@@ -231,6 +241,7 @@ namespace Raid.UI
         void Update()
         {
             if(menu==null)return;
+            if (loading != null && loading.WaitForWorld(Context)) return;
             bool overlay=Context.Session!=null&&Context.Session.lobby!=null&&Context.Session.lobby.OverlayActive;
             if(overlay!=overlayBefore){overlayBefore=overlay;if(Context.Connected && Page==UiPage.None)ShowPage(UiPage.Pause);SetCursor();}
             if (CheatsOpen && (!Context.Connected || Context.Player.IsHelpless)) CloseCheats();
@@ -780,6 +791,7 @@ namespace Raid.UI
         }
         void OnDestroy()
         {
+            loading?.Dispose();
             if(Instance!=this)return;if(subscribedWorld!=null)subscribedWorld.CommandResponded-=OnCommandReply;
             if(CheatsOpen)cheats.Close();
             terminal?.Close();processingReceipt?.Dispose();skills?.Close();Settings?.Save();UiInputGate.Reset();Instance=null;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
