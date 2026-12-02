@@ -231,8 +231,11 @@ Shader "Hidden/RAID/Volumetric Water"
                     }
                     accumulated += transmittance * scatterCoefficient * (daylight + lamps * _NereidLampScatterGain) * dt * surfaceFade;
                 }
+                // Red is chiefly absorbed by seawater. Suspended grains near a white
+                // inspection light scatter a neutral spectrum; Beer extinction still tints its tail.
+                float3 suspended = dot(scatterCoefficient,float3(.21,.72,.07)) * float3(.93,1.,1.05);
                 [loop] for (int crew=0; crew<(int)_NereidPeerLampCount; crew++)
-                    accumulated += CrewBeam(ray, marchLength, sigma, crew) * scatterCoefficient * _NereidLampScatterGain;
+                    accumulated += CrewBeam(ray, marchLength, sigma, crew) * suspended * _NereidLampScatterGain;
                 return half4(accumulated, marchLength);
             }
             ENDHLSL
