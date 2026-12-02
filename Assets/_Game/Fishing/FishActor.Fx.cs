@@ -18,6 +18,7 @@ namespace Raid
         CatchFishModel fxSkin;
         Stroke[] strokeSamples;
         bool fxInitialized, fxVisible;
+        bool wasStartled;
         long fxCargo;
         int fxTugSequence, releaseNumber, signalledRelease;
         float releaseUntil, nextFins, nextBottom, nextGills, nextSample;
@@ -54,6 +55,12 @@ namespace Raid
             bool capture = continuous && fxMode != FishMode.Captured && state.Mode == FishMode.Captured;
             bool newTug = continuous && visible && state.TugSequence != fxTugSequence;
             if (newTug) RaidWorld.Instance?.Sounds?.Shot(WorldSound.FishTug, wakePosition);
+            if (capture) RaidWorld.Instance?.Sounds?.Shot(WorldSound.FishCaught, lastWetPosition);
+            if (continuous && state.Mode == FishMode.Escaped && fxMode != state.Mode)
+                RaidWorld.Instance?.Sounds?.Shot(WorldSound.LineSlack, wakePosition);
+            if (continuous && visible && state.Startled && !wasStartled)
+                RaidWorld.Instance?.Sounds?.Shot(WorldSound.FishFlee, wakePosition);
+            wasStartled = state.Startled;
             bool phaseChanged = continuous && visible && state.Behaviour != fxBehaviour;
             if (fxVisible != visible || fxCargo != state.CaptureId || !fxInitialized)
             {

@@ -19,6 +19,8 @@ namespace Raid.Nereid
             var team=world?world.View:null;
             PresentGear(team?.TeamRank(SkillLine.GoshaClaws)??0,s);
             var at=creature.position;
+            if (observedWork && s.Load > lastLoad)
+                world?.Sounds?.Shot(WorldSound.GoshaHarvest, at);
             var step=at-lastTrailPosition;
             if(observedWork && swimming && creature.gameObject.activeSelf && step.sqrMagnitude<4 && dt>.0001f)
             {

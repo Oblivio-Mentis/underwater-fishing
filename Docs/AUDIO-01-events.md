@@ -1,41 +1,91 @@
-# AUDIO-01 · Реестр звуков игры
+# AUDIO-01 · Реестр для звукорежиссёра
 
-Точки привязки приведены относительно `Assets/_Game`. В `World/Resources/WorldSoundBank.asset` каждому событию соответствует стабильный ID перечисления `WorldSound`. В инспекторе доступны клип, коэффициент, диапазон pitch, дистанции, приоритет, число экземпляров и параметры среды. При пустом клипе событие остаётся беззвучным.
+Откройте **Assets → _Game → World → Resources → WorldSoundBank**. В строке с ID события укажите клип. В развороте строки доступны gain, диапазон pitch, дистанции, приоритет, число экземпляров и параметры среды. Кнопка **Empty clip slots** оставляет незаполненные строки. Банк использует шину SFX. Приоритет Unity находится в диапазоне от 0 до 255, меньшие числа важнее. Поле **far** задаёт радиус 3D-источника в метрах. Внутренние 2D-фоны используют коэффициент среды у слушателя.
 
-| Категория | Событие / ID | Место привязки | Клип | Группа / профиль | Пространство | Статус | Источник |
-|---|---|---|---|---|---|---|---|
-| Игрок | Дыхание владельца / SuitBreath | World/Audio/WorldSoundPool, живой водолаз в воде | regulator | SFX, скафандр | 2D | wired | R |
-| Напарник | Дыхание / DiverBreath | WorldSoundPool, реплика живого водолаза | regulator | SFX, 1,4–11 м | 3D loop | wired | R |
-| Игрок | Пересечение границы вода/воздух / WaterlineCrossing | Nereid/WaterlineLens, переход глаза через поверхность | rushingWater | SFX | 3D, местный эффект | wired | R |
-| Игрок | Гребки, ласты, шаги на палубе, урон, помощь и смерть | Player/DiverMotor, DiverMotor.Life | — | SFX | 3D | clip missing | — |
-| Рыбалка | Вода за гарпуном / HarpoonWake | Fishing/HarpoonTool.ShotVisualObservers, принятый выстрел | rushingWater | SFX, 1,8–20 м | 3D | wired | R |
-| Рыбалка | Механика выстрела, контакт по материалу, отцепление, разрыв | Fishing/HarpoonTool, Factory/HarpoonShotFx | — | SFX | 3D | clip missing | — |
-| Рыбалка | Подмотка / Winch | Fishing/HarpoonTool, реплицированный флаг активной подмотки | слот Winch пуст | SFX, привязка к инструменту | 3D loop | clip missing | — |
-| Рыбы | Вода при рывке / FishTug | Fishing/FishActor.Fx.PresentFx, смена TugSequence живой видимой рыбы | bodyWash | SFX, 1,8–15 м, максимум 2 | 3D | wired | R |
-| Рыбы | Движение стаи, испуг, натяжение, поимка и сдача улова | Fishing/FishActor, FishActor.Fx; мокрый груз в Systems | — | SFX | 3D | clip missing | — |
-| Сталкер | Движение / PredatorWash, начало преследования / PredatorRush | Threats/ReefEncounterAudio; визуальная реплика ThreatDirector | bodyWash, rushingWater | SFX, 2–16 / 2–29 м | 3D | wired | R |
-| Сталкер | Укус / PredatorBite, дальний зов / PredatorCall | ReefEncounterAudio, BiteSequence и редкие местные вызовы | jawImpact, farCall | SFX, 2–29 м | 3D | wired | R |
-| Хищники | Угорь, отдельные голоса видов, сигналы других ночных угроз | Nereid/NereidFauna.PresentEelOnly, Threats/ThreatDirector.DayNight | — | SFX | 3D | clip missing | — |
-| Организм NEREID | Вода при заглатывании / FeedingWake | Nereid/NereidFeedingReaction.PlaySwallow, у пасти | rushingWater | SFX, 2–31 м | 3D | wired | R |
-| Организм NEREID | Ход корпуса, кормление как отдельный органический звук, завершение цикла | Nereid/NereidCreatureMotion, NereidFeedingReaction | — | SFX | 3D | clip missing | — |
-| Шлюз | Вода насоса / LockFlow | Nereid/NereidAirlock, состояния Flooding/Draining, у крыльчатки | bodyWash | SFX, 1,6–15 м | 3D loop | wired | R |
-| Судно | Моторы, закрытие створок, кнопки, резервуар и переработка | Nereid/NereidAirlock, Systems/RaidWorld | — | SFX | 3D | clip missing | — |
-| Судно | Выдача / VendorDispatch | Systems/InventionVendorDisplay.Dispense | сериализуемый sound; воспроизведение при наличии назначения | SFX, 1,2–12 м | 3D | clip missing при пустом sound | V |
-| Оборона | Контакт с полем / FieldImpact | Threats/ThreatDirector.DefenseFeel.PresentRaidPressure, свежий удар или пробой | jawImpact | SFX, 2–32 м, приоритет 55 | 3D | wired | R |
-| Оборона | Петля барьера, восстановление, отрыв атакующего, кража рыбы | Threats/ThreatDirector.DefenseView | — | SFX | 3D | clip missing | — |
-| Гоша | Вода во время плавания / GoshaSwim | Nereid/GoshaView, движущаяся модель в воде | bodyWash | SFX, 1–10 м | 3D loop | wired | R |
-| Гоша | Лапы на палубе, размещение, работа с добычей | Nereid/GoshaView.Work, Systems/RaidWorld.GoshaOrders | — | SFX | 3D | clip missing | — |
-| Снасти | Смещение воды при сборе / GearWake | Systems/RaidWorld.Inventions.Active.AnnounceRigPulse, общий подтверждённый импульс 2 у сети/клетки/устройства | rushingWater | SFX, 1–15 м | 3D | wired | R |
-| Снасти | Постановка, натяжение сети, механизмы клеток и ловушек | Systems/RaidWorld.Inventions.Nets и .Cage | — | SFX | 3D | clip missing | — |
-| Мир | Подводный фон / WaterBed | WorldSoundPool, локальный слушатель | waterBed | SFX, изменяемый уровень в шлюзе | 2D loop | wired | R |
-| Мир | Отдельные пузырьки, течения, растительность, интерьерный гул | Nereid/NereidWaterLife, World/ProceduralReef | — | SFX | 2D/3D | clip missing | — |
-| UI | Нажатие; hover/drag/open/error/notification | UI/Overhaul/UiSoundFeedback, Audio/UiSoundSet.asset | Menu touch для click; остальные слоты набора пусты | UI | 2D | wired для click; clip missing для отдельных вариантов | M |
-| Музыка | Фоновая петля | UI/Overhaul/UiAudioController.Start | Pelagic nocturne | Music | 2D loop | wired | M |
-| Музыка | Ночь и опасность, отдельные переходы | UI/Overhaul/UiAudioController | — | Music | 2D | event missing | — |
-| QA | Синтетический контрольный сигнал | World/Audio/WorldAudioShowcase | синтезируемый sweep 24 кГц | SFX | 2D/3D | wired в development | Q |
+**READY** — триггер и клип есть. **NEED CLIP** — достаточно назначить файл. **NEED IMPLEMENTATION** — требуется программная привязка. **N/A** — механика отсутствует. Для строк основной таблицы место назначения — поле **Clip** одноимённого ID в WorldSoundBank. Все места вызова указаны относительно `Assets/_Game`.
 
-**Происхождение.** R — WAV из `Threats/ReefAudio` в существующем репозитории. Банк повторно использует воду, дыхание и удары для родственных событий. Условия отдельного распространения этих WAV в рамках AUDIO-01 не устанавливались. M — файлы из `UI/Overhaul/Audio`, создание музыки и тона описано в [MM-04](MM-04/Acceptance.md). V — сериализуемая ссылка существующего раздатчика; предыдущая проверка MM-04 использовала jawImpact. Q — контрольный сигнал генерирует код проекта. Новых сторонних записей и загрузок нет.
+| ID / слот банка | Событие | Триггер в игре | Тип | Радиус, м | Приоритет | Статус | Клип |
+|---|---|---|---|---:|---:|---|---|
+| WaterBed | Мир, подводный фон | World/Audio/WorldSoundPool.LateUpdate | 2D Loop | — | 180 | READY | waterBed |
+| DiverBreath | Напарник, дыхание | WorldSoundPool, живой водолаз в воде | 3D Loop | 11 | 132 | READY | regulator |
+| HarpoonWake | Гарпун, вытеснение воды | Fishing/HarpoonTool.ShotVisualObservers | 3D OneShot | 20 | 90 | READY | rushingWater |
+| FishTug | Рыба, рывок | Fishing/FishActor.Fx.PresentFx, TugSequence | 3D OneShot | 15 | 144 | READY | bodyWash |
+| FieldImpact | Барьер, удар | Threats/ThreatDirector.DefenseFeel.PresentRaidPressure | 3D OneShot | 32 | 55 | READY | jawImpact |
+| LockFlow | Шлюз, поток воды | Nereid/NereidAirlock, Flooding или Draining | 3D Loop | 15 | 160 | READY | bodyWash |
+| PredatorWash | Сталкер, движение | Threats/ReefEncounterAudio.Present | 3D Loop | 16 | 96 | READY | bodyWash |
+| PredatorRush | Сталкер, преследование | ReefEncounterAudio, переход Pursuit | 3D OneShot | 29 | 60 | READY | rushingWater |
+| PredatorBite | Сталкер, укус | ReefEncounterAudio, BiteSequence | 3D OneShot | 29 | 46 | READY | jawImpact |
+| PredatorCall | Сталкер, дальний зов | ReefEncounterAudio, таймер патруля | 3D OneShot | 29 | 110 | READY | farCall |
+| Winch | Лебёдка, подмотка | Fishing/HarpoonTool, флаг активной подмотки | 3D Loop | 17 | 118 | NEED CLIP | — |
+| GoshaSwim | Гоша, плавание | Nereid/GoshaView, видимая модель в воде | 3D Loop | 10 | 170 | READY | bodyWash |
+| GearWake | Снасти, вытеснение воды | Systems/RaidWorld.Inventions.Active.AnnounceRigPulse, cue 2 | 3D OneShot | 15 | 145 | READY | rushingWater |
+| VendorDispatch | Раздатчик, выдача | Systems/InventionVendorDisplay.Dispense | 3D OneShot | 12 | 100 | NEED CLIP | — |
+| SuitBreath | Игрок, дыхание в шлеме | WorldSoundPool, живой владелец в воде | 2D Loop | — | 150 | READY | regulator |
+| FeedingWake | Организм NEREID, вода у пасти | Nereid/NereidFeedingReaction.PlaySwallow | 3D OneShot | 31 | 88 | READY | rushingWater |
+| WaterlineCrossing | Игрок, пересечение поверхности | Nereid/WaterlineLens, смена среды у глаза | 3D OneShot | 7 | 130 | READY | rushingWater |
+| DiverKick | Напарник, гребок ластами | Player/DiverMotor.LateUpdate, пройденная дистанция в воде | 3D OneShot | 14 | 135 | NEED CLIP | — |
+| DeckStep | Напарник, шаг на палубе | DiverMotor.LateUpdate, пройденная дистанция внутри | 3D OneShot | 13 | 128 | NEED CLIP | — |
+| DiverHurt | Игрок, получение урона | DiverMotor.LateUpdate, уменьшение Health | 3D OneShot | 20 | 70 | NEED CLIP | — |
+| DiverDeath | Игрок, смерть | DiverMotor.LateUpdate, переход в IsDead | 3D OneShot | 28 | 58 | NEED CLIP | — |
+| DiverRescue | Игрок, успешная помощь | Player/RescueTool.RescueShown | 3D OneShot | 20 | 75 | NEED CLIP | — |
+| HarpoonFire | Гарпун, спуск механизма | HarpoonTool.ShotVisualObservers | 3D OneShot | 23 | 86 | NEED CLIP | — |
+| HitOrganic | Гарпун, удар по рыбе/скафандру | ShotVisualObservers, Fish / Suit | 3D OneShot | 15 | 106 | NEED CLIP | — |
+| HitMetal | Гарпун, удар по металлу | ShotVisualObservers, Metal | 3D OneShot | 21 | 102 | NEED CLIP | — |
+| HitReef | Гарпун, удар по грунту/камню | ShotVisualObservers, Reef / Seabed | 3D OneShot | 18 | 112 | NEED CLIP | — |
+| HitShield | Гарпун, удар по полю | ShotVisualObservers, Shield | 3D OneShot | 22 | 89 | NEED CLIP | — |
+| HitGear | Гарпун, удар по мячу | ShotVisualObservers, Ball | 3D OneShot | 14 | 120 | NEED CLIP | — |
+| LineStrain | Снасти, натяжение лески | HarpoonTool, реплицированное LineTension | 3D Loop | 15 | 122 | NEED CLIP | — |
+| FishCaught | Рыба, поимка | FishActor.Fx.PresentFx, переход в Captured | 3D OneShot | 18 | 109 | NEED CLIP | — |
+| FishFlee | Рыба, испуг | FishActor.Fx.PresentFx, передний фронт Startled | 3D OneShot | 14 | 140 | NEED CLIP | — |
+| LineSlack | Рыба сходит, ослабление оснастки | FishActor.Fx.PresentFx, переход в Escaped | 3D OneShot | 17 | 113 | NEED CLIP | — |
+| EelSwim | Угорь, движение | Nereid/NereidFauna.PresentEelOnly | 3D Loop | 14 | 141 | NEED CLIP | — |
+| EelLunge | Угорь, атака | PresentEelOnly, EelPhase 2 | 3D Loop | 26 | 62 | NEED CLIP | — |
+| FeedGulp | Организм NEREID, заглатывание | NereidFeedingReaction.PlaySwallow | 3D OneShot | 26 | 111 | NEED CLIP | — |
+| FeedEnd | Организм NEREID, завершение кормления | NereidFeedingReaction.Burp | 3D OneShot | 31 | 87 | NEED CLIP | — |
+| LockDoorDrive | Шлюз, механизм в движении | NereidAirlock, движение соответствующей створки | 3D Loop | 21 | 97 | NEED CLIP | — |
+| LockSwitch | Шлюз, принятие команды на цикл | NereidAirlock, начало ClosingInner / ClosingOuter | 3D OneShot | 12 | 113 | NEED CLIP | — |
+| FieldHum | Оборона, активный барьер | ThreatDirector.DefenseFeel, целое поле в активной фазе | 3D Loop | 24 | 158 | NEED CLIP | — |
+| FieldBreak | Оборона, свежий пробой | ThreatDirector.DefenseFeel, переход breached | 3D OneShot | 32 | 49 | NEED CLIP | — |
+| FieldRestore | Оборона, начало восстановления | ThreatDirector.DefenseFeel, переход в Recovery | 3D OneShot | 26 | 91 | NEED CLIP | — |
+| StockStolen | Оборона, похищение из запаса | ThreatDirector.DefenseFeel, рост счётчика lost | 3D OneShot | 23 | 68 | NEED CLIP | — |
+| GoshaStep | Гоша, шаг на палубе | GoshaView, фаза поступи | 3D OneShot | 10 | 158 | NEED CLIP | — |
+| GoshaSetDown | Гоша, освобождение из рук | GoshaView, выход из Cradled | 3D OneShot | 11 | 141 | NEED CLIP | — |
+| GoshaHarvest | Гоша, получение груза | Nereid/GoshaView.Work, рост Load | 3D OneShot | 15 | 138 | NEED CLIP | — |
+| NetSpread | Сеть, начало растяжения | Systems/TechRigShell.Display, переход в netting | 3D OneShot | 13 | 134 | NEED CLIP | — |
+| NetStrain | Сеть, натяжение | TechRigShell.Display, netting и progress | 3D Loop | 16 | 136 | NEED CLIP | — |
+| CageClose | Клеть, механизм закрытия/освобождения | RaidWorld.Inventions.Active, импульс 3 | 3D OneShot | 17 | 120 | NEED CLIP | — |
+| CageTug | Клеть, нагрузка/подъём | RaidWorld.Inventions.Active, импульс 4 | 3D OneShot | 17 | 124 | NEED CLIP | — |
+| DryCabinBed | Мир, гул интерьера | WorldSoundPool, сухая доля в среде слушателя | 2D Loop | — | 187 | NEED CLIP | — |
+| Processing | Судно, работа переработчика | Factory/FishRoutePresentation, активная партия переработки у дробилки | 3D Loop | 18 | 124 | NEED CLIP | — |
+| FishDeposit | Судно, доставка из клети в резервуар | Fishing/WetCargoShoal, переход модели из клети в резервуар | 3D OneShot | 19 | 128 | NEED CLIP | — |
 
-**Пространственная обработка.** В клиентском мире живут 12 переиспользуемых эмиттеров эффекта. У каждого 3D-профиля линейный rolloff Unity, сужается полоса высоких частот в воде. Попадание в объём шлюза учитывает текущий уровень воды относительно источника и слушателя. Внутри сухого помещения добавляется тихое отражение с задержкой 29 мс. Переход через стену и между средами меняет уровень и cutoff плавно, отдельно от дистанционного rolloff. Проверяется максимум один луч за кадр по коллайдерам NEREID и процедурного рифа. Приоритеты и радиусы — стартовый тюнинг до прослушивания. Вертикальная координата входит в позицию эмиттера; используется штатное стереопанорамирование Unity.
+Поля PredatorProfile и InventionVendorDisplay.sound в ранее созданных объектах поддерживаются как резервные ссылки, если слот банка пуст. Пул клиента содержит 12 эмиттеров. Два доступны событиям с приоритетом ≤64. Если один тип опасности уже занял свой лимит экземпляров, новое срабатывание сменяет старейший экземпляр. У сухого помещения отдельное раннее отражение 29 мс. Среду шлюза задаёт фактическая поверхность воды; препятствия проверяются по коллайдерам NEREID и процедурного рифа.
 
-**Проверка направления.** В development build запустить локального хоста с `-raid-host -raid-audio-showcase`. После загрузки доступны sweep, орбита, высота, дальность, 2D/3D и сравнение профилей. Панель показывает число активных мировых эмиттеров. Положение создаваемой двери в реальной игре нужно проверять отдельно на шлюзе; переключатель стенда воспроизводит фильтр закрытой двери. Для автоматических прогонов проекта действует `-noaudio`.
+### Интерфейс, музыка и стенд
+
+| ID | Назначение клипа | Триггер | Тип | Радиус | Приоритет | Статус |
+|---|---|---|---|---|---|---|
+| UI.click | UI/Overhaul/Audio/UiSoundSet.asset → click (Menu touch) | UiSoundFeedback.OnPointerClick | 2D OneShot, UI | — | Общий UI-источник | READY |
+| UI.hover, UI.press, UI.release | UiSoundSet → одноимённое поле | PointerEnter/Select, PointerDown, PointerUp | 2D OneShot, UI | — | Общий UI-источник | NEED CLIP |
+| UI.dragStart, UI.dragEnd | UiSoundSet → одноимённое поле | BeginDrag, EndDrag | 2D OneShot, UI | — | Общий UI-источник | NEED CLIP |
+| UI.open, UI.close | UiSoundSet → open / close | Открытие страниц MenuView / TerminalView, закрытие терминала | 2D OneShot, UI | — | Общий UI-источник | NEED CLIP |
+| UI.error, UI.notification | UiSoundSet → error / notification | Ошибка/уведомление UiRoot.Toast, выдача ProcessingReceiptHud | 2D OneShot, UI | — | Общий UI-источник | NEED CLIP |
+| Music.Score | UiAudioController.score (Pelagic nocturne) | UiAudioController.Start | 2D Loop, Music | — | 128 | READY |
+| QA.Sweep | WorldAudioShowcase, процедурный сигнал 24 кГц | `-raid-audio-showcase`, управляемый стенд | 2D/3D Loop, SFX | 35 в 3D | 128 | READY |
+
+### Отдельные задания на привязку
+
+Ниже — идентификаторы для планирования. Указана область игры, в которой появится триггер; для этих строк ещё нет места назначения в инспекторе. Радиус и приоритет согласуются при подключении.
+
+| Предлагаемый ID | Область | Требуемый триггер | Тип | Радиус / приоритет | Статус |
+|---|---|---|---|---|---|
+| SchoolPass | Fishing/FishActor | Проход целой стаи как единого источника | 3D OneShot | — / — | NEED IMPLEMENTATION |
+| LineBreak | Fishing/FishActor.Lines | Подтверждённая причина схода «разрыв» отдельно от LineSlack | 3D OneShot | — / — | NEED IMPLEMENTATION |
+| AttackerDetach, NightSpeciesCall | Threats/ThreatDirector.DefenseView | Звук по виду при отрыве и отдельный ночной зов | 3D OneShot | — / — | NEED IMPLEMENTATION |
+| HullPropulsion | Nereid/NereidCreatureMotion | Движение и нагрузка судна отдельно от интерьерного фона | 3D Loop | — / — | NEED IMPLEMENTATION |
+| LocalBubbles, ReefCurrent, KelpRustle | Nereid/NereidWaterLife и World/ProceduralReef | Ближайшие пространственные эмиттеры окружения | 3D Loop / OneShot | — / — | NEED IMPLEMENTATION |
+| Music.Night, Music.Danger | UiAudioController | Переход музыкального состояния по фазе и угрозе | 2D Loop | — / — | NEED IMPLEMENTATION |
+
+**Источники**. Именованные клипы мировых событий — существующие WAV из `Threats/ReefAudio`. Музыка и UI-тон — файлы проекта из `UI/Overhaul/Audio`; их создание описано в [MM-04](MM-04/Acceptance.md). Стенд синтезирует сигнал в памяти. В AUDIO-01-R1 внешние файлы не добавлялись.
+
+**Проверка сцены.** Development Player записывает `-raid-acoustics-qa <абсолютный-путь-к-JSON>` в существующей папке. В отдельной локальной хост-сессии `-raid-acoustics-cycle` нажимает штатные панели для заполнения и осушения, затем возвращает водолаза на исходную позицию. `-raid-acoustics-stress` один раз нагружает пул реальными профилями и отдельно считает запуски критического эффекта. Для клиента достаточно первого флага. Поля requestedShots и audibleShots позволяют сравнить получение события выстрела и старт источника на каждом получателе. Последнее — технический счётчик старта, субъективная слышимость проверяется при прослушивании.

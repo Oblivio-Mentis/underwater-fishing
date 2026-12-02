@@ -25,6 +25,8 @@ namespace Raid.Nereid
         TMP_Text display;
         float water,shownInner=1,shownOuter;
         bool receivedDoorPose;
+        bool observedAudioPhase;
+        AirlockPhase audioPhase;
         public float WaterHeight => transform.TransformPoint(Vector3.up*Level).y;
         public Bounds ChamberBounds => new(new Vector3(OuterX*.5f,Height*.5f,0),
             new Vector3(OuterX+.34f,Height+.36f,6.52f));
@@ -276,8 +278,23 @@ namespace Raid.Nereid
         {
             var w=RaidWorld.Instance;
             if(w==null || w.NetworkObject==null || (!w.IsClientInitialized&&!w.IsServerInitialized))
-            {receivedDoorPose=false;return;}
+            {receivedDoorPose=false;observedAudioPhase=false;return;}
             var s=w.Airlock;
+            if (w.IsClientInitialized)
+            {
+                bool innerMoving = s.Phase is AirlockPhase.ClosingInner or AirlockPhase.OpeningInner;
+                bool outerMoving = s.Phase is AirlockPhase.ClosingOuter or AirlockPhase.OpeningOuter;
+                if (innerMoving || outerMoving)
+                {
+                    var door = authored ? (outerMoving ? authored.outerPort : authored.innerPort) : leaves[outerMoving ? 1 : 0, 0];
+                    w.Sounds?.Loop(WorldSound.LockDoorDrive, door, 1f);
+                    if (observedAudioPhase && audioPhase != s.Phase &&
+                        s.Phase is (AirlockPhase.ClosingInner or AirlockPhase.ClosingOuter) && door)
+                        w.Sounds?.Shot(WorldSound.LockSwitch, door.position);
+                }
+                observedAudioPhase = true;
+                audioPhase = s.Phase;
+            }
             if(!w.IsServerInitialized && (!receivedDoorPose || (s.Outer>0 && shownInner>.001f) || (s.Inner>0 && shownOuter>.001f)))
             {
                 // Late boarding and reconnect restore one coherent seal/water state before interpolating.

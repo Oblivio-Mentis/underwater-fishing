@@ -167,6 +167,7 @@ namespace Raid
                         bool fresh=!swimmers.ContainsKey(item.id);
                         var fish=Slot(item);
                         bool arrivedFromCage=fish.InCage;
+                        if (arrivedFromCage) world.Sounds?.Shot(WorldSound.FishDeposit, reservoir.position);
                         fish.InCage=false;
                         if(arrivedFromCage){fish.Arriving=true;fish.ExitStart=fish.Model.position;}
                         else if(fresh && item.id==pendingHatchId && Nereid.GoshaReceiver.Active!=null)

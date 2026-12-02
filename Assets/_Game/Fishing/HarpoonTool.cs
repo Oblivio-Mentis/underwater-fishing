@@ -300,6 +300,8 @@ namespace Raid
         {
             if (IsClientInitialized && _reelingActive.Value)
                 RaidWorld.Instance?.Sounds?.Loop(WorldSound.Winch, transform, 1f);
+            if (IsClientInitialized && LineTension > .1f)
+                RaidWorld.Instance?.Sounds?.Loop(WorldSound.LineStrain, transform, Mathf.Clamp01(LineTension));
             if (!IsClientInitialized || !IsOwner || _actions == null || tuning == null) return;
             bool gameplay = Application.isFocused && !UI.UiInputGate.Blocked;
             if(!gameplay || UI.CheatPanel.PointerActive || UI.UiInputGate.MonitorLook)
@@ -427,6 +429,19 @@ namespace Raid
             LastShotNormal=normal;
             LastShotContact=contact;
             RaidWorld.Instance?.Sounds?.Shot(WorldSound.HarpoonWake, origin);
+            var sounds = RaidWorld.Instance?.Sounds;
+            sounds?.Shot(WorldSound.HarpoonFire, origin);
+            if (surface != HarpoonSurface.OpenWater)
+            {
+                var cue = surface switch {
+                    HarpoonSurface.Fish or HarpoonSurface.Suit => WorldSound.HitOrganic,
+                    HarpoonSurface.Metal => WorldSound.HitMetal,
+                    HarpoonSurface.Shield => WorldSound.HitShield,
+                    HarpoonSurface.Ball => WorldSound.HitGear,
+                    _ => WorldSound.HitReef
+                };
+                sounds?.Shot(cue, endpoint);
+            }
             ShotVisual?.Invoke(origin, endpoint);
         }
 

@@ -208,3 +208,388 @@ MonoBehaviour:
     instances: 1
     loop: 0
     occlusion: 0
+  - id: 17
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 14
+    priority: 135
+    instances: 4
+    loop: 0
+    occlusion: 1
+  - id: 18
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 13
+    priority: 128
+    instances: 5
+    loop: 0
+    occlusion: 1
+  - id: 19
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 20
+    priority: 70
+    instances: 3
+    loop: 0
+    occlusion: 1
+  - id: 20
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 28
+    priority: 58
+    instances: 3
+    loop: 0
+    occlusion: 1
+  - id: 21
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 20
+    priority: 75
+    instances: 2
+    loop: 0
+    occlusion: 1
+  - id: 22
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 23
+    priority: 86
+    instances: 4
+    loop: 0
+    occlusion: 1
+  - id: 23
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 15
+    priority: 106
+    instances: 4
+    loop: 0
+    occlusion: 1
+  - id: 24
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 21
+    priority: 102
+    instances: 4
+    loop: 0
+    occlusion: 1
+  - id: 25
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 18
+    priority: 112
+    instances: 4
+    loop: 0
+    occlusion: 1
+  - id: 26
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 22
+    priority: 89
+    instances: 4
+    loop: 0
+    occlusion: 1
+  - id: 27
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 14
+    priority: 120
+    instances: 3
+    loop: 0
+    occlusion: 1
+  - id: 28
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 15
+    priority: 122
+    instances: 4
+    loop: 1
+    occlusion: 1
+  - id: 29
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 18
+    priority: 109
+    instances: 3
+    loop: 0
+    occlusion: 1
+  - id: 30
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 14
+    priority: 140
+    instances: 3
+    loop: 0
+    occlusion: 1
+  - id: 31
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 17
+    priority: 113
+    instances: 3
+    loop: 0
+    occlusion: 1
+  - id: 32
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 14
+    priority: 141
+    instances: 1
+    loop: 1
+    occlusion: 1
+  - id: 33
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 26
+    priority: 62
+    instances: 1
+    loop: 1
+    occlusion: 1
+  - id: 34
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 26
+    priority: 111
+    instances: 2
+    loop: 0
+    occlusion: 1
+  - id: 35
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 31
+    priority: 87
+    instances: 1
+    loop: 0
+    occlusion: 1
+  - id: 36
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 21
+    priority: 97
+    instances: 2
+    loop: 1
+    occlusion: 1
+  - id: 37
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 12
+    priority: 113
+    instances: 1
+    loop: 0
+    occlusion: 1
+  - id: 38
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 24
+    priority: 158
+    instances: 1
+    loop: 1
+    occlusion: 1
+  - id: 39
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 32
+    priority: 49
+    instances: 2
+    loop: 0
+    occlusion: 1
+  - id: 40
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 26
+    priority: 91
+    instances: 1
+    loop: 0
+    occlusion: 1
+  - id: 41
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 23
+    priority: 68
+    instances: 2
+    loop: 0
+    occlusion: 1
+  - id: 42
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 10
+    priority: 158
+    instances: 1
+    loop: 0
+    occlusion: 1
+  - id: 43
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 11
+    priority: 141
+    instances: 1
+    loop: 0
+    occlusion: 1
+  - id: 44
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 15
+    priority: 138
+    instances: 2
+    loop: 0
+    occlusion: 1
+  - id: 45
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 13
+    priority: 134
+    instances: 2
+    loop: 0
+    occlusion: 1
+  - id: 46
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 16
+    priority: 136
+    instances: 3
+    loop: 1
+    occlusion: 1
+  - id: 47
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 17
+    priority: 120
+    instances: 2
+    loop: 0
+    occlusion: 1
+  - id: 48
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 17
+    priority: 124
+    instances: 2
+    loop: 0
+    occlusion: 1
+  - id: 49
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 0
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 35
+    priority: 187
+    instances: 1
+    loop: 1
+    occlusion: 0
+  - id: 50
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 18
+    priority: 124
+    instances: 1
+    loop: 1
+    occlusion: 1
+  - id: 51
+    clip: {fileID: 0}
+    gain: 0.35
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1.5
+    far: 19
+    priority: 128
+    instances: 2
+    loop: 0
+    occlusion: 1

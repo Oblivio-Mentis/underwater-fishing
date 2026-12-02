@@ -8,7 +8,13 @@ namespace Raid
     {
         WaterBed, DiverBreath, HarpoonWake, FishTug, FieldImpact, LockFlow,
         PredatorWash, PredatorRush, PredatorBite, PredatorCall, Winch, GoshaSwim, GearWake,
-        VendorDispatch, SuitBreath, FeedingWake, WaterlineCrossing
+        VendorDispatch, SuitBreath, FeedingWake, WaterlineCrossing,
+        DiverKick, DeckStep, DiverHurt, DiverDeath, DiverRescue,
+        HarpoonFire, HitOrganic, HitMetal, HitReef, HitShield, HitGear, LineStrain,
+        FishCaught, FishFlee, LineSlack, EelSwim, EelLunge, FeedGulp, FeedEnd,
+        LockDoorDrive, LockSwitch, FieldHum, FieldBreak, FieldRestore, StockStolen,
+        GoshaStep, GoshaSetDown, GoshaHarvest, NetSpread, NetStrain, CageClose,
+        CageTug, DryCabinBed, Processing, FishDeposit
     }
 
     [CreateAssetMenu(menuName = "RAID/World sound bank")]
@@ -34,12 +40,21 @@ namespace Raid
         [Range(12, 60)] public float reflectionDelayMs = 29;
         public LayerMask obstructionLayers = 1;
         public Cue[] cues;
+        Cue[] lookup;
+
+        void OnEnable() => Reindex();
+        void OnValidate() => Reindex();
+        void Reindex()
+        {
+            lookup = new Cue[Enum.GetValues(typeof(WorldSound)).Length];
+            if (cues == null) return;
+            foreach (var cue in cues)
+                if (cue != null && (uint)cue.id < (uint)lookup.Length) lookup[(int)cue.id] = cue;
+        }
 
         public Cue Find(WorldSound id)
         {
-            foreach (var cue in cues)
-                if (cue != null && cue.id == id) return cue;
-            return null;
+            return (uint)id < (uint)lookup.Length ? lookup[(int)id] : null;
         }
     }
 }

@@ -8,6 +8,8 @@ namespace Raid
     {
         int pressureSeed, observedImpact, observedGrip;
         bool observedBreach;
+        DefensePhase observedPhase;
+        int observedLost;
 
         void PresentRaidPressure(DefenseSnapshot snapshot,DefenseFieldView field)
         {
@@ -26,22 +28,33 @@ namespace Raid
                 }
             }
             observedGrip=grip;
+            if (field && !snapshot.breached && snapshot.phase != DefensePhase.Idle)
+                RaidWorld.Instance?.Sounds?.Loop(WorldSound.FieldHum, field.transform, 1f);
 
             if(pressureSeed!=snapshot.seed || snapshot.impact<observedImpact)
             {
                 pressureSeed=snapshot.seed;
                 observedImpact=snapshot.impact;
                 observedBreach=snapshot.breached;
+                observedLost=snapshot.lost;
+                observedPhase=snapshot.phase;
                 return;
             }
 
             bool breach=snapshot.breached && !observedBreach;
+            if (field && snapshot.phase == DefensePhase.Recovery && observedPhase != snapshot.phase)
+                RaidWorld.Instance?.Sounds?.Shot(WorldSound.FieldRestore, field.transform.position);
+            if (field && snapshot.lost > observedLost)
+                RaidWorld.Instance?.Sounds?.Shot(WorldSound.StockStolen, field.transform.position);
+            observedLost=snapshot.lost;
+            observedPhase=snapshot.phase;
             bool impact=snapshot.impact>observedImpact && snapshot.impactStrength>.36f;
             observedImpact=snapshot.impact;
             observedBreach=snapshot.breached;
             if(!breach && !impact)return;
             float age=Mathf.Max(0,(float)(DefenseClock-snapshot.impactAt));
             if(age>.66f)return;
+            if (breach) RaidWorld.Instance?.Sounds?.Shot(WorldSound.FieldBreak, snapshot.impactPoint);
             RaidWorld.Instance?.Sounds?.Shot(WorldSound.FieldImpact, snapshot.impactPoint,
                 breach ? 1f : Mathf.Clamp01(snapshot.impactStrength));
             if(player && player.CameraImpulse)

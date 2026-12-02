@@ -88,6 +88,7 @@ namespace Raid
         [ObserversRpc]
         void RescueShown(Vector3 chest,Vector3 impulse)
         {
+            RaidWorld.Instance?.Sounds?.Shot(WorldSound.DiverRescue, chest);
             Vfx.WaterFx.Emit(Vfx.WaterFxKind.Feedback,chest,impulse,.65f,scale:.7f);
             Vfx.WaterFx.Emit(Vfx.WaterFxKind.BubbleBurst,chest,impulse+Vector3.up*.45f,.7f);
         }

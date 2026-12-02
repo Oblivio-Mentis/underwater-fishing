@@ -190,7 +190,10 @@ namespace Raid.Nereid
             bool revealed=previousMode==GoshaMode.Waiting && s.Mode!=GoshaMode.Waiting;
             var travel=presented&&!revealed?Vector3.Distance(lastPet,s.Position):0;
             lastPet=s.Position;
+            int previousStride = Mathf.FloorToInt(gait / Mathf.PI);
             gait+=(Mathf.Min(travel,.54f)*8.6f);
+            if (presented && previousMode == GoshaMode.Cradled && s.Mode != previousMode)
+                RaidWorld.Instance?.Sounds?.Shot(WorldSound.GoshaSetDown, at);
             bool held=s.Mode==GoshaMode.Riding||s.Mode==GoshaMode.Cradled;
             creature.position=!presented||revealed||held?at:Vector3.Lerp(creature.position,at,blend);
             if(dir.sqrMagnitude>.01f)
@@ -214,6 +217,8 @@ namespace Raid.Nereid
             previousMode=s.Mode;
             bool happy=s.Mode==GoshaMode.Petted || s.Mode==GoshaMode.Cradled,swim=s.Mode==GoshaMode.Swimming || (s.Mode>=GoshaMode.Coming && !NereidVessel.Active.ContainsWalkingDeck(s.Position));
             bool idle=happy||s.Mode==GoshaMode.Riding||s.Mode==GoshaMode.Resting;
+            if (presented && onFloor && !swim && !idle && travel < 1f && Mathf.FloorToInt(gait / Mathf.PI) != previousStride)
+                RaidWorld.Instance?.Sounds?.Shot(WorldSound.GoshaStep, at);
             if (swim && creature.gameObject.activeSelf)
                 RaidWorld.Instance?.Sounds?.Loop(WorldSound.GoshaSwim, creature, 1f);
             float phase=idle||swim?t*(happy?5.5f:swim?6:2):gait;

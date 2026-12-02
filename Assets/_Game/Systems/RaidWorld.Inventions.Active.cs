@@ -194,6 +194,8 @@ namespace Raid
         {
             FisheryEffects.Play(position,cue);
             if (cue == 2) Sounds?.Shot(WorldSound.GearWake, position);
+            if (cue == 3) Sounds?.Shot(WorldSound.CageClose, position);
+            if (cue == 4) Sounds?.Shot(WorldSound.CageTug, position);
         }
     }
 

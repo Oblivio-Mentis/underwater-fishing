@@ -193,6 +193,7 @@ namespace Raid.Nereid
             CameraImpulse?.Swallow(mouth.position);
             var point=mouth.TransformPoint(new Vector3(0,-.12f,-.48f));
             RaidWorld.Instance?.Sounds?.Shot(WorldSound.FeedingWake, point);
+            RaidWorld.Instance?.Sounds?.Shot(WorldSound.FeedGulp, point);
             WaterFx.Emit(WaterFxKind.BubbleBurst,point,-mouth.forward,.62f);
             if(drops)
             {
@@ -203,6 +204,7 @@ namespace Raid.Nereid
         }
         void Burp()
         {
+            RaidWorld.Instance?.Sounds?.Shot(WorldSound.FeedEnd, mouth.position);
             ObserveFood(observedWorld);LastBurpFood=foodPeak;LastBurpRequired=Mathf.Max(1,foodRequired);
             LastBurpHungerRemaining=observedWorld!=null&&observedWorld.View!=null?observedWorld.View.hungerRemaining:0;
             float surplus=Mathf.Clamp01((LastBurpFood-LastBurpRequired)/(float)LastBurpRequired);

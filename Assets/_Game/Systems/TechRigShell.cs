@@ -314,6 +314,11 @@ namespace Raid
                 transform.rotation=Quaternion.Euler(0,rig.yaw,model=="cage" && rig.contents.Count>0?Mathf.Sin(Time.time*7)*2:0);
             }
             PresentWaterAtPorts(rig,snap);
+            if (model == "net" && rig.mode == "netting")
+            {
+                if (!snap && lastMode != rig.mode) RaidWorld.Instance?.Sounds?.Shot(WorldSound.NetSpread, rig.position);
+                if (rig.progress > .15f) RaidWorld.Instance?.Sounds?.Loop(WorldSound.NetStrain, transform, rig.progress);
+            }
             lastMode=rig.mode;
             bool busy=rig.mode is not ("placed" or "carried" or "damaged");
             int light=rig.health<.36f?3:rig.mode is "armed" or "closing" or "fuse"?2:rig.contents.Count>0?1:0;

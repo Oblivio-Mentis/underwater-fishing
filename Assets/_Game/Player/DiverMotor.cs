@@ -173,6 +173,8 @@ namespace Raid
 
         public override void OnStartClient()
         {
+            observedHealth = -1;
+            audioTravel = 0;
             ClientCrew.Add(this);
             seenRaidBreak=raidBreakSequence.Value;
             raidBreakAt=-10;
@@ -527,6 +529,9 @@ namespace Raid
         }
 
         float observedHealth=-1,pendingBlood,nextDamagePlume;
+        Vector3 audioPosition;
+        float audioTravel;
+        bool audioDead, audioInside;
 
         private void LateUpdate()
         {
@@ -540,6 +545,20 @@ namespace Raid
             }
             float health=Health;
             float loss=observedHealth<0?0:Mathf.Max(0,observedHealth-health);
+            if (observedHealth >= 0)
+            {
+                var sounds = RaidWorld.Instance?.Sounds;
+                if (IsDead && !audioDead) sounds?.Shot(WorldSound.DiverDeath, transform.position);
+                else if (loss > .05f) sounds?.Shot(WorldSound.DiverHurt, transform.position);
+                float travel = Vector3.Distance(transform.position, audioPosition);
+                if (IsHelpless || audioInside != IsInside || travel > 2.8f) audioTravel = 0;
+                else if ((audioTravel += travel) >= (IsInside ? .92f : 2.4f))
+                {
+                    sounds?.Shot(IsInside ? WorldSound.DeckStep : WorldSound.DiverKick, transform.position);
+                    audioTravel = 0;
+                }
+            }
+            audioPosition=transform.position;audioDead=IsDead;audioInside=IsInside;
             observedHealth=health;
             if(IsInside)pendingBlood=0;
             else

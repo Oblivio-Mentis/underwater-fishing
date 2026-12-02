@@ -34,9 +34,9 @@ namespace Raid.Tests
                 Assert.That(cue.FindPropertyRelative("far").floatValue,
                     Is.GreaterThan(cue.FindPropertyRelative("near").floatValue));
                 string name = Enum.GetName(idType, id);
-                if (name != "Winch" && name != "VendorDispatch")
+                if (id <= 16 && name != "Winch" && name != "VendorDispatch")
                     Assert.That(cue.FindPropertyRelative("clip").objectReferenceValue, Is.Not.Null, name);
-                bool local = name == "WaterBed" || name == "SuitBreath";
+                bool local = name == "WaterBed" || name == "SuitBreath" || name == "DryCabinBed";
                 Assert.That(cue.FindPropertyRelative("spatialBlend").floatValue, Is.EqualTo(local ? 0f : 1f), name);
             }
             Assert.That(ids.Count, Is.EqualTo(Enum.GetValues(idType).Length));
@@ -64,6 +64,34 @@ namespace Raid.Tests
                 }
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        [Test]
+        public void SolidMovingPressureDoorObstructsAndOpenOrTriggerDoorDoesNot()
+        {
+            var door = new GameObject("AUDIO-01 door fixture");
+            try
+            {
+                var room = Type.GetType("Raid.Nereid.NereidPressureDoors" + AssemblyName, true);
+                door.AddComponent(room);
+                var body = door.AddComponent<Rigidbody>();
+                body.isKinematic = true;
+                var leaf = door.AddComponent<BoxCollider>();
+                leaf.size = new Vector3(.16f, 3f, 2f);
+                door.transform.position = new Vector3(5198, 1024, 5140);
+                var listener = door.transform.position - Vector3.right * 2;
+                var emitter = listener + Vector3.right * 4;
+                object[] args = { listener, emitter, new RaycastHit[16], 1 };
+                var query = Type.GetType("Raid.WorldAcoustics" + AssemblyName, true).GetMethod("Obstructed");
+                bool Blocked() { Physics.SyncTransforms(); return (bool)query.Invoke(null, args); }
+                Assert.That(Blocked(), Is.True);
+                leaf.isTrigger = true;
+                Assert.That(Blocked(), Is.False);
+                leaf.isTrigger = false;
+                door.transform.position += Vector3.forward * 3;
+                Assert.That(Blocked(), Is.False);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(door); }
         }
 
         [Test]

@@ -80,6 +80,7 @@ namespace Raid.Nereid
             {
                 Vector3 previous=eel.position;
                 eel.position=Vector3.Lerp(eel.position,state.Eel,blend);
+                RaidWorld.Instance?.Sounds?.Loop(state.EelPhase == 2 ? WorldSound.EelLunge : WorldSound.EelSwim, eel, 1f);
                 if(state.EelHeading.sqrMagnitude>.1f)eel.rotation=Quaternion.Slerp(eel.rotation,Quaternion.LookRotation(state.EelHeading),blend);
                 for(int i=0;i<eelPath.Length;i++)
                 {

@@ -169,6 +169,7 @@ namespace Raid
                 sampleListenerAt = Time.unscaledTime + .08f;
             }
             Loop(WorldSound.WaterBed, eye.transform, listenerWet);
+            Loop(WorldSound.DryCabinBed, eye.transform, 1f - listenerWet);
             var crew = DiverMotor.VisibleCrew;
             for (int i = 0; i < crew.Count; i++)
             {
