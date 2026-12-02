@@ -10,6 +10,7 @@ namespace Raid.Nereid
         readonly List<Color> colours=new();
         readonly List<int> indices=new();
         List<Vector4> practicals;
+        List<Vector2> bladeFlex;
         List<int> distantIndices;
         int nextNearIndex;
         internal bool HasDistantShape => distantIndices != null;
@@ -46,6 +47,14 @@ namespace Raid.Nereid
         {
             points.Add(point);colours.Add(colour);return points.Count-1;
         }
+        internal int AddGrassLeaf(Vector3 point, Color colour, float flex, float phase)
+        {
+            bladeFlex ??= new List<Vector2>();
+            while (bladeFlex.Count < points.Count) bladeFlex.Add(Vector2.zero);
+            bladeFlex.Add(new Vector2(flex, phase));
+            return Add(point, colour);
+        }
+
         public void Face(int a,int b,int c) {indices.Add(a);indices.Add(b);indices.Add(c);}
         public void Quad(int a,int b,int c,int d) {Face(a,b,c);Face(a,c,d);}
 
@@ -121,6 +130,14 @@ namespace Raid.Nereid
                 CopyUnchangedIndices();
                 result.lodCount = 2;
                 result.SetIndices(distantIndices, MeshTopology.Triangles, 0, 1, false, 0);
+            }
+            if (bladeFlex != null)
+            {
+                while (bladeFlex.Count < points.Count) bladeFlex.Add(Vector2.zero);
+                result.SetUVs(3, bladeFlex);
+                var bounds = result.bounds;
+                bounds.Expand(new Vector3(.56f, .08f, .56f));
+                result.bounds = bounds;
             }
             return result;
         }

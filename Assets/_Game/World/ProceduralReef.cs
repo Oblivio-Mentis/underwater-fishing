@@ -402,6 +402,8 @@ namespace Raid.Nereid
                 source = new Material(source) { name = source.name + " (" + batch + ")" };
                 source.SetFloat("_CoastRangeGroup",Solid[(int)batch] ? 2 : 1);
                 source.SetFloat("_SandLightWaves",0);
+                if (batch == Batch.Growth && source.HasProperty("_EelgrassCurrent"))
+                    source.SetFloat("_EelgrassCurrent", 1f);
                 owned.Add(source);
             }
             batchMaterials.Add(batch,source);

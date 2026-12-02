@@ -637,10 +637,10 @@ namespace Raid.Nereid
                 var leaf = AlgaeHigh[palette] * random.Range(.84f, 1.08f);
                 int first = g.Add(basePoint - side * w * .42f, AlgaeLow[palette]);
                 g.Add(basePoint + side * w * .42f, AlgaeLow[palette]);
-                g.Add(middle - side * w, leaf * .73f);
-                g.Add(middle + radial * (w * .33f), leaf);
-                g.Add(middle + side * w, leaf * .83f);
-                g.Add(tip, leaf * 1.08f);
+                g.AddGrassLeaf(middle - side * w, leaf * .73f, h * .30f, angle);
+                g.AddGrassLeaf(middle + radial * (w * .33f), leaf, h * .30f, angle);
+                g.AddGrassLeaf(middle + side * w, leaf * .83f, h * .30f, angle);
+                g.AddGrassLeaf(tip, leaf * 1.08f, h, angle);
                 g.Quad(first, first + 2, first + 3, first + 1);
                 g.Face(first + 1, first + 3, first + 4);
                 g.Face(first + 2, first + 5, first + 3);

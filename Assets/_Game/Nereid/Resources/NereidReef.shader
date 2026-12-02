@@ -13,6 +13,7 @@ Shader "RAID/Nereid Reef"
         [HideInInspector] _GeneratedShelf("Procedural shelf",Float)=0
         [HideInInspector] _CoastRangeGroup("Reef draw group",Float)=0
         _SandLightWaves("Surface light on sand",Range(0,2))=0
+        [HideInInspector] _EelgrassCurrent("Authored eelgrass flex", Float)=0
         _Rift("Abyssal strata",Float)=0
         _StoneArch("Exposed limestone fractures",Float)=0
         _Wreck("Oxidized hull finish",Float)=0
@@ -30,6 +31,19 @@ Shader "RAID/Nereid Reef"
     {
         Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
         Cull Off
+        HLSLINCLUDE
+        #include "NereidWaterFlow.hlsl"
+        float2 EelgrassLean(float3 positionWS, float bladePhase, float seconds)
+        {
+            float t = seconds * .78;
+            float2 heading = NereidFlowAt(positionWS).xz;
+            heading *= rsqrt(max(dot(heading, heading), .0001));
+            float2 side = float2(-heading.y, heading.x);
+            float swell = sin(t * .57 + dot(positionWS.xz, float2(.13, .081)));
+            float recoil = sin(t * .86 + bladePhase + dot(positionWS.xz, float2(.08, .11)));
+            return heading * (.086 * swell + .027 * recoil) + side * (.033 * recoil);
+        }
+        ENDHLSL
         Pass
         {
             Tags {"LightMode"="UniversalForward"}
@@ -43,7 +57,7 @@ Shader "RAID/Nereid Reef"
             #include "Assets/_Game/Threats/Resources/RemoraStretch.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float4 _Tint, _CoralTipLight;
-            float _CoastRangeGroup, _SandLightWaves;
+            float _CoastRangeGroup, _SandLightWaves, _EelgrassCurrent;
             float _Glow, _PredatorEye, _Hide, _BasaltLayers, _ReefRelief, _GeneratedShelf, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
             float4 _WreckDirection, _WreckLampOrigin;
             float4 _RemoraJaw, _RemoraForward, _RemoraPull, _PredatorFinish;
@@ -77,13 +91,22 @@ Shader "RAID/Nereid Reef"
                 }
                 return total;
             }
-            struct Input {float3 pos:POSITION;float3 norm:NORMAL;half4 color:COLOR;};
+            struct Input {float3 pos:POSITION;float3 norm:NORMAL;half4 color:COLOR;float2 bladeFlex:TEXCOORD3;};
             struct Vary {float4 clip:SV_POSITION;float3 pos:TEXCOORD0;half3 norm:TEXCOORD1;half4 color:COLOR;float3 local:TEXCOORD2;};
             Vary vert(Input v)
             {
                 Vary o;o.pos=StretchRemora(TransformObjectToWorld(v.pos),_RemoraJaw,_RemoraForward.xyz,_RemoraPull.xyz);
+                o.norm=TransformObjectToWorldNormal(v.norm);
+                // Only the leaf midribs and tips carry a bend weight. Co-batched gravel,
+                // holdfasts and coral keep their authored positions.
+                UNITY_BRANCH if (_EelgrassCurrent > .5 && v.bladeFlex.x > 0)
+                {
+                    float2 lean = EelgrassLean(o.pos, v.bladeFlex.y, _Time.y);
+                    o.pos.xz += lean * v.bladeFlex.x;
+                    o.norm = normalize(o.norm - half3(lean.x, 0, lean.y) * o.norm.y * v.bladeFlex.x);
+                }
                 o.clip=TransformWorldToHClip(o.pos);
-                o.norm=TransformObjectToWorldNormal(v.norm);o.color=v.color;
+                o.color=v.color;
                 // These fan meshes have an authored pigment gradient along each branch.
                 // Bright violet is confined to terminal buds. Fittings and other pigments stay dark.
                 o.color.a=smoothstep(.35,.443,v.color.b)*smoothstep(.03,.074,v.color.b-v.color.r)
@@ -366,18 +389,20 @@ Shader "RAID/Nereid Reef"
             #include "NereidWaterOptics.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float4 _Tint, _CoralTipLight;
-            float _CoastRangeGroup, _SandLightWaves;
+            float _CoastRangeGroup, _SandLightWaves, _EelgrassCurrent;
             float _Glow, _PredatorEye, _Hide, _BasaltLayers, _ReefRelief, _GeneratedShelf, _Sand, _Rift, _PigmentLightCap, _StoneArch, _Wreck, _EncounterClearance, _RaidPromotion;
             float4 _WreckDirection, _WreckLampOrigin;
             float4 _RemoraJaw, _RemoraForward, _RemoraPull, _PredatorFinish;
             CBUFFER_END
-            struct DepthInput {float3 position:POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID};
+            struct DepthInput {float3 position:POSITION; float2 bladeFlex:TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID};
             struct DepthOutput {float4 clip:SV_POSITION; float3 world:TEXCOORD0;};
             DepthOutput VertDepth(DepthInput v)
             {
                 UNITY_SETUP_INSTANCE_ID(v);
                 DepthOutput o;
                 o.world=StretchRemora(TransformObjectToWorld(v.position),_RemoraJaw,_RemoraForward.xyz,_RemoraPull.xyz);
+                UNITY_BRANCH if (_EelgrassCurrent > .5 && v.bladeFlex.x > 0)
+                    o.world.xz += EelgrassLean(o.world, v.bladeFlex.y, _Time.y) * v.bladeFlex.x;
                 o.clip=TransformWorldToHClip(o.world);
                 return o;
             }
