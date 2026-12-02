@@ -8599,7 +8599,7 @@ MonoBehaviour:
   graphInput: {fileID: 1621315298086540038}
   sound: {fileID: 6766123159566569913}
   personalAccent: {r: 0.9254902, g: 0.45882353, b: 0.5254902, a: 1}
-  teamAccent: {r: 0.2509804, g: 0.7490196, b: 0.8980392, a: 1}
+  teamAccent: {r: 0.9529412, g: 0.8039216, b: 0.2901961, a: 1}
   technologyAccent: {r: 0.7058824, g: 0.5058824, b: 0.91764706, a: 1}
   transitionSeconds: 0.46
   columnSpacing: 369

@@ -26,7 +26,7 @@ namespace Raid.UI
         public Button hubBack, previousColumn, nextColumn, zoomIn, zoomOut, centerGraph;
         public SkillGraphPan graphInput;
         public UiSoundFeedback sound;
-        public Color personalAccent = new(.72f, .25f, .31f), teamAccent = new(.25f, .57f, .78f), technologyAccent = new(.57f, .36f, .78f);
+        public Color personalAccent = new(.72f, .25f, .31f), teamAccent = new Color32(243, 205, 74, 255), technologyAccent = new(.57f, .36f, .78f);
         public float transitionSeconds = .28f;
         [Header("Branch layout in monitor pixels")]
         [Min(1)] public float columnSpacing = 246, rowSpacing = 165;

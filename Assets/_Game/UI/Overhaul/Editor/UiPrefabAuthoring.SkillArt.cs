@@ -121,7 +121,7 @@ namespace Raid.UI.Editor
                 AssetDatabase.CreateAsset(v.armMaterial,materialPath);
             }
             v.marksTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(SkillArtFolder + "SkillMarks.png");
-            v.personalAccent = Hex("EC7586"); v.teamAccent = Hex("40BFE5"); v.technologyAccent = Hex("B481EA");
+            v.personalAccent = Hex("EC7586"); v.teamAccent = Hex("F3CD4A"); v.technologyAccent = Hex("B481EA");
             v.transitionSeconds = .46f; v.columnSpacing = 369; v.rowSpacing = 248;
             v.openingZoom = 1.06f; v.wires.width = 1.75f; v.wires.halo = .16f;
             var resources = new[] { "MarkBiomass", "MarkChitin", "MarkScrap", "MarkElectronics" };
