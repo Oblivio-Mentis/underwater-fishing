@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1056" height="96" viewBox="0 0 1056 96">
+ <g fill="none" stroke="#f1faf6" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+  <g id="health"><path d="M47 78C40 71 15 56 15 37c0-20 23-26 33-10 13-16 34-10 34 8 0 18-21 34-35 43Z"/><path d="M22 48h14l6-11 8 22 6-13h12" stroke-width="2.7"/></g>
+  <g id="oxygen" transform="translate(96)"><path d="M44 21V13h13v9m-19-9h24M34 38c0-10 6-15 17-15s18 5 18 15v31q0 12-12 12H46q-12 0-12-12Z"/><path d="M35 42h33M36 67h31M20 50c-6 7-9 13-3 15 7 3 12-4 3-15ZM20 36h.1" /></g>
+  <g id="pressure" transform="translate(192)"><path d="M17 70a35 35 0 1 1 62 0l-7-4M18 69l7-4M22 42l6 2m4-18 4 5m15-9v7m16 0-4 5m11 10-6 2M47 55l15-18"/><circle cx="45" cy="58" r="4.3"/></g>
+  <g id="diver" transform="translate(288)" stroke-width="4.3"><path d="M47.7 16c-9.4 0-16 7.3-16 17.4 0 10.1 6.4 17.3 16 17.3S64 43.5 64 33.4 57.1 16 47.7 16Z"/><path d="M21 79v-5c0-10.7 6.8-18.7 17.4-22.1m19 0C68 55.3 75 63.3 75 74v5"/></g>
+  <g id="harpoon" transform="translate(384)"><path d="m12 65 39-30 27-9m-53 40 33-27 21-11M11 65l9 5 8-7 2 4-5 8 6 4 9-15-2-5m1-8 9 2 13-10M55 32l4 6m-36 19 5 6m35-28 15-8 9-6-4 8-9 1"/><path d="m16 60 11-9 8-3 4-5" stroke-width="2.5"/></g>
+  <g id="glove" transform="translate(480)"><path d="m34 69-11-18c-8-12-3-18 4-11l9 10-8-26c-2-8 5-10 8-3l8 21-5-29c-1-8 7-9 9-1l6 27-1-25c0-7 7-8 8-1l4 28 3-17c2-7 9-5 8 2l-3 32-9 16-28 4Z"/><path d="m34 70 30-7M41 79l25-6M40 48l10 6 10-8" stroke-width="2.7"/></g>
+  <g id="reservoir" transform="translate(576)"><path d="M19 48c13-14 28-17 42-11l11 6 12-9-3 13 3 13-14-7c-18 13-36 13-51-5Z"/><path d="m40 34 8-8 10 10M43 60l9 8 8-9M32 40q9 8 1 15" stroke-width="2.6"/><circle cx="26" cy="46" r="1.5" fill="#f1faf6"/></g>
+  <g id="crate" transform="translate(672)"><path d="m16 32 30-13 34 13v34L49 80 16 66Zm0 0 33 14 31-14M49 46v34M30 26l34 14v10"/><path d="m24 52 15 6m18 7 14-6" stroke-width="2.7"/></g>
+  <g id="fyke" transform="translate(768)"><ellipse cx="32" cy="51" rx="14" ry="25" transform="rotate(-24 32 51)"/><path d="m22 27 38-11c10-3 21 9 25 25s0 24-7 27L42 75M28 34l18 13-7 10-13 9M46 23c10 2 21 26 19 43m-4-48c11 5 19 24 18 42M44 38l33-10M48 51l35-10M49 63l32-10" stroke-width="2.8"/></g>
+  <g id="predator-trap" transform="translate(864)"><path d="m10 43 47-8 26 10v29l-45 8-28-12Zm0 0 28 11 45-9M38 54v28M21 48v25m8-22v25m19-23v24m12-27v25m12-27v23M12 59l26 10 43-9"/><path d="m13 40 4-23 43-8-4 23ZM24 37l4-16m8 14 4-16m8 13 3-15" stroke-width="2.9"/></g>
+  <g id="transport" transform="translate(960)"><path d="m12 46 37-11 34 8-36 13Zm0 0 7 28 29 9 29-11 6-29M47 57l1 24M17 49l31-30 30 25M48 19c-6-3-7-8-2-10 5-2 8 3 6 6"/><path d="m25 54 4 20m8-16 2 19m19-22-1 20m11-24-2 20M19 64l29 9 29-11" stroke-width="2.7"/></g>
+ </g>
+</svg>

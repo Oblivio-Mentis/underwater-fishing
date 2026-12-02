@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Raid.UI
 {
-    public sealed class DiveInstruments : UiView
+    public sealed partial class DiveInstruments : UiView
     {
         public enum Mark { Helmet, Spear, Glove, Lantern, Bristle, Needle, Ray, Bottle, Jaw, Shield, Submarine, Tile, Compass, SlotOutline, Ball, Biomass, Chitin, Scrap, Electronics, Wrench, Bathymetry, Crate, Rammer, Remora, Thief, Abductor, Stalker, UnknownFish }
         static readonly Vector2 Center = new(.5f, .5f);
@@ -38,56 +38,36 @@ namespace Raid.UI
         DiverMotor vitalsOwner;
         float targetHealth, targetAir;
         int cycleStyle = -1;
-        bool cycleOnLeft;
-        Vector2 cycleHome;
-        void OnDisable() { vitalsOwner = null; cycleStyle = -1; SetCycleCorner(false); }
-
-        void SetCycleCorner(bool left)
+        void OnDisable()
         {
-            if (left == cycleOnLeft) return;
-            var group = (RectTransform)normalFeeding.parent;
-            if (left) cycleHome = group.anchoredPosition;
-            group.anchorMin = group.anchorMax = new Vector2(left ? 0 : 1, 1);
-            group.anchoredPosition = left ? new Vector2(group.rect.width - cycleHome.x, cycleHome.y) : cycleHome;
-            cycleOnLeft = left;
-        }
-
-        void KeepCycleClearOfMonitor()
-        {
-            var ui = UiRoot.Instance;
-            if (!ui || (ui.Page != UiPage.SkillTree && (ui.Page != UiPage.Terminal || ui.terminal.navigationPage.gameObject.activeInHierarchy)) ||
-                ui.overlayCanvas.renderMode != RenderMode.WorldSpace)
-            {
-                SetCycleCorner(false);
-                return;
-            }
-            var group = (RectTransform)normalFeeding.parent;
-            var cam = ui.overlayCanvas.worldCamera;
-            var card = ui.Page == UiPage.SkillTree ? (ui.skills.hubPage.gameObject.activeInHierarchy ? ui.skills.hubPage : ui.skills.branchPage) : ui.terminal.cardPage.gameObject.activeInHierarchy ? ui.terminal.cardPage : ui.terminal.catalogPage;
-            var viewport = ui.hudCanvas.pixelRect;
-            // Check both the timer and the lower stock line at each possible HUD corner.
-            int right = 0, left = 0;
-            for (int i = 0; i < 2; i++)
-            {
-                Vector2 p = RectTransformUtility.WorldToScreenPoint(null, group.TransformPoint(
-                    new Vector2(group.rect.center.x, Mathf.Lerp(group.rect.yMin, group.rect.yMax, i == 0 ? .12f : .65f))));
-                float margin = cycleOnLeft ? p.x - viewport.xMin : viewport.xMax - p.x;
-                if (RectTransformUtility.RectangleContainsScreenPoint(card,new Vector2(viewport.xMax-margin,p.y),cam)) right++;
-                if (RectTransformUtility.RectangleContainsScreenPoint(card,new Vector2(viewport.xMin+margin,p.y),cam)) left++;
-            }
-            SetCycleCorner(right > left);
+            vitalsOwner=null;
+            cycleStyle=-1;
+            ResetReadings();
+            ResetDock();
+            currentScreen=null;
         }
 
         void LateUpdate()
         {
-            KeepCycleClearOfMonitor();
+            PlaceInstruments();
             if (vitalsOwner && vitals.gameObject.activeInHierarchy)
             {
-                float step = Time.unscaledDeltaTime * 10;
-                healthBar.fillAmount = Mathf.MoveTowards(healthBar.fillAmount, targetHealth, step);
-                oxygenBar.fillAmount = Mathf.MoveTowards(oxygenBar.fillAmount, targetAir, step);
+                float dt=Time.unscaledDeltaTime;
+                float remaining=healingUntil-Time.unscaledTime;
+                if(remaining>0 && healthBar.fillAmount>healingStart)
+                {
+                    healing.rectTransform.anchorMin=new Vector2(healingStart,0);
+                    healing.rectTransform.anchorMax=new Vector2(healthBar.fillAmount,1);
+                    healing.color=new Color(.84f,1,.91f,Mathf.Clamp01(remaining/.22f)*.8f);
+                    healing.enabled=true;
+                }
+                else if(healing.enabled)healing.enabled=false;
+                oxygenBar.fillAmount=Mathf.MoveTowards(oxygenBar.fillAmount,targetAir,dt*2);
+                if (Time.unscaledTime>=trailUntil)
+                    healthTrail.fillAmount=Mathf.MoveTowards(healthTrail.fillAmount,targetHealth,dt*5);
             }
-            if (chart && chart.isActiveAndEnabled && mapDiver) chart.Navigate(mapDiver.transform.position,mapDiver.transform.eulerAngles.y,mapLevel);
+            if (chart && chart.isActiveAndEnabled && mapDiver)
+                chart.Navigate(mapDiver.transform.position,mapDiver.transform.eulerAngles.y,mapLevel);
         }
         public Image[] contacts;
         public TMP_Text[] cardinals;
@@ -111,28 +91,28 @@ namespace Raid.UI
 
         void RefreshCrew(UiContext context, DiverMotor local)
         {
-            int used = 0;
-            foreach (var player in context.Players)
+            foreach(var indicator in indicators)indicator.present=false;
+            foreach(var player in context.Players)
             {
-                if (player == null || player == local || !player.IsClientInitialized || used >= crewRows.Length) continue;
-                var row = crewRows[used++];
-                Active(row, true);
-                float health = player.IsDead ? 0 : Mathf.Clamp01(player.Health / 100f);
-                float oxygen = Mathf.Clamp01(player.Oxygen / Mathf.Max(1, player.AirCapacity));
-                float stress = Mathf.Clamp01(player.PressureStress / 100f);
-                Fraction(row.health, health);
-                Fraction(row.oxygen, oxygen);
-                Fraction(row.pressure, 1 - stress);
-                row.health.color = health < .25f ? UiTheme.Red : new Color(.84f,.57f,.59f);
-                row.oxygen.color = oxygen < .14f ? UiTheme.Red : oxygen < .25f ? UiTheme.Amber : new Color(.61f,.80f,.89f);
-                row.pressure.color = stress > .8f ? UiTheme.Red : stress > .55f ? UiTheme.Amber : new Color(.75f,.66f,.84f);
-                Active(row.pressure, DiverMotor.PressureEnabled);
-                Set(row.caption, UiText.HudPlayerName(player));
-                Set(row.state, player.IsDead ? "×" : player.IsTrapped || player.IsHelpless ? "SOS" : player.IsHypoxic ? "O₂" : "");
-                row.state.color = string.IsNullOrEmpty(row.state.text) ? UiTheme.Text : UiTheme.Amber;
+                if(!player || player==local || !player.IsClientInitialized)continue;
+                HudCrewIndicator target=null;
+                foreach(var indicator in indicators)
+                {
+                    if(indicator.diver==player) { target=indicator;break; }
+                    if(!target && !indicator.diver)target=indicator;
+                }
+                if(target)target.Display(player);
             }
-            for (int i = used; i < crewRows.Length; i++) Active(crewRows[i], false);
-            if (crewGroup != null) crewGroup.alpha = used > 0 ? 1 : 0;
+            // Keep existing players in their own rows while a leaving row fades.
+            int visible=0;
+            foreach(var indicator in indicators)
+            {
+                if(!indicator.gameObject.activeSelf)continue;
+                var rect=(RectTransform)indicator.transform;
+                var at=new Vector2(0,-visible++*102);
+                if(rect.anchoredPosition!=at)rect.anchoredPosition=at;
+            }
+            crewGroup.alpha=visible>0?1:0;
         }
 
         void RefreshVitals(DiverMotor diver, float air)
@@ -140,18 +120,37 @@ namespace Raid.UI
             float health = Mathf.Clamp01(diver.Health / 100f);
             float stress = Mathf.Clamp01(diver.PressureStress / 100f);
             bool snap = vitalsOwner != diver || diver.IsDead || UiRoot.Instance.Settings.reduceInterfaceMotion;
-            targetHealth = health;
-            targetAir = air;
-            if (snap || health < .2f || diver.IsHypoxic) Fraction(healthBar, health);
-            if (snap || air < .14f) Fraction(oxygenBar, air);
-            vitalsOwner = diver;
-            Fraction(pressureBar, 1 - stress);
-            healthBar.color = diver.IsHypoxic || health < .2f ? UiTheme.Red : health < .45f ? UiTheme.Amber : new Color(.90f,.83f,.83f);
-            oxygenBar.color = air < .14f ? UiTheme.Red : air < .25f ? UiTheme.Amber : UiTheme.Text;
-            pressureBar.color = stress > .8f ? UiTheme.Red : stress > .55f ? UiTheme.Amber : new Color(.75f,.66f,.84f);
-            Set(healthValue, Mathf.CeilToInt(diver.Health) + "%");
-            Set(oxygenValue, Mathf.RoundToInt(air * 100) + "%");
-            Set(pressureValue, Mathf.RoundToInt((1 - stress) * 100) + "%");
+            if(snap || health<targetHealth)healingUntil=0;
+            if(snap)
+            {
+                healthTrail.fillAmount=health;
+                Percentage(healthValue,ref previousHealth,Mathf.CeilToInt(diver.Health));
+            }
+            else if(health<targetHealth)
+            {
+                healthTrail.color=new Color(.83f,.62f,.60f,.70f);
+                healthTrail.fillAmount=Mathf.Max(healthTrail.fillAmount,targetHealth);
+                trailUntil=Time.unscaledTime+.09f;
+            }
+            else if(health>targetHealth)
+            {
+                healthTrail.color=new Color(.70f,.91f,.82f,.83f);
+                healthTrail.fillAmount=health;
+                // Overlay just the newly restored length. The main gauge and number are already current.
+                healingStart=targetHealth;
+                healingUntil=Time.unscaledTime+.22f;
+            }
+            targetHealth=health; targetAir=air;
+            Fraction(healthBar,health);
+            if(snap || air<.25f || Mathf.Abs(oxygenBar.fillAmount-air)>.12f)Fraction(oxygenBar,air);
+            vitalsOwner=diver;
+            Fraction(pressureBar,1-stress);
+            healthBar.color=diver.IsHypoxic || health<.2f ? UiTheme.Red : health<.45f ? UiTheme.Amber : Pearl;
+            oxygenBar.color=air<.14f ? UiTheme.Red : air<.25f ? UiTheme.Amber : new Color(.79f,.89f,.90f);
+            pressureBar.color=stress>.8f ? UiTheme.Red : stress>.55f ? UiTheme.Amber : Quiet;
+            Percentage(healthValue,ref previousHealth,Mathf.CeilToInt(diver.Health));
+            Percentage(oxygenValue,ref previousAir,Mathf.RoundToInt(air*100));
+            Percentage(pressureValue,ref previousPressure,Mathf.RoundToInt((1-stress)*100));
             Active(pressureRow, DiverMotor.PressureEnabled);
         }
 
@@ -175,19 +174,24 @@ namespace Raid.UI
                 var stack = tool.InventionInSlot(i);
                 bool heavy = i == 1 && tool.HoldingHeavyCatch;
                 bool selected = heavy || salvage || holdingRig || i == tool.ActiveSlot && !tool.HandsFull;
-                slot.Select(selected);
-
-                slot.key.color = selected ? UiTheme.Text : UiTheme.Muted;
-                Set(slot.key, i == 9 ? "0" : (i + 1).ToString());
-                bool empty = !(heavy || holdingRig || stack.count > 0 || ball || fish != null || salvage || i == 0 && tool.OwnsHarpoon);
-                slot.icon.enabled = true;
-                if (holdingRig || stack.count > 0) slot.icon.sprite = PackIcon(holdingRig ? rig.kind : stack.kind);
-                else if (heavy || fish != null) slot.icon.sprite = Art(CatchMark(heavy ? tool.CargoSpeciesForLoad : tool.CatchSpeciesInSlot(i)));
-                else slot.icon.sprite = PackIcon(empty ? "Glove" : i == 0 ? "Spear" : salvage ? "Crate" : "Ball");
-                slot.icon.color = empty && !selected ? new Color(.61f,.75f,.72f,.55f) : Color.white;
-                int count = stack.count > 0 ? stack.count : tool.FishCountInSlot(i);
-                Active(slot.amount, stack.count > 0 || count > 1);
-                if (count > 0) SetAccented(slot.amount, "×" + count);
+                Sprite item=null;
+                if(holdingRig || stack.count>0){
+                    string key=holdingRig?rig.kind:stack.kind;
+                    item=key switch { "trap"=>DialMark(8), "cage"=>DialMark(9), "basket"=>DialMark(10), _=>PackIcon(key) };
+                }
+                else if(heavy || fish!=null)
+                {
+                    var species=CatchMark(heavy?tool.CargoSpeciesForLoad:tool.CatchSpeciesInSlot(i));
+                    var plate=UiRoot.Instance.terminal.cardArt;
+                    item=plate?plate.Illustration(species):Art(species);
+                }
+                else if(salvage)item=DialMark(7);
+                else if(ball)item=PackIcon("Ball");
+                else if(i==0 && tool.OwnsHarpoon)item=DialMark(4);
+                else if(i==1)item=DialMark(5);
+                int count=stack.count>0?stack.count:tool.FishCountInSlot(i);
+                slot.Present(i,selected,item,i==1 && !selected && !salvage && !ball && !heavy && !holdingRig?Quiet:Pearl,
+                    count,stack.count>0 || count>1);
             }
         }
 
@@ -218,11 +222,19 @@ namespace Raid.UI
 
             int currentStock = 0;
             foreach (var item in view.tank) if (item != null && !item.IsSalvage) currentStock++;
-            Set(stock, UiNumber.Integer(currentStock) + " / " + UiNumber.Integer(view.ReservoirCapacity(context.Tuning)));
+            int capacity=view.ReservoirCapacity(context.Tuning);
+            if(currentStock!=previousStock || capacity!=previousCapacity)
+            {
+                var value=UiNumber.Integer(currentStock)+" / "+UiNumber.Integer(capacity);
+                if(previousStock>=0) SetAccented(stock,value); else Set(stock,value);
+                previousStock=currentStock; previousCapacity=capacity;
+            }
             if (ordinary)
             {
-                Set(minimum, UiNumber.CompactTime(view.EarliestFeedingRemaining)+" –");
-                Set(maximum, UiNumber.CompactTime(view.LatestFeedingRemaining));
+                int early=Mathf.CeilToInt(view.EarliestFeedingRemaining);
+                int late=Mathf.CeilToInt(view.LatestFeedingRemaining);
+                if(early!=previousMinimum){Set(minimum,UiNumber.CompactTime(early)+" –");previousMinimum=early;}
+                if(late!=previousMaximum){Set(maximum,UiNumber.CompactTime(late));previousMaximum=late;}
             }
             if (urgent)
             {
@@ -253,7 +265,8 @@ namespace Raid.UI
             bool show = unobstructed && !diver.IsInside && !diver.IsDead;
             Active(navigation, show);
             if (!show) return;
-            Set(depth, "−" + Mathf.RoundToInt(diver.Depth) + " м");
+            int metres=Mathf.RoundToInt(diver.Depth);
+            if(metres!=previousDepth){Set(depth,"−"+metres+" м");previousDepth=metres;}
             mapDiver = diver;
             mapLevel = context.World.CurrentDepth;
             float yaw = diver.transform.eulerAngles.y;
@@ -261,7 +274,7 @@ namespace Raid.UI
             for (int i = 0; i < cardinals.Length; i++)
             {
                 float angle = (i * 90f - yaw) * Mathf.Deg2Rad;
-                cardinals[i].rectTransform.anchoredPosition = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * (151f * scale);
+                cardinals[i].rectTransform.anchoredPosition = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * (162f * scale);
             }
             var boat = Raid.Nereid.NereidVessel.Active;
             Plot(submarine, diver, boat ? boat.transform.position : context.World.tuning.terminalPosition, true, yaw, scale);

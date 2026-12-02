@@ -86,7 +86,7 @@ namespace Raid.UI
             if (rescue) { AtTop(track.rectTransform, 44, -top, width - 60, 5); Fraction(progress, hint.progress); top += 8; }
             UiKit.Place(Root, Vector2.right, Vector2.right, new Vector2(-24, aboveLegacyCargo ? 166 : 32), new Vector2(width, Mathf.Max(47, top + 7)));
             if (!aboveLegacyCargo && App?.hud?.instruments?.navigation?.gameObject.activeInHierarchy == true)
-                Root.anchoredPosition += Vector2.up * 265;
+                Root.anchoredPosition += Vector2.up * (App.hud.instruments.navigation.rect.height + 16);
             symbol.sprite = DiveInstruments.Art(hint.symbol);
             symbol.color = hint.caution ? UiTheme.Amber : UiTheme.Cyan;
         }

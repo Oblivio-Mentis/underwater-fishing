@@ -111,8 +111,6 @@ namespace Raid.UI
         {
             var player = context.Player;
             if (player.IsDead) return Signal.Dead;
-            if (player.IsTrapped) return Signal.Trap;
-            if (player.IsHelpless) return Signal.Down;
             if (player.IsHypoxic) return Signal.Hypoxia;
             if (now < hurtUntil) return Signal.Impact;
             if (player.AirReserveRemaining > 0) return Signal.Reserve;
