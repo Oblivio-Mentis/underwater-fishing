@@ -207,6 +207,7 @@ namespace Raid.UI.Editor
             AuthorCreateSession(view);
             AuthorJoinSession(view);
             AuthorSettings(view);
+            AuthorExitDialog(view);
         }
     }
 }
