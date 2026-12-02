@@ -67,10 +67,10 @@ MonoBehaviour:
     sky: {r: 0.145, g: 0.265, b: 0.3, a: 1}
     equator: {r: 0.071, g: 0.159, b: 0.19, a: 1}
     ground: {r: 0.035, g: 0.08, b: 0.103, a: 1}
-    tintTop: {r: 0.018, g: 0.066, b: 0.083, a: 1}
-    tintBottom: {r: 0.01, g: 0.037, b: 0.054, a: 1}
-    fogTop: 0.029
-    fogBottom: 0.041
+    tintTop: {r: 0.012, g: 0.052, b: 0.079, a: 1}
+    tintBottom: {r: 0.009, g: 0.034, b: 0.058, a: 1}
+    fogTop: 0.024
+    fogBottom: 0.036
     exposureTop: 0.075
     exposureBottom: -0.015
     saturationTop: -7
@@ -83,10 +83,10 @@ MonoBehaviour:
     bloomThreshold: 1.18
     clarityTop: {x: 0.00088, y: 1.06, z: 0.61, w: 0}
     clarityBottom: {x: 0.00143, y: 1.04, z: 0.66, w: 0}
-    extinctionTop: {x: 0.02, y: 0.0125, z: 0.01}
-    extinctionBottom: {x: 0.03, y: 0.019, z: 0.015}
-    sunScatter: 1.10
-    sunPhase: 0.68
+    extinctionTop: {x: 0.0175, y: 0.0128, z: 0.0105}
+    extinctionBottom: {x: 0.0255, y: 0.018, z: 0.0145}
+    sunScatter: 0.72
+    sunPhase: 0.60
   abyss:
     label: "Depth II \u2014 needle rift"
     sky: {r: 0.092, g: 0.15, b: 0.186, a: 1}

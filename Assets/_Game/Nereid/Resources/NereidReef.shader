@@ -103,28 +103,20 @@ Shader "RAID/Nereid Reef"
             }
             half caustic(float2 p,float time)
             {
-                // Two long swells refract a broken pair of folds; the first brightens
-                // only while the second focuses. No cell grid over the whole seabed.
-                float2 q=p+.48*sin(p.yx*.86+float2(time*.47,-time*.32));
-                float swell=sin(q.x*2.21+q.y*1.34+time*.76+.70*sin(q.y*1.56));
-                float crossSwell=sin(q.y*2.56-q.x*.98-time*.49+.55*sin(q.x*1.63));
-                float width=max(.105,fwidth(swell)*.85);
-                float cusp=1-smoothstep(width,width+.25,abs(swell+.22*crossSwell));
-                // A finer, slower fold set drifts across the first, so the network
-                // breaks and re-forms instead of sliding as one rigid pattern.
-                float2 r=p*1.73+float2(-time*.21,time*.17)+.31*sin(p.yx*2.3-time*.29);
-                float ripple=sin(r.x*2.9-r.y*1.7+.6*sin(r.y*2.2+time*.5));
-                float rwidth=max(.12,fwidth(ripple)*.9);
-                float fine=1-smoothstep(rwidth,rwidth+.3,abs(ripple));
-                return max(cusp*smoothstep(-.68,.87,crossSwell)*(.68+.32*saturate(swell+.5)),
-                    fine*.42*smoothstep(-.2,.9,crossSwell));
+                // Crossing swells intermittently focus short ripples inside a broader pool of light.
+                // Subpixel waves disappear rather than leaving a high-contrast traced network.
+                float2 q=p+.32*sin(p.yx*.81+float2(time*.29,-time*.23));
+                float phase=dot(q,float2(2.28,1.45))+.51*sin(q.y*1.42)+time*.62;
+                float crossPhase=dot(q,float2(-1.06,2.52))+.62*sin(q.x*1.27)-time*.41;
+                float focus=smoothstep(-.20,.86,sin(crossPhase));
+                float fold=smoothstep(.22,.96,cos(phase));
+                float resolved=1.-smoothstep(.38,1.8,fwidth(phase));
+                return (.25+.75*fold)*focus*resolved;
             }
             half4 frag(Vary i):SV_Target
             {
                 float time=_Time.y*.36;
                 float2 projected=i.pos.xz+float2(-.28,.24)*i.pos.y;
-                float2 p=projected*float2(.36,.62)+float2(time*.09,time*.027);
-                p+=.38*sin(p.yx*1.42+float2(time,-time*.61));
                 half field=ReefNoise(projected*.103+float2(time*.045,0));
                 half litPool=smoothstep(.31,.83,field)*smoothstep(.22,.74,ReefNoise(projected*.23+field*1.86));
                 half3 facet = FacetNormalWS(i.pos, i.norm);
@@ -245,11 +237,11 @@ Shader "RAID/Nereid Reef"
                         half shelf = smoothstep(-78.,-26.,i.pos.y) * smoothstep(.60,.91,n.y);
                         half skylight = smoothstep(.025,.16,NereidLuminance(key.color))
                             * saturate(1.-_NereidWaterLight.y) * key.shadowAttenuation;
-                        half waves = caustic(p,time);
-                        rgb += base * half3(1.23,1.36,1.34) * waves * shelf * skylight
-                            * (.38+.62*max(litPool,field)) * _SandLightWaves * (1.-smoothstep(25.,57.,d));
+                        half waves = caustic(projected*float2(.87,1.21),time);
+                        rgb += base * half3(.40,.43,.38) * waves * shelf * skylight
+                            * smoothstep(.20,.80,max(litPool,field)) * _SandLightWaves * (1.-smoothstep(25.,57.,d));
                     }
-                    if (patch*_NereidGardenSunlight>.006)
+                    if (patch*_NereidGardenSunlight>.006 && (_GeneratedShelf<.5 || _Sand<.5))
                         rgb+=base*half3(.94,1.14,.86)*NereidSunFolds(sunFoot,_Time.y)*patch*shaft*sunPower*_NereidGardenSunlight;
                     half reach=lerp(smoothstep(-30.,-12.,i.pos.y),smoothstep(-52.,-17.,i.pos.y),_GeneratedShelf)*sunPower*(1-smoothstep(38.,70.,d));
                     // Sand and pale stone show it clearly, dark rock and hides more faintly;
@@ -316,7 +308,10 @@ Shader "RAID/Nereid Reef"
                 closeColor+=_Hide*pool*rim*half3(.025,.092,.103);
                 half3 murk=NereidWaterFade(closeColor,view,d*d,_NereidReefClarity.x);
                 half3 workLight=base*HullIrradiance(i.pos,n)*.95;
-                half3 workTransmission=lerp(transmit,exp2(-d*_NereidReefClarity.z*half3(.089,.064,.055)),_NereidTurbidity);
+                // The volumetric composite attenuates this camera leg once together with the other opaque surfaces.
+                half3 workTransmission=lerp(transmit,exp2(-d*_NereidReefClarity.z*half3(.089,.064,.055)),
+                    _NereidTurbidity);
+                workTransmission=lerp(workTransmission,half3(1,1,1),_NereidUnified*_NereidTurbidity);
                 half glassHaze=_RaidDryHaze*smoothstep(4,23,d);
                 half3 result=lerp(outside,murk,max(_NereidTurbidity,glassHaze))+workLight*workTransmission;
                 // A close mask lamp should still reveal the companion's shell markings.

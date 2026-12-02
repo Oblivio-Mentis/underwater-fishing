@@ -25,6 +25,7 @@ Shader "RAID/Submerged Work Beam"
             float _NereidTurbidity;
             float _RaidDryHaze;
             #include "NereidWorkLights.hlsl"
+            float _NereidUnified;
             float4 _RaidLampDirections[4],_RaidLampOptics[4];
             struct Input {float3 position:POSITION;};
             struct Varyings {float4 clip:SV_POSITION;float3 world:TEXCOORD0;};
@@ -33,6 +34,10 @@ Shader "RAID/Submerged Work Beam"
                 Varyings o;
                 o.world=TransformObjectToWorld(v.position);
                 o.clip=TransformWorldToHClip(o.world);
+                // The two aft fixtures also have mesh volumes for the non-volumetric profile.
+                // With unified water the real lamp is already integrated up to the scene depth.
+                if (_LocalScatter.a > 0. && _NereidUnified > .5)
+                    o.clip = float4(0,0,0,1);
                 return o;
             }
             half4 frag(Varyings i):SV_Target

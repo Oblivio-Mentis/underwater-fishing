@@ -95,7 +95,7 @@ Shader "Hidden/RAID/Volumetric Water"
                 float3 scatterCoefficient = sigma * .0795775;
                 float3 accumulated = 0;
                 float3 gardenLight = lerp(_NereidSunRadiance.rgb,
-                    dot(_NereidSunRadiance.rgb,float3(.21,.72,.07))*float3(.70,1.43,1.24),.64);
+                    dot(_NereidSunRadiance.rgb,float3(.21,.72,.07))*float3(.84,1.10,1.16),.55);
                 bool gardenRay = _NereidGardenSunlight > .001 && _NereidSunRadiance.w > .001 &&
                     NereidRayThroughOpening(NereidSunFoot(_WorldSpaceCameraPos), NereidSunFoot(_WorldSpaceCameraPos+ray*marchLength));
 
@@ -131,7 +131,7 @@ Shader "Hidden/RAID/Volumetric Water"
                         if (opening > .008)
                             daylight += gardenLight * (_NereidSunRadiance.w * shadow *
                                 min(sunPhase + 1.9, 6.) * opening * NereidSunFolds(foot,_Time.y) *
-                                _NereidGardenSunlight * 19.);
+                                _NereidGardenSunlight * 11.);
                     }
 
                     float3 lamps = 0;
