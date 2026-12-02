@@ -22,11 +22,12 @@ namespace Raid.UI
         UiSettings draft;
         UiSettings previousWindow;
         List<Vector2Int> sizes;
-        bool inPause, pending, open;
+        bool inPause, pending, open, leaveAfterApply;
 #if !UNITY_EDITOR
         bool retriedExclusive;
+        float requestedAt;
 #endif
-        float deadline, requestedAt, savedFlash;
+        float savedFlash;
         GameObject lastFocus;
         readonly List<Selectable> navigation = new();
         SettingBinding[] bindings;
@@ -83,7 +84,7 @@ namespace Raid.UI
         }
         public void Open(bool paused)
         {
-            open=true;inPause=paused;pending=false;savedFlash=0;lastFocus=null;
+            open=true;inPause=paused;pending=false;leaveAfterApply=false;savedFlash=0;lastFocus=null;
             sizes=SettingsDisplay.Sizes();draft=app.Settings.Copy();
             SettingsDisplay.Validate(draft,sizes);
             pauseSurface.SetActive(paused);
@@ -114,13 +115,14 @@ namespace Raid.UI
         {
             for(int i=0;i<rows.Length;i++) {
                 var row=rows[i];var b=bindings[i];int v=b.Read();UiKit.Set(row.value,b.Format(v));
-                if(row.slider)row.slider.SetValueWithoutNotify(v);
+                if(row.slider){row.slider.interactable=!pending;row.slider.SetValueWithoutNotify(v);}
                 else {
-                    bool allow=i!=1 || draft.displayMode!=1;
+                    bool allow=!pending && (i!=1 || draft.displayMode!=1);
                     row.previous.interactable=allow && v>b.Minimum;
                     row.next.interactable=allow && v<b.Maximum();
                 }
             }
+            reset.interactable=!pending;
             apply.button.interactable=Dirty&&!pending;
             for(int i=0;i<navigation.Count;i++){
                 var item=navigation[i];var nav=item.navigation;nav.mode=Navigation.Mode.Explicit;
@@ -155,19 +157,13 @@ namespace Raid.UI
             previousWindow.displayMode=SettingsDisplay.ModeIndex;
             previousWindow.resolutionWidth=Screen.width;previousWindow.resolutionHeight=Screen.height;
             if(!PlayerPrefs.HasKey("RAIDUI.displayConfigured"))previousWindow.Save();
-            pending=true;requestedAt=Time.realtimeSinceStartup;deadline=requestedAt+15;
             SettingsDisplay.Apply(draft);
-            app.SettingsDialog(UiText.KeepVideo,UiText.VideoCountdown(15),UiText.Keep,UiText.CancelSettings,()=>{
 #if !UNITY_EDITOR
-                if(!SettingsDisplay.Matches(draft)){RollBack();return;}
-#endif
-                Save();Focus();
-            },RollBack);
-#if !UNITY_EDITOR
-            retriedExclusive=false;
-            app.confirmationView.accept.interactable=false;
-#endif
+            pending=true;retriedExclusive=false;requestedAt=Time.realtimeSinceStartup;
             Refresh();
+#else
+            Save();
+#endif
         }
         void RollBack()
         {
@@ -178,7 +174,8 @@ namespace Raid.UI
         public void Back()
         {
             if(!open)return;
-            if(pending || app.HasDialog){app.CancelConfirmation();return;}
+            if(pending){leaveAfterApply=true;return;}
+            if(app.HasDialog){app.CancelConfirmation();return;}
             if(!Dirty){app.LeaveSettings();return;}
             app.SettingsDialog(UiText.DiscardTitle,UiText.DiscardBody,UiText.Discard,UiText.ContinueEditing,app.LeaveSettings,Focus);
         }
@@ -192,20 +189,20 @@ namespace Raid.UI
         void Update()
         {
             if(!open)return;
+#if !UNITY_EDITOR
             if(pending){
                 float now=Time.realtimeSinceStartup;
-#if !UNITY_EDITOR
                 bool ready=SettingsDisplay.Matches(draft);
-                app.confirmationView.accept.interactable=ready && now-requestedAt>=.6f;
-                if(!ready && !retriedExclusive && draft.displayMode==0 && Application.isFocused && now-requestedAt>=1f){
+                if(ready && now-requestedAt>=.6f)Save();
+                else if(!ready && !retriedExclusive && draft.displayMode==0 && Application.isFocused && now-requestedAt>=1f){
                     // Windows can return to borderless while the previous swap chain is being released.
                     retriedExclusive=true;requestedAt=now;SettingsDisplay.Apply(draft);
                 }
-                if(!ready && now-requestedAt>=4f){app.CancelConfirmation();return;}
-#endif
-                if(now>=deadline){app.CancelConfirmation();return;}
-                UiKit.Set(app.confirmationView.description,UiText.VideoCountdown(Mathf.CeilToInt(deadline-now)));
+                else if(!ready && now-requestedAt>=4f)RollBack();
+                if(!pending && leaveAfterApply)app.LeaveSettings();
+                return;
             }
+#endif
             var events=EventSystem.current;
             if(!events||app.HasDialog)return;
             var keyboard=Keyboard.current;

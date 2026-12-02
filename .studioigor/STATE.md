@@ -1,9 +1,9 @@
 # studioigor - Underwater Fishing
 PROJECT: Underwater Fishing
 PHASE: 4 — Environment
-UPDATED: 2026-12-02 22:30
+UPDATED: 2026-12-02 23:34
 ## Now
-Художественная и техническая приёмка MM-04 по Windows Release и Art Review.
+Publish accepted change to main and archive the Windows release and Art Review.
 
 ## Open questions
 Плейтест экипажем через интернет с двух устройств и Steam-аккаунтов остаётся открытым.
@@ -33,3 +33,4 @@ UPDATED: 2026-12-02 22:30
 | 2026-12-02 21:04 | 4 — Environment | MM-02: экран создания Steam-сессии, подготовка лобби отдельно от запуска хоста. Реальный ID, копирование, отмена, поздний callback, вход и потеря лобби проверены в Windows; контрольная точка MM-01 сохранена. | Техническая и художественная приёмка MM-02. Пара Steam-аккаунтов требуется для двух сетевых сценариев. |
 | 2026-12-02 21:38 | 4 — Environment | MM-03 Join Session реализован. Проверены Windows Release и Unity Play Mode, ранний и поздний вход в действующее лобби MM-02 на одном Steam-аккаунте, отмена и повтор. | Приёмка MM-03: проверить общий мир и появление обоих водолазов с двух независимых Steam-аккаунтов. |
 | 2026-12-02 22:30 | 4 — Environment | MM-04: настройки главного меню и паузы. Проверены три оконных режима и откат, профили URP, звук, камера, перезапуск, независимость настроек локального хоста и клиента. Отчёт в Docs/MM-04. | Художественная и техническая приёмка MM-04 по Windows Release и Art Review. |
+| 2026-12-02 23:34 | 4 — Environment | MM-06 Windows Release verified, direct graphics apply, 183/183 EditMode. | Publish accepted change to main and archive the Windows release and Art Review. |

@@ -185,6 +185,7 @@ namespace Raid.UI
         }
         public void ShowPage(UiPage value)
         {
+            if(menu.exitDialog && menu.exitDialog.Visible)menu.exitDialog.DismissForNavigation();
             if(Page==UiPage.Terminal&&value!=UiPage.Terminal)terminal.Close();
             if (value != UiPage.None && CheatsOpen) CloseCheats();
             if(Page==UiPage.Settings && value!=Page) {
@@ -248,6 +249,7 @@ namespace Raid.UI
         }
         public void ClosePanel()
         {
+            if(menu.exitDialog.Visible){menu.exitDialog.Cancel();return;}
             if(confirmation.gameObject.activeSelf){CancelConfirmation();return;}
             if(Page==UiPage.Settings){menu.settings.Back();return;}
             if(Page==UiPage.JoinSession){ShowPage(UiPage.Main);return;}
