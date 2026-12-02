@@ -68,25 +68,25 @@ Shader "RAID/NEREID/Bathyal iris"
                 half radius=length(uv);
                 half angle=atan2(uv.y,uv.x);
                 half fibers=.48+.23*sin(19*angle+radius*5)+.13*cos(31*angle-radius*7);
-                half limbus=smoothstep(.78,1.0,radius);
+                half limbus=smoothstep(.84,1.0,radius);
                 half pupilY=abs(uv.y-.08*uv.x*uv.x+.025);
                 half mealBlink=1-smoothstep(.03,.44,abs(_NereidMantleResponse.y-.34));
                 half alert=saturate(_NereidMantleResponse.z+.64*_NereidMantleResponse.w);
                 half irisOpening=1+.49*mealBlink-.42*alert+.054*(_NereidMantleResponse.x-.5);
-                half aperture=1-smoothstep(.115,.169,pupilY/max(.045,irisOpening*(1-uv.x*uv.x/.68)));
-                aperture*=1-smoothstep(.74,.84,abs(uv.x));
+                half aperture=1-smoothstep(.055,.105,pupilY/max(.035,irisOpening*(1-uv.x*uv.x/.39)));
+                aperture*=1-smoothstep(.42,.58,abs(uv.x));
                 half3 iris=lerp(_BaseColor.rgb*(.47+.62*fibers),_VeinColor.rgb,limbus);
                 SurfaceData surface=(SurfaceData)0;
                 surface.albedo=lerp(iris,half3(.008,.009,.006),aperture);
                 surface.specular=half3(.020,.017,.013);surface.smoothness=.38;
                 surface.normalTS=half3(0,0,1);surface.occlusion=1;surface.alpha=1;
                 half ring=(1-smoothstep(.08,.22,abs(radius-.54)))*(1-aperture);
-                surface.emission=_EmissionColor.rgb*(.80+.12*fibers+.19*ring)*(1-aperture)*(1-limbus)*_NereidEyeResponse;
+                surface.emission=_EmissionColor.rgb*(1.22+.12*fibers+.15*ring)*(1-aperture)*(1-limbus)*_NereidEyeResponse;
                 half4 color=UniversalFragmentPBR(lighting,surface);
                 // Deep water retains a pale iris around the dark horizontal pupil.
                 color.rgb+=surface.albedo*.055+_BaseColor.rgb*ring*.035;
                 half bright=max(max(color.r,color.g),color.b);
-                color.rgb=color.rgb/(1+.45*bright);
+                color.rgb=color.rgb/(1+.18*bright);
                 color.rgb=MixFog(color.rgb,input.fog);return color;
             }
             ENDHLSL

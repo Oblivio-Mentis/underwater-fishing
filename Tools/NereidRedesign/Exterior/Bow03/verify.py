@@ -52,7 +52,21 @@ for name,mesh in geometries.items():
     if name.endswith("Eye"):
         for ids in a.pieces(len(points),faces[name]):
             iris=points[ids]
-            assert np.ptp(iris[:,2])>8 and np.ptp(iris[:,2])>2.45*np.ptp(iris[:,1])
+            long_axis=a.arm_surface.unit(np.array([0.,.38,1.]))
+            short_axis=np.array([0.,long_axis[2],-long_axis[1]])
+            assert np.ptp(iris@long_axis)>8 and np.ptp(iris@long_axis)>2.45*np.ptp(iris@short_axis)
+            body=fitted[a.NAMES[0]][:37*72]
+            body_faces=[p for p in faces[a.NAMES[0]] if max(p)<len(body)]
+            surface=BVHTree.FromPolygons(body.tolist(),body_faces)
+            side=np.sign(iris[:,0].mean())
+            offsets=[]
+            for x,y,z in iris:
+                skin=surface.ray_cast((side*45,y,z),(-side,0,0))[0]
+                assert skin is not None
+                offsets.append(side*(x-skin.x))
+            offsets=np.array(offsets).reshape(4,40)
+            assert np.all(offsets[0]<0) and np.all(offsets[1:]>0)
+            print(f"All 40 iris rim vertices rooted in {side:+.0f} flank; convex iris exposed.")
     source=bpy.data.scenes["Bow creature - living muscle relief"]
     obj=next(o for o in source.objects if o.get("nereid_anatomy_mesh")==name)
     key=obj.data.shape_keys.key_blocks["Fitted bathyal anatomy"]

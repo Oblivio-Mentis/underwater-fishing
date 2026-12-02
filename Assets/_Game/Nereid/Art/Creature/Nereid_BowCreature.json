@@ -11,14 +11,14 @@
   "mesh_count": 5,
   "triangles": 58964,
   "unity_bounds_min": [
-    -39.51744438010701,
+    -30.121706008911133,
     -22.21644904292748,
-    -0.5641835220546301
+    -9.762957145554308
   ],
   "unity_bounds_max": [
-    39.523539141566104,
-    22.228517346700446,
-    66.72489130434784
+    30.12498533412796,
+    24.281174937188602,
+    68.85650837359277
   ],
   "feeding_opening": {
     "centre": [
@@ -30,6 +30,7 @@
     "clear_height": 6,
     "clear_depth_end": 19.0
   },
-  "design": "Broad, tapering bathyal mantle. Ventral skirt and six arms carry its weight against the sand. Two dorsal arms embrace the bow; denticles remain recessed inside the feeding lumen.",
+  "design": "A rising longitudinal brow and flank folds follow the Bathyal-head Tripo sculpt. Six arms and the ventral skirt land at the bow, while the dorsal pair embraces the hull. The pupil is painted on the luminous cornea.",
+  "mantle_source_task": "01a238bc-522d-7e8e-a40f-9e93e4231504",
   "collar_datum_z": 19.0
 }

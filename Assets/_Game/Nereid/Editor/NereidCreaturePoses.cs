@@ -9,7 +9,7 @@ namespace Raid.Nereid.Editor
     public sealed class NereidCreaturePoses : AssetPostprocessor
     {
         const string CreaturePath = "Assets/_Game/Nereid/Art/Creature/Nereid_BowCreature.fbx";
-        public override uint GetVersion() => 12;
+        public override uint GetVersion() => 13;
 
         void OnPostprocessModel(GameObject imported)
         {
@@ -29,6 +29,8 @@ namespace Raid.Nereid.Editor
                 var lids=skin || lowerLid ? new Vector3[vertices.Length] : null;
                 var model = imported.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
                 var inverse = model.inverse;
+                var portIris=NereidBowProfile03.ToModel(new Vector3(0,7.86f,29.46f));
+                var starboardIris=NereidBowProfile03.ToModel(new Vector3(0,8.02f,29.25f));
                 for (int i = 0; i < vertices.Length; i++)
                 {
                     Vector3 displayed=model.MultiplyPoint3x4(vertices[i]);
@@ -58,10 +60,10 @@ namespace Raid.Nereid.Editor
                         anatomy.Add(new Vector4(along,flank,lateral,saddle));
                         if (lids!=null)
                         {
-                            float y=p.y-(side>0 ? 6.51f : 6.32f);
-                            float z=p.z-(side>0 ? 26.43f : 26.74f);
-                            y-=.15f*z;
-                            float opening=Mathf.Clamp01(1-z*z/(2.35f*2.35f));
+                            var iris=side>0 ? starboardIris : portIris;
+                            float y=(displayed.y-iris.y-.38f*(displayed.z-iris.z))/4.24f;
+                            float z=p.z-(side>0 ? 29.25f : 29.46f);
+                            float opening=Mathf.Clamp01(1-z*z/(2.08f*2.08f));
                             float lidBand=lowerLid ? -y : y;
                             float lid=opening*Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.03f,.30f,lidBand))*
                                 Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.3f,.62f,lidBand))*flank;

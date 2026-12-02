@@ -1,6 +1,7 @@
 """Bake the distant bow silhouette from the published close FBX in headless Blender."""
 import pathlib
 import bpy
+import bmesh
 import numpy as np
 from mathutils.bvhtree import BVHTree
 
@@ -21,6 +22,28 @@ for obj in list(bpy.context.scene.objects):
     mesh = obj.data
     mesh.calc_loop_triangles()
     total_near += len(mesh.loop_triangles)
+    if name in ("Skin","Dark"):
+        # The close source retains the retired scute islands inside the mantle
+        # so existing editable shape keys keep their indices. Those buried
+        # surfaces consume distance triangles without contributing a silhouette.
+        bm=bmesh.new()
+        bm.from_mesh(mesh)
+        remaining=set(bm.verts)
+        hidden=[]
+        while remaining:
+            island=[remaining.pop()]
+            for vertex in island:
+                for edge in vertex.link_edges:
+                    neighbour=edge.other_vert(vertex)
+                    if neighbour in remaining:
+                        remaining.remove(neighbour)
+                        island.append(neighbour)
+            if len(island) in ((21,24) if name=="Skin" else (13,)):
+                hidden.extend(island)
+        assert len(hidden)==(1050 if name=="Skin" else 546)
+        bmesh.ops.delete(bm,geom=hidden,context="VERTS")
+        bm.to_mesh(mesh)
+        bm.free()
     original = [v.co.copy() for v in mesh.vertices]
     transform = obj.matrix_world.copy()
     active_uv = [layer.name for layer in mesh.uv_layers]

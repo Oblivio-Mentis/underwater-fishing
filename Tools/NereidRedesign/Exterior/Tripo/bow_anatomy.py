@@ -5,7 +5,7 @@ from array import array
 from collections import defaultdict
 import numpy as np
 from mathutils.bvhtree import BVHTree
-from Tripo import arm_surface, bow_pleats as base
+from Tripo import arm_surface, bow_mantle_transfer, bow_pleats as base
 
 NAMES=("Nereid_CreatureSkin","Nereid_CreatureDark","Nereid_CreatureEye","Nereid_CreatureGill")
 HERE=Path(__file__).resolve().parent
@@ -64,10 +64,10 @@ def extend_tentacles(skin, rest, faces):
     # Bow space in metres. Only the dorsal pair embraces the working hull.
     # Three other pairs fan into the sand, with slack between each contact.
     paths=[
-        [(8.8,11.8,17.2),(11.5,13.7,9.4),(15.0,9.7,4.8),(16.0,2.4,2.7),(14.1,-3.8,4.2),(11.5,-5.0,7.9)],
-        [(10.5,6.1,22.8),(17.4,4.1,19.5),(24.5,-1.0,15.),(29.5,-14.5,16.0),(34.5,-21.8,22.0),(39.4,-21.9,28.6)],
-        [(7.6,-2.2,22.6),(10.7,-9.6,16.9),(16.8,-16.0,10.4),(23.8,-20.4,10.6),(27.1,-21.85,7.0),(24.8,-21.9,2.6)],
-        [(10.,-.5,29.3),(14.4,-2.7,35.8),(19.8,-9.2,42.6),(27.0,-17.5,46.2),(27.8,-21.8,51.3),(23.0,-21.9,55.0)]]
+        [(8.3,11.7,16.7),(9.6,14.3,7.0),(12.3,12.5,-1.6),(14.2,7.5,-6.8),(13.7,2.1,-6.9),(11.2,3.8,-3.0)],
+        [(10.3,-1.1,26.8),(16.0,-7.2,33.4),(21.2,-9.6,44.1),(26.5,-14.5,51.0),(29.2,-20.5,50.4),(24.7,-21.9,43.6)],
+        [(6.4,-4.8,23.5),(9.9,-12.1,25.0),(13.1,-18.1,30.5),(17.2,-20.8,30.2),(18.2,-21.9,25.9),(15.5,-21.9,22.9)],
+        [(9.9,1.4,32.1),(11.4,-4.1,41.6),(13.2,-8.7,51.6),(17.3,-17.6,58.4),(13.2,-21.8,64.9),(7.7,-21.9,65.6)]]
     arms=[ids for ids in pieces(len(skin),faces) if len(ids)==43*18]
     assert len(arms)==8
     for arm,indices in enumerate(arms):
@@ -172,6 +172,8 @@ def prepare(enlarged=True, arm_tags=None):
                 relief+=depth*(exp(-.65*d*d)-.46*exp(-((d+1.30)/.88)**2))
             normal=arm_surface.unit(np.array([(x-centre[0])/(rx*rx),(y-centre[1])/(ry*ry),0.]))
             p+=normal*along*relief
+    bow_mantle_transfer.sculpt(shell,pressure_body,smooth)
+    centers=shell.reshape(base.RINGS,base.SIDES,3).mean(axis=1)
     body_polys=[p for p in polys[NAMES[0]] if max(p)<len(shell)]
     tree=BVHTree.FromPolygons(shell.tolist(),body_polys)
     def surface(y,z,sign):
@@ -199,21 +201,30 @@ def prepare(enlarged=True, arm_tags=None):
                 # above the skin. Their clearance was amplified by the deep
                 # body fit. Embed them inside the new continuous folds.
                 for k,point in enumerate(p):
-                    axis=np.array([0.,5.3,point[2]])
+                    axis=np.array([0.,np.interp(point[2],centers[:,2],centers[:,1]),point[2]])
                     ray=arm_surface.unit(point-axis)
                     hit,_,_,_=tree.ray_cast(axis+24*ray,-ray)
                     if hit is None: raise ValueError(f"Unseated mantle fold at {point}")
-                    verts[ids[k]]=np.asarray(hit)-ray*(.49+.12*k/len(p))
+                    verts[ids[k]]=axis+(np.asarray(hit)-axis)*.54
             elif ocular:
                 source=np.array([side*7.13,7.34 if side>0 else 7.12,22.21 if side>0 else 22.27])
-                dest,n,up,t=surface(6.51 if side>0 else 6.32,26.43 if side>0 else 26.74,side)
-                # Two layered eyelids, dark socket, ochre iris and cephalopod horizontal pupil.
+                # The eyelids grow directly from the flank. The peripheral
+                # edge of the luminous iris lies inside the dermal socket.
                 local=p-source
-                deep=local[:,0]*side
-                vertical=local[:,1]*.83
-                aft=local[:,2]*2.33
-                y0=6.51 if side>0 else 6.32
-                z0=26.43 if side>0 else 26.74
+                vertical=local[:,1]*.90
+                aft=local[:,2]*2.05
+                vertical*=1.-.24*np.abs(aft)/2.
+                y0=8.02 if side>0 else 7.86
+                z0=29.25 if side>0 else 29.46
+                origin=pressure_body(np.array([[0.,y0,z0],[0.,y0+1.,z0]]))
+                eye_scale=origin[1,1]-origin[0,1]
+                def orbit(height,axial):
+                    # Author aperture tilt in model metres. The longitudinal
+                    # mantle slope must not tilt the cornea down on one side.
+                    z=z0+axial
+                    basis=pressure_body(np.array([[0.,0.,z],[0.,1.,z]]))
+                    world_y=origin[0,1]+height*eye_scale+.38*(basis[0,2]-origin[0,2])
+                    return surface((world_y-basis[0,1])/(basis[1,1]-basis[0,1]),z,side)
                 if name.endswith('Skin') or name.endswith('Gill'):
                     upper=name.endswith('Skin')
                     count=14 if upper else 10
@@ -221,29 +232,31 @@ def prepare(enlarged=True, arm_tags=None):
                     for j,r in enumerate(rings):
                         v=j/(len(rings)-1)
                         dome=sin(pi*v)**.77
-                        y=y0+(.04+.51*dome if upper else -.04-.34*dome)+.73*(v-.5)
-                        z=z0+(v-.5)*(4.75 if upper else 4.60)
-                        seat,n,up,t=surface(y,z,side)
+                        y=(.025+.48*dome if upper else -.025-.43*dome)
+                        z=(v-.5)*(4.17 if upper else 4.02)
+                        seat,n,up,t=orbit(y,z)
                         offsets=r-r.mean(0)
                         for k,delta in enumerate(offsets):
                             q=np.array([delta[0]*side,delta[1]])
                             q/=max(np.linalg.norm(q),.0001)
-                            gauge=(.07+.21*dome) if upper else (.046+.115*dome)
-                            verts[ids[j*count+k]]=seat+n*(-.15+.44*dome+gauge*1.39*q[0])+up*(gauge*q[1])
+                            gauge=(.065+.16*dome) if upper else (.047+.098*dome)
+                            verts[ids[j*count+k]]=seat+n*(-.13+.34*dome+gauge*1.72*q[0])+up*(gauge*q[1])
                 elif name.endswith('Dark') and np.ptp(p[:,2])>.5:
                     for k,point in enumerate(p):
-                        z=z0+(point[2]-c[2])*1.78
-                        y=y0+(point[1]-c[1])*.77+.15*(z-z0)
-                        seat,n,up,t=surface(y,z,side)
-                        verts[ids[k]]=seat+n*(.055+(point[0]-c[0])*side*.94)
+                        z=(point[2]-c[2])*1.60
+                        y=(point[1]-c[1])*.70
+                        seat,n,up,t=orbit(y,z)
+                        verts[ids[k]]=seat+n*(.035+(point[0]-c[0])*side*.74)
                 else:
                     if name.endswith('Dark'):
-                        vertical=-(p[:,2]-c[2])*.69
-                        aft=(p[:,1]-c[1])*2.42
-                        deep=deep+.11
+                        # The shader paints a single narrow pupil. Recess the
+                        # archived second pupil beneath the iris and its socket.
+                        vertical=-(p[:,2]-c[2])*.30
+                        aft=(p[:,1]-c[1])*.55
                     for k in range(len(p)):
-                        seat,n,_,_=surface(y0+vertical[k]+.15*aft[k],z0+aft[k],side)
-                        verts[ids[k]]=seat+n*(.33+deep[k]*1.50)
+                        seat,n,_,_=orbit(vertical[k],aft[k])
+                        depth=(-.042,.16,.28,.33)[k//40] if name.endswith('Eye') else -.18
+                        verts[ids[k]]=seat+n*depth
             elif name.endswith('Gill') and len(ids)==110 and abs(c[0])>4 and 24<c[2]<31 and c[1]>4:
                 # Keep the gill petals behind the eye, seated on the newly expanded side bank.
                 z=29.65+(c[2]-25.16)*.92
