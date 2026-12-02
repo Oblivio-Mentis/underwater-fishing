@@ -13,6 +13,7 @@ namespace Raid
         private readonly SyncVar<float> displayProgress=new();
         private readonly SyncVar<int> displayTarget=new(-1);
         public float DisplayProgress => displayProgress.Value;
+        internal InputAction RescueBinding => rescue;
         public int DisplayTargetOwnerId => displayTarget.Value;
         public override void OnStartNetwork() { motor=GetComponent<DiverMotor>(); }
         public override void OnStartClient()

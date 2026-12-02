@@ -20,6 +20,37 @@ namespace Raid.UI
         public string note;
         public float progress;
         public bool caution, idle;
+        public bool spatial;
+        public Transform anchor;
+        public Vector3 point;
+        public long targetId;
+        public bool fixedPoint;
+        public bool cargoProgress;
+        public UnityEngine.InputSystem.InputAction inputAction;
+        public HudHint BoundTo(UnityEngine.InputSystem.InputAction action)
+        {
+            inputAction = action;
+            return this;
+        }
+        public HudHint At(Transform target, Vector3 localPoint = default)
+        {
+            spatial = true;
+            anchor = target;
+            point = localPoint;
+            return this;
+        }
+        public HudHint AtPoint(Vector3 position, long id)
+        {
+            spatial = fixedPoint = true;
+            targetId = id;
+            point = position;
+            return this;
+        }
+        public HudHint WithCargoHold()
+        {
+            cargoProgress = true;
+            return this;
+        }
         public bool Empty => string.IsNullOrEmpty(first.label) && string.IsNullOrEmpty(note);
         public HudHint(Mark symbol, HudBinding first = default, HudBinding second = default, HudBinding third = default, string note = null) : this()
         { this.symbol = symbol; this.first = first; this.second = second; this.third = third; this.note = note; }

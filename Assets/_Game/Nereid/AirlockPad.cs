@@ -11,8 +11,12 @@ namespace Raid.Nereid
         public string Caption => CanRequest?(Sea?"Затопить · выход в море":"Осушить · вход на борт"):(RaidWorld.Instance==null?"Шлюз":RaidWorld.Instance.Airlock.Caption);
 
         public static AirlockPad Aimed(DiverMotor diver,Camera camera)
+            => Aimed(diver,camera,out _);
+
+        internal static AirlockPad Aimed(DiverMotor diver,Camera camera,out RaycastHit hit)
         {
-            if(diver==null || camera==null || diver.IsDead || !Physics.Raycast(camera.transform.position,camera.transform.forward,out var hit,Reach,~0,QueryTriggerInteraction.Ignore))return null;
+            hit=default;
+            if(diver==null || camera==null || diver.IsDead || !Physics.Raycast(camera.transform.position,camera.transform.forward,out hit,Reach,~0,QueryTriggerInteraction.Ignore))return null;
             return hit.collider.GetComponent<AirlockPad>();
         }
 

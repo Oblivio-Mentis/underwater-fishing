@@ -188,7 +188,7 @@ namespace Raid
             report.Check(RackParcelCount==0 && pockets.All(i=>gear.InventionInSlot(i).count==0),"Clicking a locked product left both the chute and inventory empty.");
             await Denied("charge","The server rejected a locked product even when the reticle matched its cell.");
             await Aim(trap.id);
-            await ReadProduct(trap.id,"ЛКМ · Получить");
+            await ReadProduct(trap.id,"Готов к выдаче");
             const string other="magnet";
             await Denied(other,"The server rejected a different researched item while the reticle pointed at the trap.");
             await RackKey(Key.E);
@@ -226,12 +226,12 @@ namespace Raid
                     team.techPurchases.Add(new TechPurchase{item="trap",upgrade="limit",rank=2});
                     Publish();
                     await WaitRackUi(()=>view.TechRank("trap","limit")==2,"team limit increased to four with the matching rank");
-                    await ReadProduct(trap.id,"ЛКМ · Получить");
+                    await ReadProduct(trap.id,"Готов к выдаче");
                 }
             }
             report.Check(gear.StoreBall() && gear.HasBallInSlot(ballSlot),"Replaced the ball into the free first ordinary pocket.");
             await Aim(other);
-            await ReadProduct(other,"ЛКМ · Получить");
+            await ReadProduct(other,"Готов к выдаче");
             report.Check(Vector3.Distance(RackProductPosition(trap.id),RackProductPosition(other))>.10f,
                 "The second researched product is in a physically different display cell.");
             await CaptureRackUi(folder,"06-second-product-aim.png");
@@ -575,7 +575,7 @@ namespace Raid
             host.Teleport(rack.position+rack.forward*1.77f+rack.right*.23f-Vector3.up*.65f);
             await WaitRackUi(()=>host.IsInside && gear.InventionInSlot(ballSlot).count==0,"only one free pocket at the cabinet");
             await Aim("charge");
-            await ReadProduct("charge","ЛКМ · Получить");
+            await ReadProduct("charge","Готов к выдаче");
             int firstSerial=vendingSequence, peakOrders=0;
             for(int click=0;click<5;click++)
             {
