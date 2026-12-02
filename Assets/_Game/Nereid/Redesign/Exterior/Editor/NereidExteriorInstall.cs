@@ -16,7 +16,6 @@ namespace Raid.Nereid.Editor
         const string Hull = "Assets/_Game/Nereid/ShipRebuild/Prefabs/Hull/PressureHull.prefab";
         const string OldEnvelope = "Assets/_Game/Nereid/ShipRebuild/OceanEnvelope/NereidOceanEnvelope.prefab";
         const string Font = "Assets/_Game/UI/Overhaul/Fonts/PTSans-SDF.asset";
-        const string MantleProxies = ArtDirectory + "/Editor/Mantle distance proxies.asset";
         const string MantlePrefix = "Outer mantle lobe ";
         const string FarObject = "Distant silhouette";
 
@@ -107,8 +106,6 @@ namespace Raid.Nereid.Editor
         internal static void BakeDistanceMesh(GameObject root)
         {
             var previous = root.transform.Find(FarObject);
-            var proxies = AssetDatabase.LoadAssetAtPath<Mesh>(MantleProxies);
-            if (!proxies || proxies.subMeshCount != 6) throw new InvalidDataException("Missing six authored exterior mantle distance proxies.");
             var close = new List<Renderer>();
             var ordered = new List<Material>();
             var buckets = new Dictionary<Material, List<CombineInstance>>();
@@ -119,6 +116,13 @@ namespace Raid.Nereid.Editor
                 var renderer = filter.GetComponent<MeshRenderer>();
                 var mesh = filter.sharedMesh;
                 if (!mesh || !renderer || !renderer.enabled) continue;
+                // Old art sources can still contain the six proxy lobes. The octopus now
+                // supplies its own continuous skin and collision at both detail levels.
+                if (mesh.name.StartsWith(MantlePrefix, StringComparison.Ordinal))
+                {
+                    filter.gameObject.SetActive(false);
+                    continue;
+                }
                 GameObjectUtility.SetStaticEditorFlags(filter.gameObject,
                     GameObjectUtility.GetStaticEditorFlags(filter.gameObject) | StaticEditorFlags.BatchingStatic);
                 close.Add(renderer);
@@ -132,15 +136,7 @@ namespace Raid.Nereid.Editor
                         buckets.Add(mat, elements = new List<CombineInstance>());
                         ordered.Add(mat);
                     }
-                    bool mantle = mesh.name.StartsWith(MantlePrefix, StringComparison.Ordinal);
-                    int section = i;
-                    if (mantle)
-                    {
-                        if (mesh.subMeshCount != 1 || !int.TryParse(mesh.name.Substring(MantlePrefix.Length), out int lobe) || lobe < 1 || lobe > 6)
-                            throw new InvalidDataException("Invalid mantle mesh for the distance bake: " + mesh.name);
-                        section = lobe - 1;
-                    }
-                    elements.Add(new CombineInstance {mesh = mantle ? proxies : mesh, subMeshIndex = section, transform = toRoot * filter.transform.localToWorldMatrix});
+                    elements.Add(new CombineInstance {mesh = mesh, subMeshIndex = i, transform = toRoot * filter.transform.localToWorldMatrix});
                 }
             }
             var submeshes = new List<CombineInstance>();
