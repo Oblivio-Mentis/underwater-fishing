@@ -249,7 +249,9 @@ namespace Raid.Nereid
             if(mark.prop=="ball")world.StageBallTrial(feet+Vector3.forward*.85f);
             if(mark.prop=="large")
             {
-                featured=FindObjectsByType<FishActor>().Single(f=>f.depthTier==mark.depth && f.SpeciesId=="Sailray");
+                featured = FishActor.ServerSchool.Where(f => f && f.depthTier == mark.depth && f.SpeciesId == "Sailray")
+                    .OrderBy(f => (f.transform.position - look).sqrMagnitude).FirstOrDefault();
+                if (!featured) throw new InvalidOperationException("The generated coast has no Sailray for this portrait.");
             }
             yield return null;
             owner.LookAtConsole(look);
