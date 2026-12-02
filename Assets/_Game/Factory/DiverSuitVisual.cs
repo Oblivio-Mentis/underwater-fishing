@@ -251,7 +251,7 @@ namespace Raid
             var motion=fall>.1f?Action.Knockdown:throwFollow>0?Action.Throw:reach>.01f?Action.PressPanel:draw>0?Action.SwapEquipment:
                 cuddling?Action.PetGosha:ball?(wind>.01f?Action.WindThrow:Action.HoldBall):
                 salvage!=null?Action.CarrySalvage:shownFish!=null||heldKind!=null?Action.CarryFish:kick>.01f?Action.Shoot:
-                helper||tool.HookedFish!=null?Action.Reel:gun.gameObject.activeSelf?Action.Harpoon:
+                helper?Action.CarrySalvage:gun.gameObject.activeSelf && tool.WindingLine?Action.Reel:gun.gameObject.activeSelf?Action.Harpoon:
                 !diver.IsWalking?Action.Swim:run>.15f?Action.Sprint:speed>.1f?Action.Walk:Action.Idle;
             ApplyAppearance(motion,dt);
         }
@@ -277,23 +277,23 @@ namespace Raid
             var aim=yaw*Quaternion.Euler(Mathf.Clamp(diver.ViewPitch,-80,80)+lowered-kick*5,run*-16f,run*(8f+beat*3f));
             var shoulders=(arms[0].Upper.position+arms[1].Upper.position)*.5f;
             gun.SetPositionAndRotation(shoulders+yaw*(Vector3.right*(.095f-run*.026f)-Vector3.up*(.115f+run*.048f))
-                +aim*new Vector3(0,beat*stride*.008f+idle*.002f,.143f-kick*.035f),aim);
+                +aim*new Vector3(0,beat*stride*.008f+idle*.002f,.268f-kick*.035f),aim);
             shuttle.localPosition=Vector3.back*kick*.028f;
-            ReachGrip(arms[1],gun.TransformPoint(V(.022f,-.103f,-.087f)),aim*Quaternion.Euler(0,-12,-66),
-                yaw*V(.78f,-.75f,-.42f));
+            ReachGrip(arms[1],gun.TransformPoint(avatar.triggerWrist),aim*Quaternion.Euler(avatar.triggerAngles),
+                yaw*V(.78f,-.75f,-.42f), true);
             if(reach<.015f)
             {
                 arms[0].Upper.position+=yaw*(avatar.movingSupportShoulder*stride);
                 var pole=Vector3.Lerp(V(-.41f,-1.17f,-.4f),avatar.movingSupportPole,stride);
-                ReachGrip(arms[0],gun.TransformPoint(V(-.034f,-.047f,.117f)),aim*Quaternion.Euler(-9,9,64),yaw*pole);
+                ReachGrip(arms[0],gun.TransformPoint(avatar.supportWrist),aim*Quaternion.Euler(avatar.supportAngles),yaw*pole,true);
             }
         }
 
-        static void ReachGrip(Limb arm,Vector3 grip,Quaternion handRotation,Vector3 elbowPole)
+        static void ReachGrip(Limb arm,Vector3 grip,Quaternion handRotation,Vector3 elbowPole,bool wristSocket=false)
         {
             var shoulder=arm.Upper.position;
             float upper=arm.Lower.localPosition.magnitude,lower=arm.End.localPosition.magnitude;
-            var target=grip-handRotation*V(0,0,.042f);
+            var target=wristSocket ? grip : grip-handRotation*V(0,0,.042f);
             var axis=(target-shoulder).normalized;
             float reach=Mathf.Clamp(Vector3.Distance(shoulder,target),Mathf.Abs(upper-lower)+.001f,upper+lower-.001f);
             float along=(upper*upper-lower*lower+reach*reach)/(2*reach);

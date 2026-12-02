@@ -85,9 +85,9 @@ MonoBehaviour:
   shoulderTravel: 0.045
   restingWrist: {x: 0.22, y: -0.215, z: 0.37}
   deckRestingWrist: {x: 0.24, y: -0.265, z: 0.32}
-  supportWrist: {x: -0.126, y: 0.018, z: 0.105}
+  supportWrist: {x: -0.118, y: 0.019, z: 0.164}
   supportAngles: {x: 30.55, y: 52.87, z: 157.55}
-  triggerWrist: {x: 0.059, y: -0.049, z: -0.249}
+  triggerWrist: {x: 0.061, y: -0.044, z: -0.251}
   triggerAngles: {x: 1.9, y: -6.82, z: -90.95}
   cooperativeGripOffset: {x: 0.062, y: -0.071, z: 0.094}
   harpoonHip: {x: 0.267, y: -0.198, z: 0.352}
@@ -107,42 +107,49 @@ MonoBehaviour:
   cradleScale: 0.64
   motions:
   - action: 0
-    clip: {fileID: 7400000, guid: 98eefc46de016db40b11c6a708ade893, type: 2}
+    clip: {fileID: 7400000, guid: 5d4c306333039504489e07330dce2b8c, type: 2}
     speed: 1
-    holdPose: 1
-    normalizedPose: 0.33
   - action: 1
     clip: {fileID: 7400000, guid: bd8f7da8e7b5e1b4c84e316f181ffc7c, type: 2}
     speed: 1
   - action: 2
     clip: {fileID: 7400000, guid: bd8f7da8e7b5e1b4c84e316f181ffc7c, type: 2}
     speed: 1
+  - action: 3
+    clip: {fileID: 7400000, guid: 5d4c306333039504489e07330dce2b8c, type: 2}
+    speed: 1
   - action: 4
-    clip: {fileID: 7400000, guid: 98eefc46de016db40b11c6a708ade893, type: 2}
+    clip: {fileID: 7400000, guid: a328490a35e229e4fb32f4ce7dfd593e, type: 2}
     speed: 1
   - action: 5
-    clip: {fileID: 7400000, guid: 98eefc46de016db40b11c6a708ade893, type: 2}
+    clip: {fileID: 7400000, guid: 8040167dc8fe3db43b415220f9fb40e6, type: 2}
     speed: 1
   - action: 6
-    clip: {fileID: 7400000, guid: 98eefc46de016db40b11c6a708ade893, type: 2}
+    clip: {fileID: 7400000, guid: 288c50e6473a54c4eae93c93ab97fca7, type: 2}
     speed: 1
   - action: 7
-    clip: {fileID: 7400000, guid: 98eefc46de016db40b11c6a708ade893, type: 2}
+    clip: {fileID: 7400000, guid: d2e86fd72fd988f409fa78596b18f966, type: 2}
     speed: 1
   - action: 8
-    clip: {fileID: 7400000, guid: 98eefc46de016db40b11c6a708ade893, type: 2}
+    clip: {fileID: 7400000, guid: 25e34bbb2cf44e4498f0ae65fd2e6a11, type: 2}
     speed: 1
   - action: 9
-    clip: {fileID: 7400000, guid: 98eefc46de016db40b11c6a708ade893, type: 2}
+    clip: {fileID: 7400000, guid: 25e34bbb2cf44e4498f0ae65fd2e6a11, type: 2}
     speed: 1
   - action: 10
-    clip: {fileID: 7400000, guid: 98eefc46de016db40b11c6a708ade893, type: 2}
+    clip: {fileID: 7400000, guid: 25e34bbb2cf44e4498f0ae65fd2e6a11, type: 2}
     speed: 1
   - action: 11
-    clip: {fileID: 7400000, guid: 98eefc46de016db40b11c6a708ade893, type: 2}
+    clip: {fileID: 7400000, guid: 32c7ee9aa8972b0459cf9b3d70ee940d, type: 2}
+    speed: 1
+  - action: 12
+    clip: {fileID: 7400000, guid: f332043f1d45c5841a4e016ced83ec36, type: 2}
     speed: 1
   - action: 13
-    clip: {fileID: 7400000, guid: 98eefc46de016db40b11c6a708ade893, type: 2}
+    clip: {fileID: 7400000, guid: 5d4c306333039504489e07330dce2b8c, type: 2}
+    speed: 1
+  - action: 14
+    clip: {fileID: 7400000, guid: 25e34bbb2cf44e4498f0ae65fd2e6a11, type: 2}
     speed: 1
   - action: 15
     clip: {fileID: 7400000, guid: ba676633e8692ef41945f93574fd2162, type: 2}

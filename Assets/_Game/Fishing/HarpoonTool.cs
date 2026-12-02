@@ -219,6 +219,7 @@ namespace Raid
                 return _reelHeld && Time.unscaledTime-_lastControls<tuning.inputTimeout;
             }
         }
+        internal bool WindingLine => _reelingActive.Value;
         public bool IsAssisted => _assistant.Value != null;
 
         private void Awake()

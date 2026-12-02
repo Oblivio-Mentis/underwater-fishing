@@ -93,6 +93,15 @@ namespace Raid
         Transform[] bones;
         Vector3[] restPositions, restScales;
         Quaternion[] restRotations;
+        [Header("Finger animation")]
+        [Tooltip("Seconds to blend the glove from its displayed shape into a newly selected grip.")]
+        [Range(.02f,.25f)] public float fingerSettleTime = .12f;
+
+        // Only fingers cross-fade. The gun and both IK wrists stay on their sockets during the blend.
+        Transform[] fingerBones;
+        Quaternion[] previousFingers, blendFrom;
+        float fingerBlendDuration, fingerBlendTime;
+        bool fingersSampled;
         Motion playing;
         float elapsed;
         internal static readonly Quaternion DownwardSegment = Quaternion.LookRotation(Vector3.down, Vector3.forward);
@@ -107,6 +116,11 @@ namespace Raid
             if (!model.TryGetComponent<Animator>(out _))
                 model.gameObject.AddComponent<Animator>();
             bones = model.GetComponentsInChildren<Transform>(true);
+            fingerBones = Array.FindAll(bones, t =>
+                (leftArm.end && t != leftArm.end && t.IsChildOf(leftArm.end)) ||
+                (rightArm.end && t != rightArm.end && t.IsChildOf(rightArm.end)));
+            previousFingers = new Quaternion[fingerBones.Length];
+            blendFrom = new Quaternion[fingerBones.Length];
             restPositions = new Vector3[bones.Length];
             restScales = new Vector3[bones.Length];
             restRotations = new Quaternion[bones.Length];
@@ -134,7 +148,7 @@ namespace Raid
 
         internal void BeginPose()
         {
-            if (playing == null) return;
+            if (!fingersSampled) return;
             for (int i = 0; i < bones.Length; i++)
             {
                 bones[i].SetLocalPositionAndRotation(restPositions[i], restRotations[i]);
@@ -147,14 +161,34 @@ namespace Raid
             Motion next = null;
             foreach (var motion in motions)
                 if (motion != null && motion.action == action && motion.clip != null) { next = motion; break; }
+            if (fingerBones == null) return;
+            if (playing != next)
+            {
+                Array.Copy(previousFingers, blendFrom, previousFingers.Length);
+                bool release = action == Action.Shoot || action == Action.Throw;
+                fingerBlendDuration = !fingersSampled ? 0f : release ? .022f : fingerSettleTime;
+                fingerBlendTime = 0f;
+            }
             elapsed = playing == next ? elapsed + dt : 0;
             playing = next;
-            if (next == null) return;
-            float duration = next.clip.length;
-            float sample = elapsed * next.speed;
-            if (duration > 0) sample = next.clip.isLooping ? Mathf.Repeat(sample, duration) : Mathf.Min(sample, duration);
-            if (next.holdPose) sample = next.normalizedPose * duration;
-            next.clip.SampleAnimation(model.gameObject, sample);
+            if (next != null)
+            {
+                float duration = next.clip.length;
+                float sample = elapsed * next.speed;
+                if (duration > 0) sample = next.clip.isLooping ? Mathf.Repeat(sample, duration) : Mathf.Min(sample, duration);
+                if (next.holdPose) sample = next.normalizedPose * duration;
+                next.clip.SampleAnimation(model.gameObject, sample);
+            }
+            fingerBlendTime += dt;
+            bool blending = fingerBlendTime < fingerBlendDuration;
+            float weight = blending ? Mathf.SmoothStep(0f, 1f, fingerBlendTime / fingerBlendDuration) : 1f;
+            for (int i = 0; i < fingerBones.Length; i++)
+            {
+                var joint = fingerBones[i];
+                if (blending) joint.localRotation = Quaternion.Slerp(blendFrom[i], joint.localRotation, weight);
+                previousFingers[i] = joint.localRotation;
+            }
+            fingersSampled = true;
         }
     }
 }

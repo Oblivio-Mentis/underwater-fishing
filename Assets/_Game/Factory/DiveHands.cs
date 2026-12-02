@@ -251,7 +251,7 @@ namespace Raid
                 cuddling?Action.PetGosha:ball?(wind>.01f?Action.WindThrow:Action.HoldBall):
                 heldKind!=null?(chargeWind>.01f?Action.WindThrow:Action.CarryFish):
                 salvage!=null?Action.CarrySalvage:caught!=null?Action.CarryFish:
-                shot>0?Action.Shoot:grip||equipment.HookedFish!=null?Action.Reel:ranged?(aim>.1f?Action.Aim:Action.Harpoon):
+                shot>0?Action.Shoot:grip?Action.CarrySalvage:ranged && equipment.WindingLine?Action.Reel:ranged?(aim>.1f?Action.Aim:Action.Harpoon):
                 !actor.IsWalking?Action.Swim:stride.Running>.15f?Action.Sprint:
                 stride.Moving?Action.Walk:Action.Idle;
             avatar.FinishPose(motion,dt);
