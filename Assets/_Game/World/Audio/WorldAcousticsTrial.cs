@@ -22,6 +22,7 @@ namespace Raid
         sealed class Report
         {
             public string role, rockCollider, hullCollider, lastAction;
+            public Vector3 hullDryPoint, hullWetPoint;
             public bool rockBlocked, pressureRan;
             public int preemptions, dangerStarts, requestedShots, audibleShots;
             public float largestChamberWetnessStep;
@@ -99,16 +100,7 @@ namespace Raid
         void MeasureSolids()
         {
             var vessel = NereidVessel.Active;
-            if (vessel)
-            {
-                foreach (var wall in vessel.GetComponentsInChildren<BoxCollider>())
-                {
-                    if (wall.isTrigger || !wall.enabled || wall.name.IndexOf("bulkhead",StringComparison.OrdinalIgnoreCase)<0 &&
-                        wall.name.IndexOf("hull",StringComparison.OrdinalIgnoreCase)<0 &&
-                        wall.name.IndexOf("port wall",StringComparison.OrdinalIgnoreCase)<0) continue;
-                    if (CrossCollider(wall)) { report.hullCollider=wall.name; break; }
-                }
-            }
+            if (vessel) MeasureHull(vessel);
             var reef = ProceduralReef.Active;
             if (!reef) return;
             foreach (var rock in reef.GetComponentsInChildren<MeshCollider>())
@@ -134,14 +126,36 @@ namespace Raid
             }
         }
 
-        bool CrossCollider(BoxCollider wall)
+        void MeasureHull(NereidVessel vessel)
         {
-            var size=wall.size;
-            Vector3 normal=size.x<=size.z && size.x<=size.y ? Vector3.right : size.y<=size.z ? Vector3.up : Vector3.forward;
-            float half=Vector3.Dot(normal,size)*.5f;
-            Vector3 a=wall.transform.TransformPoint(wall.center-normal*half)-wall.transform.TransformDirection(normal);
-            Vector3 b=wall.transform.TransformPoint(wall.center+normal*half)+wall.transform.TransformDirection(normal);
-            return wall.Raycast(new Ray(a,(b-a).normalized),out _,(b-a).magnitude) && WorldAcoustics.Obstructed(a,b,scratch);
+            // Probe the authored dry/wet boundary from the ocean side. The outer rooms use
+            // MeshColliders named for individual modular panels, not a single named hull box.
+            var t = vessel.transform;
+            foreach (float y in new[] {1.5f, 2.8f, 4.5f})
+            for (float z=-30f; z<=18; z+=2.5f)
+            for (int sign=-1; sign<=1; sign+=2)
+            {
+                var axis = sign*t.right;
+                var inside = t.TransformPoint(new Vector3(0,y,z));
+                if (WorldAcoustics.Wetness(inside) > .01f || chamber.Contains(inside)) continue;
+                var outside = inside + axis*40f;
+                var faces = Physics.RaycastAll(outside, -axis, 40f, 1, QueryTriggerInteraction.Ignore);
+                foreach (var face in faces)
+                {
+                    if (!face.transform.IsChildOf(t) || face.transform.IsChildOf(chamber.transform)) continue;
+                    foreach (float span in new[] {.7f, 1.4f, 2.5f, 4f})
+                    {
+                        var a=face.point-axis*span;
+                        var b=face.point+axis*span;
+                        if (WorldAcoustics.Wetness(a) > .01f || WorldAcoustics.Wetness(b) < .99f ||
+                            !WorldAcoustics.Obstructed(b,a,scratch) ||
+                            !face.collider.Raycast(new Ray(b,-axis),out _,span*2)) continue;
+                        report.hullCollider=face.collider.name;
+                        report.hullDryPoint=a;report.hullWetPoint=b;
+                        return;
+                    }
+                }
+            }
         }
 
         IEnumerator Cycle(RaidWorld world,DiverMotor owner)
