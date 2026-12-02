@@ -1,0 +1,13 @@
+Встроенный ImageGen. Первый источник — Fish_or_Be_Fished_Main_Menu_Reference.png. Для второго и третьего запросов источником служил результат первого.
+
+1. Clean art
+
+Precise object edit of the provided approved 16:9 production painting. Deliver a full bleed landscape 16:9 pixel-registered clean art plate for compositing. Erase ALL typography in the left third (English title, all five Russian lines, thin vertical white selection dash) and seamlessly fill only their pixels with the immediate neighbouring underwater colors and texture. Keep every other element, framing, position and silhouette unchanged: the beautiful painterly polygon-faceted navy and teal kraken, right-side huge head, cyan eyes with vertical pupils, exact tentacle curls, turquoise edge light, softly radiant upper water, seabed and layered mist. The left stays empty dark teal ocean with natural texture. No UI, type, letters, inscriptions, symbols or watermark. Match the reference pixel for pixel everywhere outside the text. Do not zoom or reframe.
+
+2. Closed eyelids
+
+Exact registered clean plate edit for 2D rigging. In this approved faceted deep-ocean painting change ONLY the visible two eyes of the kraken: show a frame with both eyelids fully CLOSED as if halfway through a calm natural blink, softly raised lower lids and upper lids joined, no iris or turquoise eye light remaining. Lids are dark teal polygonal painted skin continuing from the eye sockets, with a precise dark curved horizontal/diagonal contact seam. Keep exact positions and sizes of eye sockets, original framing 16:9, identical facial facets, body, tentacles and colors, entire remainder identical. No text. For a registered local texture patch.
+
+3. Water
+
+Production background clean plate from same 16:9 image for 2D layer compositing. Erase the entire octopus, its head and ALL its tentacles everywhere; replace those pixels with continuous empty underwater water column / wispy lower haze. Precisely preserve reference framing, muted cold teal palette, exact position/brightness of top sunlight and softly illuminated surface and shafts, left-side negative space and bottom edge faceted rock silhouettes. Match original neighboring colors where the creature vanishes. No creature silhouettes or traces, no figure, no focal object, no type, text, letters, graphics, HUD, fish, or vegetation. Wide registered landscape game background, quiet low poly painterly water, with rocks confined to bottom edge.

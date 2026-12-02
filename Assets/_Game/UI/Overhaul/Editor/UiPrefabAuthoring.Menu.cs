@@ -39,6 +39,7 @@ namespace Raid.UI.Editor
             BuildPause(view, Page(UiPage.Pause));
             BuildSettings(view, Page(UiPage.Settings));
             view.pages = pages.ToArray(); view.pageKeys = keys.ToArray();
+            AuthorKrakenMenu(view);
             return Save(root.gameObject, "MenuView");
         }
 

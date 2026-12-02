@@ -22,6 +22,7 @@ namespace Raid.UI
         public UiCrewRowView[] crewRows;
         public UiSettingRowView[] settingRows;
         public UiSoundFeedback sound;
+        public MainMenuPresentation presentation;
         UiPage page;
         bool createIntent = true, localTest;
         readonly List<SettingBinding> bindings = new();
@@ -77,7 +78,12 @@ namespace Raid.UI
         public void Open(UiPage value)
         {
             page = value;
-            for (int i = 0; i < pages.Length; i++) Active(pages[i], i < pageKeys.Length && pageKeys[i] == value);
+            for (int i = 0; i < pages.Length; i++)
+            {
+                if (presentation && i < pageKeys.Length && pageKeys[i] == UiPage.Main) continue;
+                Active(pages[i], i < pageKeys.Length && pageKeys[i] == value);
+            }
+            if (presentation) presentation.Open(value, App.Context.Connected);
             Active(back, value != UiPage.Main);
             Set(title, value switch
             {

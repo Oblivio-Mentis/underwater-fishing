@@ -152,7 +152,7 @@ namespace Raid.UI
             confirmationView.sound?.PlayOpen();
             SetCursor();EventSystem.current?.SetSelectedGameObject(cancelConfirmationButton);
         }
-        void CancelConfirmation() { confirmAction=null;confirmation.gameObject.SetActive(false);foreach(var group in modalGroups)if(group!=null)group.interactable=true;if(Page==UiPage.None)Context.SelectedConsole=null;UiInputGate.ResumeAt=Time.unscaledTime+.15f;SetCursor(); }
+        void CancelConfirmation() { confirmAction=null;confirmation.gameObject.SetActive(false);foreach(var group in modalGroups)if(group!=null)group.interactable=true;if(Page==UiPage.None)Context.SelectedConsole=null;UiInputGate.ResumeAt=Time.unscaledTime+.15f;SetCursor();if(Page==UiPage.Main)menu.presentation?.RestoreFocus(); }
         public void ShowPage(UiPage value)
         {
             if(Page==UiPage.Terminal&&value!=UiPage.Terminal)terminal.Close();
@@ -175,7 +175,11 @@ namespace Raid.UI
             shade.gameObject.SetActive(value!=UiPage.None&&!computerSurface);
             hud.Root.gameObject.SetActive(Context.Connected && (value==UiPage.None || computerSurface));
             if(!computerSurface && !(wasMonitor && value==UiPage.None))UiInputGate.ResumeAt=Time.unscaledTime+.15f;
-            SetCursor();EventSystem.current?.SetSelectedGameObject(null);
+            SetCursor();
+            if (value == UiPage.Main && menu.presentation && Context.Session) menu.presentation.RestoreFocus();
+            else if ((value == UiPage.Connection || value == UiPage.Settings) && menu.presentation)
+                EventSystem.current?.SetSelectedGameObject(menu.back.gameObject);
+            else EventSystem.current?.SetSelectedGameObject(null);
             if(Context.Connected && value==UiPage.Terminal)terminal.Refresh();if(Context.Connected&&value==UiPage.Cargo)cargo.Refresh();
             if(value==UiPage.SkillTree)skills.Refresh();
             Canvas.ForceUpdateCanvases();
