@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7245e244697492b98e70b8df97f21d4, type: 3}
+  m_Name: Style
+  m_EditorClassIdentifier:
+  water: {fileID: 2800000, guid: 0ef99728e450dbb4f99b29111420511f, type: 3}
+  atlas: {fileID: 2800000, guid: c35497054f7d0d44493d7f9c3b527b52, type: 3}
+  shader: {fileID: 4800000, guid: 67ee4c910a944433829dce73b66ce832, type: 3}
+  edge: {r: 0.00392, g: 0.05098, b: 0.0902, a: 1}
+  waterLight: {r: 0.02353, g: 0.16863, b: 0.23922, a: 1}
+  coreLight: {r: 0.05490, g: 0.30196, b: 0.4, a: 1}
+  coreStrength: 1
+  ringStrength: 1
+  ringWidth: 1
+  orbitSeconds: 22
+  radius: 0.326
+  wander: 0.009
+  fishScale: 1
+  haloStrength: 1
+  haloWidth: 1
+  rayCount: 6
+  rayStrength: 1
+  rayWidth: 1
+  rayPeriod: 18
+  raySwayDegrees: 8
+  rayPhase: 0
+  particles: 48
+  size: {x: 3, y: 10}
+  speed: {x: 7, y: 17}
+  opacity: 0.55
