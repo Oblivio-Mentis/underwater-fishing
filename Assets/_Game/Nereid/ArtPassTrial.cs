@@ -233,7 +233,7 @@ namespace Raid.Nereid
             }
             var inventory=owner.GetComponent<HarpoonTool>();
             int slot = mark.prop == "gloves" ? 1 : 0;
-            if (inventory.ActiveSlot != slot) inventory.SelectSlot(slot);
+            if (inventory.ActiveSlot != slot) inventory.DefenseFixtureSelect(slot);
             ShipConsole station=null;
             FishActor featured=null;
             if(!string.IsNullOrEmpty(mark.station))
@@ -338,7 +338,7 @@ namespace Raid.Nereid
                 yield return Await("Owned hand pose", () =>
                 {
                     if (inventory.ActiveSlot == slot) return true;
-                    inventory.SelectSlot(slot);
+                    inventory.DefenseFixtureSelect(slot);
                     return false;
                 }, 5);
                 yield return new WaitForSecondsRealtime(.55f);
