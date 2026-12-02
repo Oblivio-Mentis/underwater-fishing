@@ -363,6 +363,21 @@ namespace Raid.Nereid
                 yield return Await("Live assault group", () => world.threats.DefenseActorCount >= 2, 35);
             }
             if (mark.mantleSequence) yield return RecordMantle(mark);
+            if (mark.crewOffsets != null && mark.crewOffsets.Length > 0)
+            {
+                int count = Mathf.RoundToInt(Shader.GetGlobalFloat("_NereidPeerLampCount"));
+                if (count < mark.crewOffsets.Length)
+                    throw new InvalidOperationException($"Only {count} companion lamps registered for {mark.name}.");
+                if (mark.name == "ledge-bow" && Environment.GetCommandLineArgs().Contains("-raid-inspect-crew-beams"))
+                {
+                    try
+                    {
+                        Shader.SetGlobalFloat("_NereidPeerLampCount", 0);
+                        UiQaProbe.CaptureArtView(Path.Combine(folder, mark.name + "-no-companion-scatter.png"));
+                    }
+                    finally { Shader.SetGlobalFloat("_NereidPeerLampCount", count); }
+                }
+            }
             CaptureImage(mark);
             var sample=new Sample{name=mark.name,depth=mark.depth,eye=eye.transform.position,direction=eye.transform.forward,inside=owner.IsInside};
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-game-timing") >= 0)
