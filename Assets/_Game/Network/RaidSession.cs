@@ -104,7 +104,13 @@ namespace Raid
         {
             steamTransport.SetClientAddress(owner);
             SetStatus("Подключение к Steam-хосту…");
-            PresentWorld("steam-client", () => { if (!manager.ClientManager.StartConnection()) Disconnect(); });
+            void ConnectClient()
+            {
+                if (!manager.ClientManager.StartConnection()) Disconnect();
+            }
+            // PublishHost calls back here after the presented host transition starts its server.
+            if (manager.IsServerStarted) ConnectClient();
+            else PresentWorld("steam-client", ConnectClient);
         }
 
         void PresentWorld(string role, Action connect)
