@@ -1,5 +1,7 @@
 # AUDIO-01 · Протокол проверки
 
+Для текущей ревизии голосового тракта и игрового HUD см. [проверку R1](AUDIO-01-R1.md). Ниже сохранены исходные измерения AUDIO-01.
+
 База `cefa6a3e6b68132ff2229ba803d29081fb1c9cce`. Контрольный ПК — AMD Ryzen 7 7700X, NVIDIA GeForce RTX 4070, Windows 11 Pro, D3D11. Сцена InterfaceVerticalSlice, локальный хост, seed 41401, 1280×720, QA Development и frame timing, по 100 кадров на фазу. Все запуски Player из Codex получают `-noaudio`. Технический стенд с независимыми Steam-аккаунтами отсутствует.
 
 ## Проверки данных

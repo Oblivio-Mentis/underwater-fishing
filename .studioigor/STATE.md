@@ -1,9 +1,9 @@
 # studioigor - Underwater Fishing
 PROJECT: Underwater Fishing
 PHASE: 4 — Environment
-UPDATED: 2026-12-03 01:26
+UPDATED: 2026-12-03 02:06
 ## Now
-Командная приёмка AUDIO-01 на 2–4 независимых Steam-клиентах, включая прослушивание и измерение задержки. Подробности в Docs/AUDIO-01-validation.md.
+Техническая приёмка черновика PR 26. Проверка 2–4 независимых Steam-клиентов и прослушивание HRTF в наушниках остаются открытыми. Сценарии и замеры в Docs/AUDIO-01-R1.md.
 
 ## Open questions
 Плейтест экипажем через интернет с двух устройств и Steam-аккаунтов остаётся открытым.
@@ -35,3 +35,4 @@ UPDATED: 2026-12-03 01:26
 | 2026-12-02 22:30 | 4 — Environment | MM-04: настройки главного меню и паузы. Проверены три оконных режима и откат, профили URP, звук, камера, перезапуск, независимость настроек локального хоста и клиента. Отчёт в Docs/MM-04. | Художественная и техническая приёмка MM-04 по Windows Release и Art Review. |
 | 2026-12-02 23:34 | 4 — Environment | MM-06 Windows Release verified, direct graphics apply, 183/183 EditMode. | Publish accepted change to main and archive the Windows release and Art Review. |
 | 2026-12-03 01:26 | 4 — Environment | AUDIO-01: голос Steam, пространственный звук и меню паузы. Windows Development, 209/209 EditMode, проверены LAN и стереомикс Unity. Draft PR 26. | Командная приёмка AUDIO-01 на 2–4 независимых Steam-клиентах, включая прослушивание и измерение задержки. Подробности в Docs/AUDIO-01-validation.md. |
+| 2026-12-03 02:06 | 4 — Environment | AUDIO-01-R1: восстановление микрофона и приватность, PTT и персональная громкость, 52 SFX, игровая акустика и отдельная лаборатория HRTF. Windows Development d4420801, 227/227 EditMode, по 15/15 UI на двух размерах окна. | Техническая приёмка черновика PR 26. Проверка 2–4 независимых Steam-клиентов и прослушивание HRTF в наушниках остаются открытыми. Сценарии и замеры в Docs/AUDIO-01-R1.md. |
