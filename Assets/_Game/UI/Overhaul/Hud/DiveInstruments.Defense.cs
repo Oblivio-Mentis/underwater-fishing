@@ -83,6 +83,8 @@ namespace Raid.UI
             {
                 var icon = defenseReadoutIcons[i];
                 if (!icon) continue;
+                var mark = DialMark(i switch { 0 => 11, 1 => 12, _ => 6 });
+                if (mark) icon.sprite = mark;
                 HudEdgePanel.AtTop(icon.rectTransform, 0, -47 - i * 41, 32, 32);
                 icon.preserveAspect = true;
                 icon.raycastTarget = false;

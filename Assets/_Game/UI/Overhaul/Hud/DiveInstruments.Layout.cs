@@ -8,7 +8,7 @@ namespace Raid.UI
     {
         static readonly Color Pearl = new(.89f,.945f,.925f);
         static readonly Color Quiet = new(.74f,.81f,.80f);
-        static readonly Sprite[] dialMarks = new Sprite[11];
+        static readonly Sprite[] dialMarks = new Sprite[13];
         HudCrewIndicator[] indicators;
         RectTransform cycle;
         Image healthTrail, healing;
