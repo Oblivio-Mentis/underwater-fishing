@@ -13,8 +13,8 @@ namespace Raid.Nereid
         readonly AirlockPad[] pads=new AirlockPad[4];
         readonly List<Material> owned=new();
         Light chamberKey,chamberFill;
-        static readonly Color DryKey=new(1,.78f,.52f), WetKey=new(.21f,.65f,.76f);
-        static readonly Color DryFill=new(.42f,.67f,.81f), WetFill=new(.17f,.58f,.67f);
+        static readonly Color DryKey=NereidPracticalBeam.WorkLightColour, WetKey=new(.69f,.78f,.82f);
+        static readonly Color DryFill=new(.78f,.82f,.86f), WetFill=new(.47f,.59f,.62f);
         Material steel, charcoal, trim, paint, amber, cold, signal, floor;
         Transform surface, gauge, impeller;
         NereidPressureDoors authored;
@@ -46,9 +46,9 @@ namespace Raid.Nereid
             steel=Metal("Petrol enamel",new Color(.16f,.23f,.24f),.51f);
             charcoal=Metal("Gasket",new Color(.028f,.055f,.062f),.13f);
             trim=Metal("Brushed sill",new Color(.45f,.54f,.53f),.67f);
-            paint=Metal("Safety ochre",new Color(.69f,.39f,.10f),.4f);
-            amber=Metal("Pump telltale",new Color(.96f,.53f,.11f),.18f,1.8f);
-            cold=Metal("Deck lighting",new Color(.27f,.82f,.84f),.22f,1.5f);
+            paint=Metal("Enamel threshold",new Color(.40f,.447f,.47f),.4f);
+            amber=Metal("Inspection ceramic",NereidPracticalBeam.WorkLightColour,.18f,1.8f);
+            cold=Metal("Deck lighting",new Color(.74f,.81f,.84f),.22f,1.5f);
             signal=Metal("Door status",new Color(.34f,.82f,.57f),.22f,1.1f);
             floor=Metal("Flood chamber deck",new Color(.19f,.245f,.249f),.42f);
             NereidSurfaceFinish.Apply(steel,NereidSurfaceFinish.Surface.Enamel);
@@ -157,11 +157,11 @@ namespace Raid.Nereid
                 for(int s=-1;s<=1;s+=2)
                     Box("Recessed inspection lens",new Vector3(x,Height-.31f,s*.47f),new Vector3(.147f,.023f,.61f),amber);
             }
-            var lum=new GameObject("Amber chamber fill");lum.transform.SetParent(transform,false);lum.transform.localPosition=new Vector3(4.3f,3.25f,0);
+            var lum=new GameObject("Overhead inspection light");lum.transform.SetParent(transform,false);lum.transform.localPosition=new Vector3(4.22f,Height-.36f,-.47f);
             chamberKey=lum.AddComponent<Light>();chamberKey.type=LightType.Point;chamberKey.color=DryKey;chamberKey.intensity=8;chamberKey.range=8;chamberKey.shadows=LightShadows.None;
-            var wallLight=new GameObject("Cool reflected lock light").transform;
+            var wallLight=new GameObject("Aft inspection light").transform;
             wallLight.SetParent(transform,false);
-            wallLight.localPosition=new(6.68f,2.81f,-1.43f);
+            wallLight.localPosition=new(7.04f,Height-.36f,.47f);
             chamberFill=wallLight.gameObject.AddComponent<Light>();chamberFill.type=LightType.Point;
             chamberFill.color=DryFill;chamberFill.intensity=3.2f;chamberFill.range=5.6f;chamberFill.shadows=LightShadows.None;
             // A measured column and pump on the same wall give the surface a visible reference.
