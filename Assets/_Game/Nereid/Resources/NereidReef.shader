@@ -54,13 +54,14 @@ Shader "RAID/Nereid Reef"
             #include "NereidSunOpenings.hlsl"
             // Squared-distance extinction, diffuse skylight and work-light attenuation at this depth.
             float3 _NereidReefClarity;
-            // This large generated terrain is shared by both Forward renderers. Read the three
+            // This large generated terrain is shared by both Forward renderers. Read the
             // actual spot lights so distant per-object light selection cannot move their footprints.
-            float4 _NereidWorkLightPositions[3], _NereidWorkLightDirections[3], _NereidWorkLightRadiance[3];
+            #include "NereidWorkLights.hlsl"
             half3 HullIrradiance(float3 position,half3 n)
             {
+                UNITY_BRANCH if (!NereidInWorkLightRange(position)) return 0;
                 float3 total=0;
-                [unroll] for(int j=0;j<3;j++)
+                [unroll] for(int j=0;j<NEREID_WORK_LIGHT_COUNT;j++)
                 {
                     float4 source=_NereidWorkLightPositions[j], axis=_NereidWorkLightDirections[j], lamp=_NereidWorkLightRadiance[j];
                     float3 ray=position-source.xyz;

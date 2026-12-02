@@ -488,7 +488,7 @@ Light:
   serializedVersion: 13
   m_Type: 0
   m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
-  m_Intensity: 245
+  m_Intensity: 720
   m_Range: 27
   m_SpotAngle: 78
   m_InnerSpotAngle: 42
@@ -1626,7 +1626,7 @@ Light:
   serializedVersion: 13
   m_Type: 0
   m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
-  m_Intensity: 245
+  m_Intensity: 720
   m_Range: 27
   m_SpotAngle: 78
   m_InnerSpotAngle: 42
@@ -3690,6 +3690,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4029726836467944869}
+  - component: {fileID: 7183108709442110114}
   m_Layer: 0
   m_Name: NereidOceanEnvelope
   m_TagString: Untagged
@@ -4225,7 +4226,7 @@ Light:
   serializedVersion: 13
   m_Type: 0
   m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
-  m_Intensity: 245
+  m_Intensity: 720
   m_Range: 27
   m_SpotAngle: 78
   m_InnerSpotAngle: 42
@@ -4671,7 +4672,7 @@ Light:
   serializedVersion: 13
   m_Type: 0
   m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
-  m_Intensity: 245
+  m_Intensity: 720
   m_Range: 27
   m_SpotAngle: 78
   m_InnerSpotAngle: 42
@@ -5473,3 +5474,20 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   source: {fileID: 5635705832598262619}
   scatter: 9
+--- !u!114 &7183108709442110114
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5619201284997192544}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b48d92f99e2a43e58ee042647a0ddd51, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  sources:
+  - {fileID: 6441025203622129173}
+  - {fileID: 7267655360014445257}
+  - {fileID: 5635705832598262619}
+  - {fileID: 3015187035166823510}

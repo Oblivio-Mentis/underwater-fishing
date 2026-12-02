@@ -24,7 +24,7 @@ Shader "RAID/Submerged Work Beam"
             CBUFFER_END
             float _NereidTurbidity;
             float _RaidDryHaze;
-            float4 _NereidWorkLightRadiance[3],_NereidWorkLightDirections[3];
+            #include "NereidWorkLights.hlsl"
             float4 _RaidLampDirections[4],_RaidLampOptics[4];
             struct Input {float3 position:POSITION;};
             struct Varyings {float4 clip:SV_POSITION;float3 world:TEXCOORD0;};

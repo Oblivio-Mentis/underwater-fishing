@@ -28,7 +28,7 @@ Shader "Hidden/RAID/Volumetric Water"
             float4 _NereidSunRadiance;
             float4 _NereidSunPhase;
             float4 _NereidLampForward, _NereidLampOriginRange, _NereidLampCone;
-            float4 _NereidWorkLightPositions[3], _NereidWorkLightDirections[3], _NereidWorkLightRadiance[3];
+            #include "NereidWorkLights.hlsl"
             float _RaidLampsActive;
             float4 _RaidLampOrigins[4], _RaidLampDirections[4], _RaidLampOptics[4], _RaidLampInnerCos[4];
             float4 _NereidPeerLampPositions[4], _NereidPeerLampDirections[4], _NereidPeerLampRadiance[4];
@@ -142,14 +142,21 @@ Shader "Hidden/RAID/Volumetric Water"
                             _NereidLampCone.x, _NereidLampCone.y, _NereidLampForward.w * float3(.91, .96, 1.));
                     }
                     // NEREID exterior work lamps.
-                    [unroll]
-                    for (int w = 0; w < 3; w++)
+                    UNITY_BRANCH if (NereidInWorkLightRange(p))
                     {
-                        float4 source = _NereidWorkLightPositions[w];
-                        float4 axis = _NereidWorkLightDirections[w];
-                        float4 radiance = _NereidWorkLightRadiance[w];
-                        lamps += NereidLampScatter(p, ray, source.xyz, axis.xyz, axis.w,
-                            axis.w + rcp(max(radiance.w, .001)), radiance.rgb);
+                        [unroll]
+                        for (int w = 0; w < NEREID_WORK_LIGHT_COUNT; w++)
+                        {
+                            float4 source = _NereidWorkLightPositions[w];
+                            float3 offset = p - source.xyz;
+                            float fraction = dot(offset, offset) * source.w;
+                            if (source.w <= 0. || fraction >= 1.) continue;
+                            float attenuation = saturate(1. - fraction * fraction);
+                            float4 axis = _NereidWorkLightDirections[w];
+                            float4 radiance = _NereidWorkLightRadiance[w];
+                            lamps += NereidLampScatter(p, ray, source.xyz, axis.xyz, axis.w,
+                                axis.w + rcp(max(radiance.w, .001)), radiance.rgb * attenuation * attenuation);
+                        }
                     }
                     // Raid searchlights on the hull.
                     if (_RaidLampsActive > .5)

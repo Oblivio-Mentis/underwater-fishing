@@ -7,6 +7,7 @@ namespace Raid.Nereid.Editor
     {
         static void NavigationDetails()
         {
+            var lights = new System.Collections.Generic.List<Light>(4);
             foreach(int side in new[]{-1,1})
             {
                 string hand=side<0?"Port":"Starboard";
@@ -30,11 +31,13 @@ namespace Raid.Nereid.Editor
                     light.transform.SetParent(optics.node,false);light.transform.localPosition=at+facing*.29f-optics.node.localPosition;
                     light.transform.localRotation=Quaternion.LookRotation(facing);light.type=LightType.Spot;
                     light.spotAngle=78;light.innerSpotAngle=42;light.range=27;light.color=NereidPracticalBeam.WorkLightColour;
-                    light.intensity=245;light.shadows=LightShadows.None;
+                    light.intensity=720;light.shadows=LightShadows.None;
+                    lights.Add(light);
                     if (z < 0) FitBeam(light);
                 }
                 PaintMark(side);
             }
+            body.gameObject.AddComponent<NereidWorkLightBank>().sources = lights.ToArray();
             AirlockSkin();
             var aerial=Part("Folded command sensor blade",new(0,8.49f,-27.48f),true);
             Vector3 Blade(int side,float u,float v)

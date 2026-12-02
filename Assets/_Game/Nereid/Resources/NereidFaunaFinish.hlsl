@@ -3,7 +3,7 @@
 #include "NereidDiveLamp.hlsl"
 #include "NereidWaterColumn.hlsl"
 
-float4 _NereidWorkLightPositions[3], _NereidWorkLightDirections[3], _NereidWorkLightRadiance[3];
+#include "NereidWorkLights.hlsl"
 
 // The wet layer reflects the current light direction. It falls away with both
 // the incident light and the local pigment mask; it cannot light a silhouette by itself.
@@ -73,9 +73,10 @@ half3 FaunaLampLight(float3 p,half3 n,half3 v,half3 pigment,half3 cool,half3 war
             result+=FaunaLitCoat(n,v,l,flux,cool,warm,finish,membrane);
         }
     }
-    // The three work lights on the hull reveal a passing shoulder and warm fin tissue
+    // The work lights on the hull reveal a passing shoulder and warm fin tissue
     // against the cool water. Skip unassigned work lights in preview and other scenes.
-    [unroll] for(int k=0;k<3;k++)
+    UNITY_BRANCH if (!NereidInWorkLightRange(p)) return result;
+    [unroll] for(int k=0;k<NEREID_WORK_LIGHT_COUNT;k++)
     {
         float4 source=_NereidWorkLightPositions[k];
         if(source.w<=0)continue;
