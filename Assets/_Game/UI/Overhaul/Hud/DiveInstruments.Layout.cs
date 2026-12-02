@@ -108,9 +108,11 @@ namespace Raid.UI
             stockIcon.sprite=DialMark(6);
             stockIcon.color=Quiet;
             At(urgentFeeding,Vector2.one,Vector2.one,0,0,232,64);
-            At(urgentCaption.rectTransform,Vector2.one,Vector2.one,0,0,218,29);
-            At(urgentValue.rectTransform,Vector2.one,Vector2.one,0,-28,128,38);
-            urgentCaption.alignment=urgentValue.alignment=TextAlignmentOptions.MidlineRight;
+            At(urgentCaption.rectTransform,Vector2.one,Vector2.one,0,2,225,34);
+            Type(urgentCaption,20,FontWeight.Medium,TextAlignmentOptions.MidlineRight,UiTheme.Amber);
+            At(urgentValue.rectTransform,Vector2.one,Vector2.one,0,-23,139,47);
+            Type(urgentValue,31,FontWeight.Medium,TextAlignmentOptions.MidlineRight,UiTheme.Amber);
+            urgentCaption.overflowMode=urgentValue.overflowMode=TextOverflowModes.Overflow;
             At(urgentIcon.rectTransform,Vector2.one,Vector2.one,-123,-32,26,26);
             cycle.Find("Shade").gameObject.SetActive(false);
             // The wave presentation keeps its authored dimensions when its compact parent changes.
