@@ -14,7 +14,7 @@ bpy.ops.import_scene.fbx(filepath=str(NEAR), use_anim=False, colors_type="LINEAR
 
 # Preserve the arm outline and the orbital profile; mouths of individual suckers
 # occupy a fraction of a pixel at the cross-fade distance.
-ratio = {"Skin": .30, "Dark": .17, "Gill": .24, "Eye": .33, "Ivory": .26}
+ratio = {"Skin": .30, "Dark": .13, "Gill": .24, "Eye": .33, "Ivory": .16}
 total_near = total_far = 0
 for obj in list(bpy.context.scene.objects):
     name = obj.name.removeprefix("Nereid_Creature")
@@ -42,6 +42,16 @@ for obj in list(bpy.context.scene.objects):
         modifier = island.modifiers.new("Distance silhouette", "DECIMATE")
         modifier.ratio = ratio[name]
         modifier.use_collapse_triangulate = True
+        if name == "Gill":
+            # A broad lip or tall slit needs more triangles than a distal cup.
+            # Test the actual island before spending more of the silhouette budget.
+            for candidate in (ratio[name],.32,.42,.55,.70):
+                modifier.ratio=candidate
+                reduced=island.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+                hull=BVHTree.FromPolygons([v.co for v in reduced.vertices],[p.vertices[:] for p in reduced.polygons])
+                deviations=[hull.find_nearest(v.co)[3] for v in island.data.vertices]
+                if max(deviations)<.85 and np.quantile(deviations,.95)<.29:
+                    break
         bpy.ops.object.modifier_apply(modifier=modifier.name)
     bpy.context.view_layer.objects.active = obj
     if len(islands)>1:
@@ -52,7 +62,7 @@ for obj in list(bpy.context.scene.objects):
     total_far += len(mesh.loop_triangles)
     tree = BVHTree.FromPolygons([v.co for v in mesh.vertices], [p.vertices[:] for p in mesh.polygons])
     distances = [tree.find_nearest(p)[3] for p in original]
-    assert np.quantile(distances, .95) < .20 and max(distances) < .90, (name,max(distances))
+    assert np.quantile(distances, .95) < .20 and max(distances) < .90, (name,round(np.quantile(distances,.95),3),max(distances))
     assert active_uv == [layer.name for layer in mesh.uv_layers]
     assert active_color == [layer.name for layer in mesh.color_attributes]
     assert obj.matrix_world == transform

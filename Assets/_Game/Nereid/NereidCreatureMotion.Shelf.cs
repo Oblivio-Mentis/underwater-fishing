@@ -30,7 +30,7 @@ namespace Raid.Nereid
             // newly generated coast pays this cost; all skin materials share it.
             var bounds = new Bounds(transform.TransformPoint(new Vector3(0, SoleHeight, 25f)), Vector3.zero);
             foreach (float x in new[] {-45f, 45f})
-                foreach (float z in new[] {-10f, 60f})
+                foreach (float z in new[] {-10f, 72f})
                     bounds.Encapsulate(transform.TransformPoint(new Vector3(x, SoleHeight, z)));
             float dx = Mathf.Max(.1f, bounds.size.x / (BedSamples - 1));
             float dz = Mathf.Max(.1f, bounds.size.z / (BedSamples - 1));

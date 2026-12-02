@@ -37,14 +37,28 @@ for name,mesh in geometries.items():
         arms=[idx for idx in a.pieces(len(points),faces[name]) if len(idx)==43*18]
         grounded=sum(abs(points[idx].reshape(43,18,3)[-4:,:,1].min()+22)<.75 for idx in arms)
         assert len(arms)==8 and grounded==6
-        print("Two embraces, six grounded tips, 360 degree bow seal")
+        # Contact extends along the ventral skirt as well as the extremities.
+        soles=rings[rings[:,:,1].min(axis=1)<-21.4]
+        assert len(soles)>=5 and np.ptp(soles[:,0,2])>15
+        assert points[:,1].min()>-22.50
+        print("Two embraces, six grounded tips, loaded skirt and 360 degree bow seal")
         old=art[:37*72];new=points[:37*72]
         band=(old[:,2]>28)&(old[:,2]<35)
         width=np.ptp(new[band,0])/np.ptp(old[band,0])
         height=np.ptp(new[band,1])/np.ptp(old[band,1])
         reach=(new[:,2].max()-19)/(old[:,2].max()-19)
-        assert width>1.60 and height>1.63 and reach>1.68
+        assert width>1.98 and height>4.0 and reach>2.25
         print(f"Free mantle width x{width:.2f}, height x{height:.2f}, length beyond the bow station x{reach:.2f}")
+    if name.endswith("Eye"):
+        for ids in a.pieces(len(points),faces[name]):
+            iris=points[ids]
+            assert np.ptp(iris[:,2])>8 and np.ptp(iris[:,2])>2.45*np.ptp(iris[:,1])
+    source=bpy.data.scenes["Bow creature - living muscle relief"]
+    obj=next(o for o in source.objects if o.get("nereid_anatomy_mesh")==name)
+    key=obj.data.shape_keys.key_blocks["Fitted bathyal anatomy"]
+    coords=np.empty(points.size,dtype=np.float32)
+    key.data.foreach_get("co",coords)
+    assert np.max(abs(coords.reshape(points.shape)-points))<.00001
 assert total==58964
 scene=bpy.data.scenes["Bow load paths and bulkhead packing"]
 part=next(o for o in scene.objects if o.get("unity_mesh")=="Split pressure follower and stud circle")

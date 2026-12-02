@@ -9,7 +9,7 @@ namespace Raid.Nereid.Editor
     public sealed class NereidCreaturePoses : AssetPostprocessor
     {
         const string CreaturePath = "Assets/_Game/Nereid/Art/Creature/Nereid_BowCreature.fbx";
-        public override uint GetVersion() => 11;
+        public override uint GetVersion() => 12;
 
         void OnPostprocessModel(GameObject imported)
         {
@@ -44,7 +44,9 @@ namespace Raid.Nereid.Editor
                     var inhale = new Vector3(p.x*.040f,(p.y-3.4f)*.043f,.12f)*chest;
                     inhale += new Vector3(Mathf.Sign(p.x)*.31f,.13f,-.095f)*lateral;
                     inhale.y += .13f*chamber*chest;
-                    breath[i] = DisplayDelta(inhale);
+                    Vector3 expansion=NereidBowProfile03.ToModel(p+inhale)-displayed;
+                    expansion.y*=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-22,-17,displayed.y));
+                    breath[i]=inverse.MultiplyVector(expansion);
                     if (tissue)
                     {
                         float side=Mathf.Sign(p.x);
@@ -58,12 +60,13 @@ namespace Raid.Nereid.Editor
                         {
                             float y=p.y-(side>0 ? 6.51f : 6.32f);
                             float z=p.z-(side>0 ? 26.43f : 26.74f);
-                            float opening=Mathf.Clamp01(1-z*z/(1.68f*1.68f));
+                            y-=.15f*z;
+                            float opening=Mathf.Clamp01(1-z*z/(2.35f*2.35f));
                             float lidBand=lowerLid ? -y : y;
                             float lid=opening*Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.03f,.30f,lidBand))*
                                 Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.3f,.62f,lidBand))*flank;
                             lids[i]=DisplayDelta(new Vector3(side*.10f,
-                                lowerLid ? .13f : -.49f,-.04f)*lid);
+                                lowerLid ? .10f : -.34f,-.04f)*lid);
                         }
                     }
                     if (armCoordinates.Length != vertices.Length || armCoordinates[i].x < .5f) continue;

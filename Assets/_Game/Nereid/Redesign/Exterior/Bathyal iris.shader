@@ -2,7 +2,7 @@ Shader "RAID/NEREID/Bathyal iris"
 {
     Properties
     {
-        _BaseColor("Amber iris",Color)=(.51,.29,.092,1)
+        _BaseColor("Pale iris",Color)=(.77,.85,.86,1)
         _VeinColor("Dark limbus",Color)=(.129,.080,.050,1)
         _EmissionColor("Retinal glint",Color)=(.42,.17,.043,1)
         [HideInInspector] _NereidMantleResponse("Inhale, meal, charge, release",Vector)=(0,-2,0,0)
@@ -68,7 +68,7 @@ Shader "RAID/NEREID/Bathyal iris"
                 half radius=length(uv);
                 half angle=atan2(uv.y,uv.x);
                 half fibers=.48+.23*sin(19*angle+radius*5)+.13*cos(31*angle-radius*7);
-                half limbus=smoothstep(.64,.99,radius);
+                half limbus=smoothstep(.78,1.0,radius);
                 half pupilY=abs(uv.y-.08*uv.x*uv.x+.025);
                 half mealBlink=1-smoothstep(.03,.44,abs(_NereidMantleResponse.y-.34));
                 half alert=saturate(_NereidMantleResponse.z+.64*_NereidMantleResponse.w);
@@ -81,7 +81,7 @@ Shader "RAID/NEREID/Bathyal iris"
                 surface.specular=half3(.020,.017,.013);surface.smoothness=.38;
                 surface.normalTS=half3(0,0,1);surface.occlusion=1;surface.alpha=1;
                 half ring=(1-smoothstep(.08,.22,abs(radius-.54)))*(1-aperture);
-                surface.emission=_EmissionColor.rgb*(.27+.11*fibers+.23*ring)*(1-aperture)*(1-limbus)*_NereidEyeResponse;
+                surface.emission=_EmissionColor.rgb*(.80+.12*fibers+.19*ring)*(1-aperture)*(1-limbus)*_NereidEyeResponse;
                 half4 color=UniversalFragmentPBR(lighting,surface);
                 // Deep water retains a pale iris around the dark horizontal pupil.
                 color.rgb+=surface.albedo*.055+_BaseColor.rgb*ring*.035;
