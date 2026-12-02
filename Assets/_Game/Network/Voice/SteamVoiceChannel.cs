@@ -53,15 +53,21 @@ namespace Raid
         internal SteamVoiceChannel(SteamLobby lobby,VoicePreferences prefs)
         {
             this.lobby=lobby;this.prefs=prefs;self=SteamUser.GetSteamID().m_SteamID;
-            request=Callback<SteamNetworkingMessagesSessionRequest_t>.Create(OnRequest);
-            persona=Callback<PersonaStateChange_t>.Create(_=>dirty=true);
-            memberData=Callback<LobbyDataUpdate_t>.Create(e=>{if(e.m_ulSteamIDLobby==room.m_SteamID)dirty=true;});
-            membership=Callback<LobbyChatUpdate_t>.Create(e=>{
-                if(e.m_ulSteamIDLobby!=room.m_SteamID)return;
-                dirty=true;
-                if((e.m_rgfChatMemberStateChange&~1u)!=0)Remove(e.m_ulSteamIDUserChanged);
-            });
-            pin=GCHandle.Alloc(packet,GCHandleType.Pinned);
+            try {
+                request=Callback<SteamNetworkingMessagesSessionRequest_t>.Create(OnRequest);
+                persona=Callback<PersonaStateChange_t>.Create(_=>dirty=true);
+                memberData=Callback<LobbyDataUpdate_t>.Create(e=>{if(e.m_ulSteamIDLobby==room.m_SteamID)dirty=true;});
+                membership=Callback<LobbyChatUpdate_t>.Create(e=>{
+                    if(e.m_ulSteamIDLobby!=room.m_SteamID)return;
+                    dirty=true;
+                    if((e.m_rgfChatMemberStateChange&~1u)!=0)Remove(e.m_ulSteamIDUserChanged);
+                });
+                pin=GCHandle.Alloc(packet,GCHandleType.Pinned);
+            }
+            catch {
+                ReleaseCallbacks();
+                throw;
+            }
         }
         void OnRequest(SteamNetworkingMessagesSessionRequest_t value)
         {
@@ -77,7 +83,9 @@ namespace Raid
         void Close(VoicePeer peer)
         {
             peer.Silence();
-            if(lobby.IsInitialized)SteamNetworkingMessages.CloseChannelWithUser(ref peer.Identity,Channel);
+            if(!lobby.IsInitialized)return;
+            try { SteamNetworkingMessages.CloseChannelWithUser(ref peer.Identity,Channel); }
+            catch (InvalidOperationException) { /* Steam may already be shutting down. */ }
         }
         void Remove(ulong id)
         {
@@ -173,11 +181,21 @@ namespace Raid
         }
         internal void End()
         {
-            if(lobby.IsInitialized && epoch!=0 && room==lobby.VoiceRoom)
-                SteamMatchmaking.SetLobbyMemberData(room,MemberKey,"");
+            var oldRoom=room;
+            bool published=epoch!=0;
             epoch=0;mode=0;room=default;sequence=0;
+            if(lobby.IsInitialized && published && oldRoom==lobby.VoiceRoom)
+            {
+                try { SteamMatchmaking.SetLobbyMemberData(oldRoom,MemberKey,""); }
+                catch (InvalidOperationException) { /* Local permissions are already revoked. */ }
+            }
             foreach(var peer in peers)Close(peer);
             peers.Clear();
+        }
+        void ReleaseCallbacks()
+        {
+            request?.Dispose();persona?.Dispose();memberData?.Dispose();membership?.Dispose();
+            if(pin.IsAllocated)pin.Free();
         }
         public void Dispose()
         {
@@ -185,8 +203,7 @@ namespace Raid
             finally {
                 foreach(var peer in peers)peer.Silence();
                 peers.Clear();
-                request.Dispose();persona.Dispose();memberData.Dispose();membership.Dispose();
-                if(pin.IsAllocated)pin.Free();
+                ReleaseCallbacks();
             }
         }
     }
