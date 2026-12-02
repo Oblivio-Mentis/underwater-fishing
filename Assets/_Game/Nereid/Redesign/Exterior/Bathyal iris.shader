@@ -79,11 +79,14 @@ Shader "RAID/NEREID/Bathyal iris"
                 half aperture=1-smoothstep(.15,.23,pupilY/max(.04,irisOpening*(1-uv.x*uv.x/.55)));
                 aperture*=1-smoothstep(.56,.73,abs(uv.x));
                 half lidShade=1-.60*smoothstep(.36,.86,uv.y+.15*uv.x);
+                half socket=smoothstep(.82,.95,radius);
+                half ridge=1-smoothstep(.018,.155,abs(radius-1.04));
                 half3 iris=lerp(_BaseColor.rgb*(.47+.62*fibers),_VeinColor.rgb,limbus)*lidShade;
                 half ring=(1-smoothstep(.04,.19,abs(radius-.54)))*(1-aperture);
                 SurfaceData surface=(SurfaceData)0;
-                surface.albedo=lerp(iris,half3(.008,.009,.006),aperture);
-                surface.specular=half3(.020,.017,.013);surface.smoothness=.57;
+                half3 lid=lerp(half3(.040,.024,.044),half3(.105,.066,.094),.32+.46*ridge+.12*uv.y);
+                surface.albedo=lerp(lerp(iris,half3(.008,.009,.006),aperture),lid,socket);
+                surface.specular=half3(.020,.017,.013);surface.smoothness=lerp(.57,.39,socket);
                 surface.normalTS=half3(0,0,1);surface.occlusion=1;surface.alpha=1;
 
                 surface.emission=_EmissionColor.rgb*(.105+.15*fibers+.43*ring)*lidShade*(1-aperture)*(1-limbus)*_NereidEyeResponse;

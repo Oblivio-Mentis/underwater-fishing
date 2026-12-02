@@ -9,7 +9,7 @@ namespace Raid.Nereid.Editor
     public sealed class NereidCreaturePoses : AssetPostprocessor
     {
         const string CreaturePath = "Assets/_Game/Nereid/Art/Creature/Nereid_BowCreature.fbx";
-        public override uint GetVersion() => 15;
+        public override uint GetVersion() => 16;
 
         void OnPostprocessModel(GameObject imported)
         {
@@ -26,14 +26,16 @@ namespace Raid.Nereid.Editor
                 bool lowerLid=filter.name.Contains("CreatureGill");
                 bool tissue=skin || lowerLid || filter.name.Contains("CreatureDark");
                 var anatomy=tissue ? new List<Vector4>(vertices.Length) : null;
-                var lids=skin || lowerLid ? new Vector3[vertices.Length] : null;
+                bool cornea=filter.name.Contains("CreatureEye");
+                var optics=cornea?mesh.uv:null;
+                var lids=skin || lowerLid || cornea ? new Vector3[vertices.Length] : null;
                 var model = imported.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
                 var inverse = model.inverse;
                 var swallowNeck=new Vector3[vertices.Length];
                 var swallowSac=new Vector3[vertices.Length];
                 // Measured orbital centres in the same bow-space metres as both published LODs.
-                var portIris=new Vector3(-5.52f,10.36f,33.97f);
-                var starboardIris=new Vector3(6.36f,10.43f,34.56f);
+                var portIris=new Vector3(-5.45f,11.04f,33.97f);
+                var starboardIris=new Vector3(6.31f,11.38f,34.56f);
                 for (int i=0;i<vertices.Length;i++)
                 {
                     Vector3 p=model.MultiplyPoint3x4(vertices[i]);
@@ -57,16 +59,21 @@ namespace Raid.Nereid.Editor
                     {
                         float fold=.025f*Mathf.Sin(p.y*.38f+p.x*.20f);
                         anatomy.Add(new Vector4(along+fold,flank,gill,neck));
-                        if(lids!=null)
+                    }
+                    if(lids!=null)
+                    {
+                        var orbit=side>0 ? starboardIris : portIris;
+                        float dz=p.z-orbit.z;
+                        float h=(p.y-orbit.y+.065f*dz)/.98f;
+                        float rim=Mathf.Clamp01(1f-dz*dz/2.5f);
+                        float upper=rim*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.07f,.45f,h))*
+                            Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.7f,.70f,h))*Mathf.Clamp01(1-Mathf.Abs(p.x-orbit.x)/1.5f);
+                        if(cornea)
                         {
-                            var orbit=side>0 ? starboardIris : portIris;
-                            float dz=p.z-orbit.z;
-                            float h=(p.y-orbit.y+.065f*dz)/.98f;
-                            float rim=Mathf.Clamp01(1f-dz*dz/2.5f);
-                            float upper=rim*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.07f,.45f,h))*
-                                Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.7f,.70f,h))*Mathf.Clamp01(1-Mathf.Abs(p.x-orbit.x)/1.5f);
-                            lids[i]=inverse.MultiplyVector(new Vector3(side*.065f,-.41f,-.03f)*upper);
+                            float radius=(optics[i]*2-Vector2.one).magnitude;
+                            upper*=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.62f,.96f,radius));
                         }
+                        lids[i]=inverse.MultiplyVector(new Vector3(side*.065f,-.41f,-.03f)*upper);
                     }
                     if(!arm)continue;
                     ArmPose(Mathf.RoundToInt(armCoordinates[i].x)-1,side,t,out var a,out var b);

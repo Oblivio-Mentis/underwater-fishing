@@ -89,28 +89,72 @@ def finish():
     replacement["fairing_revision"]=1
     bpy.data.objects.remove(shell,do_unlink=True)
     bpy.data.objects.remove(work,do_unlink=True)
-    # Drape each cornea inside the sculpted orbital crease. The outer margin is buried.
-    final_surface=BVHTree.FromPolygons(body.tolist(),faces)
-    eyes=scene.objects['Nereid_CreatureEye'].data
-    pigment=eyes.color_attributes.active_color.data
-    for v in eyes.vertices:
-        x,y,z=v.co
-        side=1 if x>0 else -1
-        color=pigment[v.index].color
-        u,w=color[0]*2-1,color[1]*2-1
-        # The upper lid overlaps more of the eye at its outer corner.
-        yc=(10.43 if side>0 else 10.02)
-        z=yc+(z-yc)*.81
-        hit=final_surface.ray_cast((18*side,y,z),(-side,0,0))[0]
-        if hit is None:raise ValueError("Unseated iris")
-        radius=min(1.,u*u+w*w)
-        v.co=(hit.x+side*(.10*(1-radius)-.032*radius-.018*max(w,0)),y,z)
-    eyes.update()
+    fit_orbits(scene,final_surface=BVHTree.FromPolygons(body.tolist(),faces))
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(octopus.SOURCE),compress=True)
 
 
+def fit_orbits(scene, final_surface=None):
+    """Fit the cornea and fleshy limbus from inside the nearest arm on each flank."""
+    if final_surface is None:
+        mesh=scene.objects['Nereid_CreatureSkin'].data
+        final_surface=BVHTree.FromPolygons([v.co[:] for v in mesh.vertices],[q.vertices[:] for q in mesh.polygons])
+    old=scene.objects['Nereid_CreatureEye']
+    material=old.data.materials[0]
+    name=old.name
+    old.data.name="Previous iris"
+    old.name="Previous iris"
+    verts,faces,uv=[],[],[]
+    loops=64
+    # The outer sutural edge is buried. The wet limbus rises from the socket and
+    # rolls gently down onto an uninterrupted sheet of cornea over the iris.
+    sockets=((-1,-34.565,11.38),(1,-33.969,11.04))
+    for side,cy,cz in sockets:
+        first=len(verts)
+        for ring,r in enumerate((1.27,1.14,1.035,.96,.885,.79,.64,.41,.19,0.)):
+            n=loops if r else 1
+            for j in range(n):
+                theta=2*np.pi*j/loops
+                u,v=r*np.cos(theta),r*np.sin(theta)
+                y=cy+1.473*u-.377*v
+                z=cz+.455*u+.607*v
+                scan=7.06 if side<0 else 6.58
+                hit=final_surface.ray_cast((scan*side,y,z),(-side,0,0))[0]
+                if hit is None or side*hit.x<3.6:
+                    raise ValueError(f"Ocular socket absent on flank {side} ({y:.2f},{z:.2f})")
+                # The upper lip is broader. Its shadow crosses the upper pole of the lens.
+                height=np.interp(r,[0,.64,.79,.885,.96,1.035,1.14,1.27],[.216,.164,.128,.124,.175,.203,.167,-.09])
+                height+=(.065+.06*v)*np.exp(-((r-1.04)/.125)**2)
+                verts.append((hit.x+side*height,z,-y))
+                uv.append((.5+.5*u,.5+.5*v))
+                if not ring:continue
+                if r:
+                    a=first+(ring-1)*loops+j
+                    b=first+(ring-1)*loops+(j+1)%loops
+                    face=[a,b,b+loops,a+loops]
+                    faces.append(face if side>0 else face[::-1])
+                else:
+                    for k in range(loops):
+                        a=first+(ring-1)*loops+k
+                        b=first+(ring-1)*loops+(k+1)%loops
+                        face=[a,b,len(verts)-1]
+                        faces.append(face if side>0 else face[::-1])
+    points=np.array(verts)
+    paint=np.column_stack((np.clip(uv,0,1),np.zeros((len(verts),2))))
+    iris=octopus.mesh_object(scene,name,points,faces,np.zeros((len(verts),2)),paint,material)
+    # mesh_object assigns colors to the inlay. The cuff deliberately extends
+    # beyond the UV disc so the shader can distinguish raised lid from lens.
+    idx=np.array([l.vertex_index for l in iris.data.loops])
+    iris.data.uv_layers[0].data.foreach_set("uv",np.asarray(uv)[idx].astype("f").ravel())
+    bpy.data.objects.remove(old,do_unlink=True)
+
+
 if __name__=="__main__":
-    finish()
+    if "--orbits-only" in sys.argv:
+        fit_orbits(bpy.data.scenes[octopus.SCENE])
+        bpy.context.preferences.filepaths.save_version=0
+        bpy.ops.wm.save_as_mainfile(filepath=str(octopus.SOURCE),compress=True)
+    else:
+        finish()
     octopus.publish()
 
