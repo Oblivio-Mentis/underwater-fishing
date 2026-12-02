@@ -243,6 +243,7 @@ namespace Raid
             if(along<=0 || delta.magnitude>tuning.interactionRange || (delta-ray.direction*along).sqrMagnitude>.09f)return false;
             return !Physics.Linecast(ray.origin,target,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
         }
+        internal Transform ParcelAnchor(int id) => parcelModels.TryGetValue(id,out var parcel) ? parcel.Model : null;
         internal bool LookAtOwnParcel(DiverMotor diver,out int id)
         {
             id=0;

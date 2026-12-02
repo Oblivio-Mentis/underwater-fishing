@@ -6,6 +6,7 @@ namespace Raid
 {
     public sealed partial class RaidWorld
     {
+        internal Transform RigAnchor(int id) => rigShells.TryGetValue(id,out var shell) && shell ? shell.transform : null;
         readonly Dictionary<int,TechRigShell> rigShells=new();
         readonly List<int> oldShells=new();
         internal TechRig AimedInvention {get;private set;}

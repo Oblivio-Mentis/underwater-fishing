@@ -19,12 +19,19 @@ namespace Raid.UI
                 return new(Mark.Helmet,player.CanRespawn?new(Key.E,"Вернуться на борт"):watch,player.CanRespawn?watch:default);
             }
             if(player.IsHelpless || player.RaidGripVisual!=0)return default;
-            if(world.LookAtOwnParcel(player,out _))return new HudHint(Mark.Glove,new(Key.E,"Забрать выданный предмет"));
-            if(world.AimingAtVendingMachine && c.Interaction!=UiInteraction.DroppedItem)return default;
+            if(world.LookAtOwnParcel(player,out int parcel))return new HudHint(Mark.Glove,new(Key.E,"Забрать выданный предмет")).At(world.ParcelAnchor(parcel));
+            if(world.AimingAtVendingMachine && c.Interaction!=UiInteraction.DroppedItem)
+            {
+                var vendor=world.AimedVendor;
+                if(!vendor || !vendor.PromptAnchor || vendor.PromptAction==VendorAction.Idle)return default;
+                return new HudHint(Mark.Wrench,vendor.PromptAction==VendorAction.Ready ? new(Key.Left,"Получить") : default,
+                    note:vendor.PromptReason).At(vendor.PromptAnchor);
+            }
             if(c.Interaction==UiInteraction.Rescue && c.RescueTarget!=null)
             {
-                float progress=c.Rescue?.DisplayProgress??0;
-                return new HudHint(Mark.Glove,new(Key.F,"Удерживайте для спасения"),note:UiText.PlayerName(c.RescueTarget)){progress=progress};
+                if(!c.Rescue || !c.RescueVisible)return default;
+                float progress=c.Rescue.DisplayProgress;
+                return new HudHint(Mark.Glove,new(Key.F,"Удерживайте для спасения")){progress=c.Rescue.DisplayTargetOwnerId==c.RescueTarget.OwnerId?progress:0}.BoundTo(c.Rescue.RescueBinding).At(c.RescueTarget.transform,Vector3.up*.45f);
             }
             if(world.HasGoshaBall(player) && world.Gosha.Mode is GoshaMode.Chasing or GoshaMode.Pouncing)
                 return new(Mark.Ball,new(Key.Q,"Выложить мяч"),note:"Гоша бежит за вами");
@@ -55,38 +62,40 @@ namespace Raid.UI
             var hooked=owner?owner.HookedFish:null;
             if(owner && owner.TryHookedDefense(out var predator))
             {
-                if(assist)return new(Mark.Glove,new(tool.ActiveSlot==1?Key.Left:Key.E,"Стабилизировать напарника"));
+                if(assist)return new HudHint(Mark.Glove,new(tool.ActiveSlot==1?Key.Left:Key.E,"Стабилизировать напарника"))
+                    .BoundTo(tool.ActiveSlot==1?tool.FireBinding:tool.AssistBinding).At(assist.transform,Vector3.up*.45f);
                 return new(Mark.Spear,new(Key.Left,"Подтягивать"),new(Key.R,"Освободить трос"));
             }
             if(hooked && hooked.Mode>=FishMode.Hooked && hooked.Mode<=FishMode.Tired)
             {
-                if(assist)return new(Mark.Glove,new(tool.ActiveSlot==1?Key.Left:Key.E,"Стабилизировать напарника"));
+                if(assist)return new HudHint(Mark.Glove,new(tool.ActiveSlot==1?Key.Left:Key.E,"Стабилизировать напарника"))
+                    .BoundTo(tool.ActiveSlot==1?tool.FireBinding:tool.AssistBinding).At(assist.transform,Vector3.up*.45f);
                 if(hooked.SoloTow || hooked.RequiresPartner && hooked.HookCount<2)
                     return new(Mark.Spear,new(Key.R,"Освободить трос"));
                 return new(Mark.Spear,new(Key.Left,"Подтягивать"),new(Key.R,"Освободить трос"));
             }
-            if(ui && ui.AimedCargoDispatch)return Dispatch(c);
+            if(ui && ui.AimedCargoDispatch)return Dispatch(c).At(ui.CargoButton.transform).WithCargoHold();
             var kind=tool.SelectedItem(out _);
             if(c.View!=null && c.Tuning && CargoDispatch.CanLoad(world,player))
             {
-                if(kind==DroppedKind.Salvage)return Load(c,1,true,kind,tool.CarriedSalvage.DisplayName);
-                if(tool.FishLoadTarget(out var fish,out _))return Load(c,fish.cargoSize,false,kind,ReelReadout.Species(tool.CargoSpeciesForLoad));
-                if(kind!=DroppedKind.None)return new HudHint(Mark.Crate,note:"Этот предмет нельзя поместить в клеть"){caution=true};
+                if(kind==DroppedKind.Salvage)return Load(c,1,true).AtPoint(world.CargoLoadingPosition,-1);
+                if(tool.FishLoadTarget(out var fish,out _))return Load(c,fish.cargoSize,false).AtPoint(world.CargoLoadingPosition,-1).WithCargoHold();
+                if(kind!=DroppedKind.None)return new HudHint(Mark.Crate,note:"Этот предмет нельзя поместить в клеть"){caution=true}.AtPoint(world.CargoLoadingPosition,-1);
             }
             if(ui && ui.AimedPad!=null)
             {
                 var pad=ui.AimedPad;
-                if(pad.CanRequest)return new(Mark.Submarine,new(Key.Left,pad.Sea?"Затопить шлюз":"Осушить шлюз"));
-                return new HudHint(Mark.Submarine,note:world.Airlock.Caption){caution=true};
+                if(pad.CanRequest)return new HudHint(Mark.Submarine,new(Key.Left,pad.Sea?"Затопить шлюз":"Осушить шлюз")).At(pad.transform);
+                return new HudHint(Mark.Submarine,note:world.Airlock.Caption){caution=true}.At(pad.transform);
             }
             if(c.Interaction==UiInteraction.DroppedItem && tool.CanPickUp(c.AimedDrop))
             {
                 var item=c.AimedDrop;
-                return item.kind==DroppedKind.Harpoon && tool.OwnsHarpoon?new(Mark.Spear,new(Key.E,"Обменять гарпун")):
-                    new(Icon(item.kind),new(Key.E,"Поднять"),note:item.Label);
+                return (item.kind==DroppedKind.Harpoon && tool.OwnsHarpoon?new HudHint(Mark.Spear,new(Key.E,"Обменять гарпун")):
+                    new HudHint(Icon(item.kind),new(Key.E,"Поднять"))).At(world.DropAnchor(item.id));
             }
             if(world.AimedInvention is TechRig outlet && RaidWorld.HasCatchOutlet(outlet) &&
-               outlet.contents.Count>0 && !UiInputGate.PointerReserved)return InstalledEquipment(c,outlet);
+               outlet.contents.Count>0 && !UiInputGate.PointerReserved)return InstalledEquipment(c,outlet).At(world.RigAnchor(outlet.serial));
             var stack=tool.InventionInSlot(tool.ActiveSlot);
             if(stack.count>0 && tool.CanDrawPocketInvention && (!UiInputGate.PointerReserved || tool.WindingCharge))
             {
@@ -97,30 +106,39 @@ namespace Raid.UI
                 bool available=world.PlacementHint==null;
                 return new(Mark.Wrench,new(available?Key.Left:Key.None,world.PlacementHint??"Установить"),new(Key.Q,"Выложить 1 шт."),note:note){caution=!available};
             }
-            if(world.AimedInvention!=null && !UiInputGate.PointerReserved)return InstalledEquipment(c,world.AimedInvention);
+            if(world.AimedInvention!=null && !UiInputGate.PointerReserved)return InstalledEquipment(c,world.AimedInvention).At(world.RigAnchor(world.AimedInvention.serial));
+            if(ui.PhysicalStation)
+            {
+                var station=ui.PhysicalStation;
+                if(station.IsMonitor || ui.CommandPending || world.TravelRemaining>0)return default;
+                var face=station.dispatchButton && station.dispatchButton.palmContact ? station.dispatchButton.palmContact :
+                    station.screenAnchor ? station.screenAnchor : station.transform;
+                return Station(c,station).At(face);
+            }
             switch(c.Interaction)
             {
-                case UiInteraction.PetGosha:return new(Mark.Glove,new(Key.E,"Взять и погладить Гошу"));
-                case UiInteraction.PickUpBall:return new(Mark.Ball,new(Key.E,"Поднять мяч"));
+                case UiInteraction.PetGosha:return new HudHint(Mark.Glove,new(Key.E,"Взять и погладить Гошу")).At(world.PetPromptAnchor(false));
+                case UiInteraction.PickUpBall:return new HudHint(Mark.Ball,new(Key.E,"Поднять мяч")).At(world.PetPromptAnchor(true));
                 case UiInteraction.Loot when !tool.HandsFull:
-                    return new(Mark.Crate,new(Key.E,"Взять обеими руками"),note:c.AimedLoot.DisplayName);
+                    return new HudHint(Mark.Crate,new(Key.E,"Взять обеими руками")).At(c.AimedLoot.transform,c.LootContact);
                 case UiInteraction.Assist:
-                    return new(Mark.Glove,new(tool.ActiveSlot==1?Key.Left:Key.E,"Удерживать напарника"));
+                    return new HudHint(Mark.Glove,new(tool.ActiveSlot==1?Key.Left:Key.E,"Удерживать напарника")).BoundTo(tool.ActiveSlot==1?tool.FireBinding:tool.AssistBinding).At(c.AssistTarget.transform,Vector3.up*.45f);
                 case UiInteraction.Cargo:
-                    return new(Mark.Crate,new(Key.E,c.HasCargo && c.View?.hoistPhase==HoistPhase.Loading?"Загрузить и открыть клеть":"Осмотреть клеть"));
-                case UiInteraction.Terminal:return Station(c);
+                    return new HudHint(Mark.Crate,new(Key.E,c.HasCargo && c.View?.hoistPhase==HoistPhase.Loading?"Загрузить и открыть клеть":"Осмотреть клеть")).AtPoint(world.CargoLoadingPosition,-2);
+                case UiInteraction.Terminal:
+                    return ShipConsole.Stations.Count==0 ? Station(c,null).AtPoint(world.tuning.terminalPosition,-3) : default;
                 case UiInteraction.Fish when c.AimedFish && !tool.HandsFull:
                     var fish=c.AimedFish;
                     if(!tool.OwnsHarpoon)break;
-                    if(!tool.HarpoonInHands)return new(Mark.Spear,new(Key.One,"Взять гарпун"));
+                    if(!tool.HarpoonInHands)return new HudHint(Mark.Spear,new(Key.One,"Взять гарпун")).BoundTo(tool.FirstSlotBinding).At(fish.transform,c.FishContact);
                     if(fish.Mode==FishMode.Roam)
                     {
-                        if(!fish.RequiresPartner && !tool.CanStowCatch(fish))return new HudHint(Mark.Crate,note:"В инвентаре нет места для рыбы"){caution=true};
-                        return new(Mark.Spear,new(Key.Left,"Зацепить рыбу"),new(Key.Right,"Прицелиться"));
+                        if(!fish.RequiresPartner && !tool.CanStowCatch(fish))return new HudHint(Mark.Crate,note:"В инвентаре нет места для рыбы"){caution=true}.At(fish.transform,c.FishContact);
+                        return new HudHint(Mark.Spear,new(Key.Left,"Зацепить рыбу"),new(Key.Right,"Прицелиться")).BoundTo(tool.FireBinding).At(fish.transform,c.FishContact);
                     }
                     if(fish.RequiresPartner && fish.Mode>=FishMode.Hooked && fish.Mode<=FishMode.Tired)
-                        return new(Mark.Spear,new(Key.Left,"Поставить второй гарпун"));
-                    return new(Mark.Spear,note:"Рыба уже зацеплена");
+                        return new HudHint(Mark.Spear,new(Key.Left,"Поставить второй гарпун")).BoundTo(tool.FireBinding).At(fish.transform,c.FishContact);
+                    return new HudHint(Mark.Spear,note:"Рыба уже зацеплена").At(fish.transform,c.FishContact);
             }
             if(tool.HandsFull || kind==DroppedKind.Catch)
                 return new(Icon(kind),new(Key.Q,"Выбросить"),note:tool.CarriedSalvage!=null?tool.CarriedSalvage.DisplayName:ReelReadout.Species(tool.HoldingHeavyCatch?tool.CarriedFish?.SpeciesId:tool.CatchSpeciesInSlot(tool.ActiveSlot)));
@@ -170,10 +188,7 @@ namespace Raid.UI
             var move=rig.health<.99f?new HudBinding(Key.O,"Ремонт"):
                 c.Harpoon.CanDrawPocketInvention && c.View.CanPackInvention(rig,c.Player.OwnerId,out _)
                     ?new HudBinding(Key.R,"Забрать в карман"):new HudBinding(Key.T,"Перенести");
-            string name=TechCatalog.Find(rig.kind)?.title??"Корзина улова";
-            string state=rig.kind=="vacuum" && rig.health>0?(rig.contents.Count>=c.View.TechUnitCapacity(rig.kind)?"Заполнен":"Всасывает автоматически"):
-                RaidWorld.RigModeName(rig.mode);
-            return new(Mark.Wrench,primary,unload,move,note:name+" · "+state+" · "+RaidWorld.EquipmentReadout(rig,c.View));
+            return new(Mark.Wrench,primary,unload,move);
         }
 
         static Mark Icon(DroppedKind kind)=>kind switch {DroppedKind.Harpoon=>Mark.Spear,DroppedKind.Ball=>Mark.Ball,DroppedKind.Catch=>Mark.Lantern,DroppedKind.Invention=>Mark.Wrench,_=>Mark.Crate};
@@ -196,15 +211,12 @@ namespace Raid.UI
             Add(true,Key.J,"Сопровождать");
             return hint;
         }
-        static HudHint Load(UiContext c,int size,bool salvage,DroppedKind selected,string itemName)
+        static HudHint Load(UiContext c,int size,bool salvage)
         {
-            var v=c.View;int capacity=v.Capacity(c.Tuning);
-            string dropText=selected==DroppedKind.Harpoon?"Выбросить гарпун":salvage?"Выбросить груз":"Выбросить рыбу";
-            var drop=new HudBinding(Key.Q,dropText);
-            if(v.hoistPhase!=HoistPhase.Loading || v.CargoUsed+size>capacity)
-                return new HudHint(Mark.Crate,drop,note:v.hoistPhase!=HoistPhase.Loading?"Клеть в пути":"В клети не хватает места"){caution=true};
-            string action=salvage?"Положить в клеть":"Положить · удерживать для всего улова";
-            return new(Mark.Crate,new(Key.Left,action),drop,note:itemName+" · "+UiText.HudCargoCount(v.CargoUsed,capacity));
+            var v=c.View;
+            if(v.hoistPhase!=HoistPhase.Loading || v.CargoUsed+size>v.Capacity(c.Tuning))
+                return new HudHint(Mark.Crate,note:v.hoistPhase!=HoistPhase.Loading?"Клеть в пути":"В клети не хватает места"){caution=true};
+            return new(Mark.Crate,new(Key.Left,salvage?"Положить в клеть":"Положить · удерживать для всего улова"));
         }
         internal static HudHint MonitorActions(ShipConsole station)
         {
@@ -224,15 +236,10 @@ namespace Raid.UI
             if(v.CargoUsed==0)return new(Mark.Crate,note:"Клеть пуста");
             if(v.HoistFishCount(c.Tuning)==0 && !v.HasHoistSalvage)
                 return new HudHint(Mark.Crate,note:"Резервуар полон"){caution=true};
-            int fish=v.cargo.FindAll(item=>!item.IsSalvage).Count;
-            int fitting=v.HoistFishCount(c.Tuning);
-            string note=fitting<fish?$"В резервуар {fitting} · обратно в клети {fish-fitting}":
-                UiText.HudCargoCount(v.CargoUsed,v.Capacity(c.Tuning));
-            return new(Mark.Crate,new(Key.Left,hold?"Удерживать · отправить улов":"Отправить улов"),note:note);
+            return new(Mark.Crate,new(Key.Left,hold?"Удерживать · отправить улов":"Отправить улов"));
         }
-        static HudHint Station(UiContext c)
+        static HudHint Station(UiContext c,ShipConsole console)
         {
-            var console=c.AimedConsole;
             if(!console)return new(Mark.Submarine,new(Key.E,"Открыть терминал"));
             if(console.kind==ShipConsoleKind.CargoControl)return Dispatch(c,false);
             if(console.kind==ShipConsoleKind.Sleep)
@@ -248,11 +255,12 @@ namespace Raid.UI
                 return new(icon,note:"Кормление доступно, когда Кракен голоден");
             if(route.active)return route.feeding!=feed||route.stopping
                 ?new(icon,note:route.stopping?"Клапан закрывается":"Работает другая линия")
-                :new(icon,new(Key.Left,"Остановить подачу"),note:"Рыб в пути · "+(route.total-route.completed));
+                :new(icon,new(Key.Left,"Остановить подачу"));
             var dest=feed?CatchDestination.Feed:CatchDestination.Process;
-            int selected=c.View?.tank.Count(item=>FishRouteQuote.IsDraft(item,dest))??0;
-            return selected>0?new(icon,new(Key.Left,feed?"Отправить на кормление":"Начать переработку"),note:"Выбрано рыб · "+selected)
-                :new(icon,note:"Назначьте рыбу на экране аквариума");
+            if(c.View!=null)
+                foreach(var fish in c.View.tank)
+                    if(FishRouteQuote.IsDraft(fish,dest))return new(icon,new(Key.Left,feed?"Отправить на кормление":"Начать переработку"));
+            return new(icon,note:"Назначьте рыбу на экране аквариума");
         }
         internal static void Warning(HudWarnings.Signal s,UiContext c,float air,out string name,out string advice,out Mark mark,out bool critical)
         {

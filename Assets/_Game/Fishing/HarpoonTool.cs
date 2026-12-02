@@ -260,6 +260,9 @@ namespace Raid
             ServerTools.Remove(this);
         }
 
+        internal InputAction FireBinding => _fire;
+        internal InputAction AssistBinding => _assist;
+        internal InputAction FirstSlotBinding => _select!=null ? _select[0] : null;
         public override void OnStartClient()
         {
             _fish = _fishObject.Value == null ? null : _fishObject.Value.GetComponent<FishActor>();

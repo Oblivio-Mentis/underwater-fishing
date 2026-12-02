@@ -31,6 +31,7 @@ namespace Raid
         readonly SyncList<DroppedItem> dropped = new();
         readonly Dictionary<long, DroppedItemView> dropViews = new();
         readonly List<long> vanished = new();
+        internal Transform DropAnchor(long id) => dropViews.TryGetValue(id, out var item) && item ? item.transform : null;
         bool dropsDirty;
         TeamProgress lastDropView;
         TeamProgress DropState => NetworkObject && IsServerInitialized?team:view;

@@ -286,13 +286,17 @@ namespace Raid.UI
                 held=true;pressed=false;released=false;pointerAllowed=true;
             }
 #endif
+            var previousPad=aimedPad;
+            var previousCargo=CargoButton;
+            var previousStation=PhysicalStation;
             bool consumed=false;
             if (CheatsOpen || Time.frameCount <= ignoreWorldPointerThroughFrame)
             {
                 Context.World?.ClearVendingAim();
                 UiInputGate.PointerReserved = true;
                 aimedPad = null;
-                AimedCargoDispatch = false;
+                CargoButton = null;
+                PhysicalStation = null;
             }
             else
             {
@@ -307,10 +311,13 @@ namespace Raid.UI
             }
             else cargoSightLostAt=-1;
             cargoHoldSeen=false;
-            hud.ShowCargoHold(CargoHoldProgress);
+            hud.ShowCargoHold(hud.SpatialCargoHold ? 0 : CargoHoldProgress);
             skills.Animate(Time.unscaledDeltaTime);
             if(interact && !consumed && !UiInputGate.Blocked && Context.Connected && Page==UiPage.None &&
                (Context.Interaction==UiInteraction.DroppedItem || Context.World?.AimingAtVendingMachine!=true))Interact();
+            if(Time.unscaledTime<nextRefresh && CanPresentInteraction &&
+               (previousPad!=aimedPad || previousCargo!=CargoButton || previousStation!=PhysicalStation))
+                hud.RefreshPrompt(Context,null);
             if(Time.unscaledTime>=nextRefresh)
             {
                 nextRefresh=Time.unscaledTime+.1f;Context.Refresh();
@@ -361,7 +368,12 @@ namespace Raid.UI
             EventSystem.current?.SetSelectedGameObject(null);
             SetCursor();
         }
-        public bool AimedCargoDispatch { get; private set; }
+        public bool AimedCargoDispatch => CargoButton;
+        internal CargoDispatch CargoButton { get; private set; }
+        internal RaycastHit PointerHit { get; private set; }
+        internal ShipConsole PhysicalStation { get; private set; }
+        internal bool CanPresentInteraction => Context.Connected && Page==UiPage.None && !CheatsOpen &&
+            !overlayBefore && !UiInputGate.WorldLoading && !UiInputGate.Modal && !Context.Player.IsHelpless;
         const float CargoHoldSeconds=.76f;
         internal float CargoDispatchHold => cargoHoldMode==1?CargoHoldProgress:0;
         internal float CargoHoldProgress => cargoHoldMode==0?0:Mathf.Clamp01((Time.unscaledTime-cargoHoldStart)/CargoHoldSeconds);
@@ -438,7 +450,9 @@ namespace Raid.UI
         {
             UiInputGate.PointerReserved=false;
             aimedPad=null;
-            AimedCargoDispatch=false;
+            CargoButton=null;
+            PhysicalStation=null;
+            PointerHit=default;
             var player=Context.Player;
             if(activeSkillStation!=null && (player==null || player!=skillStationPlayer || player.IsHelpless ||
                 !player.IsInside || !activeSkillStation.InRange(player)))ClearSkillStation();
@@ -450,6 +464,7 @@ namespace Raid.UI
             }
             var cam=player.GetComponentInChildren<Camera>();
             var station=ShipConsole.ResolveSight(player,cam);
+            PhysicalStation=station;
             if(station!=dismissedMonitor)dismissedMonitor=null;
             if(computerSurface && (station!=Context.SelectedConsole || player.IsHelpless))
             {
@@ -491,10 +506,11 @@ namespace Raid.UI
                 UiInputGate.PointerReserved=true;
                 return false;
             }
-            aimedPad=Nereid.AirlockPad.Aimed(player,cam);
-            if(Page==UiPage.None && CargoDispatch.Aimed(player,cam)!=null)
+            aimedPad=Nereid.AirlockPad.Aimed(player,cam,out var pointerHit);
+            PointerHit=pointerHit;
+            CargoButton=Page==UiPage.None?CargoDispatch.Aimed(player,cam):null;
+            if(CargoButton)
             {
-                AimedCargoDispatch=true;
                 UiInputGate.PointerReserved=true;
                 bool ready=Context.View?.cargo.Count>0 && !CommandPending;
                 WatchCargoHold(1,clicked,released,held,allowed && ready,()=>Send(WorldAction.Hoist));

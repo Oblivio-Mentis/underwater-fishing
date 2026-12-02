@@ -17,6 +17,8 @@ namespace Raid.UI
         public RectTransform cargoPanel;
         public TMP_Text cargoCount, cargoPhase, scanMarker;
         public Image cargoBar, cageHold;
+        InteractionPrompt spatial;
+        internal bool SpatialCargoHold => spatial && spatial.ShowsCargo;
         int lastSlot = -1;
         bool lastInside;
         ShipConsole lastMonitor;
@@ -37,6 +39,7 @@ namespace Raid.UI
             reel.Bind(app);
             prompts.Bind(app);
             prompts.Initialize();
+            spatial = InteractionPrompt.Create(app, (RectTransform)safe.transform, prompts.labels[0].font);
             reticle.Initialize(app);
         }
 
@@ -45,6 +48,7 @@ namespace Raid.UI
             var context = App.Context;
             if (context == null || !context.Connected || context.Player.tuning == null)
             {
+                spatial.Clear();
                 observedPlayer = null;
                 observedWorld = null;
                 return;
@@ -64,15 +68,21 @@ namespace Raid.UI
                 lastMonitor = monitor;
                 idleUntil = Time.unscaledTime + 6;
             }
-            var hint = monitor ? UiText.MonitorActions(monitor) : UiText.ContextAction(context);
-            prompts.Show(hint, !monitor && !UiInputGate.Modal && (!hint.idle || Time.unscaledTime < idleUntil), cargoPanel.gameObject.activeSelf);
-            Active(reticle, !player.IsDead && !UiInputGate.Modal);
-            reticle.ContextColor = hint.caution ? UiTheme.Amber : context.AimedConsole != null || context.AimedFish != null ? UiTheme.Cyan : UiTheme.Text;
+            RefreshPrompt(context, monitor);
             instruments.Refresh(context, oxygenFraction, !cargoPanel.gameObject.activeSelf && !monitor);
             if (monitor) Active(instruments.hotbar, false);
             Active(instruments.vitals, !monitor || oxygenFraction < .25f || player.Health < 35);
             warnings.Refresh(context, oxygenFraction);
             RefreshEvents(context);
+        }
+
+        internal void RefreshPrompt(UiContext context, ShipConsole monitor)
+        {
+            var hint = monitor ? UiText.MonitorActions(monitor) : UiText.ContextAction(context);
+            spatial.Present(hint);
+            prompts.Show(hint, !hint.spatial && !spatial.gameObject.activeSelf && !monitor && !UiInputGate.Modal && (!hint.idle || Time.unscaledTime < idleUntil), cargoPanel.gameObject.activeSelf);
+            Active(reticle, !context.Player.IsDead && !UiInputGate.Modal);
+            reticle.ContextColor = hint.caution ? UiTheme.Amber : context.AimedConsole != null || context.AimedFish != null ? UiTheme.Cyan : UiTheme.Text;
         }
 
         void RefreshCargo(UiContext context)

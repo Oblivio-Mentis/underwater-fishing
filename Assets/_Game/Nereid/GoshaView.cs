@@ -27,6 +27,7 @@ namespace Raid.Nereid
         float gait;
         internal const float DeckOffset=.048f;
         internal static readonly Vector3 JawSocket=new(0,-.195f,1.69f);
+        internal Transform PetAnchor => creature;
         internal Transform BallAnchor=>ball;
         readonly Color rose=new(.49f,.21f,.42f),plates=new(.54f,.39f,.51f),ivory=new(.86f,.71f,.66f);
         Transform Node(Transform parent,string label,Vector3 offset)
