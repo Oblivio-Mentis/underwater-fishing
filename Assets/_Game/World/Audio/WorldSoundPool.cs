@@ -64,6 +64,7 @@ namespace Raid
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-raid-audio-showcase") >= 0)
                 root.AddComponent<WorldAudioShowcase>().Bind(pool, pool.bank);
+            WorldAcousticsTrial.Attach(pool);
 #endif
             return pool;
         }
@@ -243,6 +244,21 @@ namespace Raid
                 if (slot != null && slot.cue != null) Stop(slot);
             ActiveCount = 0;
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal bool ReadEmitter(WorldSound id, out float gain, out float cutoff)
+        {
+            foreach (var slot in slots)
+            {
+                if (slot?.cue?.id != id) continue;
+                gain = slot.source.volume;
+                cutoff = slot.filter.cutoffFrequency;
+                return true;
+            }
+            gain = cutoff = 0;
+            return false;
+        }
+#endif
 
         void OnDisable() => Silence();
     }
