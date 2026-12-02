@@ -55,7 +55,10 @@ namespace Raid.Editor
                     if (!target) throw new InvalidOperationException("Missing authored destination mesh: " + group);
                     var built = new Mesh { name = group };
                     results.Add((target, built));
-                    built.CombineMeshes(pieces.ToArray(), true, true, false);
+                    if (group == "Detachable spear")
+                        BuildBolt(built);
+                    else
+                        built.CombineMeshes(pieces.ToArray(), true, true, false);
                     built.RecalculateBounds();
                     if (built.vertexCount == 0) throw new InvalidOperationException("Could not read the geometry for " + group);
                 }
@@ -72,6 +75,48 @@ namespace Raid.Editor
             {
                 foreach (var pair in results) UnityEngine.Object.DestroyImmediate(pair.built);
             }
+        }
+
+        // A separate artist-editable bolt is shared by the first-person, remote and detached rigs.
+        // The three U coordinates are swatches from the same material as the pressure housing.
+        static void BuildBolt(Mesh built)
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "/ExpeditionBolt.obj");
+            var source = model.GetComponentInChildren<MeshFilter>();
+            var rig = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/_Game/Factory/Resources/ExpeditionHarpoon.prefab").GetComponent<HarpoonVisualRig>();
+            // The OBJ importer converts its forward axis to -Z in Unity.
+            var offset = Matrix4x4.TRS(rig.boltNockLocal, Quaternion.Euler(0, 180f, 0), Vector3.one);
+            var input = new CombineInstance { mesh = source.sharedMesh,
+                transform = offset * model.transform.worldToLocalMatrix * source.transform.localToWorldMatrix };
+            built.CombineMeshes(new[] { input }, true, true);
+            var uv = built.uv;
+            var paint = new Color32[uv.Length];
+            for (int i = 0; i < uv.Length; i++)
+            {
+                byte swatch = uv[i].x < .25f ? (byte)0 : uv[i].x < .75f ? (byte)64 : (byte)96;
+                paint[i] = new Color32(swatch, 0, 0, 255);
+            }
+            built.colors32 = paint;
+            built.RecalculateBounds();
+            if (!built.vertices.Any(v => Vector3.Distance(v, rig.boltTipLocal) < .001f))
+                throw new InvalidOperationException("Align the bolt tip socket with the new model. Bounds: " + built.bounds);
+        }
+
+        [MenuItem("RAID/Art/Rebake detachable expedition bolt")]
+        public static void BakeBolt()
+        {
+            var target = AssetDatabase.LoadAssetAtPath<Mesh>(Folder + "/Meshes/Detachable spear.asset");
+            var built = new Mesh { name = target.name };
+            try
+            {
+                BuildBolt(built);
+                Undo.RegisterCompleteObjectUndo(target, "Refresh detachable bolt");
+                EditorUtility.CopySerialized(built, target);
+                EditorUtility.SetDirty(target);
+                AssetDatabase.SaveAssets();
+            }
+            finally { UnityEngine.Object.DestroyImmediate(built); }
         }
 
         static string Group(string part)

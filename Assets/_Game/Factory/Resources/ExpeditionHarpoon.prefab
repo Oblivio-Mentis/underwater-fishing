@@ -177,7 +177,7 @@ MonoBehaviour:
   slide: {fileID: 382872042847588797}
   muzzle: {fileID: 7887574216069225151}
   lineLamp: {fileID: 5780465637014042876}
-  boltTipLocal: {x: -0.016031086, y: 0.032400608, z: 0.4996338}
+  boltTipLocal: {x: -0.017545857, y: 0.02497156, z: 0.91442617}
   boltNockLocal: {x: -0.017545857, y: 0.02497156, z: 0.38242617}
 --- !u!1 &4511853830127249705
 GameObject:
