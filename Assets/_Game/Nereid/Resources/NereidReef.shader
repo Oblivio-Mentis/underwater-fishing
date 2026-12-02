@@ -124,7 +124,13 @@ Shader "RAID/Nereid Reef"
                 p+=.38*sin(p.yx*1.42+float2(time,-time*.61));
                 half field=ReefNoise(projected*.103+float2(time*.045,0));
                 half litPool=smoothstep(.31,.83,field)*smoothstep(.22,.74,ReefNoise(projected*.23+field*1.86));
-                half3 n = FacetNormalWS(i.pos, i.norm);
+                half3 facet = FacetNormalWS(i.pos, i.norm);
+                half3 smoothN = SafeNormalize(i.norm);
+                // Only loose sediment gets soft shading. Exposed steep faces retain the
+                // limestone planes; small foliage uses the curves of its authored mesh.
+                half looseSand = _Sand * smoothstep(.44h, .83h, smoothN.y);
+                half organic = max(_Hide * .76h, 1.0h - saturate(abs(_CoastRangeGroup - 1.0h)));
+                half3 n = SafeNormalize(lerp(facet, smoothN, max(looseSand, organic)));
                 float3 eye=GetCameraPositionWS();
                 float3 toSurface=i.pos-eye;
                 float d=max(.01,length(toSurface));
@@ -165,7 +171,7 @@ Shader "RAID/Nereid Reef"
                 else if (_BasaltLayers > .5)
                 {
                     half crown=saturate(n.y*.65+.25);
-                    base=lerp(half3(.075,.106,.117),half3(.145,.185,.170),crown);
+                    base=lerp(half3(.082,.106,.12),half3(.177,.199,.206),crown);
                 }
                 if(_StoneArch>.5)
                 {
@@ -176,7 +182,7 @@ Shader "RAID/Nereid Reef"
                 }
                 if(_Sand>.5 && rift<.5)
                 {
-                    base*=lerp(half3(.68,.89,.96),half3(1.25,1.20,.91),field);
+                    base*=lerp(half3(.86,.95,.98),half3(1.08,1.08,1.02),field);
                     // Broad curved sand waves taper out against stone and into the lee.
                     // The frequency is metric and filtered, so the floor stays quiet at a distance.
                     float2 shore=(i.pos.xz-float2(35,-38))*float2(.115,.095);
@@ -187,12 +193,7 @@ Shader "RAID/Nereid Reef"
                     float detail=1-smoothstep(.17,1.0,fwidth(phase));
                     float ridge=smoothstep(.30,.94,wave);
                     float ripplePatch=smoothstep(.18,.69,field+.15*sin(i.pos.z*.49));
-                    base*=1+(ridge*.128-.053)*(1+.25*_GeneratedShelf)*detail*sandBank*ripplePatch;
-                    if (_GeneratedShelf>.5)
-                    {
-                        float finePhase=phase*2.65+.70*sin(i.pos.x*.62);
-                        base*=1+.022*cos(finePhase)*(1-smoothstep(.32,1.3,fwidth(finePhase)))*sandBank;
-                    }
+                    base*=1+(ridge*.098-.045)*detail*sandBank*ripplePatch;
                     float2 lee=(i.pos.xz-float2(46,-56))*float2(.15,.11);
                     float shelter=exp2(-dot(lee,lee))*(1-_GeneratedShelf);
                     litPool=saturate(.28*litPool+.82*patch);
@@ -223,7 +224,7 @@ Shader "RAID/Nereid Reef"
                         -.14*joint*smoothstep(.43,.75,lens));
                     base=lerp(base,base*half3(1.13,1.08,.91),exposed*ledge*field);
                 }
-                if(_Wreck>.5) base=lerp(base*.76,half3(.16,.083,.048),.26);
+                if(_Wreck>.5) base=lerp(base*.84,half3(.112,.138,.146),.28);
                 half wet=saturate(dot(reflect(-normalize(half3(-.49,.84,-.21)),n),-view))*(1-rift);
                 half3 rgb=base*(light*lerp(1.,reefFill,_ReefRelief)+_Glow)
                     +base*half3(.66,.58,.42)*litPool*shaft;
@@ -242,7 +243,7 @@ Shader "RAID/Nereid Reef"
                         half skylight = smoothstep(.025,.16,NereidLuminance(key.color))
                             * saturate(1.-_NereidWaterLight.y) * key.shadowAttenuation;
                         half waves = caustic(p,time);
-                        rgb += base * half3(1.16,1.52,1.34) * waves * shelf * skylight
+                        rgb += base * half3(1.23,1.36,1.34) * waves * shelf * skylight
                             * (.38+.62*max(litPool,field)) * _SandLightWaves * (1.-smoothstep(25.,57.,d));
                     }
                     if (patch*_NereidGardenSunlight>.006)
@@ -252,7 +253,7 @@ Shader "RAID/Nereid Reef"
                     // the old surface pools now only vary its strength across the shelf.
                     half receiver=lerp(lerp(.55,1.,saturate(_Sand+_StoneArch+_BasaltLayers)),.45,saturate(_Hide));
                     half pool=lerp(.55,1.,saturate(litPool+patch));
-                    if(reach*shaft>.004)
+                    if(reach*shaft>.004 && (_GeneratedShelf<.5 || _Sand<.5))
                         rgb+=base*half3(2.9,2.8,2.15)*NereidCaustics(i.pos,n,_Time.y)*shaft*reach*receiver*pool*saturate(1-.58*NereidBeam(i.pos));
                 }
                 else
@@ -282,7 +283,7 @@ Shader "RAID/Nereid Reef"
                     float nearest=4.2*clamp(round(dot(fromLamp,_WreckDirection.xyz)/4.2),0,3);
                     float3 delta=fromLamp-_WreckDirection.xyz*nearest;
                     float warmth=exp2(-dot(delta,delta)*.21);
-                    rgb+=warmth*half3(.27,.13,.038)*(.44+.56*abs(n.y));
+                    rgb+=warmth*half3(.16,.175,.18)*(.44+.56*abs(n.y));
                 }
                 rgb+=half3(.02,.044,.05)*pow(max(0.,wet),12.)*key.shadowAttenuation;
                 // Wavelength-dependent extinction gives both cliff layers an underwater silhouette.

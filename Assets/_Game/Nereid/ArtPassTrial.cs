@@ -35,7 +35,7 @@ namespace Raid.Nereid
             public Vector3 eye, direction;
             public bool inside;
             public double gameMedianMs, gameP95Ms;
-            public int gameSamples, minimumOccupancy;
+            public int gameSamples, minimumOccupancy, presentedCpuSamples, presentedGpuSamples;
             public double frameMedianMs, frameP95Ms, cpuMedianMs, cpuP95Ms, gpuMedianMs, gpuP95Ms;
         }
         [Serializable] sealed class Result
@@ -326,6 +326,10 @@ namespace Raid.Nereid
             if (mark.workload == "mill" && (!mill || !shoal || mill.processingLanes.Length != 4))
                 throw new InvalidOperationException("Missing four processing lanes");
             var frames = new List<double>();
+            var cpu = new List<double>();
+            var gpu = new List<double>();
+            var timings = new FrameTiming[1];
+            ulong lastStamp = 0;
             var endFrame = new WaitForEndOfFrame();
             int minimum = int.MaxValue;
             bool lastQualified = false;
@@ -340,6 +344,7 @@ namespace Raid.Nereid
                     if (!world.StartCatchWorks(first, batchSize)) throw new InvalidOperationException("Mill dispatch refused");
                     lastQualified = false;
                 }
+                FrameTimingManager.CaptureFrameTimings();
                 yield return endFrame;
                 double now = Time.realtimeSinceStartupAsDouble;
                 int occupancy = 0;
@@ -367,12 +372,23 @@ namespace Raid.Nereid
                 if (lastQualified && qualified)
                 {
                     frames.Add((now-previous)*1000);
+                    if (FrameTimingManager.GetLatestTimings(1, timings) > 0 &&
+                        timings[0].frameStartTimestamp > lastStamp)
+                    {
+                        lastStamp = timings[0].frameStartTimestamp;
+                        if (timings[0].cpuFrameTime > 0) cpu.Add(timings[0].cpuFrameTime);
+                        if (timings[0].gpuFrameTime > 0) gpu.Add(timings[0].gpuFrameTime);
+                    }
                     minimum = Mathf.Min(minimum, occupancy);
                 }
                 previous = now;
                 lastQualified = qualified;
             }
             if (frames.Count < 30) throw new InvalidOperationException("Too few representative frames at "+mark.name+": "+frames.Count);
+            if (cpu.Count > 0) (sample.cpuMedianMs, sample.cpuP95Ms) = Distribution(cpu);
+            if (gpu.Count > 0) (sample.gpuMedianMs, sample.gpuP95Ms) = Distribution(gpu);
+            sample.presentedCpuSamples = cpu.Count;
+            sample.presentedGpuSamples = gpu.Count;
             sample.gameSamples = frames.Count;
             sample.minimumOccupancy = minimum;
             (sample.gameMedianMs, sample.gameP95Ms) = Distribution(frames);

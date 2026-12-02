@@ -201,7 +201,7 @@ namespace Raid.Nereid
             {
                 var brace=Quaternion.Euler(0,site.yaw+i*120f,0)*Vector3.forward*1.35f;
                 var anchor=OnMeshBed(new Vector2(foot.x+brace.x,foot.z+brace.z));
-                body.Tube(new[]{anchor,foot+Vector3.up*height*.43f},new[]{.10f,.057f},Ochre,6);
+                body.Tube(new[]{anchor,foot+Vector3.up*height*.43f},new[]{.10f,.057f},BrushedSteel,6);
             }
             var lens=SurveyBeacon;
             glow.Tube(new[]{lens-Vector3.up*.25f,lens+Vector3.up*.21f},new[]{.25f,.23f},new Color(.39f,.88f,.76f),8);
@@ -210,13 +210,13 @@ namespace Raid.Nereid
 
         // ---- Seabed -------------------------------------------------------------------------
 
-        static readonly Color Chalk = new(.225f, .292f, .234f), Silt = new(.072f, .132f, .137f), Stratum = new(.102f, .150f, .148f);
-        static readonly Color PathSand = new(.243f, .286f, .243f), DarkStone = new(.060f, .095f, .110f), KelpSilt = new(.058f, .108f, .088f);
+        static readonly Color Chalk = new(.27f, .305f, .28f), Silt = new(.12f, .17f, .165f), Stratum = new(.108f, .145f, .153f);
+        static readonly Color PathSand = new(.275f, .31f, .288f), DarkStone = new(.060f, .095f, .110f), KelpSilt = new(.058f, .108f, .088f);
 
         Color BedColour(float x, float z, float y, float slope)
         {
-            float tide = ReefNoise.Value(x * .185f + 4, z * .196f + 3, BuiltSeed + 61);
-            float current = Mathf.Sin(x * .56f + z * .34f + 2 * tide) * .18f;
+            float tide = ReefNoise.Value(x * .069f + 4, z * .084f + 3, BuiltSeed + 61);
+            float current = Mathf.Sin(x * .21f + z * .14f + 2 * tide) * .09f;
             var grit = Color.Lerp(Silt, Chalk, Mathf.Clamp01(tide * .85f + current));
             float deposit=Layout.SedimentShift(x,z);
             grit=Color.Lerp(grit,PathSand,Mathf.Clamp01(deposit*.33f+Layout.Scour(new Vector2(x,z))*.38f)/(1+.3f*slope));
@@ -233,7 +233,7 @@ namespace Raid.Nereid
             grit = Color.Lerp(grit, PathSand, plateau * Mathf.Lerp(.08f, .43f, tide) / (1 + slope));
             // Each biome reads in the sand itself: warm chalk on the coral shelf, cold silt in the trough.
             float bio = Layout.Biome(x, z);
-            grit = Color.Lerp(grit, new Color(.34f, .31f, .20f), Mathf.Clamp01(1 - Mathf.Abs(bio - .56f) * 7f) * .28f);
+            grit = Color.Lerp(grit, new Color(.31f, .31f, .265f), Mathf.Clamp01(1 - Mathf.Abs(bio - .56f) * 7f) * .28f);
             grit = Color.Lerp(grit, new Color(.045f, .085f, .095f), Mathf.Clamp01(1 - Mathf.Abs(bio - .24f) * 7f) * .35f);
             grit = Color.Lerp(grit, new Color(.10f, .16f, .10f), Mathf.Clamp01(1 - Mathf.Abs(bio - .40f) * 8f) * .18f);
             float wall = Mathf.InverseLerp(tuning.layout.radius, tuning.layout.radius + tuning.layout.wallStart + tuning.layout.wallRise, Mathf.Sqrt(x * x + z * z));
@@ -334,7 +334,11 @@ namespace Raid.Nereid
             Bed.sharedMesh = bedMesh;
 
             // Drawn in chunks so the camera culls the parts it cannot see.
+            // Use the entire heightfield for lighting. Computing each tile's normals in
+            // isolation leaves a visible seam where the two copies of a border vertex meet.
+            var bedNormals = bedMesh.normals;
             int per = tuning.cellsPerChunk;
+            var tileNormals = new Vector3[(per + 1) * (per + 1)];
             for (int cz = 0; cz < chunks; cz++)
             for (int cx = 0; cx < chunks; cx++)
             {
@@ -344,13 +348,14 @@ namespace Raid.Nereid
                 {
                     int k = (cz * per + j) * side + cx * per + i;
                     piece.Add(points[k], colours[k]);
+                    tileNormals[j * (per + 1) + i] = bedNormals[k];
                     if (i > 0 && j > 0)
                     {
                         int corner = j * (per + 1) + i;
                         piece.Quad(corner - per - 2, corner - 1, corner, corner - per - 1);
                     }
                 }
-                var draw = Publish("Seabed " + cx + "," + cz, piece, coastSand, parent, false);
+                var draw = Publish("Seabed " + cx + "," + cz, piece, coastSand, parent, false, tileNormals);
                 draw.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             }
         }
@@ -417,11 +422,11 @@ namespace Raid.Nereid
             batches.Clear();
         }
 
-        GameObject Publish(string label, ReefGeometry geometry, Material material, Transform parent, bool solid)
+        GameObject Publish(string label, ReefGeometry geometry, Material material, Transform parent, bool solid, Vector3[] normals = null)
         {
             var piece = new GameObject(label);
             piece.transform.SetParent(parent, false);
-            var mesh = geometry.Mesh(label);
+            var mesh = geometry.Mesh(label, normals);
             owned.Add(mesh);
             piece.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = piece.AddComponent<MeshRenderer>();

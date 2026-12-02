@@ -458,7 +458,7 @@ namespace Raid.Nereid
                     body.Tube(path,radii,new Color(.19f,.126f,.065f),6);
                     var mid = path[rings/2];
                     var axis = (path[rings/2+1]-path[rings/2-1]).normalized;
-                    body.Tube(new[]{mid-axis*.14f,mid+axis*.14f},new[]{.126f,.126f},Ochre,7);
+                    body.Tube(new[]{mid-axis*.14f,mid+axis*.14f},new[]{.126f,.126f},BrushedSteel,7);
 
                     // A low survey peg still catches the mask light after most of its
                     // cable has disappeared. No gameplay collider in the swim channel.

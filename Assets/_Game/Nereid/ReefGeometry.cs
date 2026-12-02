@@ -81,7 +81,7 @@ namespace Raid.Nereid
             }
         }
 
-        public Mesh Mesh(string name)
+        public Mesh Mesh(string name, Vector3[] normals = null)
         {
             var result=new Mesh{name=name};
             if(points.Count>65534) result.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
@@ -91,7 +91,10 @@ namespace Raid.Nereid
                 while (practicals.Count < points.Count) practicals.Add(Vector4.zero);
                 result.SetUVs(1, practicals);
             }
-            result.SetColors(colours);result.SetTriangles(indices,0);result.RecalculateNormals();result.RecalculateBounds();
+            result.SetColors(colours);
+            result.SetTriangles(indices,0);
+            if (normals == null) result.RecalculateNormals();
+            else result.normals = normals;
             return result;
         }
     }

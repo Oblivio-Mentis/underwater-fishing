@@ -139,6 +139,7 @@ namespace Raid.Editor
                     AddEyes(lod,previous?previous:oldSchool);
                 }
                 rig.shoalMesh=Save(lod,output+"/Shoal.asset");
+                BakeDistantSkin(rig,output);
                 if(original)
                 {
                     Nereid.DefenseAtmosphereView.Stock.silhouetteMeshes[(int)kind]=rig.shoalMesh;
@@ -172,6 +173,62 @@ namespace Raid.Editor
                 return p.z<-.50f?root.Find("Tail"):root.Find("Body");
             return drivers.OrderBy(t=>(t.position-p).sqrMagnitude).First();
         }
+        [MenuItem("RAID/Art/Rebuild distant fish skins")]
+        public static void BakeExistingDistantSkins()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { Prefabs }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var go = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    if (!go.TryGetComponent<TripoSwimRig>(out var rig)) continue;
+                    BakeDistantSkin(rig,Root+"/"+go.name);
+                    PrefabUtility.SaveAsPrefabAsset(go,path);
+                }
+                finally { PrefabUtility.UnloadPrefabContents(go); }
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        static void BakeDistantSkin(TripoSwimRig rig, string output)
+        {
+            var full = rig.skin.sharedMesh;
+            var shoal = rig.shoalMesh;
+            if (!full || !shoal || shoal.GetIndexCount(0) >= full.GetIndexCount(0)) return;
+            var far = Object.Instantiate(shoal);
+            far.name = "Distant swim";
+            // Secondary shoal submeshes carry eye markings for the silhouette shader.
+            // The skinned material uses the species' own painted eyes and UVs.
+            far.subMeshCount = 1;
+            var vertices = far.vertices;
+            var source = full.vertices;
+            var weights = full.boneWeights;
+            var colors = full.colors32;
+            var distantWeights = new BoneWeight[vertices.Length];
+            var distantColors = new Color32[vertices.Length];
+            for (int i=0; i<vertices.Length; i++)
+            {
+                int nearest=0;
+                float best=float.PositiveInfinity;
+                for (int j=0; j<source.Length; j++)
+                {
+                    float distance=(vertices[i]-source[j]).sqrMagnitude;
+                    if (distance >= best) continue;
+                    best=distance;
+                    nearest=j;
+                }
+                distantWeights[i]=weights[nearest];
+                distantColors[i]=colors.Length==source.Length ? colors[nearest] : new Color32(255,255,255,255);
+            }
+            far.colors32=distantColors;
+            far.bindposes=full.bindposes;
+            far.boneWeights=distantWeights;
+            far.bounds=full.bounds;
+            rig.fullSkin=full;
+            rig.distantSkin=Save(far,output+"/DistantSwim.asset");
+        }
+
         static void CatchSurfaces(GameObject root,TripoSwimRig rig,string folder)
         {
             var surface=rig.skin.sharedMesh;

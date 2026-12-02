@@ -5,8 +5,8 @@ Shader "RAID/Flooded Station"
         _Ambient ("Dark adapted fill", Range(0,0.5)) = 0.053
         _LampPower ("Emergency light output", Range(0,4)) = 1.28
         _BounceRange ("Emergency light bounce radius (m)", Range(2,12)) = 5.7
-        _Cyan ("Instrument circuit", Color) = (.35,.84,.83,1)
-        _Amber ("Pump circuit", Color) = (1,.56,.24,1)
+        _Cyan ("Instrument circuit", Color) = (.84,.90,.93,1)
+        _Amber ("Pump circuit", Color) = (.94,.96,.98,1)
     }
     SubShader
     {
@@ -47,7 +47,7 @@ Shader "RAID/Flooded Station"
                 float pool = _LampPower*bounce/(1+.39*squared);
                 float seam = sin(i.world.y*2.8 + .11*i.world.x + .23*sin(i.world.z*.58));
                 float tarnish = .96 - .10*smoothstep(.72,.99,seam)*(1-abs(n.y));
-                // A broad, cool return from the flooded deck lifts wall detail. The warm/cyan
+                // A broad, cool return from the flooded deck lifts wall detail. The local
                 // instrument cone is narrower, so its lit face remains the point of interest.
                 float deckReturn = .45 + .55*saturate(n.y*.5+.5);
                 float reflected = (.13+.09*deckReturn)/(1+squared/max(1,_BounceRange*_BounceRange));

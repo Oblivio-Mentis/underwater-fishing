@@ -495,6 +495,9 @@ MonoBehaviour:
   - {x: 0.63099474, y: -0.47443664, z: 0.06757203}
   - {x: -0.07011746, y: 0.5910359, z: 0.18343017}
   shoalMesh: {fileID: 4300000, guid: 38e501e4543146c4689e3ee6d86abe8b, type: 2}
+  fullSkin: {fileID: 4300000, guid: 6a64c5e0a5716134094657a994a72693, type: 2}
+  distantSkin: {fileID: 4300000, guid: 4dd08eec17129654da008e2b972bb238, type: 2}
+  distantScreenHeight: 0.045
   flankRings: []
   nose: {x: 0.05000253, y: -0.05629534, z: 1.275}
   beak: {x: 0, y: 0, z: 0}

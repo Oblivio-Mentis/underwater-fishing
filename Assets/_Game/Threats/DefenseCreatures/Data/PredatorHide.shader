@@ -125,7 +125,8 @@ Shader "RAID/Nereid Predator Hide"
                 float d2=max(.00001,dot(delta,delta));
                 ClipSwimmer(i.clip,sqrt(d2));
                 half3 view=-delta*rsqrt(d2);
-                half3 n=FacetNormalWS(i.world,i.normal);
+                half3 facet=FacetNormalWS(i.world,i.normal);
+                half3 n=SafeNormalize(lerp(facet,SafeNormalize(i.normal),lerp(.72h,.20h,i.skin.a)));
                 half3 pigment=i.skin.rgb;
                 half coat=1;
                 half glow=0;

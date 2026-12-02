@@ -13,6 +13,26 @@ namespace Raid
         public Transform[] poseDrivers;
         public Vector3[] driverOffsets;
         public Mesh shoalMesh;
+        public Mesh fullSkin, distantSkin;
+        [Tooltip("Projected body length as a fraction of screen height below which to use the distant skin.")]
+        [Range(.01f,.12f)] public float distantScreenHeight = .045f;
+        float nextLodCheck;
+        Mesh ContactSkin => fullSkin ? fullSkin : skin.sharedMesh;
+
+        void UpdateSkinLod()
+        {
+            if (!distantSkin || !fullSkin || Time.unscaledTime < nextLodCheck) return;
+            nextLodCheck = Time.unscaledTime + .21f + .001f*(GetEntityId().GetHashCode() & 31);
+            var look = UnderwaterLook.Instance;
+            var eye = look && look.DiverCamera ? look.DiverCamera : Camera.main;
+            if (!eye || eye.orthographic) return;
+            var centre = transform.TransformPoint(fullSkin.bounds.center);
+            var diameter = Vector3.Scale(fullSkin.bounds.size, transform.lossyScale).magnitude;
+            float threshold = distantScreenHeight * (skin.sharedMesh == distantSkin ? 1.18f : 1f);
+            float switchAt = diameter / (2f * Mathf.Tan(eye.fieldOfView * Mathf.Deg2Rad * .5f) * threshold);
+            var target = (eye.transform.position - centre).sqrMagnitude > switchAt * switchAt ? distantSkin : fullSkin;
+            if (skin.sharedMesh != target) skin.sharedMesh = target;
+        }
         public Vector3[] flankRings;
         public Vector3 nose, beak;
         internal float mantlePhase, mantleEffort;
@@ -27,7 +47,7 @@ namespace Raid
         {
             entryStroke=motion;
             entryTime=Time.time;
-            var bounds=skin.sharedMesh.bounds;
+            var bounds=ContactSkin.bounds;
             entryMinZ=bounds.min.z;
             entryInvLength=1f/Mathf.Max(.01f,bounds.size.z);
         }
@@ -56,7 +76,7 @@ namespace Raid
 
         internal bool TryContact(bool tail,int triangle,Vector3 barycentric,out Vector3 point,out Vector3 normal)
         {
-            contactVertices??=skin.sharedMesh.vertices;
+            contactVertices??=ContactSkin.vertices;
             var faces=tail?(tailTriangles??=transform.Find("Caudal fin").GetComponent<MeshFilter>().sharedMesh.triangles):
                 (bodyTriangles??=GetComponent<MeshFilter>().sharedMesh.triangles);
             int start=triangle*3;
@@ -71,6 +91,7 @@ namespace Raid
 
         void LateUpdate()
         {
+            UpdateSkinLod();
             if (poseDrivers.Length==0) return;
             float elapsed=Time.time-entryTime;
             if(entryStroke.z>0 && elapsed>=.22f)entryStroke=default;
@@ -103,6 +124,7 @@ namespace Raid
 
         internal void PoseCatch(CatchFishModel fish,Transform tail)
         {
+            UpdateSkinLod();
             for (int i=0;i<joints.Length;i++)
             {
                 var p=bindPoints[i];
@@ -121,7 +143,7 @@ namespace Raid
 
         internal Vector3 SkinVertex(int vertex,Vector3 point)
         {
-            skinWeights??=skin.sharedMesh.boneWeights;
+            skinWeights??=ContactSkin.boneWeights;
             var weight=skinWeights[vertex];
             Vector3 World(int i) => joints[i].TransformPoint(point-bindPoints[i]);
             var sum=World(weight.boneIndex0)*weight.weight0;
@@ -133,6 +155,7 @@ namespace Raid
 
         internal void PoseEel(Vector3[] path)
         {
+            UpdateSkinLod();
             int last=path.Length-1;
             for(int i=0;i<joints.Length;i++)
             {
