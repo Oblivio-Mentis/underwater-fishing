@@ -182,7 +182,9 @@ namespace Raid.UI
             await Shot("network-settings");await Sync("observed");
             if(host)
             {
-                ui.CommitSettings(baseline);ui.HandleEscape();await Delay(.25f);Buttons()[2].onClick.Invoke();ui.confirmationView.accept.onClick.Invoke();
+                ui.HandleEscape();
+                await Wait(()=>ui.Page==UiPage.Pause,"host back to pause");
+                ui.CommitSettings(baseline);await Delay(.25f);Buttons()[2].onClick.Invoke();ui.confirmationView.accept.onClick.Invoke();
             }
             await Wait(()=>network.IsOffline && ui.Page==UiPage.Main,"network exit",55);
             Check("session end releases Settings",!page.InGame && !page.PendingVideo && !page.Dirty);
