@@ -14,6 +14,7 @@ namespace Raid.UI
         public RectTransform marker;
         [Min(.01f)] public float pageFade = .2f, focusFade = .11f;
         MainMenuChoice selected, lastMain;
+        internal MainMenuChoice heldChoice;
         CanvasGroup target;
         CanvasGroup[] groups;
         UiPage page;
@@ -87,9 +88,9 @@ namespace Raid.UI
             if (!brand.gameObject.activeSelf) return;
 
             float blend = snapFocus || Reduced ? 1 : 1-Mathf.Exp(-Time.unscaledDeltaTime*3/Mathf.Max(.01f,focusFade));
-            if (page==UiPage.Main && (!selected || !selected.button.IsInteractable())) RestoreFocus();
-            var active = selected && selected.button.IsInteractable() && (!EventSystem.current ||
-                EventSystem.current.currentSelectedGameObject==selected.gameObject) ? selected : null;
+            if (!heldChoice && page==UiPage.Main && (!selected || !selected.button.IsInteractable())) RestoreFocus();
+            var active = heldChoice ? heldChoice : (selected && selected.button.IsInteractable() && (!EventSystem.current ||
+                EventSystem.current.currentSelectedGameObject==selected.gameObject) ? selected : null);
             foreach (var item in choices) item.Paint(item == active,blend);
             creation.enter.Paint(creation.enter == active,blend);
             creation.back.Paint(creation.back == active,blend);

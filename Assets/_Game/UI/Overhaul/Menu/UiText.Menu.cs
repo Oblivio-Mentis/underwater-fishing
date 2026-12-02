@@ -8,10 +8,9 @@ namespace Raid.UI
         public static readonly string[] QualityNames={"Низкое","Среднее","Высокое"};
         public static readonly string[] SettingLabels={"Режим окна","Разрешение","Качество изображения","VSync","Общая громкость","Музыка","Звуковые эффекты","Тряска экрана","Чувствительность мыши","Угол обзора","Громкость интерфейса","Масштаб интерфейса","Динамический FOV при рыбалке","Импульс при попадании","Уменьшение анимаций"};
         public const string SettingsHeading="НАСТРОЙКИ", PictureGroup="ИЗОБРАЖЕНИЕ", SoundGroup="ЗВУК", CameraGroup="КАМЕРА", ExtraGroup="ДОПОЛНИТЕЛЬНО";
-        public const string ApplyChanges="Применить", KeepVideo="Сохранить настройки изображения?", Keep="Сохранить", CancelSettings="Отменить";
+        public const string ApplyChanges="Применить";
         public const string DiscardTitle="Отменить изменения?", DiscardBody="Вернуться к сохранённым настройкам.", Discard="Отменить изменения", ContinueEditing="Продолжить";
         public const string SetOn="Вкл.", SetOff="Выкл.";
-        public static string VideoCountdown(int seconds)=>"Возврат к прежнему режиму через "+seconds+" с";
         public const string MenuBrand = "UNDERWATER FISHING";
         public const string MenuService = "NEREID / СЛУЖБА ЭКСПЕДИЦИЙ";
         public const string MenuMainTitle = "Подготовка к погружению";
@@ -106,6 +105,7 @@ namespace Raid.UI
         public const string MenuDisconnectHost = "Вы — хост. Ваш выход завершит сессию для всего экипажа. Миграция хоста не поддерживается.";
         public const string MenuDisconnectClient = "Вы вернётесь в главное меню. Прогресс экипажа остаётся у хоста.";
         public const string MenuQuitTitle = "Выйти из игры?";
+        public const string StayInGame = "Остаться", ConfirmMainExit = "Выйти";
         public const string MenuQuitDescription = "Приложение будет закрыто. Если вы хост, подключённые участники потеряют соединение.";
         public const string MenuFooterOnline = "Esc — назад к предыдущему экрану";
 

@@ -25,6 +25,7 @@ namespace Raid.UI
         public MainMenuPresentation presentation;
         public CreateSessionView creation;
         public JoinSessionView joining;
+        public MainMenuExitDialog exitDialog;
         public bool CreationStarting => App.Context.Session?.lobby?.State is SteamLobby.Phase.Starting or SteamLobby.Phase.InGame;
         UiPage page;
         bool createIntent = true, localTest;
@@ -35,7 +36,8 @@ namespace Raid.UI
             Listen(createSession, () => App.ShowPage(UiPage.CreateSession));
             Listen(joinSession, () => App.ShowPage(UiPage.JoinSession));
             Listen(mainSettings, () => App.ShowPage(UiPage.Settings));
-            Listen(mainQuit, RequestQuit);
+            exitDialog.Bind(app, QuitApplication);
+            Listen(mainQuit, exitDialog.Open);
             Listen(back, App.ClosePanel);
             Listen(createIntentButton, () => { createIntent = true; RenderConnectionTabs(); });
             Listen(joinIntentButton, () => { createIntent = false; RenderConnectionTabs(); });
@@ -228,15 +230,17 @@ namespace Raid.UI
 
         void RequestQuit()
         {
-            App.Confirm(UiText.MenuQuitTitle, UiText.MenuQuitDescription, () =>
-            {
-                App.Context.Session?.Disconnect();
+            App.Confirm(UiText.MenuQuitTitle, UiText.MenuQuitDescription, QuitApplication);
+        }
+
+        void QuitApplication()
+        {
+            App.Context.Session?.Disconnect();
 #if UNITY_EDITOR
-                UnityEditor.EditorApplication.isPlaying = false;
+            UnityEditor.EditorApplication.isPlaying = false;
 #else
-                Application.Quit();
+            Application.Quit();
 #endif
-            });
         }
     }
 }
