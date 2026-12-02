@@ -19,7 +19,7 @@ namespace Raid
                 if(actual<=buffer.Length)bytes=(int)actual;
             }
             return result switch {
-                EVoiceResult.k_EVoiceResultOK => VoiceRead.Ok,
+                EVoiceResult.k_EVoiceResultOK => bytes>0 ? VoiceRead.Ok : VoiceRead.Empty,
                 EVoiceResult.k_EVoiceResultNoData => VoiceRead.Empty,
                 EVoiceResult.k_EVoiceResultNotRecording => VoiceRead.Stopped,
                 EVoiceResult.k_EVoiceResultBufferTooSmall => VoiceRead.TooLarge,

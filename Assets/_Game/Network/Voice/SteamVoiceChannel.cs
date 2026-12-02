@@ -34,7 +34,7 @@ namespace Raid
         internal IReadOnlyList<VoicePeer> Peers => peers;
         readonly byte[] packet=new byte[VoicePacket.Header+VoicePacket.MaxPayload];
         readonly IntPtr[] received=new IntPtr[16];
-        readonly GCHandle pin;
+        GCHandle pin;
         readonly SteamLobby lobby;
         readonly VoicePreferences prefs;
         readonly Callback<SteamNetworkingMessagesSessionRequest_t> request;
@@ -109,14 +109,15 @@ namespace Raid
                     peer=new VoicePeer{Id=id,Key=id.ToString(CultureInfo.InvariantCulture)};
                     peer.Identity.SetSteamID64(id);
                     var pref=prefs.Find(peer.Key);
-                    if(pref!=null){peer.Gain=pref.gain;peer.Muted=pref.muted;}
+                    if(pref!=null)peer.Muted=pref.muted;
+                    peer.Gain=prefs.Gain(peer.Key);
                     peers.Add(peer);
                 }
                 peer.Name=SteamFriends.GetFriendPersonaName(member);
                 peer.Seen=true;
                 string state=SteamMatchmaking.GetLobbyMemberData(room,member,MemberKey);
                 ulong remote=0;
-                if(mode!=0 && state.Length>2 && state.Length<=22 && state[0]=='0'+mode && state[1]==':')
+                if(mode!=0 && state!=null && state.Length>2 && state.Length<=22 && state[0]=='0'+mode && state[1]==':')
                     ulong.TryParse(state.Substring(2),NumberStyles.None,CultureInfo.InvariantCulture,out remote);
                 if(remote!=peer.Epoch)
                 {
@@ -139,7 +140,7 @@ namespace Raid
             ++sequence;
             foreach(var peer in peers)
             {
-                if(peer.Epoch==0 || (mode==2 && !peer.Diver))continue;
+                if(peer.Epoch==0 || (mode==2 && !peer.Diver) || !lobby.ContainsMember(peer.Id))continue;
                 VoicePacket.Write(packet,room.m_SteamID,epoch,peer.Epoch,sequence,length);
                 var result=SteamNetworkingMessages.SendMessageToUser(ref peer.Identity,pin.AddrOfPinnedObject(),
                     (uint)(length+VoicePacket.Header),Constants.k_nSteamNetworkingSend_UnreliableNoDelay |
@@ -152,8 +153,8 @@ namespace Raid
         {
             if(epoch==0)return;
             int n=SteamNetworkingMessages.ReceiveMessagesOnChannel(Channel,received,received.Length);
-            long clock=(long)SteamNetworkingUtils.GetLocalTimestamp();
             try {
+                long clock=(long)SteamNetworkingUtils.GetLocalTimestamp();
                 for(int i=0;i<n;i++)
                 {
                     var msg=SteamNetworkingMessage_t.FromIntPtr(received[i]);
@@ -180,9 +181,13 @@ namespace Raid
         }
         public void Dispose()
         {
-            End();
-            request.Dispose();persona.Dispose();memberData.Dispose();membership.Dispose();
-            if(pin.IsAllocated)pin.Free();
+            try { End(); }
+            finally {
+                foreach(var peer in peers)peer.Silence();
+                peers.Clear();
+                request.Dispose();persona.Dispose();memberData.Dispose();membership.Dispose();
+                if(pin.IsAllocated)pin.Free();
+            }
         }
     }
 }

@@ -93,7 +93,7 @@ namespace Raid
                     await Awaitable.NextFrameAsync();
                 }
                 if (sceneFilm) Debug.Log($"AUDIO01_SCENE_FILM completed frames={frames} rendererRate={sampleRate}");
-                else Debug.Log($"AUDIO01_FILM completed frames={frames} rendererRate={sampleRate} PCM callback max={probeDriver.MaxCallbackFrames}, first signal frame={firstSignalFrame}");
+                else Debug.Log($"AUDIO01_FILM completed frames={frames} rendererRate={sampleRate} PCM scheduled frames={probeDriver.BlockFrames}, first signal frame={firstSignalFrame}");
             }
             catch (Exception e) { Debug.LogException(e); }
             finally { End(); Application.Quit(frames == Frames ? 0 : 1); }

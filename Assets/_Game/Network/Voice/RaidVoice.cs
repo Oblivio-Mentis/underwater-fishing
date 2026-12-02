@@ -25,7 +25,8 @@ namespace Raid
         Action<VoicePeer,uint,byte[],int> accept;
         string binding;
         readonly VoiceActivation activation=new VoiceActivation();
-        bool testing, micBlocked, chatBlocked, failed;
+        bool testing, micBlocked, chatBlocked;
+        double retryVoiceAt, nextWarning;
         int previousMode=-1;
         byte phase;
         DiverMotor listener;
@@ -35,8 +36,8 @@ namespace Raid
         public bool Testing => testing;
         public bool MicSuppressed => micBlocked || chatBlocked;
         public bool Rebinding => rebind!=null;
-        public bool Available => !failed && session && session.lobby && session.lobby.IsInitialized && session.lobby.IsOnline;
-        public bool CaptureError => failed || capture?.Error==true;
+        public bool Available => session && session.lobby && session.lobby.IsInitialized && session.lobby.IsOnline;
+        public bool CaptureError => capture?.Error==true;
         public float Level { get; private set; }
         public IReadOnlyList<VoicePeer> Peers => channel?.Peers ?? Array.Empty<VoicePeer>();
 
@@ -132,13 +133,17 @@ namespace Raid
         void Update()
         {
             if(saveAt>=0 && Time.unscaledTime>=saveAt){PlayerPrefs.Save();saveAt=-1;}
-            if(failed || !session.lobby || !session.lobby.IsInitialized)return;
+            if(!session.lobby || !session.lobby.IsInitialized || Time.realtimeSinceStartupAsDouble<retryVoiceAt)return;
             try { using (TickMarker.Auto()) Tick(); }
             catch(Exception e)
             {
-                failed=true;
+                double clock=Time.realtimeSinceStartupAsDouble;
+                retryVoiceAt=clock+2;
                 try { Shutdown(); } catch(Exception) { }
-                Debug.LogWarning("Steam voice stopped ("+e.GetType().Name+").");
+                if(clock>=nextWarning){
+                    nextWarning=clock+15;
+                    Debug.LogWarning("Steam voice will retry ("+e.GetType().Name+").");
+                }
             }
         }
         void Tick()
@@ -150,14 +155,10 @@ namespace Raid
             bool online=session.lobby.IsOnline;
             bool chat=online && settings.voiceChat && !chatBlocked;
             listener=app.Context.Player;
-            byte next=0;
-            if(chat && session.SteamMode && !UiInputGate.WorldLoading)
-            {
-                if(session.lobby.AwaitingPlayer)next=1;
-                else if(session.lobby.State==SteamLobby.Phase.InGame && session.Connected &&
-                    listener && listener.LocalViewReady && listener.VoiceIdentity!=0 && !listener.IsDead &&
-                    app.Context.World && app.Context.World.IsClientInitialized && app.Context.World.TravelRemaining<=0)next=2;
-            }
+            bool liveAvatar=listener && listener.LocalViewReady && !listener.IsDead &&
+                listener.VoiceIdentity!=0 && online && listener.VoiceIdentity==Steamworks.SteamUser.GetSteamID().m_SteamID;
+            byte next=SelectPhase(chat && session.SteamMode,UiInputGate.WorldLoading,session.lobby.State,
+                session.Connected,liveAvatar,app.Context.World && app.Context.World.IsClientInitialized && app.Context.World.TravelRemaining<=0);
             if(next!=phase || (previousMode!=-1 && settings.micMode!=previousMode))Revoke();
             phase=next;previousMode=settings.micMode;
             if(online && session.lobby.VoiceRoom.IsLobby())channel??=new SteamVoiceChannel(session.lobby,preferences);
@@ -188,6 +189,13 @@ namespace Raid
 #endif
             Level=Mathf.MoveTowards(Level,0,Time.unscaledDeltaTime*1.5f);
         }
+        internal static byte SelectPhase(bool active, bool loading, SteamLobby.Phase lobby, bool connected, bool ownedAvatar, bool worldReady)
+        {
+            if (!active || loading) return 0;
+            if (lobby==SteamLobby.Phase.Prepared || lobby==SteamLobby.Phase.WaitingForHost) return 1;
+            return (byte)(lobby==SteamLobby.Phase.InGame && connected && ownedAvatar && worldReady ? 2 : 0);
+        }
+
         void UpdatePeers(UiRoot app)
         {
             for(int i=0;i<Peers.Count;i++)
@@ -222,11 +230,17 @@ namespace Raid
             Level=Mathf.Clamp01(Mathf.Sqrt(sum/(bytes/2))*3);
         }
         internal void LeaveRoom(){Revoke();phase=0;channel?.End();}
-        internal void Shutdown(){LeaveRoom();channel?.Dispose();channel=null;}
+        internal void Shutdown()
+        {
+            Revoke(); phase=0;
+            var old=channel; channel=null;
+            old?.Dispose();
+        }
         void OnApplicationFocus(bool focus){if(!focus){CancelRebind();Revoke();}}
         void OnEnable() => AudioSettings.OnAudioConfigurationChanged+=OnAudioChanged;
         void OnAudioChanged(bool deviceChanged)
         {
+            if(deviceChanged)Revoke();
             for(int i=0;i<Peers.Count;i++)Peers[i].Silence();
         }
         void OnDisable()

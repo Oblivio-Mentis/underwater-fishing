@@ -13,7 +13,10 @@ namespace Raid
         readonly GameObject emitter;
         readonly AudioSource source;
         readonly AudioLowPassFilter filter;
-        float signalUntil;
+        float signalUntil, barrierGain=1;
+        double nextProbe;
+        bool obstructed;
+        readonly RaycastHit[] hits=new RaycastHit[16];
         internal int Queued => jitter.Count;
         internal long Late => jitter.Late;
         internal long Duplicates => jitter.Duplicate;
@@ -41,7 +44,7 @@ namespace Raid
         internal void Tick(SteamVoiceCodec codec,DiverMotor listener,float gain,float mixGain,double now)
         {
             if(!source)return;
-            source.volume=gain;
+
             for(int i=0;i<6 && jitter.Pop(now,out var data,out int length);i++)
                 if(codec.Decode(data,length,decodeRate,out var samples,out int bytes))pcm.Write(samples,bytes);
             bool spatial=source.spatialBlend>0 && listener;
@@ -50,20 +53,30 @@ namespace Raid
             float cutoff=20000;
             if(spatial)
             {
+                if(now>=nextProbe){
+                    nextProbe=now+.22;
+                    obstructed=WorldAcoustics.Obstructed(pos,emitter.transform.position,hits);
+                }
                 float wet=WorldAcoustics.Wetness(pos), other=WorldAcoustics.Wetness(emitter.transform.position);
                 float waterCutoff=Mathf.Lerp(9600,5100,Mathf.Clamp01(distance/source.maxDistance));
                 cutoff=Mathf.Lerp(17000,waterCutoff,Mathf.Max(wet,other));
                 cutoff=Mathf.Lerp(cutoff,3900,Mathf.Abs(wet-other));
             }
+            if(obstructed)cutoff=Mathf.Min(cutoff,3300);
+            barrierGain=Mathf.Lerp(barrierGain,obstructed ? .63f : 1,1-Mathf.Exp(-Time.unscaledDeltaTime*8));
+            source.volume=gain*barrierGain;
             filter.cutoffFrequency=Mathf.Lerp(filter.cutoffFrequency,cutoff,1-Mathf.Exp(-Time.unscaledDeltaTime*8));
             if(pcm.TakeSignal())signalUntil=(float)now+.22f;
             Speaking=now<signalUntil && gain*mixGain>0 && distance<source.maxDistance;
         }
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+        internal void WriteQaPcm(byte[] samples) => pcm.Write(samples,samples.Length);
+#endif
         public void Dispose()
         {
             if(source){source.Stop();source.clip=null;}
             pcm.Clear();
-            if(emitter)UnityEngine.Object.Destroy(emitter);
+            if(emitter){emitter.SetActive(false);UnityEngine.Object.Destroy(emitter);}
         }
     }
 }

@@ -76,45 +76,35 @@ namespace Raid.Voice
             }
         }
 
-        public void Read(float[] output) => Read(output, 1, false);
+        public void Read(float[] output) => TakeFrames(output);
 
-        // A mono carrier preserves any Unity gain/pan applied before this source filter.
-        // On contention or underflow supply silence without blocking the mixer thread.
-        public void Read(float[] output, int channels, bool modulateCarrier)
+        // A scheduled native clip can be shorter than its capacity. Never replay data from an older slice.
+        public int TakeFrames(float[] output, bool allowShortStart = false)
         {
-            if (channels <= 0 || !Monitor.TryEnter(sync))
+            lock (sync)
             {
-                Array.Clear(output, 0, output.Length);
-                return;
-            }
-            try
-            {
-                if (!primed && count < outputRate / 32)
+                if (count == 0 || (!primed && !allowShortStart && count < outputRate / 32))
                 {
+                    if (primed && count == 0) { primed = false; Underruns++; }
                     Array.Clear(output, 0, output.Length);
-                    return;
+                    return 0;
                 }
                 primed = true;
-                int frames = output.Length / channels;
-                int n = Math.Min(frames, count);
+                int frames = Math.Min(output.Length, count);
                 float energy = 0;
-                for (int i = 0; i < n; i++)
+                for (int i = 0; i < frames; i++)
                 {
                     float sample = ring[read];
                     if (++read == ring.Length) read = 0;
+                    output[i] = sample;
                     energy += sample * sample;
-                    for (int ch = 0; ch < channels; ch++)
-                    {
-                        int index = i * channels + ch;
-                        output[index] = modulateCarrier ? output[index] * sample * 2f : sample;
-                    }
                 }
-                Array.Clear(output, n * channels, output.Length - n * channels);
-                count -= n;
-                if (n < frames) { primed = false; Underruns++; }
-                if (energy > .000016f * n) Interlocked.Exchange(ref audibleBlocks, 1);
+                Array.Clear(output, frames, output.Length - frames);
+                count -= frames;
+                if (frames < output.Length) { primed = false; Underruns++; }
+                if (energy > .000016f * frames) Interlocked.Exchange(ref audibleBlocks, 1);
+                return frames;
             }
-            finally { Monitor.Exit(sync); }
         }
     }
 }

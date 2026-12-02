@@ -105,17 +105,18 @@ namespace Raid.Tests
         }
 
         [Test]
-        public void DspCarrierPreservesStereoGainsAndSilencesUnusedFrames()
+        public void NativeClipsContainOnlyDecodedFramesAndZeroPadding()
         {
             var queue=new VoicePcm(48000);
             var pcm=new byte[3200];
             for(int i=1;i<pcm.Length;i+=2)pcm[i]=64;
             queue.Write(pcm,pcm.Length);
-            var block=new float[4096];
-            for(int i=0;i<block.Length;i+=2){block[i]=.5f;block[i+1]=.125f;}
-            queue.Read(block,2,true);
-            Assert.AreEqual(.5f,block[0]); Assert.AreEqual(.125f,block[1]);
-            Assert.AreEqual(0,block[3200]);Assert.AreEqual(0,block[4095]);
+            var block=new float[2048];
+            Assert.AreEqual(1600,queue.TakeFrames(block));
+            Assert.AreEqual(.5f,block[1599]);
+            Assert.AreEqual(0,block[1600]);
+            Assert.AreEqual(0,queue.TakeFrames(block));
+            Assert.IsTrue(Array.TrueForAll(block,value=>value==0));
         }
 
         [Test]
@@ -154,6 +155,68 @@ namespace Raid.Tests
             Assert.AreEqual(1,team);Assert.AreEqual(2,mic.Starts);
             capture.Revoke();capture.Tick(VoiceDestination.None,true,2.2,Deliver);
             Assert.AreEqual(1,team);
+        }
+
+        sealed class RecoveringMic : IVoiceInput
+        {
+            internal VoiceRead Next;
+            internal bool ThrowOnStart, ThrowOnStop, ThrowOnRead;
+            internal int Starts, Reads;
+            public void Start() { Starts++; if (ThrowOnStart) throw new InvalidOperationException(); }
+            public void Stop() { if (ThrowOnStop) throw new InvalidOperationException(); }
+            public VoiceRead Read(byte[] data,out int bytes)
+            {
+                Reads++; bytes=Next==VoiceRead.Ok ? 20 : 0;
+                if (ThrowOnRead) throw new InvalidOperationException();
+                return Next;
+            }
+        }
+
+        [TestCase(VoiceRead.Error)]
+        [TestCase(VoiceRead.TooLarge)]
+        public void FailedDeviceCanRestartWithoutForwardingItsOldSamples(VoiceRead failure)
+        {
+            var mic=new RecoveringMic { Next=failure };
+            var c=new VoiceCapture(mic);
+            int team=0;
+            void Output(VoiceDestination d,byte[] b,int n) { Assert.AreEqual(VoiceDestination.Team,d); team++; }
+            c.Tick(VoiceDestination.Test,false,0,Output);
+            Assert.IsTrue(c.Error);
+            c.Tick(VoiceDestination.Team,false,1,Output);
+            mic.Next=VoiceRead.Ok;
+            c.Tick(VoiceDestination.Team,false,2,Output);
+            Assert.AreEqual(0,team);
+            Assert.AreEqual(2,mic.Starts);
+            Assert.IsFalse(c.Recording);
+            mic.Next=VoiceRead.Empty;
+            c.Tick(VoiceDestination.Team,false,2.1,Output);
+            mic.Next=VoiceRead.Ok;
+            c.Tick(VoiceDestination.Team,false,2.2,Output);
+            Assert.AreEqual(1,team);
+            Assert.IsFalse(c.Error);
+        }
+
+        [Test]
+        public void ExceptionsDuringDeviceLossBackOffAndCannotReopenDisabledMic()
+        {
+            var mic=new RecoveringMic { ThrowOnStart=true, ThrowOnStop=true, ThrowOnRead=true };
+            var c=new VoiceCapture(mic);
+            int delivered=0;
+            void Output(VoiceDestination d,byte[] b,int n) => delivered++;
+            c.Tick(VoiceDestination.Team,false,0,Output);
+            c.Tick(VoiceDestination.Team,false,.5,Output);
+            Assert.AreEqual(1,mic.Starts);
+            Assert.IsTrue(c.Error);
+            for (int i=1;i<=5;i++)c.Tick(VoiceDestination.None,false,i,Output);
+            Assert.AreEqual(1,mic.Starts);
+            mic.ThrowOnRead=mic.ThrowOnStart=mic.ThrowOnStop=false;
+            mic.Next=VoiceRead.Stopped;
+            c.Tick(VoiceDestination.None,false,6,Output);
+            mic.Next=VoiceRead.Ok;
+            c.Tick(VoiceDestination.Test,false,7,Output);
+            Assert.AreEqual(2,mic.Starts);
+            Assert.AreEqual(1,delivered);
+            Assert.IsFalse(c.Error);
         }
 
         [Test]
