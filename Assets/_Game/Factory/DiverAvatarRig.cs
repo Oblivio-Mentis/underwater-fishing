@@ -106,6 +106,30 @@ namespace Raid
         float elapsed;
         internal static readonly Quaternion DownwardSegment = Quaternion.LookRotation(Vector3.down, Vector3.forward);
 
+        // A rigid receiver has to fit both arms at once. These spheres are expressed in
+        // receiver-origin space, so translating the receiver keeps both hand poses intact.
+        internal Vector3 ReachableHarpoon(Vector3 origin, Quaternion rotation, Vector3 leftShoulder,
+            float leftReach, Vector3 rightShoulder, float rightReach, bool supporting)
+        {
+            Vector3 rightCenter = rightShoulder - rotation * triggerWrist;
+            Vector3 right = rightCenter + Vector3.ClampMagnitude(origin - rightCenter, rightReach);
+            if (!supporting) return right;
+            Vector3 leftCenter = leftShoulder - rotation * supportWrist;
+            if ((right - leftCenter).sqrMagnitude <= leftReach * leftReach) return right;
+            Vector3 left = leftCenter + Vector3.ClampMagnitude(origin - leftCenter, leftReach);
+            if ((left - rightCenter).sqrMagnitude <= rightReach * rightReach) return left;
+            // Both spheres constrain the receiver. Project onto their common circle.
+            Vector3 span = leftCenter - rightCenter;
+            float distance = span.magnitude;
+            if (distance < .0001f) return right;
+            Vector3 axis = span / distance;
+            float along = (rightReach * rightReach - leftReach * leftReach + distance * distance) / (2f * distance);
+            Vector3 center = rightCenter + axis * Mathf.Clamp(along, -rightReach, rightReach);
+            Vector3 radial = Vector3.ProjectOnPlane(origin - center, axis);
+            float radius = Mathf.Sqrt(Mathf.Max(0f, rightReach * rightReach - along * along));
+            return center + Vector3.ClampMagnitude(radial, radius);
+        }
+
         internal Chain Arm(int index) => index == 0 ? leftArm : rightArm;
         internal Chain Leg(int index) => index == 0 ? leftLeg : rightLeg;
 

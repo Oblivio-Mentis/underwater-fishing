@@ -276,14 +276,19 @@ namespace Raid
             float lowered=GoshaBallGrip.Stow(draw)*32+run*13f;
             var aim=yaw*Quaternion.Euler(Mathf.Clamp(diver.ViewPitch,-80,80)+lowered-kick*5,run*-16f,run*(8f+beat*3f));
             var shoulders=(arms[0].Upper.position+arms[1].Upper.position)*.5f;
-            gun.SetPositionAndRotation(shoulders+yaw*(Vector3.right*(.095f-run*.026f)-Vector3.up*(.115f+run*.048f))
-                +aim*new Vector3(0,beat*stride*.008f+idle*.002f,.268f-kick*.035f),aim);
+            bool supporting=reach<.015f;
+            if (supporting) arms[0].Upper.position+=yaw*(avatar.movingSupportShoulder*stride);
+            var position=shoulders+yaw*(Vector3.right*(.095f-run*.026f)-Vector3.up*(.115f+run*.048f))
+                +aim*new Vector3(0,beat*stride*.008f+idle*.002f,.268f-kick*.035f);
+            float ArmReach(Limb arm) => arm.Lower.localPosition.magnitude+arm.End.localPosition.magnitude-.002f;
+            position=avatar.ReachableHarpoon(position,aim,arms[0].Upper.position,ArmReach(arms[0]),
+                arms[1].Upper.position,ArmReach(arms[1]),supporting);
+            gun.SetPositionAndRotation(position,aim);
             shuttle.localPosition=Vector3.back*kick*.028f;
             ReachGrip(arms[1],gun.TransformPoint(avatar.triggerWrist),aim*Quaternion.Euler(avatar.triggerAngles),
                 yaw*V(.78f,-.75f,-.42f), true);
-            if(reach<.015f)
+            if(supporting)
             {
-                arms[0].Upper.position+=yaw*(avatar.movingSupportShoulder*stride);
                 var pole=Vector3.Lerp(V(-.41f,-1.17f,-.4f),avatar.movingSupportPole,stride);
                 ReachGrip(arms[0],gun.TransformPoint(avatar.supportWrist),aim*Quaternion.Euler(avatar.supportAngles),yaw*pole,true);
             }

@@ -148,6 +148,16 @@ namespace Raid
             invention.Present(heldKind,inventionPos,inventionGrip);
             gun.localPosition+=lower+stride.Offset*freedom;
             gun.localRotation*=Quaternion.Euler(stride.Tilt*freedom+new Vector3(12*stow+15*monitorRest,0,-stow*8));
+            float supportCarry=Mathf.Lerp(.85f,1f,stride.Weight)*(1f-push)*(1f-keyReach);
+            if (ranged)
+            {
+                Vector3 rightShoulder=avatar.shoulderOrigin;
+                Vector3 leftShoulder=new Vector3(-rightShoulder.x,rightShoulder.y,rightShoulder.z)
+                    +avatar.movingSupportShoulder*supportCarry;
+                gun.localPosition=avatar.ReachableHarpoon(gun.localPosition,gun.localRotation,leftShoulder,
+                    arms[0].UpperLength+arms[0].ForearmLength+avatar.shoulderTravel-.002f,rightShoulder,
+                    arms[1].UpperLength+arms[1].ForearmLength+avatar.shoulderTravel-.002f,push<=0 && keyReach<=0);
+            }
             Vector3 fishPos=new Vector3(displayedHeavy?0:.11f,displayedHeavy?-.245f:-.207f,displayedHeavy?.47f:.39f)+stride.Offset*.55f+lower;
             fishAnchor.localPosition=fishPos;
             fishAnchor.localRotation=Quaternion.Euler(-8,displayedHeavy?77:57,displayedHeavy?-8:-19);
@@ -242,7 +252,7 @@ namespace Raid
                 }
                 bool support=ranged && s<0;
                 // Keep the support elbow tucked even between steps and while sighting.
-                float carry=support ? Mathf.Lerp(.85f,1f,stride.Weight)*(1f-push)*(1f-keyReach) : 0f;
+                float carry=support ? supportCarry : 0f;
                 BendArm(arm,s,wrist,support,carry);
                 arm.Wrist.localRotation=Quaternion.Euler(angles);
                 avatar.Arm(i).Drive(arm.Upper,arm.Sleeve,arm.Wrist,Quaternion.identity);
