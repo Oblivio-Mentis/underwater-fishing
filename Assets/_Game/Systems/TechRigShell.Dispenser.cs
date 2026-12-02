@@ -167,7 +167,7 @@ namespace Raid
             strip.transform.localPosition=new(-.10f,.32f,.18f);
             var light=strip.AddComponent<Light>();light.type=LightType.Point;light.range=1.18f;light.intensity=1.45f;
             light.color=new Color(.78f,.92f,1);light.shadows=LightShadows.None;
-            display.audioCue=housing.AddComponent<AudioSource>();display.audioCue.spatialBlend=1;display.audioCue.minDistance=1.2f;display.audioCue.maxDistance=12;display.audioCue.playOnAwake=false;
+            display.audioCue=housing.AddComponent<AudioSource>();display.audioCue.outputAudioMixerGroup=UI.UiRoot.Instance?.Audio?.effects;display.audioCue.spatialBlend=1;display.audioCue.minDistance=1.2f;display.audioCue.maxDistance=12;display.audioCue.playOnAwake=false;
             var tint=new Color(.70f,.98f,.92f);
             display.title=VendorLegend(housing.transform,InventionVendorDisplay.ReadyTitle,new(0,.913f,.124f),.63f,1.13f,tint);
             display.title.name="Название товара";

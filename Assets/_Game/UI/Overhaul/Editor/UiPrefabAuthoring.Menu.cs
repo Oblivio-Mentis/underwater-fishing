@@ -37,8 +37,9 @@ namespace Raid.UI.Editor
             BuildConnection(view, Page(UiPage.Connection));
             BuildCrew(view, Page(UiPage.Crew));
             BuildPause(view, Page(UiPage.Pause));
-            BuildSettings(view, Page(UiPage.Settings));
+
             view.pages = pages.ToArray(); view.pageKeys = keys.ToArray();
+            AuthorKrakenMenu(view);
             return Save(root.gameObject, "MenuView");
         }
 
@@ -103,16 +104,7 @@ namespace Raid.UI.Editor
             view.pauseQuit = Button(page, "PauseQuit", UiText.MenuQuit, new Vector2(0, -184), new Vector2(600, 58));
         }
 
-        static void BuildSettings(MenuView view, Transform page)
-        {
-            var scroll = UiKit.Scroll(page, "Settings scroll", out var content);
-            Anchor((RectTransform)scroll.transform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(1040, 510));
-            view.settingRows = new UiSettingRowView[14];
-            for (int i = 0; i < 14; i++) view.settingRows[i] = Setting(content, "Setting " + i, new Vector2(0, -i * 86), 960);
-            view.restoreDefaults = Button(content, "RestoreDefaults", UiText.MenuRestore, new Vector2(0, -14 * 86), new Vector2(400, 52));
-            var fit = content.gameObject.AddComponent<ContentSizeFitter>();
-            fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        }
+
 
         static GameObject BuildConfirmation()
         {

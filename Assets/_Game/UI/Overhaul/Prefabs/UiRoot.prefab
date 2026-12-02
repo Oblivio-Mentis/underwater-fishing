@@ -746,6 +746,7 @@ MonoBehaviour:
   ui: {fileID: 7732560171598317644, guid: ab3bee93e6b8cbf4c8ec2eda0b0f9e2c, type: 2}
   uiSource: {fileID: 2363778113142124359}
   defaults: {fileID: 11400000, guid: 53ffed83b575659469a1b57a5be1dbc0, type: 2}
+  score: {fileID: 8300000, guid: 51e5397ecee903f4f9c6bf8da87fc896, type: 3}
 --- !u!1 &7376496137278840766
 GameObject:
   m_ObjectHideFlags: 0

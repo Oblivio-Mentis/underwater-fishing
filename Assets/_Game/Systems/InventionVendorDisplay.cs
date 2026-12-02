@@ -33,6 +33,7 @@ namespace Raid
 
         void Awake()
         {
+            if(audioCue && UI.UiRoot.Instance)audioCue.outputAudioMixerGroup=UI.UiRoot.Instance.Audio.effects;
             if(flap)flapRest=flap.localRotation;
             foreach(var slot in slots)Register(slot);
         }

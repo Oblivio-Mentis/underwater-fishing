@@ -11,15 +11,59 @@ namespace Raid.UI
         public UiSoundSet defaults;
         float nextChangeAt;
 
+        public AudioClip score;
+        AudioSource musicSource;
+        AudioListener menuListener;
+        SettingsMixTransition mixTransition;
+        float launchVolume, muteAt;
+        Vector4 current, target=Vector4.one;
+        bool started, silencing;
+
+        void Start()
+        {
+            launchVolume=SilentPlayerLaunch.Requested ? 0f : AudioListener.volume;
+            var listener=FindAnyObjectByType<AudioListener>();
+            if(!listener){
+                var location=new GameObject("Menu listener");
+                location.transform.SetParent(transform,false);
+                listener=menuListener=location.AddComponent<AudioListener>();
+            }
+            if(!listener.TryGetComponent<AudioSource>(out _))
+                mixTransition=listener.gameObject.AddComponent<SettingsMixTransition>();
+            current=target;started=true;WriteMix();
+            if(score && music){
+                musicSource=gameObject.AddComponent<AudioSource>();musicSource.playOnAwake=false;
+                musicSource.spatialBlend=0;musicSource.outputAudioMixerGroup=music;
+                musicSource.clip=score;musicSource.loop=true;musicSource.Play();
+            }
+        }
+        void LateUpdate()
+        {
+            if(menuListener && Camera.main is Camera eye)menuListener.transform.SetPositionAndRotation(eye.transform.position,eye.transform.rotation);
+            if(started && current.x==0 && Time.unscaledTime>=muteAt)AudioListener.volume=0;
+            if(!started||current==target)return;
+            current=Vector4.MoveTowards(current,target,Time.unscaledDeltaTime*18);
+            if((current-target).sqrMagnitude<.0000001f)current=target;
+            WriteMix();
+        }
         public void Apply(UiSettings settings)
         {
-            if (mixer == null || settings == null) return;
-            SetVolume("MasterVolume", settings.masterVolume);
-            SetVolume("MusicVolume", settings.musicVolume);
-            SetVolume("EffectsVolume", settings.effectsVolume);
-            SetVolume("UiVolume", settings.uiVolume);
+            if(settings==null)return;
+            target=new Vector4(settings.masterVolume,settings.musicVolume,settings.effectsVolume,settings.uiVolume);
         }
-
+        void WriteMix()
+        {
+            if(!mixer)return;
+            mixTransition?.GainChanged();
+            SetVolume("MasterVolume",current.x);SetVolume("MusicVolume",current.y);
+            SetVolume("EffectsVolume",current.z);SetVolume("UiVolume",current.w);
+            if(current.x>0){silencing=false;AudioListener.volume=launchVolume;}
+            else if(!silencing){silencing=true;muteAt=Time.unscaledTime+.12f;}
+        }
+        void OnDestroy(){
+            if(mixTransition)Destroy(mixTransition);
+            if(started)AudioListener.volume=launchVolume;
+        }
         void SetVolume(string parameter, float value)
         {
             mixer.SetFloat(parameter, value <= .0001f ? -80f : Mathf.Log10(Mathf.Clamp01(value)) * 20f);

@@ -4,11 +4,41 @@ namespace Raid.UI
 {
     public static partial class UiText
     {
+        public static readonly string[] WindowModes={"Полный экран","Без рамки","Окно с рамкой"};
+        public static readonly string[] QualityNames={"Низкое","Среднее","Высокое"};
+        public static readonly string[] SettingLabels={"Режим окна","Разрешение","Качество изображения","VSync","Общая громкость","Музыка","Звуковые эффекты","Тряска экрана","Чувствительность мыши","Угол обзора","Громкость интерфейса","Масштаб интерфейса","Динамический FOV при рыбалке","Импульс при попадании","Уменьшение анимаций"};
+        public const string SettingsHeading="НАСТРОЙКИ", PictureGroup="ИЗОБРАЖЕНИЕ", SoundGroup="ЗВУК", CameraGroup="КАМЕРА", ExtraGroup="ДОПОЛНИТЕЛЬНО";
+        public const string ApplyChanges="Применить", KeepVideo="Сохранить настройки изображения?", Keep="Сохранить", CancelSettings="Отменить";
+        public const string DiscardTitle="Отменить изменения?", DiscardBody="Вернуться к сохранённым настройкам.", Discard="Отменить изменения", ContinueEditing="Продолжить";
+        public const string SetOn="Вкл.", SetOff="Выкл.";
+        public static string VideoCountdown(int seconds)=>"Возврат к прежнему режиму через "+seconds+" с";
         public const string MenuBrand = "UNDERWATER FISHING";
         public const string MenuService = "NEREID / СЛУЖБА ЭКСПЕДИЦИЙ";
         public const string MenuMainTitle = "Подготовка к погружению";
         public const string MenuMainSubtitle = "Один водолаз или экипаж до пяти человек";
         public const string MenuCreate = "Создать сессию";
+        public const string SessionCode = "Код подключения";
+        public const string JoinHint = "Введите код";
+        public const string JoinAction = "Подключиться";
+        public const string JoinPending = "Подключение…";
+        public const string HostPending = "Ожидаем входа хозяина…";
+        public const string SteamPending = "Подключение Steam…";
+        public const string SteamOffline = "Steam недоступен.";
+        public const string JoinInvalid = "Проверьте код подключения.";
+        public const string JoinFailed = "Не удалось подключиться.";
+        public const string ConnectionTimeout = "Истекло время подключения. Проверьте хост и сеть.";
+        public const string NetworkPending = "Сеть ещё не готова.";
+        public const string LobbyNotFound = "Лобби не найдено.";
+        public const string LobbyFull = "Лобби заполнено.";
+        public const string LobbyDenied = "Вход в лобби недоступен.";
+        public const string LobbyUnavailable = "Лобби недоступно.";
+        public const string LobbyWrongVersion = "Лобби недоступно для этой версии.";
+        public const string LobbyClosedByHost = "Хозяин закрыл сессию.";
+        public const string HostLeft = "Хозяин покинул сессию.";
+        public const string LobbyConnectionLost = "Связь с лобби потеряна.";
+        public const string EnterSession = "Зайти в игру";
+        public const string PreparingSession = "Создание сессии…";
+        public const string SessionUnavailable = "Сессия недоступна.";
         public const string MenuJoin = "Присоединиться";
         public const string MenuSettings = "Настройки";
         public const string MenuQuit = "Выйти из игры";

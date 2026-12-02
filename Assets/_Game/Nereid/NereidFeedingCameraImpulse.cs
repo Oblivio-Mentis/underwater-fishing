@@ -40,7 +40,7 @@ namespace Raid.Nereid
             blastAt=Time.unscaledTime+WaterPressureFx.BlastArrival(distance,radius);
             blastPoint=point;
             refractionStrength=strength;
-            blastStrength=strength*shakeScale;
+            blastStrength=strength;
             blastSide=Vector3.Dot(transform.right,delta.normalized);
         }
         internal bool FieldImpact(Vector3 point,float strength,bool breach,float age)
@@ -125,7 +125,7 @@ namespace Raid.Nereid
 
         static float uiShake
         {
-            get { var ui=UI.UiRoot.Instance; return ui==null?1:Mathf.Clamp01(ui.Settings.hitImpulse*ui.Settings.cameraShake); }
+            get { var ui=UI.UiRoot.Instance; return ui==null?1:Mathf.Clamp01(ui.Settings.hitImpulse); }
         }
         static float shakeScale => UI.UiRoot.Instance==null?1:Mathf.Clamp01(UI.UiRoot.Instance.Settings.cameraShake);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -176,7 +176,7 @@ namespace Raid.Nereid
             strainTarget*=Mathf.Exp(-dt*6);
             fishingKick=Vector2.Lerp(fishingKick,fishingKickTarget,1-Mathf.Exp(-dt*15));
             fishingKickTarget*=Mathf.Exp(-dt*7f);
-            float amplitude=(release*.055f*Mathf.Pow(severity,.78f)+gulp*.006f+charge*.008f)*distance*shakeScale;
+            float amplitude=(release*.055f*Mathf.Pow(severity,.78f)+gulp*.006f+charge*.008f)*distance;
             float hitAge=Time.unscaledTime-hitAt;
             float hit=hitAge>=0 && hitAge<.42f ? Mathf.Exp(-hitAge*7.5f) : 0;
             float blastAge=Time.unscaledTime-blastAt;
@@ -187,7 +187,7 @@ namespace Raid.Nereid
             if(hitAge>=.42f){hitMetres=hitDegrees=0;}
             owner.RaidStrugglePose(out float brace,out float escape);
             gripStrain=Mathf.Lerp(gripStrain,brace,1-Mathf.Exp(-dt*12f));
-            float grapple=(gripStrain*.76f+escape)*shakeScale;
+            float grapple=gripStrain*.76f+escape;
             float t=Time.time;
             float fishingSway=Mathf.Sin(t*6.4f)*strain*strain;
             float field=0;
@@ -213,7 +213,8 @@ namespace Raid.Nereid
                 + shock*new Vector3(-4.4f,blastSide*2.6f,blastSide*3.2f)
                 + field*new Vector3(-1.6f,fieldSide*1.85f,fieldSide*(fieldBreak?4.2f:2.6f))
                 + grapple*new Vector3(1.7f*Mathf.Sin(t*9.1f)-9*escape,2.4f*Mathf.Sin(t*7.8f),5.8f*Mathf.Sin(t*10.5f));
-            var rotation=eyeRotation*Quaternion.Euler(angles);
+            CurrentOffset*=shakeScale;
+            var rotation=eyeRotation*Quaternion.Euler(angles*shakeScale);
             transform.SetLocalPositionAndRotation(transform.localPosition+CurrentOffset,rotation);
             AppliedThisFrame=true;
             AppliedOwnerId=owner.OwnerId;

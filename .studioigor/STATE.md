@@ -1,9 +1,9 @@
 # studioigor - Underwater Fishing
 PROJECT: Underwater Fishing
 PHASE: 4 — Environment
-UPDATED: 2026-12-02 19:32
+UPDATED: 2026-12-02 22:30
 ## Now
-User playtest of the enlarged laboratories, their two underwater approaches and swim inertia. On the review coast, the main hall is 26.2 × 21.3 × 12.2 m. The swimmer drifted 1.08 m in six seconds in open water and stayed still in the hall. Both portals passed capsule sweeps in both directions across 14 stations on four seeds.
+Художественная и техническая приёмка MM-04 по Windows Release и Art Review.
 
 ## Open questions
 Плейтест экипажем через интернет с двух устройств и Steam-аккаунтов остаётся открытым.
@@ -28,3 +28,8 @@ User playtest of the enlarged laboratories, their two underwater approaches and 
 | 2026-12-02 00:26 | 4 — Environment | Merged UI progression branch into atmosphere, pushed main 9cddfdf4, release build Builds/0.1.0-Atmosphere01 boots to menu; 162/162 progression tests green | Play the build; next atmosphere phase is ocean surface light, depth profiles and gallery captures |
 | 2026-12-02 11:56 | 4 — Environment | Procedural first location: seed per campaign, x2.5 map, plateau under hull, caves/arches/reefs/kelp forests/dungeons, respawning salvage, fish zones, map-wide patrols, leeches in dark spots, squids in kelp; 167 EditMode green; defense raid and swarm checked | User playtest of 0.2.0-ProceduralReef01; then two-peer LAN check of the coast fingerprint and art pass on containers/stations |
 | 2026-12-02 17:56 | 4 - Environment | Living coast: return currents, two-ended galleries, lab ceiling ambushes, salvage, fish habitat routes. 177 EditMode tests, four coasts and independent Windows host/client verified on seed 424242. | Crew playtest of encounter frequency and room readability. |
+| 2026-12-02 20:01 | 4 — Environment | MM-01: многослойное 2D-меню и Win64 Release. Проверены моргание и движение щупалец на записи 36 с / 60 кадров в секунду, переходы, одиночный запуск и возврат. Материалы в Docs/MM-01. | Художественная приёмка MM-01 пользователем. |
+| 2026-12-02 20:37 | 4 — Environment | MM-01: дымка получает свет и полутень от фигуры, течение закручивается между планами. Замедлены веки, добавлены дыхание мантии и независимые изгибы четырёх кончиков. Обновлены запись и Win64 Release. | Художественная приёмка MM-01 по записи и в плеере. |
+| 2026-12-02 21:04 | 4 — Environment | MM-02: экран создания Steam-сессии, подготовка лобби отдельно от запуска хоста. Реальный ID, копирование, отмена, поздний callback, вход и потеря лобби проверены в Windows; контрольная точка MM-01 сохранена. | Техническая и художественная приёмка MM-02. Пара Steam-аккаунтов требуется для двух сетевых сценариев. |
+| 2026-12-02 21:38 | 4 — Environment | MM-03 Join Session реализован. Проверены Windows Release и Unity Play Mode, ранний и поздний вход в действующее лобби MM-02 на одном Steam-аккаунте, отмена и повтор. | Приёмка MM-03: проверить общий мир и появление обоих водолазов с двух независимых Steam-аккаунтов. |
+| 2026-12-02 22:30 | 4 — Environment | MM-04: настройки главного меню и паузы. Проверены три оконных режима и откат, профили URP, звук, камера, перезапуск, независимость настроек локального хоста и клиента. Отчёт в Docs/MM-04. | Художественная и техническая приёмка MM-04 по Windows Release и Art Review. |

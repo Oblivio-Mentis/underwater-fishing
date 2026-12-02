@@ -91,7 +91,7 @@ namespace Raid
                         if(camera)camera.FishingSideKick(fight.tug,local.x);
                     }
                 }
-                if(camera)camera.SetStrain(strain*Setting(s=>s.cameraShake));
+                if(camera)camera.SetStrain(strain);
                 defenseTarget=fight.predatorId;
                 return;
             }
@@ -101,7 +101,7 @@ namespace Raid
             if (fighting && controlling && camera != null)
             {
                 float strain = Mathf.Clamp01(tool.LineTension * .9f + fish.TugStrength * .8f + (fish.SurgeWarning ? .25f : 0));
-                camera.SetStrain(strain * Setting(s => s.cameraShake));
+                camera.SetStrain(strain);
             }
             // Pull edge: the screen side the line drags toward lights up with the pull.
             if (fighting && controlling)
@@ -171,7 +171,7 @@ namespace Raid
                 {
                     float hit = Setting(s => s.hitImpulse);
                     ui.PushFishingPunch(7f * hit);
-                    if (camera != null) camera.Hit(.05f * hit, 5.5f * hit, Mathf.Sign(Vector3.Dot(owner.transform.right, threats.BiteDirection)));
+                    if (camera != null) camera.Hit(.05f, 5.5f, Mathf.Sign(Vector3.Dot(owner.transform.right, threats.BiteDirection)));
                 }
             }
         }

@@ -32,7 +32,8 @@ namespace Raid.UI.Editor
             var session=Object.FindAnyObjectByType<RaidSession>();
             if(session!=null && session.menuCamera!=null)
             {
-                var camera=session.menuCamera;camera.transform.position=new Vector3(-25,7,24);camera.transform.rotation=Quaternion.LookRotation(new Vector3(-2,1,-3)-camera.transform.position);camera.fieldOfView=64;
+                session.menuCamera.cullingMask = 0;
+                session.menuCamera.clearFlags = CameraClearFlags.SolidColor;
             }
             EditorSceneManager.SaveScene(scene,ScenePath);AssetDatabase.SaveAssets();
             UiPrefabAuthoring.BuildAll();
