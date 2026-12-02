@@ -11,6 +11,7 @@ namespace Raid.Nereid
         readonly List<int> indices=new();
         List<Vector4> practicals;
         List<Vector2> bladeFlex;
+        float longestFlex;
         List<int> distantIndices;
         int nextNearIndex;
         internal bool HasDistantShape => distantIndices != null;
@@ -52,6 +53,7 @@ namespace Raid.Nereid
             bladeFlex ??= new List<Vector2>();
             while (bladeFlex.Count < points.Count) bladeFlex.Add(Vector2.zero);
             bladeFlex.Add(new Vector2(flex, phase));
+            longestFlex = Mathf.Max(longestFlex, flex);
             return Add(point, colour);
         }
 
@@ -136,7 +138,8 @@ namespace Raid.Nereid
                 while (bladeFlex.Count < points.Count) bladeFlex.Add(Vector2.zero);
                 result.SetUVs(3, bladeFlex);
                 var bounds = result.bounds;
-                bounds.Expand(new Vector3(.56f, .08f, .56f));
+                float pad = .30f * longestFlex;
+                bounds.Expand(new Vector3(pad, .08f, pad));
                 result.bounds = bounds;
             }
             return result;

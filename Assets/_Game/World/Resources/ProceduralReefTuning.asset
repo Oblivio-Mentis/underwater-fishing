@@ -33,6 +33,7 @@ MonoBehaviour:
     cargoBerth: {x: 23, y: -28}
     cargoBerthRadius: 4.5
     berthScour: 5.2
+    berthOutcropScale: 1
     dungeons: {x: 5, y: 9}
     caves: {x: 8, y: 14}
     arches: {x: 10, y: 17}

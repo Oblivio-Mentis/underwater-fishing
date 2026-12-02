@@ -46,6 +46,8 @@ namespace Raid.World
         [Min(2)] public float cargoBerthRadius = 4.5f;
         [Tooltip("Metres of relief in the scoured channels beneath and beside the hull.")]
         [Min(0)] public float berthScour = 5.2f;
+        [Tooltip("Scale of the eroded rock shoulders flanking the mooring. The service and cage lanes stay clear.")]
+        [Range(.65f, 1.35f)] public float berthOutcropScale = 1f;
 
         [Header("Feature counts (min, max)")]
         public Vector2Int dungeons = new(5, 9);
@@ -272,6 +274,7 @@ namespace Raid.World
         public readonly List<Feature> Towers = new(), Shells = new(), GiantKelp = new();
         public readonly List<ReefFault> Rifts = new(), Chains = new();
         public readonly List<Feature> SurveySites = new();
+        public readonly List<Feature> BerthShoulders = new();
         public readonly List<LootNode> Loot = new();
         public readonly List<ZonePlan> Zones = new();
         public readonly List<Vector3> PatrolAnchors = new(), DarkSpots = new();
@@ -386,6 +389,7 @@ namespace Raid.World
             layout.PlaceBones();
             layout.PlaceTowers();
             layout.PlaceShells();
+            layout.PlaceBerthShoulders();
             layout.PlaceZones();
             layout.PlacePatrols();
             layout.PlaceSunlight();
@@ -1378,6 +1382,67 @@ namespace Raid.World
             }
         }
 
+        // A mooring lies between two eroded banks. Four separate groups leave long
+        // working gaps on both sides; no extra rocks participate in the landmark lottery.
+        void PlaceBerthShoulders()
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                var random = new ReefRandom(Seed, ReefRandom.Combine(19273, i));
+                float side = i < 2 ? 1f : -1f;
+                bool forward = i % 2 == 0;
+                float scale = Mathf.Clamp(Settings.berthOutcropScale, .65f, 1.35f);
+                float radius = random.Range(forward ? 4.1f : 2.8f, forward ? 5.1f : 3.9f) * scale;
+                for (int attempt = 0; attempt < 42; attempt++)
+                {
+                    float reach = forward ? random.Range(.76f, 1.07f) : random.Range(.1f, .51f);
+                    var p = Vector2.LerpUnclamped(HullAft, HullBow, reach) +
+                        Vector2.right * side * (HullHalfWidth + random.Range(10.5f, 22.8f));
+                    float footprint = radius * 2f + 1.4f;
+                    if (AtCargoBerth(p, footprint + 3f) || !Clear(p, footprint, 2.5f, true)) continue;
+                    float rise = Mathf.Abs(Height(p.x + radius, p.y) - Height(p.x - radius, p.y));
+                    if (rise > 1.55f * radius) continue;
+                    float turn = random.Range(-28f, 28f) + (side < 0f ? 180f : 0f);
+                    BerthShoulders.Add(new Feature {
+                        position = OnBed(p), yaw = turn, radius = radius,
+                        height = radius * random.Range(forward ? .72f : .52f, forward ? .94f : .74f),
+                        size = radius * random.Range(.59f,.78f), variant = i
+                    });
+                    break;
+                }
+            }
+        }
+
+        // Preserve the outer arrival arc of the original habitat, then let its fish
+        // cruise along the inshore bank before returning offshore. The existing
+        // visibility and clearance checks still decide where a fish can enter.
+        void FollowBerthBank(ZonePlan zone)
+        {
+            int index = BerthShoulders.FindIndex(site => site.variant == 0);
+            if (index < 0) return;
+            var shoulder = BerthShoulders[index];
+            var p = Flat(shoulder.position);
+            float inside = p.x + shoulder.size + 3f;
+            float outer = Mathf.Max(p.x + 23f, 50f);
+            var anchors = new[] {
+                new Vector2(outer, p.y - 17f), new Vector2(outer + 4f, p.y - 3f),
+                new Vector2(outer - 3f, p.y + 10f), new Vector2(inside + 1.8f, p.y + 5.5f),
+                new Vector2(inside, p.y - 5f), new Vector2(inside + 4f, p.y - 13f)
+            };
+            var route = new Vector3[anchors.Length];
+            float top = float.NegativeInfinity;
+            for (int i = 0; i < anchors.Length; i++)
+            {
+                var at = anchors[i];
+                if (HullDistance(at) < 15f || AtCargoBerth(at, 5f) ||
+                    at.magnitude > Settings.radius - 6f || InPassage(at, 2f)) return;
+                route[i] = OnBed(at, i == 3 || i == 4 ? 5.3f : 4.1f);
+                top = Mathf.Max(top, route[i].y);
+            }
+            zone.anchors = route;
+            zone.ceiling = top + 7f;
+        }
+
         // ---- Life ---------------------------------------------------------------------------
 
         ZonePlan Ring(string name, ZoneRole role, Vector2 centre, float ringRadius, float lift, ref ReefRandom random, int points = 5)
@@ -1407,6 +1472,7 @@ namespace Raid.World
             var entryA = Ring("Plateau rim, starboard bow", ZoneRole.Open, new Vector2(48, -12), 7, 2.6f, ref random);
             var entryB = Ring("Plateau rim, starboard quarter", ZoneRole.Reef, new Vector2(47, -44), 7, 2.4f, ref random);
             var entryC = Ring("Plateau rim, port", ZoneRole.Open, new Vector2(-44, -26), 7, 2.6f, ref random);
+            FollowBerthBank(entryA);
             entryA.entry = entryB.entry = true;
             Zones.Add(entryA); Zones.Add(entryB); Zones.Add(entryC);
             // Spend the habitat budget in rounds so high coral or kelp counts cannot crowd out shelters.
@@ -1501,6 +1567,7 @@ namespace Raid.World
             foreach (var d in Dungeons) { Point(d.origin); Add(d.yaw); Add((float)d.kind); Add(d.containers.Count); Add(d.rooms.Count); Add(d.gaps.Count); }
             foreach (var list in new[] { Caves, Arches, CoralReefs, KelpForests, BoneGardens, Towers, Shells, GiantKelp, SurveySites })
                 foreach (var f in list) { Point(f.position); Add(f.radius); Add(f.yaw); }
+            foreach (var shoulder in BerthShoulders) { Point(shoulder.position); Add(shoulder.radius); Add(shoulder.height); Add(shoulder.yaw); }
             Add(rimPhase); Add(Settings.boundaryBand); Add(Settings.returnCurrent);
             foreach(var cave in CaveRoutes)
                 for(int i=0;i<cave.floor.Length;i++) { Point(cave.floor[i]); Add(cave.widths[i]); Add(cave.heights[i]); }

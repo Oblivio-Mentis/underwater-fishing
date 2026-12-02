@@ -77,6 +77,11 @@ namespace Raid.Nereid
             var form = forms[style];
             var scale = new Vector3(size, size * random.Range(.8f, 1.35f), size * random.Range(.8f, 1.15f));
             var rotation = Quaternion.Euler(random.Range(-9, 9), random.Range(0, 360), random.Range(-9, 9));
+            PlaceStoneForm(g, form, basePoint, scale, rotation, tint);
+        }
+
+        void PlaceStoneForm(ReefGeometry g, RockForm form, Vector3 basePoint, Vector3 scale, Quaternion rotation, Color tint)
+        {
             var min = basePoint;
             var max = basePoint;
             for (int k = 0; k < form.vertices.Length; k++)
@@ -396,9 +401,68 @@ namespace Raid.Nereid
             return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(tuning.bankThreshold - .16f, tuning.bankThreshold + .14f, surface));
         }
 
+        void BuildBerthShoulders()
+        {
+            var forms = Forms();
+            foreach (var site in Layout.BerthShoulders)
+            {
+                var random = new ReefRandom(BuiltSeed, ReefRandom.Combine(19279, site.variant));
+                float a = site.yaw * Mathf.Deg2Rad;
+                var along = new Vector2(Mathf.Sin(a), Mathf.Cos(a));
+                var side = new Vector2(along.y, -along.x);
+                var centre = new Vector2(site.position.x, site.position.z);
+                var tint = Color.Lerp(StoneLow, StoneHigh, random.Range(.43f, .74f));
+                // Three plates from the old rock kit fracture along a common strike.
+                // Largest at the leading end, each is separately founded on the sloping bed.
+                for (int k = 0; k < 3; k++)
+                {
+                    float t = .5f * k;
+                    var xy = centre + along * (site.radius * (t * 1.62f - .29f)) +
+                        side * (site.size * (k == 1 ? .44f : -.22f));
+                    float width = site.size * Mathf.Lerp(1f, .46f, t);
+                    float length = site.radius * Mathf.Lerp(1f, .45f, t);
+                    float height = site.height * Mathf.Lerp(1f, .31f, t);
+                    var foot = OnMeshBed(xy, -.17f * height);
+                    var rock = Into(Batch.Rock, foot);
+                    var form = forms[k == 2 ? 1 : 0];
+                    if (form == null) RockHeap(rock, foot, length, height, tint, ref random, true);
+                    else PlaceStoneForm(rock, form, foot, new Vector3(2f * width, height / form.height, 2f * length),
+                        Quaternion.Euler(random.Range(-4f, 4f), site.yaw + random.Range(-13f, 13f) + k * 173f, random.Range(-5f, 5f)),
+                        tint * (1f - .07f * k));
+                }
+                var current = Layout.Current(centre);
+                var flow = new Vector3(current.x, 0f, current.y);
+                // The lee supports a broken strip of eelgrass and just two conspicuous
+                // fan / tube colonies. Taller blades grow off the outer flank of the bank.
+                for (int k = 0; k < 14; k++)
+                {
+                    float t = (k + random.Value()) / 14f;
+                    var xy = centre + along * ((t * 2.67f - 1.18f) * site.radius) +
+                        side * (random.Range(.84f, 1.24f) * site.size * (k % 4 == 0 ? -1f : 1f));
+                    var foot = OnMeshBed(xy, -.085f);
+                    var plants = Into(Batch.Growth, foot);
+                    bool tall = k == 1 || k == 10;
+                    Eelgrass(plants, foot, flow, tall ? random.Range(2.9f, 4.65f) : random.Range(.78f, 1.64f),
+                        k % 5 == 0 ? 1 : 0, ref random, tall);
+                    if (k == 3 || k == 12)
+                    {
+                        var tone = k == 3 ? new Color(.40f,.25f,.31f) : new Color(.37f,.32f,.25f);
+                        for (int bud = 0; bud < 4; bud++)
+                        {
+                            var at = OnMeshBed(xy + along * (.48f * bud) + random.InCircle(.29f), -.09f);
+                            float h = (1.45f - bud * .18f) * random.Range(.9f, 1.16f);
+                            if (k == 3) Fan(plants, at, a + random.Range(-.43f,.43f), h, tone);
+                            else BarrelSponge(plants, at, h * .87f, a + bud, tone);
+                        }
+                    }
+                }
+            }
+        }
+
         void BuildRocks()
         {
             BuildSurveyCable();
+            BuildBerthShoulders();
             var s = tuning.layout;
             float cell = tuning.rockCell, reach = s.radius + s.wallStart + s.wallRise;
             int n = Mathf.CeilToInt(reach / cell);
@@ -620,9 +684,9 @@ namespace Raid.Nereid
 
         // Broad leaves spring from a shared crown. A folded centre picks up a different
         // highlight on each side, so a tuft keeps its silhouette when seen into the light.
-        static void Eelgrass(ReefGeometry g, Vector3 root, Vector3 flow, float height, int palette, ref ReefRandom random)
+        static void Eelgrass(ReefGeometry g, Vector3 root, Vector3 flow, float height, int palette, ref ReefRandom random, bool upright = false)
         {
-            int blades = random.Between(4, 6);
+            int blades = upright ? random.Between(3, 4) : random.Between(4, 6);
             float startAngle = random.Range(0f, 6.283f);
             for (int i = 0; i < blades; i++)
             {
@@ -630,10 +694,10 @@ namespace Raid.Nereid
                 var radial = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
                 var side = Vector3.Cross(Vector3.up, radial);
                 float h = height * random.Range(.56f, 1.14f);
-                float w = h * random.Range(.085f, .15f);
+                float w = h * (upright ? random.Range(.058f, .092f) : random.Range(.085f, .15f));
                 var basePoint = root + radial * (.09f * h);
-                var middle = basePoint + (Vector3.up * .68f + radial * .26f + flow * .14f) * h;
-                var tip = basePoint + (Vector3.up * random.Range(.71f, 1.05f) + radial * .61f + flow * .44f) * h;
+                var middle = basePoint + (Vector3.up * .68f + radial * (upright ? .10f : .26f) + flow * .14f) * h;
+                var tip = basePoint + (Vector3.up * random.Range(.71f, 1.05f) + radial * (upright ? .27f : .61f) + flow * (upright ? .23f : .44f)) * h;
                 var leaf = AlgaeHigh[palette] * random.Range(.84f, 1.08f);
                 int first = g.Add(basePoint - side * w * .42f, AlgaeLow[palette]);
                 g.Add(basePoint + side * w * .42f, AlgaeLow[palette]);
