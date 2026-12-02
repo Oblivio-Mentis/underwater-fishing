@@ -40,7 +40,14 @@ namespace Raid
                 var source = child.AddComponent<AudioSource>();
                 source.playOnAwake = false;
                 source.loop = false;
+                source.rolloffMode = settings.rolloffMode;
+                source.minDistance = settings.minDistance;
+                source.maxDistance = settings.maxDistance;
+                source.dopplerLevel = settings.dopplerLevel;
+                source.spread = settings.spread;
+                source.priority = settings.priority;
                 var clip = AudioClip.Create("Decoded voice", samples.Length, 1, rate, false);
+                source.outputAudioMixerGroup = settings.outputAudioMixerGroup;
                 source.clip = clip;
                 slots[i] = new Slot {
                     source = source, clip = clip,
@@ -58,16 +65,12 @@ namespace Raid
             foreach (var slot in slots)
             {
                 var target = slot.source;
-                target.outputAudioMixerGroup = settings.outputAudioMixerGroup;
+                if (target.spatialize != settings.spatialize) target.spatialize = settings.spatialize;
+                if (target.spatializePostEffects != settings.spatializePostEffects)
+                    target.spatializePostEffects = settings.spatializePostEffects;
                 target.volume = settings.volume;
                 target.mute = settings.mute;
                 target.spatialBlend = settings.spatialBlend;
-                target.rolloffMode = settings.rolloffMode;
-                target.minDistance = settings.minDistance;
-                target.maxDistance = settings.maxDistance;
-                target.dopplerLevel = settings.dopplerLevel;
-                target.spread = settings.spread;
-                target.priority = settings.priority;
                 if (slot.filter && lowpass) {
                     slot.filter.cutoffFrequency = lowpass.cutoffFrequency;
                     slot.filter.lowpassResonanceQ = lowpass.lowpassResonanceQ;
