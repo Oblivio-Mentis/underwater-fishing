@@ -10,7 +10,7 @@ namespace Raid.UI
     {
         static readonly ProfilerMarker PaintMarker = new("IGUI03.PauseMenu");
         readonly UiRoot app;
-        readonly CanvasGroup view, hud, vitals, cycle, navigation, equipment;
+        readonly CanvasGroup view, hud, vitals, navigation, equipment;
         readonly Image scrim;
         readonly RectTransform layout;
         readonly Material material;
@@ -66,7 +66,6 @@ namespace Raid.UI
             var instruments = app.hud.instruments;
             hud = Layer(app.hud.Root);
             vitals = Layer(instruments.vitals);
-            cycle = Layer(instruments.normalFeeding.parent);
             navigation = Layer(instruments.navigation);
             equipment = Layer(instruments.hotbar);
         }
@@ -103,7 +102,7 @@ namespace Raid.UI
                 float baseAlpha = Mathf.Lerp(1, .72f, dim);
                 hud.alpha = baseAlpha;
                 vitals.alpha = Mathf.Lerp(1, .45f, dim) / baseAlpha;
-                cycle.alpha = Mathf.Lerp(1, .40f, dim) / baseAlpha;
+                app.hud.instruments.SetCyclePauseOpacity(Mathf.Lerp(1, .40f, dim) / baseAlpha);
                 navigation.alpha = equipment.alpha = Mathf.Lerp(1, .30f, dim) / baseAlpha;
                 app.hud.instruments.CrewOpacity = navigation.alpha;
                 scrim.color = new Color(.009f, .030f, .035f, .29f * dim);

@@ -89,6 +89,7 @@ namespace Raid.UI.Editor
             fill.transform.SetSiblingIndex(n.background.transform.GetSiblingIndex()+1);
             if(!fill.TryGetComponent<SkillChargeInk>(out _)) fill.gameObject.AddComponent<SkillChargeInk>();
             fill.enabled=false; fill.fillAmount=0;
+            StyleAbility(n);
         }
 
         static void FitWrapped(TMP_Text label, float width, float height, float min, float max)
@@ -146,6 +147,7 @@ namespace Raid.UI.Editor
             Place(v.hubTitle, 0, -20, 112, 31);
             FitWrapped(v.hubTitle, 112, 31, 11, 17);
             var glow=mouth.Find("Glow").GetComponent<Image>(); glow.color=new Color(.70f,.87f,.82f,.16f);
+            StyleProgression(v);
         }
 
         static void Refine(UiFishTileView t)
@@ -162,6 +164,7 @@ namespace Raid.UI.Editor
             Place(t.icon,0,25,175,96); Place(t.caption,0,-34,220,27);
             FitLabel(t.caption,220,27,15,20);
             Place(t.count,0,-67,212,37); FitLabel(t.count,212,37,21,30);
+            StyleCatalogTile(t);
         }
 
         static void Refine(TerminalView v)
@@ -210,6 +213,8 @@ namespace Raid.UI.Editor
                 Place(v.perOne[row],120,y,224,45); Place(v.perSelection[row],399,y,256,45);
                 if(row>0) Place(v.cardPage.Find("Rule "+row),0,y+28,1050,1);
             }
+            ArtDirectFishCard(v);
+            StyleCatalog(v);
         }
 
         static void Refine(HudView hud)

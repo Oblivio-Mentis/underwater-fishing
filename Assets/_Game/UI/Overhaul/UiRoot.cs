@@ -900,7 +900,14 @@ namespace Raid.UI
                     viewCamera.fieldOfView=aim.ResolveFieldOfView(Settings.fov) + fightZoom;
                 else
                 {
-                    viewCamera.fieldOfView=Mathf.Lerp(viewCamera.fieldOfView,desiredFov+fightZoom,
+                    float framedFov = desiredFov;
+                    if (computerSurface && (Page == UiPage.SkillTree || Context.SelectedConsole?.kind == ShipConsoleKind.Reservoir) && viewCamera.aspect < 1.65f)
+                    {
+                        // Keep the usable horizontal angle of the reservoir glass on a narrow viewport.
+                        float tangent = Mathf.Tan(desiredFov * Mathf.Deg2Rad * .5f) * 1.65f / viewCamera.aspect;
+                        framedFov = 2 * Mathf.Atan(tangent) * Mathf.Rad2Deg;
+                    }
+                    viewCamera.fieldOfView=Mathf.Lerp(viewCamera.fieldOfView,framedFov+fightZoom,
                         1-Mathf.Exp(-Time.unscaledDeltaTime*18));
                 }
             }

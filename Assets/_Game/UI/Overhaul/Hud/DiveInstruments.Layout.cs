@@ -1,0 +1,155 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Raid.UI
+{
+    public sealed partial class DiveInstruments
+    {
+        static readonly Color Pearl = new(.89f,.945f,.925f);
+        static readonly Color Quiet = new(.74f,.81f,.80f);
+        static readonly Sprite[] dialMarks = new Sprite[13];
+        HudCrewIndicator[] indicators;
+        RectTransform cycle;
+        Image healthTrail, healing;
+        float healingStart,healingUntil;
+        Canvas hudCanvas;
+        float trailUntil;
+        int previousStock=-1,previousCapacity=-1,previousMinimum=-1,previousMaximum=-1,previousDepth=int.MinValue;
+        int previousHealth=-1,previousAir=-1,previousPressure=-1;
+        static readonly string[] Percentages=MakePercentages();
+        static string[] MakePercentages()
+        {
+            var values=new string[101];
+            for(int i=0;i<values.Length;i++) values[i]=i+"%";
+            return values;
+        }
+
+        static Sprite DialMark(int cell)
+        {
+            if(dialMarks[cell])return dialMarks[cell];
+            var tex=Resources.Load<Texture2D>("UiOverhaul/DiveHudMarks");
+            if(!tex)return null;
+            float cellWidth=(float)tex.width/dialMarks.Length;
+            for(int i=0;i<dialMarks.Length;i++)
+                dialMarks[i]=Sprite.Create(tex,new Rect(i*cellWidth,0,cellWidth,tex.height),Center,100,0,SpriteMeshType.FullRect);
+            return dialMarks[cell];
+        }
+        static void At(RectTransform rect,Vector2 anchor,Vector2 pivot,float x,float y,float width,float height)
+            => UiKit.Place(rect,anchor,pivot,new Vector2(x,y),new Vector2(width,height));
+        static void Type(TMP_Text label,float size,FontWeight weight,TextAlignmentOptions alignment,Color ink)
+        {
+            label.fontSize=size;
+            label.fontWeight=weight;
+            label.enableAutoSizing=false;
+            label.alignment=alignment;
+            label.color=ink;
+            label.textWrappingMode=TextWrappingModes.NoWrap;
+        }
+
+        void Awake()
+        {
+            hudCanvas=GetComponentInParent<Canvas>();
+            cycle=(RectTransform)normalFeeding.parent;
+            cycleOpacity=cycle.GetComponent<CanvasGroup>() ?? cycle.gameObject.AddComponent<CanvasGroup>();
+            ApplyCycleOpacity();
+            var crew=(RectTransform)crewGroup.transform;
+            At(crew,Vector2.up,Vector2.up,36,-24,305,306);
+            var oldLayout=crew.GetComponent<LayoutGroup>();
+            if(oldLayout)oldLayout.enabled=false;
+            indicators=new HudCrewIndicator[crewRows.Length];
+            for(int i=0;i<crewRows.Length;i++)
+            {
+                var row=crewRows[i];
+                At((RectTransform)row.transform,Vector2.up,Vector2.up,0,-i*102,305,92);
+                indicators[i]=row.gameObject.AddComponent<HudCrewIndicator>();
+                indicators[i].Initialize(row,DialMark(3));
+                row.gameObject.SetActive(false);
+            }
+            crew.Find("Shade").gameObject.SetActive(false);
+            At(vitals,Vector2.zero,Vector2.zero,35,22,302,DiverMotor.PressureEnabled?108:72);
+            SetGauge(healthBar,healthValue,0,DiverMotor.PressureEnabled?88:52);
+            SetGauge(oxygenBar,oxygenValue,1,DiverMotor.PressureEnabled?54:18);
+            SetGauge(pressureBar,pressureValue,2,20);
+            healthTrail=Instantiate(healthBar,healthBar.transform.parent);
+            healthTrail.name="Recent health change";
+            healthTrail.transform.SetSiblingIndex(healthBar.transform.GetSiblingIndex());
+            healthTrail.color=new Color(.79f,.68f,.63f,.60f);
+            healthTrail.raycastTarget=false;
+            healing=Instantiate(healthBar,healthBar.transform.parent);
+            healing.name="Recovered health";
+            healing.type=Image.Type.Simple;
+            healing.raycastTarget=false; healing.enabled=false;
+            healing.rectTransform.offsetMin=healing.rectTransform.offsetMax=Vector2.zero;
+            vitals.Find("Shade").GetComponent<Image>().color=new Color(1,1,1,.46f);
+
+            At(hotbar,new Vector2(.5f,0),new Vector2(.5f,0),0,23,800,72);
+            var layout=hotbar.GetComponent<HorizontalLayoutGroup>();
+            layout.spacing=8;
+            foreach(var slot in slots)slot.Style();
+            At(navigation,Vector2.right,Vector2.right,-32,18,278,300);
+            At(radarDial,Center,Center,0,12,270,270);
+            At(depth.rectTransform,Center,Center,0,-136,236,28);
+            Type(depth,21,FontWeight.Medium,TextAlignmentOptions.Center,Pearl);
+            foreach(var label in cardinals)Type(label,18,FontWeight.Medium,TextAlignmentOptions.Center,Pearl);
+            At(cycle,Vector2.one,Vector2.one,-36,-23,214,105);
+            At(normalFeeding,Vector2.one,Vector2.one,0,0,210,65);
+            var heading=normalFeeding.Find("MIN label").GetComponent<TMP_Text>();
+            At(heading.rectTransform,Vector2.one,Vector2.one,0,2,202,34);
+            heading.margin=Vector4.zero;
+            heading.overflowMode=TextOverflowModes.Overflow;
+            Type(heading,20,FontWeight.Medium,TextAlignmentOptions.MidlineRight,Quiet);
+            At(minimum.rectTransform,Vector2.one,Vector2.one,-84,-25,115,35);
+            At(maximum.rectTransform,Vector2.one,Vector2.one,0,-25,78,35);
+            Type(minimum,27,FontWeight.Medium,TextAlignmentOptions.MidlineRight,Pearl);
+            Type(maximum,27,FontWeight.Medium,TextAlignmentOptions.MidlineRight,Pearl);
+            At(stock.rectTransform,Vector2.one,Vector2.one,0,-69,82,30);
+            At(stockIcon.rectTransform,Vector2.one,Vector2.one,-85,-68,34,30);
+            Type(stock,21,FontWeight.Medium,TextAlignmentOptions.MidlineLeft,Pearl);
+            stockIcon.sprite=DialMark(6);
+            stockIcon.color=Quiet;
+            At(urgentFeeding,Vector2.one,Vector2.one,0,0,232,64);
+            At(urgentCaption.rectTransform,Vector2.one,Vector2.one,0,2,225,34);
+            Type(urgentCaption,20,FontWeight.Medium,TextAlignmentOptions.MidlineRight,UiTheme.Amber);
+            At(urgentValue.rectTransform,Vector2.one,Vector2.one,0,-23,139,47);
+            Type(urgentValue,31,FontWeight.Medium,TextAlignmentOptions.MidlineRight,UiTheme.Amber);
+            urgentCaption.overflowMode=urgentValue.overflowMode=TextOverflowModes.Overflow;
+            At(urgentIcon.rectTransform,Vector2.one,Vector2.one,-123,-32,26,26);
+            cycle.Find("Shade").gameObject.SetActive(false);
+            // The wave presentation keeps its authored dimensions when its compact parent changes.
+            InitializeDefenseReadout();
+        }
+
+        void SetGauge(Image fill,TMP_Text value,int cell,float y)
+        {
+            var track=fill.transform.parent.GetComponent<Image>();
+            var row=(RectTransform)track.transform.parent;
+            At(row,Vector2.zero,Vector2.zero,0,y-18,302,36);
+            var icon=row.Find("Icon").GetComponent<Image>();
+            At(icon.rectTransform,Vector2.zero,Vector2.zero,0,3,31,31);
+            icon.sprite=DialMark(cell);
+            icon.preserveAspect=true;
+            icon.color=Pearl;
+            At(track.rectTransform,Vector2.zero,Vector2.zero,44,15,168,7);
+            track.color=new Color(.28f,.38f,.37f,.72f);
+            At(value.rectTransform,Vector2.zero,Vector2.zero,222,2,75,31);
+            Type(value,23,FontWeight.Medium,TextAlignmentOptions.MidlineLeft,Pearl);
+        }
+
+        static void Percentage(TMP_Text field,ref int previous,int value)
+        {
+            value=Mathf.Clamp(value,0,100);
+            if(value==previous)return;
+            previous=value;
+            Set(field,Percentages[value]);
+        }
+
+        void ResetReadings()
+        {
+            previousStock=previousCapacity=previousMinimum=previousMaximum=-1;
+            previousHealth=previousAir=previousPressure=-1;
+            previousDepth=int.MinValue;
+            trailUntil=0;
+        }
+    }
+}
