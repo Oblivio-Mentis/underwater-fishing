@@ -14,8 +14,8 @@ namespace Raid.UI
         static readonly int Layout = Shader.PropertyToID("_Layout");
         // Clockwise degrees measured from twelve o'clock, then length, lane and silhouette.
         static readonly Vector4[] School = {
-            new(2, .052f, .013f, 2), new(34, .130f, .008f, 1), new(54, .031f, .009f, 2),
-            new(74, .213f, .003f, 0), new(103, .066f, -.009f, 2), new(130, .109f, .025f, 1),
+            new(2, .052f, .013f, 2), new(34, .130f, .008f, 1), new(46, .031f, -.050f, 2),
+            new(74, .213f, .003f, 0), new(110, .066f, -.009f, 2), new(130, .109f, .025f, 1),
             new(155, .046f, .031f, 2), new(192, .193f, -.002f, 3), new(221, .046f, .008f, 2),
             new(249, .186f, -.014f, 1), new(284, .039f, .023f, 2), new(298, .080f, -.014f, 3),
             new(335, .140f, -.005f, 0)
