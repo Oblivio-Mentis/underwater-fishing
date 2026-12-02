@@ -1,8 +1,7 @@
-﻿#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
 using System;
 using System.IO;
 using System.Text;
-using System.Threading;
 using Raid.UI;
 using Raid.Voice;
 using Unity.Collections;
@@ -15,17 +14,17 @@ namespace Raid
     internal sealed class WorldAudioFilm : MonoBehaviour
     {
         const int Fps = 20;
-        const int Frames = Fps * 16;
+        const int Frames = Fps * 20;
         string folder;
         BinaryWriter wav;
         bool rendering;
         int previousRate, frames, sampleRate;
         WorldAudioShowcase showcase;
-        readonly VoicePcm probe = new();
-        readonly byte[] pulse = new byte[VoicePcm.Rate * 2 / Fps];
-        AudioClip probeClip;
+        VoicePcm probe;
+        VoicePcmSource probeDriver;
+        byte[] pulse;
         AudioSource probeSource;
-        int largestRequest, firstSignalFrame = -1;
+        int firstSignalFrame = -1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -82,21 +81,27 @@ namespace Raid
                 for (frames = 0; frames < Frames; frames++) {
                     if (!rendering || !LocalOnly(ui)) throw new InvalidOperationException("Lost offline recording scope");
                     if (frames == 0) showcase.SetFilmPose(false, false, 0, 0, 2);
-                    if (frames < Fps*2) probe.Write(pulse, pulse.Length);
-                    if (frames == Fps*2) { probeSource.Stop(); showcase.SetFilmPose(true,false,0,0,2); }
-                    if (frames == Fps*4) showcase.SetFilmPose(true,true,-80,0,3);
-                    if (frames == Fps*6) showcase.SetFilmPose(true,true,80,0,3);
-                    if (frames == Fps*8) showcase.SetFilmPose(true,true,80,35,16,true,true);
-                    if (frames == Fps*10) showcase.SetFilmPose(false,true,0,0,3);
-                    if (frames == Fps*11) Debug.Log("AUDIO01_FILM harpoon input accepted="+ui.Context.Harpoon.QaFireOwned());
-                    if (frames == Fps*13) ui.ShowPage(UiPage.Pause);
-                    if (frames == Fps*14) ui.ShowPage(UiPage.Settings);
+                    if (frames < Fps*6) probe.Write(pulse, pulse.Length);
+                    if (frames == Fps*2 || frames == Fps*4) {
+                        var eye = player.GetComponentInChildren<Camera>().transform;
+                        probeSource.transform.position=eye.position + eye.right * (frames == Fps*2 ? -3 : 3);
+                        probeSource.spatialBlend=1;
+                    }
+                    if (frames == Fps*6) { probeSource.Stop(); showcase.SetFilmPose(true,false,0,0,2); }
+                    if (frames == Fps*8) showcase.SetFilmPose(true,true,-80,0,3);
+                    if (frames == Fps*10) showcase.SetFilmPose(true,true,80,0,3);
+                    if (frames == Fps*12) showcase.SetFilmPose(true,true,80,35,16,true,true);
+                    if (frames == Fps*14) showcase.SetFilmPose(false,true,0,0,3);
+                    if (frames == Fps*15) Debug.Log("AUDIO01_FILM harpoon input accepted="+ui.Context.Harpoon.QaFireOwned());
+                    if (frames == Fps*17) ui.ShowPage(UiPage.Pause);
+                    if (frames == Fps*18) ui.ShowPage(UiPage.Settings);
                     await Awaitable.EndOfFrameAsync();
                     if (!rendering || !LocalOnly(ui)) throw new InvalidOperationException("Local-only frame ended");
                     RenderFrame();
+                    if (probe.TakeSignal() && firstSignalFrame < 0) firstSignalFrame = frames;
                     await Awaitable.NextFrameAsync();
                 }
-                Debug.Log($"AUDIO01_FILM completed frames={frames} rendererRate={sampleRate} PCM callback max={largestRequest}, first signal frame={firstSignalFrame}");
+                Debug.Log($"AUDIO01_FILM completed frames={frames} rendererRate={sampleRate} PCM callback max={probeDriver.MaxCallbackFrames}, first signal frame={firstSignalFrame}");
             }
             catch (Exception e) { Debug.LogException(e); }
             finally { End(); Application.Quit(frames == Frames ? 0 : 1); }
@@ -104,20 +109,17 @@ namespace Raid
 
         void StartProbe()
         {
+            probe = new VoicePcm(sampleRate);
+            pulse = new byte[sampleRate*2/Fps];
             for(int i=0;i<pulse.Length/2;i++) {
-                short value=(short)(5200 * Math.Sin(2*Math.PI*440*i/VoicePcm.Rate));
+                short value=(short)(5200 * Math.Sin(2*Math.PI*440*i/sampleRate));
                 pulse[2*i]=(byte)value; pulse[2*i+1]=(byte)(value>>8);
             }
             probeSource = gameObject.AddComponent<AudioSource>();
-            probeSource.playOnAwake=false; probeSource.spatialBlend=0; probeSource.loop=true;
-            probeClip = AudioClip.Create("Synthetic PCM callback probe",VoicePcm.Rate,1,VoicePcm.Rate,true,data=>{
-                int previous;
-                do { previous=Volatile.Read(ref largestRequest); }
-                while(data.Length>previous && Interlocked.CompareExchange(ref largestRequest,data.Length,previous)!=previous);
-                probe.Read(data);
-                if (probe.TakeSignal()) Interlocked.CompareExchange(ref firstSignalFrame,Volatile.Read(ref frames),-1);
-            });
-            probeSource.clip=probeClip; probeSource.Play();
+            probeSource.playOnAwake=false; probeSource.spatialBlend=0; probeSource.dopplerLevel=0;
+            probeSource.minDistance=3; probeSource.maxDistance=35; probeSource.rolloffMode=AudioRolloffMode.Linear;
+            probeDriver = gameObject.AddComponent<VoicePcmSource>();
+            probeDriver.Bind(probe,sampleRate);
         }
 
         void OpenWav()
@@ -147,7 +149,6 @@ namespace Raid
                 rendering=false; Time.captureFramerate=previousRate;
             }
             if (probeSource) probeSource.Stop();
-            if (probeClip) { Destroy(probeClip); probeClip=null; }
             if (wav==null)return;
             try {
                 int size=checked((int)wav.BaseStream.Length);
