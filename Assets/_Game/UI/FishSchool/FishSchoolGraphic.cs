@@ -74,9 +74,9 @@ namespace Raid.UI
 
             for (int i = 0; i < style.rayCount; i++)
             {
-                float angle = 2 * Mathf.PI * i / style.rayCount + .21f * Mathf.Sin(i * 3.8f);
-                Tile(mesh, rect, side, new Vector2(.42f, .19f * style.rayWidth), 1,
-                    new Vector4(angle, i, 0, 0), UV(0,256,512,256));
+                float angle = -.72f + 2 * Mathf.PI * i / style.rayCount + .21f * Mathf.Sin(i * 3.8f);
+                Tile(mesh, rect, side, new Vector2(.47f, .27f * style.rayWidth), 1,
+                    new Vector4(angle, i, style.rayCount, 0), UV(0,256,512,256));
             }
             for (int i = 0; i < style.particles; i++)
             {

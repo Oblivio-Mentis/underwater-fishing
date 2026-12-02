@@ -28,12 +28,18 @@ Shader "RAID/UI/Fish School"
                 float4 m=v.motion;
                 if (kind==1)
                 {
-                    float pair=floor(m.y*.5);
-                    float wave=t*_Shaft.x*(.81+.14*pair)+2.4*pair+_Shaft.z;
-                    float weight=.52+.36*sin(wave)*(1-2*fmod(m.y,2));
+                    float wave=t*_Shaft.x+_Shaft.z;
+                    float total=0, selected=0;
+                    [unroll] for (int j=0;j<7;j++)
+                    {
+                        float w=.5+.5*cos(wave+2.4*j+.24*sin(.53*wave+1.7*j));
+                        w=w*w*w+.018;
+                        if(j<m.z) total+=w;
+                        if(j==m.y) selected=w;
+                    }
                     float direction=m.x+_Shaft.y*sin(.64*wave+1.9*m.y);
-                    p=rotate(local+float2(.157,0),direction);
-                    alpha=weight*_Field.w;
+                    p=rotate(local+float2(.175,0),direction);
+                    alpha=1.36*selected/max(.01,total)*_Field.w;
                 }
                 else if (kind==2)
                 {
@@ -49,6 +55,7 @@ Shader "RAID/UI/Fish School"
                     float2 center=rho*float2(sin(phase),cos(phase));
                     float beat=t*(2.5+.36*m.z)+5*m.x;
                     float tail=1-smoothstep(.16,.67,v.tile.w);
+                    local.y-=local.x*local.x/(2*rho);
                     local.y+=m.w*.073*tail*sin(beat+v.tile.w*3);
                     p=center+rotate(local,-phase+.046*sin(beat-.4));
                 }
@@ -66,8 +73,9 @@ Shader "RAID/UI/Fish School"
                     float3 masks=tex2D(_Water,saturate(p*float2(.5,1)+.5)).rgb;
                     float r=length(p);
                     float rimDistance=min(abs(r-.393),abs(r-.482));
-                    float line=1-smoothstep(0,max(fwidth(r),.0014*_Field.z),rimDistance);
-                    float rim=(_Field.y*line*(.44+.25*saturate(-p.x+p.y)))+.65*masks.b;
+                    float ring=1-smoothstep(0,max(fwidth(r),.0025*_Field.z),rimDistance);
+                    ring+=.22*(1-smoothstep(0,.009*_Field.z,rimDistance));
+                    float rim=(_Field.y*ring*(.75+.48*saturate(-p.x+p.y)))+1.12*masks.b;
                     rgb=lerp(_Edge.rgb,_WaterLight.rgb,masks.r)+(_CoreLight.rgb-_WaterLight.rgb)*masks.g*_Field.x;
                     rgb+=rim*float3(.025,.073,.092);
                 }

@@ -1,6 +1,5 @@
 using FishNet.Transporting;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
@@ -15,7 +14,7 @@ namespace Raid.UI
         readonly InputSystemUIInputModule module;
         bool moduleWasEnabled;
         float refreshAt;
-        internal bool Visible => screen.activeSelf;
+        internal bool Visible => screen && screen.activeSelf;
 
         internal FishSchoolTransition(UiRoot root, RaidSession session, InputSystemUIInputModule module)
         {
@@ -91,8 +90,8 @@ namespace Raid.UI
             Hide();
             if (session && session.manager)
             {
-                session.manager.ServerManager.OnServerConnectionState -= ServerState;
-                session.manager.ClientManager.OnClientConnectionState -= ClientState;
+                if (session.manager.ServerManager) session.manager.ServerManager.OnServerConnectionState -= ServerState;
+                if (session.manager.ClientManager) session.manager.ClientManager.OnClientConnectionState -= ClientState;
             }
         }
     }
