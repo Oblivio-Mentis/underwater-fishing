@@ -137,7 +137,7 @@ namespace Raid.UI
                     }
                     if (!ScreenView.Visible && (saw || !session.Busy && Time.realtimeSinceStartup-start>2)) break;
                 }
-                Note($"case={scenario} run={run+1} presented={frames} blocked={blocked} visible={ScreenView.Visible} connected={root.Context.Connected} world={root.Context.World && root.Context.World.IsClientInitialized} page={root.Page} gateReleased={!UiInputGate.WorldLoading} duration={Time.realtimeSinceStartup-start:F3} maxClockGC={maxAlloc} sumClockNs={clockTotal} objects={root.GetComponentsInChildren<FishSchoolGraphic>(true).Length}");
+                Note($"case={scenario} run={run+1} presented={frames} blocked={blocked} visible={ScreenView.Visible} connected={root.Context.Connected} world={root.Context.Connected && root.Context.World && root.Context.World.IsClientInitialized} page={root.Page} gateReleased={!UiInputGate.WorldLoading} duration={Time.realtimeSinceStartup-start:F3} maxClockGC={maxAlloc} sumClockNs={clockTotal} objects={root.GetComponentsInChildren<FishSchoolGraphic>(true).Length}");
                 WriteSamples("transition-"+(run+1),samples,Math.Min(frames,samples.Length));
                 if(scenario=="host") yield return new WaitForSecondsRealtime(22);
                 if(scenario=="peer") yield return new WaitForSecondsRealtime(24);
