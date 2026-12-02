@@ -376,10 +376,23 @@ namespace Raid
     {
         internal void PrepareInteractionExtras()
         {
-            team.techPurchases.Add(new TechPurchase{item="trap",upgrade="unlock",rank=1});
+            void Grant(SkillId id)
+            {
+                if(team.teamSkills.Contains(id))return;
+                foreach(var required in SkillTreeDefinition.Dependencies(id))Grant(required);
+                team.teamSkills.Add(id);
+            }
+            Grant(SkillTreeDefinition.Id(TechCatalog.Find("trap").Upgrade("unlock").Perk.Line,1));
             team.gamePhase=GameCyclePhase.Feeding;
-            StageCatchWorks(9241001,3);
-            for(int i=0;i<3;i++)ChooseFishRoute(9241001+i,CatchDestination.Feed);
+            team.feedingStarted=false;
+            team.feedingStartRemaining=progression.feeding.feedingStartSeconds;
+            var specimen=FishActor.ServerSchool.First(f=>f && f.offering>0);
+            for(int i=0;i<3;i++)
+            {
+                var fish=specimen.ToCargo(9241001+i);
+                fish.destination=CatchDestination.Feed;
+                team.Deposit(fish,progression);
+            }
             Publish();
         }
         internal void PrepareInteractionReview()
