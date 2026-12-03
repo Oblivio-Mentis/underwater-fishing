@@ -91,7 +91,14 @@ namespace Raid.Nereid
                     int fps = Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-art-pairs") >= 0 ? 18 : 8;
                     recording=FishingRecorder.Begin(Path.Combine(folder,"first-person"),300,fps,true);
                     if(!lockOnly)await Rooms();
-                    else await ViaHall();
+                    else
+                    {
+                        await ViaHall();
+                        await Walk("Main hall stair approach",.78f,-14.13f);
+                        await VisitBridge();
+                    }
+                    // Guests traverse the central aisle one at a time. Keep the host off their goals.
+                    await Walk("Stand clear for the boarding watch",-.85f,-12.70f);
                     await LockHost();
                 }
                 else await LockPeer();
@@ -238,6 +245,11 @@ namespace Raid.Nereid
             await Walk("Equipment door",1.24f,-16.95f);
             await Look("Vending and expedition equipment",hull.TransformPoint(new(3.36f,1.10f,-21.23f)),1.0f);
             await Walk("Return to service hall",.78f,-14.13f);
+            await VisitBridge();
+        }
+
+        async Awaitable VisitBridge()
+        {
             await Walk("Companionway foot",-.75f,-14.45f);
             await Walk("Climb bridge stairs",-2.58f,-25.06f,5.32f);
             if(state.local.y<4.65f)throw new InvalidOperationException("Bridge stair did not gain deck height. "+this);
