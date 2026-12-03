@@ -10,6 +10,7 @@ namespace Raid
         readonly SyncVar<int> raidGripView=new();
         readonly SyncVar<double> raidGripStartedAt=new();
         readonly SyncVar<int> raidBreakSequence=new();
+        internal int RaidReleaseSequence => raidBreakSequence.Value;
         readonly SyncVar<byte> oceanGripView=new();
         int seenRaidBreak;
         float raidBreakAt=-10;

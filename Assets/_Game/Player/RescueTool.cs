@@ -12,6 +12,7 @@ namespace Raid
         private DiverMotor target;
         private readonly SyncVar<float> displayProgress=new();
         private readonly SyncVar<int> displayTarget=new(-1);
+        internal int CompletedRescues { get; private set; }
         public float DisplayProgress => displayProgress.Value;
         internal InputAction RescueBinding => rescue;
         public int DisplayTargetOwnerId => displayTarget.Value;
@@ -88,6 +89,7 @@ namespace Raid
         [ObserversRpc]
         void RescueShown(Vector3 chest,Vector3 impulse)
         {
+            CompletedRescues++;
             RaidWorld.Instance?.Sounds?.Shot(WorldSound.DiverRescue, chest);
             Vfx.WaterFx.Emit(Vfx.WaterFxKind.Feedback,chest,impulse,.65f,scale:.7f);
             Vfx.WaterFx.Emit(Vfx.WaterFxKind.BubbleBurst,chest,impulse+Vector3.up*.45f,.7f);

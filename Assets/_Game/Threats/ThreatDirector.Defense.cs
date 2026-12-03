@@ -16,6 +16,8 @@ namespace Raid
             public FieldCondition condition;
             public int seed, budget, spent, wave, lost, returned, impact, sortieFocusSlot;
             public int waveTotal, waveRemaining, initialStock;
+            // Counts only successful interceptions in this live raid. A failed escape save also restores stock.
+            public int interceptedFish;
             public bool waveTelemetryValid, initialStockValid;
             public ulong promoted;
             public float integrity, maximum, severity, impactStrength, initialBlackout;
@@ -461,6 +463,7 @@ namespace Raid
                 Defense.breached || landed.hooks.Count==0)return;
             var kind=landed.data.kind;
             if(kind!=DefenseSpecies.Rammer && !(kind==DefenseSpecies.Remora && landed.attached))return;
+            foreach(var hook in landed.hooks)hook.tool?.ConfirmShieldDefense();
             if(!repelledGroups.Add(landed.data.group))return;
             foreach(var wing in attackers)
             {
@@ -839,7 +842,7 @@ namespace Raid
             return new Vector3(local.x/fieldRadii.x,local.y/fieldRadii.y,local.z/fieldRadii.z).sqrMagnitude<1;
         }
 
-        Vector3 FieldContact(Vector3 from,float outwardOffset=0)
+        internal Vector3 FieldContact(Vector3 from,float outwardOffset=0)
         {
             if(fieldView)
             {

@@ -252,6 +252,8 @@ namespace Raid
             {
                 a.rescuePull+=dt*combined;
                 if(a.rescuePull<(faceLatch?needed:defenseTuning.rescuePullSeconds))return true;
+                if(faceLatch || a.data.ocean && a.data.kind==DefenseSpecies.Thief)
+                    foreach(var hook in a.hooks)hook.tool?.ConfirmPredatorRescue();
                 a.target?.PresentRaidReleasePose();
                 if(faceLatch)
                 {

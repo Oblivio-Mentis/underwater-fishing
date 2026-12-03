@@ -20,6 +20,12 @@ namespace Raid
     public sealed partial class HarpoonTool
     {
         readonly SyncVar<int> defenseHook=new();
+        readonly SyncVar<int> shieldDefenses=new(new SyncTypeSettings(ReadPermission.OwnerOnly));
+        readonly SyncVar<int> predatorRescues=new(new SyncTypeSettings(ReadPermission.OwnerOnly));
+        internal int ShieldDefenses => shieldDefenses.Value;
+        internal int PredatorRescues => predatorRescues.Value;
+        internal void ConfirmShieldDefense() => shieldDefenses.Value++;
+        internal void ConfirmPredatorRescue() => predatorRescues.Value++;
         public bool HasDefenseLine => defenseHook.Value>0;
 
         internal bool TryHookedDefense(out ThreatDirector.AttackerSnapshot target)

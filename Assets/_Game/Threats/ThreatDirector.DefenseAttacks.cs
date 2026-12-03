@@ -1478,6 +1478,7 @@ namespace Raid
                 var result=Defense;
                 result.lost=activeRaid.lost;
                 result.returned=activeRaid.Recovered;
+                if(saved && !fled && loot)result.interceptedFish+=a.haul.Count;
                 defenseState.Value=result;
             }
             if(saved && loot)world.CreateDefenseCatch(a.data.kind,a.data.position,a.data.forward,catcher,

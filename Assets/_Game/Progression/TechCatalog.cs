@@ -19,7 +19,7 @@ namespace Raid
     [Serializable]
     public sealed class TechItem
     {
-        public string id, title, purpose, description;
+        public string id, title, purpose, description, tutorial;
         public int category, limit, capacity;
         public int stage => 1;
         public int stackBase = 1;
