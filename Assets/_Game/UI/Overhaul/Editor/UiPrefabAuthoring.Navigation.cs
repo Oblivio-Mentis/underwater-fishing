@@ -104,9 +104,15 @@ namespace Raid.UI.Editor
                 view.depths[i].outgoing=outgoing[i].ToArray();
                 view.depths[i].Present(destinations[i]==1,destinations[i]==1);
             }
-            view.diveButton = Button(chart,"Dive","Погрузиться",new Vector2(447,-280),new Vector2(215,45));
-            var diveLabel = view.diveButton.GetComponentInChildren<TMP_Text>();
-            diveLabel.fontSize=18;
+            var dive = Node(chart,"Dive",new Vector2(447,-280),new Vector2(215,45));
+            var bezel = dive.gameObject.AddComponent<RawImage>();
+            bezel.texture=atlas;
+            bezel.material=material;
+            bezel.uvRect=new Rect(.0001f,5.0001f,.9998f,.9998f);
+            bezel.color=Hex("C4E8EC");
+            view.diveButton=dive.gameObject.AddComponent<Button>();
+            view.diveButton.targetGraphic=bezel;
+            var diveLabel=Text(dive,"Caption","Погрузиться",18,TextColor,Vector2.zero,new Vector2(190,36),TextAlignmentOptions.Center);
             diveLabel.characterSpacing=6;
             view.diveButton.interactable=false;
         }

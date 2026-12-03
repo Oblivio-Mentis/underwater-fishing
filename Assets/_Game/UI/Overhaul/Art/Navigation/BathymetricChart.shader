@@ -44,10 +44,20 @@ Shader "RAID/UI/Bathymetric Chart"
                 float2 cell = floor(i.uv);
                 float2 uv = frac(i.uv);
                 float4 ink;
-                if (cell.y >= 4)
+                if (cell.y >= 5)
+                {
+                    float2 p = (uv - .5) * float2(215,45);
+                    float d = length(float2(max(0,abs(p.x)-84),p.y))-20;
+                    float rim = 1-smoothstep(.35,1.8,abs(d));
+                    ink = float4(lerp(float3(.025,.075,.092),i.color.rgb,rim),
+                        (1 - smoothstep(-1,1,d)) * lerp(.75,1,rim));
+                }
+                else if (cell.y >= 4)
                 {
                     float light = pow(uv.y, 3) * (.24 + .76 * saturate(1 - abs(uv.x - .45) * 1.8));
-                    ink = float4(lerp(float3(.018,.048,.077), float3(.07,.34,.36), light), 1);
+                    float3 water = tex2D(_MainTex,float2(lerp(.013,.318,uv.x),lerp(.945,.993,uv.y))).rgb;
+                    float3 sky = lerp(float3(.045,.29,.32),water,.47);
+                    ink = float4(lerp(float3(.018,.048,.077), sky, light), 1);
                 }
                 else
                 {
@@ -58,7 +68,7 @@ Shader "RAID/UI/Bathymetric Chart"
                     p.x -= .43 * p.y;
                     float2 q = abs(p) - (size * .5 - float2(.215 * size.y + 4,4)) + 9;
                     float d = length(max(q,0)) + min(max(q.x,q.y),0) - 9;
-                    float aa = max(.65, fwidth(d));
+                    float aa = clamp(fwidth(d),.65,2);
                     float face = 1 - smoothstep(-aa,aa,d);
                     float rim = 1 - smoothstep(.7,1.3 + aa,abs(d));
                     float2 tile = float2(cell.x,2-cell.y);
