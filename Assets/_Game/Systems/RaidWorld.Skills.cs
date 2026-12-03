@@ -82,7 +82,9 @@ namespace Raid
             return item;
         }
 
-        void ConnectProfile()
+        void ConnectProfile() => BindProfile(LocalLanProfile());
+
+        internal static string LocalLanProfile()
         {
             string key=PlayerPrefs.GetString(LanProfilePreference,"");
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -90,8 +92,7 @@ namespace Raid
             int fixture=Array.IndexOf(args,"-raid-profile");
             if(fixture>=0 && fixture+1<args.Length && Guid.TryParse(args[fixture+1],out var fixtureKey))
             {
-                BindProfile(fixtureKey.ToString("N"));
-                return;
+                return fixtureKey.ToString("N");
             }
 #endif
             if(!Guid.TryParseExact(key,"N",out _))
@@ -100,7 +101,7 @@ namespace Raid
                 PlayerPrefs.SetString(LanProfilePreference,key);
                 PlayerPrefs.Save();
             }
-            BindProfile(key);
+            return key;
         }
 
         [ServerRpc(RequireOwnership=false)]
