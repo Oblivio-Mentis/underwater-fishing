@@ -91,13 +91,11 @@ namespace Raid.UI
             var batch=new MaterialCost(100,0,0,0);
             typeof(RaidWorld).GetMethod("SendProcessingReceipt",BindingFlags.NonPublic|BindingFlags.Instance)
                 .Invoke(world,new object[]{batch,treasury,treasury.Add(batch),false});
-            await Wait(()=>receipt.Visible,"receipt");
-            var row=receipt.rows[0];
-            string first=row.addition.text;
-            await Delay(.2f);string middle=row.addition.text;
-            await Delay(.55f);
-            Check("receipt transfers +N to balance without changing actual treasury",first!=middle && row.addition.text=="" &&
-                row.shownBalance==treasury.biomass+100 && world.View.Treasury.Equals(treasury));
+            ui.HandleEscape();
+            await Wait(()=>receipt.Visible && receipt.title.text=="Переработка принесла","receipt heading");
+            await Wait(()=>receipt.Visible && receipt.title.text=="Биомасса + 100 г","credited amount");
+            Check("receipt presentation leaves the real treasury unchanged",world.View.Treasury.Equals(treasury));
+            ui.HandleEscape();await Delay(.3f);
             await OpenExit();diver.DamageOxygen(diver.AirCapacity+1);
             await Wait(()=>diver.IsDead,"hypoxia death",90);await Delay(.5f);
             Check("death removed confirmation and restored HUD camera",!dialog.Visible && ui.Page==UiPage.None && !raw.texture && ui.hudCanvas.renderMode==RenderMode.ScreenSpaceOverlay);

@@ -12,12 +12,6 @@ namespace Raid.UI
         {
             var player=c.Player;var world=c.World;var tool=c.Harpoon;var ui=UiRoot.Instance;
             if(!player || !world || !tool)return default;
-            if(player.IsDead)
-            {
-                var watch=c.Players.Any(member=>member && member!=player && !member.IsHelpless)
-                    ?new HudBinding(Key.Right,"Следующий водолаз"):default;
-                return new(Mark.Helmet,player.CanRespawn?new(Key.E,"Вернуться на борт"):watch,player.CanRespawn?watch:default);
-            }
             if(player.IsHelpless || player.RaidGripVisual!=0)return default;
             if(world.LookAtOwnParcel(player,out int parcel))return new HudHint(Mark.Glove,new(Key.E,"Забрать выданный предмет")).At(world.ParcelAnchor(parcel));
             if(world.AimingAtVendingMachine && c.Interaction!=UiInteraction.DroppedItem)
@@ -41,13 +35,13 @@ namespace Raid.UI
                 return new(Mark.Ball,new(ui!=null && ui.WindingBall?Key.LiftLeft:Key.Left,ui!=null && ui.WindingBall?"Отпустите для броска":"Удерживайте для замаха"),new(Key.Q,"Выложить мяч"));
             if(world.IsHoldingGosha(player))return new(Mark.Glove,new(Key.E,"Опустить Гошу"));
             if(tool.IsPulled)
-                return new HudHint(Mark.Spear,new(Key.R,"Отцепиться от троса"),note:UiText.HudTetherActor(tool.TetherOwner,true)){caution=true};
-            if(tool.HasBallLine)return new(Mark.Ball,new(Key.Left,"Подтянуть мяч"),new(Key.R,"Отцепить мяч"));
+                return new HudHint(Mark.Spear,new(Key.R,"Отцепиться от троса",tool.ReleaseBinding),note:UiText.HudTetherActor(tool.TetherOwner,true)){caution=true};
+            if(tool.HasBallLine)return new(Mark.Ball,new(Key.Left,"Подтянуть мяч",tool.FireBinding),new(Key.R,"Отцепить мяч",tool.ReleaseBinding));
             if(tool.TetherActive && tool.HookedFish==null)
             {
                 var other=tool.TetherTarget;
                 string distance=other?UiText.HudTetherDistance(Vector3.Distance(player.transform.position,other.transform.position),tool.TetherMaxRange):null;
-                return new(Mark.Spear,new(Key.Left,"Подтянуть напарника"),new(Key.R,"Отпустить трос"),note:distance);
+                return new(Mark.Spear,new(Key.Left,"Подтянуть напарника",tool.FireBinding),new(Key.R,"Отпустить трос",tool.ReleaseBinding),note:distance);
             }
             var rig=tool.CarriedInvention;
             if(rig!=null)
@@ -66,19 +60,19 @@ namespace Raid.UI
             {
                 if(assist)return new HudHint(Mark.Glove,new(tool.EmptySlotSelected?Key.Left:Key.E,"Стабилизировать напарника"))
                     .BoundTo(tool.EmptySlotSelected?tool.FireBinding:tool.AssistBinding).At(assist.transform,Vector3.up*.45f);
-                return new(Mark.Spear,new(Key.Left,"Подтягивать"),new(Key.R,"Освободить трос"));
+                return new(Mark.Spear,new(Key.Left,"Подтягивать",tool.FireBinding),new(Key.R,"Освободить трос",tool.ReleaseBinding));
             }
             if(hooked && hooked.Mode>=FishMode.Hooked && hooked.Mode<=FishMode.Tired)
             {
                 if(assist)return new HudHint(Mark.Glove,new(tool.EmptySlotSelected?Key.Left:Key.E,"Стабилизировать напарника"))
                     .BoundTo(tool.EmptySlotSelected?tool.FireBinding:tool.AssistBinding).At(assist.transform,Vector3.up*.45f);
                 if(hooked.SoloTow || hooked.RequiresPartner && hooked.HookCount<2)
-                    return new(Mark.Spear,new(Key.R,"Освободить трос"),note:"Нужен второй гарпун");
+                    return new(Mark.Spear,new(Key.R,"Освободить трос",tool.ReleaseBinding),note:"Нужен второй гарпун");
                 if(hooked.RequiresPartner)
-                    return new HudHint(Mark.Spear,new(Key.Left,"Тянуть вместе"),new(Key.R,"Освободить трос"),
+                    return new HudHint(Mark.Spear,new(Key.Left,"Тянуть вместе",tool.FireBinding),new(Key.R,"Освободить трос",tool.ReleaseBinding),
                         note:tool.LineTension>=LineTensionArc.Danger?"Ослабьте свой трос":hooked.Surging?"Рывок рыбы":"Снаружи — сопротивление, внутри — силы рыбы")
                         {caution=tool.LineTension>=LineTensionArc.Danger};
-                return new(Mark.Spear,new(Key.Left,"Подтягивать"),new(Key.R,"Освободить трос"));
+                return new(Mark.Spear,new(Key.Left,"Подтягивать",tool.FireBinding),new(Key.R,"Освободить трос",tool.ReleaseBinding));
             }
             if(ui && ui.AimedCargoDispatch)return Dispatch(c).At(ui.CargoButton.transform);
             var kind=tool.SelectedItem(out _);
@@ -272,8 +266,6 @@ namespace Raid.UI
             var p=c.Player;
             (name,advice,mark,critical)=s switch
             {
-                HudWarnings.Signal.Dead=>(p.Spectating?"Наблюдение · "+UiText.HudPlayerName(p.Spectating):p.IsConsumed?"Вас проглотил левиафан":"Водолаз погиб",
-                    !p.IsConsumed && !p.CanRespawn && c.Players.Exists(other=>other && other!=p && !other.IsHelpless)?"Напарник может вас спасти":"",Mark.Helmet,false),
                 HudWarnings.Signal.Trap when p.RemoraOnFace && p.CanBreakRaidGrip=>("Присоска закрыла обзор","Удерживайте F, чтобы сорвать её с маски",Mark.Glove,true),
                 HudWarnings.Signal.Trap when p.RemoraOnFace=>("Присоска закрыла обзор","Напарнику нужно подцепить её гарпуном и смотать трос",Mark.Glove,true),
                 HudWarnings.Signal.Trap when p.ThiefHolding=>("Вор тащит вас","Выберите рыбу и выбросьте её на Q",Mark.Glove,true),
@@ -287,8 +279,6 @@ namespace Raid.UI
                 HudWarnings.Signal.Impact=>("Получен удар","Уходите в укрытие",Mark.Shield,true),
                 HudWarnings.Signal.Attack=>("Хищник атакует рядом","Смените направление",Mark.Jaw,true),
                 HudWarnings.Signal.Reserve=>("Аварийный воздух",Mathf.CeilToInt(p.AirReserveRemaining)+" с до истощения резерва",Mark.Bottle,false),
-                HudWarnings.Signal.CriticalAir=>("Кислород · "+Mathf.CeilToInt(air*100)+"%","Срочно вернитесь в шлюз",Mark.Bottle,true),
-                HudWarnings.Signal.Oxygen=>("Мало воздуха · "+Mathf.CeilToInt(air*100)+"%","Возвращайтесь к шлюзу",Mark.Bottle,false),
                 HudWarnings.Signal.CriticalPressure=>("Опасное давление","Поднимитесь выше",Mark.Shield,true),
                 HudWarnings.Signal.Pressure=>("Давление растёт","Уменьшите глубину",Mark.Shield,false),
                 _=>c.Threats && c.Threats.DefenseActive

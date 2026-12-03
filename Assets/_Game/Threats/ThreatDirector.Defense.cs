@@ -234,7 +234,7 @@ namespace Raid
             if(!withdrawing && !record.resolutionComplete)FishActor.ScatterFromDefense(DefenseCenter,19f,3.5f,depthTier);
             SetDefenseMessage(record.resolutionComplete?"Генераторы восстанавливают поле.":
                 record.breached?"Поле разрушено! Перехватите воров с рыбой.":withdrawing?"Стая отходит. Улов сохранён.":
-                record.provoked?"Рёв кракена. Стая идёт к подлодке!":"Кракен голоден. Возвращайтесь к подлодке!");
+                record.provoked?"Рёв кракена. Стая идёт к подлодке!":string.Empty);
         }
 
         void SelectDefenseApproach(int seed,out Vector3 start,out Vector3 end)

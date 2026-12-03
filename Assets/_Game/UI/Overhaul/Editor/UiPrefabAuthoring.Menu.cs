@@ -155,21 +155,9 @@ namespace Raid.UI.Editor
             view.fade = root.gameObject.AddComponent<CanvasGroup>();
             view.fade.interactable = false; view.fade.blocksRaycasts = false;
             view.sound = root.gameObject.AddComponent<UiSoundFeedback>();
-            var panel = Panel(root, "Deposit card", Steel, Vector2.zero, new Vector2(430, 300));
-            Anchor(panel.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-42, -125), new Vector2(430, 300));
-            view.panel = panel.rectTransform;
-            view.title = Text(panel.transform, "Source", "", 21, Cyan, new Vector2(0, 115), new Vector2(390, 34));
-            view.rows = new UiReceiptRowView[4];
-            for (int i = 0; i < 4; i++)
-            {
-                var row = Node(panel.transform, "Resource " + i, new Vector2(0, 70 - i * 42), new Vector2(390, 36));
-                var item = row.gameObject.AddComponent<UiReceiptRowView>();
-                item.icon = Image(row, "Icon", Existing(MaterialStrip.Icon(i)), TextColor, new Vector2(-178, 0), new Vector2(30, 30));
-                item.caption = Text(row, "Name", MaterialStrip.Label(i), 18, Muted, new Vector2(-95, 0), new Vector2(135, 30));
-                item.balance = Text(row, "Balance", "", 19, TextColor, new Vector2(50, 0), new Vector2(210, 30));
-                item.addition = Text(row, "Addition", "", 19, UiTheme.Green, new Vector2(170, 0), new Vector2(95, 30), TextAlignmentOptions.MidlineRight);
-                view.rows[i] = item;
-            }
+            view.title = Text(root, "Deposit result", "", 22, Color.white, Vector2.zero, new Vector2(700, 38), TextAlignmentOptions.Center);
+            view.lifeStatus = Text(root, "Life status", "", 22, Color.white, Vector2.zero, new Vector2(700, 76), TextAlignmentOptions.Center);
+            view.title.fontSharedMaterial = view.lifeStatus.fontSharedMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/UI/Overhaul/Fonts/HudStatus.mat");
             root.gameObject.SetActive(false);
             return Save(root.gameObject, "ProcessingReceiptHud");
         }

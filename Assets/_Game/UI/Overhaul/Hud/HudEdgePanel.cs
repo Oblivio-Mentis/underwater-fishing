@@ -10,7 +10,9 @@ namespace Raid.UI
     {
         public readonly Key key;
         public readonly string label;
-        public HudBinding(Key key, string label) { this.key = key; this.label = label; }
+        public readonly UnityEngine.InputSystem.InputAction action;
+        public HudBinding(Key key, string label, UnityEngine.InputSystem.InputAction action = null)
+        { this.key = key; this.label = label; this.action = action; }
     }
 
     internal struct HudHint
@@ -73,53 +75,55 @@ namespace Raid.UI
             foreach (var key in keys) key.Initialize();
         }
 
-        internal void Show(HudHint hint, bool visible, bool aboveLegacyCargo)
+        internal void Show(HudHint hint, bool visible)
         {
             visible &= !hint.Empty;
             Active(this, visible);
             if (!visible) return;
-            float scale = ReadableScale(canvas);
-            Root.localScale = Vector3.one * scale;
-            float width = Mathf.Min(342, Mathf.Max(202, safe.rect.width * .39f / scale));
-            AtTop(symbol.rectTransform, 8, -9, 28, 28);
-            float top = 9;
-            void Row(int i, HudBinding binding)
+            float width = Mathf.Min(700f, safe.rect.width * .53f);
+            float top = ProcessingReceiptHud.TopInset(App);
+            if (App.processingReceipt.HasReceipt) top += ProcessingReceiptHud.ReceiptHeight;
+            var anchor = new Vector2(.5f, 1f);
+            UiKit.Place(Root, anchor, anchor, new Vector2(0, -top), new Vector2(width, 120));
+            Root.localScale = Vector3.one;
+            Active(symbol, false);
+            float offset = 0;
+            void Row(int index, HudBinding binding)
             {
-                bool use = !string.IsNullOrEmpty(binding.label);
-                Active(rows[i], use);
-                if (!use) return;
-                AtTop(rows[i], 44, -top, width - 54, 32);
-                keys[i].Set(binding.key);
-                keys[i].gameObject.SetActive(binding.key != Key.None);
-                var label = labels[i].rectTransform;
-                label.anchorMin = Vector2.zero;
-                label.anchorMax = Vector2.one;
-                label.offsetMin = new Vector2(binding.key == Key.None ? 0 : 42, -3);
-                label.offsetMax = new Vector2(0, 3);
-                var glyph = (RectTransform)keys[i].transform;
-                glyph.anchorMin = glyph.anchorMax = glyph.pivot = new Vector2(0,.5f);
-                glyph.anchoredPosition = Vector2.zero;
-                Set(labels[i], binding.label);
-                top += 34;
+                bool show = !string.IsNullOrEmpty(binding.label);
+                Active(rows[index], show);
+                if (!show) return;
+                Active(keys[index], false);
+                AtTop(rows[index], 0, -offset, width, 30);
+                var label = labels[index];
+                AtTop(label.rectTransform, 0, 0, width, 30);
+                label.alignment = TextAlignmentOptions.Center;
+                label.color = Color.white;
+                string key = binding.key switch
+                {
+                    Key.Left or Key.LiftLeft => "ЛКМ", Key.Right => "ПКМ", Key.One => "1",
+                    Key.Wheel => "Колесо", Key.None => "", _ => binding.key.ToString()
+                };
+                key = HudKeyLabel.For(binding.action ?? (index == 0 ? hint.inputAction : null), key);
+                Set(label, key.Length == 0 ? binding.label : key + "  ·  " + binding.label);
+                offset += 30;
             }
             Row(0, hint.first); Row(1, hint.second); Row(2, hint.third);
-            bool hasNote = !string.IsNullOrEmpty(hint.note);
-            Active(note, hasNote);
-            if (hasNote)
+            Active(note, !string.IsNullOrEmpty(hint.note));
+            if (note.gameObject.activeSelf)
             {
-                float height = hint.note.Length > 36 ? 43 : 25;
-                AtTop(note.rectTransform, 44, -top, width - 54, height);
+                note.alignment = TextAlignmentOptions.Center;
+                note.color = Color.white;
+                AtTop(note.rectTransform, 0, -offset, width, 42);
                 Set(note, hint.note);
-                top += height;
+                offset += 42;
             }
-            bool rescue = hint.progress > 0;
-            Active(track, rescue);
-            if (rescue) { AtTop(track.rectTransform, 44, -top, width - 60, 5); Fraction(progress, hint.progress); top += 8; }
-            UiKit.Place(Root, Vector2.right, Vector2.right, new Vector2(-24, aboveLegacyCargo ? 166 : 32), new Vector2(width, Mathf.Max(47, top + 7)));
-            if (!aboveLegacyCargo && App?.hud?.instruments?.navigation?.gameObject.activeInHierarchy == true)
-                Root.anchoredPosition += Vector2.up * (App.hud.instruments.navigation.rect.height + 16);
-            symbol.sprite = DiveInstruments.Art(hint.symbol);
-            symbol.color = hint.caution ? UiTheme.Amber : UiTheme.Cyan;
+            Active(track, hint.progress > 0);
+            if (hint.progress > 0)
+            {
+                AtTop(track.rectTransform, width * .25f, -offset, width * .5f, 4);
+                Fraction(progress, hint.progress);
+            }
         }
 
         internal static float ReadableScale(Canvas canvas) => Mathf.Clamp(.76f / Mathf.Max(.1f, canvas.scaleFactor), 1, 1.75f);

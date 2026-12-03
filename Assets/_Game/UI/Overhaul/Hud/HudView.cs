@@ -78,9 +78,9 @@ namespace Raid.UI
 
         internal void RefreshPrompt(UiContext context, ShipConsole monitor)
         {
-            var hint = monitor ? UiText.MonitorActions(monitor) : UiText.ContextAction(context);
+            var hint = context.Player.IsDead ? default : monitor ? UiText.MonitorActions(monitor) : UiText.ContextAction(context);
             spatial.Present(hint);
-            prompts.Show(hint, !hint.spatial && !spatial.gameObject.activeSelf && !monitor && !UiInputGate.Modal && (!hint.idle || Time.unscaledTime < idleUntil), cargoPanel.gameObject.activeSelf);
+            prompts.Show(hint, !hint.spatial && !spatial.gameObject.activeSelf && !monitor && !UiInputGate.Modal && (!hint.idle || Time.unscaledTime < idleUntil));
             Active(reticle, !context.Player.IsDead && !UiInputGate.Modal);
             reticle.ContextColor = hint.caution ? UiTheme.Amber : context.AimedConsole != null || context.AimedFish != null ? UiTheme.Cyan : UiTheme.Text;
         }

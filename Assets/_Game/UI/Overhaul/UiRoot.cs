@@ -482,6 +482,7 @@ namespace Raid.UI
                 bool dead=connected && Context.Player.IsDead;
                 if(dead && !wasDead)
                 {
+                    if (toastText.text == UiText.FocusPause) { toastUntil=0; toastPanel.gameObject.SetActive(false); }
                     if(confirmation.gameObject.activeSelf)CancelConfirmation();
                     if(Page!=UiPage.None)ShowPage(UiPage.None);
                 }
@@ -975,7 +976,7 @@ namespace Raid.UI
         void OnApplicationFocus(bool focused)
         {
             if(menu==null)return;
-            if(!focused && !UiInputGate.WorldLoading && Context.Connected && (Page==UiPage.None||computerSurface)){if(confirmAction!=null)CancelConfirmation();ShowPage(UiPage.Pause);Toast(UiText.FocusPause);}
+            if(!focused && !UiInputGate.WorldLoading && Context.Connected && (Page==UiPage.None||computerSurface)){if(confirmAction!=null)CancelConfirmation();ShowPage(UiPage.Pause);if(!Context.Player.IsDead)Toast(UiText.FocusPause);}
             else SetCursor();
         }
         void OnDisable()

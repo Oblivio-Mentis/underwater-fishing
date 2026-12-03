@@ -32,7 +32,7 @@ namespace Raid
             public bool Trapped;
             public float Pitch;
             public Quaternion BodyRotation;
-            public bool Dead, Consumed, Sprinting, MayReturn;
+            public bool Dead, Consumed, SwallowedByVessel, Sprinting, MayReturn;
             public bool Noclip, FastMovement;
             public bool Lamp;
         }
@@ -40,7 +40,7 @@ namespace Raid
         private readonly SyncVar<DiverState> _state = new();
         private CharacterController _controller;
         private InputActionMap _actions;
-        private InputAction _move, _rise, _sink, _sprint, _look, _release, _capture, _hydro, _scan;
+        private InputAction _move, _rise, _sink, _sprint, _look, _release, _capture, _watch, _return, _hydro, _scan;
         private Camera _camera;
         internal bool LocalViewReady => IsClientInitialized && IsOwner && AirCapacity > 0 && _camera && _camera.isActiveAndEnabled && _actions != null && _actions.enabled;
         private Renderer[] _body;
@@ -239,6 +239,8 @@ namespace Raid
             _scan=_actions.AddAction("ScanWater",InputActionType.Button,"<Keyboard>/v");
             _hydro=_actions.AddAction("HydroDash",InputActionType.Button,RaidWorld.Instance?.progression.hydroBinding ?? "<Keyboard>/b");
             _capture = _actions.AddAction("CaptureCursor", InputActionType.Button, "<Mouse>/rightButton");
+            _watch = _actions.AddAction("SpectateCrew", InputActionType.Button, "<Mouse>/leftButton");
+            _return = _actions.AddAction("ReturnToVessel", InputActionType.Button, "<Keyboard>/e");
             _actions.Enable();
         }
 
@@ -251,8 +253,8 @@ namespace Raid
             bool controlling = Application.isFocused && (pointer || Cursor.lockState == CursorLockMode.Locked) && !UI.UiInputGate.Blocked;
             if(IsDead)
             {
-                if(controlling && !pointer && _capture.WasPressedThisFrame())CycleSpectator();
-                if(controlling && CanRespawn && Keyboard.current!=null && Keyboard.current.eKey.wasPressedThisFrame)RequestRespawn();
+                if(controlling && !pointer && _watch.WasPressedThisFrame())CycleSpectator();
+                if(controlling && !pointer && CanRespawn && _return.WasPressedThisFrame())RequestRespawn();
                 return;
             }
             ApplyLookInputForFrame();
@@ -463,7 +465,7 @@ namespace Raid
                 state.ReserveCooldown=usedReserve?Mathf.CeilToInt(Mathf.Max(0,reserveReadyAt-Time.time)):0;
                 _state.Value=state;
                 bool swallowed=vesselHere.InsideJaws(state.Position+Vector3.up*.35f);
-                if(swallowed || state.Health<=0f){BeginDeath(swallowed);return;}
+                if(swallowed || state.Health<=0f){BeginDeath(swallowed, swallowedByVessel: swallowed);return;}
             }
             else _state.Value=state;
             _trappedTime = Mathf.Max(0f, _trappedTime-Time.fixedDeltaTime);

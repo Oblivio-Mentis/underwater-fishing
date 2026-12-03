@@ -7,8 +7,8 @@ namespace Raid.UI
 {
     public sealed class HudWarnings : UiView
     {
-        internal enum Signal { None, Oxygen, CriticalAir, Hypoxia, Reserve, Pressure, CriticalPressure, Attack, Impact, Wave, Trap, Down, Dead }
-        readonly float[] nextPulse = new float[(int)Signal.Dead + 1];
+        internal enum Signal { None, Hypoxia, Reserve, Pressure, CriticalPressure, Attack, Impact, Wave, Trap, Down }
+        readonly float[] nextPulse = new float[(int)Signal.Down + 1];
         public RectTransform safe, card;
         public HudWarningEdges edges;
         public Image glyph, rule, escapeTrack, escapeFill;
@@ -16,7 +16,7 @@ namespace Raid.UI
         Signal signal;
         DiverMotor observed;
         RaidWorld observedWorld;
-        int bite, airBand;
+        int bite;
         float lastHealth, lastAir, hurtUntil, hurtSide, opened, pulseStarted;
         Color tint;
         bool critical;
@@ -34,7 +34,6 @@ namespace Raid.UI
                 lastHealth = player.Health;
                 lastAir = player.Oxygen;
                 hurtUntil = 0;
-                airBand = 0;
                 signal = Signal.None;
                 System.Array.Clear(nextPulse, 0, nextPulse.Length);
             }
@@ -55,10 +54,6 @@ namespace Raid.UI
             }
             lastHealth = player.Health;
             lastAir = player.Oxygen;
-            if (player.IsInside) airBand = 0;
-            else if (air <= .10f) airBand = 2;
-            else if (air <= .20f || airBand > 0 && air < .24f) airBand = airBand == 2 && air < .13f ? 2 : 1;
-            else airBand = 0;
             Signal next = Choose(context, now);
             if (next == Signal.None)
             {
@@ -76,9 +71,8 @@ namespace Raid.UI
                 pulseStarted = fresh ? now : now - 2;
                 if (fresh) nextPulse[(int)next] = now + 9;
             }
-            bool expanded = now - opened < 4.5f || next is Signal.Down or Signal.Dead or Signal.Trap or Signal.Hypoxia;
+            bool expanded = now - opened < 4.5f || next is Signal.Down or Signal.Trap or Signal.Hypoxia;
             tint = critical ? UiTheme.Red : UiTheme.Amber;
-            if (next == Signal.Dead) tint = UiTheme.Muted;
             bool sub = expanded && advice.Length > 0;
             float scale = HudEdgePanel.ReadableScale(GetComponentInParent<Canvas>());
             card.localScale = Vector3.one * scale;
@@ -103,22 +97,20 @@ namespace Raid.UI
                 escapeFill.rectTransform.anchorMax = new Vector2(progress, 1);
                 escapeFill.rectTransform.offsetMin = escapeFill.rectTransform.offsetMax = Vector2.zero;
             }
-            edges.enabled = next != Signal.Dead;
+            edges.enabled = true;
             Animate();
         }
 
         Signal Choose(UiContext context, float now)
         {
             var player = context.Player;
-            if (player.IsDead) return Signal.Dead;
+            if (player.IsDead) return Signal.None;
             if (player.IsHypoxic) return Signal.Hypoxia;
             if (now < hurtUntil) return Signal.Impact;
             if (player.AirReserveRemaining > 0) return Signal.Reserve;
-            if (airBand == 2) return Signal.CriticalAir;
             if (!player.IsInside && AttackNearby(context)) return Signal.Attack;
             if (DiverMotor.PressureEnabled && !player.IsInside && player.PressureStress >= player.tuning.stressDanger) return Signal.CriticalPressure;
             if (context.DefendingReservoir && (!context.Threats.DefenseActive || context.Threats.DefenseAlarm)) return Signal.Wave;
-            if (airBand == 1) return Signal.Oxygen;
             if (DiverMotor.PressureEnabled && !player.IsInside && player.PressureStress >= player.tuning.stressWarning) return Signal.Pressure;
             return Signal.None;
         }

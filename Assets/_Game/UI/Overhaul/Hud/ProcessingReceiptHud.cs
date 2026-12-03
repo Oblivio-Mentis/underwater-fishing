@@ -1,95 +1,148 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
 namespace Raid.UI
 {
+    // One screen-space group for life state and the ordered results of confirmed deposits.
     public sealed class ProcessingReceiptHud : UiView
     {
-        const float HoldSeconds = 5f;
+        public TMP_Text title, lifeStatus;
         public CanvasGroup fade;
-        public RectTransform panel;
-        public TMP_Text title;
-        public UiReceiptRowView[] rows;
         public UiSoundFeedback sound;
+        [Min(.05f)] public float fadeSeconds = .18f;
+        [Min(.1f)] public float holdSeconds = 1f;
+        readonly Queue<string> pending = new();
         RaidWorld world;
-        MaterialCost previous, current;
-        bool salvage;
-        float displayedAt, updatedAt;
+        DiverMotor seenDead;
+        float age, diedAt, refreshAt;
+        bool playing;
 
-        internal bool Visible => gameObject.activeInHierarchy && fade.alpha > .1f;
+        internal bool Visible => gameObject.activeInHierarchy && playing && title.alpha > .1f;
+        internal bool HasReceipt => playing || pending.Count != 0;
+        internal const float StateHeight = 76f, ReceiptHeight = 38f;
+        internal static float TopInset(UiRoot app) =>
+            app.toastPanel && app.toastPanel.gameObject.activeSelf ? 54f : 20f;
 
-        internal void Tick(RaidWorld source, bool connected)
+        public override void Bind(UiRoot app)
         {
-            if (world != source)
+            base.Bind(app);
+            fade.blocksRaycasts = fade.interactable = false;
+            foreach (var line in new[] { title, lifeStatus })
             {
-                if (world != null) world.ProcessingFinished -= Credit;
-                world = source;
-                if (world != null) world.ProcessingFinished += Credit;
-                Active(this, false);
-            }
-            if (!gameObject.activeSelf) return;
-            float now = Time.unscaledTime;
-            float sinceUpdate = now - updatedAt;
-            if (!connected || sinceUpdate >= HoldSeconds)
-            {
-                Active(this, false);
-                return;
-            }
-            float appear = Mathf.SmoothStep(0, 1, (now - displayedAt) / .28f);
-            float advance = App.Settings.reduceInterfaceMotion ? 1 : Mathf.SmoothStep(0, 1, sinceUpdate / .55f);
-            fade.alpha = UiInputGate.MonitorLook ? 0 : appear * Mathf.Clamp01((HoldSeconds - sinceUpdate) / .52f);
-            panel.anchoredPosition = new Vector2(-42 + 36 * (1 - appear), -125);
-            for (int i = 0; i < rows.Length; i++)
-            {
-                if (!rows[i].gameObject.activeSelf) continue;
-                int from = rows[i].startBalance;
-                int to = MaterialStrip.Amount(current, i);
-                int value = (int)System.Math.Round(from + (to - from) * (double)advance);
-                if (rows[i].shownBalance != value) RenderBalance(i, value, to);
+                line.raycastTarget = false;
+                line.color = Color.white;
+                line.alignment = TextAlignmentOptions.Center;
+                line.textWrappingMode = TextWrappingModes.Normal;
+                line.enableAutoSizing = true;
+                line.fontSizeMin = 16;
+                line.fontSizeMax = 22;
             }
         }
 
-        void RenderBalance(int index, int value, int total)
+        internal void Tick(RaidWorld source, bool connected)
         {
-            rows[index].shownBalance = value;
-            Set(rows[index].balance, UiNumber.Integer(value));
-            Set(rows[index].addition, value < total ? "+" + UiNumber.Integer(total - value) + " г" : "");
+            if (!connected) source = null;
+            if (!ReferenceEquals(world, source))
+            {
+                Dispose();
+                world = source;
+                if (world) world.ProcessingFinished += Credit;
+            }
+            if (!world || !connected) { Active(this, false); return; }
+            var player = App.Context.Player;
+            bool dead = player && player.IsDead;
+            if (!dead) seenDead = null;
+            if (dead && seenDead != player)
+            {
+                seenDead = player;
+                diedAt = Time.unscaledTime;
+                refreshAt = 0;
+            }
+
+            // Keep the queue while another screen or a physical monitor has focus.
+            bool show = App.Page == UiPage.None && !UiInputGate.MonitorLook && (dead || HasReceipt);
+            Active(this, show);
+            if (!show) return;
+            Rect area = Screen.safeArea;
+            if (Screen.width > 0 && Screen.height > 0)
+            {
+                Root.anchorMin = new Vector2(area.xMin/Screen.width, area.yMin/Screen.height);
+                Root.anchorMax = new Vector2(area.xMax/Screen.width, area.yMax/Screen.height);
+                Root.offsetMin = Root.offsetMax = Vector2.zero;
+            }
+            var top = new Vector2(.5f, 1);
+            float width = Mathf.Min(700, Root.rect.width * .53f);
+            float inset = TopInset(App);
+            Active(lifeStatus, dead);
+            if (dead)
+            {
+                UiKit.Place(lifeStatus.rectTransform, top, top, new Vector2(0,-inset), new Vector2(width, StateHeight));
+                if (Time.unscaledTime >= refreshAt)
+                {
+                    refreshAt = Time.unscaledTime + .12f;
+                    Set(lifeStatus, LifeText(player));
+                }
+                inset += StateHeight;
+            }
+            if (!playing && pending.Count > 0)
+            {
+                Set(title, pending.Dequeue());
+                playing = true;
+                age = 0;
+            }
+            Active(title, playing);
+            if (!playing) return;
+            UiKit.Place(title.rectTransform, top, top, new Vector2(0,-inset), new Vector2(width, ReceiptHeight));
+            float duration = 2 * fadeSeconds + holdSeconds;
+            title.alpha = Mathf.SmoothStep(0, 1, Mathf.Min(age, duration-age)/fadeSeconds);
+            age += Time.unscaledDeltaTime;
+            if (age >= duration) { playing = false; Active(title, false); }
+        }
+
+        string LifeText(DiverMotor player)
+        {
+            bool eaten = player.SwallowedByVessel;
+            if (eaten && Time.unscaledTime - diedAt < 1.6f) return "Вы умерли";
+            string watch = HudKeyLabel.For(player.WatchBinding, "ЛКМ");
+            string board = HudKeyLabel.For(player.ReturnBinding, "E");
+            if (player.Spectating)
+            {
+                string status = "Наблюдение · " + UiText.HudPlayerName(player.Spectating);
+                return player.CanRespawn ? status + "\n" + board + " — вернуться на подлодку" : status;
+            }
+            string header = eaten ? "Вы умерли" : "Вы погибли";
+            bool canWatch = player.HasSpectatorTarget;
+            if (player.CanRespawn) return header + ", нажмите " + board + " чтобы вернуться на подлодку" +
+                (canWatch ? " или " + watch + ", чтобы наблюдать за членом команды" : "");
+            return canWatch ? header + ", нажмите " + watch + ", чтобы наблюдать за членом команды" : header;
         }
 
         void Credit(MaterialCost yield, MaterialCost before, MaterialCost after, bool fromSalvage)
         {
-            if (yield.IsEmpty) return;
-            float now = Time.unscaledTime;
-            bool merge = gameObject.activeSelf && fromSalvage == salvage && before.Equals(current) && now - updatedAt < HoldSeconds - .52f;
-            if (!merge)
+            bool first = true;
+            for (int i = 0; i < 4; ++i)
             {
-                displayedAt = now;
-                previous = before;
-            }
-            current = after;
-            updatedAt = now;
-            salvage = fromSalvage;
-            Set(title, fromSalvage ? "ПОДНЯТЫЙ ГРУЗ · КАЗНА" : "ПЕРЕРАБОТКА · КАЗНА");
-            int visible = 0;
-            for (int i = 0; i < rows.Length; i++)
-            {
-                int delta = MaterialStrip.Amount(current, i) - MaterialStrip.Amount(previous, i);
-                bool wasVisible = merge && rows[i].gameObject.activeSelf;
-                Active(rows[i], delta > 0);
+                int delta = MaterialStrip.Amount(after, i) - MaterialStrip.Amount(before, i);
                 if (delta <= 0) continue;
-                rows[i].startBalance = wasVisible ? rows[i].shownBalance : MaterialStrip.Amount(before, i);
-                RenderBalance(i, rows[i].startBalance, MaterialStrip.Amount(after, i));
-                visible++;
+                if (first)
+                {
+                    pending.Enqueue(fromSalvage ? "Поднятый груз принёс" : "Переработка принесла");
+                    first = false;
+                }
+                string label = MaterialStrip.Label(i);
+                pending.Enqueue(label.Substring(0, 1) + label.Substring(1).ToLowerInvariant() +
+                    " + " + UiNumber.Integer(delta) + " г");
             }
-            panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 79 + visible * 37);
-            Active(this, visible > 0);
-            if (visible > 0) sound?.PlayNotification();
         }
 
         internal void Dispose()
         {
-            if (world != null) world.ProcessingFinished -= Credit;
+            if (!ReferenceEquals(world, null)) world.ProcessingFinished -= Credit;
             world = null;
+            pending.Clear();
+            playing = false;
+            seenDead = null;
         }
     }
 }
