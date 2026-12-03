@@ -91,7 +91,8 @@ namespace Raid
                 if(!MarineSpawn.InOpenWater(depthTier,point,scale*.65f) ||
                     !OutsideAttackEntry(card.kind,point,heading,scale) ||
                     !SquidScenery.PredatorFits(card.kind,point,Quaternion.LookRotation(heading),scale) ||
-                    !HiddenOceanArrival(point,scale*2f) || !SquidScenery.HasEntrance(point,bed.max.y+1f))continue;
+                    !HiddenOceanArrival(point,scale*2f) || CrewSeesEscape(point,80) ||
+                    !SquidScenery.HasEntrance(point,bed.max.y+1f))continue;
                 if(diver && FullNeighbouringPack(point))continue;
                 var a=SpawnOceanPredator(card,point,role);
                 if(diver)
