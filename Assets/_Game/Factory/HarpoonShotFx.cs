@@ -247,6 +247,12 @@ namespace Raid
                 {
                     HitSurface(struck,end,impactNormal);
                     Phase=attached!=null?CablePhase.Attached:CablePhase.AwaitingAttachment;phaseAt=now;
+                    if(struck==HarpoonSurface.Armor)
+                    {
+                        Retract(now);
+                        recoilAxis=Vector3.Reflect(flightRotation*Vector3.forward,impactNormal).normalized;
+                        recoilDistance=1.35f;
+                    }
                     var contact=confirmed?hit:inFlightContact;
                     if(wetShot && IsBiological(contact) && contact.Resolve(out _,out var wound,out var surfaceNormal,out _))
                         MarkWound(wound,surfaceNormal,now);
@@ -269,8 +275,9 @@ namespace Raid
             {
                 float t=Mathf.Clamp01((now-phaseAt)/Mathf.Max(.01f,retrievalSeconds));
                 tip=Vector3.Lerp(retractStart,MuzzlePoint(),t*t*(3-2*t));
-                tip+=recoilAxis*(recoilDistance*Mathf.Sin(t*Mathf.PI*2)*Mathf.Exp(-t*4));
+                tip+=recoilAxis*(recoilDistance*Mathf.Sin(t*Mathf.PI*(struck==HarpoonSurface.Armor?1:2))*Mathf.Exp(-t*4));
                 var direction=MuzzlePoint()-tip;
+                if(struck==HarpoonSurface.Armor)direction=Vector3.Slerp(recoilAxis,direction.normalized,t);
                 SetBolt(tip,direction.sqrMagnitude>.001f?Quaternion.LookRotation(direction):flightRotation);
                 if(t>=1)Clear();
             }
@@ -392,6 +399,7 @@ namespace Raid
                     WaterFx.Ground(point,normal,.28f,.32f);
                     break;
                 case HarpoonSurface.Metal:
+                case HarpoonSurface.Armor:
                     WaterFx.Emit(WaterFxKind.Mechanical,point,normal,.8f,scale:.75f);
                     break;
             }

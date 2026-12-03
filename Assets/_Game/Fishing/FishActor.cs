@@ -24,7 +24,7 @@ namespace Raid
             public Quaternion Rotation;
             public FishMode Mode;
             public FishBehaviour Behaviour;
-            public float Tension, Stamina, TugStrength, VacuumDraw;
+            public float Tension, Stamina, TugStrength, VacuumDraw, CrewResistance;
             public bool Active, Stowed, Reserved, Startled, Coordinated, SurgeWarning, Surging, SoloTow;
             public int HookCount, HookSequence, TugSequence;
             public int Holder;
@@ -72,6 +72,7 @@ namespace Raid
         public FishMode Mode => _snapshot.Value.Mode;
         public float Tension => _snapshot.Value.Tension;
         public float Stamina => _snapshot.Value.Stamina;
+        public float CrewResistance => _snapshot.Value.CrewResistance;
         public FishMode DesiredState { get; private set; } = FishMode.Roam;
         public HarpoonTool Hooker => _carrier != null ? _carrier : lines.Count > 0 ? lines.At(0).Tool : null;
         public int HookCount => _snapshot.Value.HookCount;

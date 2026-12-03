@@ -22,6 +22,7 @@ namespace Raid
         internal bool CanBeRaidCaptive=>raidCaptive==0 && Time.timeAsDouble>=raidCaptureSafeUntil;
         internal bool RemoraOnFace=>oceanGripView.Value==(byte)DefenseSpecies.Remora+1;
         internal bool ThiefHolding=>oceanGripView.Value==(byte)DefenseSpecies.Thief+1;
+        internal bool HunterHolding=>oceanGripView.Value==(byte)DefenseSpecies.Stalker+1;
         int CameraGrip => RemoraOnFace ? 0 : RaidGripVisual;
         RemoraMouthView mouthView;
 

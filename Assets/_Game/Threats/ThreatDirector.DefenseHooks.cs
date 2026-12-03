@@ -7,13 +7,23 @@ namespace Raid
         static FishFightProfile predatorFightProfile, plantedFightProfile;
         const float PredatorHandReach=1.15f;
 
-        internal bool HookDefense(HarpoonTool tool,RaycastHit hit,out HarpoonContact contact)
+        internal bool HookDefense(HarpoonTool tool,RaycastHit hit,out HarpoonContact contact,out bool deflected)
         {
             contact=default;
+            deflected=false;
             if(!IsServerInitialized || !hit.collider || !tool || tool.HasDefenseLine || tool.Motor.IsTrapped)return false;
             foreach(var a in attackers)
             {
-                if(hit.collider.transform!=a.collider.transform || a.hooks.Count>=4)continue;
+                if(hit.collider.transform!=a.collider.transform)continue;
+                if(a.data.kind==DefenseSpecies.Rammer && a.collider.transform.InverseTransformPoint(hit.point).z>.48f &&
+                    Vector3.Dot(-tool.Motor.AimDirection,a.data.forward)>.55f && Vector3.Dot(hit.normal,a.data.forward)>.25f)
+                {
+                    deflected=true;
+                    return true;
+                }
+                if(a.hooks.Count>=4)continue;
+                a.fleeingOcean=a.ramTurning=false;
+                a.orbitUntil=a.dodgeUntil=0;
                 contact=HarpoonContact.FromHit(NetworkObject,a.collider.transform,false,hit,tool.Motor.AimDirection);
                 contact.defenseId=a.data.id;
                 float distance=Vector3.Distance(tool.FishingAnchor,hit.point);
@@ -145,6 +155,7 @@ namespace Raid
             }
 
             float needed=FightWork(a);
+            if(a.data.ocean && a.data.kind==DefenseSpecies.Rammer && a.data.pose==AttackerPose.Stagger && DefenseClock<a.until)return true;
             var brain=a.fight;
             float surge=0;
             if(!rescuing)
@@ -297,17 +308,24 @@ namespace Raid
             var brain=a.fight;
             if(!a.hookCounter)
             {
-                if(!brain.SurgeWarning || now<a.counterAt || a.progress>=FightWork(a)*.78f)return false;
+                if(now<a.counterAt || a.progress>=FightWork(a)*.78f || !a.data.ocean && !brain.SurgeWarning)return false;
                 foreach(var hook in a.hooks)
                 {
                     var diver=hook.tool.Motor;
                     Vector3 chest=CaptiveChest(diver);
-                    if(!hook.tool.Reeling || hook.tension<.48f || hook.distance<4.2f || hook.distance>13f ||
-                        hook.obstructed>0 || !EligibleVictim(diver) || !DefensePathClear(a.data.position,chest,diver))continue;
+                    if(!hook.tool.Reeling || hook.tension<(a.data.ocean?.14f:.48f) ||
+                        hook.distance<(a.data.ocean?3f:4.2f) || hook.distance>(a.data.ocean?15f:13f) ||
+                        hook.obstructed>0 || !EligibleVictim(diver,a.data.ocean) || !DefensePathClear(a.data.position,chest,diver))continue;
+                    if(a.data.ocean)
+                    {
+                        a.counterAt=now+3;
+                        if(oceanRandom.NextDouble()>=a.card.counterChance)return false;
+                        WarnOceanPrey(a);
+                    }
                     a.hookCounter=true;
                     a.hookCounterTarget=diver;
                     a.goal=chest;
-                    SetPose(a,AttackerPose.Windup,brain.Profile.windup.max);
+                    SetPose(a,AttackerPose.Windup,a.data.ocean?Mathf.Max(.75f,a.card.windup):brain.Profile.windup.max);
                     break;
                 }
                 if(!a.hookCounter)return false;
@@ -319,31 +337,47 @@ namespace Raid
                 bool braced=false;
                 foreach(var hook in a.hooks)
                     if(hook.tool.Motor==a.hookCounterTarget && hook.tool.Reeling && hook.obstructed<=0)braced=true;
-                if(!braced || !EligibleVictim(a.hookCounterTarget) || !brain.Surging && !brain.SurgeWarning)
+                if(!braced || !EligibleVictim(a.hookCounterTarget,a.data.ocean) || !a.data.ocean && !brain.Surging && !brain.SurgeWarning)
                     return EndHookedRam(a,now);
-                if(brain.SurgeWarning){PrepareAttackStroke(a,a.goal,dt);return true;}
+                if(a.data.ocean && a.until-now>.36)a.goal=CaptiveChest(a.hookCounterTarget);
+                if(a.data.ocean?now<a.until:brain.SurgeWarning){PrepareAttackStroke(a,a.goal,dt);return true;}
                 var course=(a.goal-a.data.position).normalized;
                 if(course.sqrMagnitude<.01f)return EndHookedRam(a,now);
                 if(!OutsideAttackEntry(a.data.kind,a.data.position,course,a.data.scale) ||
                     !SetAttackerPosition(a,a.data.position,course))return EndHookedRam(a,now);
-                a.goal+=course*3.5f;
-                SetPose(a,AttackerPose.Strike,brain.Profile.surge.max);
+                a.goal+=course*(a.data.ocean?defenseTuning.oceanRamRunout:3.5f);
+                SetPose(a,AttackerPose.Strike,a.data.ocean?Vector3.Distance(a.data.position,a.goal)/defenseTuning.oceanRamSpeed+1:brain.Profile.surge.max);
             }
 
-            if(brain.Surging && now<a.until && (a.goal-a.data.position).sqrMagnitude>.16f &&
-                AdvanceRam(a,defenseTuning.oceanRamSpeed,dt,out var previous,out float span))
+            if((a.data.ocean || brain.Surging) && now<a.until && (a.goal-a.data.position).sqrMagnitude>.16f)
             {
+                if(!AdvanceRam(a,defenseTuning.oceanRamSpeed,dt,out var previous,out float span))
+                {
+                    EndHookedRam(a,now);
+                    if(a.data.ocean){StopRamAtWall(a);return true;}
+                    return false;
+                }
                 for(int i=a.hooks.Count-1;i>=0;i--)
                 {
                     var tool=a.hooks[i].tool;
                     var diver=tool.Motor;
-                    if(!EligibleVictim(diver) || a.ramVictims.Contains(diver) || !RamTouches(a,diver,previous,span))continue;
+                    if(!EligibleVictim(diver,a.data.ocean) || a.ramVictims.Contains(diver) || !RamTouches(a,diver,previous,span))continue;
                     LandRam(a,diver);
                     tool.ClearDefenseLine();
                     a.hooks.RemoveAt(i);
                 }
                 if(a.hooks.Count==0)
                 {
+                    if(a.data.ocean)
+                    {
+                        a.target=a.hookCounterTarget;
+                        a.hookCounterTarget=null;
+                        a.hookCounter=false;
+                        a.fight=null;
+                        a.data.fightPhase=FishBehaviour.None;
+                        a.data.effort=0;
+                        return true; // Keep this strike's runout, hit set and deadline.
+                    }
                     OnDefenseEscape(a,a.hookCounterTarget);
                     a.goal=a.data.position+a.data.forward*11;
                     SetPose(a,AttackerPose.Retreat,2.4f);

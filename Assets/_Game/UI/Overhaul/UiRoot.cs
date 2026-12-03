@@ -644,6 +644,12 @@ namespace Raid.UI
                 return clicked;
             }
             if(Page!=UiPage.None || WindingBall)Context.World?.ClearVendingAim();
+            if(Page==UiPage.None && !WindingBall && tool && tool.AimedDisplayHarpoon(cam))
+            {
+                UiInputGate.PointerReserved=true;
+                if(allowed && clicked)tool.TakeDisplayHarpoon(cam.ViewportPointToRay(new Vector3(.5f,.5f)).direction);
+                return clicked;
+            }
             if(Context.World!=null && Context.World.GoshaBallInHands(player))
             {
                 UiInputGate.PointerReserved=true;

@@ -92,9 +92,10 @@ namespace Raid.UI
             if (!entering) return;
 
             eye = context.Player.GetComponentInChildren<Camera>();
-            shownLoad = Mathf.Clamp01(tool.LineTension);
+            tensionArc.SetCrewResistance(SharedCatch);
+            shownLoad = SharedCatch ? fish.CrewResistance : Mathf.Clamp01(tool.LineTension);
             shownStamina = Mathf.Clamp01(defense ? predator.fightRemaining : FishStamina());
-            dangerous = shownLoad >= LineTensionArc.Danger;
+            dangerous = tool.LineTension >= LineTensionArc.Danger;
             reveal = ReduceMotion ? 1f : 0f;
             dangerAccent = 0f;
             nextDangerAccent = Time.unscaledTime + DangerAccentCooldown;
@@ -123,7 +124,7 @@ namespace Raid.UI
             }
 
             var screen = eye.WorldToScreenPoint(point);
-            if (screen.z <= eye.nearClipPlane || !eye.pixelRect.Contains(screen)) return;
+            if (!SharedCatch && (screen.z <= eye.nearClipPlane || !eye.pixelRect.Contains(screen))) return;
 
             // Reuse the suspended mesh and finish with current data. Do not replay the entrance or
             // emit a danger accent for a threshold that may have been crossed while offscreen.
@@ -135,6 +136,7 @@ namespace Raid.UI
         }
 
         float FishStamina() => Mathf.Clamp01(lastFish.Stamina / Mathf.Max(.01f, lastFish.tuning.initialStamina * lastFish.power));
+        bool SharedCatch => lastFish && lastFish.RequiresPartner;
 
         static bool ReduceMotion => UiRoot.Instance && UiRoot.Instance.Settings.reduceInterfaceMotion;
 
@@ -179,14 +181,21 @@ namespace Raid.UI
             {
                 var screen = eye.WorldToScreenPoint(point);
                 tracking = screen.z > eye.nearClipPlane && eye.pixelRect.Contains(screen);
+                if (!tracking && SharedCatch)
+                {
+                    // Keep the crew readout available when the fish passes behind a diver.
+                    screen = eye.ViewportToScreenPoint(new Vector3(.56f,.44f,1));
+                    tracking = true;
+                }
                 if (tracking)
                 {
                     PlaceAt(screen);
                     tension = Mathf.Clamp01(tension);
                     stamina = Mathf.Clamp01(stamina);
-                    shownLoad = ResolveValue(shownLoad, tension, dt, reduce, true);
+                    float outerValue = SharedCatch ? lastFish.CrewResistance : tension;
+                    shownLoad = ResolveValue(shownLoad, outerValue, dt, reduce, !SharedCatch);
                     shownStamina = ResolveValue(shownStamina, stamina, dt, reduce, false);
-                    tensionArc.ShowLoad(shownLoad, shownLoad >= LineTensionArc.Danger);
+                    tensionArc.ShowLoad(shownLoad, tension >= LineTensionArc.Danger);
                     staminaArc.ShowStamina(shownStamina);
                 }
             }

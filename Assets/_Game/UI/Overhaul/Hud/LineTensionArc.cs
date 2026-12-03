@@ -24,6 +24,15 @@ namespace Raid.UI
         public Color stamina = new(215f / 255f, 229f / 255f, 223f / 255f);
         public Color marker = new(247f / 255f, 251f / 255f, 245f / 255f);
         float value, reveal = 1f, accent;
+        bool crewResistance;
+
+        internal void SetCrewResistance(bool shared)
+        {
+            if (crewResistance == shared) return;
+            crewResistance = shared;
+            SetVerticesDirty();
+        }
+
         internal float Load => value;
         internal bool Warning { get; private set; }
 
@@ -68,8 +77,19 @@ namespace Raid.UI
             if (mode == Mode.Tension)
             {
                 Ribbon(mesh, 0, 1, 4f, track, false);
-                Ribbon(mesh, 0, 1, 7f, Color.white, true, .10f * reveal);
-                Ribbon(mesh, 0, 1, 0f, Color.white, true);
+                if (crewResistance)
+                {
+                    if (value > 0f)
+                    {
+                        Ribbon(mesh, 0, value, 7f, loaded, false, .10f * reveal);
+                        Ribbon(mesh, 0, value, 0f, loaded, false);
+                    }
+                }
+                else
+                {
+                    Ribbon(mesh, 0, 1, 7f, Color.white, true, .10f * reveal);
+                    Ribbon(mesh, 0, 1, 0f, Color.white, true);
+                }
 
                 float needleLength = thickness + 8f;
                 Color glow = marker;

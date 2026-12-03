@@ -86,6 +86,7 @@ namespace Raid
                 return;
             }
             if(TickLabAmbush(a,dt,ref main))return;
+            if(a.fleeingOcean){TickDefenseEscape(index,a,dt,false);return;}
             if(a.data.victim>=0){TickOceanCapture(a,dt);return;}
             if(a.oceanCatch.id>0)
             {
@@ -95,12 +96,14 @@ namespace Raid
             }
             if(a.data.pose==AttackerPose.Retreat)
             {
+                if(a.ramTurning){TickRamTurn(a,dt);return;}
                 Steer(a,a.goal,a.card.kind==DefenseSpecies.Rammer?a.card.burstSpeed*.68f:a.card.speed,dt);
                 if(DefenseClock>=a.until)SetPose(a,AttackerPose.Approach,0);
                 return;
             }
             if(a.data.pose==AttackerPose.Stagger)
             {
+                if(a.data.kind==DefenseSpecies.Rammer && DefenseClock>=a.until){FinishRamPass(a);return;}
                 if(DefenseClock>=a.until)SetPose(a,AttackerPose.Approach,0);
                 return;
             }
@@ -113,6 +116,17 @@ namespace Raid
                     float range=a.data.kind switch {DefenseSpecies.Abductor=>SquidDetectionRange,
                         DefenseSpecies.Remora=>7.8f,DefenseSpecies.Stalker=>defenseTuning.oceanHuntRadius+4,_=>defenseTuning.oceanHuntRadius};
                     a.target=ChooseDefenseVictim(a,range);
+                    if(a.target)
+                    {
+                        a.ramRetried=false;
+                        a.orbitUntil=0;
+                        if(a.data.kind is DefenseSpecies.Stalker or DefenseSpecies.Rammer &&
+                            oceanRandom.NextDouble()<defenseTuning.oceanFlankChance)
+                        {
+                            a.orbitUntil=DefenseClock+4+3*oceanRandom.NextDouble();
+                            a.orbitSign=oceanRandom.Next(2)==0?-1:1;
+                        }
+                    }
                 }
                 if(!a.target)
                 {
@@ -140,10 +154,16 @@ namespace Raid
             Vector3 target=prey?CaptiveChest(prey):a.goal;
             if(a.data.pose==AttackerPose.Approach)
             {
+                if(a.data.kind is DefenseSpecies.Stalker or DefenseSpecies.Rammer)
+                {
+                    if((a.data.position-target).sqrMagnitude<100 && ClearDefenseLine(a.data.position,target,prey))
+                        WarnOceanPrey(a);
+                    if(OrbitPrey(a,target,dt))return;
+                }
+                if(a.data.kind==DefenseSpecies.Remora && DodgeReticle(a,prey,dt))return;
                 float trigger=a.data.kind==DefenseSpecies.Rammer?9f:a.data.kind==DefenseSpecies.Stalker?4.1f:3.2f;
                 if((target-a.data.position).sqrMagnitude>trigger*trigger || !ClearDefenseLine(a.data.position,target,prey))
                 {
-                    if(TryStalkerFlank(a))return;
                     if(a.data.kind==DefenseSpecies.Stalker && (target-a.data.position).sqrMagnitude>16)
                         target+=Vector3.Cross(Vector3.up,(target-a.data.position).normalized)*(a.data.id%2==0?1.6f:-1.6f);
                     Steer(a,target,a.card.speed,dt,prey:prey);
@@ -151,6 +171,7 @@ namespace Raid
                 }
                 a.goal=target;
                 SetPose(a,AttackerPose.Windup,a.data.kind==DefenseSpecies.Remora?.17f:a.card.windup);
+                a.until=System.Math.Max(a.until,a.warnedUntil);
                 return;
             }
             bool ram=a.data.kind==DefenseSpecies.Rammer;
@@ -193,6 +214,7 @@ namespace Raid
                     main.BiteSequence++;
                     main.BiteVictim = prey.OwnerId;
                     main.BiteDirection = a.data.forward;
+                    if(TryHunterLabCarry(a,prey))return;
                     prey.TakePredatorImpact(DiverImpactDamage(a),a.data.forward*2.7f+Vector3.up*.45f);
                     var side=Vector3.Cross(Vector3.up,a.data.forward)*(a.data.id%2==0?1:-1);
                     a.goal=a.data.position+side*5+a.data.forward*3+Vector3.up*.5f;
@@ -206,11 +228,11 @@ namespace Raid
         void TickOceanRam(DefenseAttacker a,float dt)
         {
             if(!AdvanceRam(a,defenseTuning.oceanRamSpeed,dt,out var previous,out float distance))
-            {RetreatIntoOcean(a);return;}
+            {StopRamAtWall(a);return;}
             foreach(var diver in DiverMotor.ServerDivers)
                 if(OceanQuarryInReach(a,diver) && !a.ramVictims.Contains(diver) && RamTouches(a,diver,previous,distance))
                     LandRam(a,diver);
-            if((a.goal-a.data.position).sqrMagnitude<.3f || DefenseClock>=a.until)RetreatIntoOcean(a);
+            if((a.goal-a.data.position).sqrMagnitude<.3f || DefenseClock>=a.until)FinishRamPass(a);
         }
 
         bool AdvanceRam(DefenseAttacker a,float topSpeed,float dt,out Vector3 previous,out float distance)

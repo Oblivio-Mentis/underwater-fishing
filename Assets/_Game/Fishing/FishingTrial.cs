@@ -602,18 +602,22 @@ namespace Raid
 
             const int steps = 36;
             float forward = 0, backwards = 0, transverse = 0, escape = 0;
+            float minimumSpeed = float.PositiveInfinity;
             for (int step = 0; step < steps; step++)
             {
                 Vector3 diverBefore = host.transform.position;
                 Vector3 fishBefore = fish.transform.position;
+                var ambientStep = host.Motor.AmbientCurrentAt(diverBefore, world.CurrentDepth!=1) * Time.fixedDeltaTime;
                 Vector3 towardFish = (fishBefore - host.FishingAnchor).normalized;
                 var side = Vector3.Cross(towardFish, Vector3.up).normalized;
                 var direction = Quaternion.AngleAxis(115f * (step+1)/steps, Vector3.up) * initialAim;
                 host.Motor.LookAtConsole(camera.transform.position + direction * 10f);
                 yield return waitPhysics;
                 peakEyeOffset=Mathf.Max(peakEyeOffset,Vector3.Distance(camera.transform.position,host.FishingAnchor));
-                Vector3 movement = host.transform.position - diverBefore;
+                // The expedition current moves an idle diver independently of the fishing line.
+                Vector3 movement = host.transform.position - diverBefore - ambientStep;
                 float advance = Vector3.Dot(movement, towardFish);
+                minimumSpeed=Mathf.Min(minimumSpeed,advance/Time.fixedDeltaTime);
                 forward += Mathf.Max(0, advance);
                 backwards += Mathf.Max(0, -advance);
                 transverse += Mathf.Abs(Vector3.Dot(movement, side));
@@ -623,8 +627,8 @@ namespace Raid
             yield return null;
             float yaw = Vector3.Angle(Vector3.ProjectOnPlane(initialAim, Vector3.up),
                 Vector3.ProjectOnPlane(camera.transform.forward, Vector3.up));
-            string measured = $"camera {yaw:F0}°; toward fish {forward:F3} m; away {backwards:F3} m; sideways {transverse:F3} m; fish escape {escape:F3} m.";
-            Require(yaw > 90f && forward > .18f && backwards < .035f && transverse < .065f && escape > .12f,
+            string measured = $"camera {yaw:F0}°; toward fish {forward:F3} m; away {backwards:F3} m; sideways {transverse:F3} m; fish escape {escape:F3} m; minimum tow speed {minimumSpeed:F2} m/s across {steps} steps.";
+            Require(yaw > 90f && forward > .18f && backwards < .035f && transverse < .065f && escape > .12f && minimumSpeed > .12f,
                 "Continuous tow did not follow the expected pull axes: " + measured);
             Require(host.HookedFish==fish && fish.HookCount==1 && host.CatchCount==initialCatches &&
                 fish.Stamina>=initialStamina-.05f && fish.TugSequence==initialTugs && host.LineTension<1,

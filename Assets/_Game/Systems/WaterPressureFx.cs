@@ -96,9 +96,12 @@ namespace Raid
             return BlastPropagationTime*(1-Mathf.Pow(remaining,1f/1.55f));
         }
 
-        internal static void Blast(Vector3 at,float distance)
+        internal static void Growl(Vector3 at,float distance) => PressureFront(at,distance,true);
+        internal static void Blast(Vector3 at,float distance) => PressureFront(at,distance,false);
+
+        static void PressureFront(Vector3 at,float distance,bool growl)
         {
-            var go=new GameObject("Динамит · фронт давления");
+            var go=new GameObject(growl?"Рык · фронт давления":"Динамит · фронт давления");
             go.transform.position=at;
             var fx=go.AddComponent<WaterPressureFx>();
             fx.range=distance;
@@ -106,7 +109,6 @@ namespace Raid
             if(!sphere)sphere=Shell("Spherical pressure front",false);
             if(!ring)ring=RingMesh();
             fx.surface=Surface(go.transform,"Объёмная ударная волна",sphere);
-            fx.core=Surface(go.transform,"Вспышка",sphere);
             var art=UnderwaterBlastLook.Active;
             if(!blastWater)blastWater=new Material(Resources.Load<Shader>("BlastPressureFront")){name="Refracting pressure front"};
             if(fx.surface)fx.surface.sharedMaterial=blastWater;
@@ -117,6 +119,8 @@ namespace Raid
                 data.requiresColorTexture=true;
                 data.requiresDepthTexture=true;
             }
+            if(growl){Destroy(go,BlastPropagationTime+.08f);return;}
+            fx.core=Surface(go.transform,"Вспышка",sphere);
             var world=RaidWorld.Instance;
             RaycastHit bottom=default;
             bool hasBed=world && MarineSpawn.Floor(world.CurrentDepth,at,out bottom);

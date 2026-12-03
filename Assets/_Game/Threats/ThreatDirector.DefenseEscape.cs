@@ -16,7 +16,7 @@ namespace Raid
                 SetPose(a,pose,0);
                 a.unseenSince=-1;
             }
-            Vector3 origin=carrying?a.data.snatchPoint:DefenseCenter;
+            Vector3 origin=a.fleeingOcean?a.fleeOrigin:carrying?a.data.snatchPoint:DefenseCenter;
             if(a.backingUntil<=DefenseClock && !a.hasFleeRoute && DefenseClock>=a.nextFleeSearch)
             {
                 a.nextFleeSearch=DefenseClock+.30;

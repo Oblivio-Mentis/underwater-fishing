@@ -27,6 +27,8 @@ namespace Raid.UI
                 return new HudHint(Mark.Wrench,vendor.PromptAction==VendorAction.Ready ? new(Key.Left,"Получить") : default,
                     note:vendor.PromptReason).At(vendor.PromptAnchor);
             }
+            var displayGun=tool.AimedDisplayHarpoon(player.GetComponentInChildren<Camera>());
+            if(displayGun)return new HudHint(Mark.Spear,new(Key.Left,"????? ???? ??????")).At(displayGun);
             if(c.Interaction==UiInteraction.Rescue && c.RescueTarget!=null)
             {
                 if(!c.Rescue || !c.RescueVisible)return default;
@@ -71,7 +73,11 @@ namespace Raid.UI
                 if(assist)return new HudHint(Mark.Glove,new(tool.ActiveSlot==1?Key.Left:Key.E,"Стабилизировать напарника"))
                     .BoundTo(tool.ActiveSlot==1?tool.FireBinding:tool.AssistBinding).At(assist.transform,Vector3.up*.45f);
                 if(hooked.SoloTow || hooked.RequiresPartner && hooked.HookCount<2)
-                    return new(Mark.Spear,new(Key.R,"Освободить трос"));
+                    return new(Mark.Spear,new(Key.R,"Освободить трос"),note:"Нужен второй гарпун");
+                if(hooked.RequiresPartner)
+                    return new HudHint(Mark.Spear,new(Key.Left,"Тянуть вместе"),new(Key.R,"Освободить трос"),
+                        note:tool.LineTension>=LineTensionArc.Danger?"Ослабьте свой трос":hooked.Surging?"Рывок рыбы":"Снаружи — сопротивление, внутри — силы рыбы")
+                        {caution=tool.LineTension>=LineTensionArc.Danger};
                 return new(Mark.Spear,new(Key.Left,"Подтягивать"),new(Key.R,"Освободить трос"));
             }
             if(ui && ui.AimedCargoDispatch)return Dispatch(c).At(ui.CargoButton.transform).WithCargoHold();
@@ -272,6 +278,8 @@ namespace Raid.UI
                 HudWarnings.Signal.Trap when p.RemoraOnFace && p.CanBreakRaidGrip=>("Присоска закрыла обзор","Удерживайте F, чтобы сорвать её с маски",Mark.Glove,true),
                 HudWarnings.Signal.Trap when p.RemoraOnFace=>("Присоска закрыла обзор","Напарнику нужно подцепить её гарпуном и смотать трос",Mark.Glove,true),
                 HudWarnings.Signal.Trap when p.ThiefHolding=>("Вор тащит вас","Выберите рыбу и выбросьте её на Q",Mark.Glove,true),
+                HudWarnings.Signal.Trap when p.HunterHolding=>("Охотник тащит вас в лабораторию",
+                    p.CanBreakRaidGrip?"Удерживайте F, чтобы вырваться":"Напарник может освободить вас",Mark.Glove,true),
                 HudWarnings.Signal.Trap when p.CanBreakRaidGrip=>("Хищник держит вас","Удерживайте F, чтобы вырваться",Mark.Glove,true),
                 HudWarnings.Signal.Trap when p.RaidGripVisual!=0=>("Хищник тащит вас","Напарник может освободить вас",Mark.Glove,true),
                 HudWarnings.Signal.Trap=>("Костюм зажат","Напарник может разжать створки",Mark.Glove,true),

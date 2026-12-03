@@ -51,6 +51,7 @@ namespace Raid
                 victim.DamageFromFaceLatch(defenseTuning.oceanRemoraDamagePerSecond*dt);
                 return;
             }
+            if(a.data.kind==DefenseSpecies.Stalker){TickHunterLabCarry(a,victim,dt);return;}
             TickThiefCarry(a,victim,dt);
         }
 

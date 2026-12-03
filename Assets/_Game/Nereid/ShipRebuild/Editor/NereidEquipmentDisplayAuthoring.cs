@@ -36,6 +36,7 @@ namespace Raid.Nereid.Editor
                     Object.DestroyImmediate(oldBench.gameObject);
                     battery.localPosition=new Vector3(2.31f,.73f,-4.58f);
                     exhibit=Group(room.transform,Exhibit,Vector3.zero);
+                    exhibit.gameObject.AddComponent<HarpoonDisplay>();
                     Suit(exhibit,palette,-.38f,"Port suit locker",0);
                     Suit(exhibit,palette,.20f,"Starboard suit locker",1);
                     GunCabinet(exhibit,palette);

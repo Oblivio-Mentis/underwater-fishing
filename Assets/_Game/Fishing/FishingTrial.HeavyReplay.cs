@@ -78,7 +78,8 @@ namespace Raid
             StageCooperativePull(heavy,true);
             Require(host.QaHoldOwned(false,10),"First owner could not operate its reel.");
             Send("fish_reel",10);
-            yield return Wait(()=>heavy.CrewWoundForReplay,8,"Both independent reels must do real work before the handoff.");
+            yield return Wait(()=>heavy.CrewWoundForReplay && heavy.CrewResistance>.42f &&
+                ReadClient() is {crewResistance:>.25f},8,"Both owners must see the shared resistance build under two loaded reels.");
             Send("fish_reel",0);
             yield return Wait(()=>!helper.Reeling,3,"Support reel did not pause.");
             Require(heavy.StageOppositeFlanksForReplay(host,helper),"No reachable flank for the exhausted-fish test.");
@@ -88,8 +89,13 @@ namespace Raid
                 "The carrier landed the heavy catch while the second owner was not reeling.");
             float dot=Vector3.Dot((host.FishingAnchor-heavy.transform.position).normalized,(helper.FishingAnchor-heavy.transform.position).normalized);
             Require(dot<-.5f,"The two anglers did not remain on opposite sides.");
-            Send("fish_reel",3);
-            yield return Wait(()=>heavy.Mode==FishMode.Captured && host.CarriedFish==heavy,2,
+            var sample=Send("snapshot",0);
+            yield return Wait(()=>ReadClient() is {} peer && peer.request==sample &&
+                Mathf.Abs(peer.crewResistance-heavy.CrewResistance)<.04f && Mathf.Abs(peer.stamina-heavy.Stamina)<.05f,
+                3,"The resting crew gauges on the peer did not match the host fish.");
+            Check($"Both clients share resistance {heavy.CrewResistance:P0} and remaining stamina {heavy.Stamina:F2} while the second reel rests.");
+            Send("fish_reel",8);
+            yield return Wait(()=>heavy.Mode==FishMode.Captured && host.CarriedFish==heavy,7,
                 "Both reels operated from opposite sides with an exhausted flank within hand reach, but no catch was delivered.");
             Require(host.HandsFull && heavy.CargoId==cargo && host.CatchCount+helper.CatchCount==1 && heavy.HookCount==0 &&
                 host.LineLength==0 && helper.LineLength==0,"Exhausted landing did not deliver the original fish and clear both lines.");

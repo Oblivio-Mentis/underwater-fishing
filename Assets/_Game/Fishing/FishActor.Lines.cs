@@ -12,6 +12,7 @@ namespace Raid
             public HarpoonContact Contact;
             public FishingLine Spool;
             public float Distance, Tension, BlockedTime, TugSpeed, TurnLoad;
+            public float TowSeparation;
             public Vector3 PullDirection;
             public bool Working, Paired;
         }
@@ -58,6 +59,7 @@ namespace Raid
             var state = _snapshot.Value;
             if (first)
             {
+                state.CrewResistance = 0;
                 DesiredState = FishMode.Hooked;
                 // One brain per fight: seeded from the catch so a replay with the same cargo id fights the same way.
                 fightSeed = unchecked((int)_cargoId ^ (int)(_cargoId >> 32));
@@ -214,6 +216,7 @@ namespace Raid
             SampleLines(dt);
             state.HookCount = lines.Count;
             state.Coordinated = false;
+            bool wasSoloTow = state.SoloTow;
             state.SoloTow = false;
             if (lines.Count == 0) { DesiredState = FishMode.Escaped; return; }
             if (fight == null) fight = new FishFightBrain(tuning.FightProfile(SpeciesId), fightSeed);
@@ -222,26 +225,37 @@ namespace Raid
             float maxStamina = Mathf.Max(1, tuning.initialStamina * power);
             float nearest = float.MaxValue;
             bool anyReeling = false, anyBlocked = false, anyPaired = false;
+            int workingOwners = 0;
             foreach (var line in lines)
             {
                 nearest = Mathf.Min(nearest, line.Distance);
                 anyReeling |= line.Tool.Reeling;
                 anyBlocked |= line.BlockedTime > 0;
                 anyPaired |= line.Paired;
+                if (line.Working) workingOwners++;
             }
             // Two harpoons in a partner fish already make it a crew catch: the fish must not run
             // away just because the two anglers do not hold the reel on exactly the same tick.
             bool teamHook = RequiresPartner && lines.Count >= 2;
             bool soloTow = FishingLine.RequiresSoloTow(RequiresPartner, anyPaired || teamHook);
             state.SoloTow = soloTow;
+            bool crewPull = teamHook && workingOwners >= 2;
+            if (RequiresPartner)
+            {
+                // One diver can hold the progress while the other cools their reel.
+                // Both loaded lines overcome resistance, even from opposite flanks.
+                float rate = crewPull ? 1f : workingOwners == 0 || soloTow ? -.24f : 0;
+                state.CrewResistance = Mathf.Clamp01(state.CrewResistance + dt * rate /
+                    Mathf.Max(.25f, tuning.crewResistanceSeconds));
+            }
             // At hand, each owner still needs an operated, wound and unobstructed line.
             // Anglers on opposite flanks or with a little slack can hold the same exhausted fish.
-            if (tired && teamHook && GripTiredFish()) return;
+            if (tired && crewPull && state.CrewResistance >= 1 && GripTiredFish()) return;
             fightInput.Dt = dt;
             fightInput.Stamina01 = Mathf.Clamp01(state.Stamina / maxStamina);
             fightInput.Distance01 = Mathf.Clamp01(nearest / Mathf.Max(1, tuning.maxRange));
             fightInput.Hooks = lines.Count;
-            fightInput.Coordinated = anyPaired;
+            fightInput.Coordinated = anyPaired || crewPull;
             fightInput.Obstructed = anyBlocked;
             fightInput.Reeling = anyReeling;
             fightInput.NearHand = nearest <= tuning.captureRange * profile.lastEscapeRange;
@@ -276,7 +290,7 @@ namespace Raid
             {
                 bool working = !soloTow && line.Working && (!RequiresPartner || teamHook || line.Paired);
                 var motor=line.Tool.Motor;
-                float teamTiming=line.Paired||teamHook?(world?.SkillFactor(motor,SkillLine.SyncPull)??0):0;
+                float teamTiming=line.Paired||crewPull?(world?.SkillFactor(motor,SkillLine.SyncPull)??0):0;
                 float reel=Mathf.Clamp(line.Tool.ReelMultiplier*(1+teamTiming),.1f,2.2f);
                 float lineStrength=1+Mathf.Clamp(world?.SkillFactor(motor,SkillLine.Cable)??0,0,.85f);
                 float brake=working ? world?.SkillFactor(motor,SkillLine.Brake)??0 : 0;
@@ -285,9 +299,11 @@ namespace Raid
                 if (working)
                 {
                     line.Spool.Wind(line.Distance, tuning.slackAllowance, tuning.reelSpeed * reel, dt);
-                    state.Coordinated |= line.Paired || teamHook;
+                    state.Coordinated |= line.Paired || crewPull;
                     if (leader == null) leader = line;
                 }
+                else if (teamHook && line.Tool.Reeling && line.BlockedTime == 0)
+                    line.Spool.TakeUpSlack(line.Distance, tuning.reelSpeed * reel, dt);
                 else if (!line.Working || !line.Tool.Reeling) line.Spool.Slip(line.Distance);
                 bool taut = line.BlockedTime == 0 && line.Tension < 1 && line.Spool.Loaded(line.Distance, tuning.slackAllowance);
                 bool strained = soloTow ? taut : line.Working || (state.SurgeWarning && line.Spool.Loaded(line.Distance, tuning.slackAllowance));
@@ -296,7 +312,7 @@ namespace Raid
                 float tensionScale = soloTow && !line.Tool.Reeling ? tuning.soloHeavyTensionMultiplier : 1f;
                 if (strained)
                     line.Tension += tuning.tensionRise * resistance * power * dt * tensionScale * (1+.20f*line.TurnLoad) * (1-brake) * (1-counter) /
-                        (lineStrength*(line.Paired ? 1 + tuning.assistBonus : 1));
+                        (lineStrength*(line.Paired || crewPull ? 1 + tuning.assistBonus : 1));
                 else line.Tension -= tuning.tensionRelease * dt;
                 if(!soloTow && state.Surging && line.Tension>=1 && line.Tool.TryStabilizeDeepLine(out float reset))line.Tension=reset;
                 line.Tension = Mathf.Clamp01(line.Tension);
@@ -304,6 +320,17 @@ namespace Raid
                 line.Tool.UpdateFishingLine(line.Spool.PaidOut, line.Tension);
                 float tug = soloTow ? Mathf.Min(tuning.maxTugSpeed, tuning.soloHeavyTugSpeed * power)
                     : bolting ? Mathf.Min(tuning.maxTugSpeed, tuning.tugSpeed * power * state.TugStrength) : 0;
+                if (soloTow)
+                {
+                    if (!wasSoloTow)
+                        line.TowSeparation = Vector3.Distance(transform.position, line.Tool.FishingAnchor);
+                    // Settle at the line length with the outward swimmer's radial speed.
+                    // A stretched line catches up smoothly and a slack line unloads progressively.
+                    float gap = Vector3.Distance(transform.position, line.Tool.FishingAnchor) - line.TowSeparation;
+                    float outward = Mathf.Clamp01(Vector3.Dot(fightHeading, -line.PullDirection));
+                    float pace = tuning.escapeSpeed * power * tuning.soloHeavyEscapeSpeedMultiplier;
+                    tug = line.BlockedTime > 0 ? 0 : Mathf.Clamp(pace * outward + gap * 2f, 0, tug);
+                }
                 if(line.Tool.IsAssisted)
                 {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -319,7 +346,7 @@ namespace Raid
                 }
                 if(line.Tool.IsPulled)tug*=Mathf.Clamp(line.Tool.friendTetherTuning.towedFishingDragMultiplier,.1f,1f);
                 float acceleration = soloTow ? tuning.soloHeavyTugAcceleration : tuning.tugAcceleration;
-                line.TugSpeed = taut ? Mathf.MoveTowards(line.TugSpeed, tug, acceleration * dt) : 0;
+                line.TugSpeed = soloTow || taut ? Mathf.MoveTowards(line.TugSpeed, tug, acceleration * dt) : 0;
                 if (line.TugSpeed > 0 && line.Distance > tuning.captureRange)
                 {
                     var towardFish = -line.PullDirection;
@@ -345,7 +372,7 @@ namespace Raid
             // During a surge the fish bolts away and the taut line drags the angler after it.
             if (leader != null && !bolting)
             {
-                float assistance=leader.Paired||teamHook?1+tuning.assistBonus+(world?.SkillFactor(leader.Tool.Motor,SkillLine.SyncPull)??0):1;
+                float assistance=leader.Paired||crewPull?1+tuning.assistBonus+(world?.SkillFactor(leader.Tool.Motor,SkillLine.SyncPull)??0):1;
                 float speed = tuning.reelSpeed * Mathf.Clamp(leader.Tool.ReelMultiplier,.1f,2.2f)
                     * (weakened ? 1.35f : 1) * assistance;
                 // Move only the excess separation. A diver swimming towards a slack line cannot pull the fish.
@@ -357,12 +384,14 @@ namespace Raid
                 if (!tired && Nereid.NereidVessel.Active != null) StruggleSideways(leader, side, dt);
                 if (!tired) StruggleFace(away, side, dt);
                 float fatigue=1+(world?.SkillFactor(leader.Tool.Motor,SkillLine.Tip)??0);
+                if (teamHook) fatigue *= Mathf.Lerp(.65f, 1.65f, state.CrewResistance);
                 state.Stamina = Mathf.Max(0, state.Stamina - tuning.exhaustionRate * dt * assistance * fatigue);
                 bool partnerReady = !RequiresPartner;
                 foreach (var other in lines)
                     if (other != leader && ReadyForLanding(other, leader, false))
                         partnerReady = true;
-                if (leader.Tension < 1 && partnerReady && (RequiresPartner || leader.Tool.CanStowCatch(this))
+                if (leader.Tension < 1 && partnerReady && (!RequiresPartner || crewPull && state.CrewResistance >= 1) &&
+                    (RequiresPartner || leader.Tool.CanStowCatch(this))
                     && leader.Spool.AtHand(leader.Distance, tuning.captureRange, tuning.minimumWindingSeconds))
                 {
                     landingTool = leader.Tool;
@@ -376,7 +405,9 @@ namespace Raid
                     : state.Surging ? Mathf.Lerp(1, profile.surgeSpeedMultiplier, state.TugStrength)
                     : weakened ? profile.weakenedSpeedMultiplier : 1);
                 Vector3 desired = away;
-                if (!soloTow && Nereid.NereidVessel.Active != null && !tired && !bolting)
+                if (soloTow)
+                    desired = (away + side * (tuning.soloTowArc * Mathf.Sin(_clock * .64f + fightSeed % 19))).normalized;
+                else if (Nereid.NereidVessel.Active != null && !tired && !bolting)
                     desired = (away + side * fight.Lateral * profile.lateralStrength).normalized;
                 Vector3 dir = ClearHeading(transform.position, desired, 1);
                 if (dir != desired && Vector3.Dot(dir, side * Mathf.Sign(fight.Lateral)) < 0) DeflectOnce();

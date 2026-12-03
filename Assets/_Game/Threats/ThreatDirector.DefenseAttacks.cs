@@ -24,9 +24,12 @@ namespace Raid
             public DefenseTuning.Species card;
             public World.RoomPlan labRoom;
             public World.DungeonPlan labStation;
+            public Vector3[] carryRoute;
+            public int carryLeg;
+            public float carryBestDistance, carryStall;
             public Vector3 labPerch, labHeading;
             public double labShiftAt;
-            public int labSocket;
+            public int labSocket, labCornerLayout;
             public int cost;
             public float combatScale;
             public float vitality, progress, windAim, latchTick, life, rescuePull, gripObstruction;
@@ -60,6 +63,10 @@ namespace Raid
             public double nextFightDeflection;
             public double nextOceanThink, oceanLureUntil, quarryLastSeen;
             public double nextFlank;
+            public double orbitUntil, dodgeUntil, nextDodge, nextGrowl, warnedUntil;
+            public float orbitSign, dodgeDuration;
+            public Vector3 dodgeFrom, dodgeTravel, dodgeSide, fleeOrigin, turnFrom, turnControl, turnEnd;
+            public bool fleeingOcean, ramTurning, ramRetried;
             public Vector3 patrolPoint, previousPatrol, patrolHeading, patrolLegStart;
             public double patrolUntil, nextPatrolPick, counterAt;
             public bool patrolRecovering;
@@ -68,6 +75,7 @@ namespace Raid
             public long baitId;
             public DroppedItem oceanCatch;
             public HashSet<DiverMotor> ramVictims;
+            public readonly List<CharacterController> passControllers=new();
         }
 
         bool TrySpawnAttacker(DefenseTuning.Species card,Vector3 point,int slot,int group,bool large)
@@ -154,6 +162,26 @@ namespace Raid
 
         void SetPose(DefenseAttacker a,AttackerPose pose,float seconds)
         {
+            if(a.data.ocean && a.data.kind==DefenseSpecies.Rammer)
+            {
+                if(pose==AttackerPose.Strike && a.data.pose!=pose)
+                {
+                    foreach(var diver in DiverMotor.ServerDivers)
+                        if(diver && diver.TryGetComponent<CharacterController>(out var controller) && controller.enabled &&
+                            !Physics.GetIgnoreCollision(controller,a.collider))
+                        {
+                            foreach(var shape in a.hitShapes)Physics.IgnoreCollision(controller,shape,true);
+                            a.passControllers.Add(controller);
+                        }
+                }
+                else if(pose!=AttackerPose.Strike && a.passControllers.Count>0)
+                {
+                    foreach(var controller in a.passControllers)
+                        if(controller && controller.enabled)
+                            foreach(var shape in a.hitShapes)Physics.IgnoreCollision(controller,shape,false);
+                    a.passControllers.Clear();
+                }
+            }
             a.data.pose=pose;
             a.data.poseAt=DefenseClock;
             if(pose==AttackerPose.Strike){a.ramHit=false;a.ramVictims?.Clear();}
@@ -1275,6 +1303,7 @@ namespace Raid
             if(a.target)a.target.EndRaidCarry(a.data.id);
             if(a.target)a.data.tongueAim=CaptiveChest(a.target);
             a.data.tongueReleasedAt=DefenseClock;
+            a.carryRoute=null;
             a.target=null;a.data.victim=-1;a.rescuePull=0;
         }
 
@@ -1290,7 +1319,7 @@ namespace Raid
             if(diver.RaidCaptive<=0)return false;
             foreach(var a in attackers)
                 if(a.data.id==diver.RaidCaptive && a.collider.transform==predator &&
-                    a.data.kind is DefenseSpecies.Abductor or DefenseSpecies.Thief)return true;
+                    a.data.kind is DefenseSpecies.Abductor or DefenseSpecies.Thief or DefenseSpecies.Stalker)return true;
             return false;
         }
 

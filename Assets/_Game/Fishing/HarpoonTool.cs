@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace Raid
 {
-    internal enum HarpoonSurface : byte { OpenWater, Fish, Suit, Metal, Reef, Seabed, Shield, Ball }
+    internal enum HarpoonSurface : byte { OpenWater, Fish, Suit, Metal, Reef, Seabed, Shield, Ball, Armor }
 
     [RequireComponent(typeof(DiverMotor))]
     public sealed partial class HarpoonTool : NetworkBehaviour
@@ -367,6 +367,7 @@ namespace Raid
             var friend=didHit?hit.collider.GetComponentInParent<DiverMotor>():null;
             var fish=didHit?hit.collider.GetComponentInParent<FishActor>():null;
             HarpoonContact contact=default;
+            bool deflected=false;
             if(didHit && hit.collider.TryGetComponent<Nereid.GoshaBallBody>(out var ball))
                 RaidWorld.Instance?.TryHookBall(this,ball,hit,out contact);
             else if(friend!=null)
@@ -389,12 +390,12 @@ namespace Raid
             else if(fish==null)
             {
                 var director=ThreatDirector.Instance;
-                if(director && !director.HookDefense(this,hit,out contact))director.Strike(eye,Motor.AimDirection,1f,hit);
+                if(director && !director.HookDefense(this,hit,out contact,out deflected))director.Strike(eye,Motor.AimDirection,1f,hit);
             }
             if(contact.target==null)FishActor.AlertNearShot(eye,endpoint);
             _impact.Value=contact;
             _shotSequence.Value++;
-            ShotVisualObservers(eye,endpoint,contact,DescribeSurface(hit,fish,friend,contact),didHit?hit.normal:Vector3.zero);
+            ShotVisualObservers(eye,endpoint,contact,deflected?HarpoonSurface.Armor:DescribeSurface(hit,fish,friend,contact),didHit?hit.normal:Vector3.zero);
         }
 
         static HarpoonSurface DescribeSurface(RaycastHit hit,FishActor fish,DiverMotor diver,HarpoonContact contact)
@@ -435,7 +436,7 @@ namespace Raid
             {
                 var cue = surface switch {
                     HarpoonSurface.Fish or HarpoonSurface.Suit => WorldSound.HitOrganic,
-                    HarpoonSurface.Metal => WorldSound.HitMetal,
+                    HarpoonSurface.Metal or HarpoonSurface.Armor => WorldSound.HitMetal,
                     HarpoonSurface.Shield => WorldSound.HitShield,
                     HarpoonSurface.Ball => WorldSound.HitGear,
                     _ => WorldSound.HitReef

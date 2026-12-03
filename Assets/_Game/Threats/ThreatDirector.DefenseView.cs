@@ -447,8 +447,10 @@ namespace Raid
                 next=snapshot.position;
                 rotation=Quaternion.LookRotation(snapshot.forward);
             }
-            root.SetPositionAndRotation(next,rotation);
             float poseAge=Mathf.Max(0,(float)(DefenseClock-snapshot.poseAt));
+            if(snapshot.ocean && snapshot.kind==DefenseSpecies.Rammer && snapshot.pose==AttackerPose.Stagger)
+                rotation*=Quaternion.Euler(0,22*Mathf.Sin(poseAge*34)*Mathf.Exp(-poseAge*4.5f),0);
+            root.SetPositionAndRotation(next,rotation);
             float compression=snapshot.pose==AttackerPose.Windup?Mathf.SmoothStep(0,.15f,poseAge/.95f):
                 snapshot.pose==AttackerPose.Strike?-.17f*Mathf.Exp(-poseAge*2.9f):0;
             if(snapshot.pose==AttackerPose.Fight && snapshot.kind!=DefenseSpecies.Remora)
@@ -461,7 +463,7 @@ namespace Raid
             float gripAge=carrying?Mathf.Max(0,(float)(DefenseClock-snapshot.stolenAt)):0;
             float tipWave=CatchFishModel.SwimWave(view.phase,1,view.stroke);
             PresentPredatorStroke(snapshot,view,pace,poseAge,compression,attached || faceLatch);
-            PresentPredatorJaw(snapshot,view,poseAge,bite,carrying);
+            PresentPredatorJaw(snapshot,view,poseAge,bite,carrying || snapshot.kind==DefenseSpecies.Stalker && snapshot.victim>=0);
             if(view.tongue)PresentSquid(snapshot,view,poseAge,view.jet);
             if(view.remoraSkin!=null)PresentRemoraStretch(snapshot,view,blend);
             if(view.squidRig)

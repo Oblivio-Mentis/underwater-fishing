@@ -21,6 +21,25 @@ namespace Raid
 
         static long NewToolId() => BitConverter.ToInt64(Guid.NewGuid().ToByteArray(), 0) & long.MaxValue;
 
+        bool CanUseHarpoonDisplay => Motor && Motor.IsInside && CanDrawPocketInvention && !HasDefenseLine &&
+            !WindingCharge && CanSelect(0) && (!OwnsHarpoon || ActiveSlot != 0);
+
+        internal Transform AimedDisplayHarpoon(Camera eye) => eye && CanUseHarpoonDisplay ?
+            HarpoonDisplay.InSight(eye.ViewportPointToRay(new Vector3(.5f,.5f)), RaidWorld.Instance.tuning.interactionRange) : null;
+
+        [ServerRpc(RequireOwnership = true)]
+        internal void TakeDisplayHarpoon(Vector3 direction)
+        {
+            if (!CanUseHarpoonDisplay || !(direction.sqrMagnitude > .99f && direction.sqrMagnitude < 1.01f) ||
+                Vector3.Dot(direction, Motor.AimDirection) < .342f) return;
+            Physics.SyncTransforms();
+            if (!HarpoonDisplay.InSight(new Ray(transform.position + Vector3.up * .6f, direction),
+                RaidWorld.Instance.tuning.interactionRange)) return;
+            if (!OwnsHarpoon) _harpoonId.Value = NewToolId();
+            EquipSlot(0);
+            Motor.ConfirmInteraction();
+        }
+
         bool RemoveHeavy()
         {
             if (_liftedHeavy.Value.id == 0) return _fish != null && _fish.MarkTransported(this);
