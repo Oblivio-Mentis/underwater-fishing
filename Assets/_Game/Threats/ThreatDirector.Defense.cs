@@ -23,14 +23,6 @@ namespace Raid
             public Vector3 impactPoint, approachStart, approachEnd, sortieFocusPoint;
             public bool breached, provoked, formingSortie;
             public float Ratio => maximum>0?Mathf.Clamp01(integrity/maximum):1;
-            internal string PhaseNotice => phase switch
-            {
-                DefensePhase.Encirclement => "Стая приближается. Следите за прожекторами!",
-                DefensePhase.Assault => "Защищайте поле с уловом!",
-                DefensePhase.Resolution when breached => "Поле разрушено! Перехватите воров с рыбой.",
-                DefensePhase.Recovery when breached => "Генераторы восстанавливают поле.",
-                _ => string.Empty
-            };
         }
 
         public struct AttackerSnapshot
@@ -240,7 +232,6 @@ namespace Raid
             withdrawingEscorts.Clear();
             oppositeCounterFlank=false;
             if(!withdrawing && !record.resolutionComplete)FishActor.ScatterFromDefense(DefenseCenter,19f,3.5f,depthTier);
-            SetDefenseMessage(Defense.PhaseNotice);
         }
 
         void SelectDefenseApproach(int seed,out Vector3 start,out Vector3 end)
@@ -360,13 +351,6 @@ namespace Raid
             return true;
         }
 
-        void SetDefenseMessage(string text)
-        {
-            var current=state.Value;
-            current.Message=text;
-            state.Value=current;
-        }
-
         void AdvanceDefense(DefensePhase phase)
         {
             var current=Defense;
@@ -380,7 +364,6 @@ namespace Raid
             }
             if(phase==DefensePhase.Recovery)current.blackoutFadeAt=current.phaseAt+defenseTuning.blackoutHoldSeconds;
             defenseState.Value=current;
-            SetDefenseMessage(current.PhaseNotice);
         }
 
         void TickDefense(float dt)
@@ -434,7 +417,6 @@ namespace Raid
                         var world=RaidWorld.Instance;
                         if(world?.Team!=null)world.Team.ongoingDefense=null;
                         ResetDefense(recovering.blackoutFadeAt,keepOcean:true);
-                        SetDefenseMessage("Поле восстановлено. Экспедиция продолжается.");
                         world?.ArchiveDefense();
                     }
                     break;
@@ -504,7 +486,6 @@ namespace Raid
             s.formingSortie=false;
             s.sortieAt=0;
             defenseState.Value=s;
-            SetDefenseMessage("Заход сорван. Прикрытие отходит от борта!");
         }
 
         Sortie SortieFor(int group)
@@ -551,7 +532,6 @@ namespace Raid
                 snapshot.sortieAt=nextGroupAt;
                 snapshot.formingSortie=true;
                 defenseState.Value=snapshot;
-                if(responding)SetDefenseMessage("Стая перегруппировалась. Следите за прожектором на фланге!");
                 return;
             }
             if(LaunchGroup(now))return;
@@ -682,7 +662,6 @@ namespace Raid
             {
                 activeRaid.repelled=RepelledThreat.None;
                 activeRaid.defendedBearing=0;
-                SetDefenseMessage("Обход с фланга. Защищайте улов!");
                 RaidWorld.Instance?.ArchiveDefense();
             }
             return true;

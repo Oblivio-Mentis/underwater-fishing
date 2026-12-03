@@ -11,6 +11,7 @@ namespace Raid.UI
         public TMP_Text amount;
         public CanvasGroup opacity;
         public Color gainColor = new Color32(167, 229, 198, 255);
+        public Color lossColor = new Color32(246, 147, 132, 255);
         public RectTransform Root => (RectTransform)transform;
         float requiredWidth;
         string widthSample;
@@ -19,49 +20,46 @@ namespace Raid.UI
         int target, lastDisplayed, lastRemaining;
         float previewLeft, elapsed, settled, entrance;
         internal float EntranceOffset => 9f * (1f - entrance);
-        bool food;
-        string gainPrefix;
+        bool food, loss;
+        string deltaPrefix;
 
-        internal void Initialize(Sprite sprite, bool isFood)
+        internal void Initialize(Sprite sprite, bool isFood, bool isLoss)
         {
             icon.sprite = sprite;
             food = isFood;
-            gainPrefix = "  <color=#" + ColorUtility.ToHtmlStringRGB(gainColor) + ">+";
+            loss = isLoss;
+            deltaPrefix = "  <color=#" + ColorUtility.ToHtmlStringRGB(loss ? lossColor : gainColor) + (loss ? ">−" : ">+");
         }
 
-        internal void Apply(int before, int after, float preview, float transfer)
+        internal void Apply(int current, int amountToAnimate, float preview, float transfer)
         {
             bool active = gameObject.activeSelf;
-            if (after < before)
+            if (!active && amountToAnimate == 0) return;
+            double pending = active ? Math.Abs(displayed - target) : 0;
+            if (amountToAnimate > 0)
             {
-                if (!active) return;
-                // Spending is immediate. Preserve only the untransferred gain still owned.
-                displayed = Math.Max(0, displayed - (before - after));
-                target = after;
-                Draw();
-                return;
+                if (pending == 0)
+                {
+                    elapsed = 0;
+                    previewLeft = preview;
+                    peakRate = 0;
+                    requiredWidth = 0;
+                }
+                pending += amountToAnimate;
+                peakRate = Math.Max(peakRate, pending * 1.65 / Math.Max(.05, transfer));
+                settled = 0;
             }
-
-            bool freshTransfer = !active || displayed >= target || target != before;
-            if (freshTransfer)
-            {
-                displayed = before;
-                elapsed = 0;
-                previewLeft = preview;
-                peakRate = 0;
-                requiredWidth = 0;
-            }
-            target = after;
-            settled = 0;
-            int remaining = target - (int)displayed;
-            // Keep the ramp when more of the same resource arrives mid-transfer.
-            peakRate = Math.Max(peakRate, remaining * 1.65 / Math.Max(.05, transfer));
+            // Rebase the unfinished transfer on the authoritative balance. Deposits,
+            // feeding and processing can change it while a loss is still visible.
+            target = current;
+            displayed = loss ? current + pending : Math.Max(0, current - pending);
             if (!active)
             {
                 entrance = opacity.alpha = 0;
                 gameObject.SetActive(true);
             }
-            widthSample = WidthSample(after) + gainPrefix + WidthSample(remaining) + "</color>";
+            int balance = DisplayBalance;
+            widthSample = WidthSample(Math.Max(balance, current)) + deltaPrefix + WidthSample(Math.Abs(current - balance)) + "</color>";
             lastDisplayed = lastRemaining = -1;
             Draw();
         }
@@ -93,11 +91,13 @@ namespace Raid.UI
                 previewLeft -= dt;
                 return;
             }
-            if (displayed < target)
+            if (displayed != target)
             {
                 elapsed += dt;
                 double ramp = .25 + .75 * Mathf.Clamp01(elapsed / .45f);
-                displayed = reduceMotion ? target : Math.Min(target, displayed + peakRate * ramp * dt);
+                double step = peakRate * ramp * dt;
+                double remaining = target - displayed;
+                displayed += reduceMotion ? remaining : Math.Sign(remaining) * Math.Min(Math.Abs(remaining), step);
                 Draw();
                 return;
             }
@@ -108,16 +108,17 @@ namespace Raid.UI
         }
 
         string Format(int value) => food ? TeamProgress.FoodText(value) : UiNumber.Integer(value);
+        int DisplayBalance => loss ? (int)Math.Ceiling(displayed) : (int)displayed;
 
         void Draw()
         {
-            int balance = (int)displayed;
-            int remaining = target - balance;
+            int balance = DisplayBalance;
+            int remaining = Math.Abs(target - balance);
             if (balance == lastDisplayed && remaining == lastRemaining) return;
             lastDisplayed = balance;
             lastRemaining = remaining;
             amount.text = remaining > 0
-                ? Format(balance) + gainPrefix + Format(remaining) + "</color>"
+                ? Format(balance) + deltaPrefix + Format(remaining) + "</color>"
                 : Format(balance);
         }
     }

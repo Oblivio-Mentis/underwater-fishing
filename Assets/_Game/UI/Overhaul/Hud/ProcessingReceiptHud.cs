@@ -16,7 +16,9 @@ namespace Raid.UI
         [Min(.05f)] public float fadeSeconds = .18f;
         [Min(.1f)] public float holdSeconds = 1f;
 
-        readonly ResourceGainRow[] rows = new ResourceGainRow[5];
+        const int FoodRow = 4;
+        const int FishLossRow = 5;
+        readonly ResourceGainRow[] rows = new ResourceGainRow[FishLossRow + 1];
         RaidWorld world;
         DiverMotor seenDead;
         float diedAt, refreshAt;
@@ -46,9 +48,10 @@ namespace Raid.UI
             for (int i = 0; i < rows.Length; i++)
             {
                 var row = rows[i] = i == 0 ? rowTemplate : Instantiate(rowTemplate, cycleFoot);
-                var mark = i < 4 ? MaterialStrip.Icon(i) : DiveInstruments.Mark.Crate;
-                row.name = i < 4 ? MaterialStrip.Label(i) : "Пища";
-                row.Initialize(DiveInstruments.Art(mark), i == 4);
+                var icon = i == FishLossRow ? DiveInstruments.ReservoirFishIcon :
+                    DiveInstruments.Art(i == FoodRow ? DiveInstruments.Mark.Crate : MaterialStrip.Icon(i));
+                row.name = i == FishLossRow ? "Потеря улова" : i == FoodRow ? "Пища" : MaterialStrip.Label(i);
+                row.Initialize(icon, i == FoodRow, i == FishLossRow);
                 Active(row, false);
             }
             Active(lifeStatus, false);
@@ -62,7 +65,11 @@ namespace Raid.UI
             {
                 Dispose();
                 world = source;
-                if (world) world.WalletChanged += ApplyBalances;
+                if (world)
+                {
+                    world.WalletChanged += ApplyBalances;
+                    world.ReservoirStockChanged += ApplyStock;
+                }
             }
             if (!world) { Active(this, false); return; }
             var player = App.Context.Player;
@@ -167,17 +174,23 @@ namespace Raid.UI
 
         void ApplyBalances(MaterialCost before, MaterialCost after, int oldFood, int newFood)
         {
-            for (int i = 0; i < rows.Length; ++i)
+            for (int i = 0; i <= FoodRow; ++i)
             {
-                int previous = i == 4 ? oldFood : MaterialStrip.Amount(before, i);
-                int current = i == 4 ? newFood : MaterialStrip.Amount(after, i);
-                if (current != previous) rows[i].Apply(previous, current, previewSeconds, transferSeconds);
+                int previous = i == FoodRow ? oldFood : MaterialStrip.Amount(before, i);
+                int current = i == FoodRow ? newFood : MaterialStrip.Amount(after, i);
+                if (current != previous) rows[i].Apply(current, Mathf.Max(0, current - previous), previewSeconds, transferSeconds);
             }
         }
 
+        void ApplyStock(int current, int lost) => rows[FishLossRow].Apply(current, lost, previewSeconds, transferSeconds);
+
         internal void Dispose()
         {
-            if (!ReferenceEquals(world, null)) world.WalletChanged -= ApplyBalances;
+            if (!ReferenceEquals(world, null))
+            {
+                world.WalletChanged -= ApplyBalances;
+                world.ReservoirStockChanged -= ApplyStock;
+            }
             world = null;
             foreach (var row in rows) Active(row, false);
             seenDead = null;

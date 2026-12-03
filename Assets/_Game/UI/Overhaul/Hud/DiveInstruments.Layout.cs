@@ -28,6 +28,8 @@ namespace Raid.UI
             return values;
         }
 
+        internal static Sprite ReservoirFishIcon => DialMark(6);
+
         static Sprite DialMark(int cell)
         {
             if(dialMarks[cell])return dialMarks[cell];
@@ -115,7 +117,7 @@ namespace Raid.UI
             Type(stock,21,FontWeight.SemiBold,TextAlignmentOptions.MidlineLeft,Pearl);
             stock.enableAutoSizing=true;
             stock.fontSizeMin=16; stock.fontSizeMax=21;
-            stockIcon.sprite=DialMark(6);
+            stockIcon.sprite=ReservoirFishIcon;
             stockIcon.color=Quiet;
             At(urgentFeeding,Vector2.one,Vector2.one,0,0,232,64);
             At(urgentCaption.rectTransform,Vector2.one,Vector2.one,0,2,225,34);

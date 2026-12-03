@@ -7,7 +7,7 @@ namespace Raid.UI
 {
     public sealed class HudWarnings : UiView
     {
-        internal enum Signal { None, Hypoxia, Reserve, Pressure, CriticalPressure, Impact, Wave, Trap, Down }
+        internal enum Signal { None, Hypoxia, Reserve, Pressure, CriticalPressure, Impact, Trap, Down }
         readonly float[] nextPulse = new float[(int)Signal.Down + 1];
         public RectTransform safe, card;
         public HudWarningEdges edges;
@@ -62,7 +62,6 @@ namespace Raid.UI
                 edges.enabled = false;
                 return;
             }
-            UiText.Warning(next, context, air, out var name, out var advice, out var mark, out critical);
             if (next != signal)
             {
                 signal = next;
@@ -71,6 +70,16 @@ namespace Raid.UI
                 pulseStarted = fresh ? now : now - 2;
                 if (fresh) nextPulse[(int)next] = now + 9;
             }
+            if (next == Signal.Impact)
+            {
+                Active(card, false);
+                critical = true;
+                tint = UiTheme.Red;
+                edges.enabled = true;
+                Animate();
+                return;
+            }
+            UiText.Warning(next, context, air, out var name, out var advice, out var mark, out critical);
             bool expanded = now - opened < 4.5f || next is Signal.Down or Signal.Trap or Signal.Hypoxia;
             tint = critical ? UiTheme.Red : UiTheme.Amber;
             bool sub = expanded && advice.Length > 0;
@@ -109,19 +118,13 @@ namespace Raid.UI
             if (now < hurtUntil) return Signal.Impact;
             if (player.AirReserveRemaining > 0) return Signal.Reserve;
             if (DiverMotor.PressureEnabled && !player.IsInside && player.PressureStress >= player.tuning.stressDanger) return Signal.CriticalPressure;
-            if (context.DefendingReservoir)
-            {
-                var defense = context.Threats.Defense;
-                if (!context.Threats.DefenseActive || defense.phase is DefensePhase.Encirclement or DefensePhase.Assault ||
-                    defense.phase == DefensePhase.Resolution && defense.breached) return Signal.Wave;
-            }
             if (DiverMotor.PressureEnabled && !player.IsInside && player.PressureStress >= player.tuning.stressWarning) return Signal.Pressure;
             return Signal.None;
         }
 
         internal void Animate()
         {
-            if (!edges.enabled || !card.gameObject.activeInHierarchy) return;
+            if (!edges.isActiveAndEnabled) return;
             float elapsed = Time.unscaledTime - pulseStarted;
             float envelope = Mathf.Clamp01(1 - elapsed / .95f);
             float impact = UiRoot.Instance != null ? Mathf.Clamp01(UiRoot.Instance.Settings.hitImpulse) : 1f;

@@ -25,10 +25,7 @@ namespace Raid.UI
         float idleUntil;
         DiverMotor observedPlayer;
         RaidWorld observedWorld;
-        bool previousWave;
-        int previousLoss;
         string previousWorldMessage;
-        DefensePhase seenDefensePhase;
 
         public void HitMark(Color tint, float strength) => reticle.Hit(tint, strength);
         public void PullEdge(Vector2 direction, float strength) => pullEdges.Show(direction, strength);
@@ -130,32 +127,15 @@ namespace Raid.UI
 
         void RefreshEvents(UiContext context)
         {
-            bool wave = context.DefendingReservoir;
             string message = context.World.Message ?? "";
-            int loss = context.World.StockLossCount;
-            if (observedPlayer != context.Player || observedWorld != context.World || loss < previousLoss)
+            if (observedPlayer != context.Player || observedWorld != context.World)
             {
                 observedPlayer = context.Player;
                 observedWorld = context.World;
-                previousWave = wave;
-                previousLoss = loss;
                 previousWorldMessage = message;
-                seenDefensePhase = context.Threats ? context.Threats.Defense.phase : DefensePhase.Idle;
                 return;
             }
             if (message != previousWorldMessage && message.StartsWith("Feeding: ") && !message.Contains("None")) App.Toast(UiText.WorldMessage(message));
-            var raid = context.Threats;
-            if (raid && raid.Defense.phase != seenDefensePhase)
-            {
-                seenDefensePhase = raid.Defense.phase;
-                var notice = raid.Defense.PhaseNotice;
-                if (notice.Length > 0) App.Toast(notice, seenDefensePhase != DefensePhase.Recovery);
-            }
-            if (raid && !raid.DefenseActive && wave && !previousWave && !Root.gameObject.activeInHierarchy) App.Toast(UiText.HudWave + ". " + UiText.HudWaveHint, true);
-            if (!wave && previousWave) App.Toast(UiText.HudWaveEnded);
-            if (loss > previousLoss) App.Toast(UiText.HudStockLost(loss - previousLoss), true);
-            previousWave = wave;
-            previousLoss = loss;
             previousWorldMessage = message;
         }
     }

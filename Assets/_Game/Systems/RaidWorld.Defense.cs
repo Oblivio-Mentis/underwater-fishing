@@ -59,7 +59,7 @@ namespace Raid
                 team.tank.Add(item);Publish();
                 return false;
             }
-            stockLossDisplay.Value++;Publish();
+            stockLossDisplay.Value++;Publish(lostFish:1);
             return true;
         }
 
