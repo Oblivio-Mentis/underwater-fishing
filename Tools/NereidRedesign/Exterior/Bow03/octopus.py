@@ -330,6 +330,30 @@ def fit(path):
     bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE),compress=True)
 
 
+def grip_contact_vertices(skin):
+    # The eight pressure pads must keep their actual points of contact when
+    # their surrounding silhouette is simplified. Both meshes use bow metres.
+    from Bow03.hull_grip import receiver_surfaces
+    mesh = skin.data
+    mesh.calc_loop_triangles()
+    triangles = np.array([face.vertices[:] for face in mesh.loop_triangles])
+    points = [(v.co.x, v.co.z, -v.co.y) for v in mesh.vertices]
+    uv = np.zeros((len(points), 2))
+    uv[[loop.vertex_index for loop in mesh.loops]] = [corner.uv[:] for corner in mesh.uv_layers["Feelers"].data]
+    contacts = set()
+    for arm, (plate, _, metal) in enumerate(receiver_surfaces(), start=1):
+        own = np.isclose(uv[:, 0], arm)
+        pad = own & (uv[:, 1] > uv[own, 1].max() - .14)
+        faces = triangles[pad[triangles].all(axis=1)]
+        patch = BVHTree.FromPolygons(points, faces.tolist(), all_triangles=True)
+        hits = metal.overlap(patch)
+        if not hits:
+            raise ValueError(f"Arm {arm} must contact {plate} before exporting its distant mesh")
+        for _, face in hits:
+            contacts.update(faces[face].tolist())
+    return sorted(contacts)
+
+
 def publish():
     scene=bpy.data.scenes[SCENE]
     bpy.context.window.scene=scene
@@ -357,6 +381,8 @@ def publish():
         assert names==set(NAMES)
         with io.encode_bin.FBXElem.enable_multithreading_cm():out=io.encode(tree)
         io.encode_bin.write(str(path),out,version)
+    skin = next(obj for obj in objects if obj["unity_mesh"] == NAMES[0])
+    contacts = grip_contact_vertices(skin)
     export(NEAR)
     verts=np.concatenate([np.array([v.co[:] for v in o.data.vertices]) for o in objects])
     points=np.column_stack((verts[:,0],verts[:,2],-verts[:,1]))
@@ -364,13 +390,19 @@ def publish():
     for o in objects:o.data.calc_loop_triangles()
     data.update(mantle_source_task="01a238d6-1fed-7d81-939b-a77e58e4c1bf",design="Entire octopus sculpture with a continuous web, pear-shaped mantle and paired rows of volumetric suckers. Eight arms grip the shoulder plates, lower coamings and keel wear strips on the hull. The original teeth, gullet and oral folds remain inside the pressure collar.",triangles=sum(len(o.data.loop_triangles) for o in objects),unity_bounds_min=points.min(0).tolist(),unity_bounds_max=points.max(0).tolist())
     NEAR.with_suffix(".json").write_text(json.dumps(data,indent=2)+"\n")
+    protected = skin.vertex_groups.new(name="Hull contact surfaces")
+    protected.add(contacts, 1.0, "REPLACE")
     for obj in objects:
         reduce=obj.modifiers.new("Distance silhouette","DECIMATE")
+        if obj == skin:
+            reduce.vertex_group = protected.name
+            reduce.invert_vertex_group = True
         reduce.ratio=.52 if obj.name.endswith("Eye") else .23
         reduce.use_collapse_triangulate=True
     try:export(FAR)
     finally:
         for obj in objects: obj.modifiers.remove(obj.modifiers[-1])
+        skin.vertex_groups.remove(protected)
 
 
 if __name__=="__main__":

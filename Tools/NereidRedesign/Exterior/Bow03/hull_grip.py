@@ -149,7 +149,7 @@ def relax_pose(p,target,faces,first):
  new[:first]=target[:first]
  return new
 
-def seat_pads(points,tags):
+def receiver_surfaces():
  from mathutils.bvhtree import BVHTree
  from mathutils import Matrix
  hull=next(scene for scene in bpy.data.scenes if "twin-keel pressure works" in scene.name)
@@ -158,12 +158,16 @@ def seat_pads(points,tags):
   ("Starboard keel wear strips",(4.8,-9.3,14.4)),("Starboard observation coaming 3",(13.9,.55,10.3)),
   ("Port observation coaming 3",(-13.9,.5,10.1)),("Starboard shoulder shell leaves",(8.3,10.0,16.3)),
   ("Port shoulder shell leaves",(-8.5,10.0,16.1)),("Port keel wear strips",(-5.0,-9.3,14.6))]
- for i,(name,local) in enumerate(receivers):
+ for name,local in receivers:
   steel=next(obj for obj in hull.objects if obj.name==name)
   scale=Matrix.LocRotScale(steel.location,steel.rotation_euler,steel.scale)
   vv=np.array([scale@v.co for v in steel.data.vertices])
   verts=2*np.column_stack((vv[:,0],vv[:,2],-vv[:,1]))
   surface=BVHTree.FromPolygons(verts.tolist(),[p.vertices[:] for p in steel.data.polygons])
+  yield name,local,surface
+
+def seat_pads(points,tags):
+ for i,(name,local,surface) in enumerate(receiver_surfaces()):
   steel_point=np.array(surface.find_nearest(local)[0]);normal=np.array(GRIPS[i][2])
   take=tags[:,0]==i+1;t=tags[:,1];end=t[take].max()
   pad=take&(t>end-.14)&(t<end-.015)
