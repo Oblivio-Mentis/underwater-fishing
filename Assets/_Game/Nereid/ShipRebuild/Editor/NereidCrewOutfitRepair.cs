@@ -105,7 +105,7 @@ namespace Raid.Nereid.Editor
 
         static void FitSupplyCabinet(Transform ship, Transform room)
         {
-            var vendor = ship.GetComponentInChildren<ExpeditionLayout>(true).dispenser;
+            var vendor = room.GetComponentsInChildren<InventionVendorDisplay>(true).Single().transform;
             var skid = Part(room, "Stairwell auxiliary power skid");
             Vector3 p = ship.InverseTransformPoint(vendor.position);
             float oldVendorZ = p.z;
