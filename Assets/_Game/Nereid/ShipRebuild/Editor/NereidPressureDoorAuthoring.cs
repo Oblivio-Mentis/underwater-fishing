@@ -29,13 +29,13 @@ namespace Raid.Nereid.Editor
                     rig.outerStarboard=Leaf(assembly.transform,true,true);
                     rig.controls=new AirlockPad[4];
                     for(byte i=0;i<4;i++) rig.controls[i]=Panel(assembly.transform,i);
-                    var water=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    var water=GameObject.CreatePrimitive(PrimitiveType.Plane);
                     water.name="Chamber waterline";
                     UnityEngine.Object.DestroyImmediate(water.GetComponent<Collider>());
                     rig.waterSurface=water.transform;
                     water.transform.SetParent(assembly.transform,false);
                     water.transform.localPosition=new Vector3(4.325f,rig.emptyLevel,0);
-                    water.transform.localScale=new Vector3(8.53f,.012f,6.17f);
+                    water.transform.localScale=new Vector3(.853f,1f,.617f);
                     var mat=AssetDatabase.LoadAssetAtPath<Material>(FloodMaterial);
                     if(!mat)
                     {

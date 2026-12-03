@@ -147,7 +147,8 @@ namespace Raid.Nereid
                 for(int i=0;i<4;i++)
                 {
                     float x=.64f+i*2.43f;
-                    Box("Structural frame",new Vector3(x,2.02f,side*3.03f),new Vector3(.18f,4.04f,.19f),trim);
+                    // Stand proud of the insert and its witness stripe at the panel joints.
+                    Box("Structural frame",new Vector3(x,2.02f,side*2.995f),new Vector3(.18f,4.04f,.19f),trim);
                     Box("Low level lamp",new Vector3(x,.34f,side*2.90f),new Vector3(.35f,.07f,.10f),cold);
                 }
             }
@@ -270,8 +271,18 @@ namespace Raid.Nereid
             var waterShader=Resources.Load<Shader>("PressureLockWater");
             if(waterShader==null)return;
             var mat=new Material(waterShader){name="Flood chamber water"};owned.Add(mat);
-            surface=Box("Filling water surface",new Vector3(OuterX*.5f,0,0),new Vector3(OuterX-.12f,.012f,6.17f),mat);
-            surface.GetComponent<MeshRenderer>().shadowCastingMode=ShadowCastingMode.Off;
+            var sheet=GameObject.CreatePrimitive(PrimitiveType.Plane);
+            sheet.name="Filling water surface";
+            surface=sheet.transform;
+            surface.SetParent(transform,false);
+            surface.localPosition=new Vector3(OuterX*.5f,0,0);
+            surface.localScale=new Vector3((OuterX-.12f)*.1f,1,6.17f*.1f);
+            var collider=sheet.GetComponent<Collider>();
+            collider.enabled=false;
+            Destroy(collider);
+            var renderer=sheet.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial=mat;
+            renderer.shadowCastingMode=ShadowCastingMode.Off;
         }
 
         void Update()
