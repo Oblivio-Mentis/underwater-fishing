@@ -77,6 +77,7 @@ MonoBehaviour:
   bankThreshold: 0.52
   kelpDensity: 0.24
   forestBladeHeight: {x: 5.8, y: 15.5}
+  berthKelpHeight: 24
   gardenOutcrops: 3
   gardenSunlight: 1
   backgroundShoals: 44

@@ -1074,7 +1074,7 @@ namespace Raid.Nereid
                 return cell;
             }
 
-            void Holdfast(Vector2 p, float height, ref ReefRandom random)
+            void Holdfast(Vector2 p, float height, ref ReefRandom random, float bladeWidth = 1f)
             {
                 var cell = GroveCell(p);
                 var root = OnMeshBed(p, -.05f) - cell.centre;
@@ -1083,7 +1083,7 @@ namespace Raid.Nereid
                 var drift=new Vector3(current.x,0,current.y);
                 int blades = random.Between(2, 4);
                 for (int j = 0; j < blades; j++)
-                    KelpBlade(cell.geometry, cell.midribs, cell.distant, root, height * (j == 0 ? 1 : random.Range(.63f, .91f)), angle + j * 2.1f, drift, warm, ref random);
+                    KelpBlade(cell.geometry, cell.midribs, cell.distant, root, height * (j == 0 ? 1 : random.Range(.63f, .91f)), angle + j * 2.1f, drift, warm, ref random, bladeWidth);
             }
 
             for (int f = 0; f < Layout.KelpForests.Count; f++)
@@ -1143,6 +1143,32 @@ namespace Raid.Nereid
                     var flow=Layout.Current(p);
                     GiantStipe(cell.geometry, cell.midribs, cell.distant, OnMeshBed(p, -.05f) - cell.centre, height, Mathf.Atan2(flow.y,flow.x), ref random);
                     if (random.Chance(.36f)) Holdfast(p + random.InCircle(1.2f), random.Range(3f, 6f), ref random);
+                }
+            }
+
+            // Giant ribbon kelp grows at the outer toes of the rocky berth shoulders.
+            // Two interrupted groups flank each outcrop, leaving the working water between them open.
+            foreach (var reef in Layout.BerthShoulders)
+            {
+                var centre = new Vector2(reef.position.x, reef.position.z);
+                float turn = reef.yaw * Mathf.Deg2Rad;
+                var along = new Vector2(Mathf.Sin(turn), Mathf.Cos(turn));
+                var outward = new Vector2(along.y, -along.x) * Mathf.Sign(centre.x * along.y);
+                var random = new ReefRandom(BuiltSeed, ReefRandom.Combine(19312, reef.variant));
+                for (int end = -1; end <= 1; end += 2)
+                {
+                    var fringe = centre + along * (end * reef.radius * random.Range(1.7f, 2.5f))
+                        + outward * (reef.size * random.Range(1.05f, 1.65f));
+                    for (int tuft = 0; tuft < 3; tuft++)
+                    {
+                        var p = fringe + along * (end * tuft * 2.5f) + random.InCircle(1.3f);
+                        if (Layout.AtCargoBerth(p, 4f) || Layout.InPassage(p, 2f)
+                            || ReefLayout.HullDistance(p) < 11f || InDungeon(p, 1f) || InCave(p)) continue;
+                        var bed = OnMeshBed(p);
+                        float canopy = tuning.berthKelpHeight * random.Range(.83f, 1.12f);
+                        float height = Mathf.Min(canopy, -5f - bed.y) * (1f - .29f * tuft);
+                        if (height >= 2.4f) Holdfast(p, height, ref random, 1.65f);
+                    }
                 }
             }
 
@@ -1353,10 +1379,10 @@ namespace Raid.Nereid
             }
         }
 
-        static void KelpBlade(ReefGeometry g, List<Vector3> midribs, List<int> distant, Vector3 root, float height, float angle, Vector3 current, float warm, ref ReefRandom random)
+        static void KelpBlade(ReefGeometry g, List<Vector3> midribs, List<int> distant, Vector3 root, float height, float angle, Vector3 current, float warm, ref ReefRandom random, float bladeWidth = 1f)
         {
             var heading = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
-            float wide = Mathf.Clamp(height * random.Range(.035f, .064f), .22f, .86f);
+            float wide = Mathf.Clamp(height * random.Range(.035f, .064f), .22f, .86f) * bladeWidth;
             var shade = Color.Lerp(new Color(.068f, .172f, .117f), new Color(.150f, .192f, .103f), warm);
             int bladeStart = g.VertexCount;
             const int segments = 12;
