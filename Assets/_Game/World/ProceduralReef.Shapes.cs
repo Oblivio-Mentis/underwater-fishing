@@ -712,8 +712,50 @@ namespace Raid.Nereid
             }
         }
 
+        // Broken seams of coarse sand outside the cargo pad catch shell grit. Fans and
+        // finger sponges take root in these pockets, at different heights on the slope.
+        void DressCargoTerrace()
+        {
+            var centre = tuning.layout.cargoBerth;
+            float radius = tuning.layout.cargoBerthRadius;
+            for (int bed = 0; bed < tuning.berthCoralPatches; bed++)
+            {
+                var random = new ReefRandom(BuiltSeed, ReefRandom.Combine(19339, bed));
+                float a = bed * 2.4f + random.Range(-.27f, .27f);
+                var radial = new Vector2(Mathf.Sin(a), Mathf.Cos(a));
+                var along = new Vector2(radial.y, -radial.x);
+                var head = centre + radial * (radius + random.Range(6f, 9.5f));
+                for (int k = 0; k < 4; k++)
+                {
+                    float t = k / 3f;
+                    var p = head + along * (3.3f * k) + radial * (3.6f * t * t)
+                        + random.InCircle(.77f);
+                    if (Layout.AtCargoBerth(p, 4f) || ReefLayout.HullDistance(p) < 1f
+                        || Layout.InPassage(p, 2f) || InDungeon(p, 1f) || InCave(p)) continue;
+                    var foot = OnMeshBed(p, -.11f);
+                    var growth = Into(Batch.Growth, foot);
+                    var current = Layout.Current(p);
+                    float size = (1f - .46f * t) * random.Range(1.7f, 2.25f);
+                    if (k == 0) Coral(growth, foot, size, CoralBark[0], CoralTips[0], ref random);
+                    else if (k == 2) BarrelSponge(growth, foot, size * .82f, a, new Color(.37f, .29f, .22f));
+                    else Eelgrass(growth, foot, new Vector3(current.x, 0f, current.y), size * 1.28f, 0, ref random, true);
+
+                    // Thumb-sized rubble and a few larger chips stay in the decorative batch.
+                    // Give each stone its own footing on the bank.
+                    for (int chip = 0; chip < 4; chip++)
+                    {
+                        var xy = p - current * (chip * .56f) + random.InCircle(.69f);
+                        var basePoint = OnMeshBed(xy, -.07f);
+                        Stone(Into(Batch.Growth, basePoint), basePoint,
+                            random.Range(.24f, .78f) * (1f - .46f * t), Color.Lerp(StoneLow, StoneHigh, random.Value()), ref random);
+                    }
+                }
+            }
+        }
+
         void BuildGrowth()
         {
+            DressCargoTerrace();
             float cell = tuning.growthCell, reach = tuning.layout.radius + 4;
             int n = Mathf.CeilToInt(reach / cell);
             for (int j = -n; j <= n; j++)

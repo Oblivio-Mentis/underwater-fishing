@@ -38,6 +38,8 @@ namespace Raid.Nereid
         public Vector2 forestBladeHeight = new(6f, 13.5f);
         [Tooltip("Height of mature ribbon kelp on the flanks of the mooring banks. Shallow banks grow shorter blades.")]
         [Range(0f, 32f)] public float berthKelpHeight = 24f;
+        [Tooltip("Broken seams of coral, eelgrass and gravel outside the cargo pad.")]
+        [Range(0, 5)] public int berthCoralPatches = 3;
         [Tooltip("Number of sponge outcrops and low fan colonies along each coral garden.")]
         [Range(0, 5)] public int gardenOutcrops = 3;
         [Tooltip("Strength of the moving shafts above sunlit gardens and the nearest giant kelp grove.")]
