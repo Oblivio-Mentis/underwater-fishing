@@ -32,9 +32,11 @@ namespace Raid
                 const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
                 bool hunt=Array.IndexOf(args,"-raid-patrol-astern")>=0;
                 bool pressure=Array.IndexOf(args,"-raid-reef-pressure")>=0;
-                if(pressure)await ReefPressureTrial(world,director,result);
+                bool remora=Array.IndexOf(args,"-raid-remora-chase")>=0;
+                if(remora)await RemoraChaseTrial(world,director,result);
+                else if(pressure)await ReefPressureTrial(world,director,result);
                 else if(hunt)await PatrolAstern(world,director,result);
-                for(int tier=1;!hunt && !pressure && tier<=2;tier++)
+                for(int tier=1;!hunt && !pressure && !remora && tier<=2;tier++)
                 {
                     if(world.CurrentDepth!=tier)
                     {
@@ -82,6 +84,76 @@ namespace Raid
             catch(Exception exception){result.Add(exception.ToString());Debug.LogException(exception);}
             File.WriteAllLines(Path.Combine(folder,"patrol.txt"),result.Prepend(passed?"PASS":"FAIL"));
             if(!Application.isEditor)Application.Quit(passed?0:1);
+        }
+
+        static async Awaitable RemoraChaseTrial(RaidWorld world,ThreatDirector d,List<string> result)
+        {
+            await WaitForPatrolTrial(()=>d && d.Reef.Active && d.oceanRandom!=null && world.TravelRemaining<=0,30);
+            if(world.IsNight || d.DefenseActive)throw new InvalidOperationException("The trial requires a quiet daytime reef.");
+            var diver=DiverMotor.ServerDivers.First();
+            var card=d.defenseTuning.For(DefenseSpecies.Remora);
+            float scale=OceanScale(card);
+            Vector3 from=default,to=default;
+            for(int i=0;i<120 && from==default;i++)
+            {
+                var radial=Quaternion.AngleAxis(i*137.5f,Vector3.up)*Vector3.forward;
+                var point=d.DefenseCenter+radial*Mathf.Min(65+i%32,MarineSpawn.ExpeditionRadius-25);
+                if(!MarineSpawn.Floor(world.CurrentDepth,point,out var floor))continue;
+                point.y=floor.point.y+10;
+                var aim=Vector3.Cross(Vector3.up,radial);
+                var target=point+aim*18;
+                if(!MarineSpawn.InOpenWater(world.CurrentDepth,point,1.3f) ||
+                    !MarineSpawn.InOpenWater(world.CurrentDepth,target,1.3f) || d.CreaturesNear(target)>0 ||
+                    !SquidScenery.PredatorFits(card.kind,point,Quaternion.LookRotation(aim),scale) ||
+                    !SquidScenery.ClearTube(point,target,3f) || !d.DefensePathClear(point,target))continue;
+                from=point;to=target;
+            }
+            if(from==default)throw new InvalidOperationException("No clear 18 m swim lane on the test reef.");
+            var wall=new GameObject("QA sight obstruction");
+            wall.transform.SetPositionAndRotation((from+to)*.5f,Quaternion.LookRotation(to-from));
+            var blocker=wall.AddComponent<BoxCollider>();
+            blocker.size=new Vector3(14,12,.8f);
+            try
+            {
+                var a=d.SpawnOceanPredator(card,from);
+                diver.Teleport(to-Vector3.up*.55f);
+                Physics.SyncTransforms();
+                double since=d.DefenseClock;
+                while(d.DefenseClock-since<.85)
+                {
+                    diver.LookAtConsole(a.data.position);
+                    if(a.target || d.ClearDefenseLine(a.data.position,CaptiveChest(diver),diver))
+                        throw new InvalidOperationException("Remora acquired or saw through the closed obstruction.");
+                    await Awaitable.NextFrameAsync();
+                }
+                result.Add("Ordinary daytime remora did not acquire the target across a solid collider for multiple sight scans.");
+                blocker.enabled=false;
+                Physics.SyncTransforms();
+                float initial=Vector3.Distance(a.data.position,CaptiveChest(diver));
+                if(initial<=12 || !d.ClearDefenseLine(a.data.position,CaptiveChest(diver),diver))
+                    throw new InvalidOperationException($"Obstruction did not open a distant sight line ({initial:F2} m).");
+                await WaitForPatrolTrial(()=>a.target==diver && d.TryDefenseFight(a.data.id,out var replica) &&
+                    replica.huntedOwnerPlusOne==diver.OwnerId+1,2.4f,()=>$"No pursuit at {initial:F1} m.");
+                var start=a.data.position;
+                var axis=(CaptiveChest(diver)-start).normalized;
+                float closest=initial,lateral=0,peakSpeed=0;
+                int aimed=0;
+                double mark=d.DefenseClock;
+                while(d.DefenseClock-mark<5 && closest>6)
+                {
+                    diver.LookAtConsole(a.data.position);
+                    var gap=a.data.position-CaptiveChest(diver);
+                    closest=Mathf.Min(closest,gap.magnitude);
+                    lateral=Mathf.Max(lateral,Vector3.ProjectOnPlane(a.data.position-start,axis).magnitude);
+                    peakSpeed=Mathf.Max(peakSpeed,a.data.velocity.magnitude);
+                    if(Vector3.Dot(diver.AimDirection,gap.normalized)>.89f)aimed++;
+                    await Awaitable.NextFrameAsync();
+                }
+                result.Add($"Sight restored at {initial:F2} m; distance reached {closest:F2} m, lateral deviation {lateral:F2} m, peak {peakSpeed:F2} m/s, {aimed} aimed frames.");
+                if(closest>initial-6 || lateral<.65f || aimed<3 || peakSpeed<5)
+                    throw new InvalidOperationException("Remora did not close quickly on a curved course under sustained aim.");
+            }
+            finally{Destroy(wall);}
         }
 
         static async Awaitable ReefPressureTrial(RaidWorld world,ThreatDirector d,List<string> result)
