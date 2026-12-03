@@ -101,6 +101,19 @@ namespace Raid.Tests
         }
 
         [Test]
+        public void HudLabelUsesPhysicalKeyAndFollowsItsBindingOverride()
+        {
+            var label = Type.GetType("Raid.UI.HudKeyLabel, Assembly-CSharp", true).GetMethod("For", Methods);
+            using var action = new InputAction("Board", InputActionType.Button, "<Keyboard>/e");
+            string Read() => (string)label.Invoke(null, new object[] { action, "" });
+            Assert.That(Read(), Is.EqualTo("E"));
+            action.ApplyBindingOverride("<Keyboard>/n");
+            Assert.That(Read(), Is.EqualTo("N"));
+            action.ApplyBindingOverride("<Mouse>/leftButton");
+            Assert.That(Read(), Is.EqualTo("ЛКМ"));
+        }
+
+        [Test]
         public void MissingMicrophoneTakesPrecedenceOverTestingOrRecordingIndicators()
         {
             var status = Type.GetType("Raid.UI.UiText, Assembly-CSharp",true).GetMethod("MicStatus");

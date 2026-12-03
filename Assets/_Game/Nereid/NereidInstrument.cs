@@ -73,7 +73,7 @@ namespace Raid.Nereid
                     ratio = (float)team.CargoUsed / Mathf.Max(1,cap);
                     break;
                 case ShipConsoleKind.Depths:
-                    heading = "НАВИГАЦИЯ"; value = $"Глубина   {world.CurrentDepth}";
+                    heading = "НАВИГАЦИЯ"; value = world.CurrentDepth == 1 ? "100 м" : "400 м";
                     detail = world.TravelRemaining > 0 ? $"Переход   {Mathf.CeilToInt(world.TravelRemaining)} с" : "Выбрать глубину";
                     ratio = world.CurrentDepth / 2f; break;
                 case ShipConsoleKind.SkillTree:
