@@ -183,7 +183,7 @@ namespace Raid
                 !TryRackProduct(host,true,out _) && !TryRackProduct(host,false,out _),"reticle on the cabinet keypad beside the product window");
             await Denied(trap.id,"Aiming at the cabinet body cannot issue an item.");
             await Aim("charge");
-            await ReadProduct("charge","Нужен чертёж");
+            await ReadProduct("charge","Неизученная технология");
             report.Check(view.TechRank("charge","unlock")==0,"The crosshair recognized the locked charge in its own physical cell.");
             UiRoot.Instance.QaClickReticle();
             await Awaitable.WaitForSecondsAsync(.35f);
