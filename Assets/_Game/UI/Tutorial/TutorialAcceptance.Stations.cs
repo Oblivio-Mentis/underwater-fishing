@@ -8,9 +8,18 @@ namespace Raid.UI
 {
     public sealed partial class TutorialDirector
     {
-        // Only the ten prerequisites are preloaded into the dedicated acceptance profile.
-        internal void StagePreviouslyLearnedFishing()
+        bool fastStationProof;
+        void ShortenStationProofInformation(ref TutorialHint hint)
         {
+            if (!fastStationProof || !hint.Timed || hint.Id == null || hint.Id.Length < 2) return;
+            int stage = (hint.Id[0] - '0') * 10 + hint.Id[1] - '0';
+            if (stage >= 11 && stage <= 21) hint.Duration = .85f;
+        }
+
+        // Only the ten prerequisites are preloaded into the dedicated acceptance profile.
+        internal void StagePreviouslyLearnedFishing(bool fast)
+        {
+            fastStationProof = fast;
             for (int i = 1; i <= 10; i++) Complete(i.ToString("00"));
         }
     }
@@ -52,7 +61,71 @@ namespace Raid.UI
                 ui.QaScrollReticle(0);
                 return ui.ReticleControl == control.name;
             }, 6);
-            Check(hold ? ui.QaBuyReticle() : ui.QaClickReticle(), (hold ? "held " : "clicked ") + control.name);
+            if (hold)
+            {
+                // Looking at the centre changes yaw/pitch on the following frame. The old
+                // ray may already hit an edge of this same card, which would start a graph drag.
+                var eye = diver.GetComponentInChildren<Camera>();
+                float settledSince = -1;
+                await Wait(() =>
+                {
+                    var target = UiQaProbe.ReticleTarget(control);
+                    diver.LookAtConsole(target);
+                    var screen = eye.WorldToScreenPoint(target);
+                    bool centered = screen.z > 0 && Vector2.Distance((Vector2)screen, eye.pixelRect.center) <= 2;
+                    if (!centered || ui.ReticleControl != control.name || !ShipConsole.CanUseKind(diver, ShipConsoleKind.SkillTree))
+                        settledSince = -1;
+                    else if (settledSince < 0) settledSince = Time.unscaledTime;
+                    return settledSince >= 0 && Time.unscaledTime - settledSince >= .35f;
+                }, 7);
+                Check(ui.QaBuyReticle(), "pressed centred purchase card " + control.name);
+            }
+            else Check(ui.QaClickReticle(), "clicked " + control.name);
+        }
+
+        async Awaitable PurchaseStationRank(UiSkillNodeView card)
+        {
+            var purchase = card.skill;
+            bool submitted = false, replied = false, accepted = false;
+            string reply = "";
+            float peakCharge = 0;
+            var button = card.button;
+            var purchaseAction = button.Purchase;
+            Action observed = () =>
+            {
+                submitted = true;
+                Log("hold completed; invoking the real purchase for " + SkillTreeDefinition.Get(purchase).Key);
+                purchaseAction();
+            };
+            void OnReply(bool ok, string explanation)
+            {
+                replied = true;
+                accepted = ok;
+                reply = explanation;
+                Log("skill server reply " + ok + " " + explanation);
+            }
+            button.Purchase = observed;
+            world.SkillResponded += OnReply;
+            try
+            {
+                await ClickStationControl(button, true);
+                await Wait(() =>
+                {
+                    if (!submitted) diver.LookAtConsole(UiQaProbe.ReticleTarget(button));
+                    if (button.charge) peakCharge = Mathf.Max(peakCharge, button.charge.fillAmount);
+                    if (replied && !accepted) throw new InvalidOperationException("Purchase rejected by host: " + reply);
+                    return accepted && ui.Tutorial.Done("22") && world.LocalProgress.skills.Contains(purchase);
+                }, 9);
+            }
+            finally
+            {
+                world.SkillResponded -= OnReply;
+                if (button && button.Purchase == observed) button.Purchase = purchaseAction;
+                var hostBuyer = world.Team.Player(world.ProgressKey(diver));
+                Log($"purchase submitted={submitted} reply={replied} accepted={accepted} peakCharge={peakCharge:F2} " +
+                    $"reticle={ui.ReticleControl} page={ui.Page} serverSight={ShipConsole.CanUseKind(diver, ShipConsoleKind.SkillTree)} " +
+                    $"hostRank={hostBuyer?.skills.Contains(purchase)} ownerRank={world.LocalProgress?.skills.Contains(purchase)} learned={ui.Tutorial.Done("22")}");
+            }
         }
 
         async Awaitable SelectOneTestFish()
@@ -87,7 +160,9 @@ namespace Raid.UI
             await Wait(() => world.LocalProgress != null && diver.IsInside, 12);
             Check(world.IsServerInitialized && world.Team.tank.Count == 0 && world.Team.feedingCycle == 0 &&
                 world.Team.gamePhase == GameCyclePhase.Day && !ui.Tutorial.Done("11"), "fresh host campaign and station profile");
-            ui.Tutorial.StagePreviouslyLearnedFishing();
+            bool fast = Array.IndexOf(Environment.GetCommandLineArgs(), "-tut-station-fast") >= 0;
+            ui.Tutorial.StagePreviouslyLearnedFishing(fast);
+            Log("station proof short informational hints=" + fast);
             var team = world.Team;
             int mealSize = Mathf.CeilToInt(team.CurrentFoodRequirement(world.progression) / (float)TeamProgress.FoodScale);
             const long first = 9130801;
@@ -141,8 +216,7 @@ namespace Raid.UI
             var price = SkillTreeDefinition.Get(purchase).Cost;
             var prior = team.Treasury;
             Check(!world.LocalProgress.skills.Contains(purchase) && !ui.Tutorial.Done("22"), "first purchase starts unowned");
-            await ClickStationControl(card.button, true);
-            await Wait(() => ui.Tutorial.Done("22") && world.LocalProgress.skills.Contains(purchase), 9);
+            await PurchaseStationRank(card);
             Check(team.Treasury.Equals(prior.Subtract(price)) && ui.Tutorial.Done("19") &&
                 ui.Tutorial.Done("20") && ui.Tutorial.Done("21"), "physical purchase debited exactly the quoted price");
             await Delay(.35f);

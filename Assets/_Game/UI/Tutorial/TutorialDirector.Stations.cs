@@ -118,6 +118,15 @@ namespace Raid.UI
 
         TutorialHint StationHint()
         {
+            var hint = SelectStationHint();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            ShortenStationProofInformation(ref hint);
+#endif
+            return hint;
+        }
+
+        TutorialHint SelectStationHint()
+        {
             if (!Player || !World || Ctx.View == null) return default;
             bool reservoir = ui.Page == UiPage.Terminal && Ctx.SelectedConsole?.kind == ShipConsoleKind.Reservoir;
             bool navigation = ui.Page == UiPage.Terminal && Ctx.SelectedConsole?.kind == ShipConsoleKind.Depths;
