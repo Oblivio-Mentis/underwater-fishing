@@ -109,7 +109,7 @@ namespace Raid.Tests
         [Test]
         public void AppetiteGrowsInWholeUnitsAfterEachFeeding()
         {
-            foreach (int need in new[]{4,5,6,7,8,10,11,13,15})
+            foreach (int need in new[]{4,5,6,7,9,10,12,14,16,19})
             {
                 Assert.That(team.RequiredFood(tuning), Is.EqualTo(need * TeamProgress.FoodScale));
                 team.EvaluateHunger(tuning);

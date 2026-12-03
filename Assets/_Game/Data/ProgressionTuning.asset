@@ -37,7 +37,7 @@ MonoBehaviour:
   returningSeconds: 6
   foodRequired: 4
   foodPerDepth: 6
-  foodGrowthPerCycle: 1.125
+  foodGrowthPerCycle: 1.17
   foodHardCap: 2500
   maximumFoodCarry: 3
   hungerInterval: 600
