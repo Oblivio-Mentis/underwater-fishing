@@ -356,6 +356,8 @@ namespace Raid
                 reel |= Time.unscaledTime < _qaReelUntil;
                 assist |= Time.unscaledTime < _qaGripUntil;
             }
+            if (_qaBackgroundReel && Time.unscaledTime < _qaReelUntil && !QaCaptureBlocked && !UI.UiInputGate.PointerReserved)
+                reel = true;
 #endif
             SetControlsServer(reel, assist);
         }
@@ -479,16 +481,19 @@ namespace Raid
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         private float _qaReelUntil, _qaGripUntil;
+        bool _qaBackgroundReel;
+        static bool QaCaptureBlocked => UI.UiInputGate.WorldLoading || UI.UiInputGate.Modal ||
+            Time.unscaledTime < UI.UiInputGate.ResumeAt || UI.UiRoot.Instance?.HasDialog == true;
 
-        internal bool QaHoldOwned(bool grip, float duration)
+        internal bool QaHoldOwned(bool grip, float duration, bool backgroundCapture = false)
         {
             if (!IsClientInitialized || !IsOwner) return false;
             // A held ball reserves the pointer immediately. Releasing a previous synthetic hold
             // still has to clear the owner timer before the next independent shot.
-            if (duration > 0 && (Motor.IsHelpless || UI.UiInputGate.Blocked || UI.UiInputGate.PointerReserved)) return false;
+            if (duration > 0 && (Motor.IsHelpless || (backgroundCapture ? QaCaptureBlocked : UI.UiInputGate.Blocked) || UI.UiInputGate.PointerReserved)) return false;
             float until = Time.unscaledTime + Mathf.Clamp(duration, 0, 15);
             if (grip) _qaGripUntil = until;
-            else _qaReelUntil = until;
+            else { _qaReelUntil = until; _qaBackgroundReel = backgroundCapture; }
             return true;
         }
 
