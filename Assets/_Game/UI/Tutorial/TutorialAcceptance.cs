@@ -52,6 +52,8 @@ namespace Raid.UI
                 else if (mode == "stations") await StationsProof();
                 else if (mode == "defense") await DefenseProof();
                 else if (mode == "context") await ContextProof();
+                else if (mode == "deferred") await DeferredProof();
+                else if (mode == "edges") await EdgesProof();
                 else if (mode == "layout") await LayoutProof();
                 else if (mode == "resume") await Resume();
                 else throw new ArgumentException("Unknown TUT-01 test case.");
@@ -166,6 +168,7 @@ namespace Raid.UI
             diver.LookAtConsole(airlock.GetPad(2).transform.position);
             await Wait(()=>ui.Tutorial.Done("01"),8);
             await Delay(1.6f); Photo("chamber");
+            if (mode == "solo") await CycleAirlock(airlock, true);
             FishActor fish = null;
             await Wait(() => (fish = AccessibleCandidate()) != null, 25);
             Check(fish, "shelf contains a free solo species");
@@ -222,7 +225,9 @@ namespace Raid.UI
             await Wait(()=>ui.Tutorial.Done("09"),6);
             Check(world.Team.tank.Count == 1 && ui.Tutorial.Done("09"), "one catch delivered and shared hoist recognised by its owner");
             diver.Teleport(airlock.transform.TransformPoint(new Vector3(3,1,0)));
-            await Delay(.7f); diver.Teleport(deck);
+            await Delay(.7f);
+            if (mode == "solo") await CycleAirlock(airlock, false);
+            diver.Teleport(deck);
             await Delay(2);
             if (mode == "crew-fish")
             {
@@ -247,6 +252,26 @@ namespace Raid.UI
             world.threats.DefenseFixtureEnd(); await Delay(5);
             Check(ui.Tutorial.Done("06"),"raid preserved fishing progress");
         }
+        async Awaitable CycleAirlock(NereidAirlock chamber, bool toSea)
+        {
+            var camera = diver.GetComponentInChildren<Camera>();
+            var pad = chamber.GetPad(toSea ? 2 : 1);
+            var station = toSea ? new Vector3(6.69f,1,-1.62f) : new Vector3(2.31f,1,1.60f);
+            var target = pad.GetComponent<Collider>().bounds.center;
+            diver.Teleport(chamber.transform.TransformPoint(station));
+            await Wait(() =>
+            {
+                diver.LookAtConsole(target);
+                return AirlockPad.Aimed(diver, camera) == pad && chamber.ValidatePress(diver, pad.Id, camera.transform.forward, out _);
+            }, 6);
+            pad.Press(diver);
+            await Wait(() => world.Airlock.Busy, 4);
+            await Delay(.5f);
+            Check(ui.Tutorial.VisibleId != (toSea ? "02" : "10"), "busy airlock does not request another button press");
+            await Wait(() => world.Airlock.Phase == (toSea ? AirlockPhase.OuterOpen : AirlockPhase.InnerOpen), 28);
+            Check(true, toSea ? "real sea gate opened after flooding" : "real deck gate opened after draining");
+        }
+
         void LateUpdate()
         {
             if (!play || !ui) return;
