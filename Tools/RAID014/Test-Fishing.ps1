@@ -35,7 +35,12 @@ try {
     do {
         Start-Sleep -Milliseconds 300
         if ($hostProcess.HasExited -or (Get-Date) -gt $until) { throw "Host did not start. See $hostDir/Player.log." }
-    } until (Test-Path -LiteralPath (Join-Path $hostDir 'state.json'))
+        $snapshot = $null
+        if (Test-Path -LiteralPath (Join-Path $hostDir 'state.json')) {
+            try { $snapshot = Get-Content -LiteralPath (Join-Path $hostDir 'state.json') -Raw | ConvertFrom-Json }
+            catch { continue }
+        }
+    } until ($snapshot.connected)
 
     $peerProcess = Start-Peer '-raid-client' $peerDir 1920 1080 @()
     $until = (Get-Date).AddMinutes(12)
