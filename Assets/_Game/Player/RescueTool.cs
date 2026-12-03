@@ -24,9 +24,9 @@ namespace Raid
         }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         float qaKeyUntil;
-        internal void QaPressF(float seconds)
+        internal void QaPressF(float seconds, bool backgroundCapture = false)
         {
-            if (Application.isBatchMode && IsOwner && !UI.UiInputGate.Modal)
+            if ((Application.isBatchMode || backgroundCapture) && IsOwner && !UI.UiInputGate.Modal)
                 qaKeyUntil = Time.unscaledTime + Mathf.Clamp(seconds, 0, 10);
         }
         internal void QaStruggle(float seconds)
