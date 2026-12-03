@@ -177,7 +177,8 @@ namespace Raid.Nereid.Editor
             }
             var roof=from x in new[]{-10f,-7.1f,-3.7f,0,3.7f,7.1f,10f}
                      from y in new[]{7.58f,8.2f,8.92f} select new Vector3(x,y,.10f);
-            Check(roof.All(p=>BothFaces(pump,p,Vector3.forward,1.09f)),"Pump room ceiling meets the partition on both faces.");
+            var upperSeal = pump.Find("Pressure infill");
+            Check(upperSeal && roof.All(p=>BothFaces(upperSeal,p,Vector3.forward,1.09f)),"Pump room ceiling meets the partition on both faces.");
             var crown=from z in new[]{-1.35f,-.68f,0,.68f,1.35f}
                       from y in new[]{4.35f,4.57f,4.77f} select new Vector3(8.85f,y,z);
             var cheeks=from z in new[]{-3.43f,3.43f} from y in new[]{1.62f,2.04f,2.42f} select new Vector3(8.78f,y,z);

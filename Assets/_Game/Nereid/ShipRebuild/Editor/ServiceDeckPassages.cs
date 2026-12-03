@@ -76,10 +76,21 @@ namespace Raid.Nereid.Editor
             {
                 var point = ship.TransformPoint(new Vector3(x,y,-16.11f + side*.45f));
                 if (!Physics.RaycastAll(point, -side*ship.forward, ship.TransformVector(Vector3.forward*.78f).magnitude,
-                        ~0, QueryTriggerInteraction.Ignore).Any(h => h.collider.transform == millWall))
+                        ~0, QueryTriggerInteraction.Ignore).Any(h => h.collider.transform.IsChildOf(millWall)))
                     throw new InvalidOperationException($"Former mill stair breach is open at ({x}, {y}) face {side}.");
             }
 
+            var capsule=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Diver.prefab").GetComponent<CharacterController>();
+            foreach(float x in new[]{-3.72f,-3.55f,-3.38f})
+            for(int i=0;i<101;i++)
+            {
+                float z=Mathf.Lerp(-16.98f,-24.28f,i/100f);
+                var foot=ship.TransformPoint(new Vector3(x,0,z))+ship.up*(capsule.skinWidth+.04f);
+                foreach(var obstacle in Physics.OverlapCapsule(foot+ship.up*capsule.radius,
+                    foot+ship.up*(capsule.height-capsule.radius),capsule.radius,~0,QueryTriggerInteraction.Ignore))
+                    if(obstacle.transform.IsChildOf(ship))
+                        throw new InvalidOperationException($"Port service walk blocked at {x},{z} by {AnimationUtility.CalculateTransformPath(obstacle.transform,ship)}.");
+            }
             var stair = Part(ship,"NEREID_Rebuilt/EquipmentRoom/Engineering to bridge");
             var deck = Object.FindAnyObjectByType<NereidDeckNavigation>();
             var stairFoot = deck.bridgeStairFoot;
@@ -102,7 +113,7 @@ namespace Raid.Nereid.Editor
                 if(y<1.38f) throw new InvalidOperationException($"Stair headroom {y:F2} local at {point}.");
                 floorToRoof=Mathf.Min(y,floorToRoof);
             }
-            Debug.Log($"Service deck: 30 wall probes closed the old stair opening, 141 overhead probes. Minimum stair/landing headroom {ship.TransformVector(Vector3.up*floorToRoof).magnitude:F2} world metres.");
+            Debug.Log($"Service deck: 30 wall probes closed the old stair opening, 141 overhead probes and 303 service walk capsule positions. Minimum stair/landing headroom {ship.TransformVector(Vector3.up*floorToRoof).magnitude:F2} world metres.");
         }
 
         static void SideRoom(Transform ship, Transform assemblies, NereidPassageDoor door)

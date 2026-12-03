@@ -119,8 +119,6 @@ namespace Raid.Nereid.Editor
             ClearWalk(W(0,0,-14.55f),W(0,0,-16.98f));
             ClearWalk(W(0,0,-20f),pressure.TransformPoint(new Vector3(-.75f,0,0)));
             ClearWalk(W(0,0,-16.98f), W(-3.55f,0,-16.98f));
-            foreach(float x in new[]{-3.72f,-3.55f,-3.38f})
-                ClearWalk(W(x,0,-16.98f),W(x,0,-24.28f));
             ClearWalk(W(-2.35f,0,-16.98f),footMark);
             ClearWalk(footMark,landingMark);
             ServiceDeckPassages.Validate(vessel);
