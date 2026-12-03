@@ -31,15 +31,19 @@ namespace Raid
         public float AnchorTravel { get; private set; }
         public float MaxTipError { get; private set; }
         public float MaxKnotError { get; private set; }
+        public float MinSkinDepth { get; private set; }
+        public float MinExposedShaft { get; private set; }
         public int VerifiedShot { get; private set; }
         public int VerifiedOwner { get; private set; }
         Vector3 firstAnchor;
-        void VerifyAnchor(Vector3 contact,Vector3 expectedTip)
+        void VerifyAnchor(Vector3 contact,Vector3 normal,Vector3 expectedTip)
         {
             if(VerifiedFrames==0)firstAnchor=contact;
             VerifiedOwner=tool.OwnerId;VerifiedShot=tool.ShotSequence;VerifiedFrames++;
             AnchorTravel=Mathf.Max(AnchorTravel,Vector3.Distance(contact,firstAnchor));
             MaxTipError=Mathf.Max(MaxTipError,Vector3.Distance(BoltPoint,expectedTip));
+            MinSkinDepth = Mathf.Min(MinSkinDepth, Vector3.Dot(contact - BoltPoint, normal));
+            MinExposedShaft = Mathf.Min(MinExposedShaft, Vector3.Dot(LineKnot - contact, normal));
             MaxKnotError=Mathf.Max(MaxKnotError,Vector3.Distance(CableEnd,LineKnot));
         }
 #endif
@@ -134,6 +138,7 @@ namespace Raid
         {
             if(!CanDraw())return;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+            MinSkinDepth=MinExposedShaft=float.PositiveInfinity;
             VerifiedFrames=0;AnchorTravel=MaxTipError=MaxKnotError=0;
 #endif
             inFlightContact=tool.LastShotContact;
@@ -302,7 +307,7 @@ namespace Raid
                 DrawCable(MuzzlePoint(),LineKnot,now,tension,reeling);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
                 if(settled)
-                    VerifyAnchor(targetPoint,tip);
+                    VerifyAnchor(targetPoint,targetNormal,tip);
 #endif
                 float spin=0;
                 if(Phase==CablePhase.Flying)spin=-2400;

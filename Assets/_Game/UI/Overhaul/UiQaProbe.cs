@@ -59,7 +59,7 @@ namespace Raid.UI
             public float harpoonShotAge,harpoonSpool,harpoonTipX,harpoonTipY,harpoonTipZ,harpoonEndX,harpoonEndY,harpoonEndZ;
             public int[] activeBoltOwners;
             public int anchorOwner=-1, anchorShot, anchorFrames;
-            public float anchorTravel, anchorTipError, anchorKnotError;
+            public float anchorTravel, anchorTipError, anchorKnotError, anchorSkinDepth, anchorExposed;
             public Control[] controls;
             public MarineReadout[] marine;
             public DiverMovementReadout[] diverMovement;
@@ -535,6 +535,7 @@ namespace Raid.UI
                 snapshot.anchorOwner=measured.VerifiedOwner;snapshot.anchorShot=measured.VerifiedShot;
                 snapshot.anchorFrames=measured.VerifiedFrames;snapshot.anchorTravel=measured.AnchorTravel;
                 snapshot.anchorTipError=measured.MaxTipError;snapshot.anchorKnotError=measured.MaxKnotError;
+                snapshot.anchorSkinDepth=measured.MinSkinDepth;snapshot.anchorExposed=measured.MinExposedShaft;
             }
             if(observedFx!=null)
             {

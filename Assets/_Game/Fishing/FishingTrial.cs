@@ -954,6 +954,9 @@ namespace Raid
                 && peer.activeBoltOwners.Contains(helper.OwnerId) && peer.anchorFrames>=6 && peer.anchorTravel>.05f,
                 "Peer did not observe the same two moving hooks.");
             Require(peer.anchorTipError<.001f && peer.anchorKnotError<.001f,"Remote bolt separated from the fish or its cable.");
+            Require(local.MinSkinDepth>.012f && peer.anchorSkinDepth>.012f && local.MinExposedShaft>.01f && peer.anchorExposed>.01f,
+                "The moving barb or the rope attachment is on the wrong side of the fish skin.");
+            Check($"Minimum inward tip depth host/peer: {local.MinSkinDepth:F3}/{peer.anchorSkinDepth:F3} m; exposed cable anchor: {local.MinExposedShaft:F3}/{peer.anchorExposed:F3} m.");
             Check($"Host hook {host.OwnerId}/#{host.ShotSequence}, remote measured hook {peer.anchorOwner}/#{peer.anchorShot}, host/peer frames {local.VerifiedFrames}/{peer.anchorFrames}, attached travel {local.AnchorTravel:F3}/{peer.anchorTravel:F3} m, worst tip drift {local.MaxTipError:F6}/{peer.anchorTipError:F6} m, worst nock drift {local.MaxKnotError:F6}/{peer.anchorKnotError:F6} m.");
         }
 
