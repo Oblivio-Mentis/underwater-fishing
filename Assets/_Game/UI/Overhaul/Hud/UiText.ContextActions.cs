@@ -28,7 +28,7 @@ namespace Raid.UI
                     note:vendor.PromptReason).At(vendor.PromptAnchor);
             }
             var displayGun=tool.AimedDisplayHarpoon(player.GetComponentInChildren<Camera>());
-            if(displayGun)return new HudHint(Mark.Spear,new(Key.Left,"????? ???? ??????")).At(displayGun);
+            if(displayGun)return new HudHint(Mark.Spear,new(Key.Left,"Взять гарпун")).At(displayGun);
             if(c.Interaction==UiInteraction.Rescue && c.RescueTarget!=null)
             {
                 if(!c.Rescue || !c.RescueVisible)return default;
