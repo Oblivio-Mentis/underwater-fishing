@@ -47,7 +47,7 @@ namespace Raid
                 var tool = diver ? diver.GetComponent<HarpoonTool>() : null;
                 if (!tool) continue;
                 if (tool.HoldingHeavyCatch) AddActor(tool.CarriedFish,tool.HeldCargoId);
-                for (int slot = 2; slot < tool.SlotCount; slot++)
+                for (int slot = TechSlot.FirstPocket; slot < tool.SlotCount; slot++)
                 {
                     var species = tool.FishInSlot(slot);
                     long id = tool.CatchIdInSlot(slot);

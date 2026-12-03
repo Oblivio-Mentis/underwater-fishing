@@ -47,18 +47,18 @@ namespace Raid
             public TechSlot invention;
         }
         private readonly SyncList<PocketItem> pockets = new();
-        private readonly SyncVar<int> pocketCapacity = new(3);
+        private readonly SyncVar<int> pocketCapacity = new(TechSlot.BasePocketCount);
         public int PocketCapacity => pocketCapacity.Value;
-        public int SlotCount => PocketCapacity+2;
-        internal const int MaximumSlots=2+TechSlot.PocketCount;
+        public int SlotCount => TechSlot.FirstPocket + PocketCapacity;
+        internal const int MaximumSlots = TechSlot.FirstPocket + TechSlot.PocketCount;
         bool inventionPocketsRestored;
         internal void SetPocketCapacity(int value)
         {
-            value=Mathf.Clamp(value,3,MaximumSlots-2);
-            for(int slot=MaximumSlots-1;slot>=value+2;slot--)
-                if(PocketOccupied(slot)){value=slot-1;break;}
+            value=Mathf.Clamp(value,TechSlot.BasePocketCount,TechSlot.PocketCount);
+            for(int slot=MaximumSlots-1;slot>=TechSlot.FirstPocket+value;slot--)
+                if(PocketOccupied(slot)){value=slot-TechSlot.FirstPocket+1;break;}
             if(pocketCapacity.Value!=value)pocketCapacity.Value=value;
-            if(ActiveSlot>=value+2)EquipSlot(1);
+            if(ActiveSlot>=TechSlot.FirstPocket+value)EquipSlot(TechSlot.FirstPocket);
         }
         private readonly SyncVar<int> _slot = new(), _shotSequence = new();
         private InputAction[] _select;
@@ -103,6 +103,8 @@ namespace Raid
         public DiverMotor Motor { get; private set; }
         public FishActor HookedFish => _fish;
         public int ActiveSlot => _slot.Value;
+        internal bool EmptySlotSelected => ActiveSlot == 0 ? !OwnsHarpoon : !PocketOccupied(ActiveSlot);
+        internal bool CanAssistFromSlot => ActiveSlot == 0 || EmptySlotSelected;
         public bool HarpoonInHands => OwnsHarpoon && !(RaidWorld.Instance?.IsHoldingGosha(Motor)??false) && ActiveSlot == 0 && !HandsFull && _assistTarget.Value == null;
         public int ShotSequence => _shotSequence.Value;
         public DiverMotor AssistTarget => MotorOf(_assistTarget.Value);
@@ -116,7 +118,7 @@ namespace Raid
             get
             {
                 int count=0;
-                for(int slot=2;slot<MaximumSlots;slot++)count+=FishCountInSlot(slot);
+                for(int slot=TechSlot.FirstPocket;slot<MaximumSlots;slot++)count+=FishCountInSlot(slot);
                 return count;
             }
         }
@@ -125,8 +127,8 @@ namespace Raid
         public int SmallestCatchSize => HoldingHeavyCatch?HeavySpecies.cargoSize:PocketCount>0?1:0;
         public FishActor CarriedFish => HoldingHeavyCatch?HeavySpecies:FishInSlot(FirstOccupiedPocket());
 
-        PocketItem Pocket(int slot) => slot>=2 && slot-2<pockets.Count ? pockets[slot-2] : default;
-        void SetPocket(int slot,PocketItem item) => pockets[slot-2]=item;
+        PocketItem Pocket(int slot) => slot>=TechSlot.FirstPocket && slot-TechSlot.FirstPocket<pockets.Count ? pockets[slot-TechSlot.FirstPocket] : default;
+        void SetPocket(int slot,PocketItem item) => pockets[slot-TechSlot.FirstPocket]=item;
         // A pocketed fish can already be torn down when the scene unloads: a destroyed object reads as empty.
         public string CatchSpeciesInSlot(int slot)
         {
@@ -147,7 +149,7 @@ namespace Raid
         {
             get
             {
-                for(int slot=2;slot<MaximumSlots;slot++)if(HasBallInSlot(slot))return slot;
+                for(int slot=TechSlot.FirstPocket;slot<MaximumSlots;slot++)if(HasBallInSlot(slot))return slot;
                 return -1;
             }
         }
@@ -241,8 +243,8 @@ namespace Raid
             pockets.Clear();
             stackedCatch.Clear();
             inventionPocketsRestored=false;
-            for(int slot=2;slot<MaximumSlots;slot++)pockets.Add(default);
-            SetPocketCapacity(3);
+            for(int slot=TechSlot.FirstPocket;slot<MaximumSlots;slot++)pockets.Add(default);
+            SetPocketCapacity(TechSlot.BasePocketCount);
             pocketTheftShieldUsed=false;
             _harpoonId.Value = NewToolId();
             if (!ServerTools.Contains(this)) ServerTools.Add(this);
@@ -342,7 +344,7 @@ namespace Raid
             _nextHeartbeat = Time.unscaledTime + Mathf.Max(0.02f, tuning.heartbeatInterval);
             bool reel = controlling && !_primaryConsumedUntilRelease && ActiveSlot == 0 && _fire.IsPressed();
             bool assist = keyboardControls && _assist.IsPressed() && (!UI.UiInputGate.Active || UI.UiInputGate.AllowAssist || AssistTarget != null)
-                || controlling && ActiveSlot == 1 && _fire.IsPressed();
+                || controlling && !_primaryConsumedUntilRelease && EmptySlotSelected && _fire.IsPressed();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (!UI.UiInputGate.Blocked && !UI.UiInputGate.PointerReserved)
             {
@@ -419,7 +421,7 @@ namespace Raid
         private void SetControlsServer(bool reel, bool assist)
         {
             _reelHeld = reel && OwnsHarpoon && !HandsFull && !Motor.IsHelpless && ActiveSlot == 0;
-            _assistHeld = assist && !Motor.IsHelpless && ActiveSlot <= 1;
+            _assistHeld = assist && !Motor.IsHelpless && CanAssistFromSlot;
             _lastControls = Time.unscaledTime;
         }
 
@@ -530,7 +532,7 @@ namespace Raid
             DetachGrip();
             ToolOf(_assistant.Value)?.DetachGrip();
             if (_fish != null) _fish.ReleaseHook(this);
-            for (int slot = 2; slot < SlotCount; slot++)
+            for (int slot = TechSlot.FirstPocket; slot < SlotCount; slot++)
                 while (EmptyPocket(slot, showDrops)) { }
         }
 
@@ -547,7 +549,7 @@ namespace Raid
         private int FirstOccupiedPocket()
         {
             if (CatchIdInSlot(ActiveSlot) > 0) return ActiveSlot;
-            for (int slot = 2; slot < SlotCount; slot++)
+            for (int slot = TechSlot.FirstPocket; slot < SlotCount; slot++)
                 if (CatchIdInSlot(slot) > 0) return slot;
             return -1;
         }
@@ -589,7 +591,7 @@ namespace Raid
                     if (!loaded) team.cargo.RemoveAll(entry => entry.id == item.id);
                 }
             }
-            for (int slot = 2; slot < SlotCount; slot++)
+            for (int slot = TechSlot.FirstPocket; slot < SlotCount; slot++)
             {
                 while (FishInSlot(slot) is FishActor species && species &&
                     team.LoadCargo(species.ToCargo(CatchIdInSlot(slot)), progression))
@@ -644,7 +646,7 @@ namespace Raid
 
         private void TickGrip()
         {
-            if (!_assistHeld || HandsFull || tuning == null || HasBallLine || HasDefenseLine || TetherActive || _fish != null || ActiveSlot > 1
+            if (!_assistHeld || HandsFull || tuning == null || HasBallLine || HasDefenseLine || TetherActive || _fish != null || !CanAssistFromSlot
                 || Time.unscaledTime - _lastControls >= tuning.inputTimeout)
             { DetachGrip(); return; }
             var shooter = ToolOf(_assistTarget.Value);

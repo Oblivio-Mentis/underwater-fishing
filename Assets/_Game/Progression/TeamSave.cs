@@ -11,6 +11,8 @@ namespace Raid
         [Serializable]
         private sealed class Envelope { public string format, payload, sha256; }
 
+        const int Schema10PocketCount = 8;
+
         [Serializable]
         sealed class LegacyTeamV6 { public LegacyPlayerV6[] players; }
         [Serializable]
@@ -57,7 +59,7 @@ namespace Raid
                 if(progress.schemaVersion==5)
                 {
                     if(progress.players!=null)
-                        foreach(var crew in progress.players)if(crew!=null)crew.pocketStacks=new TechSlot[TechSlot.PocketCount];
+                        foreach(var crew in progress.players)if(crew!=null)crew.pocketStacks=new TechSlot[Schema10PocketCount];
                     progress.schemaVersion=9;
                 }
                 else if(progress.schemaVersion==6)
@@ -74,7 +76,21 @@ namespace Raid
                         throw new InvalidDataException("This expedition has purchases from the old skill tree. Its original save needs an explicit V6 migration.");
                     foreach (var player in progress.players)
                     {
-                        if (player?.pocketStacks?.Length == 7) Array.Resize(ref player.pocketStacks, TechSlot.PocketCount);
+                        if (player?.pocketStacks?.Length == 7) Array.Resize(ref player.pocketStacks, Schema10PocketCount);
+                    }
+                    progress.schemaVersion = 10;
+                }
+                if (progress.schemaVersion == 10)
+                {
+                    if (progress.players == null) throw new InvalidDataException("Missing crew in schema 10.");
+                    foreach (var player in progress.players)
+                    {
+                        if (player?.pocketStacks?.Length != Schema10PocketCount)
+                            throw new InvalidDataException("Invalid pocket count in schema 10.");
+                        // Keep every item on its original number key. The freed second slot starts empty.
+                        var pockets = new TechSlot[TechSlot.PocketCount];
+                        Array.Copy(player.pocketStacks, 0, pockets, 1, Schema10PocketCount);
+                        player.pocketStacks = pockets;
                     }
                     progress.schemaVersion = TeamProgress.CurrentSchema;
                 }
@@ -100,7 +116,7 @@ namespace Raid
                 var previous=legacy.players[i];
                 if(player==null || previous==null || previous.key!=player.key || previous.techSlots?.Length!=4)
                     throw new InvalidDataException("Invalid schema 6 equipment slots.");
-                player.pocketStacks=new TechSlot[TechSlot.PocketCount];
+                player.pocketStacks=new TechSlot[Schema10PocketCount];
                 Array.Copy(previous.techSlots,player.pocketStacks,previous.techSlots.Length);
             }
         }

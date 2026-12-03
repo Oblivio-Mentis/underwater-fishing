@@ -114,7 +114,7 @@ namespace Raid.Nereid
             // The fishing acceptance run verifies obtaining this cargo. Here the fixture
             // starts the tackle with an occupied pocket so losing a real ID is observable.
             var fish=FindObjectsByType<FishActor>().First(f=>f.IsServerInitialized && !f.RequiresPartner);
-            if(inventory.CatchIdInSlot(2)>0)return inventory.CatchIdInSlot(2);
+            if(inventory.CatchIdInSlot(TechSlot.FirstPocket)>0)return inventory.CatchIdInSlot(TechSlot.FirstPocket);
             long id=DateTime.UtcNow.Ticks;
             inventory.StagePocketForTrial(fish,id);
             return id;
@@ -271,14 +271,14 @@ namespace Raid.Nereid
             host.LookAtConsole(ball);yield return new WaitForSeconds(.3f);
             world.RequestGosha(GoshaAction.PickUp);
             var hostInventory=host.GetComponent<HarpoonTool>();
-            yield return Wait("Ball occupies and selects ordinary slot 3",()=>world.HasGoshaBall(host) &&
-                hostInventory.ActiveSlot==2 && hostInventory.HasBallInSlot(2));
+            yield return Wait("Ball occupies and selects ordinary slot 2",()=>world.HasGoshaBall(host) &&
+                hostInventory.ActiveSlot==TechSlot.FirstPocket && hostInventory.HasBallInSlot(TechSlot.FirstPocket));
             Check("Ball uses five-slot hotbar and adds no catch",hostInventory.SlotCount==5 && hostInventory.CatchCount==0);
             var camera=host.GetComponentInChildren<Camera>().transform;
             yield return Wait("The first ball draw brings it into the gloves",()=>
                 camera.Find("Ball in diving gloves")?.gameObject.activeSelf==true);
             UiRoot.Instance.HandleBallPointer(true,false);
-            yield return Wait("LMB begins a wind-up with slot 3 selected",()=>world.Gosha.BallWind>0);
+            yield return Wait("LMB begins a wind-up with slot 2 selected",()=>world.Gosha.BallWind>0);
             Check("The wound-up ball owns the mouse pointer",UiInputGate.PointerReserved);
             yield return PressSlotKey(Key.Digit1);
             yield return Wait("Stowed ball leaves the harpoon usable and clears the wind-up",()=>hostInventory.HarpoonInHands &&
@@ -286,7 +286,7 @@ namespace Raid.Nereid
                 !camera.Find("Ball in diving gloves").gameObject.activeSelf);
             UiRoot.Instance.HandleBallPointer(false,true);
             Check("Releasing LMB after stowing did not throw the ball",world.HasGoshaBall(host));
-            yield return PressSlotKey(Key.Digit3);
+            yield return PressSlotKey(Key.Digit2);
             yield return Wait("Equipping the ordinary slot brings the ball back into both gloves",()=>world.GoshaBallInHands(host) &&
                 camera.Find("Ball in diving gloves").gameObject.activeSelf);
             yield return GoshaGripTrial.Verify(world,host,Check,HostShot);
@@ -329,19 +329,19 @@ namespace Raid.Nereid
             var inventory=peer.GetComponent<HarpoonTool>();
             long pocketId=StockTrialPocket(inventory);
             int pockets=inventory.CatchCount;
-            Check("Occupied fish pocket before the tackle (fixture)",pockets>0 && inventory.CatchIdInSlot(2)==pocketId);
+            Check("Occupied fish pocket before the tackle (fixture)",pockets>0 && inventory.CatchIdInSlot(TechSlot.FirstPocket)==pocketId);
             yield return ThrowWithPointer();
             yield return Wait("Direct server physics hit transfers ball to the other player",()=>world.HasGoshaBall(peer));
-            Check("Catch stayed in slot 3 and shared ball entered the recipient's next normal pocket",
-                inventory.CatchIdInSlot(2)==pocketId && inventory.HasBallInSlot(3) && !hostInventory.HasBallInSlot(2));
+            Check("Catch stayed in slot 2 and shared ball entered the recipient's next normal pocket",
+                inventory.CatchIdInSlot(TechSlot.FirstPocket)==pocketId && inventory.HasBallInSlot(TechSlot.FirstPocket+1) && !hostInventory.HasBallInSlot(TechSlot.FirstPocket));
             host.LookAtConsole(peer.transform.position);
             yield return Wait("Pet catches and briefly knocks down that specific diver",()=>world.GoshaKnocked(peer),20);
             yield return new WaitForSeconds(.22f);HostShot("gosha-robbery.png");
             Check("Pet is escaping with the single ball",world.Gosha.Mode==GoshaMode.Escaping&&world.Gosha.Ball==GoshaBallMode.Carried);
             yield return Wait("Movement lock released",()=>!world.GoshaKnocked(peer),3);
-            Check("Player survived with unchanged health and cargo, oxygen intact",!peer.IsDead && hp==peer.Health && peer.Oxygen>=oxygen-.1f && pockets==inventory.CatchCount && inventory.CatchIdInSlot(2)==pocketId);
+            Check("Player survived with unchanged health and cargo, oxygen intact",!peer.IsDead && hp==peer.Health && peer.Oxygen>=oxygen-.1f && pockets==inventory.CatchCount && inventory.CatchIdInSlot(TechSlot.FirstPocket)==pocketId);
             yield return Wait("Pet drops ball in a safe deck area",()=>world.Gosha.Ball==GoshaBallMode.Deck,15);
-            Check("Tackle cleared the recipient's ball pocket",!inventory.HasBallInSlot(3));
+            Check("Tackle cleared the recipient's ball pocket",!inventory.HasBallInSlot(TechSlot.FirstPocket+1));
         }
     }
 }

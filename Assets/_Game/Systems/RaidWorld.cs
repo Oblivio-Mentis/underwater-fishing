@@ -250,7 +250,7 @@ namespace Raid
                 diver.SafeDepthBonus=team.TeamValue(SkillLine.Hull)+SkillValue(diver,SkillLine.Pressure);
                 diver.DepthOffset=depth.Value==2?tuning.deepDepth:tuning.shallowDepth;
                 var tool=diver.GetComponent<HarpoonTool>();
-                if(tool!=null) { tool.ReelMultiplier=1+SkillFactor(diver,SkillLine.Reel); tool.SetPocketCapacity(3+SkillValue(diver,SkillLine.Pockets)); if(diver.IsHelpless) tool.DropCargo(); }
+                if(tool!=null) { tool.ReelMultiplier=1+SkillFactor(diver,SkillLine.Reel); tool.SetPocketCapacity(TechSlot.BasePocketCount+SkillValue(diver,SkillLine.Pockets)); if(diver.IsHelpless) tool.DropCargo(); }
             }
             if(Time.unscaledTime>=nextSnapshot) { nextSnapshot=Time.unscaledTime+tuning.snapshotInterval; Publish(); }
             if(Time.unscaledTime>=nextSave) { nextSave=Time.unscaledTime+tuning.autoSaveInterval; Save(); }

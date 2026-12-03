@@ -209,6 +209,10 @@ namespace Raid
                 yield break;
             }
 
+            // Exercise a mixed full inventory, including the reclaimed second slot.
+            Require(host.StoreBall() && host.BallSlot==TechSlot.FirstPocket,"Ball did not take the first ordinary pocket.");
+            host.SelectSlot(0);
+            yield return Wait(()=>host.ActiveSlot==0,3,"Equip harpoon after storing the ball.");
             foreach (var species in new[] { "Needlefish", "Lanternfish", "Needlefish" })
             {
                 Phase("Solo capture / " + species);
@@ -865,7 +869,7 @@ namespace Raid
             float nextPeerSample = 0;
             bool cooperationConfirmed = false;
             while (fish.RequiresPartner ? fish.Mode != FishMode.Captured :
-                host.CatchIdInSlot(2) != capturedId && host.CatchIdInSlot(3) != capturedId && host.CatchIdInSlot(4) != capturedId)
+                !Enumerable.Range(TechSlot.FirstPocket,host.PocketCapacity).Any(slot=>host.CatchIdInSlot(slot)==capturedId))
             {
                 if(FishingReviewRecorder.Enabled)host.Motor.LookAtConsole(fish.transform.position);
                 var phase = fish.Behaviour;

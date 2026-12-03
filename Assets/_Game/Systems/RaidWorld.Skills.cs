@@ -145,7 +145,7 @@ namespace Raid
             if(tool)
             {
                 tool.SyncInventionPockets(profile.pocketStacks);
-                tool.SetPocketCapacity(3+SkillTreeDefinition.Value(profile.skills,SkillLine.Pockets));
+                tool.SetPocketCapacity(TechSlot.BasePocketCount+SkillTreeDefinition.Value(profile.skills,SkillLine.Pockets));
             }
             ApplyProfile(connection,profile.skills,profile.revision);
         }

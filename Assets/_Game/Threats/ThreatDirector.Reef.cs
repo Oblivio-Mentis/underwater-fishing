@@ -259,7 +259,7 @@ namespace Raid
         {
             if (!diver.TryGetComponent<HarpoonTool>(out var inventory)) return false;
             int count = 0;
-            for (int slot = 2; slot < inventory.SlotCount; slot++)
+            for (int slot = TechSlot.FirstPocket; slot < inventory.SlotCount; slot++)
                 if (inventory.CatchIdInSlot(slot) > 0 && ++count >= 3) return true;
             return false;
         }

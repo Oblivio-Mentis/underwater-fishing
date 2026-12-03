@@ -29,7 +29,7 @@ namespace Raid
         int CatchPocket(FishActor fish, byte defenseSpecies = 0)
         {
             if (fish.RequiresPartner || defenseSpecies != 0 || LocalCatchStack <= 1) return FreePocket();
-            for (int slot = 2; slot < SlotCount; slot++)
+            for (int slot = TechSlot.FirstPocket; slot < SlotCount; slot++)
                 if (Pocket(slot).defenseSpecies == 0 && FishInSlot(slot)?.SpeciesId == fish.SpeciesId &&
                     FishCountInSlot(slot) < LocalCatchStack)
                     return slot;

@@ -780,7 +780,7 @@ namespace Raid
             report.Check(!tool.HasDefenseLine && d.DefenseInkAt(remora.position)>.1f && tool.CatchCount==1,
                 $"Reeling tears the attached remora, releases the line and creates one catch and local ink. Line={tool.HasDefenseLine}, catch={tool.CatchCount}, ink={d.DefenseInkAt(remora.position)}, peak={peakTension:0.00}, actors={d.DefenseActorCount}");
             report.Check(tool.ActiveSlot==0 && tool.HarpoonInHands,"Landing the remora fills a pocket without changing the owner's equipped slot.");
-            long remoraCatch=tool.CatchIdInSlot(2);
+            long remoraCatch=tool.CatchIdInSlot(TechSlot.FirstPocket);
             await Awaitable.WaitForSecondsAsync(.36f);
             if(waterAudit)report.Check(waterAudit.InkBursts==initialInk+1,"Exactly one water ink burst follows the actual tear.");
             UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"07-remora-ink.png"));
@@ -886,12 +886,12 @@ namespace Raid
             var shoal=world.container.GetComponentInChildren<WetCargoShoal>();
             var cage=world.container.position;
             string species=DefenseCreatureAssets.Key(DefenseSpecies.Remora);
-            report.Check(catchId>0 && shoal && tool.CatchSpeciesInSlot(2)==species,
+            report.Check(catchId>0 && shoal && tool.CatchSpeciesInSlot(TechSlot.FirstPocket)==species,
                 "The detached remora is stored as its own species in the pocket.");
             host.Teleport(cage+new Vector3(2.14f,-.18f,-.40f));
             host.LookAtConsole(cage);
-            tool.DefenseFixtureSelect(2);
-            await Wait(()=>tool.ActiveSlot==2 && CargoDispatch.CanLoad(world,host),"owner aiming into the cage opening",3);
+            tool.DefenseFixtureSelect(TechSlot.FirstPocket);
+            await Wait(()=>tool.ActiveSlot==TechSlot.FirstPocket && CargoDispatch.CanLoad(world,host),"owner aiming into the cage opening",3);
             report.Check(tool.TrialLoadSelectedCatch(),"The owner can place the remora through the actual cage opening.");
             await Wait(()=>world.Team.cargo.Exists(item=>item.id==catchId && item.species==species) &&
                 shoal.ModelFor(catchId)!=null,"the caught remora reaches the shared cage manifest",3);

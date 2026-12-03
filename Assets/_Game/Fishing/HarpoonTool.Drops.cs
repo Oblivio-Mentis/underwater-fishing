@@ -59,7 +59,7 @@ namespace Raid
             if (HoldingHeavyCatch) { id = HeavyId; return DroppedKind.Catch; }
             if (RaidWorld.Instance?.GoshaBallInHands(Motor) == true) { id = 1; return DroppedKind.Ball; }
             if (ActiveSlot == 0 && HarpoonId > 0) { id = HarpoonId; return DroppedKind.Harpoon; }
-            if (ActiveSlot >= 2 && (id = CatchIdInSlot(ActiveSlot)) > 0) return DroppedKind.Catch;
+            if ((id = CatchIdInSlot(ActiveSlot)) > 0) return DroppedKind.Catch;
             if (InventionInSlot(ActiveSlot).count>0){id=ActiveSlot;return DroppedKind.Invention;}
             return DroppedKind.None;
         }
@@ -100,7 +100,6 @@ namespace Raid
                     UnequipGun();
                     _harpoonId.Value = 0;
                     world.RegisterDrop(DroppedItem.Gun(id, at, transform.eulerAngles.y));
-                    EquipSlot(1);
                     placed = true;
                     break;
                 case DroppedKind.Catch:
@@ -128,12 +127,19 @@ namespace Raid
             FinishFishingLine();
         }
 
-        internal bool CanEquipSalvage => MayHandleItems && CanSelect(1) && !RaidWorld.Instance.IsHoldingGosha(Motor);
+        int SlotForHeavyCargo()
+        {
+            if (EmptySlotSelected) return ActiveSlot;
+            int empty = FreePocket();
+            return empty >= 0 ? empty : ActiveSlot;
+        }
+
+        internal bool CanEquipSalvage => MayHandleItems && CanSelect(ActiveSlot) && !RaidWorld.Instance.IsHoldingGosha(Motor);
 
         internal void EquipSalvageHands()
         {
             if (ActiveSlot == 0) UnequipGun();
-            EquipSlot(1);
+            EquipSlot(SlotForHeavyCargo());
         }
 
         public bool RequestPickup(long id)
@@ -151,7 +157,7 @@ namespace Raid
             if(item.kind==DroppedKind.Invention)
             {
                 int pocket=world.TakeLooseInvention(this,item);
-                if(pocket>=2)EquipSlot(pocket);
+                if(pocket>=TechSlot.FirstPocket)EquipSlot(pocket);
                 return;
             }
             if (item.kind == DroppedKind.Harpoon)
@@ -170,7 +176,7 @@ namespace Raid
                 var fish = item.Fish;
                 if (fish == null) return;
                 bool heavy = fish.RequiresPartner && RaidWorld.Instance?.HasSkill(Motor, SkillLine.UniversalPocket)!=true;
-                int slot=heavy?1:CatchPocket(fish,item.defenseSpecies);
+                int slot=heavy?SlotForHeavyCargo():CatchPocket(fish,item.defenseSpecies);
                 if(slot<0)return;
                 world.RemoveDrop(id);
                 var carried=new PocketItem {species=item.species,id=id,defenseSpecies=item.defenseSpecies,dead=item.dead};
@@ -201,7 +207,7 @@ namespace Raid
             fish=null;cargoId=0;
             if(!MayHandleItems || Motor.IsTrapped || CarriedSalvage || TetherActive || HasBallLine || HasDefenseLine || AssistTarget || CarriedInvention!=null ||
                (!HoldingHeavyCatch && InventionInSlot(ActiveSlot).count>0) ||
-               RaidWorld.Instance.IsHoldingGosha(Motor) || HasBallInSlot(ActiveSlot))return false;
+               RaidWorld.Instance.IsHoldingGosha(Motor) || !HoldingHeavyCatch && HasBallInSlot(ActiveSlot))return false;
             if(HoldingHeavyCatch){fish=HeavySpecies;cargoId=HeavyId;}
             else
             {
@@ -264,8 +270,9 @@ namespace Raid
                 loaded.Add((slot,id));
                 return true;
             }
-            if(HoldingHeavyCatch)Add(1,HeavySpecies,HeavyId);
-            for(int slot=2;slot<SlotCount;slot++)
+            const int carriedInHands = -1;
+            if(HoldingHeavyCatch)Add(carriedInHands,HeavySpecies,HeavyId);
+            for(int slot=TechSlot.FirstPocket;slot<SlotCount;slot++)
             {
                 if (!Add(slot,FishInSlot(slot),CatchIdInSlot(slot))) continue;
                 foreach (var extra in stackedCatch)
@@ -279,7 +286,7 @@ namespace Raid
             }
             foreach(var item in loaded)
             {
-                if(item.slot==1)RemoveHeavy();
+                if(item.slot==carriedInHands)RemoveHeavy();
                 else EmptyPocket(item.slot,false);
                 world.ReleaseLoadedCatchOwner(item.id);
             }
@@ -350,7 +357,7 @@ namespace Raid
         }
 
         internal void StageLiftedForTrial(FishActor fish,long id) => _liftedHeavy.Value=new PocketItem{species=fish.NetworkObject,id=id};
-        internal void StagePocketForTrial(FishActor fish,long id,int slot=2) => SetPocket(slot,new PocketItem {species=fish.NetworkObject,id=id});
+        internal void StagePocketForTrial(FishActor fish,long id,int slot=TechSlot.FirstPocket) => SetPocket(slot,new PocketItem {species=fish.NetworkObject,id=id});
 #endif
         bool pocketTheftShieldUsed;
         internal void RearmPocketShield() => pocketTheftShieldUsed=false;
@@ -365,7 +372,7 @@ namespace Raid
         int FreePocket()
         {
             if(IsServerInitialized && RaidWorld.Instance!=null && !inventionPocketsRestored)return -1;
-            for (int slot = 2; slot < SlotCount; slot++) if (!PocketOccupied(slot)) return slot;
+            for (int slot = TechSlot.FirstPocket; slot < SlotCount; slot++) if (!PocketOccupied(slot)) return slot;
             return -1;
         }
     }

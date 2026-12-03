@@ -59,7 +59,7 @@ namespace Raid.Nereid.Editor
             {
                 var gear=candidate.GetComponent<HarpoonTool>();
                 if(candidate.IsHelpless || candidate.IsTrapped || gear==null || gear.CatchCount!=0 || gear.HookedFish!=null || gear.TetherActive ||
-                    Enumerable.Range(2,gear.PocketCapacity).Any(gear.HasBallInSlot))
+                    Enumerable.Range(TechSlot.FirstPocket,gear.PocketCapacity).Any(gear.HasBallInSlot))
                     throw new InvalidOperationException("Run the probe with living divers and empty hands and pockets.");
                 saved.Add(new SavedDiver{motor=candidate,position=candidate.transform.position,state=DiverState(candidate).Value});
             }

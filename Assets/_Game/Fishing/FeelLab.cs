@@ -221,7 +221,7 @@ namespace Raid
                 yield return null;
             }
             tool.QaHoldOwned(false, 0);
-            bool landed = Enumerable.Range(2, tool.SlotCount - 2).Any(s => tool.CatchIdInSlot(s) == id) || (fish.RequiresPartner && fish.Mode == FishMode.Captured);
+            bool landed = Enumerable.Range(TechSlot.FirstPocket, tool.PocketCapacity).Any(s => tool.CatchIdInSlot(s) == id) || (fish.RequiresPartner && fish.Mode == FishMode.Captured);
             Note((landed ? "landed " : "not landed ") + fish.SpeciesId + " phases: " + string.Join(">", phases));
         }
 

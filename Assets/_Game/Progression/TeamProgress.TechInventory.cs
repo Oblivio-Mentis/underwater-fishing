@@ -6,7 +6,9 @@ namespace Raid
     [Serializable]
     public struct TechSlot
     {
-        public const int PocketCount=8;
+        public const int FirstPocket = 1; // Zero-based hotbar index immediately after the harpoon.
+        public const int BasePocketCount = 4;
+        public const int PocketCount = 9;
         public string kind;
         public int count;
     }

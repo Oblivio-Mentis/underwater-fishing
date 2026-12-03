@@ -121,10 +121,10 @@ namespace Raid
             {
                 long id=team.NewTechCatchId();
                 tool.StagePocketForTrial(specimen,id);
-                tool.SelectSlot(2);
-                await AwaitIndustry(()=>tool.ActiveSlot==2,"Select stocked pocket");
+                tool.SelectSlot(TechSlot.FirstPocket);
+                await AwaitIndustry(()=>tool.ActiveSlot==TechSlot.FirstPocket,"Select stocked pocket");
                 report.Require(UseIndustrialRig(farm,host,"use",Vector3.forward) && farm.brood[i].id==id &&
-                    tool.CatchIdInSlot(2)==0,"Moved breeder "+i+" from the diver's inventory into the nursery.");
+                    tool.CatchIdInSlot(TechSlot.FirstPocket)==0,"Moved breeder "+i+" from the diver's inventory into the nursery.");
             }
             TickIndustrialRig(farm,IndustryPeriod(farm)+.1f);
             report.Require(farm.brood.Count==2 && farm.contents.Count==1,"Auto-care and auto-harvest retained both parents and produced one surplus catch.");

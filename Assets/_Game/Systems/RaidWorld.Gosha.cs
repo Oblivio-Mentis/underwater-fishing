@@ -321,7 +321,7 @@ namespace Raid
             {
                 var holder=CrewMember(pet.Holder);
                 if(Alive(holder) && holder.TryGetComponent<HarpoonTool>(out var tool) &&
-                    tool.BallSlot>=2 && tool.BallSlot<tool.SlotCount)
+                    tool.BallSlot>=TechSlot.FirstPocket && tool.BallSlot<tool.SlotCount)
                 {
                     float stroke=GoshaBallGrip.Stroke(this,pet);
                     float charge=pet.BallWind/255f;

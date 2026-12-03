@@ -165,38 +165,41 @@ namespace Raid.UI
             Active(hotbar, tool != null && !diver.IsDead);
             if (tool == null) return;
             int availableSlots = tool.SlotCount;
+            var salvage = tool.CarriedSalvage;
+            var carriedRig = tool.CarriedInvention;
+            bool heavy = tool.HoldingHeavyCatch;
+            var hand = DialMark(5);
             for (int i = 0; i < slots.Length; i++)
             {
                 var slot = slots[i];
                 bool available = i < availableSlots;
                 Active(slot, available);
                 if (!available) continue;
-                var fish = i >= 2 ? tool.FishInSlot(i) : null;
-                bool ball = tool.HasBallInSlot(i);
-                bool salvage = tool.CarriedSalvage != null && i == 1;
-                var rig = tool.CarriedInvention;
-                bool holdingRig = rig != null && i == 1;
-                var stack = tool.InventionInSlot(i);
-                bool heavy = i == 1 && tool.HoldingHeavyCatch;
-                bool selected = heavy || salvage || holdingRig || i == tool.ActiveSlot && !tool.HandsFull;
-                Sprite item=null;
-                if(holdingRig || stack.count>0){
-                    string key=holdingRig?rig.kind:stack.kind;
-                    item=key switch { "trap"=>DialMark(8), "cage"=>DialMark(9), "basket"=>DialMark(10), _=>PackIcon(key) };
-                }
-                else if(heavy || fish!=null)
+
+                bool selected = i == tool.ActiveSlot;
+                bool carrying = selected && (heavy || salvage || carriedRig != null);
+                var stack = carrying ? default : tool.InventionInSlot(i);
+                var fish = carrying ? null : tool.FishInSlot(i);
+                Sprite item;
+                bool empty = false;
+                if ((carrying && carriedRig != null) || stack.count > 0)
                 {
-                    var species=CatchMark(heavy?tool.CargoSpeciesForLoad:tool.CatchSpeciesInSlot(i));
-                    var plate=UiRoot.Instance.terminal.cardArt;
-                    item=plate?plate.Illustration(species):Art(species);
+                    string key = carrying ? carriedRig.kind : stack.kind;
+                    item = key switch { "trap"=>DialMark(8), "cage"=>DialMark(9), "basket"=>DialMark(10), _=>PackIcon(key) };
                 }
-                else if(salvage)item=DialMark(7);
-                else if(ball)item=PackIcon("Ball");
-                else if(i==0 && tool.OwnsHarpoon)item=DialMark(4);
-                else if(i==1)item=DialMark(5);
-                int count=stack.count>0?stack.count:tool.FishCountInSlot(i);
-                slot.Present(i,selected,item,i==1 && !selected && !salvage && !ball && !heavy && !holdingRig?Quiet:Pearl,
-                    count,stack.count>0 || count>1);
+                else if ((carrying && heavy) || fish)
+                {
+                    var species = CatchMark(carrying ? tool.CargoSpeciesForLoad : tool.CatchSpeciesInSlot(i));
+                    var plate = UiRoot.Instance.terminal.cardArt;
+                    item = plate ? plate.Illustration(species) : Art(species);
+                }
+                else if (carrying && salvage) item = DialMark(7);
+                else if (tool.HasBallInSlot(i)) item = PackIcon("Ball");
+                else if (i == 0 && tool.OwnsHarpoon) item = DialMark(4);
+                else { item = hand; empty = true; }
+
+                int count = carrying ? 0 : stack.count > 0 ? stack.count : tool.FishCountInSlot(i);
+                slot.Present(i, selected, item, empty && !selected ? Quiet : Pearl, count, stack.count > 0 || count > 1);
             }
         }
 

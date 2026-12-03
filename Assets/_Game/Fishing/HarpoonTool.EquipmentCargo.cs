@@ -17,7 +17,7 @@ namespace Raid
                 if(plain.biomass!=cargo.biomass || plain.chitin!=cargo.chitin || plain.offering!=cargo.offering ||
                     plain.scrap!=cargo.scrap || plain.electronics!=cargo.electronics || plain.cargoSize!=cargo.cargoSize)continue;
                 bool heavy = fish.RequiresPartner && RaidWorld.Instance?.HasSkill(Motor, SkillLine.UniversalPocket)!=true;
-                int slot=heavy?1:CatchPocket(fish);
+                int slot=heavy?SlotForHeavyCargo():CatchPocket(fish);
                 if(slot<0 || fish.RequiresPartner && !allowHeavy || commit!=null && !commit())return false;
                 if(cargo.dead)RaidWorld.Instance.RememberBlastCatch(cargo.id);
                 var received=new PocketItem{species=fish.NetworkObject,id=cargo.id,dead=cargo.dead};

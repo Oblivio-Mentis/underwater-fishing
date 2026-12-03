@@ -131,7 +131,7 @@ namespace Raid
             if(accepted)diver.ConfirmInteraction();
             SkillReply(diver.Owner,accepted,reason);
         }
-        const int FirstCargoSlot = 2;
+        const int FirstCargoSlot = TechSlot.FirstPocket;
 
         bool FindStoragePocket(HarpoonTool tool, PlayerProgress profile, string kind, out int slot, out string reason)
         {

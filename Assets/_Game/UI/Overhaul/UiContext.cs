@@ -80,7 +80,7 @@ namespace Raid.UI
             foreach(var other in Players)
             {
                 if(other==Player)continue;var tool=other.GetComponent<HarpoonTool>();
-                if(Harpoon!=null && Harpoon.ActiveSlot<=1 && !Harpoon.HandsFull && !Player.IsHelpless && !other.IsHelpless &&
+                if(Harpoon!=null && Harpoon.CanAssistFromSlot && !Harpoon.HandsFull && !Player.IsHelpless && !other.IsHelpless &&
                     tool!=null && tool.HookedFish!=null && tool.HookedFish.Mode!=FishMode.Captured &&
                     (tool.AssistingDiver==null||tool.AssistingDiver==Player) &&
                     Vector3.Distance(Player.transform.position,other.transform.position)<=Mathf.Min(2.4f,Harpoon.tuning.assistRange))

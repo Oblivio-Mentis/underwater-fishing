@@ -92,9 +92,9 @@ namespace Raid
             report.phase="ordinary inventory fixture";
             var host=localDiver;
             var gear=host.GetComponent<HarpoonTool>();
-            int[] pockets=Enumerable.Range(2,gear.PocketCapacity).ToArray();
-            report.Check(team.rigs.Count==0 && team.techPurchases.Count==0 && pockets.Length==3 &&
-                pockets.All(i=>gear.InventionInSlot(i).count==0),"Fresh diver has three empty, ordinary equipment pockets.");
+            int[] pockets=Enumerable.Range(TechSlot.FirstPocket,gear.PocketCapacity).ToArray();
+            report.Check(team.rigs.Count==0 && team.techPurchases.Count==0 && pockets.Length==TechSlot.BasePocketCount &&
+                pockets.All(i=>gear.InventionInSlot(i).count==0),"Fresh diver has four empty, ordinary equipment pockets.");
             team.goshaMet=team.goshaTamed=true;
             if(threats)threats.enabled=false;
             var trap=TechCatalog.Find("trap");
@@ -106,12 +106,14 @@ namespace Raid
             int limit=view.TechStackLimit("trap");
             report.stackLimit=limit;
             report.Check(limit>1,"The researched trap has an upgraded, multi-item ordinary pocket capacity.");
-            const int ballSlot=2,trapSlot=3,otherSlot=4;
+            const int ballSlot=TechSlot.FirstPocket,trapSlot=3,otherSlot=4;
+            var sampleFish=FishActor.ServerSchool.First(fish=>fish && !fish.RequiresPartner);
+            gear.StagePocketForTrial(sampleFish,team.NewTechCatchId(),2);
             report.fieldSlot=trapSlot+1;
             report.Check(gear.StoreBall() && gear.HasBallInSlot(ballSlot),"The actual ball occupies the first ordinary pocket.");
-            if(!gear.SelectSlot(1) && gear.QaBackgroundPocketSelect(1))
+            if(!gear.SelectSlot(trapSlot) && gear.QaBackgroundPocketSelect(trapSlot))
                 report.backgroundInputRoutes.Add("Select the ordinary free-hands slot");
-            await WaitRackUi(()=>gear.ActiveSlot==1,"ordinary free-hands slot for the rack camera");
+            await WaitRackUi(()=>gear.ActiveSlot==trapSlot && gear.EmptySlotSelected,"ordinary free-hands slot for the rack camera");
             var rack=InventionRackTransform;
             var wideView=rack.position+rack.forward*2.3f+rack.right*.16f-Vector3.up*.63f;
             host.Teleport(wideView);
@@ -343,14 +345,14 @@ namespace Raid
             report.Check(UiRoot.Instance.Page==UiPage.Pause,"Tab during pause left the dialog in control.");
             UiRoot.Instance.ClosePanel();
             var stored=TeamSave.Load(savePath,progression).Player(ProgressKey(host));
-            report.Check(stored?.pocketStacks?.Length==7 && pockets.All(i=>stored.pocketStacks[i-2].count==gear.InventionInSlot(i).count &&
-                stored.pocketStacks[i-2].kind==gear.InventionInSlot(i).kind),
+            report.Check(stored?.pocketStacks?.Length==TechSlot.PocketCount && pockets.All(i=>stored.pocketStacks[i-TechSlot.FirstPocket].count==gear.InventionInSlot(i).count &&
+                stored.pocketStacks[i-TechSlot.FirstPocket].kind==gear.InventionInSlot(i).kind),
                 "Disk reload retains the exact two trap stacks and other item in their ordinary pocket positions.");
 
             report.phase="throwing dynamite from its ordinary slot";
             var profile=team.Player(ProgressKey(host));
             team.techPurchases.Add(new TechPurchase{item="charge",upgrade="unlock",rank=1});
-            profile.pocketStacks[trapSlot-2]=new TechSlot{kind="charge",count=2};
+            profile.pocketStacks[trapSlot-TechSlot.FirstPocket]=new TechSlot{kind="charge",count=2};
             SendProfile(host.Owner,profile);
             Publish();
             host.LookAtConsole(host.transform.position+Vector3.up*.7f+Vector3.forward*14f);
@@ -478,7 +480,7 @@ namespace Raid
             UiRoot.Instance.ClosePanel();
 
             report.phase="autonomous vacuum from the ordinary slot";
-            profile.pocketStacks[trapSlot-2]=new TechSlot{kind="vacuum",count=1};
+            profile.pocketStacks[trapSlot-TechSlot.FirstPocket]=new TechSlot{kind="vacuum",count=1};
             SendProfile(host.Owner,profile);
             Publish();
             Vector3 vacuumSite=default, vacuumObserver=default;
@@ -569,7 +571,7 @@ namespace Raid
             report.Check(true,"One click transfers one actual fish from the shared machine into the ordinary hotbar.");
 
             report.phase="rapid vending clicks before the first parcel arrives";
-            profile.pocketStacks[ballSlot-2]=default;
+            profile.pocketStacks[ballSlot-TechSlot.FirstPocket]=default;
             SendProfile(host.Owner,profile);
             Publish();
             host.Teleport(rack.position+rack.forward*1.77f+rack.right*.23f-Vector3.up*.65f);

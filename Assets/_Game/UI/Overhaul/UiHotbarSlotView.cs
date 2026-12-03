@@ -52,7 +52,7 @@ namespace Raid.UI
             {
                 departureLeft=0;
                 departure.enabled=false;
-                if(initialized && !item && icon.sprite && !MotionOff)
+                if(initialized && icon.sprite && !MotionOff)
                 {
                     departure.sprite=icon.sprite;
                     departure.color=new Color(.83f,.91f,.89f,.42f);
@@ -65,7 +65,7 @@ namespace Raid.UI
                 icon.canvasRenderer.SetAlpha(reveal);
             }
             iconInk=tint;
-            if (count!=previousCount)
+            if (count!=previousCount || showCount && !amount.gameObject.activeSelf)
             {
                 if(showCount) amount.text="×"+count;
                 if(initialized && showCount && !MotionOff)

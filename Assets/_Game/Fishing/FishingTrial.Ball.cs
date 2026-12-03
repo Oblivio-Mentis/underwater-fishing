@@ -55,15 +55,15 @@ namespace Raid
 
             Phase("Reeling with a full ordinary inventory");
             var species=FindObjectsByType<FishActor>().First(f=>f.IsServerInitialized && !f.RequiresPartner);
-            for(int slot=2;slot<host.SlotCount;slot++)host.StagePocketForTrial(species,slot,slot);
+            for(int slot=TechSlot.FirstPocket;slot<host.SlotCount;slot++)host.StagePocketForTrial(species,slot,slot);
             yield return ShootBall();
             Require(host.QaHoldOwned(false,5),"Could not reel to the full inventory.");
             yield return Wait(()=>!host.HasBallLine && world.Gosha.Ball==GoshaBallMode.Deck,6,
                 "Full pockets did not leave the retrieved ball available in the world.");
-            Require(host.QaHoldOwned(false,0) && host.CatchCount==3 && !world.HasGoshaBall(host.Motor) &&
-                Enumerable.Range(2,host.PocketCapacity).All(slot=>host.CatchIdInSlot(slot)==slot),
+            Require(host.QaHoldOwned(false,0) && host.CatchCount==host.PocketCapacity && !world.HasGoshaBall(host.Motor) &&
+                Enumerable.Range(TechSlot.FirstPocket,host.PocketCapacity).All(slot=>host.CatchIdInSlot(slot)==slot),
                 "A full inventory lost a fish or accepted a ball.");
-            for(int slot=2;slot<host.SlotCount;slot++)Require(host.DropOneCatch(),"Could not restore the empty test inventory.");
+            for(int slot=TechSlot.FirstPocket;slot<host.SlotCount;slot++)Require(host.DropOneCatch(),"Could not restore the empty test inventory.");
             Check("Full numbered pockets kept every catch and left the same ball loose after reeling.");
             // Restore the original sightline for the independent shoot-out.
             world.StageBallTrial(spawn);
@@ -111,9 +111,9 @@ namespace Raid
             yield return Shot("ball-hook-water.png");
             yield return ReelBall();
             yield return Pause(.65f);
-            Require(world.HasGoshaBall(host.Motor) && host.HasBallInSlot(2) && host.ActiveSlot==2 && host.CatchCount==0,
+            Require(world.HasGoshaBall(host.Motor) && host.HasBallInSlot(TechSlot.FirstPocket) && host.ActiveSlot==TechSlot.FirstPocket && host.CatchCount==0,
                 "Water retrieval did not place the ball in the normal inventory.");
-            Check("Submerged owner retrieved the same loose ball and retained it in numbered slot 3.");
+            Check("Submerged owner retrieved the same loose ball and retained it in numbered slot 2.");
 
             yield return Shot("ball-in-pocket.png");
 
@@ -123,7 +123,7 @@ namespace Raid
             yield return Wait(()=>world.Gosha.Ball==GoshaBallMode.Deck && ReadClient()?.gosha.Ball==GoshaBallMode.Deck,
                 3,"Q did not release the held ball on both peers.");
             Require(host.HarpoonId==gunId && world.DroppedCount==0 && !host.HasBallLine &&
-                !host.HasBallInSlot(2) && world.Gosha.Thrower<0,"Q did not empty the selected ball pocket without starting fetch.");
+                !host.HasBallInSlot(TechSlot.FirstPocket) && world.Gosha.Thrower<0,"Q did not empty the selected ball pocket without starting fetch.");
             Require(host.SelectSlot(0),"The normal slot selector did not equip the preserved harpoon.");
             yield return Wait(()=>host.HarpoonInHands,3,"The preserved harpoon did not equip.");
             host.Motor.Teleport(world.Gosha.BallPosition-Vector3.forward*3.4f-Vector3.up*.6f);

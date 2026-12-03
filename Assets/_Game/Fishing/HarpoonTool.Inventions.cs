@@ -6,10 +6,10 @@ namespace Raid
     {
         public TechSlot InventionInSlot(int hotbarSlot) => Pocket(hotbarSlot).invention;
 
-        // Saved indices are zero-based pockets. The hotbar reserves slots 0 and 1 for the gun and hands.
+        // Saved indices are zero-based pockets. Only the harpoon precedes the pockets on the hotbar.
         internal void SyncInventionPockets(TechSlot[] saved)
         {
-            if(!IsServerInitialized || saved==null || pockets.Count!=MaximumSlots-2)return;
+            if(!IsServerInitialized || saved==null || pockets.Count!=TechSlot.PocketCount)return;
             for(int i=0;i<pockets.Count;i++)
             {
                 var item=pockets[i];
@@ -25,7 +25,7 @@ namespace Raid
 
         internal bool CanFitInvention(int hotbarSlot,string kind,int limit)
         {
-            if(hotbarSlot<2 || hotbarSlot>=SlotCount || hotbarSlot-2>=pockets.Count ||
+            if(hotbarSlot<TechSlot.FirstPocket || hotbarSlot>=SlotCount || hotbarSlot-TechSlot.FirstPocket>=pockets.Count ||
                 limit<=0 || string.IsNullOrEmpty(kind))return false;
             if(IsServerInitialized && RaidWorld.Instance!=null && !inventionPocketsRestored)return false;
             var item=Pocket(hotbarSlot);
@@ -36,7 +36,7 @@ namespace Raid
         internal int FindInventionPocket(string kind,int limit)
         {
             int empty=-1;
-            for(int slot=2;slot<SlotCount;slot++)
+            for(int slot=TechSlot.FirstPocket;slot<SlotCount;slot++)
             {
                 if(!CanFitInvention(slot,kind,limit))continue;
                 if(InventionInSlot(slot).count>0)return slot;

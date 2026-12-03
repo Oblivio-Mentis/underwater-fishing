@@ -332,8 +332,8 @@ namespace Raid
             Plate("F12");
             if(!fish.RequiresPartner)
             {
-                long landed=host.CatchIdInSlot(2);
-                Require(landed>0 && landed==fish.CargoId && host.SelectSlot(2),"Landed fish is missing from its real inventory slot.");
+                long landed=host.CatchIdInSlot(TechSlot.FirstPocket);
+                Require(landed>0 && landed==fish.CargoId && host.SelectSlot(TechSlot.FirstPocket),"Landed fish is missing from its real inventory slot.");
                 yield return Wait(()=>vfxEye.GetComponentsInChildren<CatchFishModel>().Any(model=>model.CargoId==landed),3,"Held catch identity is missing.");
                 host.Motor.Teleport(ClearCamera(GalleryWater,3.5f)-Vector3.up*.6f);
                 host.Motor.LookAtConsole(GalleryWater+Vector3.up*1.3f);
@@ -346,9 +346,9 @@ namespace Raid
                     yield return Pause(.40f);if(CargoDispatch.CanLoad(world,host.Motor))break;
                 }
                 Require(CargoDispatch.CanLoad(world,host.Motor),"Cage opening occluded.");
-                long id=host.CatchIdInSlot(2);
+                long id=host.CatchIdInSlot(TechSlot.FirstPocket);
                 var count=world.Team.cargo.Count;
-                host.SelectSlot(2);yield return Pause(.14f);
+                host.SelectSlot(TechSlot.FirstPocket);yield return Pause(.14f);
                 Require(host.QaPrimaryOwned(),"Catch pocket rejected LMB at cage.");
                 yield return Wait(()=>world.Team.cargo.Any(c=>c.id==id) && world.Team.cargo.Count>count,4,"Pocket catch failed to enter cage.");
                 // Stay on the water side of the mesh after the real LMB deposit and frame the remaining swimmer.

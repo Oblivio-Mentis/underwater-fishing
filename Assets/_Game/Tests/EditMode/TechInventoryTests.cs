@@ -170,8 +170,8 @@ namespace Raid.Tests
             Assert.That(team.CanTakeTechFromRack(null,"charge",0,out _),Is.False);
             Assert.That(team.CanTakeTechFromRack(new PlayerProgress{key="one"},"charge",0,out _),Is.False);
             Assert.That(team.CanTakeTechFromRack(owner,"charge",-1,out _),Is.False);
-            Assert.That(team.CanTakeTechFromRack(owner,"charge",8,out _),Is.False);
-            Assert.That(team.CanTakeTechFromRack(owner,"charge",7,out _),Is.True);
+            Assert.That(team.CanTakeTechFromRack(owner,"charge",TechSlot.PocketCount,out _),Is.False);
+            Assert.That(team.CanTakeTechFromRack(owner,"charge",TechSlot.PocketCount-1,out _),Is.True);
             Assert.That(team.CanTakeTechFromRack(owner,"cage",0,out _),Is.False);
             Assert.That(team.CanTakeTechFromRack(owner,"charge",0,out _),Is.True);
             Assert.That(owner.revision,Is.Zero);Assert.That(owner.pocketStacks.All(s=>s.count==0));
@@ -179,6 +179,37 @@ namespace Raid.Tests
             Assert.That(team.CanTakeTechFromRack(owner,"charge",0,out _),Is.False);
             Assert.That(owner.revision,Is.Zero);Assert.That(team.teamRevision,Is.Zero);
             Assert.That(team.rigs,Is.Empty);Assert.That(team.Treasury,Is.EqualTo(default(MaterialCost)));
+        }
+
+        [Test] public void SchemaTenKeepsItemsOnTheirNumberKeysAndFreesTheSecondSlot()
+        {
+            string path=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".json");
+            try
+            {
+                var team=Team("charge");
+                var diver=team.RegisterPlayer("diver");
+                team.schemaVersion=10;
+                diver.pocketStacks=new TechSlot[8];
+                diver.pocketStacks[0]=new TechSlot{kind="charge",count=1};
+                diver.pocketStacks[7]=new TechSlot{kind="charge",count=1};
+                WriteEnvelope(path,JsonUtility.ToJson(team));
+                var migrated=TeamSave.Load(path);
+                var slots=migrated.Player("diver").pocketStacks;
+                Assert.That(slots.Length,Is.EqualTo(9));
+                Assert.That(slots[0].count,Is.Zero);
+                Assert.That(slots[1].count,Is.EqualTo(1));
+                Assert.That(slots[8].count,Is.EqualTo(1));
+                var owner=migrated.Player("diver");
+                Assert.That(migrated.DropPocketInvention(owner,8,"charge",Vector3.zero,0,()=>true,out _));
+                Assert.That(migrated.StoreTechInSlot(owner,migrated.rigs.Single().serial,0,1,()=>true,out _));
+                Assert.That(slots[0].kind,Is.EqualTo("charge"));
+                Assert.That(slots[8].count,Is.Zero);
+                TeamSave.Save(path,migrated);
+                var restored=TeamSave.Load(path).Player("diver").pocketStacks;
+                Assert.That(restored.Select(slot=>(slot.kind ?? "",slot.count)),
+                    Is.EqualTo(slots.Select(slot=>(slot.kind ?? "",slot.count))));
+            }
+            finally{File.Delete(path);File.Delete(path+".bak");}
         }
 
         [Test] public void SchemaFiveMigratesUntouchedProgressAndWallet()
@@ -196,7 +227,7 @@ namespace Raid.Tests
                 Assert.That(migrated.schemaVersion,Is.EqualTo(TeamProgress.CurrentSchema));
                 var crew=migrated.Player("legacy");
                 Assert.That(crew.revision,Is.EqualTo(8));
-                Assert.That(crew.pocketStacks.Length,Is.EqualTo(8));
+                Assert.That(crew.pocketStacks.Length,Is.EqualTo(TechSlot.PocketCount));
                 Assert.That(crew.OccupiedPocketExtent,Is.Zero);
                 Assert.That(migrated.Treasury,Is.EqualTo(old.Treasury));
                 Assert.That(migrated.rigs,Is.Empty);

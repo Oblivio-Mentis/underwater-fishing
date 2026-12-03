@@ -64,14 +64,14 @@ namespace Raid.UI
             var hooked=owner?owner.HookedFish:null;
             if(owner && owner.TryHookedDefense(out var predator))
             {
-                if(assist)return new HudHint(Mark.Glove,new(tool.ActiveSlot==1?Key.Left:Key.E,"Стабилизировать напарника"))
-                    .BoundTo(tool.ActiveSlot==1?tool.FireBinding:tool.AssistBinding).At(assist.transform,Vector3.up*.45f);
+                if(assist)return new HudHint(Mark.Glove,new(tool.EmptySlotSelected?Key.Left:Key.E,"Стабилизировать напарника"))
+                    .BoundTo(tool.EmptySlotSelected?tool.FireBinding:tool.AssistBinding).At(assist.transform,Vector3.up*.45f);
                 return new(Mark.Spear,new(Key.Left,"Подтягивать"),new(Key.R,"Освободить трос"));
             }
             if(hooked && hooked.Mode>=FishMode.Hooked && hooked.Mode<=FishMode.Tired)
             {
-                if(assist)return new HudHint(Mark.Glove,new(tool.ActiveSlot==1?Key.Left:Key.E,"Стабилизировать напарника"))
-                    .BoundTo(tool.ActiveSlot==1?tool.FireBinding:tool.AssistBinding).At(assist.transform,Vector3.up*.45f);
+                if(assist)return new HudHint(Mark.Glove,new(tool.EmptySlotSelected?Key.Left:Key.E,"Стабилизировать напарника"))
+                    .BoundTo(tool.EmptySlotSelected?tool.FireBinding:tool.AssistBinding).At(assist.transform,Vector3.up*.45f);
                 if(hooked.SoloTow || hooked.RequiresPartner && hooked.HookCount<2)
                     return new(Mark.Spear,new(Key.R,"Освободить трос"),note:"Нужен второй гарпун");
                 if(hooked.RequiresPartner)
@@ -128,7 +128,7 @@ namespace Raid.UI
                 case UiInteraction.Loot when !tool.HandsFull:
                     return new HudHint(Mark.Crate,new(Key.E,"Взять обеими руками")).At(c.AimedLoot.transform,c.LootContact);
                 case UiInteraction.Assist:
-                    return new HudHint(Mark.Glove,new(tool.ActiveSlot==1?Key.Left:Key.E,"Удерживать напарника")).BoundTo(tool.ActiveSlot==1?tool.FireBinding:tool.AssistBinding).At(c.AssistTarget.transform,Vector3.up*.45f);
+                    return new HudHint(Mark.Glove,new(tool.EmptySlotSelected?Key.Left:Key.E,"Удерживать напарника")).BoundTo(tool.EmptySlotSelected?tool.FireBinding:tool.AssistBinding).At(c.AssistTarget.transform,Vector3.up*.45f);
                 case UiInteraction.Cargo:
                     return new HudHint(Mark.Crate,new(Key.E,c.HasCargo && c.View?.hoistPhase==HoistPhase.Loading?"Загрузить и открыть клеть":"Осмотреть клеть")).AtPoint(world.CargoLoadingPosition,-2);
                 case UiInteraction.Terminal:

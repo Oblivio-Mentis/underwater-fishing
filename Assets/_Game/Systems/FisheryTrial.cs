@@ -221,7 +221,7 @@ namespace Raid
             Check(visible && aimed.id==id,"owner sight targets the dropped catch (wanted "+id+", sight "+aimed.id+", available "+tool.CanPickUp(drop)+")");
             // The two QA player windows run in the background. Submit the same owner RPC as E without an OS focus dependency.
             tool.FisheryTrialPickup(id);
-            yield return Wait("dropped fish in owner's inventory",()=>Enumerable.Range(2,tool.PocketCapacity).Any(slot=>tool.CatchIdInSlot(slot)==id),10);
+            yield return Wait("dropped fish in owner's inventory",()=>Enumerable.Range(TechSlot.FirstPocket,tool.PocketCapacity).Any(slot=>tool.CatchIdInSlot(slot)==id),10);
             Check(!Enumerable.Range(0,world.DroppedCount).Any(i=>world.DroppedAt(i).id==id),"pickup retires exactly the same world drop");
             report.chargeCatch=id;
         }
@@ -485,8 +485,8 @@ namespace Raid
                 world.PublishFisheryTrial();
                 var guest=peer.GetComponent<HarpoonTool>();
                 yield return Wait("guest observes and takes one vacuum fish",()=>!vacuum.contents.Any(item=>item.id==id) &&
-                    Enumerable.Range(2,guest.PocketCapacity).Any(slot=>guest.CatchIdInSlot(slot)==id),25);
-                Check(!Enumerable.Range(2,host.GetComponent<HarpoonTool>().PocketCapacity)
+                    Enumerable.Range(TechSlot.FirstPocket,guest.PocketCapacity).Any(slot=>guest.CatchIdInSlot(slot)==id),25);
+                Check(!Enumerable.Range(TechSlot.FirstPocket,host.GetComponent<HarpoonTool>().PocketCapacity)
                         .Any(slot=>host.GetComponent<HarpoonTool>().CatchIdInSlot(slot)==id),
                     "The independent guest received the identified specimen exactly once; the host did not receive a copy.");
             }

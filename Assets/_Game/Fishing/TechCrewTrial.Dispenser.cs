@@ -11,16 +11,16 @@ namespace Raid
 {
     internal sealed partial class TechCrewTrial
     {
-        // Public hotbar indices: 0 harpoon, 1 hands, 2+ real inventory pockets.
-        const int ChargePocket=2,CagePocket=3,FishPocket=4;
+        // Occupy two pockets with catches around the equipment to exercise a full mixed inventory.
+        const int ChargePocket=TechSlot.FirstPocket,CagePocket=3,FishPocket=4;
         HarpoonTool Gear => local.GetComponent<HarpoonTool>();
         static string StackEntry(TechSlot slot)=>(slot.kind??"")+"/"+slot.count;
         static string InventoryDigest(PlayerProgress profile) =>
             profile.revision+"|"+string.Join("|",profile.pocketStacks.Select(StackEntry));
         string OwnerInventoryDigest() => world.LocalProgress.revision+"|"+
-            string.Join("|",Enumerable.Range(2,HarpoonTool.MaximumSlots-2).Select(i=>StackEntry(Gear.InventionInSlot(i))));
-        bool OtherOwnerPocketsIntact() => Enumerable.Range(2,Gear.PocketCapacity).All(i=>
-            Host && i==2?Gear.InventionInSlot(i).kind=="trap" && Gear.InventionInSlot(i).count==1:Gear.InventionInSlot(i).count==0);
+            string.Join("|",Enumerable.Range(TechSlot.FirstPocket,TechSlot.PocketCount).Select(i=>StackEntry(Gear.InventionInSlot(i))));
+        bool OtherOwnerPocketsIntact() => Enumerable.Range(TechSlot.FirstPocket,Gear.PocketCapacity).All(i=>
+            Host && i==TechSlot.FirstPocket?Gear.InventionInSlot(i).kind=="trap" && Gear.InventionInSlot(i).count==1:Gear.InventionInSlot(i).count==0);
 
         IEnumerator SelectGuestPocket(int slot)
         {
@@ -118,13 +118,14 @@ namespace Raid
                 Assert(UI.QaClickReticle(),"Host left-clicked the physical trap cell through its normal reticle.");
 
                 yield return Wait("host's trap reached its own ordinary hotbar",()=>
-                    Gear.InventionInSlot(2).kind=="trap" && Gear.InventionInSlot(2).count==1 && world.RackParcelCount==0);
+                    Gear.InventionInSlot(TechSlot.FirstPocket).kind=="trap" && Gear.InventionInSlot(TechSlot.FirstPocket).count==1 && world.RackParcelCount==0);
                 Assert(OtherOwnerPocketsIntact(),"The host received its own trap in its first ordinary pocket.");
                 var peer=DiverMotor.ServerDivers.Single(d=>d && d.OwnerId==PeerId);
                 var peerGear=peer.GetComponent<HarpoonTool>();
                 Assert(peerGear.SlotCount==5 && peerGear.StoreBall() && peerGear.BallSlot==ChargePocket,
-                    "The guest's actual ball occupies the first pocket of its three-pocket ordinary inventory.");
+                    "The guest's actual ball occupies the first pocket of its four-pocket ordinary inventory.");
                 var species=FishActor.ServerSchool.First(f=>f && !f.RequiresPartner);
+                peerGear.StagePocketForTrial(species,world.Team.NewTechCatchId(),2);
                 peerGear.StagePocketForTrial(species,world.Team.NewTechCatchId(),FishPocket);
                 peer.Teleport(rackAt);
                 var beside=rackAt-rack.right*.75f+rack.forward*.22f;
@@ -137,7 +138,7 @@ namespace Raid
                     "The airborne guest parcel consumes the team allowance before any pocket receives it.");
                 yield return RejectRackRequest("cage","Another owner with free pockets cannot claim that reserved cage",RaidWorld.VendorTeamLimitReason);
                 local.Teleport(screen.position-screen.forward*1.71f+screen.right*.64f-Vector3.up*.38f);
-                yield return Wait("guest observed refusal with cage, ball and fish filling its three pockets",()=>Has("guest-full"));
+                yield return Wait("guest observed refusal with cage, ball and fish filling its pockets",()=>Has("guest-full"));
                 peerGear.RemoveBall();
                 Mark("free-charge-pocket");
                 yield return StageMissedParcel(peer,rack);

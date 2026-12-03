@@ -170,7 +170,7 @@ namespace Raid
                 while (Time.time - caught < 60f)
                 {
                     var tool = diver.GetComponent<HarpoonTool>();
-                    report.pocketsWithId = Enumerable.Range(2, tool.PocketCapacity).Count(i => tool.CatchIdInSlot(i) == report.cargoId);
+                    report.pocketsWithId = Enumerable.Range(TechSlot.FirstPocket, tool.PocketCapacity).Count(i => tool.CatchIdInSlot(i) == report.cargoId);
                     if (report.pocketsWithId > 0 || world.Gosha.Mode == GoshaMode.GoingHome || world.Gosha.Mode == GoshaMode.Resting) break;
                     if (Vector3.Distance(diver.transform.position, world.Gosha.Position) > 6f) diver.Teleport(Receiver());
                     yield return null;

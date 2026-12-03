@@ -132,7 +132,8 @@ namespace Raid
             var inventionStack=equipment.InventionInSlot(displaySlot);
             string heldKind=ball||cuddling||displayedHeavy||grip||panelPress||releaseStroke>0||inventionStack.count<=0
                 ?null:inventionStack.kind;
-            var caught=ball||cuddling||salvage!=null||heldKind!=null?null:displayedHeavy?equipment.CarriedFish:equipment.FishInSlot(displaySlot);
+            var caught=displayedHeavy ? (equipment.HoldingHeavyCatch ? equipment.CarriedFish : null) : equipment.FishInSlot(displaySlot);
+            if(ball || cuddling || salvage!=null || heldKind!=null) caught=null;
             long nextId=caught==null?0:displayedHeavy?equipment.HeldCargoId:equipment.CatchIdInSlot(displaySlot);
             UpdateFish(caught?displayedHeavy?caught.SpeciesId:equipment.CatchSpeciesInSlot(displaySlot):null,nextId,equipment.CatchIsDead(displaySlot,displayedHeavy));
             stride.Advance(actor,Time.deltaTime);

@@ -87,14 +87,14 @@ namespace Raid
                 host.Teleport(center+new Vector3(2.14f,-.18f,-.40f));
                 host.LookAtConsole(center);
                 tool.StagePocketForTrial(species,pocketCatch);
-                Check(tool.SelectSlot(2),"Select the real Needlefish in the filled pocket.");
-                await Until(()=>tool.ActiveSlot==2 && tool.HeldCargoId==pocketCatch && CargoDispatch.CanLoad(world,host),"Aim and cargo ready");
+                Check(tool.SelectSlot(TechSlot.FirstPocket),"Select the real Needlefish in the filled pocket.");
+                await Until(()=>tool.ActiveSlot==TechSlot.FirstPocket && tool.HeldCargoId==pocketCatch && CargoDispatch.CanLoad(world,host),"Aim and cargo ready");
                 await Until(()=>host.GetComponentInChildren<Camera>().GetComponentsInChildren<CatchFishModel>()
                     .Any(model=>model.CargoId==pocketCatch),"Hands display this catch ID");
                 await SecondaryPress();
-                Check(tool.CatchIdInSlot(2)==pocketCatch && !world.Team.cargo.Any(item=>item.id==pocketCatch),"RMB aims without loading the selected catch");
+                Check(tool.CatchIdInSlot(TechSlot.FirstPocket)==pocketCatch && !world.Team.cargo.Any(item=>item.id==pocketCatch),"RMB aims without loading the selected catch");
                 await PrimaryPress();
-                await Until(()=>tool.CatchIdInSlot(2)==0 && world.Team.cargo.Any(item=>item.id==pocketCatch),"Owned LMB transfers the same pocket catch");
+                await Until(()=>tool.CatchIdInSlot(TechSlot.FirstPocket)==0 && world.Team.cargo.Any(item=>item.id==pocketCatch),"Owned LMB transfers the same pocket catch");
                 Check(world.DroppedCount==0,"Valid LMB in the cage creates no duplicate world drop.");
                 Check(world.Team.LoadCargo(stock[1],world.progression),"Staged "+stock[1].species+" #"+stock[1].id);
                 host.Teleport(start);
