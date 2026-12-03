@@ -66,6 +66,7 @@ namespace Raid.UI
             child.transform.SetParent(panel,false);
             var text=child.AddComponent<TextMeshProUGUI>();
             text.font=font;
+            text.fontWeight=FontWeight.Medium;
             text.fontSize=size;
             text.fontStyle=FontStyles.Normal;
             text.richText=false;

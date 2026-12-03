@@ -36,16 +36,16 @@ namespace Raid.UI
                     Vector2.one*(ledger?49:26));
                 if(ledger)
                 {
-                    var label=UiKit.Label(card.transform,"Resource name",Labels[i].ToUpperInvariant(),16,Tints[i]);
+                    var label=UiKit.Label(card.transform,"Resource name",Labels[i].ToUpperInvariant(),16,Tints[i],FontWeight.Regular);
                     Stretch(label.rectTransform,71,12,39,60);
                     label.textWrappingMode=TextWrappingModes.NoWrap;
-                    amounts[i]=UiKit.Label(card.transform,"Balance","—",28);
+                    amounts[i]=UiKit.Label(card.transform,"Balance","—",28,weight:FontWeight.SemiBold);
                     amounts[i].fontStyle=FontStyles.Bold;
                     Stretch(amounts[i].rectTransform,71,12,5,42);
                 }
                 else
                 {
-                    amounts[i]=UiKit.Label(card.transform,"Amount","",17,Tints[i]);
+                    amounts[i]=UiKit.Label(card.transform,"Amount","",17,Tints[i],FontWeight.SemiBold);
                     Stretch(amounts[i].rectTransform,32,5,1,32);
                     amounts[i].textWrappingMode=TextWrappingModes.NoWrap;
                     amounts[i].enableAutoSizing=true;

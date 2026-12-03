@@ -94,7 +94,7 @@ namespace Raid.UI
             At(navigation,Vector2.right,Vector2.right,-32,18,278,300);
             At(radarDial,Center,Center,0,12,270,270);
             At(depth.rectTransform,Center,Center,0,-136,236,28);
-            Type(depth,21,FontWeight.Medium,TextAlignmentOptions.Center,Pearl);
+            Type(depth,21,FontWeight.SemiBold,TextAlignmentOptions.Center,Pearl);
             foreach(var label in cardinals)Type(label,18,FontWeight.Medium,TextAlignmentOptions.Center,Pearl);
             At(cycle,Vector2.one,Vector2.one,-36,-23,250,138);
             At(normalFeeding,Vector2.one,Vector2.one,0,0,210,65);
@@ -103,25 +103,25 @@ namespace Raid.UI
             heading.margin=Vector4.zero;
             heading.overflowMode=TextOverflowModes.Overflow;
             Type(heading,20,FontWeight.Medium,TextAlignmentOptions.MidlineRight,Quiet);
-            Type(foodReserve,21,FontWeight.Medium,TextAlignmentOptions.MidlineLeft,Pearl);
+            Type(foodReserve,21,FontWeight.SemiBold,TextAlignmentOptions.MidlineLeft,Pearl);
             foodReserve.enableAutoSizing=true;
             foodReserve.fontSizeMin=16; foodReserve.fontSizeMax=21;
             At(minimum.rectTransform,Vector2.one,Vector2.one,-84,-25,115,35);
             At(maximum.rectTransform,Vector2.one,Vector2.one,0,-25,78,35);
-            Type(minimum,27,FontWeight.Medium,TextAlignmentOptions.MidlineRight,Pearl);
-            Type(maximum,27,FontWeight.Medium,TextAlignmentOptions.MidlineRight,Pearl);
+            Type(minimum,27,FontWeight.SemiBold,TextAlignmentOptions.MidlineRight,Pearl);
+            Type(maximum,27,FontWeight.SemiBold,TextAlignmentOptions.MidlineRight,Pearl);
             At(stock.rectTransform,Vector2.one,Vector2.one,0,-69,82,30);
             At(stockIcon.rectTransform,Vector2.one,Vector2.one,-85,-68,34,30);
-            Type(stock,21,FontWeight.Medium,TextAlignmentOptions.MidlineLeft,Pearl);
+            Type(stock,21,FontWeight.SemiBold,TextAlignmentOptions.MidlineLeft,Pearl);
             stock.enableAutoSizing=true;
             stock.fontSizeMin=16; stock.fontSizeMax=21;
             stockIcon.sprite=DialMark(6);
             stockIcon.color=Quiet;
             At(urgentFeeding,Vector2.one,Vector2.one,0,0,232,64);
             At(urgentCaption.rectTransform,Vector2.one,Vector2.one,0,2,225,34);
-            Type(urgentCaption,20,FontWeight.Medium,TextAlignmentOptions.MidlineRight,UiTheme.Amber);
+            Type(urgentCaption,20,FontWeight.Bold,TextAlignmentOptions.MidlineRight,UiTheme.Amber);
             At(urgentValue.rectTransform,Vector2.one,Vector2.one,0,-23,139,47);
-            Type(urgentValue,31,FontWeight.Medium,TextAlignmentOptions.MidlineRight,UiTheme.Amber);
+            Type(urgentValue,31,FontWeight.Bold,TextAlignmentOptions.MidlineRight,UiTheme.Amber);
             urgentCaption.overflowMode=urgentValue.overflowMode=TextOverflowModes.Overflow;
             At(urgentIcon.rectTransform,Vector2.one,Vector2.one,-123,-32,26,26);
             cycle.Find("Shade").gameObject.SetActive(false);
@@ -142,7 +142,7 @@ namespace Raid.UI
             At(track.rectTransform,Vector2.zero,Vector2.zero,44,15,168,7);
             track.color=new Color(.28f,.38f,.37f,.72f);
             At(value.rectTransform,Vector2.zero,Vector2.zero,222,2,75,31);
-            Type(value,23,FontWeight.Medium,TextAlignmentOptions.MidlineLeft,Pearl);
+            Type(value,23,FontWeight.SemiBold,TextAlignmentOptions.MidlineLeft,Pearl);
         }
 
         void LayoutCycleCounts(bool ordinary)

@@ -276,7 +276,7 @@ namespace Raid.Nereid.Editor
             var instrument = go.AddComponent<NereidInstrument>();
             instrument.console = station;
             var text = Child(station.screenAnchor,"Live readout",Vector3.back*.022f).gameObject.AddComponent<TextMeshPro>();
-            text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/PTSans-SDF.asset");
+            text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/Jura/Jura-Regular.asset");
             text.alignment = TextAlignmentOptions.Center;
             text.rectTransform.sizeDelta = station.screenSize*.91f;
             text.fontSize = 1.30f;

@@ -17,7 +17,8 @@ namespace Raid.UI
 
         double displayed, peakRate;
         int target, lastDisplayed, lastRemaining;
-        float previewLeft, elapsed, settled;
+        float previewLeft, elapsed, settled, entrance;
+        internal float EntranceOffset => 9f * (1f - entrance);
         bool food;
         string gainPrefix;
 
@@ -55,8 +56,11 @@ namespace Raid.UI
             int remaining = target - (int)displayed;
             // Keep the ramp when more of the same resource arrives mid-transfer.
             peakRate = Math.Max(peakRate, remaining * 1.65 / Math.Max(.05, transfer));
-            opacity.alpha = 1;
-            if (!active) gameObject.SetActive(true);
+            if (!active)
+            {
+                entrance = opacity.alpha = 0;
+                gameObject.SetActive(true);
+            }
             widthSample = WidthSample(after) + gainPrefix + WidthSample(remaining) + "</color>";
             lastDisplayed = lastRemaining = -1;
             Draw();
@@ -78,6 +82,12 @@ namespace Raid.UI
 
         internal void Advance(float dt, bool reduceMotion, float hold, float fade)
         {
+            if (entrance < 1f)
+            {
+                entrance = reduceMotion ? 1f : Mathf.MoveTowards(entrance, 1f, dt / fade);
+                opacity.alpha = Mathf.SmoothStep(0f, 1f, entrance);
+            }
+            else if (settled == 0) opacity.alpha = 1f;
             if (previewLeft > 0)
             {
                 previewLeft -= dt;
@@ -94,7 +104,7 @@ namespace Raid.UI
             settled += dt;
             if (settled <= hold) return;
             if (reduceMotion || settled >= hold + fade) gameObject.SetActive(false);
-            else opacity.alpha = 1f - (settled - hold) / fade;
+            else opacity.alpha = 1f - Mathf.SmoothStep(0f, 1f, (settled - hold) / fade);
         }
 
         string Format(int value) => food ? TeamProgress.FoodText(value) : UiNumber.Integer(value);

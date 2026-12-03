@@ -247,7 +247,7 @@ namespace Raid.Nereid.Editor
         {
             var go=Group("Route function / "+text,parent,position);
             var label=go.gameObject.AddComponent<TextMeshPro>();
-            label.font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/PTSans-SDF.asset");
+            label.font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/Jura/Jura-Regular.asset");
             label.text=text;label.fontSize=size*10;label.color=color;label.alignment=TextAlignmentOptions.Center;
             label.textWrappingMode=TextWrappingModes.NoWrap;label.overflowMode=TextOverflowModes.Overflow;
             label.rectTransform.sizeDelta=bounds;label.ForceMeshUpdate();

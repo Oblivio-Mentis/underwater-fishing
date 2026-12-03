@@ -38,9 +38,9 @@ namespace Raid.UI
             Tile(edge);
             var inside=Panel(edge.transform,"Surface",UiTheme.Steel,true);Tile(inside);Fill(inside.rectTransform,2);return inside.rectTransform;
         }
-        public static TMP_Text Label(Transform parent,string name,string value,float size=22,Color? color=null)
+        public static TMP_Text Label(Transform parent,string name,string value,float size=22,Color? color=null,FontWeight weight=FontWeight.Medium)
         {
-            var r=Node(parent,name);var label=r.gameObject.AddComponent<TextMeshProUGUI>();label.font=Font;label.text=value;label.fontSize=size;
+            var r=Node(parent,name);var label=r.gameObject.AddComponent<TextMeshProUGUI>();label.font=Font;label.fontWeight=weight;label.text=value;label.fontSize=size;
             label.color=color??UiTheme.Text;label.raycastTarget=false;label.textWrappingMode=TextWrappingModes.Normal;
             label.overflowMode=TextOverflowModes.Overflow;label.margin=Vector4.zero;
             label.enableAutoSizing=true;label.fontSizeMin=Mathf.Min(16,size);label.fontSizeMax=size;return label;
@@ -66,7 +66,7 @@ namespace Raid.UI
             var colors=button.colors;colors.normalColor=Color.white;colors.highlightedColor=new Color(1.22f,1.25f,1.25f);colors.pressedColor=new Color(.72f,.78f,.8f);
             colors.selectedColor=new Color(1.18f,1.2f,1.1f);colors.disabledColor=new Color(.46f,.52f,.55f,.75f);colors.fadeDuration=.08f;button.colors=colors;
             var edge=image.gameObject.AddComponent<Outline>();edge.effectColor=UiTheme.Edge;edge.effectDistance=new Vector2(1,-1);
-            var text=Label(image.transform,"Caption",caption,22,primary?UiTheme.Steel:UiTheme.Text);Fill(text.rectTransform,10);text.alignment=TextAlignmentOptions.Center;
+            var text=Label(image.transform,"Caption",caption,22,primary?UiTheme.Steel:UiTheme.Text,FontWeight.SemiBold);Fill(text.rectTransform,10);text.alignment=TextAlignmentOptions.Center;
             image.gameObject.AddComponent<UiButtonFeedback>().primary=primary;
             Size(image,height,flexibleWidth:1);if(clicked!=null)button.onClick.AddListener(clicked);return button;
         }

@@ -37,13 +37,6 @@ namespace Raid.Nereid
             {
                 if(authored.dispatch) authored.dispatch.Initialize(world,authored.transform);
                 authored.lights??=new MaterialPropertyBlock();
-                foreach(var label in authored.GetComponentsInChildren<TMP_Text>(true))
-                {
-                    if(label.name!="Button engraving")continue;
-                    label.fontSize=.064f;
-                    label.textWrappingMode=TextWrappingModes.NoWrap;
-                    break;
-                }
                 return authored;
             }
             var basket=world.container.Find("RAID010 cargo basket");
@@ -195,7 +188,10 @@ namespace Raid.Nereid
             label.transform.SetParent(parent,false);label.transform.localPosition=at;
             label.transform.localRotation=Quaternion.LookRotation(Vector3.left);
             label.rectTransform.sizeDelta=rect;label.alignment=TextAlignmentOptions.Center;label.font=font;
-            label.isOrthographic=false;label.fontSize=size*10;label.color=new Color(.84f,.91f,.94f);
+            label.isOrthographic=false;label.fontSize=size*10;
+            label.fontSizeMax=label.fontSize;label.fontSizeMin=label.fontSize*.55f;
+            label.textWrappingMode=TextWrappingModes.NoWrap;label.enableAutoSizing=true;label.fontWeight=FontWeight.SemiBold;
+            label.color=new Color(.84f,.91f,.94f);
             return label;
         }
 

@@ -25,7 +25,7 @@ namespace Raid.UI.Editor
             var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             if(scene.path!=ScenePath)throw new InvalidOperationException("Factory installation is limited to InterfaceVerticalSlice.unity");
             if(scene.isDirty)throw new InvalidOperationException("Save the interface scene before installing the factory");
-            font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/PTSans-SDF.asset");
+            font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/Jura/Jura-Regular.asset");
             if(font==null)throw new InvalidOperationException("Install the RAID011 UI/font before the factory");
             EnsureFolder(AssetsPath);EnsureFolder(AssetsPath+"/Meshes");EnsureFolder(AssetsPath+"/Materials");
             InitMaterials();

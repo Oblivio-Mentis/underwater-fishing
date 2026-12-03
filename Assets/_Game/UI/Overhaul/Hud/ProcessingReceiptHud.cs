@@ -33,7 +33,7 @@ namespace Raid.UI
                 return false;
             }
         }
-        internal const float StateHeight = 76f, ReceiptHeight = 0f;
+        const float StateHeight = 76f;
         internal static float TopInset(UiRoot app) =>
             app.toastPanel && app.toastPanel.gameObject.activeSelf ? 54f : 20f;
 
@@ -109,7 +109,8 @@ namespace Raid.UI
             foreach (var row in rows)
             {
                 if (!row.gameObject.activeSelf) continue;
-                if (row.Root.anchoredPosition != at) row.Root.anchoredPosition = at;
+                var position = at + Vector2.right * row.EntranceOffset;
+                if (row.Root.anchoredPosition != position) row.Root.anchoredPosition = position;
                 if (!Mathf.Approximately(row.Root.rect.width, widthNeeded))
                     row.Root.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, widthNeeded);
                 row.Advance(Time.unscaledDeltaTime, App.Settings.reduceInterfaceMotion, holdSeconds, fadeSeconds);

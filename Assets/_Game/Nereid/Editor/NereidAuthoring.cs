@@ -276,7 +276,7 @@ namespace Raid.Nereid.Editor
                 if(station.kind==ShipConsoleKind.Feed||station.kind==ShipConsoleKind.Process||station.screenAnchor==null)continue;
                 var previous=station.screenAnchor.Find("Live idle instrument");if(previous!=null)Object.DestroyImmediate(previous.gameObject);
                 var go=new GameObject("Live idle instrument");go.transform.SetParent(station.screenAnchor,false);go.transform.localPosition=new Vector3(0,0,-.012f);
-                var text=go.AddComponent<TMPro.TextMeshPro>();text.font=AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/PTSans-SDF.asset");
+                var text=go.AddComponent<TMPro.TextMeshPro>();text.font=AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/Jura/Jura-Regular.asset");
                 text.fontSize=1.2f;text.color=new Color(.3f,.83f,.83f);text.alignment=TMPro.TextAlignmentOptions.Center;text.textWrappingMode=TMPro.TextWrappingModes.NoWrap;
                 text.rectTransform.sizeDelta=station.DisplaySize*.89f;
                 text.text="NEREID";text.overflowMode=TMPro.TextOverflowModes.Ellipsis;stations.Add(station);labels.Add(text);

@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.TextCore.LowLevel;
 using UnityEngine.UI;
 
 namespace Raid.UI.Editor
@@ -42,19 +41,8 @@ namespace Raid.UI.Editor
             AuthorSettings(view);
         }
 
-        static TMP_FontAsset SettingsFont()
-        {
-            const string dir="Assets/_Game/UI/Overhaul/Fonts/", path=dir+"Lato-Light-Settings.asset";
-            var asset=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
-            if(asset)return asset;
-            asset=TMP_FontAsset.CreateFontAsset(AssetDatabase.LoadAssetAtPath<Font>(dir+"Lato-Light.ttf"),90,9,GlyphRenderMode.SDFAA,512,512,AtlasPopulationMode.Dynamic,false);
-            string glyphs=UiText.SettingsHeading+UiText.PictureGroup+UiText.SoundGroup+UiText.CameraGroup+UiText.ExtraGroup+" ";
-            if(!asset.TryAddCharacters(glyphs,out string missing))throw new System.Exception("Settings typeface missing "+missing);
-            asset.atlasPopulationMode=AtlasPopulationMode.Static;AssetDatabase.CreateAsset(asset,path);
-            AssetDatabase.AddObjectToAsset(asset.material,asset);
-            foreach(var atlas in asset.atlasTextures)AssetDatabase.AddObjectToAsset(atlas,asset);
-            EditorUtility.SetDirty(asset);return asset;
-        }
+        static TMP_FontAsset SettingsFont() =>
+            AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(JuraFontAuthoring.Directory + "Jura-Bold.asset");
         // Positions follow the approved 1920 × 1080 layout, measured from its upper-left corner.
         static void At(RectTransform rect,float x,float y,float width,float height)
         {
@@ -103,7 +91,13 @@ namespace Raid.UI.Editor
                 var r=Node(content,UiText.SettingLabels[i],Vector2.zero,Vector2.zero);At(r,0,heights[i]-159,840,48);
                 var row=page.rows[i]=r.gameObject.AddComponent<UiSettingRowView>();
                 row.caption=Label(r,"Label",UiText.SettingLabels[i],29,6,24,414);
-                if(i==12)row.caption.fontSize=26;
+                if(i==12)
+                {
+                    row.caption.fontSize=26;
+                    row.caption.fontSizeMax=26;
+                    row.caption.fontSizeMin=20;
+                    row.caption.enableAutoSizing=true;
+                }
                 if(i<4 || i==14){
                     Button Arrow(bool right){
                         var h=Image(r,right?"Next":"Previous",null,Color.clear,Vector2.zero,Vector2.zero,true);
