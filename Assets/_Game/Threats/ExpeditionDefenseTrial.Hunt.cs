@@ -83,7 +83,7 @@ namespace Raid
                 break;
             }
             report.Check(placed && !diver.IsInside,"The diver is fishing in exposed water 34 m from the bay.");
-            bool warned=false,windup=false,tongue=false;
+            bool targeted=false,windup=false,tongue=false;
             int hunter=0;
             float firstDistance=0,closest=float.PositiveInfinity;
             double logAt=0;
@@ -97,14 +97,14 @@ namespace Raid
                     if(hunter==0 && actor.huntedOwnerPlusOne!=diver.OwnerId+1)continue;
                     float range=Vector3.Distance(actor.position,diver.transform.position);
                     if(hunter==0){hunter=actor.id;firstDistance=range;}
-                    warned|=d.RaidHunterTargets(diver.OwnerId) && UI.HudWarnings.AttackNearby(ui) && !diver.IsTrapped;
+                    targeted|=d.RaidHunterTargets(diver.OwnerId) && !diver.IsTrapped;
                     windup|=actor.pose==AttackerPose.Windup && actor.tongueAim!=Vector3.zero;
                     tongue|=actor.pose==AttackerPose.Tongue;
                     closest=Mathf.Min(closest,range);
                     diver.LookAtConsole(actor.position);
                     if(d.DefenseClock>=logAt)
                     {
-                        Debug.Log($"[NaturalHunt] wave {actor.group} hunter {actor.id} {actor.pose} range {range:F1} m, warning {warned}.");
+                        Debug.Log($"[NaturalHunt] wave {actor.group} hunter {actor.id} {actor.pose} range {range:F1} m, targeted {targeted}.");
                         logAt=d.DefenseClock+1;
                     }
                 }
@@ -112,7 +112,7 @@ namespace Raid
             },"a spontaneous sortie found and captured the diver",95);
             report.Check(hunter>0 && diver.RaidCaptive==hunter && d.Defense.phase==DefensePhase.Assault && !d.Defense.breached,
                 $"A naturally promoted squid caught the exterior diver with an intact field. Hunter {hunter}, wave {d.Defense.wave}, budget {d.Defense.budget}.");
-            report.Check(warned && windup && tongue,$"Personal HUD warning, visible windup and tongue preceded the grip. Range {firstDistance:F1} to {closest:F1} m.");
+            report.Check(targeted && windup && tongue,$"Hunter targeting, visible windup and tongue preceded the grip. Range {firstDistance:F1} to {closest:F1} m.");
             var grabbed=diver.transform.position;
             await Wait(()=>Vector3.Distance(diver.transform.position,grabbed)>1.0f,"the grip physically displaces the diver",4);
             report.Check(diver.CanBreakRaidGrip && Vector3.Distance(grabbed,d.DefenseCenter)>22,

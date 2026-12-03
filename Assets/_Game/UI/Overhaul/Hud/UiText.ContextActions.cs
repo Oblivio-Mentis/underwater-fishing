@@ -151,7 +151,7 @@ namespace Raid.UI
                 return new(Mark.Submarine,note:caption);
             }
             bool raidNearby=c.DefendingReservoir && (c.Threats.WavePosition-player.transform.position).sqrMagnitude<15*15;
-            if(raidNearby || !player.IsInside && HudWarnings.AttackNearby(c))
+            if(raidNearby || !player.IsInside && PredatorAttackingNearby(c))
             {
                 if(tool.HarpoonInHands)return new(Mark.Jaw,new(Key.Left,"Выстрелить в хищника",tool.FireBinding),new(Key.Right,"Прицелиться"));
                 if(tool.OwnsHarpoon)return new(Mark.Spear,new(Key.One,"Взять гарпун",tool.FirstSlotBinding));
@@ -160,6 +160,18 @@ namespace Raid.UI
             string orders=world.GoshaTrainingHint(player);
             if(!string.IsNullOrEmpty(orders))return Training(world,orders);
             return default;
+        }
+
+        static bool PredatorAttackingNearby(UiContext context)
+        {
+            var threats = context.Threats;
+            if (!threats) return false;
+            if (threats.RaidHunterTargets(context.Player.OwnerId)) return true;
+            if (!threats.Reef.Active) return false;
+            Vector3 here = context.Player.transform.position;
+            if (ReefHabitats.InShelter(here)) return false;
+            var reef = threats.Reef;
+            return threats.OceanAttackNear(here, context.Player.OwnerId) || (threats.AnglerStage == ThreatDirector.HuntStage.Pursuit && (threats.AnglerPosition - here).sqrMagnitude < 169) || reef.Deep && reef.EelPhase == 2 && (reef.Eel - here).sqrMagnitude < 49;
         }
 
         static HudHint InstalledEquipment(UiContext c,TechRig rig)
@@ -277,7 +289,6 @@ namespace Raid.UI
                 HudWarnings.Signal.Down=>("Нужна помощь","Дождитесь напарника",Mark.Helmet,true),
                 HudWarnings.Signal.Hypoxia=>("Гипоксия","Доберитесь до сухого отсека"+(p.AirReserveSpent&&p.AirReserveCooldown>0?" · резерв через "+p.AirReserveCooldown+" с":""),Mark.Bottle,true),
                 HudWarnings.Signal.Impact=>("Получен удар","Уходите в укрытие",Mark.Shield,true),
-                HudWarnings.Signal.Attack=>("Хищник атакует рядом","Смените направление",Mark.Jaw,true),
                 HudWarnings.Signal.Reserve=>("Аварийный воздух",Mathf.CeilToInt(p.AirReserveRemaining)+" с до истощения резерва",Mark.Bottle,false),
                 HudWarnings.Signal.CriticalPressure=>("Опасное давление","Поднимитесь выше",Mark.Shield,true),
                 HudWarnings.Signal.Pressure=>("Давление растёт","Уменьшите глубину",Mark.Shield,false),
@@ -287,7 +298,6 @@ namespace Raid.UI
                         DefensePhase.Encirclement=>("Стая приближается","Следите за прожекторами",Mark.Shield,true),
                         DefensePhase.Resolution when c.Threats.Defense.breached=>
                             ("Щит разрушен","Перехватите воров с рыбой",Mark.Jaw,true),
-                        DefensePhase.Resolution=>("Хищники отступают","Улов под защитой",Mark.Shield,false),
                         _=>("Атака на щит","Защитите улов гарпуном",Mark.Shield,true)
                     }
                     :("Атака на резервуар","Защитите улов гарпуном",Mark.Jaw,true)

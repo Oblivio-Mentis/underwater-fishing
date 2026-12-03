@@ -148,7 +148,8 @@ namespace Raid.UI
             if (raid && raid.Defense.phase != seenDefensePhase)
             {
                 seenDefensePhase = raid.Defense.phase;
-                if (seenDefensePhase != DefensePhase.Idle && !string.IsNullOrEmpty(raid.Message)) App.Toast(raid.Message, seenDefensePhase != DefensePhase.Recovery);
+                var notice = raid.Defense.PhaseNotice;
+                if (notice.Length > 0) App.Toast(notice, seenDefensePhase != DefensePhase.Recovery);
             }
             if (raid && !raid.DefenseActive && wave && !previousWave && !Root.gameObject.activeInHierarchy) App.Toast(UiText.HudWave + ". " + UiText.HudWaveHint, true);
             if (!wave && previousWave) App.Toast(UiText.HudWaveEnded);

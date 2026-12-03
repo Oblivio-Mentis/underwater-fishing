@@ -7,7 +7,7 @@ namespace Raid.UI
 {
     public sealed class HudWarnings : UiView
     {
-        internal enum Signal { None, Hypoxia, Reserve, Pressure, CriticalPressure, Attack, Impact, Wave, Trap, Down }
+        internal enum Signal { None, Hypoxia, Reserve, Pressure, CriticalPressure, Impact, Wave, Trap, Down }
         readonly float[] nextPulse = new float[(int)Signal.Down + 1];
         public RectTransform safe, card;
         public HudWarningEdges edges;
@@ -108,23 +108,15 @@ namespace Raid.UI
             if (player.IsHypoxic) return Signal.Hypoxia;
             if (now < hurtUntil) return Signal.Impact;
             if (player.AirReserveRemaining > 0) return Signal.Reserve;
-            if (!player.IsInside && AttackNearby(context)) return Signal.Attack;
             if (DiverMotor.PressureEnabled && !player.IsInside && player.PressureStress >= player.tuning.stressDanger) return Signal.CriticalPressure;
-            if (context.DefendingReservoir && (!context.Threats.DefenseActive || context.Threats.DefenseAlarm)) return Signal.Wave;
+            if (context.DefendingReservoir)
+            {
+                var defense = context.Threats.Defense;
+                if (!context.Threats.DefenseActive || defense.phase is DefensePhase.Encirclement or DefensePhase.Assault ||
+                    defense.phase == DefensePhase.Resolution && defense.breached) return Signal.Wave;
+            }
             if (DiverMotor.PressureEnabled && !player.IsInside && player.PressureStress >= player.tuning.stressWarning) return Signal.Pressure;
             return Signal.None;
-        }
-
-        internal static bool AttackNearby(UiContext context)
-        {
-            var threats = context.Threats;
-            if (!threats) return false;
-            if (threats.RaidHunterTargets(context.Player.OwnerId)) return true;
-            if (!threats.Reef.Active) return false;
-            Vector3 here = context.Player.transform.position;
-            if (ReefHabitats.InShelter(here)) return false;
-            var reef = threats.Reef;
-            return threats.OceanAttackNear(here, context.Player.OwnerId) || (threats.AnglerStage == ThreatDirector.HuntStage.Pursuit && (threats.AnglerPosition - here).sqrMagnitude < 169) || reef.Deep && reef.EelPhase == 2 && (reef.Eel - here).sqrMagnitude < 49;
         }
 
         internal void Animate()

@@ -337,13 +337,13 @@ namespace Raid
         {
             if(!IsServerInitialized || !DefenseActive || Defense.breached)return;
             nextGroupAt=DefenseClock+1;
-            AdvanceDefense(DefensePhase.Assault,"Защищайте поле с уловом!");
+            AdvanceDefense(DefensePhase.Assault);
         }
 
         internal void DefenseFixtureEnd()
         {
             if(IsServerInitialized && DefenseActive)
-                AdvanceDefense(DefensePhase.Resolution,Defense.breached?"Перехватите улов.":"Стая отступает.");
+                AdvanceDefense(DefensePhase.Resolution);
         }
 
         internal bool DefenseFixtureBegin(float deficit,int food)

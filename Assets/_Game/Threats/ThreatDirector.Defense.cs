@@ -23,6 +23,14 @@ namespace Raid
             public Vector3 impactPoint, approachStart, approachEnd, sortieFocusPoint;
             public bool breached, provoked, formingSortie;
             public float Ratio => maximum>0?Mathf.Clamp01(integrity/maximum):1;
+            internal string PhaseNotice => phase switch
+            {
+                DefensePhase.Encirclement => "Стая приближается. Следите за прожекторами!",
+                DefensePhase.Assault => "Защищайте поле с уловом!",
+                DefensePhase.Resolution when breached => "Поле разрушено! Перехватите воров с рыбой.",
+                DefensePhase.Recovery when breached => "Генераторы восстанавливают поле.",
+                _ => string.Empty
+            };
         }
 
         public struct AttackerSnapshot
@@ -232,9 +240,7 @@ namespace Raid
             withdrawingEscorts.Clear();
             oppositeCounterFlank=false;
             if(!withdrawing && !record.resolutionComplete)FishActor.ScatterFromDefense(DefenseCenter,19f,3.5f,depthTier);
-            SetDefenseMessage(record.resolutionComplete?"Генераторы восстанавливают поле.":
-                record.breached?"Поле разрушено! Перехватите воров с рыбой.":withdrawing?"Стая отходит. Улов сохранён.":
-                record.provoked?"Рёв кракена. Стая идёт к подлодке!":string.Empty);
+            SetDefenseMessage(Defense.PhaseNotice);
         }
 
         void SelectDefenseApproach(int seed,out Vector3 start,out Vector3 end)
@@ -361,7 +367,7 @@ namespace Raid
             state.Value=current;
         }
 
-        void AdvanceDefense(DefensePhase phase,string text)
+        void AdvanceDefense(DefensePhase phase)
         {
             var current=Defense;
             current.phase=phase;
@@ -374,7 +380,7 @@ namespace Raid
             }
             if(phase==DefensePhase.Recovery)current.blackoutFadeAt=current.phaseAt+defenseTuning.blackoutHoldSeconds;
             defenseState.Value=current;
-            SetDefenseMessage(text);
+            SetDefenseMessage(current.PhaseNotice);
         }
 
         void TickDefense(float dt)
@@ -393,18 +399,18 @@ namespace Raid
             switch(snapshot.phase)
             {
                 case DefensePhase.Warning:
-                    if(now>=snapshot.assaultAt-defenseTuning.encirclementSeconds)AdvanceDefense(DefensePhase.Encirclement,"Стая приближается. Следите за прожекторами!");
+                    if(now>=snapshot.assaultAt-defenseTuning.encirclementSeconds)AdvanceDefense(DefensePhase.Encirclement);
                     break;
                 case DefensePhase.Encirclement:
                     if(now>=snapshot.assaultAt)
                     {
                         nextGroupAt=now;
-                        AdvanceDefense(DefensePhase.Assault,"Защищайте поле с уловом!");
+                        AdvanceDefense(DefensePhase.Assault);
                     }
                     break;
                 case DefensePhase.Assault:
                     if(age>=defenseTuning.maximumAssaultSeconds || activeRaid.spent>=activeRaid.budget && AssaultActorCount()==0)
-                        AdvanceDefense(DefensePhase.Resolution,"Стая отходит. Улов сохранён.");
+                        AdvanceDefense(DefensePhase.Resolution);
                     else if(now>=nextGroupAt)
                     {
                         TickSorties(now);
@@ -414,7 +420,7 @@ namespace Raid
                     if(AssaultActorCount()==0)
                     {
                         activeRaid.resolutionComplete=true;
-                        AdvanceDefense(DefensePhase.Recovery,snapshot.breached?"Генераторы восстанавливают поле.":"Улов защищён. Стая рассеивается.");
+                        AdvanceDefense(DefensePhase.Recovery);
                         RaidWorld.Instance?.ArchiveDefense();
                     }
                     break;
@@ -909,7 +915,7 @@ namespace Raid
             {
                 if(!a.data.ocean && a.hooks.Count==0 && a.data.victim<0)SetPose(a,AttackerPose.Carry,0);
             }
-            AdvanceDefense(DefensePhase.Resolution,"Поле разрушено! Перехватите воров с рыбой.");
+            AdvanceDefense(DefensePhase.Resolution);
             world.ArchiveDefense();
         }
 
