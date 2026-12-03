@@ -14,13 +14,18 @@ namespace Raid.Nereid.Editor
 
         public static void Apply(Transform ship)
         {
-            if (ship.Find(Assembly)) return;
             var factory = Object.FindObjectsByType<FactoryVisuals>()
                 .Single(f => f.gameObject.scene == ship.gameObject.scene);
             var supports = ship.Find("Separation manifold and support skids");
             var lanes = factory.processingLanes;
             if (!supports || lanes.Length != 4 || !factory.processRoute || !factory.processRoute.destination)
                 throw new InvalidOperationException("The finished four-lane separation workshop must be installed first.");
+            var installed = ship.Find(Assembly);
+            if (installed)
+            {
+                FitReceiver(ship, installed, factory.processRoute);
+                return;
+            }
 
             var banks = lanes.GroupBy(l => l.spout.GetComponentInParent<ProcessorDriveVisual>())
                 .OrderBy(b => ship.InverseTransformPoint(b.First().cutter.position).z).ToArray();
@@ -79,7 +84,38 @@ namespace Raid.Nereid.Editor
             factory.processorGrinder.position = lanes[1].cutter.position;
             Save(factory.processorIntake);
             Save(factory.processorGrinder);
+            FitReceiver(ship, assembly, factory.processRoute);
             Physics.SyncTransforms();
+        }
+
+        static void FitReceiver(Transform ship, Transform parent, NereidPipeRoute pipe)
+        {
+            const string label = "Bolted two-way pressure head";
+            if (parent.Find(label)) return;
+            var end = ship.InverseTransformPoint(pipe.destination.transform.position);
+            var axis = (end - ship.InverseTransformPoint(pipe.WorldPoint(.985f))).normalized;
+            var side = Vector3.Cross(Vector3.up,axis).normalized;
+            if (side.sqrMagnitude < .01f) side = Vector3.right;
+            var up = Vector3.Cross(axis,side).normalized;
+            var distance = pipe.transform.TransformVector(Vector3.right*pipe.radius).magnitude;
+            float radius = ship.InverseTransformVector(ship.right*distance).magnitude;
+            var mesh = new ShipSectionMesh(parent, Vector3.zero, label, end);
+            var blue = Finish("Atlantic blue pressure steel");
+            var graphite = Finish("Graphite forged frames");
+            var silver = Finish("Machined titanium");
+            var front = end+axis*(radius*.68f);
+            mesh.Tube(blue,end-axis*.055f,front,radius*1.03f,radius*.85f,12);
+            mesh.Tube(graphite,front,front+axis*.035f,radius*.88f,-1,12);
+            mesh.Tube(silver,front+axis*.035f,front+axis*.056f,radius*.78f,-1,12);
+            mesh.Tube(blue,front+axis*.056f,front+axis*.078f,radius*.63f,-1,12);
+            for (int i=0;i<6;i++)
+            {
+                float t = (i+.5f)*Mathf.PI/3;
+                var radial = Mathf.Cos(t)*up+Mathf.Sin(t)*side;
+                var a = front+axis*.056f+radial*(radius*.70f);
+                mesh.Tube(graphite,a,a+axis*.019f,.017f,-1,6);
+            }
+            mesh.Store(Root+"Meshes/ServiceDeckMillReceiver.asset");
         }
 
         static void BuildChute(Transform parent, int bank, Vector3 outlet, Vector3 discharge, Vector3[] beltHeads)
