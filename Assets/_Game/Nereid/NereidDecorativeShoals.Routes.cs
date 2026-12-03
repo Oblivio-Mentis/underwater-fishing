@@ -62,9 +62,10 @@ namespace Raid.Nereid
             // Amortize sweeps against the generated static geometry. No per-fish physics.
             if(coastalRoutes.Count>=target || routeAttempt>=target*8)return;
             int id=routeAttempt++;
+            var bank = id == 0 ? routeLayout.BerthFishCircuit : null;
             if(!RouteSite(routeLayout,id,out var site,out var axis))return;
             float radius=Mathf.Lerp(7,18,Next(routeRandom));
-            if(ReefLayout.HullDistance(site)<radius+6 || site.magnitude>routeLayout.Settings.radius-radius)return;
+            if (bank == null && (ReefLayout.HullDistance(site)<radius+6 || site.magnitude>routeLayout.Settings.radius-radius)) return;
             foreach(var other in coastalRoutes)
             {
                 var delta=new Vector2(other.center.x-site.x,other.center.z-site.y);
@@ -80,9 +81,22 @@ namespace Raid.Nereid
             {
                 float t=i*(2*Mathf.PI/Samples);
                 var p=site+axis*(Mathf.Cos(t)*radius)+side*((Mathf.Sin(t)+.24f*Mathf.Sin(2*t+phase))*width);
+                // A small group feeds in the upper water along the same bank, above
+                // the catchable fish. All other schools follow their usual benthic routes.
+                Vector3 bankPoint = default;
+                if (bank != null)
+                {
+                    float cursor = i * bank.anchors.Length / (float)Samples;
+                    int current = (int)cursor;
+                    bankPoint = Vector3.Lerp(bank.anchors[current], bank.anchors[(current + 1) % bank.anchors.Length], cursor - current);
+                    p = new Vector2(bankPoint.x, bankPoint.z);
+                }
                 var origin=new Vector3(p.x,bounds.max.y+2,p.y);
                 if(!coast.Bed.Raycast(new Ray(origin,Vector3.down),out var floor,bounds.size.y+4))return;
-                samples[i]=floor.point+Vector3.up*(lift+Mathf.Sin(t+phase)*1.25f);
+                float waterline = bank != null
+                    ? Mathf.Max(floor.point.y + RouteClearance + 1f, bankPoint.y + 5.4f)
+                    : floor.point.y + lift;
+                samples[i] = new Vector3(p.x, waterline + Mathf.Sin(t + phase) * 1.25f, p.y);
             }
 
             // Round each terrain-following bend before testing the full school envelope.
@@ -108,11 +122,15 @@ namespace Raid.Nereid
             float length=0;
             for(int i=0;i<route.Length;i++)length+=Vector3.Distance(route[i],route[(i+1)%route.Length]);
             float speed=Mathf.Lerp(1.7f,3.8f,Next(routeRandom))*2*Mathf.PI/length;
-            bool silverSchool=id%3!=0;
+            bool silverSchool=bank != null || id%3!=0;
             var mesh=silverSchool?coastalSilverMesh:coastalSlateMesh;
             if(!mesh || mesh.subMeshCount!=1)return;
+            float turn = Next(routeRandom) > .5f ? speed : -speed;
+            int members = routeRandom.Next(20,MaxSchoolSize+1);
+            float size = Next(routeRandom);
             var school=new School(1,mesh,silverSchool?silver:slate,center,new Vector3(radius,3,width),
-                Next(routeRandom)>.5f?speed:-speed,phase,108,routeRandom.Next(20,MaxSchoolSize+1),Mathf.Lerp(.16f,.31f,Next(routeRandom)))
+                turn,phase,108,bank != null ? Mathf.Clamp(members / 3, 7, 13) : members,
+                bank != null ? Mathf.Lerp(.46f,.66f,size) : Mathf.Lerp(.16f,.31f,size))
             {
                 route=route,length=length,
                 width=id%3==0?.57f:id%3==1?1.13f:.88f,
@@ -144,7 +162,15 @@ namespace Raid.Nereid
         bool RouteSite(ReefLayout layout,int id,out Vector2 site,out Vector2 axis)
         {
             site=default;axis=Vector2.right;
-            // Guarantee early fish traffic along the way out of the airlock.
+            if (id == 0 && layout.BerthFishCircuit != null)
+            {
+                var anchors = layout.BerthFishCircuit.anchors;
+                var middle = (anchors[0] + anchors[anchors.Length / 2]) * .5f;
+                site = new Vector2(middle.x, middle.z);
+                axis = layout.Current(site).normalized;
+                return true;
+            }
+            // Seed traffic along the way out of the airlock.
             if(id<4 && layout.Zones.Count>0)
             {
                 var zone=layout.Zones[id%Mathf.Min(2,layout.Zones.Count)];

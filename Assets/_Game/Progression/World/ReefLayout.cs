@@ -277,6 +277,7 @@ namespace Raid.World
         public readonly List<Feature> BerthShoulders = new();
         public readonly List<LootNode> Loot = new();
         public readonly List<ZonePlan> Zones = new();
+        public ZonePlan BerthFishCircuit { get; private set; }
         public readonly List<Vector3> PatrolAnchors = new(), DarkSpots = new();
         public Vector2 FirstFork { get; private set; }
         ReefFault stationTributary;
@@ -1436,11 +1437,17 @@ namespace Raid.World
                 var at = anchors[i];
                 if (HullDistance(at) < 15f || AtCargoBerth(at, 5f) ||
                     at.magnitude > Settings.radius - 6f || InPassage(at, 2f)) return;
-                route[i] = OnBed(at, i == 3 || i == 4 ? 5.3f : 4.1f);
+                // Pelagic fish cruise above the bank lip. A deep fault may cut the outer
+                // bed tens of metres below the berth, while its fish still feed in midwater.
+                float across = Mathf.InverseLerp(outer, inside, at.x);
+                float midwater = Settings.plateauHeight + Mathf.Lerp(-3.5f, 7f, across);
+                route[i] = OnBed(at, 4.1f);
+                route[i].y = Mathf.Max(route[i].y, midwater);
                 top = Mathf.Max(top, route[i].y);
             }
             zone.anchors = route;
             zone.ceiling = top + 7f;
+            BerthFishCircuit = zone;
         }
 
         // ---- Life ---------------------------------------------------------------------------
