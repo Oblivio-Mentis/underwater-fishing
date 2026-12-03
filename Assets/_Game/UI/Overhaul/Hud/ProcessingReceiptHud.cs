@@ -36,17 +36,24 @@ namespace Raid.UI
                 return;
             }
             float appear = Mathf.SmoothStep(0, 1, (now - displayedAt) / .28f);
-            float advance = Mathf.SmoothStep(0, 1, sinceUpdate / .55f);
+            float advance = App.Settings.reduceInterfaceMotion ? 1 : Mathf.SmoothStep(0, 1, sinceUpdate / .55f);
             fade.alpha = UiInputGate.MonitorLook ? 0 : appear * Mathf.Clamp01((HoldSeconds - sinceUpdate) / .52f);
             panel.anchoredPosition = new Vector2(-42 + 36 * (1 - appear), -125);
             for (int i = 0; i < rows.Length; i++)
             {
                 if (!rows[i].gameObject.activeSelf) continue;
-                int from = MaterialStrip.Amount(previous, i);
+                int from = rows[i].startBalance;
                 int to = MaterialStrip.Amount(current, i);
                 int value = (int)System.Math.Round(from + (to - from) * (double)advance);
-                Set(rows[i].balance, UiNumber.Integer(from) + "  →  " + UiNumber.Integer(value));
+                if (rows[i].shownBalance != value) RenderBalance(i, value, to);
             }
+        }
+
+        void RenderBalance(int index, int value, int total)
+        {
+            rows[index].shownBalance = value;
+            Set(rows[index].balance, UiNumber.Integer(value));
+            Set(rows[index].addition, value < total ? "+" + UiNumber.Integer(total - value) + " г" : "");
         }
 
         void Credit(MaterialCost yield, MaterialCost before, MaterialCost after, bool fromSalvage)
@@ -67,9 +74,11 @@ namespace Raid.UI
             for (int i = 0; i < rows.Length; i++)
             {
                 int delta = MaterialStrip.Amount(current, i) - MaterialStrip.Amount(previous, i);
+                bool wasVisible = merge && rows[i].gameObject.activeSelf;
                 Active(rows[i], delta > 0);
                 if (delta <= 0) continue;
-                Set(rows[i].addition, "+" + UiNumber.Integer(delta) + " г");
+                rows[i].startBalance = wasVisible ? rows[i].shownBalance : MaterialStrip.Amount(before, i);
+                RenderBalance(i, rows[i].startBalance, MaterialStrip.Amount(after, i));
                 visible++;
             }
             panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 79 + visible * 37);

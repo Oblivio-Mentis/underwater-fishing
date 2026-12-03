@@ -61,7 +61,8 @@ namespace Raid.UI
                 if(width>0 && height>0) Screen.SetResolution(width,height,FullScreenMode.Windowed);
                 await Delay(1.2f);
                 if(ui.Page==UiPage.Pause)ui.ClosePanel();
-                if(mode=="audio01") await VoiceSettings();
+                if(mode.StartsWith("exit-")) await ReviewExit();
+                else if(mode=="audio01") await VoiceSettings();
                 else if(mode.StartsWith("settings-"))await VerifySettings();
                 else if(mode.StartsWith("coop") || mode.StartsWith("loss"))await Crew();
                 else await Solo();
@@ -221,7 +222,7 @@ namespace Raid.UI
             using var canvas=ProfilerRecorder.StartNew(ProfilerCategory.Render,"Canvas.BuildBatch");
             using var cpu=ProfilerRecorder.StartNew(ProfilerCategory.Internal,"Main Thread");
             var timing=new FrameTiming[1];
-            using var pause=ProfilerRecorder.StartNew(ProfilerCategory.Scripts,stage=="settings"?"IGUI04.SettingsPresentation":"IGUI03.PauseMenu");
+            using var pause=ProfilerRecorder.StartNew(ProfilerCategory.Scripts,stage=="exit"?"IGUI06.ExitPresentation":stage=="settings"?"IGUI04.SettingsPresentation":"IGUI03.PauseMenu");
             var data=new double[100,8];
             for(int i=0;i<100;i++)
             {
@@ -335,7 +336,7 @@ namespace Raid.UI
             else
             {
                 ui.ShowPage(UiPage.Pause);await Delay(.3f);choices[2].onClick.Invoke();await Delay(.35f);await Shot("confirm-exit");
-                ui.confirmationView.accept.onClick.Invoke();await Wait(()=>network.IsOffline && ui.Page==UiPage.Main,"solo exit");
+                ui.ExitForReview.Leave.onClick.Invoke();await Wait(()=>network.IsOffline && ui.Page==UiPage.Main,"solo exit");
                 await Shot("main");Check("session stopped and main menu active",ui.menu.solo.interactable || network.IsOffline);
             }
         }
@@ -377,7 +378,7 @@ namespace Raid.UI
             ui.ShowPage(UiPage.Pause);await Delay(.3f);
             if(host==loss)
             {
-                Buttons()[2].onClick.Invoke();await Delay(.35f);ui.confirmationView.accept.onClick.Invoke();
+                Buttons()[2].onClick.Invoke();await Delay(.35f);ui.ExitForReview.Leave.onClick.Invoke();
                 await Wait(()=>network.IsOffline && ui.Page==UiPage.Main,"leave");
                 Check("regular leave completed",true);
             }

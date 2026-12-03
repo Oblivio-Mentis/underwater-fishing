@@ -82,13 +82,13 @@ namespace Raid.UI
             if (chain) scrim.gameObject.SetActive(true);
             Tick(immediate);
         }
-        internal void Focus() => EventSystem.current?.SetSelectedGameObject(choices[0].gameObject);
+        internal void Focus(bool exit = false) => EventSystem.current?.SetSelectedGameObject(choices[exit ? 2 : 0].gameObject);
         void Activate(int index)
         {
             if (!showing || !view.interactable || entered == Time.frameCount || app.Page != UiPage.Pause) return;
             if (index == 0) app.ClosePanel();
             else if (index == 1) app.ShowPage(UiPage.Settings);
-            else app.menu.RequestDisconnect();
+            else app.OpenPauseExit();
         }
         internal void Tick(bool immediate = false)
         {
