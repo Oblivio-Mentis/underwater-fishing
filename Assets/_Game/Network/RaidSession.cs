@@ -154,7 +154,7 @@ namespace Raid
                 manager.ServerManager.StopConnection(true);
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
-                SetStatus("Сессия завершена или хост отключён. Миграция хоста не выполняется.");
+                SetStatus("");
             }
         }
 

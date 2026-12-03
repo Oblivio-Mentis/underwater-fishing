@@ -47,8 +47,6 @@ namespace Raid.UI
             vitalsOwner=null;
             cycleStyle=-1;
             ResetReadings();
-            ResetDock();
-            currentScreen=null;
         }
 
         void LateUpdate()
@@ -199,7 +197,7 @@ namespace Raid.UI
                 else { item = hand; empty = true; }
 
                 int count = carrying ? 0 : stack.count > 0 ? stack.count : tool.FishCountInSlot(i);
-                slot.Present(i, selected, item, empty && !selected ? Quiet : Pearl, count, stack.count > 0 || count > 1);
+                slot.Present(i, context.Harpoon?.SlotBinding(i), selected, item, empty && !selected ? Quiet : Pearl, count, stack.count > 0 || count > 1);
             }
         }
 

@@ -205,7 +205,7 @@ namespace Raid.UI
             if (shownBinding != draft.voiceBinding)
             {
                 shownBinding = draft.voiceBinding;
-                bindingLabel = InputControlPath.ToHumanReadableString(shownBinding, InputControlPath.HumanReadableStringOptions.OmitDevice);
+                bindingLabel = HudKeyLabel.FromPath(shownBinding);
             }
             UiKit.Set(binding.value, rebinding ? UiText.PressTalkKey : bindingLabel);
             bindButton.interactable = !pending && !rebinding && voice != null && draft.micMode == 0;

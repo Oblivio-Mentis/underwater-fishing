@@ -2,7 +2,6 @@ using TMPro;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.Controls;
 using UnityEngine.UI;
 using Key = Raid.UI.HudInputGlyph.Control;
 
@@ -147,24 +146,11 @@ namespace Raid.UI
 
         static string KeyName(Key key,InputAction action)
         {
-            if(action!=null && action.controls.Count>0)
-            {
-                var bound=action.controls[0];
-                if(bound is KeyControl keyboardKey)return keyboardKey.displayName.ToUpperInvariant();
-                if(bound==Mouse.current?.leftButton)return "ЛКМ";
-                if(bound==Mouse.current?.rightButton)return "ПКМ";
-                return action.GetBindingDisplayString().ToUpperInvariant();
-            }
-            var keyboard=Keyboard.current;
-            if(key is Key.Left or Key.LiftLeft)return "ЛКМ";
-            if(key==Key.Right)return "ПКМ";
-            KeyControl physical=key switch {
-                Key.E=>keyboard?.eKey, Key.F=>keyboard?.fKey, Key.R=>keyboard?.rKey,
-                Key.Q=>keyboard?.qKey, Key.T=>keyboard?.tKey, Key.Y=>keyboard?.yKey,
-                Key.U=>keyboard?.uKey, Key.I=>keyboard?.iKey, Key.O=>keyboard?.oKey,
-                Key.One=>keyboard?.digit1Key, _=>null
+            string fallback=key switch {
+                Key.Left or Key.LiftLeft => "ЛКМ", Key.Right => "ПКМ",
+                Key.One => "1", Key.None => "", _ => key.ToString()
             };
-            return physical!=null?physical.displayName.ToUpperInvariant():key==Key.None?"":key.ToString();
+            return HudKeyLabel.For(action,fallback);
         }
 
         void Layout(string label,string key)

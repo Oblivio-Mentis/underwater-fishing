@@ -14,6 +14,17 @@ namespace Raid.Nereid
         public Transform gauge;
         float nextSample;
 
+        void Start()
+        {
+            if (!readout) return;
+            readout.color = Color.white;
+            readout.enableAutoSizing = true;
+            readout.fontSizeMax = readout.fontSize;
+            readout.fontSizeMin = readout.fontSize * .65f;
+            readout.textWrappingMode = TextWrappingModes.Normal;
+            readout.alignment = TextAlignmentOptions.Center;
+        }
+
         void LateUpdate()
         {
             if (readout == null) return;
@@ -66,10 +77,10 @@ namespace Raid.Nereid
                     detail = world.TravelRemaining > 0 ? $"Переход   {Mathf.CeilToInt(world.TravelRemaining)} с" : "Выбрать глубину";
                     ratio = world.CurrentDepth / 2f; break;
                 case ShipConsoleKind.SkillTree:
-                    heading = "ОСНАЩЕНИЕ"; value = "Модули экипажа"; detail = "Дерево развития"; ratio = 0; break;
+                    heading = "Улучшения"; value = ""; detail = ""; ratio = 0; break;
                 default:
-                    heading = "ПОЛЕ УЛОВА"; value = $"Улов   {team.tank.Count} / {team.ReservoirCapacity(world.progression)}";
-                    detail = route.active ? (route.feeding ? "Подача к пасти" : "Подача в переработчик") : "Выбрать количество рыбы";
+                    heading = "Распределение рыб в резервуаре"; value = $"Резервуар заполнен {team.tank.Count}/{team.ReservoirCapacity(world.progression)} рыб";
+                    detail = route.active ? (route.feeding ? "Подача к пасти" : "Подача в переработчик") : "";
                     ratio = (float)team.tank.Count / Mathf.Max(1,team.ReservoirCapacity(world.progression));
                     var raid=world.threats;
                     if(raid && raid.DefenseActive)
@@ -81,7 +92,9 @@ namespace Raid.Nereid
                     }
                     break;
             }
-            string label = $"<color=#76CCD0>{heading}</color>\n\n<size=132%>{value}</size>\n\n{detail}";
+            string label = heading;
+            if (value.Length > 0) label += $"\n\n<size=83%>{value}</size>";
+            if (detail.Length > 0) label += $"\n<size=69%>{detail}</size>";
             if (readout.text != label) readout.SetText(label);
             if (gauge != null)
             {

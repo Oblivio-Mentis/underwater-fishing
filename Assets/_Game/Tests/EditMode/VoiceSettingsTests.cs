@@ -108,7 +108,7 @@ namespace Raid.Tests
                 (string)status.Invoke(null,new object[] {muted,online,error,test,rec});
             Assert.That(Format(false,true,true,true,true), Is.EqualTo("МИКР. НЕДОСТУПЕН"));
             Assert.That(Format(false,false,false,false,false), Is.EqualTo("ГОЛОС НЕДОСТУПЕН"));
-            Assert.That(Format(true,true,true,false,false), Is.EqualTo("МИКР. ВЫКЛ"));
+            Assert.That(Format(true,true,true,false,false), Is.Empty);
         }
 
         [Test]

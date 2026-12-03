@@ -265,7 +265,9 @@ namespace Raid
 
         internal InputAction FireBinding => _fire;
         internal InputAction AssistBinding => _assist;
-        internal InputAction FirstSlotBinding => _select!=null ? _select[0] : null;
+        internal InputAction ReleaseBinding => _release;
+        internal InputAction SlotBinding(int index) => _select != null && (uint)index < (uint)_select.Length ? _select[index] : null;
+        internal InputAction FirstSlotBinding => SlotBinding(0);
         public override void OnStartClient()
         {
             _fish = _fishObject.Value == null ? null : _fishObject.Value.GetComponent<FishActor>();
