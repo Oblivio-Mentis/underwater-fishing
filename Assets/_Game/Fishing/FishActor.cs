@@ -27,6 +27,7 @@ namespace Raid
             public FishBehaviour Behaviour;
             public float Tension, Stamina, TugStrength, VacuumDraw, CrewResistance;
             public bool Active, Stowed, Reserved, Startled, Coordinated, SurgeWarning, Surging, SoloTow;
+            public bool SoloCatchAvailable;
             public int HookCount, HookSequence, TugSequence;
             public int Holder;
             public long CaptureId;
@@ -92,6 +93,8 @@ namespace Raid
         public float TugStrength => _snapshot.Value.TugStrength;
         public string SpeciesId => fishId;
         public bool RequiresPartner => cargoSize > 1;
+        internal bool AvailableForSoloCatch => IsServerInitialized ? IsAvailableForGosha :
+            _snapshot.Value.SoloCatchAvailable && InHabitat && Mode == FishMode.Roam && HookCount == 0;
         public long CargoId => IsServerInitialized ? _cargoId : _snapshot.Value.CaptureId;
         public CatchItem ToCargo(long id)
         {
@@ -402,6 +405,7 @@ namespace Raid
             state.Position = transform.position;
             state.Rotation = transform.rotation;
             state.CaptureId=_cargoId;
+            state.SoloCatchAvailable = IsAvailableForGosha;
             _snapshot.Value = state;
         }
 

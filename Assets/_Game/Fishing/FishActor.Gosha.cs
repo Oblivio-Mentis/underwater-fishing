@@ -33,6 +33,7 @@ namespace Raid
             foreach(var shape in _colliders)shape.enabled=false;
             var state=_snapshot.Value;
             state.Startled=false;
+            state.SoloCatchAvailable=false;
             _snapshot.Value=state;
             return true;
         }

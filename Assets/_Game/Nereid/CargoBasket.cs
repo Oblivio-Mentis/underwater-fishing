@@ -14,6 +14,7 @@ namespace Raid.Nereid
         const float Side=Width*.5f, End=Depth*.5f, Rim=1.14f;
         [field: SerializeField] public Transform CableSocket { get; private set; }
         [SerializeField] CargoDispatch dispatch;
+        internal CargoDispatch Dispatch => dispatch;
         [SerializeField] Transform[] lids=new Transform[2], trapdoors=new Transform[2];
         [SerializeField] MeshRenderer[] meter=new MeshRenderer[24];
         [SerializeField] List<Collider> touching=new();

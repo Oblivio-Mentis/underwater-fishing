@@ -290,6 +290,7 @@ namespace Raid
                 else EmptyPocket(item.slot,false);
                 world.ReleaseLoadedCatchOwner(item.id);
             }
+            lastLoadedCatch.Value = loaded[0].id;
             return loaded.Count;
         }
 
@@ -335,7 +336,11 @@ namespace Raid
         {
             if(!FishLoadTarget(out var fish,out var carriedId) || carriedId!=id ||
                !team.LoadCargo(RaidWorld.Instance.AttributeCatch(fish.ToCargo(id)),tuning))return false;
-            if(HoldingHeavyCatch?RemoveHeavy():EmptyPocket(FirstOccupiedPocket(),false))return true;
+            if(HoldingHeavyCatch?RemoveHeavy():EmptyPocket(FirstOccupiedPocket(),false))
+            {
+                lastLoadedCatch.Value = id;
+                return true;
+            }
             team.cargo.RemoveAll(item=>item.id==id);
             return false;
         }

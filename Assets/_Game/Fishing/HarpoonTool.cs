@@ -107,6 +107,8 @@ namespace Raid
         internal bool CanAssistFromSlot => ActiveSlot == 0 || EmptySlotSelected;
         public bool HarpoonInHands => OwnsHarpoon && !(RaidWorld.Instance?.IsHoldingGosha(Motor)??false) && ActiveSlot == 0 && !HandsFull && _assistTarget.Value == null;
         public int ShotSequence => _shotSequence.Value;
+        float shotReadyLocally;
+        internal bool ShotReady => Time.unscaledTime >= (IsServerInitialized ? _nextFire : shotReadyLocally);
         public DiverMotor AssistTarget => MotorOf(_assistTarget.Value);
         public DiverMotor AssistingDiver => MotorOf(_assistant.Value);
         public LootActor CarriedSalvage => LootActor.HeldBy(Motor);
@@ -242,6 +244,7 @@ namespace Raid
         {
             pockets.Clear();
             stackedCatch.Clear();
+            lastLandedCatch.Value = lastLoadedCatch.Value = 0;
             inventionPocketsRestored=false;
             for(int slot=TechSlot.FirstPocket;slot<MaximumSlots;slot++)pockets.Add(default);
             SetPocketCapacity(TechSlot.BasePocketCount);
@@ -431,6 +434,7 @@ namespace Raid
         [ObserversRpc]
         private void ShotVisualObservers(Vector3 origin, Vector3 endpoint, HarpoonContact contact,HarpoonSurface surface,Vector3 normal)
         {
+            if (tuning) shotReadyLocally = Time.unscaledTime + Mathf.Max(.1f, tuning.fireCooldown);
             LastShotSurface=surface;
             LastShotNormal=normal;
             LastShotContact=contact;
@@ -591,6 +595,7 @@ namespace Raid
                 {
                     loaded = RemoveHeavy();
                     if (!loaded) team.cargo.RemoveAll(entry => entry.id == item.id);
+                    else lastLoadedCatch.Value = item.id;
                 }
             }
             for (int slot = TechSlot.FirstPocket; slot < SlotCount; slot++)
@@ -598,6 +603,7 @@ namespace Raid
                 while (FishInSlot(slot) is FishActor species && species &&
                     team.LoadCargo(species.ToCargo(CatchIdInSlot(slot)), progression))
                 {
+                    lastLoadedCatch.Value = CatchIdInSlot(slot);
                     EmptyPocket(slot, false);
                     loaded = true;
                 }
@@ -613,6 +619,7 @@ namespace Raid
             if(slot<0)return false;
             // The scene actor repopulates the shoal; the immutable captured ID travels with its owner.
             PushCatch(slot,new PocketItem { species = fish.NetworkObject, id = fish.CargoId });
+            lastLandedCatch.Value = fish.CargoId;
             _fish = null;
             _fishObject.Value = null;
             FinishFishingLine();

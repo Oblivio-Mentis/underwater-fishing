@@ -31,6 +31,11 @@ namespace Raid.Nereid
         public Bounds ChamberBounds => new(new Vector3(OuterX*.5f,Height*.5f,0),
             new Vector3(OuterX+.34f,Height+.36f,6.52f));
         public AirlockPad GetPad(int index) => index>=0&&index<pads.Length?pads[index]:null;
+        internal Vector3 PassagePoint(bool sea, bool chamberSide)
+        {
+            float inward = sea ? -1f : 1f;
+            return transform.TransformPoint(new Vector3((sea ? OuterX : 0f) + (chamberSide ? inward : -inward) * 1.15f, 1.35f, 0f));
+        }
 
         public static NereidAirlock Install(Transform hull)
         {
