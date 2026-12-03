@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -63,6 +63,46 @@ namespace Raid.Nereid.Editor
             CrossPassage(ship, assemblies, Part(equipment,"Machinery passage"), false);
             CrossPassage(ship, assemblies, Part(transfer,"Pump room passage"), true);
             Companionway(ship, assemblies, equipment);
+        }
+
+        public static void Validate(Transform ship)
+        {
+            Physics.SyncTransforms();
+            var millWall = Part(ship, RootName + "/Machinery service diaphragm");
+            // Both sides of the former stair breach must now terminate on solid, static wall.
+            foreach (float x in new[]{-3.20f,-2.58f,-1.80f})
+            foreach (float y in new[]{.30f,1.15f,2.0f,2.30f,3.05f})
+            foreach (int side in new[]{-1,1})
+            {
+                var point = ship.TransformPoint(new Vector3(x,y,-16.11f + side*.45f));
+                if (!Physics.RaycastAll(point, -side*ship.forward, ship.TransformVector(Vector3.forward*.78f).magnitude,
+                        ~0, QueryTriggerInteraction.Ignore).Any(h => h.collider.transform == millWall))
+                    throw new InvalidOperationException($"Former mill stair breach is open at ({x}, {y}) face {side}.");
+            }
+
+            var stair = Part(ship,"NEREID_Rebuilt/EquipmentRoom/Engineering to bridge");
+            var deck = Object.FindAnyObjectByType<NereidDeckNavigation>();
+            var stairFoot = deck.bridgeStairFoot;
+            if (!stair.gameObject.activeInHierarchy || !stair.GetComponentInChildren<BoxCollider>() ||
+                stairFoot.z >= -16.11f || deck.bridgeStairLanding.z >= stairFoot.z)
+                throw new InvalidOperationException("The functioning stair must lie entirely inside engineering.");
+            // Sample both shoulders and the centre along both landings and every part of the slope.
+            float floorToRoof = float.PositiveInfinity;
+            for (int step=-3; step<=43; step++)
+            foreach (float offset in new[]{-.34f,0f,.34f})
+            {
+                float t=step/40f;
+                var point=Vector3.LerpUnclamped(Foot,Landing,t);
+                point.y=Mathf.Lerp(Foot.y,Landing.y,Mathf.Clamp01(t))+.17f;
+                point.x+=offset;
+                var hits=Physics.RaycastAll(ship.TransformPoint(point),ship.up,ship.TransformVector(Vector3.up*5f).magnitude,
+                    ~0,QueryTriggerInteraction.Ignore).Where(h=>h.collider.transform.IsChildOf(ship)).ToArray();
+                if(hits.Length==0) throw new InvalidOperationException("Open stair casing above "+point);
+                float y=hits.Min(h=>ship.InverseTransformPoint(h.point).y)-point.y+.17f;
+                if(y<1.38f) throw new InvalidOperationException($"Stair headroom {y:F2} local at {point}.");
+                floorToRoof=Mathf.Min(y,floorToRoof);
+            }
+            Debug.Log($"Service deck: 30 wall probes closed the old stair opening, 141 overhead probes. Minimum stair/landing headroom {ship.TransformVector(Vector3.up*floorToRoof).magnitude:F2} world metres.");
         }
 
         static void SideRoom(Transform ship, Transform assemblies, NereidPassageDoor door)

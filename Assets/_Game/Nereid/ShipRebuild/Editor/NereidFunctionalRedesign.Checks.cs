@@ -121,6 +121,7 @@ namespace Raid.Nereid.Editor
             ClearWalk(W(0,0,-16.98f), W(-2.58f,0,-16.98f));
             ClearWalk(W(-2.58f,0,-16.98f),footMark);
             ClearWalk(footMark,landingMark);
+            ServiceDeckPassages.Validate(vessel);
 
             Require(factory && factory.processingLanes is { Length: 4 } && factory.belts.Length == 4 &&
                 factory.rollers.Length == 28 && factory.processingLanes.All(l => l.spout && l.landing && l.intake && l.cutter) &&

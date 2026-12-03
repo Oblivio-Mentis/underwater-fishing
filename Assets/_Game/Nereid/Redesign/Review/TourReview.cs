@@ -90,7 +90,18 @@ namespace Raid.Nereid
                 {
                     int fps = Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-art-pairs") >= 0 ? 18 : 8;
                     recording=FishingRecorder.Begin(Path.Combine(folder,"first-person"),300,fps,true);
-                    if(!lockOnly)await Rooms();
+                    bool stairsOnly = Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-stairs") >= 0;
+                    if(stairsOnly && expected != 1) throw new InvalidOperationException("The focused stair survey requires one host.");
+                    if(stairsOnly)
+                    {
+                        await ViaHall();
+                        await Walk("Centre of research entrance",2.20f,-12);
+                        await Walk("Back to service passage",0,-12);
+                        await Walk("Centre of mill entrance",-2.20f,-12);
+                        await Walk("Back to service passage",0,-12);
+                        await VisitBridge();
+                    }
+                    else if(!lockOnly)await Rooms();
                     else
                     {
                         await ViaHall();
@@ -98,8 +109,11 @@ namespace Raid.Nereid
                         await VisitBridge();
                     }
                     // Guests traverse the central aisle one at a time. Keep the host off their goals.
-                    await Walk("Stand clear for the boarding watch",-.85f,-12.70f);
-                    await LockHost();
+                    if(!stairsOnly)
+                    {
+                        await Walk("Stand clear for the boarding watch",-.85f,-12.70f);
+                        await LockHost();
+                    }
                 }
                 else await LockPeer();
                 state.status="passed";Step("Complete");
@@ -252,17 +266,31 @@ namespace Raid.Nereid
             await VisitBridge();
         }
 
+        async Awaitable StairPhoto(string name, Vector3 focus)
+        {
+            await Look(name, hull.TransformPoint(focus), .65f);
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                UiQaProbe.CapturePeerCamera(Path.Combine(folder, name+".png"),1280);
+        }
+
         async Awaitable VisitBridge()
         {
             await Walk("Through engineering bulkhead",0,-16.98f);
+            await StairPhoto("01 - Engineering entrance",new(-2.58f,.33f,-18.04f));
             await Walk("Bottom landing",-2.58f,-16.98f);
+            await StairPhoto("02 - Lower landing",new(-2.58f,3.80f,-23.35f));
             await Walk("Companionway foot",-2.58f,-17.65f);
+            await Walk("Climb to middle of stairs",-2.58f,-21.30f,2.95f);
+            await StairPhoto("03 - Stairwell headroom",new(-2.58f,5.56f,-25.40f));
             await Walk("Climb bridge stairs",-2.58f,-25.06f,5.32f);
             if(state.local.y<4.65f)throw new InvalidOperationException("Bridge stair did not gain deck height. "+this);
             await Walk("Bridge landing",-2.58f,-26.05f,5.32f);
             await Look("Panoramic navigation watch",hull.TransformPoint(new(.25f,6.19f,-35)),1.55f);
+            await StairPhoto("04 - Return from bridge",new(-2.58f,3.00f,-21.40f));
             await Walk("Stair return",-2.58f,-24.92f,5.32f);
             await Walk("Descend companionway",-2.58f,-17.64f);
+            if (hull.InverseTransformPoint(owner.transform.position).y>1f)
+                throw new InvalidOperationException("Descended stair never reached engineering deck. "+this);
             await Walk("Turn on bottom landing",-2.58f,-16.98f);
             await Walk("Return through engineering bulkhead",0,-16.98f);
             await Walk("Cross to starboard side of hall",.77f,-14.12f);
