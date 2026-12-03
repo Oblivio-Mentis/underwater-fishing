@@ -11,7 +11,7 @@ namespace Raid.UI
         long seenLanding, seenLoading, inventoryCatch, cargoCatch;
         int teachingHook;
         float seaEnteredAt = -1f, nextFishSurvey;
-        bool tensionShown;
+        bool tensionShown, localLoadSeen;
 
         void ResetFishing()
         {
@@ -19,8 +19,9 @@ namespace Raid.UI
             recoveryBasket = null;
             fishingEye = null;
             teachingHook = 0;
-            tensionShown = false;
-            inventoryCatch = cargoCatch = 0;
+            tensionShown = localLoadSeen = false;
+            inventoryCatch = RememberedCatch;
+            cargoCatch = RememberedCargo;
             seenLanding = Ctx?.Harpoon ? Ctx.Harpoon.LastLandedCatch : 0;
             seenLoading = Ctx?.Harpoon ? Ctx.Harpoon.LastLoadedCatch : 0;
             seaEnteredAt = -1f;
@@ -32,7 +33,7 @@ namespace Raid.UI
         void ObserveFishing()
         {
             var tool = Ctx.Harpoon;
-            if (!Player || !tool || !World || Ctx.View == null) return;
+            if (!Player || !tool || !World || Ctx.View == null || Done("07") && Done("10")) return;
             bool chamber = InLock;
             bool outside = !chamber && !Player.IsInside;
             if (chamber || outside) Complete("01");
@@ -60,6 +61,8 @@ namespace Raid.UI
             if (seenLanding != tool.LastLandedCatch && tool.LastLandedCatch > 0)
             {
                 seenLanding = tool.LastLandedCatch;
+                RememberedCatch = seenLanding;
+                if (!localLoadSeen && !Done("09") && !ManifestHas(Ctx.View, cargoCatch)) RememberedCargo = cargoCatch = 0;
                 if (tool.FindCatchSlot(inventoryCatch) < 0) inventoryCatch = seenLanding;
                 Complete("03");
                 Complete("04");
@@ -67,17 +70,27 @@ namespace Raid.UI
                 Complete("06");
             }
 
-            var view = Ctx.View;
+            ObserveCatchDelivery(tool, Ctx.View);
+            if (Done("06") && Done("09") && Player.IsInside && !chamber && !Player.IsDead)
+                Complete("10");
+        }
+
+        void ObserveCatchDelivery(HarpoonTool tool, TeamProgress view)
+        {
             if (seenLoading != tool.LastLoadedCatch && tool.LastLoadedCatch > 0)
             {
-                seenLoading = cargoCatch = tool.LastLoadedCatch;
+                seenLoading = tool.LastLoadedCatch;
+                if (!Done("09")) RememberedCargo = cargoCatch = seenLoading;
+                localLoadSeen = true;
                 Complete("08");
             }
             // A teammate can pick up this exact catch and place it in the basket.
-            if (!Done("08") && inventoryCatch > 0 && tool.FindCatchSlot(inventoryCatch) < 0 &&
-                (ManifestHas(view, inventoryCatch) || view.deliveredIds.Contains(inventoryCatch)))
+            long landed = RememberedCatch;
+            bool landedInBasket = ManifestHas(view, landed);
+            if (!Done("09") && landed > 0 && tool.FindCatchSlot(landed) < 0 && (landedInBasket || view.deliveredIds.Contains(landed)))
             {
-                cargoCatch = inventoryCatch;
+                if (cargoCatch != landed && !localLoadSeen && !ManifestHas(view, cargoCatch) &&
+                    (landedInBasket || !view.deliveredIds.Contains(cargoCatch))) RememberedCargo = cargoCatch = landed;
                 Complete("08");
             }
             if (Done("08") && inventoryCatch > 0 && tool.FindCatchSlot(inventoryCatch) < 0 &&
@@ -85,22 +98,35 @@ namespace Raid.UI
                 Complete("07");
             if (Done("08") && !Done("09"))
             {
-                bool sent = view.hoistPhase != HoistPhase.Loading &&
-                    (cargoCatch > 0 ? ManifestHas(view, cargoCatch) : view.HoistFishCount(World.progression) > 0);
-                bool delivered = cargoCatch > 0 ? view.deliveredIds.Contains(cargoCatch) :
-                    view.cargo.Count == 0 && view.deliveredIds.Count > 0;
-                if (sent || delivered) Complete("09");
+                bool sent = view.hoistPhase != HoistPhase.Loading && ManifestHas(view, cargoCatch);
+                bool delivered = cargoCatch > 0 && view.deliveredIds.Contains(cargoCatch);
+                bool freshInPocket = NeedsFreshLoad(tool, view);
+                if (!freshInPocket && (sent || delivered))
+                {
+                    Complete("09");
+                    RememberedCargo = 0;
+                }
+                else if (!freshInPocket && !localLoadSeen && !ManifestHas(view, cargoCatch) &&
+                    !delivered && view.HoistFishCount(World.progression) > 0)
+                {
+                    // Across campaigns an old ID can have no counterpart in this world.
+                    // Follow a real fish in the current shipment, including one a crewmate started.
+                    foreach (var item in view.cargo)
+                        if (!item.IsSalvage) { RememberedCargo = cargoCatch = item.id; break; }
+                }
             }
-            if (Done("06") && Done("09") && Player.IsInside && !chamber && !Player.IsDead)
-                Complete("10");
         }
 
         static bool ManifestHas(TeamProgress view, long id)
         {
+            if (id <= 0) return false;
             foreach (var item in view.cargo)
                 if (item.id == id) return true;
             return false;
         }
+
+        bool NeedsFreshLoad(HarpoonTool tool, TeamProgress view) =>
+            !localLoadSeen && tool.FindCatchSlot(RememberedCatch) >= 0 && !ManifestHas(view, cargoCatch);
 
         TutorialHint FishingHint()
         {
@@ -134,6 +160,7 @@ namespace Raid.UI
 
             var view = Ctx.View;
             if (view.hoistPhase != HoistPhase.Loading) return default;
+            if (NeedsFreshLoad(tool, view)) return LoadHint("08", "Доставьте улов в клетку.", tool);
             if (view.HoistFishCount(World.progression) <= 0)
             {
                 // A fresh session can start with an empty cage after loading was learned elsewhere.
@@ -145,14 +172,14 @@ namespace Raid.UI
             return basket && basket.Dispatch ? Aim("09", "Отправьте улов на подлодку.", basket.Dispatch.transform) : default;
         }
 
-        TutorialHint LockHint(bool returning)
+        TutorialHint LockHint(bool returning, string contextId = null, string contextText = null)
         {
             var room = NereidAirlock.Active;
             if (!room) return default;
             bool chamber = InLock;
             bool seaDoor = returning ? !chamber : chamber;
-            string id = returning ? "10" : chamber ? "02" : "01";
-            string text = returning ? "Возвращайтесь на подлодку." : chamber ? "Выходите в море." : "Отправляйтесь на рыбалку.";
+            string id = contextId ?? (returning ? "10" : chamber ? "02" : "01");
+            string text = contextText ?? (returning ? "Возвращайтесь на подлодку." : chamber ? "Выходите в море." : "Отправляйтесь на рыбалку.");
             Vector3 approach = room.PassagePoint(seaDoor, chamber);
             if (returning && !chamber && (Player.transform.position - approach).sqrMagnitude > 64f)
                 return Point(id, text, approach);
