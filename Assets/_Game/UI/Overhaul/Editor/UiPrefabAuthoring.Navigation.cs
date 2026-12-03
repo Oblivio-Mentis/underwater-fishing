@@ -9,7 +9,8 @@ namespace Raid.UI.Editor
     public static partial class UiPrefabAuthoring
     {
         const string ChartArt = "Assets/_Game/UI/Overhaul/Art/Navigation/";
-        // Coordinates are in the chart's 1152 x 648 design space.
+        // Lay out the map on the terminal's complete 1180 x 810 active glass.
+        // The hull-mounted canvas supplies the scale for this particular monitor.
         static void BuildNavigation(TerminalView view, Transform page)
         {
             var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(ChartArt + "Biomes.png");
@@ -21,20 +22,20 @@ namespace Raid.UI.Editor
                 AssetDatabase.CreateAsset(material,ChartArt + "Chart.mat");
             }
 
-            var chart = Node(page,"Navigation chart",Vector2.zero,new Vector2(1152,648));
+            var chart = Full(page,"Navigation chart");
             var backdrop = chart.gameObject.AddComponent<RawImage>();
             backdrop.material = material;
             backdrop.texture = atlas;
             backdrop.uvRect = new Rect(.0001f,4.0001f,.9998f,.9998f);
             backdrop.raycastTarget = false;
-            Text(chart,"Title","НАВИГАЦИЯ",23,TextColor,new Vector2(-411,287),new Vector2(252,38)).characterSpacing = 10;
-            Panel(chart,"Depth scale",Hex("568181"),new Vector2(-451,-2),new Vector2(1.6f,485));
-            float[] levels = {194,68,-60,-190};
+            Text(chart,"Title","НАВИГАЦИЯ",23,TextColor,new Vector2(-419,355),new Vector2(252,38)).characterSpacing = 10;
+            Panel(chart,"Depth scale",Hex("568181"),new Vector2(-452,1),new Vector2(1.6f,644));
+            float[] levels = {244,88,-73,-235};
             string[] meters = {"100 м","400 м","800 м","1200 м"};
             for (int i=0;i<levels.Length;i++)
             {
-                Text(chart,meters[i],meters[i],18,TextColor,new Vector2(-507,levels[i]),new Vector2(84,34),TextAlignmentOptions.MidlineRight);
-                Image(chart,"Sounding",Sprite("Disc"),Hex("BBE6E6"),new Vector2(-451,levels[i]),new Vector2(8,8));
+                Text(chart,meters[i],meters[i],18,TextColor,new Vector2(-510,levels[i]),new Vector2(84,34),TextAlignmentOptions.MidlineRight);
+                Image(chart,"Sounding",Sprite("Disc"),Hex("BBE6E6"),new Vector2(-452,levels[i]),new Vector2(8,8));
             }
 
             var routes = Full(chart,"Routes");
@@ -42,8 +43,8 @@ namespace Raid.UI.Editor
             string[] names = {"SHIP","BLUEBODY","TUNNELS","CORALS","UNDERWATER CAVES","MURKY WATER","WATER STREAMS","SUNKEN CITY","THE ABYSS"};
             string[] palette = {"AECACC","8BE9B9","9DAFB8","D891AA","8FC5CA","98C7B4","B7A7D7","8CBDD9","90B2BB"};
             Vector2[] positions = {
-                new(-133,194),new(187,194), new(-242,68),new(26,68),new(294,68),
-                new(-242,-60),new(26,-60),new(294,-60),new(26,-190)
+                new(-137,levels[0]),new(197,levels[0]), new(-250,levels[1]),new(30,levels[1]),new(310,levels[1]),
+                new(-250,levels[2]),new(30,levels[2]),new(310,levels[2]),new(30,levels[3])
             };
             // Only two expedition maps exist in the game. A future route must be
             // backed by a real replicated destination before it can become selectable.
@@ -52,7 +53,7 @@ namespace Raid.UI.Editor
             view.depths = new UiNavigationDepthView[names.Length];
             for (int i=0;i<names.Length;i++)
             {
-                var rect = Node(stations,names[i],positions[i],new Vector2(i==8?708:258,88));
+                var rect = Node(stations,names[i],positions[i],new Vector2(i==8?736:266,102));
                 var card = rect.gameObject.AddComponent<UiNavigationDepthView>();
                 card.depth = destinations[i];
                 card.atlasCell = i;
@@ -66,7 +67,7 @@ namespace Raid.UI.Editor
                 colors.disabledColor = Color.white;
                 colors.highlightedColor = new Color(.88f,1,.96f,1);
                 card.button.colors = colors;
-                card.title = Text(rect,"Location",names[i],16,Color.white,new Vector2(0,-18),new Vector2(i==8?650:202,32),TextAlignmentOptions.Center);
+                card.title = Text(rect,"Location",names[i],16,Color.white,new Vector2(0,-21),new Vector2(i==8?650:202,32),TextAlignmentOptions.Center);
                 card.title.characterSpacing = 4;
                 card.title.textWrappingMode = TextWrappingModes.NoWrap;
                 view.depths[i] = card;
@@ -91,20 +92,23 @@ namespace Raid.UI.Editor
                 Stroke("Arrowhead",new Vector2(length-3.5f,-2),8,30);
                 outgoing[from].Add(group.gameObject);
             }
-            Link(1,0,new(78,194),new(-24,194));
-            Link(0,2,new(-150,152),new(-225,112));
-            Link(2,3,new(-133,68),new(-83,68));
-            Link(3,4,new(135,68),new(185,68));
-            Link(3,6,new(26,25),new(26,-17));
-            Link(6,5,new(-83,-60),new(-133,-60));
-            Link(6,7,new(135,-60),new(185,-60));
-            for(int i=5;i<8;i++) Link(i,8,new(positions[i].x,-104),new(positions[i].x,-147));
+            // Work from the painted edges (inside the RawImage hit rectangles).
+            Vector2 Side(int station, int sign) => positions[station] + new Vector2(sign * 107,0);
+            Vector2 End(int station, int sign) => positions[station] + new Vector2(sign * 20,sign * 48);
+            Link(1,0,Side(1,-1),Side(0,1));
+            Link(0,2,End(0,-1),End(2,1));
+            Link(2,3,Side(2,1),Side(3,-1));
+            Link(3,4,Side(3,1),Side(4,-1));
+            Link(3,6,positions[3]+Vector2.down*48,positions[6]+Vector2.up*48);
+            Link(6,5,Side(6,-1),Side(5,1));
+            Link(6,7,Side(6,1),Side(7,-1));
+            for(int i=5;i<8;i++) Link(i,8,positions[i]+Vector2.down*48,new(positions[i].x,positions[8].y+48));
             for(int i=0;i<view.depths.Length;i++)
             {
                 view.depths[i].outgoing=outgoing[i].ToArray();
                 view.depths[i].Present(destinations[i]==1,destinations[i]==1);
             }
-            var dive = Node(chart,"Dive",new Vector2(447,-280),new Vector2(215,45));
+            var dive = Node(chart,"Dive",new Vector2(454,-345),new Vector2(215,50));
             var bezel = dive.gameObject.AddComponent<RawImage>();
             bezel.texture=atlas;
             bezel.material=material;

@@ -46,8 +46,8 @@ Shader "RAID/UI/Bathymetric Chart"
                 float4 ink;
                 if (cell.y >= 5)
                 {
-                    float2 p = (uv - .5) * float2(215,45);
-                    float d = length(float2(max(0,abs(p.x)-84),p.y))-20;
+                    float2 p = (uv - .5) * float2(215,50);
+                    float d = length(float2(max(0,abs(p.x)-82),p.y))-23;
                     float rim = 1-smoothstep(.35,1.8,abs(d));
                     ink = float4(lerp(float3(.025,.075,.092),i.color.rgb,rim),
                         (1 - smoothstep(-1,1,d)) * lerp(.75,1,rim));
@@ -63,7 +63,7 @@ Shader "RAID/UI/Bathymetric Chart"
                 {
                     float state = floor(cell.x / 3);
                     cell.x -= state * 3;
-                    float2 size = float2(cell.x == 2 && cell.y == 2 ? 708 : 258, 88);
+                    float2 size = float2(cell.x == 2 && cell.y == 2 ? 736 : 266, 102);
                     float2 p = (uv - .5) * size;
                     p.x -= .43 * p.y;
                     float2 q = abs(p) - (size * .5 - float2(.215 * size.y + 4,4)) + 9;
