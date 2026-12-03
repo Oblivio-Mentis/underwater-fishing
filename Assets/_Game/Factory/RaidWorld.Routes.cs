@@ -29,25 +29,21 @@ namespace Raid
         internal bool AvailableForPlanning(CatchItem item) =>
             item != null && !item.IsSalvage && !item.dispatchCommitted && !IsRouting(item.id);
 
-        public int AvailableSpeciesCount(string species) => AvailableSpecies(species,null).Count;
-        public IReadOnlyList<CatchItem> AvailableSpeciesForSelection(string species,CatchDestination destination) => AvailableSpecies(species,destination);
-
-        List<CatchItem> AvailableSpecies(string species,CatchDestination? destination)
-        {
-            var source=IsServerInitialized?team:View;
-            if(source==null || string.IsNullOrEmpty(species))return new List<CatchItem>();
-            return source.tank.Where(item=>AvailableForPlanning(item)&&item.species==species&&(!destination.HasValue||CanRoute(item,destination.Value))).OrderBy(item=>item.id).ToList();
-        }
-
-        List<CatchItem> PlannedFish(CatchDestination destination)
+        internal List<CatchItem> AvailableSpecies(string species)
         {
             var source = IsServerInitialized ? team : View;
-            return source?.tank.Where(item => item != null && FishRouteQuote.IsDraft(item, destination)
-                && CanRoute(item, destination)).OrderBy(item => item.id).ToList() ?? new List<CatchItem>();
+            if (source == null) return new List<CatchItem>();
+            return source.PlanningStock(species, AvailableForPlanning);
+        }
+
+        List<CatchItem> PlannedFish()
+        {
+            var source = IsServerInitialized ? team : View;
+            return source?.tank.FindAll(item => AvailableForPlanning(item) && FishRouteQuote.IsDraft(item)) ?? new List<CatchItem>();
         }
 
         public long SelectionQuote(CatchDestination destination) =>
-            FishRouteQuote.ComputeDraft(PlannedFish(destination), destination);
+            FishRouteQuote.ComputeSelection(PlannedFish(), destination);
 
         bool BeginFishRoute(bool feeding,bool committedOnly=false)
         {
@@ -77,7 +73,7 @@ namespace Raid
         bool CommitFishDispatch(CatchDestination? destination)
         {
             if(!destination.HasValue||fishRoute.Value.active||HasCommittedDispatch)return false;
-            return CommitFishDispatch(destination.Value, PlannedFish(destination.Value));
+            return CommitFishDispatch(destination.Value, PlannedFish());
         }
 
         bool CommitFishDispatch(CatchDestination destination, List<CatchItem> batch)
@@ -179,7 +175,7 @@ namespace Raid
         }
 
         [FishNet.Object.ServerRpc(RequireOwnership=false)]
-        internal void AssignFishRoutes(CatchDestination source,CatchDestination destination,long[] ids,Vector3 contact,int requestId,
+        internal void SetFishQuantity(string species, int previous, int requested, Vector3 contact, int requestId,
             FishNet.Connection.NetworkConnection sender=null)
         {
             if(sender?.FirstObject==null || team==null)return;
@@ -191,20 +187,8 @@ namespace Raid
             if(commandTimes.TryGetValue(sender.ClientId,out float last) && Time.unscaledTime-last<.15f)
             {Respond(sender,requestId,false,"cooldown");return;}
             commandTimes[sender.ClientId]=Time.unscaledTime;
-            if(source==destination || (byte)source>(byte)CatchDestination.Feed || (byte)destination>(byte)CatchDestination.Feed ||
-                ids==null || ids.Length==0 || ids.Length>team.tank.Count)
-            {Respond(sender,requestId,false,"changed");return;}
-            var selected=new System.Collections.Generic.HashSet<long>(ids);
-            var batch=team.tank.FindAll(item=>selected.Contains(item.id) && item.destination==source &&
-                !item.dispatchCommitted && !IsRouting(item.id) && CanRoute(item,destination));
-            if(batch.Count!=ids.Length){Respond(sender,requestId,false,"changed");return;}
-            foreach(var item in batch)item.destination=destination;
-            if(!SaveTransaction())
-            {
-                foreach(var item in batch)item.destination=source;
-                Respond(sender,requestId,false,"unavailable");
-                return;
-            }
+            if (!team.TrySetFishQuantity(species, previous, requested, AvailableForPlanning, SaveTransaction, out string reason))
+            { Respond(sender, requestId, false, reason); return; }
             diver.ConfirmInteraction();
             Publish();
             Respond(sender,requestId,true,"ok");

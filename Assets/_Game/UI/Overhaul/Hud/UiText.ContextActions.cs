@@ -230,7 +230,7 @@ namespace Raid.UI
             return station.kind switch
             {
                 ShipConsoleKind.SkillTree=>new HudHint(Mark.Wrench,new(Key.Left,"Выбрать навык"),new(Key.Right,"Купить доступный навык"),new(Key.Wheel,"Масштаб дерева")){idle=true},
-                ShipConsoleKind.Reservoir=>new HudHint(Mark.Lantern,new(Key.Left,"Выбрать назначение"),new(Key.Wheel,"Прокрутить список")){idle=true},
+                ShipConsoleKind.Reservoir=>new HudHint(Mark.Lantern,new(Key.Left,"Выбрать количество"),new(Key.Wheel,"Прокрутить список")){idle=true},
                 _=>new HudHint(Mark.Bathymetry,new(Key.Left,"Выбрать на экране")){idle=true}
             };
         }
@@ -262,11 +262,10 @@ namespace Raid.UI
             if(route.active)return route.feeding!=feed||route.stopping
                 ?new(icon,note:route.stopping?"Клапан закрывается":"Работает другая линия")
                 :new(icon,new(Key.Left,"Остановить подачу"));
-            var dest=feed?CatchDestination.Feed:CatchDestination.Process;
             if(c.View!=null)
                 foreach(var fish in c.View.tank)
-                    if(FishRouteQuote.IsDraft(fish,dest))return new(icon,new(Key.Left,feed?"Отправить на кормление":"Начать переработку"));
-            return new(icon,note:"Назначьте рыбу на экране аквариума");
+                    if(FishRouteQuote.IsDraft(fish))return new(icon,new(Key.Left,feed?"Отправить на кормление":"Начать переработку"));
+            return new(icon,note:"Выберите рыбу на мониторе резервуара");
         }
         internal static void Warning(HudWarnings.Signal s,UiContext c,float air,out string name,out string advice,out Mark mark,out bool critical)
         {

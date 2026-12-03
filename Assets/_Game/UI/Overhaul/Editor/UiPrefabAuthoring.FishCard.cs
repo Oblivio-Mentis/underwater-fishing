@@ -74,7 +74,7 @@ namespace Raid.UI.Editor
             button.transition = Selectable.Transition.None;
             button.image.color = Color.clear;
             var caption = button.transform.Find("Caption").GetComponent<TMP_Text>();
-            bool showCaption = kind == ReservoirKeyInk.Key.All || kind == ReservoirKeyInk.Key.Lane;
+            bool showCaption = kind == ReservoirKeyInk.Key.All;
             caption.enabled = showCaption;
             var layer = button.transform.Find("Key ink") ?? Full(button, "Key ink");
             var ink = EnsureComponent<ReservoirKeyInk>(layer.gameObject);
@@ -85,15 +85,7 @@ namespace Raid.UI.Editor
             ink.kind = kind;
             ink.accent = accent;
             ink.label = showCaption ? caption : null;
-            if (kind == ReservoirKeyInk.Key.Lane)
-            {
-                ink.symbol = button.transform.Find("Destination").GetComponent<Image>();
-                Place(ink.symbol, -width / 2 + 27, 0, 29, 29);
-                bool feeding = button == button.GetComponentInParent<TerminalView>(true).sendFeed;
-                ink.symbol.sprite = ReservoirSprite(feeding ? "MarkSatiety" : "MarkProcess");
-                CardType(caption, 14, 0, width - 68, 42, 25, TextAlignmentOptions.MidlineLeft, accent);
-            }
-            else if (showCaption)
+            if (showCaption)
                 CardType(caption, 0, 3, width, 39, 23, TextAlignmentOptions.Center, accent);
         }
 
@@ -158,14 +150,13 @@ namespace Raid.UI.Editor
             CardType(v.cardName, -309, 27, 450, 56, 41, TextAlignmentOptions.Center, chalk, FontWeight.Bold);
             CardType(v.selectedValue, 171, 147, 151, 90, 81, right, chalk, FontWeight.Bold);
             CardType(v.availableValue, 319, 136, 129, 44, 27, left, secondary);
-            v.laneCaption = CardLabel(page, "Active destination", "На переработку", 234, 93, 248, 38, 24, secondary);
+            CardLabel(page, "Batch heading", "Выбрано в партию", 234, 229, 570, 54, 35, chalk);
+            CardLabel(page, "Dispatch guide", "Подача — кнопкой у пасти или переработчика", 234, 89, 603, 37, 22, secondary);
             CardLabel(page, "Stock heading", "В запасе", 12, 161, 130, 35, 24, secondary);
             v.stockValue = CardLabel(page, "Stock quantity", "0", 12, 119, 157, 52, 40, chalk);
             CardLabel(page, "Free heading", "Свободно", 466, 161, 142, 35, 24, secondary);
             v.freeValue = CardLabel(page, "Free quantity", "0", 466, 119, 157, 52, 40, chalk);
             CardKey(v.backButton, ReservoirKeyInk.Key.Back, -507, 326, 77, 65, seaGlass);
-            CardKey(v.sendFeed, ReservoirKeyInk.Key.Lane, 66, 229, 267, 54, Hex("DCC291"));
-            CardKey(v.sendProcess, ReservoirKeyInk.Key.Lane, 374, 229, 320, 54, seaGlass);
             CardKey(v.decrement, ReservoirKeyInk.Key.Less, -28, 23, 52, 48, seaGlass);
             CardKey(v.increment, ReservoirKeyInk.Key.More, 440, 23, 52, 48, seaGlass);
             CardKey(v.selectAll, ReservoirKeyInk.Key.All, 508, 23, 64, 48, seaGlass);

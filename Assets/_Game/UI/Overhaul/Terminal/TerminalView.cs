@@ -20,10 +20,9 @@ namespace Raid.UI
         public Image cardIcon;
         public ReservoirCardArt cardArt;
         public TMP_Text cardName, selectedValue, availableValue, selectedColumn;
-        public TMP_Text stockValue, freeValue, laneCaption;
+        public TMP_Text stockValue, freeValue;
         public UiReticleSlider quantitySlider;
-        public Button sendFeed, sendProcess, decrement, increment, selectAll;
-        public TMP_Text dispatchHint;
+        public Button decrement, increment, selectAll;
         public TMP_Text[] rowCaptions, perOne, perSelection;
         public Image[] rowIcons;
         public UiNavigationDepthView[] depths;
@@ -33,11 +32,8 @@ namespace Raid.UI
         readonly Dictionary<string, (int available, int assigned)> stockBySpecies = new();
         readonly List<string> speciesOrder = new();
         readonly long[] catalogPoints = new long[4], detailPoints = new long[4];
-        CatchDestination lane = CatchDestination.Process;
         bool dragging, editing;
-        int desired;
-        TMP_Text feedLabel, processLabel;
-        InstrumentTarget feedTab, processTab;
+        int desired, editStartCount;
 
         public override void Bind(UiRoot app)
         {
@@ -46,12 +42,6 @@ namespace Raid.UI
             backButton.onClick.AddListener(BackToCatalog);
             quantitySlider.onValueChanged.RemoveListener(ChangeQuantity);
             quantitySlider.onValueChanged.AddListener(ChangeQuantity);
-            feedTab = sendFeed.GetComponent<InstrumentTarget>();
-            processTab = sendProcess.GetComponent<InstrumentTarget>();
-            feedLabel = sendFeed.GetComponentInChildren<TMP_Text>();
-            processLabel = sendProcess.GetComponentInChildren<TMP_Text>();
-            sendFeed.onClick.AddListener(() => SelectLane(CatchDestination.Feed));
-            sendProcess.onClick.AddListener(() => SelectLane(CatchDestination.Process));
             decrement.onClick.AddListener(() => FineAdjustment(-1));
             increment.onClick.AddListener(() => FineAdjustment(1));
             selectAll.onClick.AddListener(() => quantitySlider.value = quantitySlider.maxValue);
@@ -83,13 +73,6 @@ namespace Raid.UI
             if (string.IsNullOrEmpty(selectedSpecies)) RefreshCatalog();
             else RefreshCard();
         }
-
-        int Available(string species) => App.Context.World.AvailableSpeciesCount(species);
-        int Assigned(string species, CatchDestination destination) => App.Context.View.tank.Count(item =>
-            item != null && !item.dispatchCommitted && !item.IsSalvage && item.species == species && item.destination == destination);
-        int Selected(string species) => Assigned(species, CatchDestination.Process) + Assigned(species, CatchDestination.Feed);
-        int Capacity() => App.Context.World.AvailableSpeciesForSelection(selectedSpecies, lane)
-            .Count(item => item.destination == lane || item.destination == CatchDestination.Hold);
 
         void RefreshMaterials()
         {
@@ -128,8 +111,6 @@ namespace Raid.UI
             Active(catalogPage, false);
             Active(cardPage, true);
             EnterPage(detailInk);
-            int available = Available(species);
-            quantitySlider.SetValueWithoutNotify(Mathf.Clamp(Selected(species), 0, available));
             RefreshCard();
             sound?.PlayOpen();
         }
@@ -148,26 +129,19 @@ namespace Raid.UI
             sound?.PlayClose();
         }
 
-        void SelectLane(CatchDestination destination)
-        {
-            if (lane == destination) return;
-            FlushSelection();
-            lane = destination;
-            editing = dragging = false;
-            RefreshCard();
-        }
-
         void BeginDrag() => dragging = true;
         void EndDrag() { dragging = false; FlushSelection(); }
 
         void FineAdjustment(int step) => quantitySlider.value = Mathf.Clamp(
-            Mathf.RoundToInt(quantitySlider.value) + step, 0, Capacity());
+            Mathf.RoundToInt(quantitySlider.value) + step, 0, quantitySlider.maxValue);
 
         void ChangeQuantity(float value)
         {
-            if (string.IsNullOrEmpty(selectedSpecies)) return;
+            if (App.CommandPending || string.IsNullOrEmpty(selectedSpecies)) return;
             if (!App.TryPlanContact(out planContact)) return;
             settleAt = Time.unscaledTime + .22f;
+            if (!editing) editStartCount = App.Context.View.tank.Count(item =>
+                item.species == selectedSpecies && FishRouteQuote.IsDraft(item));
             desired = Mathf.RoundToInt(value);
             editing = true;
             RefreshCard(false);
@@ -204,30 +178,17 @@ namespace Raid.UI
         {
             if (!editing || string.IsNullOrEmpty(selectedSpecies)) return;
             editing = false;
-            int delta = desired - Assigned(selectedSpecies, lane);
-            if (delta == 0) return;
-            var from = delta > 0 ? CatchDestination.Hold : lane;
-            var stock = App.Context.World.AvailableSpeciesForSelection(selectedSpecies, lane).Where(item => item.destination == from);
-            var ids = (delta > 0 ? stock : stock.Reverse()).Take(Math.Abs(delta)).Select(item => item.id).ToArray();
-            if (ids.Length == Math.Abs(delta))
-                App.AssignFish(from, delta > 0 ? lane : CatchDestination.Hold, ids, planContact);
+            if (desired != editStartCount)
+                App.SetFishQuantity(selectedSpecies, editStartCount, desired, planContact);
         }
 
         void RefreshCard(bool synchronizeSlider = true)
         {
             var view = App.Context.View;
-            int max = Capacity();
-            int feed = Assigned(selectedSpecies, CatchDestination.Feed);
-            int process = Assigned(selectedSpecies, CatchDestination.Process);
-            bool feedLane = lane == CatchDestination.Feed;
-            int assigned = feedLane ? feed : process;
+            var stock = App.Context.World.AvailableSpecies(selectedSpecies);
+            int max = stock.Count;
+            int assigned = stock.Count(item => FishRouteQuote.IsDraft(item));
             int selected = Mathf.Clamp(editing ? desired : assigned, 0, max);
-            Set(feedLabel, feedLane ? "Кракену" : "Кракену  " + UiNumber.Integer(feed));
-            Set(processLabel, feedLane ? "Переработка  " + UiNumber.Integer(process) : "Переработка");
-            feedTab.selected = feedLane;
-            processTab.selected = !feedLane;
-            sendFeed.interactable = !App.CommandPending;
-            sendProcess.interactable = !App.CommandPending;
             quantitySlider.interactable = max > 0 && !App.CommandPending;
             decrement.interactable = selected > 0 && quantitySlider.interactable;
             increment.interactable = selectAll.interactable = selected < max && quantitySlider.interactable;
@@ -239,28 +200,18 @@ namespace Raid.UI
                 quantitySlider.maxValue = max;
                 quantitySlider.SetValueWithoutNotify(selected);
             }
-            CatchItem sample = null;
-            int reservoirCount = 0, unassignedCount = 0;
-            foreach (var item in view.tank)
-            {
-                if (!App.Context.World.AvailableForPlanning(item) || item.species != selectedSpecies) continue;
-                reservoirCount++;
-                if (item.destination == CatchDestination.Hold) unassignedCount++;
-                if (sample == null || item.id < sample.id) sample = item;
-            }
+            CatchItem sample = max > 0 ? stock[0] : null;
             var speciesMark = DiveInstruments.CatchMark(selectedSpecies);
             if (cardArt) cardArt.Present(speciesMark);
             else cardIcon.sprite = DiveInstruments.Art(speciesMark);
             Set(cardName, ReelReadout.Species(selectedSpecies));
             SetAccented(selectedValue, UiNumber.Integer(selected));
             Set(availableValue, "из " + UiNumber.Integer(max));
-            Set(laneCaption, feedLane ? "Кракену" : "На переработку");
-            Set(stockValue, UiNumber.Integer(reservoirCount));
-            int draftChange = editing ? selected - assigned : 0;
-            SetAccented(freeValue, UiNumber.Integer(Mathf.Clamp(unassignedCount - draftChange, 0, reservoirCount)));
-            Set(selectedColumn, "Итого по назначению");
+            Set(stockValue, UiNumber.Integer(max));
+            SetAccented(freeValue, UiNumber.Integer(max - selected));
+            Set(selectedColumn, "За выбранную партию");
             var points = detailPoints;
-            ForecastSpecies(selectedSpecies, selected, points, out long food);
+            Forecast(stock.Take(selected), points, out long food);
 
             decimal required = Math.Max(1, App.Context.FoodRequired * TeamProgress.FoodScale);
             var sampleQuote = sample == null ? default : view.ProcessPreview(sample, App.Context.Tuning);
@@ -279,43 +230,19 @@ namespace Raid.UI
             }
         }
 
-        void ForecastSpecies(string species, int count, long[] points, out long food)
+        void ForecastAll(long[] points, out long food) =>
+            Forecast(App.Context.View.tank.Where(item => FishRouteQuote.IsDraft(item)), points, out food);
+
+        // These are alternative outcomes of sending the same batch down either pipe.
+        void Forecast(IEnumerable<CatchItem> fish, long[] points, out long food)
         {
             Array.Clear(points, 0, points.Length);
             food = 0;
-            if (App.Context.World == null) return;
-            var process = PlannedPreview(species, CatchDestination.Process, count);
-            foreach (var item in process)
+            foreach (var item in fish)
             {
                 var quote = App.Context.View.ProcessPreview(item, App.Context.Tuning);
                 for (int i = 0; i < 4; i++) points[i] += MaterialStrip.Amount(quote, i);
-            }
-            var feed = PlannedPreview(species, CatchDestination.Feed, count);
-            foreach (var item in feed)
-            {
                 food += App.Context.View.FoodValue(item, App.Context.Tuning);
-            }
-        }
-
-        IEnumerable<CatchItem> PlannedPreview(string species, CatchDestination destination, int count) =>
-            App.Context.World.AvailableSpeciesForSelection(species, destination)
-                .Where(item => item.destination == destination || item.destination == CatchDestination.Hold)
-                .OrderByDescending(item => item.destination == destination)
-                .Take(lane == destination ? count : Assigned(species, destination));
-
-        void ForecastAll(long[] points, out long food)
-        {
-            Array.Clear(points, 0, points.Length);
-            food = 0;
-            foreach (var item in App.Context.View.tank)
-            {
-                if (item == null || !FishRouteQuote.IsDraft(item)) continue;
-                if (item.destination == CatchDestination.Feed) food += App.Context.View.FoodValue(item, App.Context.Tuning);
-                else
-                {
-                    var quote = App.Context.View.ProcessPreview(item, App.Context.Tuning);
-                    for (int i=0; i<4; i++) points[i] += MaterialStrip.Amount(quote,i);
-                }
             }
         }
 

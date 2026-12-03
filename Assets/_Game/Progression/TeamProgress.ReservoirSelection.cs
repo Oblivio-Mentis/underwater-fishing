@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Raid
 {
@@ -15,30 +16,51 @@ namespace Raid
         public List<ReservoirSpeciesSelection> reservoirSelection = new();
         public int reservoirSelectionRevision;
 
-        public int SelectedFishCount(string species)
+        public List<CatchItem> PlanningStock(string species, Func<CatchItem, bool> available)
         {
-            if (string.IsNullOrEmpty(species) || reservoirSelection == null) return 0;
-            var entry = reservoirSelection.Find(item => item != null && item.species == species);
-            return entry != null ? Math.Max(0, entry.count) : 0;
+            // Keep selected identities when adjusting the slider, then add oldest catches first.
+            if (string.IsNullOrEmpty(species)) return new List<CatchItem>();
+            return tank.Where(item => item != null && !item.IsSalvage && !item.dispatchCommitted
+                && item.species == species && available(item))
+                .OrderByDescending(item => FishRouteQuote.IsDraft(item)).ThenBy(item => item.id).ToList();
         }
 
-        public int SetReservoirSelection(string species, int count)
+        public bool TrySetFishQuantity(string species, int previous, int requested, Func<CatchItem,bool> available,
+            Func<bool> persist, out string reason)
         {
-            if (string.IsNullOrEmpty(species)) return 0;
-            reservoirSelection ??= new List<ReservoirSpeciesSelection>();
-            int available = tank.FindAll(item => item != null && !item.IsSalvage && !item.dispatchCommitted && item.species == species).Count;
-            int accepted = Math.Max(0, Math.Min(available, count));
-            var entry = reservoirSelection.Find(item => item != null && item.species == species);
-            if (entry == null && accepted > 0) reservoirSelection.Add(new ReservoirSpeciesSelection { species = species, count = accepted });
-            else if (entry != null) entry.count = accepted;
-            return accepted;
+            var stock = PlanningStock(species, available);
+            int current = stock.Count(item => FishRouteQuote.IsDraft(item));
+            reason = "changed";
+            if (current != previous || requested < 0 || requested > stock.Count || current == requested)
+                return false;
+            int start = Math.Min(current, requested);
+            int end = Math.Max(current, requested);
+            var prior = new CatchDestination[end - start];
+            for (int i = start; i < end; i++)
+            {
+                prior[i - start] = stock[i].destination;
+                stock[i].destination = requested > current ? CatchDestination.Selected : CatchDestination.Hold;
+            }
+            int revision = reservoirSelectionRevision;
+            reservoirSelectionRevision = revision == int.MaxValue ? 0 : revision + 1;
+            if (!persist())
+            {
+                reservoirSelectionRevision = revision;
+                for (int i = start; i < end; i++) stock[i].destination = prior[i - start];
+                reason = "unavailable";
+                return false;
+            }
+            reason = "ok";
+            return true;
         }
 
         public void MigrateReservoirSelection()
         {
             reservoirSelection ??= new List<ReservoirSpeciesSelection>();
-            // Older consoles recorded an amount without a destination. Preserve that
-            // draft on the processing line and leave explicitly routed stock intact.
+            // Existing saves may hold individual lane drafts, or an older per-species quantity.
+            // Keep the original catches and reserve their destination for the physical switch.
+            foreach (var item in tank)
+                if (item != null && FishRouteQuote.IsDraft(item)) item.destination = CatchDestination.Selected;
             foreach (var entry in reservoirSelection)
             {
                 if (entry == null) continue;
@@ -48,7 +70,7 @@ namespace Raid
                     if (remaining <= 0) break;
                     if (item == null || item.IsSalvage || item.dispatchCommitted ||
                         item.species != entry.species || item.destination != CatchDestination.Hold) continue;
-                    item.destination = CatchDestination.Process;
+                    item.destination = CatchDestination.Selected;
                     remaining--;
                 }
             }
@@ -65,7 +87,8 @@ namespace Raid
                 var entry = reservoirSelection[i];
                 if (entry == null || string.IsNullOrEmpty(entry.species) || entry.count < 0 || !unique.Add(entry.species))
                     throw new InvalidOperationException("Invalid reservoir selection.");
-                entry.count = SetReservoirSelection(entry.species, entry.count);
+                entry.count = Math.Min(entry.count, tank.Count(item => item != null && !item.IsSalvage &&
+                    !item.dispatchCommitted && item.species == entry.species));
                 if (entry.count == 0) reservoirSelection.RemoveAt(i);
             }
         }

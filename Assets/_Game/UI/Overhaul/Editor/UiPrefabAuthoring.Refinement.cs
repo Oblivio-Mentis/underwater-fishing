@@ -190,20 +190,8 @@ namespace Raid.UI.Editor
             grid.spacing = new Vector2(14,14);
             grid.padding = new RectOffset(6,6,6,6);
             v.compactTile=new Vector2(261,182); v.featuredTile=new Vector2(262,182);
-            v.dispatchHint.gameObject.SetActive(false);
             Place(v.selectedValue,195,206,440,65);
             Place(v.availableValue,195,154,440,34);
-            int i=0;
-            foreach(var tab in new[]{v.sendFeed,v.sendProcess})
-            {
-                Place(tab,i++==0?44:338,112,278,45);
-                Place(tab.transform.Find("Destination"),-112,0,26,26);
-                var label=tab.GetComponentInChildren<TMP_Text>(); Place(label,15,0,237,39);
-                FitLabel(label,237,39,15,21);
-                tab.targetGraphic.color=Hex("192B2D");
-                var target=tab.GetComponent<InstrumentTarget>();
-                if(target && target.frame) { target.frame.stroke=1; target.frame.halo=1.7f; target.frame.fill=.026f; }
-            }
             Place(v.decrement,-104,55,59,47); Place(v.quantitySlider,135,55,402,46);
             Place(v.increment,373,55,59,47); Place(v.selectAll,469,55,99,47);
             for(int row=0;row<v.rowCaptions.Length;row++)
