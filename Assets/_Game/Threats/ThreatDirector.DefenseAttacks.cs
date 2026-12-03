@@ -202,13 +202,15 @@ namespace Raid
         bool ExposedDiver(DiverMotor diver)=>EligibleVictim(diver) && !ReefHabitats.InShelter(CaptiveChest(diver)) &&
             !ShieldContains(CaptiveChest(diver)) && MarineSpawn.WithinExpedition(diver.transform.position);
 
+        bool ExposedDefenseDiver(DiverMotor diver)=>ExposedDiver(diver) && !InOffshoreWaters(diver);
+
         DiverMotor ExposedCrewNear(Vector3 from)
         {
             DiverMotor best=null;
             float nearest=float.PositiveInfinity;
             foreach(var diver in DiverMotor.ServerDivers)
             {
-                if(!ExposedDiver(diver) || !diver.CanBeRaidCaptive)continue;
+                if(!ExposedDefenseDiver(diver) || !diver.CanBeRaidCaptive)continue;
                 float distance=(diver.transform.position-from).sqrMagnitude;
                 if(distance<nearest){nearest=distance;best=diver;}
             }
@@ -218,7 +220,7 @@ namespace Raid
         bool IsPursuingExposedDiver(DefenseAttacker a)=>a.sortieMember && !a.finishedPass && a.hooks.Count==0 &&
             a.data.kind is (DefenseSpecies.Abductor or DefenseSpecies.Stalker) &&
             a.data.pose is (AttackerPose.Approach or AttackerPose.Windup or AttackerPose.Tongue or AttackerPose.Strike) &&
-            ExposedDiver(a.target);
+            ExposedDefenseDiver(a.target);
 
         DiverMotor ChooseDefenseVictim(DefenseAttacker a,float range)
         {
@@ -231,7 +233,7 @@ namespace Raid
                 Vector3 point=diver.transform.position+Vector3.up*.55f;
                 float score=Vector3.Distance(a.data.position,point);
                 if(a.data.ocean && (score>range || !OceanQuarryInReach(a,diver)) ||
-                    a.sortieMember && (score>range || !ExposedDiver(diver) || !TongueOutsideShield(a.data.position,point)))continue;
+                    a.sortieMember && (score>range || !ExposedDefenseDiver(diver) || !TongueOutsideShield(a.data.position,point)))continue;
                 if(a.data.kind==DefenseSpecies.Stalker || a.data.kind==DefenseSpecies.Abductor)
                 {
                     var tool=diver.GetComponent<HarpoonTool>();
@@ -629,7 +631,7 @@ namespace Raid
                 }
                 if(a.data.kind is (DefenseSpecies.Abductor or DefenseSpecies.Stalker) && a.data.pose==AttackerPose.Approach)
                 {
-                    if(!ExposedDiver(a.target))a.target=null;
+                    if(!ExposedDefenseDiver(a.target))a.target=null;
                     if(DefenseClock>=a.nextOceanThink)
                     {
                         if(a.target)

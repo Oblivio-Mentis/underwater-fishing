@@ -70,9 +70,9 @@ MonoBehaviour:
   remoraSightRange: 25
   remoraChaseSpeed: 8.6
   baseReinforcementInterval: 180
-  basePredatorsPerDiver: 4
+  basePredatorLimit: 4
   isolatedDiverDistance: 80
-  isolatedPredatorsPerDiver: 10
+  isolatedPredatorsPerDiver: 4
   isolatedArrivalSpacing: 3.5
   oceanRemoraDamagePerSecond: 5
   oceanBaitRange: 6

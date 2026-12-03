@@ -14,6 +14,7 @@ namespace Raid
         const float OutlierPackRadius = 38f;
 
         bool RaidHuntsOutliers => Defense.phase is DefensePhase.Encirclement or DefensePhase.Assault;
+        int OffshoreLimit => Mathf.Clamp(defenseTuning.isolatedPredatorsPerDiver,0,DefenseTuning.MaxLocalPredators);
 
         void TickReinforcements(double now)
         {
@@ -24,15 +25,13 @@ namespace Raid
             {
                 nextPressureSurvey=now+3;
                 if(nextBasePulse<=0)nextBasePulse=now+defenseTuning.baseReinforcementInterval;
-                int crew=0;
-                foreach(var diver in DiverMotor.ServerDivers)if(diver && !diver.IsDead)crew++;
-                int cap=crew*defenseTuning.basePredatorsPerDiver;
+                int cap=Mathf.Clamp(defenseTuning.basePredatorLimit,0,DefenseTuning.MaxLocalPredators);
                 if(now>=nextBasePulse)
                 {
                     nextBasePulse=now+Mathf.Max(10f,defenseTuning.baseReinforcementInterval);
                     baseArrivalsRemaining=cap;
                 }
-                if(baseArrivalsRemaining==0)return;
+                if(baseArrivalsRemaining==0 || !DiverMotor.ServerDivers.Exists(diver=>diver && !diver.IsDead))return;
                 float perimeter=Mathf.Max(18f,vessel.predatorArrivalClearance*.75f);
                 int nearby=0;
                 foreach(var a in attackers)
@@ -48,18 +47,22 @@ namespace Raid
             }
 
             nextPressureSurvey=now+Mathf.Max(.5f,defenseTuning.isolatedArrivalSpacing);
-            if(!RaidHuntsOutliers || defenseTuning.isolatedPredatorsPerDiver<=0)return;
-            int quota=Mathf.Min(10,defenseTuning.isolatedPredatorsPerDiver);
-            float threshold=defenseTuning.isolatedDiverDistance;
+            int quota=OffshoreLimit;
+            if(!RaidHuntsOutliers || quota==0)return;
             foreach(var diver in DiverMotor.ServerDivers)
             {
-                if(!ExposedDiver(diver) || vessel.HullDistanceSquared(diver.transform.position)<threshold*threshold)continue;
+                if(!IsOffshoreDiver(diver))continue;
                 isolatedIssued.TryGetValue(diver.OwnerId,out int issued);
                 if(issued>=quota || CreaturesNear(diver.transform.position)>=quota)continue;
-                if(TryReinforcement(CaptiveChest(diver),PopulationRole.Isolated,diver))
-                    isolatedIssued[diver.OwnerId]=issued+1;
+                TryReinforcement(CaptiveChest(diver),PopulationRole.Isolated,diver);
             }
         }
+
+        bool IsOffshoreDiver(DiverMotor diver) => ExposedDiver(diver) && InOffshoreWaters(diver);
+
+        bool InOffshoreWaters(DiverMotor diver) => NereidVessel.Active &&
+            NereidVessel.Active.HullDistanceSquared(diver.transform.position)>=
+            defenseTuning.isolatedDiverDistance*defenseTuning.isolatedDiverDistance;
 
         int CreaturesNear(Vector3 center)
         {
@@ -93,13 +96,18 @@ namespace Raid
                     !SquidScenery.PredatorFits(card.kind,point,Quaternion.LookRotation(heading),scale) ||
                     !HiddenOceanArrival(point,scale*2f) || CrewSeesEscape(point,80) ||
                     !SquidScenery.HasEntrance(point,bed.max.y+1f))continue;
-                if(diver && FullNeighbouringPack(point))continue;
+                if(diver && ((diver.transform.position-point).sqrMagnitude>=OutlierPackRadius*OutlierPackRadius ||
+                    FullNeighbouringPack(point)))continue;
                 var a=SpawnOceanPredator(card,point,role);
                 if(diver)
                 {
-                    // Enter from cover, then let normal sight and safe-territory checks select prey.
-                    a.stockApproach=center;
-                    a.oceanLureUntil=DefenseClock+6;
+                    // This is a daytime patrol. Only its spawn location is chosen relative to divers.
+                    foreach(var neighbour in DiverMotor.ServerDivers)
+                        if(SharesOffshoreArrival(neighbour,point))
+                        {
+                            isolatedIssued.TryGetValue(neighbour.OwnerId,out int count);
+                            isolatedIssued[neighbour.OwnerId]=count+1;
+                        }
                 }
                 else
                 {
@@ -117,12 +125,15 @@ namespace Raid
             return false;
         }
 
+        bool SharesOffshoreArrival(DiverMotor diver,Vector3 arrival) => diver &&
+            (diver.transform.position-arrival).sqrMagnitude<OutlierPackRadius*OutlierPackRadius && IsOffshoreDiver(diver);
+
         bool FullNeighbouringPack(Vector3 arrival)
         {
             foreach(var diver in DiverMotor.ServerDivers)
-                if(diver && !diver.IsInside && !diver.IsDead &&
-                    (diver.transform.position-arrival).sqrMagnitude<OutlierPackRadius*OutlierPackRadius &&
-                    CreaturesNear(diver.transform.position)>=Mathf.Min(10,defenseTuning.isolatedPredatorsPerDiver))return true;
+                if(SharesOffshoreArrival(diver,arrival) &&
+                    (isolatedIssued.TryGetValue(diver.OwnerId,out int count) && count>=OffshoreLimit ||
+                    CreaturesNear(diver.transform.position)>=OffshoreLimit))return true;
             return false;
         }
     }

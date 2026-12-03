@@ -26,7 +26,7 @@ namespace Raid
                 if(saveAt<0 || saveAt+1>=args.Length || Path.GetFullPath(args[saveAt+1])!=Path.Combine(folder,"campaign.json"))
                     throw new InvalidOperationException("Supply a disposable campaign in the trial folder.");
                 await WaitForPatrolTrial(()=>RaidWorld.Instance && RaidWorld.Instance.NetworkObject && RaidWorld.Instance.IsServerInitialized &&
-                    RaidWorld.Instance.Team!=null && DiverMotor.ServerDivers.Count==1,40);
+                    RaidWorld.Instance.Team!=null && DiverMotor.ServerDivers.Count>=1,40);
                 var world=RaidWorld.Instance;
                 var director=world.threats;
                 const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
@@ -34,7 +34,7 @@ namespace Raid
                 bool pressure=Array.IndexOf(args,"-raid-reef-pressure")>=0;
                 bool remora=Array.IndexOf(args,"-raid-remora-chase")>=0;
                 if(remora)await RemoraChaseTrial(world,director,result);
-                else if(pressure)await ReefPressureTrial(world,director,result);
+                else if(pressure)await ReefPressureTrial(world,director,result,Array.IndexOf(args,"-raid-pressure-coop")>=0);
                 else if(hunt)await PatrolAstern(world,director,result);
                 for(int tier=1;!hunt && !pressure && !remora && tier<=2;tier++)
                 {
@@ -156,15 +156,16 @@ namespace Raid
             finally{Destroy(wall);}
         }
 
-        static async Awaitable ReefPressureTrial(RaidWorld world,ThreatDirector d,List<string> result)
+        static async Awaitable ReefPressureTrial(RaidWorld world,ThreatDirector d,List<string> result,bool coop)
         {
             await WaitForPatrolTrial(()=>d && d.Reef.Active && d.nextBasePulse>0 &&
                 Nereid.NereidDeckNavigation.Active && d.oceanRandom!=null,35);
-            var player=DiverMotor.ServerDivers.First();
             var ship=Nereid.NereidVessel.Active;
             if(d.nextBasePulse-d.DefenseClock<155 || d.attackers.Exists(a=>a.populationRole==PopulationRole.Base))
                 throw new InvalidOperationException("The first perimeter pulse was not delayed.");
             double first=d.nextBasePulse;
+            if(coop)await WaitForPatrolTrial(()=>DiverMotor.ServerDivers.Count==2,90,()=>"Second network player did not join.");
+            var crew=DiverMotor.ServerDivers.ToArray();
             // Drive the real scheduler to its due times without making the QA host idle for three minutes.
             double now=first;
             for(int i=0;i<80;i++)
@@ -174,9 +175,13 @@ namespace Raid
                 if(d.baseArrivalsRemaining==0)break;
             }
             int baseCount=d.attackers.Count(a=>a.populationRole==PopulationRole.Base);
-            if(baseCount<1 || baseCount>d.defenseTuning.basePredatorsPerDiver)
+            if(baseCount<1 || baseCount>4)
                 throw new InvalidOperationException($"Unexpected number of perimeter arrivals: {baseCount}.");
-            result.Add($"Perimeter pulse at {first:F1}; {baseCount} live perimeter animals.");
+            now=d.nextBasePulse+.05;
+            for(int i=0;i<30;i++){d.TickReinforcements(now);now=d.nextPressureSurvey+.05;}
+            if(d.attackers.Count(a=>a.populationRole==PopulationRole.Base)>4)
+                throw new InvalidOperationException("The next perimeter pulse exceeded the crew-wide cap.");
+            result.Add($"{crew.Length} connected divers; first perimeter pulse at {first:F1}, {baseCount} animals, repeat pulse stayed within four.");
 
             // Place the diver on a real piece of offshore shelf with water on at least two sides.
             Vector3 site=default;
@@ -188,31 +193,44 @@ namespace Raid
                 if(!MarineSpawn.Floor(world.CurrentDepth,point,out var floor))continue;
                 point.y=floor.point.y+7;
                 if(ship.HullDistanceSquared(point)<Mathf.Pow(d.defenseTuning.isolatedDiverDistance+4,2) ||
-                    !MarineSpawn.InOpenWater(world.CurrentDepth,point,1.3f))continue;
+                    !MarineSpawn.InOpenWater(world.CurrentDepth,point,1.3f) || d.CreaturesNear(point)>0)continue;
                 site=point;
             }
             if(site==default)throw new InvalidOperationException("No far offshore site for this test seed.");
-            player.Teleport(site);
-            await WaitForPatrolTrial(()=>d.ExposedDiver(player),5);
+            var starts=crew.Select(p=>p.transform.position).ToArray();
+            for(int i=0;i<crew.Length;i++)crew[i].Teleport(site+Vector3.right*i);
+            await WaitForPatrolTrial(()=>crew.All(d.IsOffshoreDiver),5);
+            d.TickReinforcements(now);
+            if(d.attackers.Exists(a=>a.populationRole==PopulationRole.Isolated))
+                throw new InvalidOperationException("Offshore reinforcements appeared outside a raid.");
+            for(int i=0;i<crew.Length;i++)crew[i].Teleport(starts[i]);
             if(!d.DefenseFixtureBegin(.8f,30))throw new InvalidOperationException("Could not start the authoritative raid.");
             d.DefenseFixtureForceAssault();
             d.oceanRandom??=new System.Random(7122);
             now=d.DefenseClock;
-            int attempts=0;
-            while(attempts++<60 && d.CreaturesNear(site)<10)
+            int before=d.attackers.Count(a=>a.populationRole==PopulationRole.Base);
+            for(int i=0;i<10;i++){d.TickReinforcements(now);now=d.nextPressureSurvey+.05;}
+            if(d.attackers.Exists(a=>a.populationRole==PopulationRole.Isolated) ||
+                d.attackers.Count(a=>a.populationRole==PopulationRole.Base)!=before)
+                throw new InvalidOperationException("Reinforcements spawned for the crew at the submarine during a raid.");
+            for(int i=0;i<crew.Length;i++)crew[i].Teleport(site+Vector3.right*i);
+            if(crew.Any(p=>!d.IsOffshoreDiver(p)) || d.ExposedCrewNear(ship.transform.position))
+                throw new InvalidOperationException("A distant swimmer was selected for the submarine assault.");
+            for(int i=0;i<80;i++)
             {
                 d.TickReinforcements(now);
                 now=d.nextPressureSurvey+.05;
             }
             d.PublishAttackers();
             int isolated=d.attackers.Count(a=>a.populationRole==PopulationRole.Isolated);
-            if(isolated<3 || isolated>10 || d.AssaultActorCount()!=d.DefenseActorCount ||
-                d.SonarActorCount!=d.attackers.Count || d.CreaturesNear(site)>10)
+            if(isolated!=4 || d.AssaultActorCount()!=d.DefenseActorCount || d.SonarActorCount!=d.attackers.Count ||
+                crew.Any(p=>d.CreaturesNear(p.transform.position)>4 || !d.isolatedIssued.TryGetValue(p.OwnerId,out int count) || count!=4))
                 throw new InvalidOperationException($"Offshore arrivals {isolated}, local {d.CreaturesNear(site)}, HUD {d.DefenseActorCount}, sonar {d.SonarActorCount}.");
             foreach(var actor in d.attackers.Where(a=>a.populationRole==PopulationRole.Isolated))
-                if(d.CrewSeesEscape(actor.data.position,50))
-                    throw new InvalidOperationException($"Visible offshore spawn {actor.data.id}.");
-            result.Add($"{isolated} offshore animals out of sight, sonar {d.SonarActorCount}, raid HUD {d.DefenseActorCount}.");
+                if(d.CrewSeesEscape(actor.data.position,50) || !actor.data.ocean || actor.sortieMember || actor.target ||
+                    actor.stockApproach.HasValue || actor.oceanLureUntil>0)
+                    throw new InvalidOperationException($"Offshore spawn {actor.data.id} was visible, scripted or assigned a target.");
+            result.Add($"{isolated} hidden daytime patrol animals after 80 surveys, four shared arrivals for each nearby diver. Sonar {d.SonarActorCount}, raid HUD {d.DefenseActorCount}.");
             d.DefenseFixtureEnd();
             await WaitForPatrolTrial(()=>d.Defense.phase is DefensePhase.Recovery or DefensePhase.Idle,5,
                 ()=>"Ocean predators blocked victory.");

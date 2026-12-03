@@ -96,7 +96,8 @@ namespace Raid
             if(TickLabAmbush(a,dt,ref main))return;
             if(a.fleeingOcean){TickDefenseEscape(index,a,dt,false);return;}
             if(a.data.victim>=0){TickOceanCapture(a,dt);return;}
-            if(a.populationRole==PopulationRole.Isolated && !RaidHuntsOutliers && a.oceanCatch.id==0)
+            if(a.populationRole==PopulationRole.Isolated && !RaidHuntsOutliers && a.oceanCatch.id==0 &&
+                !a.target && !OffshoreEncounterInRange(a.data.position))
             {
                 FleeOcean(a,a.target?CaptiveChest(a.target):a.exit);
                 return;
@@ -150,6 +151,14 @@ namespace Raid
                 }
             }
             TickOceanAttack(a,dt,ref main);
+        }
+
+        static bool OffshoreEncounterInRange(Vector3 position)
+        {
+            foreach(var diver in DiverMotor.ServerDivers)
+                if(diver && !diver.IsDead && !diver.IsInside &&
+                    (diver.transform.position-position).sqrMagnitude<=OutlierPackRadius*OutlierPackRadius)return true;
+            return false;
         }
 
         void TickOceanAttack(DefenseAttacker a,float dt,ref ThreatSnapshot main)

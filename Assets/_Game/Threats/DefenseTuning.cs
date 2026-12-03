@@ -75,11 +75,15 @@ namespace Raid
         [Min(.1f)] public float oceanRemoraLungeSpeed=15, oceanRemoraDamagePerSecond=5;
         [Min(4)] public float remoraSightRange=25;
         [Min(1)] public float remoraChaseSpeed=8.6f;
+        public const int MaxLocalPredators=4;
         [Header("Predator reinforcements")]
         [Min(10)] public float baseReinforcementInterval=180;
-        [Range(0,8)] public int basePredatorsPerDiver=4;
+        [UnityEngine.Serialization.FormerlySerializedAs("basePredatorsPerDiver")]
+        [Tooltip("Shared by the whole crew while the submarine is not under attack.")]
+        [Range(0,MaxLocalPredators)] public int basePredatorLimit=MaxLocalPredators;
         [Min(30)] public float isolatedDiverDistance=80;
-        [Range(0,10)] public int isolatedPredatorsPerDiver=10;
+        [Tooltip("Maximum offshore arrivals per distant diver during one raid. Nearby divers share arrivals.")]
+        [Range(0,MaxLocalPredators)] public int isolatedPredatorsPerDiver=MaxLocalPredators;
         [Min(.5f)] public float isolatedArrivalSpacing=3.5f;
         [Min(.1f)] public float oceanBaitRange=6, oceanBaitReach=1.6f;
         [Min(1)] public float oceanBaitEscapeSeconds=7;
