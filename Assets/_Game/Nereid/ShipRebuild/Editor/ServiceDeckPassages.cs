@@ -12,8 +12,8 @@ namespace Raid.Nereid.Editor
         const string Kit = "Assets/_Game/Nereid/ShipRebuild/";
         const string RootName = "Service deck passage castings";
         const string Folder = Kit + "Meshes/Service deck passages";
-        static readonly Vector3 Foot = new(-2.58f, 0, -17.65f);
-        static readonly Vector3 Landing = new(-2.58f, 4.85f, -24.85f);
+        static readonly Vector3 Foot = new(-2.35f, 0, -17.65f);
+        static readonly Vector3 Landing = new(-2.35f, 4.85f, -24.85f);
 
         static Material Finish(string name) =>
             AssetDatabase.LoadAssetAtPath<Material>(Kit + "Materials/" + name + ".mat")
@@ -249,6 +249,9 @@ namespace Raid.Nereid.Editor
             Enable(Part(equipment,"Bridge companionway lining"),true);
             var stairs=Part(equipment,"Engineering to bridge");
             Enable(stairs,true);
+            At(ship,stairs,(Foot+Landing)*.5f);
+            stairs.localScale = new(.76f,1,1);
+            Modified(stairs);
             var ramp=Part(stairs,"Inclined collision");
             Enable(ramp,true);
             var collision=ramp.GetComponent<BoxCollider>();
@@ -271,7 +274,8 @@ namespace Raid.Nereid.Editor
                     case "Companion waypoint 31": At(ship,waypoint,Foot+Vector3.up*.14f); break;
                     case "Companion waypoint 32": At(ship,waypoint,Vector3.Lerp(Foot,Landing,.35f)+Vector3.up*.14f); break;
                     case "Companion waypoint 33": At(ship,waypoint,Vector3.Lerp(Foot,Landing,.72f)+Vector3.up*.14f); break;
-                    case "Companion waypoint 39": At(ship,waypoint,new(-2.58f,.14f,-17.10f)); break;
+                    case "Companion waypoint 34": At(ship,waypoint,Landing + new Vector3(0,.18f,-.2f)); break;
+                    case "Companion waypoint 39": At(ship,waypoint,new(Foot.x,.14f,-17.10f)); break;
                 }
             }
             Modified(deck);
@@ -295,6 +299,15 @@ namespace Raid.Nereid.Editor
             var face=plaque+Vector3.right*.103f;
             for(int i=0;i<3;i++)
                 marks.Box(light,face+new Vector3(0,-.076f+i*.065f,.12f-i*.093f),new(.012f,.026f,.104f),default,.002f);
+            // The port-side service walk bypasses the stair at deck level. Its flush guides turn at the lower landing.
+            const float edge=-3.90f;
+            for(int i=0;i<5;i++)
+            {
+                float z=-17.84f-1.42f*i;
+                marks.Box(iron,new(edge,.036f,z),new(.072f,.016f,.82f),default,.009f);
+                marks.Box(steel,new(edge,.047f,z),new(.023f,.009f,.73f),default,.003f);
+                marks.Box(light,new(edge,.048f,z+.31f),new(.043f,.010f,.083f),default,.003f);
+            }
             Save(marks);
         }
     }

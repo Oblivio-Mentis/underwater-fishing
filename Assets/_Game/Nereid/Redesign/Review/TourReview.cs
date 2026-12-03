@@ -98,6 +98,7 @@ namespace Raid.Nereid
                         await Walk("Centre of research entrance",2.20f,-12);
                         await Walk("Back to service passage",0,-12);
                         await Walk("Centre of mill entrance",-2.20f,-12);
+                        await Walk("Traverse between both mill presses",-5.10f,-12);
                         await Walk("Back to service passage",0,-12);
                         await VisitBridge();
                     }
@@ -254,14 +255,14 @@ namespace Raid.Nereid
             await Walk("Service corridor",0,-12.00f);
             await Walk("Enter mill door",-2.17f,-12.00f);
             await Walk("Mill visitor aisle",-2.60f,-12.00f);
-            await Walk("Between production pairs",-2.68f,-11.97f);
+            await Walk("Between production pairs",-5.10f,-12);
             await Look("Four cutter lanes",hull.TransformPoint(new(-4.42f,.96f,-14.28f)),1.3f);
             await Walk("Clear milling cassette",-2.60f,-12.00f);
             await Walk("Leave mill",-2.10f,-12.00f);
             await Walk("Main service land",0,-12.00f);
             await Walk("Equipment approach",0,-14.55f);
             await Walk("Equipment door",0,-16.95f);
-            await Look("Vending and expedition equipment",hull.TransformPoint(new(-3.55f,1.10f,-22.18f)),1.0f);
+            await Look("Vending and expedition equipment",hull.TransformPoint(new(-2.34f,1.10f,-24.22f)),1.0f);
 
             await VisitBridge();
         }
@@ -276,22 +277,28 @@ namespace Raid.Nereid
         async Awaitable VisitBridge()
         {
             await Walk("Through engineering bulkhead",0,-16.98f);
-            await StairPhoto("01 - Engineering entrance",new(-2.58f,.33f,-18.04f));
-            await Walk("Bottom landing",-2.58f,-16.98f);
-            await StairPhoto("02 - Lower landing",new(-2.58f,3.80f,-23.35f));
-            await Walk("Companionway foot",-2.58f,-17.65f);
-            await Walk("Climb to middle of stairs",-2.58f,-21.30f,2.95f);
-            await StairPhoto("03 - Stairwell headroom",new(-2.58f,5.56f,-25.40f));
-            await Walk("Climb bridge stairs",-2.58f,-25.06f,5.32f);
+            await StairPhoto("01 - Engineering entrance",new(-2.35f,.33f,-18.04f));
+            await Walk("Side service walk entrance",-3.55f,-16.98f);
+            await Walk("Follow the wall beyond the whole flight",-3.55f,-24.28f);
+            await StairPhoto("Port side service walk",new(-3.55f,.72f,-17.05f));
+            await Walk("Return along the port wall",-3.55f,-16.98f);
+            if (hull.InverseTransformPoint(owner.transform.position).y>1f)
+                throw new InvalidOperationException("The level side walk rose onto the stair.");
+            await Walk("Bottom landing",-2.35f,-16.98f);
+            await StairPhoto("02 - Lower landing",new(-2.35f,3.80f,-23.35f));
+            await Walk("Companionway foot",-2.35f,-17.65f);
+            await Walk("Climb to middle of stairs",-2.35f,-21.30f,2.95f);
+            await StairPhoto("03 - Stairwell headroom",new(-2.35f,5.56f,-25.40f));
+            await Walk("Climb bridge stairs",-2.35f,-25.06f,5.32f);
             if(state.local.y<4.65f)throw new InvalidOperationException("Bridge stair did not gain deck height. "+this);
-            await Walk("Bridge landing",-2.58f,-26.05f,5.32f);
+            await Walk("Bridge landing",-2.35f,-26.05f,5.32f);
             await Look("Panoramic navigation watch",hull.TransformPoint(new(.25f,6.19f,-35)),1.55f);
-            await StairPhoto("04 - Return from bridge",new(-2.58f,3.00f,-21.40f));
-            await Walk("Stair return",-2.58f,-24.92f,5.32f);
-            await Walk("Descend companionway",-2.58f,-17.64f);
+            await StairPhoto("04 - Return from bridge",new(-2.35f,3.00f,-21.40f));
+            await Walk("Stair return",-2.35f,-24.92f,5.32f);
+            await Walk("Descend companionway",-2.35f,-17.64f);
             if (hull.InverseTransformPoint(owner.transform.position).y>1f)
                 throw new InvalidOperationException("Descended stair never reached engineering deck. "+this);
-            await Walk("Turn on bottom landing",-2.58f,-16.98f);
+            await Walk("Turn on bottom landing",-2.35f,-16.98f);
             await Walk("Return through engineering bulkhead",0,-16.98f);
             await Walk("Cross to starboard side of hall",.77f,-14.12f);
         }
