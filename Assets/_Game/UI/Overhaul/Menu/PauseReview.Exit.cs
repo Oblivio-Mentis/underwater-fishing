@@ -89,11 +89,14 @@ namespace Raid.UI
             var receipt=ui.processingReceipt;
             var treasury=world.View.Treasury;
             var batch=new MaterialCost(100,0,0,0);
-            typeof(RaidWorld).GetMethod("SendProcessingReceipt",BindingFlags.NonPublic|BindingFlags.Instance)
-                .Invoke(world,new object[]{batch,treasury,treasury.Add(batch),false});
+            typeof(RaidWorld).GetMethod("SendWalletChange",BindingFlags.NonPublic|BindingFlags.Instance)
+                .Invoke(world,new object[]{treasury,treasury.Add(batch),0,0});
             ui.HandleEscape();
-            await Wait(()=>receipt.Visible && receipt.title.text=="Переработка принесла","receipt heading");
-            await Wait(()=>receipt.Visible && receipt.title.text=="Биомасса + 100 г","credited amount");
+            var biomass = receipt.rowTemplate;
+            await Wait(()=>receipt.Visible && biomass.amount.GetParsedText() == UiNumber.Integer(treasury.biomass) + "  +100",
+                "right HUD shows the previous balance and all credited biomass");
+            Check("receipt uses the inventory biomass icon", biomass.icon.sprite == DiveInstruments.Art(MaterialStrip.Icon(0)));
+            await Wait(()=>receipt.Visible && biomass.amount.text == UiNumber.Integer(treasury.biomass + 100), "credited balance");
             Check("receipt presentation leaves the real treasury unchanged",world.View.Treasury.Equals(treasury));
             ui.HandleEscape();await Delay(.3f);
             await OpenExit();diver.DamageOxygen(diver.AirCapacity+1);

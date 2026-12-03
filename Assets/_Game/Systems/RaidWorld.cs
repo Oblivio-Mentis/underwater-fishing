@@ -40,6 +40,9 @@ namespace Raid
         public int StockLossCount => stockLossDisplay.Value;
         public float TravelRemaining => travelDisplay.Value;
         public event Action<int,bool,string> CommandResponded;
+        internal event Action<MaterialCost, MaterialCost, int, int> WalletChanged;
+        MaterialCost publishedMaterials;
+        int publishedFood;
         private TeamProgress team,view;
         private DiverMotor localDiver;
         private InputAction interact;
@@ -135,6 +138,8 @@ namespace Raid
             StartGosha();
             if(threats!=null) threats.StockAttacked+=OnStockAttacked;
             if(restarted || seeded) Save();
+            publishedMaterials = team.Treasury;
+            publishedFood = team.offeringPoints;
             Publish();
         }
         public override void OnStartClient()
@@ -486,8 +491,22 @@ namespace Raid
         {
             if(team==null)return;
             if(IsServerInitialized)RefreshVendorStock();
+            var materials = team.Treasury;
+            int food = team.offeringPoints;
+            if (!materials.Equals(publishedMaterials) || food != publishedFood)
+            {
+                SendWalletChange(publishedMaterials, materials, publishedFood, food);
+                publishedMaterials = materials;
+                publishedFood = food;
+            }
             snapshot.Value=JsonUtility.ToJson(team.PublicView());
         }
+        // Snapshots may coalesce between network ticks. Deliver each published balance
+        // change in order to current observers, independently of processor VFX.
+        [ObserversRpc]
+        void SendWalletChange(MaterialCost before, MaterialCost after, int oldFood, int newFood)
+            => WalletChanged?.Invoke(before, after, oldFood, newFood);
+
         private void Save()
         {
             if(saveFailed || team==null || string.IsNullOrEmpty(savePath)) return;

@@ -1,26 +1,39 @@
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
 namespace Raid.UI
 {
-    // One screen-space group for life state and the ordered results of confirmed deposits.
     public sealed class ProcessingReceiptHud : UiView
     {
-        public TMP_Text title, lifeStatus;
+        public TMP_Text lifeStatus;
         public CanvasGroup fade;
         public UiSoundFeedback sound;
+        public RectTransform cycleFoot;
+        public ResourceGainRow rowTemplate;
+        [Min(0)] public float rowSpacing = 3f;
+        [Min(0)] public float previewSeconds = .35f;
+        [Min(.05f)] public float transferSeconds = .95f;
         [Min(.05f)] public float fadeSeconds = .18f;
         [Min(.1f)] public float holdSeconds = 1f;
-        readonly Queue<string> pending = new();
+
+        readonly ResourceGainRow[] rows = new ResourceGainRow[5];
         RaidWorld world;
         DiverMotor seenDead;
-        float age, diedAt, refreshAt;
-        bool playing;
+        float diedAt, refreshAt;
+        Vector2 firstRow;
+        float minimumWidth;
 
-        internal bool Visible => gameObject.activeInHierarchy && playing && title.alpha > .1f;
-        internal bool HasReceipt => playing || pending.Count != 0;
-        internal const float StateHeight = 76f, ReceiptHeight = 38f;
+        internal bool Visible => gameObject.activeInHierarchy && HasReceipt;
+        internal bool HasReceipt
+        {
+            get
+            {
+                foreach (var row in rows)
+                    if (row && row.gameObject.activeSelf) return true;
+                return false;
+            }
+        }
+        internal const float StateHeight = 76f, ReceiptHeight = 0f;
         internal static float TopInset(UiRoot app) =>
             app.toastPanel && app.toastPanel.gameObject.activeSelf ? 54f : 20f;
 
@@ -28,16 +41,18 @@ namespace Raid.UI
         {
             base.Bind(app);
             fade.blocksRaycasts = fade.interactable = false;
-            foreach (var line in new[] { title, lifeStatus })
+            firstRow = rowTemplate.Root.anchoredPosition;
+            minimumWidth = rowTemplate.Root.rect.width;
+            for (int i = 0; i < rows.Length; i++)
             {
-                line.raycastTarget = false;
-                line.color = Color.white;
-                line.alignment = TextAlignmentOptions.Center;
-                line.textWrappingMode = TextWrappingModes.Normal;
-                line.enableAutoSizing = true;
-                line.fontSizeMin = 16;
-                line.fontSizeMax = 22;
+                var row = rows[i] = i == 0 ? rowTemplate : Instantiate(rowTemplate, cycleFoot);
+                var mark = i < 4 ? MaterialStrip.Icon(i) : DiveInstruments.Mark.Crate;
+                row.name = i < 4 ? MaterialStrip.Label(i) : "Пища";
+                row.Initialize(DiveInstruments.Art(mark), i == 4);
+                Active(row, false);
             }
+            Active(lifeStatus, false);
+            Active(this, false);
         }
 
         internal void Tick(RaidWorld source, bool connected)
@@ -47,9 +62,9 @@ namespace Raid.UI
             {
                 Dispose();
                 world = source;
-                if (world) world.ProcessingFinished += Credit;
+                if (world) world.WalletChanged += ApplyBalances;
             }
-            if (!world || !connected) { Active(this, false); return; }
+            if (!world) { Active(this, false); return; }
             var player = App.Context.Player;
             bool dead = player && player.IsDead;
             if (!dead) seenDead = null;
@@ -60,8 +75,9 @@ namespace Raid.UI
                 refreshAt = 0;
             }
 
-            // Keep the queue while another screen or a physical monitor has focus.
-            bool show = App.Page == UiPage.None && !UiInputGate.MonitorLook && (dead || HasReceipt);
+            // Bank changes received at a monitor or in a menu stay merged until the HUD returns.
+            bool show = App.Page == UiPage.None && !UiInputGate.MonitorLook && !UiInputGate.WorldLoading &&
+                !App.CheatsOpen && (dead || HasReceipt);
             Active(this, show);
             if (!show) return;
             Rect area = Screen.safeArea;
@@ -71,33 +87,63 @@ namespace Raid.UI
                 Root.anchorMax = new Vector2(area.xMax/Screen.width, area.yMax/Screen.height);
                 Root.offsetMin = Root.offsetMax = Vector2.zero;
             }
-            var top = new Vector2(.5f, 1);
-            float width = Mathf.Min(700, Root.rect.width * .53f);
-            float inset = TopInset(App);
             Active(lifeStatus, dead);
             if (dead)
             {
-                UiKit.Place(lifeStatus.rectTransform, top, top, new Vector2(0,-inset), new Vector2(width, StateHeight));
+                var top = new Vector2(.5f, 1);
+                float width = Mathf.Min(700, Root.rect.width * .53f);
+                UiKit.Place(lifeStatus.rectTransform, top, top, new Vector2(0, -TopInset(App)), new Vector2(width, StateHeight));
                 if (Time.unscaledTime >= refreshAt)
                 {
                     refreshAt = Time.unscaledTime + .12f;
                     Set(lifeStatus, LifeText(player));
                 }
-                inset += StateHeight;
             }
-            if (!playing && pending.Count > 0)
+
+            if (!HasReceipt) return;
+            FollowCycle();
+            float widthNeeded = minimumWidth;
+            foreach (var row in rows)
+                if (row.gameObject.activeSelf) widthNeeded = Mathf.Max(widthNeeded, row.MeasureWidth());
+            Vector2 at = firstRow;
+            foreach (var row in rows)
             {
-                Set(title, pending.Dequeue());
-                playing = true;
-                age = 0;
+                if (!row.gameObject.activeSelf) continue;
+                if (row.Root.anchoredPosition != at) row.Root.anchoredPosition = at;
+                if (!Mathf.Approximately(row.Root.rect.width, widthNeeded))
+                    row.Root.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, widthNeeded);
+                row.Advance(Time.unscaledDeltaTime, App.Settings.reduceInterfaceMotion, holdSeconds, fadeSeconds);
+                at.y -= row.Root.rect.height * row.Root.localScale.y + rowSpacing;
             }
-            Active(title, playing);
-            if (!playing) return;
-            UiKit.Place(title.rectTransform, top, top, new Vector2(0,-inset), new Vector2(width, ReceiptHeight));
-            float duration = 2 * fadeSeconds + holdSeconds;
-            title.alpha = Mathf.SmoothStep(0, 1, Mathf.Min(age, duration-age)/fadeSeconds);
-            age += Time.unscaledDeltaTime;
-            if (age >= duration) { playing = false; Active(title, false); }
+        }
+
+        void FollowCycle()
+        {
+            var instruments = App.hud.instruments;
+            var cycle = (RectTransform)instruments.normalFeeding.parent;
+            // Each canvas has its own scaler. Project the live right edge and the lowest
+            // visible reading, including the stock and reserve outside the daytime panel.
+            var hud = App.hudCanvas;
+            var camera = hud.renderMode == RenderMode.ScreenSpaceOverlay ? null : hud.worldCamera;
+            Vector2 ScreenPoint(RectTransform rect, Vector2 corner) =>
+                RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(corner));
+            Vector2 foot = ScreenPoint(cycle, cycle.rect.max);
+            void Include(RectTransform item)
+            {
+                if (item.gameObject.activeInHierarchy)
+                    foot.y = Mathf.Min(foot.y, ScreenPoint(item, item.rect.min).y);
+            }
+            Include(instruments.normalFeeding);
+            Include(instruments.urgentFeeding);
+            Include(instruments.defense);
+            Include(instruments.foodReserve.rectTransform);
+            Include(instruments.stock.rectTransform);
+            var canvas = App.receiptCanvas;
+            float scale = hud.scaleFactor / Mathf.Max(.01f, canvas.scaleFactor);
+            if (!Mathf.Approximately(cycleFoot.localScale.x, scale)) cycleFoot.localScale = Vector3.one * scale;
+            camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(Root, foot, camera, out var local))
+                cycleFoot.localPosition = local;
         }
 
         string LifeText(DiverMotor player)
@@ -118,30 +164,21 @@ namespace Raid.UI
             return canWatch ? header + ", нажмите " + watch + ", чтобы наблюдать за членом команды" : header;
         }
 
-        void Credit(MaterialCost yield, MaterialCost before, MaterialCost after, bool fromSalvage)
+        void ApplyBalances(MaterialCost before, MaterialCost after, int oldFood, int newFood)
         {
-            bool first = true;
-            for (int i = 0; i < 4; ++i)
+            for (int i = 0; i < rows.Length; ++i)
             {
-                int delta = MaterialStrip.Amount(after, i) - MaterialStrip.Amount(before, i);
-                if (delta <= 0) continue;
-                if (first)
-                {
-                    pending.Enqueue(fromSalvage ? "Поднятый груз принёс" : "Переработка принесла");
-                    first = false;
-                }
-                string label = MaterialStrip.Label(i);
-                pending.Enqueue(label.Substring(0, 1) + label.Substring(1).ToLowerInvariant() +
-                    " + " + UiNumber.Integer(delta) + " г");
+                int previous = i == 4 ? oldFood : MaterialStrip.Amount(before, i);
+                int current = i == 4 ? newFood : MaterialStrip.Amount(after, i);
+                if (current != previous) rows[i].Apply(previous, current, previewSeconds, transferSeconds);
             }
         }
 
         internal void Dispose()
         {
-            if (!ReferenceEquals(world, null)) world.ProcessingFinished -= Credit;
+            if (!ReferenceEquals(world, null)) world.WalletChanged -= ApplyBalances;
             world = null;
-            pending.Clear();
-            playing = false;
+            foreach (var row in rows) Active(row, false);
             seenDead = null;
         }
     }
