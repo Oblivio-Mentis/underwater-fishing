@@ -29,6 +29,8 @@ namespace Raid.UI
         public UiAudioController audio;
         public UiAudioController Audio=>audio;
         public UiContext Context {get;}=new UiContext();
+        public TutorialConfig tutorialConfig;
+        internal TutorialDirector Tutorial { get; private set; }
         public UiSettings Settings {get;private set;}
         public UiPage Page {get;private set;}=UiPage.Main;
         public bool CommandPending {get;private set;}
@@ -158,6 +160,8 @@ namespace Raid.UI
             inputModule=events.GetComponent<InputSystemUIInputModule>();if(inputModule==null)inputModule=events.gameObject.AddComponent<InputSystemUIInputModule>();
             events.sendNavigationEvents=true;
             boardInput=new ReticleBoardInput(overlayCanvas.GetComponent<GraphicRaycaster>(),events);
+            Tutorial=gameObject.AddComponent<TutorialDirector>();
+            Tutorial.Bind(this);
             menu.Bind(this);hud.Bind(this);processingReceipt.Bind(this);terminal.Bind(this);cargo.Bind(this);skills.Bind(this);confirmationView.Bind(this);
             pause = new PauseMenu(this, inputModule);
             pauseExit = new PauseExitDialog(this, inputModule);

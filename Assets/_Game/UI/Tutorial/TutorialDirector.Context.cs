@@ -63,8 +63,8 @@ namespace Raid.UI
                 // The normal danger card already displays the struggle action and its progress.
                 var warnings = ui.hud ? ui.hud.warnings : null;
                 if (warnings && Visible(warnings.escapeTrack))
-                    return Aim("Rescue.Self", "Эта шкала показывает, сколько осталось до освобождения.", warnings.escapeTrack.transform);
-                return Note("Rescue.Self", $"Чтобы вырваться, удерживайте {HudKeyLabel.For(Ctx.Rescue?.RescueBinding, "—")}.");
+                    return Aim("Rescue.Self", Copy("Rescue.gauge", "Эта шкала показывает, сколько осталось до освобождения."), warnings.escapeTrack.transform);
+                return Note("Rescue.Self", Copy("Rescue.key","Чтобы вырваться, удерживайте {rescue}."));
             }
             if (LowAir)
             {
@@ -73,7 +73,7 @@ namespace Raid.UI
                 if (!Done("Oxygen.Return") && !Player.IsHelpless && !Player.IsTrapped)
                 {
                     guidedLowAir = true;
-                    return AirlockGuide("Oxygen.Return", "В герметичном отсеке баллон снова наполняется.", false);
+                    return AirlockGuide("Oxygen.Return", Copy("Oxygen.return-path", "В герметичном отсеке баллон снова наполняется."), false);
                 }
                 return default;
             }
@@ -101,7 +101,7 @@ namespace Raid.UI
             if (!nearest.CanBeRescued) return default;
             // Up close the regular rescue prompt already supplies the live binding and hold progress.
             string message = Ctx.RescueTarget == nearest && Ctx.RescueVisible
-                ? "" : "Подплывите к напарнику и удерживайте действие спасения рядом с ним.";
+                ? "" : Copy("Rescue.approach", "Подплывите к напарнику и удерживайте действие спасения рядом с ним.");
             return Aim("Rescue.Crew", message, nearest.transform);
         }
 
@@ -121,7 +121,7 @@ namespace Raid.UI
             return default;
         }
 
-        TutorialHint SituationalHint()
+        TutorialHint PersonalInteractionHint()
         {
             if (Player.IsDead || Player.IsHelpless || Player.IsTrapped) return default;
             var instruments = ui.hud ? ui.hud.instruments : null;
@@ -133,7 +133,13 @@ namespace Raid.UI
                 return Point("Gosha", "Гоша может сопровождать вас. «Самостоятельность» учит его ловить рыбу, а «Сборщик хлама» — приносить материалы.", pet.Position, true, 6);
 
             if (TryEquipmentHint(instruments, out var equipment)) return equipment;
+            return default;
+        }
 
+        TutorialHint SituationalHint()
+        {
+            if (Player.IsDead || Player.IsHelpless || Player.IsTrapped) return default;
+            var instruments = ui.hud ? ui.hud.instruments : null;
             if (!Done("Processing.Queue") && Player.IsInside && World.FishRoute.active && !World.FishRoute.feeding)
             {
                 var station = ContextStation(ShipConsoleKind.Process);

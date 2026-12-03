@@ -8,6 +8,9 @@ namespace Raid.UI
         Raid.Factory.FactoryVisuals stationFactory;
         int creditedMaterial = -1;
         bool hasStock, hasDraft, canFeedDraft, canProcessDraft;
+        readonly System.Collections.Generic.HashSet<long> routing = new();
+        TeamProgress inspectedStock;
+        int inspectedSequence, inspectedRouteCount;
         int affordabilityTeamRevision = -1, affordabilityPersonalRevision = -1;
         MaterialCost affordabilityWallet;
         bool affordableUpgrade;
@@ -21,6 +24,7 @@ namespace Raid.UI
             }
             stationWorld = null;
             stationFactory = null;
+            inspectedStock = null;
             creditedMaterial = -1;
             affordabilityTeamRevision = affordabilityPersonalRevision = -1;
             hasStock = hasDraft = canFeedDraft = canProcessDraft = false;
@@ -59,19 +63,7 @@ namespace Raid.UI
             var view = Ctx.View;
             if (view == null || !World) return;
 
-            hasStock = hasDraft = false;
-            canFeedDraft = canProcessDraft = true;
-            foreach (var fish in view.tank)
-            {
-                if (!World.AvailableForPlanning(fish)) continue;
-                hasStock = true;
-                if (!FishRouteQuote.IsDraft(fish)) continue;
-                hasDraft = true;
-                canFeedDraft &= RaidWorld.CanRoute(fish, CatchDestination.Feed);
-                canProcessDraft &= RaidWorld.CanRoute(fish, CatchDestination.Process);
-            }
-            canFeedDraft &= hasDraft;
-            canProcessDraft &= hasDraft;
+            InspectStock(view);
 
             // A shared plan may already have been launched or cleared by a crew mate.
             if (!Done("16") && (hasDraft || view.reservoirSelectionRevision > 0 || World.FishRoute.sequence > 0)) Complete("16");
@@ -81,6 +73,30 @@ namespace Raid.UI
             if (ui.Page != UiPage.Terminal) return;
             if (Ctx.SelectedConsole?.kind == ShipConsoleKind.Reservoir && !Done("11")) Complete("11");
             if (Ctx.SelectedConsole?.kind == ShipConsoleKind.Depths && !Done("23.open")) Complete("23.open");
+        }
+
+        void InspectStock(TeamProgress view)
+        {
+            int count = World.RoutingCount, sequence = World.FishRoute.sequence;
+            if (inspectedStock == view && inspectedSequence == sequence && inspectedRouteCount == count) return;
+            inspectedStock = view;
+            inspectedSequence = sequence;
+            inspectedRouteCount = count;
+            routing.Clear();
+            for (int i = 0; i < count; ++i) routing.Add(World.ActiveRouteId(i));
+            hasStock = hasDraft = false;
+            canFeedDraft = canProcessDraft = true;
+            foreach (var fish in view.tank)
+            {
+                if (!World.AvailableForPlanning(fish, routing)) continue;
+                hasStock = true;
+                if (!FishRouteQuote.IsDraft(fish)) continue;
+                hasDraft = true;
+                canFeedDraft &= RaidWorld.CanRoute(fish, CatchDestination.Feed);
+                canProcessDraft &= RaidWorld.CanRoute(fish, CatchDestination.Process);
+            }
+            canFeedDraft &= hasDraft;
+            canProcessDraft &= hasDraft;
         }
 
         Transform StationFace(ShipConsoleKind kind)

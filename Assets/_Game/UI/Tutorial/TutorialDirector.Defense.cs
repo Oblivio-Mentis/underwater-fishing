@@ -58,10 +58,10 @@ namespace Raid.UI
             if (!TutorialDefenseInProgress)
             {
                 if (Time.unscaledTime >= resultExpires || Done("D07")) return default;
-                string result = resultLost > 0 ? "Часть улова была потеряна." : "Вам удалось сохранить улов.";
-                if (resultReturned > 0) result += " Возвращено рыб: " + resultReturned + ".";
+                string result = resultLost > 0 ? Copy("D07.loss", "Часть улова была потеряна.") : Copy("D07.saved", "Вам удалось сохранить улов.");
+                if (resultReturned > 0) result += " " + Copy("D07.returned", "Возвращено рыб: {count}.").Replace("{count}", resultReturned.ToString());
                 if (Ctx.View.tank.Exists(item => item != null && !item.IsSalvage))
-                    result += " Рыбу в резервуаре можно отправить на кормление или переработку.";
+                    result += " " + Copy("D07.remaining", "Рыбу в резервуаре можно отправить на кормление или переработку.");
                 return Note("D07", result, true, 6);
             }
 
@@ -84,7 +84,7 @@ namespace Raid.UI
                 {
                     if (hasCarrier)
                     {
-                        if (needExit) return AirlockGuide("D06.Exit", "Выйдите через шлюз, чтобы перехватить хищника.", true);
+                        if (needExit) return AirlockGuide("D06.Exit", Copy("D06.exit-path", "Выйдите через шлюз, чтобы перехватить хищника."), true);
                         guidedCarrier = true;
                         return AttackerHint("D06", "Перехватите хищника с рыбой. Выловите его гарпуном, и улов вернётся в резервуар.", carrier);
                     }
@@ -97,7 +97,7 @@ namespace Raid.UI
             if (needExit)
             {
                 guidedExit = true;
-                string text = Done("D01") ? "Выйдите к резервуару через шлюз." : "Голодный Кракен привлёк хищников. Выйдите к резервуару через шлюз.";
+                string text = Done("D01") ? Copy("D01.exit-again", "Выйдите к резервуару через шлюз.") : Copy("D01.exit-first", "Голодный Кракен привлёк хищников. Выйдите к резервуару через шлюз.");
                 return AirlockGuide("D01.Exit", text, true);
             }
             var instruments = ui.hud ? ui.hud.instruments : null;
@@ -105,8 +105,8 @@ namespace Raid.UI
             {
                 if (!Done("D03") && !hooked.ocean && hooked.victim < 0 && (hooked.shieldAttached || hooked.kind == DefenseSpecies.Rammer))
                 {
-                    string pull = hooked.shieldAttached ? "Тяните прилипалу гарпуном, пока она не оторвётся от щита." :
-                        "Подтяните таранщика к руке, когда он ослабеет. Его стая потеряет строй.";
+                    string pull = hooked.shieldAttached ? Copy("D03.pull-remora", "Тяните прилипалу гарпуном, пока она не оторвётся от щита.") :
+                        Copy("D03.pull-rammer", "Подтяните таранщика к руке, когда он ослабеет. Его стая потеряет строй.");
                     return AttackerHint("D03", pull, hooked);
                 }
                 return default;
@@ -114,10 +114,10 @@ namespace Raid.UI
             if (!Done("D03") && FindDefenseAttacker(DefenseUrgency.Shield, false, out var attacker))
             {
                 string instruction = attacker.shieldAttached
-                    ? "Зацепите прилипалу гарпуном и тяните, чтобы оторвать её от щита."
+                    ? Copy("D03.hook-remora", "Зацепите прилипалу гарпуном и тяните, чтобы оторвать её от щита.")
                     : attacker.kind == DefenseSpecies.Rammer
-                        ? "У таранщика бронированный лоб. Зацепите его сбоку и подтяните к себе."
-                        : "Зацепите хищника гарпуном, чтобы отвести его от щита.";
+                        ? Copy("D03.hook-rammer", "У таранщика бронированный лоб. Зацепите его сбоку и подтяните к себе.")
+                        : Copy("D03.hook-other", "Зацепите хищника гарпуном, чтобы отвести его от щита.");
                 return AttackerHint("D03", instruction, attacker);
             }
             if (!Done("D01") && raid.phase is DefensePhase.Warning or DefensePhase.Encirclement)
@@ -170,7 +170,7 @@ namespace Raid.UI
         {
             var chamber = NereidAirlock.Active;
             if (!chamber) return Point(id, reason, outbound ? Ctx.Threats.DefenseCenter : World.tuning.terminalPosition);
-            if (World.Airlock.Busy) return Note(id, "Дождитесь окончания цикла шлюза.");
+            if (World.Airlock.Busy) return Note(id, Copy("Airlock.Wait", "Дождитесь окончания цикла шлюза."));
             return LockHint(!outbound, id, reason);
         }
     }
