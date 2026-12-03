@@ -193,14 +193,14 @@ namespace Raid.Nereid.Editor
             s.node.gameObject.AddComponent<MeshCollider>().sharedMesh = s.node.GetComponent<MeshFilter>().sharedMesh;
         }
 
-        static void FitAirLines(Transform ship, Transform room, Transform[] lockers)
+        internal static void FitAirLines(Transform ship, Transform room, Transform[] lockers, bool aftSupply = false)
         {
             var paint = Finish("Petrol marine enamel");
             var steel = Finish("Machined titanium");
             var rubber = Finish("Reinforced hose rubber");
             var frame = Finish("Graphite forged frames");
             var ochre = Finish("Rescue ochre");
-            var lines = new ShipSectionMesh(ship, Vector3.zero, Refit, new(3.84f, 1.4f, -23.2f));
+            var lines = new ShipSectionMesh(ship, Vector3.zero, aftSupply ? "Perimeter air distribution" : Refit, new(3.84f, 1.4f, -23.2f));
             void Pipe(Material mat, float radius, params Vector3[] points)
             {
                 for (int i = 1; i < points.Length; i++)
@@ -215,9 +215,14 @@ namespace Raid.Nereid.Editor
             }
 
             // Keep the walk-through at the stern clear. Main feeds cross over the solid vestibule crown.
-            Pipe(steel, .043f, new(-1.48f, .37f, -21.60f), new(-1.48f, .19f, -21.88f),
-                new(-1.48f, .19f, -24.34f), new(-1.59f, .35f, -24.70f), new(-1.59f, 2.64f, -24.70f),
-                new(-1.44f, 2.82f, -24.70f), new(3.69f, 2.82f, -24.70f), new(3.89f, 2.62f, -24.70f),
+            if (aftSupply)
+                Pipe(steel, .043f, new(-2.81f, .025f, -24.71f), new(-2.78f, .125f, -24.68f),
+                    new(-2.78f, 2.57f, -24.68f), new(-2.53f, 2.82f, -24.70f), new(-1.44f, 2.82f, -24.70f));
+            else
+                Pipe(steel, .043f, new(-1.48f, .37f, -21.60f), new(-1.48f, .19f, -21.88f),
+                    new(-1.48f, .19f, -24.34f), new(-1.59f, .35f, -24.70f), new(-1.59f, 2.64f, -24.70f),
+                    new(-1.44f, 2.82f, -24.70f));
+            Pipe(steel, .043f, new(-1.44f, 2.82f, -24.70f), new(3.69f, 2.82f, -24.70f), new(3.89f, 2.62f, -24.70f),
                 new(3.89f, 1.74f, -24.70f), new(3.99f, 1.66f, -24.61f), new(3.99f, 1.66f, -21.72f));
             Pipe(ochre, .043f, new(3.67f, 1.73f, -24.65f), new(3.91f, 1.73f, -24.65f),
                 new(3.99f, 1.81f, -24.56f), new(3.99f, 1.81f, -21.72f));
@@ -237,7 +242,7 @@ namespace Raid.Nereid.Editor
             }
             for (int i = 0; i <= 3; i++)
                 lines.Box(frame, new(-1.2f + i * 1.39f, 2.82f, -24.768f), new(.09f,.19f,.17f));
-            lines.Store(Output + "/Outfitting feed and return lines.asset");
+            lines.Store(Output + (aftSupply ? "/Perimeter feed and return lines.asset" : "/Outfitting feed and return lines.asset"), aftSupply);
             lines.node.SetParent(room, true);
             // Remember the link as a scene override even though the geometry is baked in the vessel coordinate system.
             Mark(lines.node);

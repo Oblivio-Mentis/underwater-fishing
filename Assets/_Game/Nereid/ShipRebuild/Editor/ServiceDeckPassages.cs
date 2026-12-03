@@ -304,10 +304,10 @@ namespace Raid.Nereid.Editor
             }
             // Fit to the port machinery liner rather than suspending a sign in the corridor.
             var plaque=new Vector3(-4.003f,1.12f,-17.20f);
-            marks.Box(iron,plaque,new(.10f,.45f,.73f));
-            marks.Box(steel,plaque+Vector3.right*.052f,new(.040f,.355f,.62f));
-            marks.Box(iron,plaque+Vector3.right*.082f,new(.031f,.298f,.56f));
-            var face=plaque+Vector3.right*.103f;
+            marks.Box(iron,plaque,new(.10f,.45f,1.12f));
+            marks.Box(steel,plaque+Vector3.right*.052f,new(.040f,.355f,1.065f));
+            marks.Box(iron,plaque+Vector3.right*.082f,new(.031f,.298f,1.008f));
+            var face=plaque+Vector3.right*.103f + Vector3.back*.32f;
             for(int i=0;i<3;i++)
                 marks.Box(light,face+new Vector3(0,-.076f+i*.065f,.12f-i*.093f),new(.012f,.026f,.104f),default,.002f);
             // The port-side service walk bypasses the stair at deck level. Its flush guides turn at the lower landing.
@@ -318,6 +318,40 @@ namespace Raid.Nereid.Editor
                 marks.Box(iron,new(edge,.036f,z),new(.072f,.016f,.82f),default,.009f);
                 marks.Box(steel,new(edge,.047f,z),new(.023f,.009f,.73f),default,.003f);
                 marks.Box(light,new(edge,.048f,z+.31f),new(.043f,.010f,.083f),default,.003f);
+            }
+            var title = new GameObject("Companionway destination", typeof(RectTransform), typeof(TMPro.TextMeshPro)).GetComponent<TMPro.TextMeshPro>();
+            title.transform.SetParent(marks.node, false);
+            title.transform.localPosition = plaque - Foot + new Vector3(.112f, .008f, .113f);
+            title.transform.localRotation = Quaternion.LookRotation(Vector3.left, Vector3.up);
+            title.font = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/PTSans-SDF.asset");
+            title.fontSize = 1.15f;
+            title.alignment = TMPro.TextAlignmentOptions.Center;
+            title.rectTransform.sizeDelta = new(.71f,.24f);
+            title.text = "МОСТИК";
+            title.color = new Color(.90f,.94f,.87f);
+
+            // Recessed aisle lamps are mounted to the liner below the bright cabin panels.
+            var lampBody=Finish("Petrol marine enamel");
+            for (int i=0; i<4; i++)
+            {
+                var socket = new Vector3(-4.014f,.39f,-17.35f-2.11f*i);
+                marks.Box(iron,socket,new(.11f,.19f,.42f));
+                marks.Box(lampBody,socket+new Vector3(.035f,.023f,0),new(.12f,.15f,.36f));
+                marks.Box(light,socket+new Vector3(.083f,-.041f,0),new(.027f,.038f,.245f));
+            }
+            marks.Lamp("Lower landing courtesy light",new Color(1f,.84f,.63f),new(-2.77f,1.39f,-17.12f),4.4f,5.3f);
+            marks.Lamp("Port service aisle reflected light",new Color(.72f,.89f,1f),new(-3.64f,1.30f,-22.02f),2.6f,4.7f);
+            // The first step and each post interval carry a small recessed marker on the solid tread lip.
+            for(int step=0;step<39;step+=5)
+            {
+                var front=Vector3.Lerp(Foot,Landing,step/39f);
+                front.y=Landing.y*(step+1)/39f-.037f;
+                foreach(int side in new[]{-1,1})
+                {
+                    var nose=front+new Vector3(.585f*side,0,.012f);
+                    marks.Box(iron,nose,new(.16f,.053f,.021f));
+                    marks.Box(light,nose+Vector3.forward*.012f,new(.113f,.018f,.012f));
+                }
             }
             Save(marks);
         }
