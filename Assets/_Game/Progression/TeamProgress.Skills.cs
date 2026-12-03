@@ -33,7 +33,7 @@ namespace Raid
         public int offeringPoints;
         public int offering { get => offeringPoints / FoodScale; set => offeringPoints = checked(value * FoodScale); }
 
-        public static string FoodText(int points) =>
+        public static string FoodText(long points) =>
             (points / (decimal)FoodScale).ToString("0.##", CultureInfo.GetCultureInfo("ru-RU"));
 
         public int RequiredFood(ProgressionTuning tuning) => GrowingFood(tuning);

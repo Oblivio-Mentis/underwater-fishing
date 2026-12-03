@@ -1,4 +1,8 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using OblivioMentis.UniversalFSM;
 using UnityEngine;
 
@@ -38,6 +42,33 @@ namespace Raid
     public sealed class FishFsmProfile : UniversalFsmDomainProfile<FishContext>
     {
         public override string DomainId => "RaidFishing";
+
+        // Validation lazily populates the package's reflection registries. Compile serially;
+        // every fish still owns its blackboard, condition handlers and runtime.
+        static readonly SemaphoreSlim compiler = new(1);
+
+        internal async Task<IUniversalFsmRuntimeHandle> BuildServerRuntime(GameObject owner,
+            UniversalFsmDefinitionAsset asset, CancellationToken cancellation)
+        {
+            var definition = asset.Definition;
+            var domain = DomainId;
+            using var composition = CreateComposition(owner, definition);
+            await compiler.WaitAsync(cancellation).ConfigureAwait(false);
+            try
+            {
+                return await Task.Run(() =>
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    var report = UniversalFsmValidator.Validate(definition, domain, typeof(FishContext));
+                    if (!report.IsValid)
+                        throw new InvalidOperationException(string.Join("\n", report.Items
+                            .Where(issue => issue.Severity == UniversalFsmValidationSeverity.Error)
+                            .Select(issue => issue.Message)));
+                    return composition.Build(definition);
+                }, cancellation).ConfigureAwait(false);
+            }
+            finally { compiler.Release(); }
+        }
 
         protected override UniversalFsmRuntimeComposition<FishContext> CreateComposition(GameObject owner, UniversalFsmDefinition definition)
         {

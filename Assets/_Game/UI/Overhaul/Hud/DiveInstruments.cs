@@ -28,9 +28,9 @@ namespace Raid.UI
         public Image healthBar, oxygenBar, pressureBar;
         public TMP_Text healthValue, oxygenValue, pressureValue;
         public RectTransform normalFeeding, urgentFeeding, defense;
-        public TMP_Text minimum, maximum, urgentCaption, urgentValue;
+        public TMP_Text minimum, maximum, foodReserve, urgentCaption, urgentValue;
         public TMP_Text stock, defenseWave, defenseShield, defenseEnemies, defenseStock;
-        public Image stockIcon;
+        public Image stockIcon, foodIcon;
         public Image urgentIcon;
         public TMP_Text depth;
         public RectTransform radarDial;
@@ -226,9 +226,17 @@ namespace Raid.UI
             cycleStyle = style;
 
             int currentStock = 0;
-            foreach (var item in view.tank) if (item != null && !item.IsSalvage) currentStock++;
+            long baseNutrition = 0;
+            foreach (var item in view.tank)
+            {
+                if (item == null || item.IsSalvage) continue;
+                currentStock++;
+                if (!item.dispatchCommitted || item.destination != CatchDestination.Process)
+                    baseNutrition += item.offering;
+            }
             int capacity=view.ReservoirCapacity(context.Tuning);
-            if(currentStock!=previousStock || capacity!=previousCapacity)
+            bool resizeCounts = currentStock != previousStock || capacity != previousCapacity;
+            if(resizeCounts)
             {
                 var value=UiNumber.Integer(currentStock)+" / "+UiNumber.Integer(capacity);
                 if(previousStock>=0) SetAccented(stock,value); else Set(stock,value);
@@ -236,11 +244,23 @@ namespace Raid.UI
             }
             if (ordinary)
             {
+                int required = view.CurrentFoodRequirement(context.Tuning);
+                long available = view.offeringPoints + baseNutrition * view.FoodValue(1);
+                if (available != previousFood || required != previousRequirement)
+                {
+                    Set(foodReserve, TeamProgress.FoodText(available) + " / " + TeamProgress.FoodText(required));
+                    foodReserve.color = available >= required ? UiTheme.Cyan : Pearl;
+                    foodIcon.color = available >= required ? UiTheme.Cyan : Quiet;
+                    resizeCounts = true;
+                    previousFood = available;
+                    previousRequirement = required;
+                }
                 int early=Mathf.CeilToInt(view.EarliestFeedingRemaining);
                 int late=Mathf.CeilToInt(view.LatestFeedingRemaining);
                 if(early!=previousMinimum){Set(minimum,UiNumber.CompactTime(early)+" –");previousMinimum=early;}
                 if(late!=previousMaximum){Set(maximum,UiNumber.CompactTime(late));previousMaximum=late;}
             }
+            if (resizeCounts || lastCountMode != ordinary) LayoutCycleCounts(ordinary);
             if (urgent)
             {
                 Set(urgentCaption, UiText.FeedTheKraken);

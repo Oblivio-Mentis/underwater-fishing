@@ -28,14 +28,17 @@ namespace Raid
             int pinned = Array.IndexOf(args, "-raid-world-seed");
             if (pinned >= 0 && pinned + 1 < args.Length && int.TryParse(args[pinned + 1], out int fixedSeed) && fixedSeed != 0) seed = fixedSeed;
             worldSeed.Value = seed;
-            Nereid.ProceduralReef.Active?.Build(seed);
+            Nereid.ProceduralReef.Active?.RequestBuild(seed);
             return minted;
         }
+
+        bool GeneratingWorld => Nereid.ProceduralReef.Active && worldSeed.Value != 0 &&
+            Nereid.ProceduralReef.Active.CompletedSeed != worldSeed.Value;
 
         void WatchWorldSeed()
         {
             worldSeed.OnChange += OnWorldSeed;
-            if (!IsServerInitialized && worldSeed.Value != 0) Nereid.ProceduralReef.Active?.Build(worldSeed.Value);
+            if (!IsServerInitialized && worldSeed.Value != 0) Nereid.ProceduralReef.Active?.RequestBuild(worldSeed.Value);
         }
 
         void UnwatchWorldSeed() => worldSeed.OnChange -= OnWorldSeed;
@@ -43,7 +46,7 @@ namespace Raid
         void OnWorldSeed(int previous, int next, bool asServer)
         {
             if (asServer || IsServerInitialized || next == 0) return;
-            Nereid.ProceduralReef.Active?.Build(next);
+            Nereid.ProceduralReef.Active?.RequestBuild(next);
         }
     }
 }

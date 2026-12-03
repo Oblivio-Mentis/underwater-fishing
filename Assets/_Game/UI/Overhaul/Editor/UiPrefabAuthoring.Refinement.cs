@@ -228,7 +228,6 @@ namespace Raid.UI.Editor
             }
             var min=v.normalFeeding.Find("MIN label").GetComponent<TMP_Text>();
             min.text="Кормление"; Place(min,-64,21,133,31);
-            v.normalFeeding.Find("MAX label").gameObject.SetActive(false);
             Place(v.minimum,-67,-12,110,38); Place(v.maximum,24,-12,94,38);
             v.minimum.alignment=v.maximum.alignment=TextAlignmentOptions.Center;
             foreach (var value in new[]{v.healthValue,v.oxygenValue,v.minimum,v.maximum})

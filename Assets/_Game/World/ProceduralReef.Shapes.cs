@@ -459,7 +459,7 @@ namespace Raid.Nereid
             }
         }
 
-        void BuildRocks()
+        IEnumerable<object> BuildRocks()
         {
             BuildSurveyCable();
             BuildBerthShoulders();
@@ -469,6 +469,7 @@ namespace Raid.Nereid
             for (int j = -n; j <= n; j++)
             for (int i = -n; i <= n; i++)
             {
+                if (i == -n) yield return null;
                 var random = new ReefRandom(BuiltSeed, ReefRandom.Combine(9001, i, j));
                 var p = new Vector2((i + random.Range(.1f, .9f)) * cell, (j + random.Range(.1f, .9f)) * cell);
                 float r = p.magnitude;
@@ -561,10 +562,11 @@ namespace Raid.Nereid
 
         // Strike-parallel limestone beds crop out on the inner escarpments. Ledges are
         // rooted into the actual collision surface and share the existing rock batches.
-        void BuildFaultLedges()
+        IEnumerable<object> BuildFaultLedges()
         {
             for (int chain = 0; chain < Layout.Chains.Count; chain++)
             {
+                yield return null;
                 var fault = Layout.Chains[chain];
                 var random = new ReefRandom(BuiltSeed, ReefRandom.Combine(9031, chain));
                 for (int i = 1; i < fault.points.Length - 1; i++)
@@ -616,12 +618,13 @@ namespace Raid.Nereid
             }
         }
 
-        void BuildScouredBanks()
+        IEnumerable<object> BuildScouredBanks()
         {
             var random=new ReefRandom(BuiltSeed,14261);
             foreach (var rift in Layout.Rifts)
             for (int i=1;i<rift.points.Length-1;i++)
             {
+                yield return null;
                 var start=rift.points[i];
                 var reach=rift.points[i+1]-start;
                 var tangent=reach.normalized;
@@ -753,7 +756,7 @@ namespace Raid.Nereid
             }
         }
 
-        void BuildGrowth()
+        IEnumerable<object> BuildGrowth()
         {
             DressCargoTerrace();
             float cell = tuning.growthCell, reach = tuning.layout.radius + 4;
@@ -761,6 +764,7 @@ namespace Raid.Nereid
             for (int j = -n; j <= n; j++)
             for (int i = -n; i <= n; i++)
             {
+                if (i == -n) yield return null;
                 var random = new ReefRandom(BuiltSeed, ReefRandom.Combine(9101, i, j));
                 var p = new Vector2((i + random.Range(.05f, .95f)) * cell, (j + random.Range(.05f, .95f)) * cell);
                 if (p.magnitude > reach || Layout.AtCargoBerth(p, 4) || ReefLayout.HullDistance(p) < 2) continue;
@@ -801,10 +805,11 @@ namespace Raid.Nereid
         static readonly Color[] CoralBark = { new(.295f, .160f, .185f), new(.199f, .164f, .226f), new(.135f, .218f, .203f) };
         static readonly Color[] CoralTips = { new(.432f, .290f, .270f), new(.325f, .277f, .332f), new(.292f, .373f, .321f) };
 
-        void BuildCoral()
+        IEnumerable<object> BuildCoral()
         {
             for (int r = 0; r < Layout.CoralReefs.Count; r++)
             {
+                yield return null;
                 var reef = Layout.CoralReefs[r];
                 BuildSpongeGarden(reef, r);
                 var random = new ReefRandom(BuiltSeed, ReefRandom.Combine(9201, r));
@@ -1095,11 +1100,11 @@ namespace Raid.Nereid
                 * Mathf.SmoothStep(0, 1, (1 - Mathf.Abs(t)) * 4);
         }
 
-        void BuildKelp(Transform parent)
+        IEnumerable<object> BuildKelp(Transform parent)
         {
             var life = GetComponent<NereidWaterLife>();
             var material = life ? life.KelpMaterial : null;
-            if (!material) return;
+            if (!material) yield break;
             const float groveCell = 14f;
             var cells = new Dictionary<Vector2Int, (ReefGeometry geometry, List<Vector3> midribs, List<int> distant, Vector3 centre)>();
             float density = tuning.kelpDensity, spacing = 1 / Mathf.Sqrt(density);
@@ -1130,6 +1135,7 @@ namespace Raid.Nereid
 
             for (int f = 0; f < Layout.KelpForests.Count; f++)
             {
+                yield return null;
                 var forest = Layout.KelpForests[f];
                 var random = new ReefRandom(BuiltSeed, ReefRandom.Combine(9601, f));
                 var rotation = Quaternion.Euler(0, forest.yaw, 0);
@@ -1157,6 +1163,7 @@ namespace Raid.Nereid
             // Giant kelp: stalks that climb twenty to thirty metres, with an understory at their feet.
             for (int f = 0; f < Layout.GiantKelp.Count; f++)
             {
+                yield return null;
                 var forest = Layout.GiantKelp[f];
                 var random = new ReefRandom(BuiltSeed, ReefRandom.Combine(9603, f));
                 var rotation = Quaternion.Euler(0, forest.yaw, 0);
@@ -1250,6 +1257,7 @@ namespace Raid.Nereid
             var bendPad = life.Tuning ? 2 * (life.Tuning.bendMetres + .5f) : 3;
             foreach (var entry in cells)
             {
+                yield return null;
                 var cell = entry.Value;
                 if (cell.geometry.VertexCount == 0) continue;
                 var mesh = cell.geometry.Mesh("Generated laminaria");

@@ -14,7 +14,7 @@ namespace Raid.Nereid
         static readonly Color Rust = new(.23f, .107f, .059f), Concrete = new(.20f, .225f, .205f), Algae = new(.085f, .135f, .085f);
         const float ContainerWidth = 2.44f, ContainerHeight = 2.59f;
 
-        void BuildDungeons()
+        IEnumerable<object> BuildDungeons()
         {
             var siltShader = Resources.Load<Shader>("StationSuspension");
             Material suspension = null;
@@ -26,6 +26,7 @@ namespace Raid.Nereid
             bool firstLab = true;
             for (int d = 0; d < Layout.Dungeons.Count; d++)
             {
+                yield return null;
                 var plan = Layout.Dungeons[d];
                 var random = new ReefRandom(BuiltSeed, ReefRandom.Combine(9701, d));
                 if (plan.kind == DungeonKind.ContainerYard) BuildYard(plan, ref random);

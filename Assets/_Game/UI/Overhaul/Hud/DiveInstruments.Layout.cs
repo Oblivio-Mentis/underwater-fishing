@@ -16,6 +16,9 @@ namespace Raid.UI
         Canvas hudCanvas;
         float trailUntil;
         int previousStock=-1,previousCapacity=-1,previousMinimum=-1,previousMaximum=-1,previousDepth=int.MinValue;
+        bool lastCountMode;
+        long previousFood=-1;
+        int previousRequirement=-1;
         int previousHealth=-1,previousAir=-1,previousPressure=-1;
         static readonly string[] Percentages=MakePercentages();
         static string[] MakePercentages()
@@ -93,13 +96,16 @@ namespace Raid.UI
             At(depth.rectTransform,Center,Center,0,-136,236,28);
             Type(depth,21,FontWeight.Medium,TextAlignmentOptions.Center,Pearl);
             foreach(var label in cardinals)Type(label,18,FontWeight.Medium,TextAlignmentOptions.Center,Pearl);
-            At(cycle,Vector2.one,Vector2.one,-36,-23,214,105);
+            At(cycle,Vector2.one,Vector2.one,-36,-23,250,138);
             At(normalFeeding,Vector2.one,Vector2.one,0,0,210,65);
             var heading=normalFeeding.Find("MIN label").GetComponent<TMP_Text>();
             At(heading.rectTransform,Vector2.one,Vector2.one,0,2,202,34);
             heading.margin=Vector4.zero;
             heading.overflowMode=TextOverflowModes.Overflow;
             Type(heading,20,FontWeight.Medium,TextAlignmentOptions.MidlineRight,Quiet);
+            Type(foodReserve,21,FontWeight.Medium,TextAlignmentOptions.MidlineLeft,Pearl);
+            foodReserve.enableAutoSizing=true;
+            foodReserve.fontSizeMin=16; foodReserve.fontSizeMax=21;
             At(minimum.rectTransform,Vector2.one,Vector2.one,-84,-25,115,35);
             At(maximum.rectTransform,Vector2.one,Vector2.one,0,-25,78,35);
             Type(minimum,27,FontWeight.Medium,TextAlignmentOptions.MidlineRight,Pearl);
@@ -107,6 +113,8 @@ namespace Raid.UI
             At(stock.rectTransform,Vector2.one,Vector2.one,0,-69,82,30);
             At(stockIcon.rectTransform,Vector2.one,Vector2.one,-85,-68,34,30);
             Type(stock,21,FontWeight.Medium,TextAlignmentOptions.MidlineLeft,Pearl);
+            stock.enableAutoSizing=true;
+            stock.fontSizeMin=16; stock.fontSizeMax=21;
             stockIcon.sprite=DialMark(6);
             stockIcon.color=Quiet;
             At(urgentFeeding,Vector2.one,Vector2.one,0,0,232,64);
@@ -137,6 +145,18 @@ namespace Raid.UI
             Type(value,23,FontWeight.Medium,TextAlignmentOptions.MidlineLeft,Pearl);
         }
 
+        void LayoutCycleCounts(bool ordinary)
+        {
+            lastCountMode = ordinary;
+            float width = stock.GetPreferredValues(stock.text).x;
+            if (ordinary) width = Mathf.Max(width, foodReserve.GetPreferredValues(foodReserve.text).x);
+            width = Mathf.Clamp(Mathf.Ceil(width) + 2f, 62f, 200f);
+            stock.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            foodReserve.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            stockIcon.rectTransform.anchoredPosition = new Vector2(-width - 5, stockIcon.rectTransform.anchoredPosition.y);
+            foodIcon.rectTransform.anchoredPosition = new Vector2(-width - 5, foodIcon.rectTransform.anchoredPosition.y);
+        }
+
         static void Percentage(TMP_Text field,ref int previous,int value)
         {
             value=Mathf.Clamp(value,0,100);
@@ -147,6 +167,7 @@ namespace Raid.UI
 
         void ResetReadings()
         {
+            previousFood=previousRequirement=-1;
             previousStock=previousCapacity=previousMinimum=previousMaximum=-1;
             previousHealth=previousAir=previousPressure=-1;
             previousDepth=int.MinValue;

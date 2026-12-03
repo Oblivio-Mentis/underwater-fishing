@@ -135,7 +135,7 @@ namespace Raid.UI
         {
             if(!cycle)return;
             docks[0]=0;docks[1]=1;docks[2]=3;
-            At(cycle,Vector2.one,Vector2.one,-36,-23,214,105);
+            At(cycle,Vector2.one,Vector2.one,-36,-23,250,138);
             At((RectTransform)crewGroup.transform,Vector2.up,Vector2.up,36,-24,CrewPanelWidth,crewRows.Length*CrewRowStride);
             At(vitals,Vector2.zero,Vector2.zero,35,22,302,DiverMotor.PressureEnabled?108:72);
             dockOpacity=1;

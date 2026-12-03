@@ -149,7 +149,10 @@ namespace Raid.UI.Editor
             view.normalFeeding = normal;
             Text(normal, "MIN label", "MIN", 17, Muted, new Vector2(-125, 25), new Vector2(70, 28));
             view.minimum = Text(normal, "MIN", "00:00", 23, TextColor, new Vector2(15, 25), new Vector2(130, 32));
-            Text(normal, "MAX label", "MAX", 17, Muted, new Vector2(-125, -10), new Vector2(70, 28));
+            view.foodIcon = Image(normal, "Kraken", Sprite("Kraken"), Muted, Vector2.zero, new Vector2(34, 30));
+            Anchor(view.foodIcon, Vector2.one, Vector2.one, new Vector2(-85, -99), new Vector2(34, 30));
+            view.foodReserve = Text(normal, "Food reserve", "0 / 0", 21, TextColor, Vector2.zero, new Vector2(82, 30), TextAlignmentOptions.MidlineLeft);
+            Anchor(view.foodReserve.rectTransform, Vector2.one, Vector2.one, new Vector2(0, -100), new Vector2(82, 30));
             view.maximum = Text(normal, "MAX", "00:00", 23, TextColor, new Vector2(15, -10), new Vector2(130, 32));
             var urgent = Node(root, "Urgent", Vector2.zero, new Vector2(310, 100));
             view.urgentFeeding = urgent;

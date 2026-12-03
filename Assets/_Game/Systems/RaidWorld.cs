@@ -150,12 +150,14 @@ namespace Raid
         }
         public override void OnStopServer()
         {
+            Nereid.ProceduralReef.Active?.CancelBuild();
             ServerManager.OnRemoteConnectionState-=UnbindProfile;
             StopGosha();
             Save(); if(threats!=null) threats.StockAttacked-=OnStockAttacked;
         }
         public override void OnStopClient()
         {
+            if (!IsServerInitialized) Nereid.ProceduralReef.Active?.CancelBuild();
             if (Sounds)
             {
                 Sounds.Silence();
@@ -207,6 +209,7 @@ namespace Raid
         private void FixedUpdate()
         {
             if(!IsServerInitialized || team==null) return;
+            if (publishedDepth.Value==0 && (GeneratingWorld || FishActor.ServerSchool.Exists(fish=>fish && fish.PreparingRuntime))) return;
             team.ObserveFoodOpportunity(CountAvailableFood());
             EnsureInventionRack();
             TickRackOrders(Time.fixedDeltaTime);

@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using OblivioMentis.Presentation;
@@ -33,6 +34,8 @@ namespace Raid
 
         private readonly SyncVar<FishSnapshot> _snapshot = new();
         private IUniversalFsmRuntimeHandle _runtime;
+        CancellationTokenSource serverPreparation;
+        internal bool PreparingRuntime => serverPreparation != null;
         private HarpoonTool _carrier;
         private Vector3 _origin;
         private float _elapsed, _clock;
@@ -162,9 +165,38 @@ namespace Raid
             RenewCargoId();
             _snapshot.Value = new FishSnapshot { Position = _origin, Rotation = transform.rotation, Mode = FishMode.Roam, Active = _depthActive, CaptureId=_cargoId };
             DesiredState = FishMode.Roam;
-            _runtime = fsmProfile.Build(gameObject, fsmDefinition);
-            _runtime.Initialize();
+            serverPreparation = new CancellationTokenSource();
+            PrepareServerRuntime(serverPreparation);
             foreach (var fishCollider in _colliders) fishCollider.enabled = _depthActive;
+        }
+
+        async void PrepareServerRuntime(CancellationTokenSource request)
+        {
+            try
+            {
+                var runtime = await fsmProfile.BuildServerRuntime(gameObject, fsmDefinition, request.Token);
+                if (request.IsCancellationRequested)
+                {
+                    runtime.Dispose();
+                    return;
+                }
+                _runtime = runtime;
+                _runtime.Initialize();
+            }
+            catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+            catch (Exception error)
+            {
+                if (!request.IsCancellationRequested)
+                {
+                    Debug.LogException(error, this);
+                    if (NetworkManager && NetworkManager.IsServerStarted) NetworkManager.ServerManager.StopConnection(true);
+                }
+            }
+            finally
+            {
+                if (serverPreparation == request) serverPreparation = null;
+                request.Dispose();
+            }
         }
 
         public override void OnStartClient()
@@ -179,6 +211,8 @@ namespace Raid
 
         public override void OnStopServer()
         {
+            serverPreparation?.Cancel();
+            serverPreparation = null;
             ServerSchool.Remove(this);
             arrivalPending=false;
             ClearFishing();

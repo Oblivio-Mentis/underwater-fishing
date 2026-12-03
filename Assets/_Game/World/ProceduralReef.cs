@@ -1,4 +1,6 @@
 using System;
+using System.Collections;
+using System.Threading.Tasks;
 using System.Collections.Generic;
 using Raid.World;
 using UnityEngine;
@@ -67,11 +69,14 @@ namespace Raid.Nereid
             if (!tuning) tuning = ScriptableObject.CreateInstance<ProceduralReefTuning>();
         }
 
+        Coroutine pendingBuild;
+        int requestedSeed;
+
         void Start()
         {
             // The menu backdrop: the last campaign's coast, or a fixed one on a fresh install.
-            if (BuiltSeed == 0 && !(UI.UiRoot.Instance && UI.UiRoot.Instance.menu.presentation))
-                Build(PlayerPrefs.GetInt(PreviewSeedKey, PreviewSeed));
+            if (requestedSeed == 0 && BuiltSeed == 0 && !(UI.UiRoot.Instance && UI.UiRoot.Instance.menu.presentation))
+                RequestBuild(PlayerPrefs.GetInt(PreviewSeedKey, PreviewSeed));
         }
 
         void OnDestroy()
@@ -84,18 +89,91 @@ namespace Raid.Nereid
         public void Build(int seed)
         {
             if (seed == 0) seed = PreviewSeed;
+            CancelBuild();
             if (seed == CompletedSeed && region) return;
+            foreach (var _ in BuildSteps(seed, ReefLayout.Generate(seed, tuning.layout))) { }
+        }
+
+        // Network callbacks only schedule the build. Keep all Unity objects on the main thread.
+        public void RequestBuild(int seed)
+        {
+            if (seed == 0) seed = PreviewSeed;
+            if (requestedSeed == seed) return;
+            CancelBuild();
+            if (CompletedSeed == seed && region) return;
+            requestedSeed = seed;
+            pendingBuild = StartCoroutine(BuildAcrossFrames(seed));
+        }
+
+        public void CancelBuild()
+        {
+            if (pendingBuild == null) return;
+            StopCoroutine(pendingBuild);
+            pendingBuild = null;
+            requestedSeed = 0;
+            if (CompletedSeed == 0) Clear();
+        }
+
+        IEnumerator BuildAcrossFrames(int seed)
+        {
+            var build = GenerateCoast(seed);
+            while (true)
+            {
+                bool more;
+                try { more = build.MoveNext(); }
+                catch (Exception error)
+                {
+                    Debug.LogException(error, this);
+                    pendingBuild = null;
+                    requestedSeed = 0;
+                    Clear();
+                    var session = FindAnyObjectByType<RaidSession>();
+                    if (session && (session.Busy || session.Connected || session.manager.IsServerStarted))
+                    {
+                        session.Disconnect();
+                        session.SetStatus("Не удалось подготовить риф.");
+                    }
+                    yield break;
+                }
+                if (!more) break;
+                yield return build.Current;
+            }
+            if (requestedSeed == seed)
+            {
+                pendingBuild = null;
+                requestedSeed = 0;
+            }
+        }
+
+        IEnumerator GenerateCoast(int seed)
+        {
             UI.UiRoot.Instance?.TraceWorldLoad("generation.begin", seed);
+            // ReefLayout only uses seed-local numerical data. No Unity objects are passed to the worker.
+            var settings = tuning.layout;
+            var plan = Task.Run(() => ReefLayout.Generate(seed, settings));
+            do { yield return null; } while (!plan.IsCompleted);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var _ in BuildSteps(seed, plan.GetAwaiter().GetResult()))
+            {
+                if (clock.Elapsed.TotalMilliseconds < 5) continue;
+                yield return null;
+                clock.Restart();
+            }
+        }
+
+        IEnumerable<object> BuildSteps(int seed, ReefLayout plan)
+        {
             var started = Time.realtimeSinceStartup;
             Clear();
             BuiltSeed = seed;
-            Layout = ReefLayout.Generate(seed, tuning.layout);
+            Layout = plan;
             var s = tuning.layout;
             chunks = tuning.chunksPerSide;
             extent = s.radius + s.wallStart + s.wallRise + 30;
             chunkSize = 2 * extent / chunks;
 
             region = new GameObject("01 / Generated reef " + seed);
+            region.SetActive(false);
             region.transform.SetParent(transform, false);
             if (sand)
             {
@@ -109,22 +187,29 @@ namespace Raid.Nereid
                 coastRock.SetFloat("_GeneratedShelf",1);
                 owned.Add(coastRock);
             }
-            BuildSeabed(region.transform);
-            BuildRocks();
-            BuildFaultLedges();
-            BuildScouredBanks();
-            BuildGrowth();
-            BuildCoral();
+            foreach (var step in BuildSeabed(region.transform)) yield return step;
+            foreach (var step in BuildRocks()) yield return step;
+            foreach (var step in BuildFaultLedges()) yield return step;
+            foreach (var step in BuildScouredBanks()) yield return step;
+            foreach (var step in BuildGrowth()) yield return step;
+            foreach (var step in BuildCoral()) yield return step;
             BuildArches();
+            yield return null;
             BuildCaves();
+            yield return null;
             BuildBones();
+            yield return null;
             BuildTowers();
+            yield return null;
             BuildShells();
-            BuildDungeons();
+            yield return null;
+            foreach (var step in BuildDungeons()) yield return step;
             BuildSurveySites();
-            PublishBatches(region.transform);
-            BuildKelp(region.transform);
+            yield return null;
+            foreach (var step in PublishBatches(region.transform)) yield return step;
+            foreach (var step in BuildKelp(region.transform)) yield return step;
             ApplyLife(region.transform);
+            region.SetActive(true);
             Physics.SyncTransforms();
             RetireHandBuiltShoal();
             ApplyToReef();
@@ -141,7 +226,9 @@ namespace Raid.Nereid
         {
             if (region) Destroy(region);
             region = null;
-            CompletedSeed = 0;
+            Layout = null;
+            BuiltSeed = CompletedSeed = 0;
+            ShallowZones = null;
             Bed = null;
             SurveyBeacon=default;
             bedVertices = null;
@@ -313,7 +400,7 @@ namespace Raid.Nereid
             return floor - .12f;
         }
 
-        void BuildSeabed(Transform parent)
+        IEnumerable<object> BuildSeabed(Transform parent)
         {
             int cells = chunks * tuning.cellsPerChunk;
             float step = 2 * extent / cells;
@@ -325,12 +412,14 @@ namespace Raid.Nereid
             for (int j = 0; j < side; j++)
             for (int i = 0; i < side; i++)
             {
+                if (i == 0) yield return null;
                 float x = -extent + i * step, z = -extent + j * step;
                 points[j * side + i] = new Vector3(x, Layout.Height(x, z), z);
             }
             for (int j = 0; j < side; j++)
             for (int i = 0; i < side; i++)
             {
+                if (i == 0) yield return null;
                 var p = points[j * side + i];
                 float slope = Mathf.Abs(p.y - points[j * side + Mathf.Min(i + 1, side - 1)].y) + Mathf.Abs(p.y - points[Mathf.Min(j + 1, side - 1) * side + i].y);
                 colours[j * side + i] = BedColour(p.x, p.z, p.y, slope);
@@ -361,6 +450,7 @@ namespace Raid.Nereid
             for (int cz = 0; cz < chunks; cz++)
             for (int cx = 0; cx < chunks; cx++)
             {
+                yield return null;
                 var piece = new ReefGeometry();
                 for (int j = 0; j <= per; j++)
                 for (int i = 0; i <= per; i++)
@@ -421,10 +511,11 @@ namespace Raid.Nereid
             return source;
         }
 
-        void PublishBatches(Transform parent)
+        IEnumerable<object> PublishBatches(Transform parent)
         {
             foreach (var entry in batches)
             {
+                yield return null;
                 if (entry.Value.VertexCount == 0) continue;
                 var batch = entry.Key.batch;
                 var piece = Publish(batch + " " + entry.Key.chunk, entry.Value, MaterialFor(batch), parent, Solid[(int)batch]);
