@@ -29,6 +29,7 @@ MonoBehaviour:
   schoolCurrentStrength: 1.24
   cloudCount: 510
   cloudFollowers: 6
+  cloudVisibility: 0.52
   cloudBodyScale: 1.42
   cloudFrontContrast: 0.84
   cloudRadius: 34

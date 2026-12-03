@@ -66,7 +66,14 @@ MonoBehaviour:
   oceanRamSpeed: 22
   ramImpulse: 19
   rammedLineTow: 9.2
-  oceanRemoraLungeSpeed: 13
+  oceanRemoraLungeSpeed: 15
+  remoraSightRange: 25
+  remoraChaseSpeed: 8.6
+  baseReinforcementInterval: 180
+  basePredatorsPerDiver: 4
+  isolatedDiverDistance: 80
+  isolatedPredatorsPerDiver: 10
+  isolatedArrivalSpacing: 3.5
   oceanRemoraDamagePerSecond: 5
   oceanBaitRange: 6
   oceanBaitReach: 1.6

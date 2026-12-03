@@ -23,7 +23,7 @@ namespace Raid
                 }
                 if(a.hooks.Count>=4)continue;
                 a.fleeingOcean=a.ramTurning=false;
-                a.orbitUntil=a.dodgeUntil=0;
+                a.orbitUntil=0;
                 contact=HarpoonContact.FromHit(NetworkObject,a.collider.transform,false,hit,tool.Motor.AimDirection);
                 contact.defenseId=a.data.id;
                 float distance=Vector3.Distance(tool.FishingAnchor,hit.point);

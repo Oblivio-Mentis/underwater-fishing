@@ -335,6 +335,7 @@ namespace Raid
                     (candidate-start).sqrMagnitude<(roaming?12:1.3f) ||
                     !ClearPatrolLeg(kind,start,candidate,(candidate-start).normalized,a.data.scale))continue;
                 if(boundToKelp && !NearVegetation(candidate))continue;
+                if(a.populationRole==PopulationRole.Base && (candidate-a.exit).sqrMagnitude>18f*18f)continue;
                 float score=Vector3.Dot(direction,heading)*1.8f+
                     Mathf.Min(1.8f,Vector3.Distance(a.previousPatrol,candidate)*.12f)+fraction*.55f;
                 if(roaming)score+=Mathf.Min(2,RockCover(candidate))*.48f+reach*.12f+
@@ -359,7 +360,7 @@ namespace Raid
             {
                 // Hunters and rammers drift on to another stretch of the generated coast now and then.
                 var coast=depthTier==1 && ProceduralReef.Active ? ProceduralReef.Active.Layout : null;
-                if(roaming && arrived && coast!=null && coast.PatrolAnchors.Count>0 && oceanRandom.NextDouble()<.22)
+                if(a.populationRole==PopulationRole.Habitat && roaming && arrived && coast!=null && coast.PatrolAnchors.Count>0 && oceanRandom.NextDouble()<.22)
                     a.exit=coast.PatrolAnchors[oceanRandom.Next(coast.PatrolAnchors.Count)];
                 if(PickOceanPatrol(a,out var next))
                 {
@@ -442,7 +443,7 @@ namespace Raid
                 float t=Mathf.Clamp01(Vector3.Dot(position-a.patrolLegStart,leg)/Mathf.Max(.0001f,leg.sqrMagnitude));
                 nearest=a.patrolLegStart+t*leg;
             }
-            float radius=defenseTuning.oceanTerritoryRadius;
+            float radius=a.data.kind==DefenseSpecies.Remora ? Mathf.Max(defenseTuning.oceanTerritoryRadius,defenseTuning.remoraSightRange+7) : defenseTuning.oceanTerritoryRadius;
             return (position-nearest).sqrMagnitude<radius*radius;
         }
     }
