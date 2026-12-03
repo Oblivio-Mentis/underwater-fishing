@@ -125,7 +125,7 @@ namespace Raid
                 guest = DiverMotor.ServerDivers.FirstOrDefault(d=>d && !d.IsOwner);
                 var remote = Remote();
                 return host && guest && host.OwnerId!=guest.OwnerId && remote?.connected==true && remote.owner==guest.OwnerId &&
-                    remote.players==2 && UiRoot.Instance?.Context.Player==host && RemoteTeam()?.gamePhase==GameCyclePhase.Day;
+                    remote.players==2 && remote.page=="None" && UiRoot.Instance?.Page==UiPage.None && UiRoot.Instance?.Context.Player==host && RemoteTeam()?.gamePhase==GameCyclePhase.Day;
             },100);
             result.hostOwner=host.OwnerId; result.buttonOwner=guest.OwnerId;
             world.ValidatedRestRequest += Observe;
