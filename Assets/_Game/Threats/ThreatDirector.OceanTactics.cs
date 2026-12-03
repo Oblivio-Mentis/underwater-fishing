@@ -57,37 +57,37 @@ namespace Raid
             SetPose(a,AttackerPose.Retreat,0);
         }
 
-        bool DodgeReticle(DefenseAttacker a, DiverMotor prey, float dt)
+        // Lead the turn around the diver instead of stopping for a lateral dash.
+        // The pursuit always aims inside the current radius, including under sustained aim.
+        bool SwimRemoraArc(DefenseAttacker a, DiverMotor prey, float dt)
         {
-            double now = DefenseClock;
-            if (now >= a.dodgeUntil)
+            Vector3 chest = CaptiveChest(prey);
+            Vector3 outward = a.data.position-chest;
+            float radius = outward.magnitude;
+            if (radius <= 3.1f) return false;
+            outward /= radius;
+            Vector3 lateral = Vector3.Cross(Vector3.up,outward);
+            if (lateral.sqrMagnitude < .04f) lateral = Vector3.Cross(Vector3.forward,outward);
+            lateral.Normalize();
+            Vector3 vertical = Vector3.Cross(outward,lateral);
+            float aim = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.64f,.98f,Vector3.Dot(prey.AimDirection,outward)));
+            float phase = a.life*1.65f + a.data.id*2.39f;
+            float side = (a.data.id&1)==0 ? 1f : -1f;
+            float lead = Mathf.Min(radius*.52f,7f);
+            float width = lead*(.50f + aim*.55f);
+            Vector3 goal = a.data.position-outward*lead +
+                lateral*(side*width*(.72f+.28f*Mathf.Cos(phase))) +
+                vertical*(width*.52f*Mathf.Sin(phase));
+            if (a.labRoom!=null)
             {
-                if (now < a.nextDodge) return false;
-                a.nextDodge = now + .23;
-                var chest = CaptiveChest(prey);
-                var delta = a.data.position-chest;
-                if (delta.sqrMagnitude < 5 || Vector3.Dot(prey.AimDirection,delta.normalized) < .91f) return false;
-                var right = Vector3.Cross(Vector3.up,prey.AimDirection).normalized;
-                var up = Vector3.Cross(prey.AimDirection,right);
-                float angle = (float)oceanRandom.NextDouble()*Mathf.PI*2;
-                var side = right*Mathf.Cos(angle)+up*Mathf.Sin(angle);
-                bool dart = oceanRandom.Next(2)==0;
-                a.dodgeFrom = a.data.position;
-                a.dodgeTravel = -delta.normalized * Mathf.Min(delta.magnitude*.42f,dart?.85f:2.4f);
-                a.dodgeSide = side*(dart?1.55f:2.25f);
-                a.dodgeDuration = dart?.30f:.78f;
-                a.dodgeUntil = now+a.dodgeDuration;
-                a.nextDodge = a.dodgeUntil + 1.2 + oceanRandom.NextDouble();
-                RemoraDodgeObservers(a.data.position,-side,a.data.scale);
+                if (!MoveLabRemora(a,goal,defenseTuning.remoraChaseSpeed,dt)) return false;
             }
-            float t = Mathf.Clamp01(1-(float)(a.dodgeUntil-now-dt)/a.dodgeDuration);
-            var next = a.dodgeFrom + a.dodgeTravel*t + a.dodgeSide*Mathf.Sin(t*Mathf.PI*.65f);
-            var step = next-a.data.position;
-            if (step.sqrMagnitude < .000001f) return true;
-            var facing = Vector3.RotateTowards(a.data.forward,step.normalized,dt*7,0);
-            if (!DefensePathClear(a.data.position,next,prey) || !SetAttackerPosition(a,next,facing))
-            { a.dodgeUntil=0; return false; }
-            a.data.velocity=step/Mathf.Max(.001f,dt);
+            else Steer(a,goal,defenseTuning.remoraChaseSpeed,dt,prey:prey);
+            if (aim>.72f && DefenseClock>=a.nextDodge && a.data.velocity.sqrMagnitude>4f)
+            {
+                a.nextDodge=DefenseClock+1.4+(a.data.id%5)*.12;
+                RemoraDodgeObservers(a.data.position,-lateral*side,a.data.scale);
+            }
             return true;
         }
 

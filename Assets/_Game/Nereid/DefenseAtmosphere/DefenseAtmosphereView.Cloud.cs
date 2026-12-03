@@ -250,7 +250,7 @@ namespace Raid.Nereid
                     batch.motion[i]=swimming;
                 }
                 var block=batch.properties;
-                block.SetFloat(Fade,fade);
+                block.SetFloat(Fade,fade*profile.cloudVisibility);
                 block.SetFloat(Range,range);
                 block.SetFloat(Glow,profile.eyeGlow);
                 block.SetVectorArray(CloudPointsId,batch.points);

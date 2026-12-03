@@ -157,7 +157,7 @@ Shader "RAID/Defense/Swarm Silhouette"
                         // render scale. Only the very small core below is emissive.
                         float viewDepth=abs(TransformWorldToView(o.world).z);
                         float pixel=2.*viewDepth/(abs(UNITY_MATRIX_P._m11)*_ScaledScreenParams.y);
-                        float size=clamp(2.95*pixel,.25,1.85);
+                        float size=clamp(1.95*pixel,.18,1.25);
                         float3 right=UNITY_MATRIX_I_V._m00_m10_m20;
                         float3 vertical=UNITY_MATRIX_I_V._m01_m11_m21;
                         o.world+=(right*v.bank.y+vertical*v.bank.z)*size+view*.065;
@@ -179,6 +179,11 @@ Shader "RAID/Defense/Swarm Silhouette"
                 half3 view = -SafeNormalize(delta);
                 half luminous = _EyePass;
                 half limit = 1-smoothstep(_Range*.76,_Range,distanceToEye);
+                // Let the water column obscure each successive rank; only the
+                // searchlight briefly picks out the lit shoulders of the bank.
+                half search=saturate(RaidSearchBeam(i.world)*3);
+                half waterPath=smoothstep(.15,.83,distanceToEye/max(_Range,1.));
+                half transmission=lerp(1.,lerp(.42,.77,search),waterPath);
                 if(luminous>1.5)
                 {
                     float haloRadius=dot(i.halo,i.halo);
@@ -186,7 +191,8 @@ Shader "RAID/Defense/Swarm Silhouette"
                     half falloff=exp2(-6.5*haloRadius)*.18 + exp2(-18*haloRadius)*1.35;
                     half halo=saturate(1-haloRadius)*falloff*limit*_Fade*i.visibility*smoothstep(.03,.50,i.emergence);
                     halo*=exp2(-eyeDepth2*.000027)*lerp(1.,.18,i.layer*.5);
-                    half lit=saturate(RaidSearchBeam(i.world)*3);
+                    half lit=search;
+                    halo*=transmission;
                     half3 iris=lerp(half3(1.34,.26,.064),_SchoolIris.rgb*1.67,.33)+lit*half3(.27,.27,.085);
                     half3 seaScatter=lerp(iris,half3(.105,.036,.034),saturate(haloRadius*2.8));
                     return half4(seaScatter*halo*_EyeGlow*i.beat,0);
@@ -195,6 +201,7 @@ Shader "RAID/Defense/Swarm Silhouette"
                 // Use stable transparency for the school as it emerges from the haze.
                 half emergence=lerp(smoothstep(.28,.96,i.emergence),smoothstep(.04,.68,i.emergence),luminous);
                 half coverage = limit * smoothstep(2.5,5.6,distanceToEye) * _Fade * emergence;
+                if(_CloudBatch>.5) coverage*=transmission;
                 half opacity=1;
                 if(_CloudBatch>.5)
                 {
@@ -212,7 +219,6 @@ Shader "RAID/Defense/Swarm Silhouette"
                 half edge = saturate(1 - abs(dot(n,view)));
                 half overhead = saturate(dot(n, half3(-.32,.90,-.28))*.55+.45);
                 half3 pigment = i.pigment * _Tint.rgb;
-                half search=saturate(RaidSearchBeam(i.world)*3);
                 half beam=saturate(NereidBeam(i.world)*2);
                 half3 color=pigment*(.10+.21*overhead)+pigment*pow(edge,2.3)*.15;
                 color+=pigment*beam*(.29+.51*overhead);
@@ -266,9 +272,10 @@ Shader "RAID/Defense/Swarm Silhouette"
                         shadow+=lerp(half3(1.47,.28,.07),_SchoolIris.rgb*1.75,.33)*lens*_EyeGlow*i.beat;
                     }
                 }
+                shadow=lerp(shadow,column,waterPath*(_CloudBatch>.5?.50:.23)*(1-search*.72));
                 half eyeFalloff=exp2(-eyeDepth2*lerp(.000089,.000059,_CloudBatch));
                 half3 lamp=lerp(half3(.46,.028,.022),half3(.98,.19,.052),_CloudBatch)*_EyeGlow*eyeFalloff*i.beat;
-                return half4(lerp(shadow,lamp,luminous),opacity);
+                return half4(lerp(shadow,lamp*transmission,luminous),opacity);
             }
             ENDHLSL
         }

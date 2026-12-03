@@ -249,10 +249,10 @@ namespace Raid
                     {
                         if (DefenseClock < a.until) return true;
                         a.data.ceilingPerched = false;
-                        SetPose(a, AttackerPose.Strike, 1.65f);
+                        SetPose(a, AttackerPose.Strike, .9f + Vector3.Distance(a.data.position,CaptiveChest(prey)) / Mathf.Max(1f,defenseTuning.remoraChaseSpeed*.65f));
                     }
                     var chest = CaptiveChest(prey);
-                    if (DodgeReticle(a,prey,dt)) return true;
+                    if (SwimRemoraArc(a,prey,dt) && DefenseClock<a.until) return true;
                     if (MoveLabRemora(a, chest, defenseTuning.oceanRemoraLungeSpeed, dt))
                     {
                         if ((a.data.position - chest).sqrMagnitude < 1.5f * 1.5f &&
@@ -295,7 +295,7 @@ namespace Raid
             a.nextOceanThink = DefenseClock + .24;
             if (a.data.ceilingPerched)
             {
-                float best = 140f;
+                float best = defenseTuning.remoraSightRange * defenseTuning.remoraSightRange;
                 foreach (var diver in DiverMotor.ServerDivers)
                 {
                     if (!InAmbushRoom(a, diver)) continue;

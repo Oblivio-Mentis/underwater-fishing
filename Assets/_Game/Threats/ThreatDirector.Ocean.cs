@@ -13,23 +13,28 @@ namespace Raid
             Array.Clear(oceanArrival,0,oceanArrival.Length);
             oceanRandom=null;
             coverTier=0;
+            nextBasePulse=nextPressureSurvey=0;
+            baseArrivalsRemaining=0;
+            isolatedIssued.Clear();
             nextActorSnapshot=0;
         }
 
-        void ClearOceanPredators()
+        void ClearOceanPredators(bool keepReinforcements=false)
         {
             for(int i=attackers.Count-1;i>=0;i--)
-                if(attackers[i].data.ocean)RemoveOceanPredator(i,false,false);
+                if(attackers[i].data.ocean && (!keepReinforcements || attackers[i].populationRole==PopulationRole.Habitat))
+                    RemoveOceanPredator(i,false,false);
             if(!DefenseActive)defenseActors.Clear();
             ResetOceanPopulation();
         }
 
         void TickOceanPredators(float dt, ref ThreatSnapshot main)
         {
-            if(DefenseActive || !reefState.Value.Active)return;
+            if(!reefState.Value.Active)return;
             oceanRandom??=MarineSpawn.NewStream(1907+depthTier);
             double now=DefenseClock;
-            if(now>=nextActorSnapshot)
+            TickReinforcements(now);
+            if(!DefenseActive && now>=nextActorSnapshot)
             {
                 RefreshLabAmbushes();
                 foreach(var card in defenseTuning.species)
@@ -47,7 +52,8 @@ namespace Raid
                 nextActorSnapshot=now+.1;
                 PublishAttackers();
             }
-            for(int i=attackers.Count-1;i>=0;i--)TickOceanPredator(i,dt,ref main);
+            for(int i=attackers.Count-1;i>=0;i--)
+                if(attackers[i].data.ocean)TickOceanPredator(i,dt,ref main);
         }
 
         Vector3 OceanSpawnHeading(Vector3 point)
@@ -62,16 +68,18 @@ namespace Raid
             int capacity=coast && coast.Layout!=null && RovesOcean(kind) ? Mathf.Clamp(coast.Tuning.roamingPacks,1,3) : 1;
             int count=0;
             foreach(var actor in attackers)
-                if(actor.data.ocean && actor.labRoom==null && actor.data.kind==kind && ++count>=capacity)return true;
+                if(actor.data.ocean && actor.populationRole==PopulationRole.Habitat && actor.labRoom==null && actor.data.kind==kind && ++count>=capacity)return true;
             return false;
         }
 
-        DefenseAttacker SpawnOceanPredator(DefenseTuning.Species card,Vector3 point)
+        DefenseAttacker SpawnOceanPredator(DefenseTuning.Species card,Vector3 point,PopulationRole role=PopulationRole.Habitat)
         {
             float scale=OceanScale(card);
             var a=CreateAttacker(card,point,OceanSpawnHeading(point),scale,-1,0,0,card.health,Vector3.zero,true);
+            a.populationRole=role;
             a.patrolPoint=a.previousPatrol=a.patrolLegStart=point;
-            oceanArrival[(int)card.kind]=OutdoorPatrolFull(card.kind) ? double.PositiveInfinity : DefenseClock+9;
+            if(role==PopulationRole.Habitat)
+                oceanArrival[(int)card.kind]=OutdoorPatrolFull(card.kind) ? double.PositiveInfinity : DefenseClock+9;
             SetPose(a,AttackerPose.Approach,0);
             return a;
         }
@@ -88,6 +96,11 @@ namespace Raid
             if(TickLabAmbush(a,dt,ref main))return;
             if(a.fleeingOcean){TickDefenseEscape(index,a,dt,false);return;}
             if(a.data.victim>=0){TickOceanCapture(a,dt);return;}
+            if(a.populationRole==PopulationRole.Isolated && !RaidHuntsOutliers && a.oceanCatch.id==0)
+            {
+                FleeOcean(a,a.target?CaptiveChest(a.target):a.exit);
+                return;
+            }
             if(a.oceanCatch.id>0)
             {
                 Steer(a,a.goal,a.card.burstSpeed,dt);
@@ -114,7 +127,7 @@ namespace Raid
                 {
                     a.nextOceanThink=DefenseClock+.25;
                     float range=a.data.kind switch {DefenseSpecies.Abductor=>SquidDetectionRange,
-                        DefenseSpecies.Remora=>7.8f,DefenseSpecies.Stalker=>defenseTuning.oceanHuntRadius+4,_=>defenseTuning.oceanHuntRadius};
+                        DefenseSpecies.Remora=>defenseTuning.remoraSightRange,DefenseSpecies.Stalker=>defenseTuning.oceanHuntRadius+4,_=>defenseTuning.oceanHuntRadius};
                     a.target=ChooseDefenseVictim(a,range);
                     if(a.target)
                     {
@@ -160,7 +173,7 @@ namespace Raid
                         WarnOceanPrey(a);
                     if(OrbitPrey(a,target,dt))return;
                 }
-                if(a.data.kind==DefenseSpecies.Remora && DodgeReticle(a,prey,dt))return;
+                if(a.data.kind==DefenseSpecies.Remora && SwimRemoraArc(a,prey,dt))return;
                 float trigger=a.data.kind==DefenseSpecies.Rammer?9f:a.data.kind==DefenseSpecies.Stalker?4.1f:3.2f;
                 if((target-a.data.position).sqrMagnitude>trigger*trigger || !ClearDefenseLine(a.data.position,target,prey))
                 {
@@ -324,7 +337,7 @@ namespace Raid
             if(world && a.oceanCatch.id>0)world.FinishOceanBait(a.oceanCatch,a.data.position,fled);
             if(a.collider){a.collider.gameObject.SetActive(false);Destroy(a.collider.gameObject);}
             attackers.RemoveAt(index);
-            if(!RetireLabAmbush(a))oceanArrival[(int)a.data.kind]=DefenseClock+defenseTuning.oceanRespawnSeconds;
+            if(a.populationRole==PopulationRole.Habitat && !RetireLabAmbush(a))oceanArrival[(int)a.data.kind]=DefenseClock+defenseTuning.oceanRespawnSeconds;
             if(world && loot)world.CreateDefenseCatch(a.data.kind,a.data.position,a.data.forward,catcher,blastOrigin,blastRadius);
         }
     }

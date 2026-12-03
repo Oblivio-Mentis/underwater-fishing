@@ -72,7 +72,15 @@ namespace Raid
         [Range(0,1)] public float oceanFlankChance=.48f;
         [Min(4)] public float oceanHuntRadius=14, oceanTerritoryRadius=31, oceanRamRunout=27;
         [Min(1)] public float oceanRamSpeed=22, ramImpulse=19f, rammedLineTow=9.2f;
-        [Min(.1f)] public float oceanRemoraLungeSpeed=13, oceanRemoraDamagePerSecond=5;
+        [Min(.1f)] public float oceanRemoraLungeSpeed=15, oceanRemoraDamagePerSecond=5;
+        [Min(4)] public float remoraSightRange=25;
+        [Min(1)] public float remoraChaseSpeed=8.6f;
+        [Header("Predator reinforcements")]
+        [Min(10)] public float baseReinforcementInterval=180;
+        [Range(0,8)] public int basePredatorsPerDiver=4;
+        [Min(30)] public float isolatedDiverDistance=80;
+        [Range(0,10)] public int isolatedPredatorsPerDiver=10;
+        [Min(.5f)] public float isolatedArrivalSpacing=3.5f;
         [Min(.1f)] public float oceanBaitRange=6, oceanBaitReach=1.6f;
         [Min(1)] public float oceanBaitEscapeSeconds=7;
         [Min(1)] public float oceanRespawnSeconds=30;

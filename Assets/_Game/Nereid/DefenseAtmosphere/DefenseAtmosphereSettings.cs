@@ -31,6 +31,8 @@ namespace Raid.Nereid
         [Range(100,550)] public int cloudCount=510;
         [Tooltip("Additional three-dimensional silhouettes swimming in each centre's current.")]
         [Range(0,8)] public int cloudFollowers=6;
+        [Tooltip("Contrast of the distant bank in open water; search beams can briefly reveal its front rank.")]
+        [Range(0,1)] public float cloudVisibility=.52f;
         [Range(.7f,2.2f)] public float cloudBodyScale=1.42f;
         [Tooltip("Angular compression and gaps between fronts of the encircling bank.")]
         [Range(0f,1f)] public float cloudFrontContrast=.84f;

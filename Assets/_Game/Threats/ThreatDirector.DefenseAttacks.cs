@@ -31,6 +31,7 @@ namespace Raid
             public double labShiftAt;
             public int labSocket, labCornerLayout;
             public int cost;
+            public PopulationRole populationRole;
             public float combatScale;
             public float vitality, progress, windAim, latchTick, life, rescuePull, gripObstruction;
             public float captureDistance, patrolStall, fleeStall;
@@ -63,9 +64,9 @@ namespace Raid
             public double nextFightDeflection;
             public double nextOceanThink, oceanLureUntil, quarryLastSeen;
             public double nextFlank;
-            public double orbitUntil, dodgeUntil, nextDodge, nextGrowl, warnedUntil;
-            public float orbitSign, dodgeDuration;
-            public Vector3 dodgeFrom, dodgeTravel, dodgeSide, fleeOrigin, turnFrom, turnControl, turnEnd;
+            public double orbitUntil, nextDodge, nextGrowl, warnedUntil;
+            public float orbitSign;
+            public Vector3 fleeOrigin, turnFrom, turnControl, turnEnd;
             public bool fleeingOcean, ramTurning, ramRetried;
             public Vector3 patrolPoint, previousPatrol, patrolHeading, patrolLegStart;
             public double patrolUntil, nextPatrolPick, counterAt;
@@ -1041,9 +1042,10 @@ namespace Raid
             {
                 bool hunts=a.counter || a.data.kind is DefenseSpecies.Abductor or DefenseSpecies.Stalker;
                 if(hunts && a.target==null)
-                    a.target=ChooseDefenseVictim(a,a.data.kind==DefenseSpecies.Abductor?SquidDetectionRange:a.counter?15f:10f);
+                    a.target=ChooseDefenseVictim(a,a.data.kind==DefenseSpecies.Abductor?SquidDetectionRange:a.data.kind==DefenseSpecies.Remora?defenseTuning.remoraSightRange:a.counter?15f:10f);
                 if(!EligibleVictim(a.target))a.target=null;
                 if(TryStalkerFlank(a))return;
+                if(a.target && a.data.kind==DefenseSpecies.Remora && SwimRemoraArc(a,a.target,dt))return;
                 Vector3 approachNormal=Vector3.zero;
                 Vector3 destination=a.target?a.target.transform.position+Vector3.up*.55f:
                     ContactPosition(a.data,contact,out approachNormal);

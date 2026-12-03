@@ -70,7 +70,22 @@ namespace Raid
         public DefenseSnapshot Defense => defenseState.Value;
         public bool DefenseActive => Defense.phase!=DefensePhase.Idle;
         internal int SonarActorCount => defenseActors.Count;
-        public int DefenseActorCount => DefenseActive?defenseActors.Count:0;
+        public int DefenseActorCount
+        {
+            get
+            {
+                if(!DefenseActive)return 0;
+                int count=0;
+                while(count<defenseActors.Count && !defenseActors[count].ocean)count++;
+                return count;
+            }
+        }
+        int AssaultActorCount()
+        {
+            int count=0;
+            foreach(var actor in attackers)if(!actor.data.ocean)count++;
+            return count;
+        }
         public AttackerSnapshot DefenseActorAt(int index) => defenseActors[index];
         public float DefenseAge => Mathf.Max(0,(float)(DefenseClock-Defense.phaseAt));
         public float SwarmAge => Mathf.Max(0,(float)(DefenseClock-Defense.beginsAt));
@@ -130,10 +145,18 @@ namespace Raid
             if(!defenseTuning){defenseTuning=ScriptableObject.CreateInstance<DefenseTuning>();ownsDefenseTuning=true;}
         }
 
-        void ResetDefense(double blackoutFadeAt=0)
+        void ResetDefense(double blackoutFadeAt=0,bool keepOcean=false)
         {
-            foreach(var a in attackers){ReleaseVictim(a);ClearHooks(a,false);if(a.collider)Destroy(a.collider.gameObject);}
-            attackers.Clear();defenseActors.Clear();inkClouds.Clear();activeRaid=null;
+            for(int i=attackers.Count-1;i>=0;i--)
+            {
+                var a=attackers[i];
+                if(keepOcean && a.data.ocean)continue;
+                ReleaseVictim(a);ClearHooks(a,false);
+                if(a.collider)Destroy(a.collider.gameObject);
+                attackers.RemoveAt(i);
+            }
+            if(!keepOcean)defenseActors.Clear();
+            inkClouds.Clear();activeRaid=null;
             ResetOceanPopulation();
             defenseState.Value=new DefenseSnapshot{integrity=ProgressionIntegrity,
                 maximum=ProgressionIntegrity,blackoutFadeAt=blackoutFadeAt};
@@ -184,7 +207,7 @@ namespace Raid
 
         void StartDefense(DefenseRecord record)
         {
-            ClearOceanPredators();
+            ClearOceanPredators(keepReinforcements:true);
             activeRaid=record;
             raidRandom=new System.Random(record.seed ^ record.spent);
             double now=DefenseClock;
@@ -380,7 +403,7 @@ namespace Raid
                     }
                     break;
                 case DefensePhase.Assault:
-                    if(age>=defenseTuning.maximumAssaultSeconds || activeRaid.spent>=activeRaid.budget && attackers.Count==0)
+                    if(age>=defenseTuning.maximumAssaultSeconds || activeRaid.spent>=activeRaid.budget && AssaultActorCount()==0)
                         AdvanceDefense(DefensePhase.Resolution,"Стая отходит. Улов сохранён.");
                     else if(now>=nextGroupAt)
                     {
@@ -388,7 +411,7 @@ namespace Raid
                     }
                     break;
                 case DefensePhase.Resolution:
-                    if(attackers.Count==0)
+                    if(AssaultActorCount()==0)
                     {
                         activeRaid.resolutionComplete=true;
                         AdvanceDefense(DefensePhase.Recovery,snapshot.breached?"Генераторы восстанавливают поле.":"Улов защищён. Стая рассеивается.");
@@ -404,7 +427,7 @@ namespace Raid
                     {
                         var world=RaidWorld.Instance;
                         if(world?.Team!=null)world.Team.ongoingDefense=null;
-                        ResetDefense(recovering.blackoutFadeAt);
+                        ResetDefense(recovering.blackoutFadeAt,keepOcean:true);
                         SetDefenseMessage("Поле восстановлено. Экспедиция продолжается.");
                         world?.ArchiveDefense();
                     }
@@ -414,6 +437,7 @@ namespace Raid
             {
                 if(i>=attackers.Count)continue;
                 var attacker=attackers[i];
+                if(attacker.data.ocean)continue;
                 if(Defense.phase==DefensePhase.Assault && withdrawingEscorts.Contains(attacker.data.id) &&
                     attacker.hooks.Count==0 && attacker.data.victim<0)
                 {
@@ -510,7 +534,7 @@ namespace Raid
                         approaching=true;
                     else if(!IsPursuingExposedDiver(a) || a.life>38f)a.finishedPass=true;
                 }
-                if(approaching || AvailableBudget()<=0 || attackers.Count>=SortieCapacity()){nextGroupAt=now+.40;return;}
+                if(approaching || AvailableBudget()<=0 || AssaultActorCount()>=SortieCapacity()){nextGroupAt=now+.40;return;}
                 int slot=FindSortieFocus(groupSerial+1,out var focus);
                 nextGroupAt=now+Mathf.Lerp(defenseTuning.firstGroupGap,defenseTuning.lateGroupGap,
                     Mathf.Clamp01((activeRaid.budget-5f)/29f));
@@ -596,7 +620,7 @@ namespace Raid
             int cap=SortieCapacity();
             int group=groupSerial+1;
             int extra=Mathf.Max(0,cap-defenseTuning.baseActive)/Mathf.Max(1,defenseTuning.activePerExtraDiver);
-            int size=Mathf.Min(defenseTuning.maximumGroup,cap-attackers.Count,2+extra+(group>1 && activeRaid.budget>=12?1:0));
+            int size=Mathf.Min(defenseTuning.maximumGroup,cap-AssaultActorCount(),2+extra+(group>1 && activeRaid.budget>=12?1:0));
             bool responding=activeRaid.repelled!=RepelledThreat.None;
             bool opening=group==1 && !responding;
             if(responding)size=Mathf.Min(size,2);
@@ -613,7 +637,7 @@ namespace Raid
             if(hunterCard==null || AvailableBudget()<hunterCard.cost)hunterCard=defenseTuning.For(DefenseSpecies.Stalker);
             var ram=defenseTuning.For(DefenseSpecies.Rammer);
             if(quarry && hunterCard!=null && AvailableBudget()>=hunterCard.cost &&
-                !attackers.Exists(x=>!x.finishedPass && x.data.kind==hunterCard.kind))
+                !attackers.Exists(x=>!x.data.ocean && !x.finishedPass && x.data.kind==hunterCard.kind))
                 hunterRank=opening && size>1 && ram!=null && AvailableBudget()>=ram.cost+hunterCard.cost+1 ? 1:0;
             float travel=0;
             for(int i=0;i<size && AvailableBudget()>0;i++)
@@ -669,7 +693,7 @@ namespace Raid
                 if(activeRaid.repelled!=RepelledThreat.None && card.kind is (DefenseSpecies.Rammer or DefenseSpecies.Abductor) ||
                     activeRaid.repelled==RepelledThreat.LatchedRemora && card.kind==DefenseSpecies.Remora)continue;
                 int count=0;
-                foreach(var actor in attackers)if(actor.data.kind==card.kind)count++;
+                foreach(var actor in attackers)if(!actor.data.ocean && actor.data.kind==card.kind)count++;
                 if(count>=card.simultaneous)continue;
                 if(card.kind==wanted)return card;
                 if(raidRandom.Next(++eligible)==0)fallback=card;
@@ -770,10 +794,13 @@ namespace Raid
 
         void PublishAttackers()
         {
-            for(int i=0;i<attackers.Count;i++)
+            int published=0;
+            // HUD and defense telemetry read the leading sortie; sonar and harpoons read both groups.
+            for(int ocean=DefenseActive?0:1;ocean<=1;ocean++)
+            foreach(var actor in attackers)
             {
-                var actor=attackers[i];
                 var data=actor.data;
+                if(data.ocean!=(ocean==1))continue;
                 data.shieldAttached=actor.attached;
                 data.hookCount=(byte)actor.hooks.Count;
                 bool oceanHunt=data.ocean && actor.hooks.Count==0 && OceanQuarryInReach(actor,actor.target) &&
@@ -786,10 +813,11 @@ namespace Raid
                     actor.attached || Defense.phase==DefensePhase.Assault && !actor.target && data.hookCount==0 &&
                     data.pose is AttackerPose.Approach or AttackerPose.Windup or AttackerPose.Strike
                         ?DefenseUrgency.Shield:DefenseUrgency.None;
-                if(i<defenseActors.Count)defenseActors[i]=data;
+                if(published<defenseActors.Count)defenseActors[published]=data;
                 else defenseActors.Add(data);
+                published++;
             }
-            while(defenseActors.Count>attackers.Count)defenseActors.RemoveAt(defenseActors.Count-1);
+            while(defenseActors.Count>published)defenseActors.RemoveAt(defenseActors.Count-1);
         }
 
         internal bool RaidHunterTargets(int owner)
@@ -866,20 +894,20 @@ namespace Raid
             activeRaid.lossLimit=world.DefenseLossLimit(value.severity,value.budget,defenseTuning);
             // If defenders caught every robber before the breach, only a living reserve
             // that the raid can still afford may attempt theft. It has to swim all the way in.
-            if(activeRaid.lossLimit>0 && !attackers.Exists(a=>a.data.kind is DefenseSpecies.Thief or DefenseSpecies.Stalker or DefenseSpecies.Abductor) &&
-                attackers.Count<SortieCapacity())
+            if(activeRaid.lossLimit>0 && !attackers.Exists(a=>!a.data.ocean && a.data.kind is (DefenseSpecies.Thief or DefenseSpecies.Stalker or DefenseSpecies.Abductor)) &&
+                AssaultActorCount()<SortieCapacity())
             {
                 var thief=defenseTuning.For(DefenseSpecies.Thief);
                 if(thief!=null && thief.simultaneous>0 && thief.cost>0 && AvailableBudget()>=thief.cost &&
                     TryArrival(Mathf.Max(0,value.sortieFocusSlot),thief.kind,out var entry,out var slot))
                     TrySpawnAttacker(thief,entry,slot,groupSerial+1,false);
             }
-            activeRaid.remainingCarriers=attackers.FindAll(a=>a.data.kind is DefenseSpecies.Thief or DefenseSpecies.Stalker or DefenseSpecies.Abductor).Count;
+            activeRaid.remainingCarriers=attackers.FindAll(a=>!a.data.ocean && a.data.kind is (DefenseSpecies.Thief or DefenseSpecies.Stalker or DefenseSpecies.Abductor)).Count;
             value.promoted=Defense.promoted;
             defenseState.Value=value;
             foreach(var a in attackers)
             {
-                if(a.hooks.Count==0 && a.data.victim<0)SetPose(a,AttackerPose.Carry,0);
+                if(!a.data.ocean && a.hooks.Count==0 && a.data.victim<0)SetPose(a,AttackerPose.Carry,0);
             }
             AdvanceDefense(DefensePhase.Resolution,"Поле разрушено! Перехватите воров с рыбой.");
             world.ArchiveDefense();
