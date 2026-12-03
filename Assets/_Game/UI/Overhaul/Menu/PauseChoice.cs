@@ -10,9 +10,16 @@ namespace Raid.UI
         internal PauseContour surface;
         internal TMP_Text caption;
         internal int icon;
+        internal PauseMenu menu;
         float focus, press;
         bool down;
         float submitUntil;
+
+        public override void OnMove(AxisEventData e)
+        {
+            if (menu.TakeNavigation(e)) base.OnMove(e);
+            e.Use();
+        }
 
         public override void OnPointerEnter(PointerEventData e)
         {

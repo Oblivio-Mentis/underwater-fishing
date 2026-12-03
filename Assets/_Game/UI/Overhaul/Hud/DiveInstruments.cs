@@ -18,6 +18,10 @@ namespace Raid.UI
         static readonly Dictionary<string, Sprite> inventionIcons = new();
 
         public UiCrewRowView[] crewRows;
+        [SerializeField, Range(.5f, 1f), Tooltip("Scale of teammate portraits, vitals and callsigns.")]
+        float crewRowScale = .68f;
+        float CrewRowStride => 102f * crewRowScale;
+        float CrewPanelWidth => 305f * crewRowScale;
         public UiHotbarSlotView[] slots;
         public RectTransform hotbar, navigation, vitals;
         public RectTransform pressureRow;
@@ -110,7 +114,7 @@ namespace Raid.UI
             {
                 if(!indicator.gameObject.activeSelf)continue;
                 var rect=(RectTransform)indicator.transform;
-                var at=new Vector2(0,-visible++*102);
+                var at=new Vector2(0,-visible++*CrewRowStride);
                 if(rect.anchoredPosition!=at)rect.anchoredPosition=at;
             }
             crewGroup.alpha=visible>0 ? CrewOpacity : 0;

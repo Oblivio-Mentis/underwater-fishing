@@ -125,8 +125,7 @@ namespace Raid
                 host.LookAtConsole(control.transform.position);
                 await Until(()=>CargoDispatch.Aimed(host,camera)==control && CargoDispatch.CanUse(host),"Both authoritative and local rays hit the mechanical button");
                 ShootFrame("04-physical-button.png");
-                await HoldPrimary();
-                Check(true,"Holding LMB at the physical cage shows an input progress bar and starts the hoist.");
+                await ClickDispatch();
                 await Until(()=>world.Team.hoistPhase==HoistPhase.Raising,"Physical console starts hoist");
                 Check(!world.LoadSelectedCargo(tool,DroppedKind.Catch,overflowId) && tool.HeldCargoId==overflowId,
                     "Closing cage rejects an outstanding loading request.");
@@ -217,7 +216,7 @@ namespace Raid
                 await Until(()=>CargoDispatch.Aimed(host,camera)==control && CargoDispatch.CanUse(host) &&
                     !UiRoot.Instance.CommandPending && world.View.cargo.Count==2,"The valve shows the partial unloading hint");
                 await Awaitable.WaitForSecondsAsync(.32f);
-                await HoldPrimary();
+                await ClickDispatch();
                 await Until(()=>world.Team.hoistPhase==HoistPhase.Returning &&
                     world.Team.tank.Any(item=>item.id==firstBatch) &&
                     world.Team.cargo.Count==1 && world.Team.cargo[0].id==secondBatch,
@@ -245,16 +244,11 @@ namespace Raid
             }
         }
 
-        async Awaitable HoldPrimary()
+        async Awaitable ClickDispatch()
         {
-            UiRoot.Instance.QaHoldCargo(.95f);
-            await Awaitable.WaitForSecondsAsync(.40f);
-            Check(RaidWorld.Instance.Team.hoistPhase==HoistPhase.Loading,"During the hold the cage has not departed early.");
-            Check(UiRoot.Instance.CargoDispatchHold>.20f,
-                $"The elapsed hold is visible before confirmation. Aimed={UiRoot.Instance.AimedCargoDispatch} " +
-                $"Page={UiRoot.Instance.Page} Cargo={RaidWorld.Instance.View?.cargo.Count} Pending={UiRoot.Instance.CommandPending}");
-            ShootFrame("04b-hold-progress.png");
-            await Awaitable.WaitForSecondsAsync(.61f);
+            Check(UiRoot.Instance.QaClickReticle(),"A single click on the physical button is consumed.");
+            await Until(()=>RaidWorld.Instance.Team.hoistPhase==HoistPhase.Raising,"Click starts the lift");
+            Check(UiRoot.Instance.CargoHoldProgress==0,"Dispatch requires no hold progress.");
         }
 
         static async Awaitable PrimaryPress()

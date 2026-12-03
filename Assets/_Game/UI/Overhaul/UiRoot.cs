@@ -159,7 +159,7 @@ namespace Raid.UI
             events.sendNavigationEvents=true;
             boardInput=new ReticleBoardInput(overlayCanvas.GetComponent<GraphicRaycaster>(),events);
             menu.Bind(this);hud.Bind(this);processingReceipt.Bind(this);terminal.Bind(this);cargo.Bind(this);skills.Bind(this);confirmationView.Bind(this);
-            pause = new PauseMenu(this);
+            pause = new PauseMenu(this, inputModule);
             pauseExit = new PauseExitDialog(this, inputModule);
             modalGroups=new[]{pause.Group,menu.Root.GetComponent<CanvasGroup>(),terminal.Root.GetComponent<CanvasGroup>(),cargo.Root.GetComponent<CanvasGroup>(),skills.Root.GetComponent<CanvasGroup>()};
             MakeConfirmation();
@@ -453,7 +453,7 @@ namespace Raid.UI
                     pointerAllowed,held);
             }
             if(!pointerAllowed || CheatsOpen || !held)ClearCargoHold();
-            else if(cargoHoldMode!=0 && !cargoHoldSeen)
+            else if(cargoLoadHeld && !cargoHoldSeen)
             {
                 if(cargoSightLostAt<0)cargoSightLostAt=Time.unscaledTime;
                 if(Time.unscaledTime-cargoSightLostAt>.20f)ClearCargoHold();
@@ -524,9 +524,8 @@ namespace Raid.UI
         internal bool CanPresentInteraction => Context.Connected && Page==UiPage.None && !CheatsOpen &&
             !overlayBefore && !UiInputGate.WorldLoading && !UiInputGate.Modal && !Context.Player.IsHelpless;
         const float CargoHoldSeconds=.76f;
-        internal float CargoDispatchHold => cargoHoldMode==1?CargoHoldProgress:0;
-        internal float CargoHoldProgress => cargoHoldMode==0?0:Mathf.Clamp01((Time.unscaledTime-cargoHoldStart)/CargoHoldSeconds);
-        int cargoHoldMode;
+        internal float CargoHoldProgress => !cargoLoadHeld?0:Mathf.Clamp01((Time.unscaledTime-cargoHoldStart)/CargoHoldSeconds);
+        bool cargoLoadHeld;
         float cargoHoldStart,cargoSightLostAt=-1;
         Vector3 cargoLoadDirection;
         bool cargoHoldSeen,cargoHoldSent;
@@ -541,22 +540,22 @@ namespace Raid.UI
 
         void ClearCargoHold()
         {
-            cargoHoldMode=0;
+            cargoLoadHeld=false;
             cargoHoldSent=false;
             cargoSightLostAt=-1;
         }
 
-        void WatchCargoHold(int mode,bool pressed,bool released,bool held,bool allowed,Action finish)
+        void WatchCargoHold(bool pressed,bool released,bool held,bool allowed,Action finish)
         {
             cargoHoldSeen=true;
             if(!allowed || released){ClearCargoHold();return;}
             if(pressed)
             {
-                cargoHoldMode=mode;
+                cargoLoadHeld=true;
                 cargoHoldStart=Time.unscaledTime;
                 cargoHoldSent=false;
             }
-            if(cargoHoldMode!=mode || !held)
+            if(!cargoLoadHeld || !held)
             {ClearCargoHold();return;}
             if(cargoHoldSent || Time.unscaledTime-cargoHoldStart<CargoHoldSeconds)return;
             cargoHoldSent=true;
@@ -668,19 +667,20 @@ namespace Raid.UI
             {
                 UiInputGate.PointerReserved=true;
                 bool ready=Context.View?.cargo.Count>0 && !CommandPending;
-                WatchCargoHold(1,clicked,released,held,allowed && ready,()=>Send(WorldAction.Hoist));
+                ClearCargoHold();
+                if (clicked && allowed && ready) Send(WorldAction.Hoist);
                 return clicked || released;
             }
             if(Page==UiPage.None && tool)
             {
                 bool beginLoad=clicked && held && allowed && tool.FishLoadTarget(out _,out _) &&
                     CargoDispatch.TryLoadAim(Context.World,player,out cargoLoadDirection);
-                if(beginLoad || cargoHoldMode==2)
+                if(beginLoad || cargoLoadHeld)
                 {
                     bool opening=allowed && Context.View?.hoistPhase==HoistPhase.Loading &&
                         CargoDispatch.ServerSeesOpening(Context.World,player,cargoLoadDirection);
                     if(released && opening && !cargoHoldSent)tool.RequestLoadSelected();
-                    WatchCargoHold(2,clicked,released,held,opening,()=>tool.RequestCargoBatch(cargoLoadDirection));
+                    WatchCargoHold(clicked,released,held,opening,()=>tool.RequestCargoBatch(cargoLoadDirection));
                     UiInputGate.PointerReserved=true;
                     return clicked || released;
                 }

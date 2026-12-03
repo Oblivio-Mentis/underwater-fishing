@@ -361,7 +361,7 @@ namespace Raid
         }
 
         const float CoopBodyScale=1.95f;
-        float BodyRadius => (RequiresPartner ? .36f*CoopBodyScale : .19f) * Profile.bodyRadiusMultiplier;
+        internal float BodyRadius => (RequiresPartner ? .36f*CoopBodyScale : .19f) * Profile.bodyRadiusMultiplier;
 
         bool SwimClear(Vector3 start, Vector3 end)
         {

@@ -69,7 +69,7 @@ namespace Raid.UI
             Dock(cycle,0,0,cycleSize,bounds,ref taken,reduced);
             int rows=0;
             foreach(var indicator in indicators)if(indicator.gameObject.activeSelf)rows++;
-            if(rows>0)Dock((RectTransform)crewGroup.transform,1,1,new Vector2(288,rows*102),bounds,ref taken,reduced);
+            if(rows>0)Dock((RectTransform)crewGroup.transform,1,1,new Vector2(CrewPanelWidth,rows*CrewRowStride),bounds,ref taken,reduced);
             if(vitals.gameObject.activeSelf)Dock(vitals,2,3,vitals.rect.size,bounds,ref taken,reduced);
         }
 
@@ -136,7 +136,7 @@ namespace Raid.UI
             if(!cycle)return;
             docks[0]=0;docks[1]=1;docks[2]=3;
             At(cycle,Vector2.one,Vector2.one,-36,-23,214,105);
-            At((RectTransform)crewGroup.transform,Vector2.up,Vector2.up,36,-24,305,306);
+            At((RectTransform)crewGroup.transform,Vector2.up,Vector2.up,36,-24,CrewPanelWidth,crewRows.Length*CrewRowStride);
             At(vitals,Vector2.zero,Vector2.zero,35,22,302,DiverMotor.PressureEnabled?108:72);
             dockOpacity=1;
             ApplyCycleOpacity();

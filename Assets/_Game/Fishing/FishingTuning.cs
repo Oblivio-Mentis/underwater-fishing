@@ -6,6 +6,8 @@ namespace Raid
     public sealed class FishingTuning : ScriptableObject
     {
         public float maxRange = 20f;
+        [Tooltip("Maximum visible penetration of a confirmed fish hit, in metres.")]
+        [Range(.04f, .28f)] public float barbPenetration = .19f;
         public float fireCooldown = 0.6f;
         public float heartbeatInterval = 0.08f;
         public float inputTimeout = 0.35f;

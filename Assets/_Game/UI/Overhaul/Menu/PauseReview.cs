@@ -61,7 +61,8 @@ namespace Raid.UI
                 if(width>0 && height>0) Screen.SetResolution(width,height,FullScreenMode.Windowed);
                 await Delay(1.2f);
                 if(ui.Page==UiPage.Pause)ui.ClosePanel();
-                if(mode.StartsWith("exit-")) await ReviewExit();
+                if(mode=="navigation") await VerifyPauseNavigation();
+                else if(mode.StartsWith("exit-")) await ReviewExit();
                 else if(mode=="audio01") await VoiceSettings();
                 else if(mode.StartsWith("settings-"))await VerifySettings();
                 else if(mode.StartsWith("coop") || mode.StartsWith("loss"))await Crew();
@@ -73,6 +74,44 @@ namespace Raid.UI
             Application.Quit();
         }
         PauseChoice[] Buttons()=>ui.overlayCanvas.GetComponentsInChildren<PauseChoice>(true);
+        async Awaitable VerifyPauseNavigation()
+        {
+            var pad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                void Stick(float y) => InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up * y });
+                Stick(-1);
+                await Delay(.15f);
+                ui.ShowPage(UiPage.Pause);
+                var rows = Buttons();
+                async Awaitable Holds(GameObject expected, string stage)
+                {
+                    bool stable = true;
+                    float end = Time.realtimeSinceStartup + 1.15f;
+                    do
+                    {
+                        await Awaitable.NextFrameAsync();
+                        stable &= EventSystem.current.currentSelectedGameObject == expected;
+                    } while (Time.realtimeSinceStartup < end);
+                    Check(stage, stable);
+                }
+                await Holds(rows[0].gameObject, "Opening pause with a held movement axis keeps Continue selected");
+                Stick(0);
+                await Delay(.15f);
+                Stick(-1);
+                await Wait(()=>EventSystem.current.currentSelectedGameObject==rows[1].gameObject,"deliberate down input",3);
+                await Holds(rows[1].gameObject, "Held navigation advances exactly once");
+                Stick(0);
+                await Delay(.15f);
+                Stick(1);
+                await Wait(()=>EventSystem.current.currentSelectedGameObject==rows[0].gameObject,"new up input",3);
+                Check("A fresh direction after release navigates normally",true);
+                await Shot("pause-navigation");
+                ui.ClosePanel();
+            }
+            finally { InputSystem.RemoveDevice(pad); }
+        }
+
         async Awaitable VoiceSettings()
         {
             await Shot("audio01-gameplay-hud");

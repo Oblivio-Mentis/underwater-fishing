@@ -2,6 +2,8 @@ using TMPro;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 namespace Raid.UI
@@ -14,15 +16,18 @@ namespace Raid.UI
         readonly Image scrim;
         readonly RectTransform layout;
         readonly Material material;
+        readonly InputSystemUIInputModule input;
+        bool navigationHeld;
         readonly PauseChoice[] choices = new PauseChoice[3];
         bool showing, dimmed;
         float dim;
         int entered;
 
         internal CanvasGroup Group => view;
-        public PauseMenu(UiRoot app)
+        public PauseMenu(UiRoot app, InputSystemUIInputModule input)
         {
             this.app = app;
+            this.input = input;
             var surface = UiKit.Node(app.overlayCanvas.transform, "Pause menu");
             UiKit.Fill(surface);
             surface.SetSiblingIndex(app.confirmationView.Root.GetSiblingIndex());
@@ -43,6 +48,7 @@ namespace Raid.UI
                 var graphic = row.gameObject.AddComponent<PauseContour>();
                 graphic.material = material;
                 var button = row.gameObject.AddComponent<PauseChoice>();
+                button.menu = this;
                 button.transition = Selectable.Transition.None;
                 button.targetGraphic = graphic;
                 button.surface = graphic;
@@ -78,11 +84,26 @@ namespace Raid.UI
             showing = visible;
             dimmed = chain;
             view.interactable = view.blocksRaycasts = visible;
-            if (visible) { entered = Time.frameCount; view.gameObject.SetActive(true); }
+            if (visible)
+            {
+                entered = Time.frameCount;
+                navigationHeld = Mathf.Abs(NavigationY) > .22f;
+                view.gameObject.SetActive(true);
+            }
             if (chain) scrim.gameObject.SetActive(true);
             Tick(immediate);
         }
         internal void Focus(bool exit = false) => EventSystem.current?.SetSelectedGameObject(choices[exit ? 2 : 0].gameObject);
+        float NavigationY => input.move?.action?.ReadValue<Vector2>().y ?? 0f;
+
+        internal bool TakeNavigation(AxisEventData move)
+        {
+            if (!showing || navigationHeld || Time.frameCount == entered ||
+                move.moveDir != MoveDirection.Up && move.moveDir != MoveDirection.Down ||
+                Mathf.Abs(NavigationY) < .55f) return false;
+            navigationHeld = true;
+            return true;
+        }
         void Activate(int index)
         {
             if (!showing || !view.interactable || entered == Time.frameCount || app.Page != UiPage.Pause) return;
@@ -93,6 +114,7 @@ namespace Raid.UI
         internal void Tick(bool immediate = false)
         {
             using var sample = PaintMarker.Auto();
+            if (navigationHeld && Mathf.Abs(NavigationY) <= .22f) navigationHeld = false;
             float dt = Time.unscaledDeltaTime;
             bool snap = immediate || app.Settings.reduceInterfaceMotion;
             float next = snap ? (dimmed ? 1 : 0) : Mathf.MoveTowards(dim, dimmed ? 1 : 0, dt / .16f);

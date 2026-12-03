@@ -54,14 +54,15 @@ namespace Raid.UI
             if (!cycle.TryGetComponent(out cycleOpacity)) cycleOpacity=cycle.gameObject.AddComponent<CanvasGroup>();
             ApplyCycleOpacity();
             var crew=(RectTransform)crewGroup.transform;
-            At(crew,Vector2.up,Vector2.up,36,-24,305,306);
+            At(crew,Vector2.up,Vector2.up,36,-24,CrewPanelWidth,crewRows.Length*CrewRowStride);
             var oldLayout=crew.GetComponent<LayoutGroup>();
             if(oldLayout)oldLayout.enabled=false;
             indicators=new HudCrewIndicator[crewRows.Length];
             for(int i=0;i<crewRows.Length;i++)
             {
                 var row=crewRows[i];
-                At((RectTransform)row.transform,Vector2.up,Vector2.up,0,-i*102,305,92);
+                At((RectTransform)row.transform,Vector2.up,Vector2.up,0,-i*CrewRowStride,305,92);
+                row.transform.localScale=Vector3.one*crewRowScale;
                 indicators[i]=row.gameObject.AddComponent<HudCrewIndicator>();
                 indicators[i].Initialize(row,DialMark(3));
                 row.gameObject.SetActive(false);

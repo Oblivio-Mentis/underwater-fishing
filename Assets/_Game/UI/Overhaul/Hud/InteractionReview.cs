@@ -205,10 +205,9 @@ namespace Raid
             await Delay(.5f);
             await ShotOf("cage-ready");
             Signal("record.ready");await Delay(1);
-            ui.QaHoldCargo(.34f);await Delay(.19f);await ShotOf("hold-partial");await Delay(.52f);
-            Check("cancelled hold leaves cargo in basket",ui.CargoHoldProgress==0 && world.Team.hoistPhase==HoistPhase.Loading);
-            ui.QaHoldCargo(.98f);await Delay(.40f);await ShotOf("hold");await Delay(.86f);
-            Check("completed hold dispatches cargo",world.Team.hoistPhase!=HoistPhase.Loading);
+            Check("physical dispatch consumes one short click",ui.QaClickReticle());
+            await Delay(.40f);
+            Check("single click starts the hoist",ui.CargoHoldProgress==0 && world.Team.hoistPhase!=HoistPhase.Loading);
             await ShotOf("cage-departed");
             var water=center+new Vector3(4.5f,.2f,3.8f);
             await Pose(water,water+Vector3.forward*3);

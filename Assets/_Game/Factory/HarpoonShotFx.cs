@@ -34,12 +34,12 @@ namespace Raid
         public int VerifiedShot { get; private set; }
         public int VerifiedOwner { get; private set; }
         Vector3 firstAnchor;
-        void VerifyAnchor(Vector3 contact,Vector3 normal)
+        void VerifyAnchor(Vector3 contact,Vector3 expectedTip)
         {
             if(VerifiedFrames==0)firstAnchor=contact;
             VerifiedOwner=tool.OwnerId;VerifiedShot=tool.ShotSequence;VerifiedFrames++;
             AnchorTravel=Mathf.Max(AnchorTravel,Vector3.Distance(contact,firstAnchor));
-            MaxTipError=Mathf.Max(MaxTipError,Vector3.Distance(BoltPoint,contact-normal*.008f));
+            MaxTipError=Mathf.Max(MaxTipError,Vector3.Distance(BoltPoint,expectedTip));
             MaxKnotError=Mathf.Max(MaxKnotError,Vector3.Distance(CableEnd,LineKnot));
         }
 #endif
@@ -265,10 +265,19 @@ namespace Raid
             }
             else if(Phase==CablePhase.Attached&&attached!=null)
             {
-                tip=targetPoint;
-                flightRotation=Quaternion.LookRotation(targetDirection);
-                // Sink only the barb into the skin. The eye and cable stay on the exposed shaft.
-                SetBolt(tip-targetNormal*.008f,flightRotation);
+                tip = targetPoint - targetNormal * .008f;
+                if (IsBiological(hit))
+                {
+                    // A grazing hook bites into the flank; never slide the shaft along the skin.
+                    targetDirection = Vector3.RotateTowards(-targetNormal, targetDirection, 55f * Mathf.Deg2Rad, 0f);
+                    float shaftLength = flightBolt.TransformVector(BoltTipLocal - BoltNockLocal).magnitude;
+                    float depth = Mathf.Min(tool.tuning.barbPenetration, shaftLength * .42f);
+                    if (tool.HookedFish)
+                        depth = Mathf.Min(depth, tool.HookedFish.BodyRadius * (hit.tail ? .40f : .76f));
+                    tip = targetPoint + targetDirection * depth;
+                }
+                flightRotation = Quaternion.LookRotation(targetDirection);
+                SetBolt(tip, flightRotation);
                 if(wetShot && IsBiological(hit))PresentWound(targetPoint,targetNormal,now);
             }
             else if(Phase==CablePhase.Retracting)
@@ -293,7 +302,7 @@ namespace Raid
                 DrawCable(MuzzlePoint(),LineKnot,now,tension,reeling);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
                 if(settled)
-                    VerifyAnchor(targetPoint,targetNormal);
+                    VerifyAnchor(targetPoint,tip);
 #endif
                 float spin=0;
                 if(Phase==CablePhase.Flying)spin=-2400;

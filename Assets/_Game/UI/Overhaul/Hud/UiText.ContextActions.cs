@@ -80,7 +80,7 @@ namespace Raid.UI
                         {caution=tool.LineTension>=LineTensionArc.Danger};
                 return new(Mark.Spear,new(Key.Left,"Подтягивать"),new(Key.R,"Освободить трос"));
             }
-            if(ui && ui.AimedCargoDispatch)return Dispatch(c).At(ui.CargoButton.transform).WithCargoHold();
+            if(ui && ui.AimedCargoDispatch)return Dispatch(c).At(ui.CargoButton.transform);
             var kind=tool.SelectedItem(out _);
             if(c.View!=null && c.Tuning && CargoDispatch.CanLoad(world,player))
             {
@@ -234,7 +234,7 @@ namespace Raid.UI
                 _=>new HudHint(Mark.Bathymetry,new(Key.Left,"Выбрать на экране")){idle=true}
             };
         }
-        static HudHint Dispatch(UiContext c,bool hold=true)
+        static HudHint Dispatch(UiContext c)
         {
             var v=c.View;
             if(v==null||c.Tuning==null)return default;
@@ -242,12 +242,12 @@ namespace Raid.UI
             if(v.CargoUsed==0)return new(Mark.Crate,note:"Клеть пуста");
             if(v.HoistFishCount(c.Tuning)==0 && !v.HasHoistSalvage)
                 return new HudHint(Mark.Crate,note:"Резервуар полон"){caution=true};
-            return new(Mark.Crate,new(Key.Left,hold?"Удерживать · отправить улов":"Отправить улов"));
+            return new(Mark.Crate,new(Key.Left,"Отправить улов"));
         }
         static HudHint Station(UiContext c,ShipConsole console)
         {
             if(!console)return new(Mark.Submarine,new(Key.E,"Открыть терминал"));
-            if(console.kind==ShipConsoleKind.CargoControl)return Dispatch(c,false);
+            if(console.kind==ShipConsoleKind.CargoControl)return Dispatch(c);
             if(console.kind==ShipConsoleKind.Sleep)
                 return c.View?.gamePhase==GameCyclePhase.Night
                     ? new(Mark.Submarine,new(Key.Left,"Пойти спать"))

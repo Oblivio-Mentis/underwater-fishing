@@ -279,12 +279,11 @@ namespace Raid.Nereid
             bool atField=state.hoistPhase==HoistPhase.Loading;
             PoseMechanism(state.hoistPhase,progress);
             foreach(var part in touching)if(part.enabled!=atField)part.enabled=atField;
-            float held=Raid.UI.UiRoot.Instance?.CargoDispatchHold??0;
             float pressDepth=state.hoistPhase==HoistPhase.Raising?.092f*(1-Ease(progress/.075f)):0;
             buttonDepth=Mathf.Lerp(buttonDepth,pressDepth,1-Mathf.Exp(-Time.deltaTime*18));
             buttonStem.localPosition=new Vector3(.215f-buttonDepth,-.02f,.43f);
             var ready=state.CargoUsed>0?Amber:Green;
-            Tint(buttonLens,atField?Color.Lerp(ready,Green,held):new Color(.14f,.28f,.33f),atField?.96f:.59f);
+            Tint(buttonLens,atField?ready:new Color(.14f,.28f,.33f),atField?.96f:.59f);
         }
 
         internal void Meter(int used,int limit)
