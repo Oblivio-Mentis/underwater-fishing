@@ -280,7 +280,8 @@ namespace Raid.Nereid.Editor
             text.alignment = TextAlignmentOptions.Center;
             text.rectTransform.sizeDelta = station.screenSize*.91f;
             text.fontSize = 1.30f;
-            text.color = new Color(.78f,.95f,.94f);
+            text.fontSharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/UI/Overhaul/Fonts/HudStatus.mat");
+            text.color = Color.white;
             text.text = "NEREID";
             instrument.readout = text;
             Block(go.transform,"Pressure casing",new Vector3(0,y,.024f),new Vector3(w+.18f,h+.18f,.28f),"Hull");

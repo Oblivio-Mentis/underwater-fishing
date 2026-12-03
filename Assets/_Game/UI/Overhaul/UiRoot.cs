@@ -164,9 +164,9 @@ namespace Raid.UI
             modalGroups=new[]{pause.Group,menu.Root.GetComponent<CanvasGroup>(),terminal.Root.GetComponent<CanvasGroup>(),cargo.Root.GetComponent<CanvasGroup>(),skills.Root.GetComponent<CanvasGroup>()};
             MakeConfirmation();
             localVoiceLabel = UiKit.Label(overlayCanvas.transform, "Microphone state", "", 19, Color.white);
-            var topCenter = new Vector2(.5f, 1);
-            UiKit.Place(localVoiceLabel.rectTransform, topCenter, topCenter, new Vector2(0, -44), new Vector2(220, 30));
-            localVoiceLabel.alignment = TextAlignmentOptions.Center;
+            // Leave the upper centre free for life state, receipts and action hints.
+            UiKit.Place(localVoiceLabel.rectTransform, Vector2.up, Vector2.up, new Vector2(36, -326), new Vector2(220, 30));
+            localVoiceLabel.alignment = TextAlignmentOptions.MidlineLeft;
             SettingsDisplay.Validate(Settings,SettingsDisplay.Sizes());
             ApplySettings();ShowPage(UiPage.Main);
         }
@@ -790,6 +790,7 @@ namespace Raid.UI
             if(station==null&&ShipConsole.Stations.Count>0)return;
             if(station!=null && !station.IsMonitor)
             {
+                if (station.kind==ShipConsoleKind.Sleep && Context.View?.gamePhase!=GameCyclePhase.Night) return;
                 station.dispatchButton?.Press(Context.Player);
                 if(station.kind==ShipConsoleKind.Sleep)
                     Context.World.RequestSleep();

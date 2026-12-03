@@ -245,7 +245,7 @@ namespace Raid.UI
             if(console.kind==ShipConsoleKind.Sleep)
                 return c.View?.gamePhase==GameCyclePhase.Night
                     ? new(Mark.Submarine,new(Key.Left,"Закончить ночь"))
-                    : new(Mark.Submarine,note:"Сейчас день");
+                    : new(Mark.Submarine,note:c.View?.gamePhase==GameCyclePhase.Feeding ? "Идёт кормление" : "Сейчас день");
             if(console.IsMonitor)return new(Mark.Submarine,new(Key.Left,"Выбрать на экране"),note:console.Caption);
             bool feed=console.kind==ShipConsoleKind.Feed;
             if(!feed && console.kind!=ShipConsoleKind.Process)return new(Mark.Wrench,new(Key.Left,console.Caption));
