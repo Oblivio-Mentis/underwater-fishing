@@ -27,7 +27,7 @@ namespace Raid.UI.Editor
             backdrop.texture = atlas;
             backdrop.uvRect = new Rect(.0001f,4.0001f,.9998f,.9998f);
             backdrop.raycastTarget = false;
-            Text(chart,"Title","Н А В И Г А Ц И Я",23,TextColor,new Vector2(-411,287),new Vector2(252,38));
+            Text(chart,"Title","НАВИГАЦИЯ",23,TextColor,new Vector2(-411,287),new Vector2(252,38)).characterSpacing = 10;
             Panel(chart,"Depth scale",Hex("568181"),new Vector2(-451,-2),new Vector2(1.6f,485));
             float[] levels = {194,68,-60,-190};
             string[] meters = {"100 м","400 м","800 м","1200 м"};
@@ -104,8 +104,10 @@ namespace Raid.UI.Editor
                 view.depths[i].outgoing=outgoing[i].ToArray();
                 view.depths[i].Present(destinations[i]==1,destinations[i]==1);
             }
-            view.diveButton = Button(chart,"Dive","П О Г Р У З И Т Ь С Я",new Vector2(447,-280),new Vector2(215,45));
-            view.diveButton.GetComponentInChildren<TMP_Text>().fontSize=16;
+            view.diveButton = Button(chart,"Dive","Погрузиться",new Vector2(447,-280),new Vector2(215,45));
+            var diveLabel = view.diveButton.GetComponentInChildren<TMP_Text>();
+            diveLabel.fontSize=18;
+            diveLabel.characterSpacing=6;
             view.diveButton.interactable=false;
         }
 

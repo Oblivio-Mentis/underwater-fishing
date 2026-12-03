@@ -282,6 +282,7 @@ namespace Raid.UI
             string reason = TerminalParts.BaseReason(App);
             if (!string.IsNullOrEmpty(reason)) return reason;
             var context = App.Context;
+            if (context.DefendingReservoir) return UiText.CommandReason("defense");
             if (destination == context.World.CurrentDepth) return UiText.AlreadyHere;
             if (!context.View.CanVisitDepth(destination)) return UiText.DepthLocked;
             if (context.World.HasFishDispatch) return UiText.RouteBusy;
