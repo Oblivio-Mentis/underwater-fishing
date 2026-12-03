@@ -121,8 +121,8 @@ namespace Raid.Nereid.Editor
             // Give the two flat machinery luminaires a visible bearing surface back to the shell.
             foreach (float z in new[]{-18.77f,-22.10f})
                 ribs.Box(frame,new(.22f,3.438f,z),new(1.86f,.115f,.56f));
-            ribs.Lamp("Lower stair worklight",new Color(.80f,.86f,.88f),new(-2.52f,3.22f,-19.92f),7.5f,6.5f);
-            ribs.Lamp("Upper stair worklight",new Color(.97f,.81f,.59f),new(-2.58f,5.75f,-23.57f),8.5f,6.5f);
+            ribs.Lamp("Lower stair worklight",NereidPracticalBeam.WorkLightColour,new(-2.52f,3.22f,-19.92f),7.5f,6.5f);
+            ribs.Lamp("Upper stair worklight",NereidPracticalBeam.WorkLightColour,new(-2.58f,5.75f,-23.57f),8.5f,6.5f);
             if (rebake)
             {
                 foreach (var part in new[] { casing, flanges })

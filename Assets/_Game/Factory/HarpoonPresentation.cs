@@ -195,7 +195,7 @@ namespace Raid
             float steadiness=Mathf.Lerp(1,.18f,aim),kick=Mathf.Lerp(1,.4f,aim);
             Vector3 kickOffset=new Vector3(hookKickDir.x,hookKickDir.y,Mathf.Max(0,hookKickDir.z))*(.05f*hookKick*kick);
             model.localPosition=rest+sway*steadiness+Vector3.back*(recoil*kick)+tugPull+Vector3.back*(tugKick*kick)+fightOffset*Mathf.Lerp(1,.35f,aim)+tremble+kickOffset;
-            model.localRotation=Quaternion.Euler(-2.1f*aim-recoil*65*kick-sway.y*90*steadiness+fightAngles.x*Mathf.Lerp(1,.35f,aim)+tremble.y*220-hookKickDir.y*12f*hookKick*kick,
+            model.localRotation=Quaternion.Euler(owner.firstPersonAppearance.harpoonHipAngles * (1f - aim)) * Quaternion.Euler(-2.1f*aim-recoil*65*kick-sway.y*90*steadiness+fightAngles.x*Mathf.Lerp(1,.35f,aim)+tremble.y*220-hookKickDir.y*12f*hookKick*kick,
                 sway.x*60*steadiness+fightAngles.y*Mathf.Lerp(1,.35f,aim)+tremble.x*160+hookKickDir.x*12f*hookKick*kick,tugKick*140*kick+fightAngles.z-hookKickDir.x*6f*hookKick*kick);
             model.gameObject.SetActive(hands.Animate(actor,viewedTool,model,aim,dt,panelPress,monitorRest));
             if(slide!=null)slide.localPosition=Vector3.back*Mathf.Max(0,recoil*1.3f);

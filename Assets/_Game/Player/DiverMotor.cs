@@ -98,6 +98,7 @@ namespace Raid
         public bool IsTrapped => IsServerInitialized ? _trappedTime > 0f || raidCaptive>0 : _state.Value.Trapped;
         // The helmet lamp state every client needs for water and equipment lighting.
         public bool LampOn => _state.Value.Lamp;
+        internal Renderer ObserverLampLens { get; set; }
         public Vector3 HelmetLampOrigin => transform.position + Vector3.up * .6f;
         public Quaternion ViewRotation => Quaternion.Euler(_state.Value.Pitch, _state.Value.Yaw, 0f);
 

@@ -219,6 +219,7 @@ namespace Raid
                 return _reelHeld && Time.unscaledTime-_lastControls<tuning.inputTimeout;
             }
         }
+        internal bool WindingLine => _reelingActive.Value;
         public bool IsAssisted => _assistant.Value != null;
 
         private void Awake()
@@ -495,10 +496,13 @@ namespace Raid
         }
 
         // Explicit QA only: still dispatches the normal owned RPC and leaves hit/cooldown validation on the server.
-        internal bool QaFireOwned()
+        internal bool QaFireOwned(bool backgroundCapture = false)
         {
+            bool inputBlocked = backgroundCapture
+                ? UI.UiInputGate.Active && (UI.UiInputGate.Modal || Time.unscaledTime < UI.UiInputGate.ResumeAt)
+                : QaMenuBlocked;
             if (!IsClientInitialized || !IsOwner || tuning == null || Motor == null
-                || HasBallLine || !OwnsHarpoon || HandsFull || QaMenuBlocked || UI.UiInputGate.PointerReserved || ActiveSlot != 0 || Motor.IsHelpless || AssistTarget != null || _fish != null || TetherActive) return false;
+                || HasBallLine || !OwnsHarpoon || HandsFull || inputBlocked || UI.UiInputGate.PointerReserved || ActiveSlot != 0 || Motor.IsHelpless || AssistTarget != null || _fish != null || TetherActive) return false;
             FireServer(); return true;
         }
 

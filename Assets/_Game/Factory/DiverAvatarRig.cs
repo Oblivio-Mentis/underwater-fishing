@@ -43,6 +43,8 @@ namespace Raid
         public Quaternion headBind = Quaternion.identity;
         public Chain leftArm, rightArm, leftLeg, rightLeg;
         public Renderer leftSleeve, rightSleeve;
+        [Tooltip("Emissive front glass of the inspection lamp on the animated crew helmet.")]
+        public Renderer helmetLens;
 
         [Header("Harpoon support while moving")]
         [Tooltip("Travel of the left shoulder in metres. X is right, Y is up and Z is forward. The support glove stays on the barrel.")]
@@ -70,7 +72,10 @@ namespace Raid
         [Header("First-person held objects (camera space)")]
         [Tooltip("Local offset of the receiver and both hand grips while two lines hold a catch.")]
         public Vector3 cooperativeGripOffset = new(.062f, -.071f, .094f);
-        public Vector3 harpoonHip = new(.157f, -.19f, .352f), harpoonAim = new(0, -.135f, .35f);
+        [Tooltip("Camera-space resting position outside precision aim.")]
+        public Vector3 harpoonHip = new(.267f, -.198f, .352f), harpoonAim = new(0, -.135f, .35f);
+        [Tooltip("Inspection posture, blending to the sight line when aiming.")]
+        public Vector3 harpoonHipAngles = new(-3f, -10f, -4f);
         public Vector3 ballRest = new(.05f, -.16f, .43f), ballWind = new(.192f, -.036f, .326f), ballRelease = new(.10f, -.095f, .575f);
         [Tooltip("Wrist positions relative to the surface model's centre while cradling the ball.")]
         public Vector3 ballSupportWrist = new(-.1395f, -.0603f, -.1433f), ballThrowWrist = new(.1283f, -.0555f, -.1318f);
@@ -88,9 +93,42 @@ namespace Raid
         Transform[] bones;
         Vector3[] restPositions, restScales;
         Quaternion[] restRotations;
+        [Header("Finger animation")]
+        [Tooltip("Seconds to blend the glove from its displayed shape into a newly selected grip.")]
+        [Range(.02f,.25f)] public float fingerSettleTime = .12f;
+
+        // Only fingers cross-fade. The gun and both IK wrists stay on their sockets during the blend.
+        Transform[] fingerBones;
+        Quaternion[] previousFingers, blendFrom;
+        float fingerBlendDuration, fingerBlendTime;
+        bool fingersSampled;
         Motion playing;
         float elapsed;
         internal static readonly Quaternion DownwardSegment = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+
+        // A rigid receiver has to fit both arms at once. These spheres are expressed in
+        // receiver-origin space, so translating the receiver keeps both hand poses intact.
+        internal Vector3 ReachableHarpoon(Vector3 origin, Quaternion rotation, Vector3 leftShoulder,
+            float leftReach, Vector3 rightShoulder, float rightReach, bool supporting)
+        {
+            Vector3 rightCenter = rightShoulder - rotation * triggerWrist;
+            Vector3 right = rightCenter + Vector3.ClampMagnitude(origin - rightCenter, rightReach);
+            if (!supporting) return right;
+            Vector3 leftCenter = leftShoulder - rotation * supportWrist;
+            if ((right - leftCenter).sqrMagnitude <= leftReach * leftReach) return right;
+            Vector3 left = leftCenter + Vector3.ClampMagnitude(origin - leftCenter, leftReach);
+            if ((left - rightCenter).sqrMagnitude <= rightReach * rightReach) return left;
+            // Both spheres constrain the receiver. Project onto their common circle.
+            Vector3 span = leftCenter - rightCenter;
+            float distance = span.magnitude;
+            if (distance < .0001f) return right;
+            Vector3 axis = span / distance;
+            float along = (rightReach * rightReach - leftReach * leftReach + distance * distance) / (2f * distance);
+            Vector3 center = rightCenter + axis * Mathf.Clamp(along, -rightReach, rightReach);
+            Vector3 radial = Vector3.ProjectOnPlane(origin - center, axis);
+            float radius = Mathf.Sqrt(Mathf.Max(0f, rightReach * rightReach - along * along));
+            return center + Vector3.ClampMagnitude(radial, radius);
+        }
 
         internal Chain Arm(int index) => index == 0 ? leftArm : rightArm;
         internal Chain Leg(int index) => index == 0 ? leftLeg : rightLeg;
@@ -102,6 +140,11 @@ namespace Raid
             if (!model.TryGetComponent<Animator>(out _))
                 model.gameObject.AddComponent<Animator>();
             bones = model.GetComponentsInChildren<Transform>(true);
+            fingerBones = Array.FindAll(bones, t =>
+                (leftArm.end && t != leftArm.end && t.IsChildOf(leftArm.end)) ||
+                (rightArm.end && t != rightArm.end && t.IsChildOf(rightArm.end)));
+            previousFingers = new Quaternion[fingerBones.Length];
+            blendFrom = new Quaternion[fingerBones.Length];
             restPositions = new Vector3[bones.Length];
             restScales = new Vector3[bones.Length];
             restRotations = new Quaternion[bones.Length];
@@ -129,7 +172,7 @@ namespace Raid
 
         internal void BeginPose()
         {
-            if (playing == null) return;
+            if (!fingersSampled) return;
             for (int i = 0; i < bones.Length; i++)
             {
                 bones[i].SetLocalPositionAndRotation(restPositions[i], restRotations[i]);
@@ -142,14 +185,34 @@ namespace Raid
             Motion next = null;
             foreach (var motion in motions)
                 if (motion != null && motion.action == action && motion.clip != null) { next = motion; break; }
+            if (fingerBones == null) return;
+            if (playing != next)
+            {
+                Array.Copy(previousFingers, blendFrom, previousFingers.Length);
+                bool release = action == Action.Shoot || action == Action.Throw;
+                fingerBlendDuration = !fingersSampled ? 0f : release ? .022f : fingerSettleTime;
+                fingerBlendTime = 0f;
+            }
             elapsed = playing == next ? elapsed + dt : 0;
             playing = next;
-            if (next == null) return;
-            float duration = next.clip.length;
-            float sample = elapsed * next.speed;
-            if (duration > 0) sample = next.clip.isLooping ? Mathf.Repeat(sample, duration) : Mathf.Min(sample, duration);
-            if (next.holdPose) sample = next.normalizedPose * duration;
-            next.clip.SampleAnimation(model.gameObject, sample);
+            if (next != null)
+            {
+                float duration = next.clip.length;
+                float sample = elapsed * next.speed;
+                if (duration > 0) sample = next.clip.isLooping ? Mathf.Repeat(sample, duration) : Mathf.Min(sample, duration);
+                if (next.holdPose) sample = next.normalizedPose * duration;
+                next.clip.SampleAnimation(model.gameObject, sample);
+            }
+            fingerBlendTime += dt;
+            bool blending = fingerBlendTime < fingerBlendDuration;
+            float weight = blending ? Mathf.SmoothStep(0f, 1f, fingerBlendTime / fingerBlendDuration) : 1f;
+            for (int i = 0; i < fingerBones.Length; i++)
+            {
+                var joint = fingerBones[i];
+                if (blending) joint.localRotation = Quaternion.Slerp(blendFrom[i], joint.localRotation, weight);
+                previousFingers[i] = joint.localRotation;
+            }
+            fingersSampled = true;
         }
     }
 }

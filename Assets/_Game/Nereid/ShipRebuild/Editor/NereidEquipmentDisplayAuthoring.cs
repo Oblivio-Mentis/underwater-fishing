@@ -83,8 +83,8 @@ namespace Raid.Nereid.Editor
             public readonly Material paint = Material("Petrol marine enamel");
             public readonly Material rubber = Material("Reinforced hose rubber");
             public readonly Material ochre = Material("Rescue ochre");
-            public readonly Material warm = Lens("Amber work light","Locker glass - warm",new Color(1f,.69f,.37f));
-            public readonly Material blue = Lens("Reservoir teal light","Locker glass - cool",new Color(.32f,.80f,.97f));
+            public readonly Material warm = Lens("Amber work light","Locker glass - warm",new Color(.74f,.784f,.814f));
+            public readonly Material blue = Lens("Reservoir teal light","Locker glass - cool",new Color(.74f,.784f,.814f));
             public readonly Material grate = Material("Matte graphite deck");
             static Material Lens(string source,string name,Color color)
             {
@@ -169,9 +169,9 @@ namespace Raid.Nereid.Editor
             rig.enabled=false;
             PrefabUtility.RecordPrefabInstancePropertyModifications(rig);
             if(index==0)
-                s.Lamp("Suit inspection light",new Color(1,.82f,.66f),new(.58f,1.68f,1.39f),10.0f,3.5f);
+                s.Lamp("Suit inspection light",NereidPracticalBeam.WorkLightColour,new(.58f,1.68f,1.39f),10.0f,3.5f);
             if(index==1)
-                s.Lamp("Boot well inspection light",new Color(.63f,.84f,1),new(.26f,.56f,.88f),1.9f,2.0f);
+                s.Lamp("Boot well inspection light",NereidPracticalBeam.WorkLightColour,new(.26f,.56f,.88f),1.9f,2.0f);
         }
 
         static void GunCabinet(Transform parent,Finishes m)
@@ -202,7 +202,7 @@ namespace Raid.Nereid.Editor
                 GunCradle(s,m,new(-.12f,y,.26f),7);
                 Gun(bay,new(-.12f,y,.26f),Quaternion.AngleAxis(7,Vector3.forward)*Quaternion.Euler(0,90,0));
             }
-            s.Lamp("Charge bay lamp",new Color(.71f,.87f,1),new(.09f,1.37f,.98f),6.8f,2.7f);
+            s.Lamp("Charge bay lamp",NereidPracticalBeam.WorkLightColour,new(.09f,1.37f,.98f),6.8f,2.7f);
             s.Store(Root+"/Meshes/Equipment display - charging board.asset");
         }
 
@@ -257,7 +257,7 @@ namespace Raid.Nereid.Editor
             var centre=new Vector3(-.14f,1.27f,.11f);
             GunCradle(s,m,centre,0);
             Gun(bay,centre,Quaternion.Euler(0,90,-11));
-            s.Lamp("Bench task light",new Color(1,.80f,.63f),new(0,1.81f,.57f),6.8f,2.5f);
+            s.Lamp("Bench task light",NereidPracticalBeam.WorkLightColour,new(0,1.81f,.57f),6.8f,2.5f);
             s.Store(Root+"/Meshes/Equipment display - service cradle.asset");
         }
     }

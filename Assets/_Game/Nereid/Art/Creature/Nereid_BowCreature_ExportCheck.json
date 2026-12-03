@@ -1,17 +1,17 @@
 {
   "method": "FBX exported and reimported in headless Blender; transformed back into Unity world coordinates",
   "passed": true,
-  "triangles": 58964,
+  "triangles": 46258,
   "mesh_count": 5,
   "unity_bounds_min": [
-    -17.663854598999023,
-    -10.846863746643066,
-    -4.236414909362793
+    -16.247215270996094,
+    -13.7208890914917,
+    6.607978343963623
   ],
   "unity_bounds_max": [
-    17.672069549560547,
-    18.988082885742188,
-    54.11738967895508
+    17.92319107055664,
+    16.306949615478516,
+    59.519989013671875
   ],
   "mesh_names": [
     "Nereid_CreatureDark",
@@ -27,7 +27,7 @@
         3.5,
         15.6
       ],
-      "first_surface_z": null
+      "first_surface_z": 21.50434684753418
     },
     {
       "unity_ray_start": [
@@ -35,7 +35,7 @@
         3.5,
         15.6
       ],
-      "first_surface_z": null
+      "first_surface_z": 21.465456008911133
     },
     {
       "unity_ray_start": [
@@ -43,7 +43,7 @@
         3.5,
         15.6
       ],
-      "first_surface_z": null
+      "first_surface_z": 22.10340118408203
     },
     {
       "unity_ray_start": [
@@ -51,7 +51,7 @@
         0.9,
         15.6
       ],
-      "first_surface_z": null
+      "first_surface_z": 20.99103546142578
     },
     {
       "unity_ray_start": [
@@ -59,7 +59,7 @@
         6.1,
         15.6
       ],
-      "first_surface_z": null
+      "first_surface_z": 21.429485321044922
     },
     {
       "unity_ray_start": [
@@ -67,7 +67,7 @@
         1.8,
         15.6
       ],
-      "first_surface_z": null
+      "first_surface_z": 21.86773681640625
     },
     {
       "unity_ray_start": [
@@ -75,7 +75,7 @@
         1.8,
         15.6
       ],
-      "first_surface_z": null
+      "first_surface_z": 21.606338500976562
     },
     {
       "unity_ray_start": [
@@ -83,7 +83,7 @@
         5.2,
         15.6
       ],
-      "first_surface_z": null
+      "first_surface_z": 22.1729679107666
     },
     {
       "unity_ray_start": [
@@ -91,8 +91,7 @@
         5.2,
         15.6
       ],
-      "first_surface_z": null
+      "first_surface_z": 20.99753761291504
     }
-  ],
-  "collar_datum_z": 19.0
+  ]
 }

@@ -96,7 +96,7 @@ namespace Raid.Nereid.Editor
                 flood.Tube(hull,lamp,lamp+outward*.23f,.19f,.216f,8);
                 flood.Tube(warm,lamp+outward*.225f,lamp+outward*.235f,.156f,-1,8);
             }
-            flood.Lamp("Drawworks maintenance wash",new Color(1f,.78f,.52f),
+            flood.Lamp("Drawworks maintenance wash",NereidPracticalBeam.WorkLightColour,
                 new Vector3(.84f,.46f,-.65f),64f,10.8f);
             room=drive.head;
             var pendant=Part("Load watch lamp and sheave guard",Vector3.zero);

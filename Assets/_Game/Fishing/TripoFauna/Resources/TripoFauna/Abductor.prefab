@@ -264,6 +264,7 @@ GameObject:
   - component: {fileID: 9200081718860606235}
   - component: {fileID: 3094622685456754873}
   - component: {fileID: 3294312605868954050}
+  - component: {fileID: 4092443882772182183}
   m_Layer: 0
   m_Name: Abductor
   m_TagString: Untagged
@@ -619,6 +620,9 @@ MonoBehaviour:
   - {x: 0.09140504, y: -0.24432829, z: -0.09384239}
   - {x: -0.15505143, y: -0.2323283, z: 0.30355847}
   shoalMesh: {fileID: 4300000, guid: 56e1b5f1f1aed2340b12cc31e856dd99, type: 2}
+  fullSkin: {fileID: 4300000, guid: 9bff29bb030ba7d4eb112844e57985bd, type: 2}
+  distantSkin: {fileID: 4300000, guid: d698d0c3bb5c42a419069fc27624c887, type: 2}
+  distantScreenHeight: 0.045
   flankRings: []
   nose: {x: -1.2997906, y: -0.092503816, z: 1.855}
   beak: {x: 0.13761356, y: -0.2496928, z: -0.26470065}
@@ -3553,3 +3557,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 9200081718860606235}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4092443882772182183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1142806187597959384}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 461df21967c04b36bc4e812191872495, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Raid.SquidArmMotion
+  crown: {fileID: 5865043739632334885}
+  head: {fileID: 3492920857025713834}
+  body: {fileID: 7272270581346083278}
+  swimSweep: 19
+  warningSpread: 39
+  holdingCurl: 48
+  tipRoll: 17

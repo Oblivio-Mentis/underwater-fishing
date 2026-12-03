@@ -40,13 +40,16 @@ namespace Raid
         {
             properties=new MaterialPropertyBlock();
             var uv=new Vector2[points.Length];
+            var section=new Vector2[points.Length];
             var indices=new int[Rings*Sides*6];
             int cursor=0;
             for(int ring=0;ring<Rings;ring++)
             for(int side=0;side<Sides;side++)
             {
                 int a=ring*Sides+side,b=ring*Sides+(side+1)%Sides;
-                uv[a]=new Vector2(ring/(Rings-1f),Mathf.Sin(side*Mathf.PI*2/Sides)*.5f+.5f);
+                float angle = side * Mathf.PI * 2 / Sides;
+                section[a] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                uv[a]=new Vector2(ring/(Rings-1f), section[a].y*.5f+.5f);
                 if(ring==Rings-1)continue;
                 indices[cursor++]=a;indices[cursor++]=b;indices[cursor++]=a+Sides;
                 indices[cursor++]=b;indices[cursor++]=b+Sides;indices[cursor++]=a+Sides;
@@ -64,6 +67,7 @@ namespace Raid
             mesh.MarkDynamic();
             mesh.vertices=points;
             mesh.uv=uv;
+            mesh.uv2=section;
             mesh.triangles=indices;
             GetComponent<MeshFilter>().sharedMesh=mesh;
             draw=GetComponent<MeshRenderer>();

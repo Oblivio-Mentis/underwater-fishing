@@ -120,7 +120,9 @@ Shader "RAID/Nereid Wet Fauna"
             half4 frag(V i):SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
-                half3 n=FacetNormalWS(i.world,i.normal);
+                half3 facet=FacetNormalWS(i.world,i.normal);
+                half softBody=1.0h-step(2.5h,_SkinRole);
+                half3 n=SafeNormalize(lerp(facet,SafeNormalize(i.normal),.72h*softBody));
                 half3 v=SafeNormalize(GetWorldSpaceViewDir(i.world));
                 Light key=GetMainLight(TransformWorldToShadowCoord(i.world));
                 half4 tint=UNITY_ACCESS_INSTANCED_PROP(FishPose,_StripeTint);

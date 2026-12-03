@@ -6,6 +6,7 @@ namespace Raid.Nereid
     [ExecuteAlways, DisallowMultipleComponent, RequireComponent(typeof(MeshRenderer))]
     public sealed class NereidPracticalBeam : MonoBehaviour
     {
+        public static readonly Color WorkLightColour = new(.93f, .958f, .98f);
         [SerializeField] Light source;
         [SerializeField, Range(0f, 20f)] float scatter = 9f;
         static readonly int Scatter = Shader.PropertyToID("_LocalScatter");

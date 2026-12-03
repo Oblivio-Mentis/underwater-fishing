@@ -9,11 +9,11 @@ namespace Raid.Nereid.Editor
     public sealed class NereidCreaturePoses : AssetPostprocessor
     {
         const string CreaturePath = "Assets/_Game/Nereid/Art/Creature/Nereid_BowCreature.fbx";
-        public override uint GetVersion() => 9;
+        public override uint GetVersion() => 16;
 
         void OnPostprocessModel(GameObject imported)
         {
-            if (assetPath != CreaturePath) return;
+            if (assetPath != CreaturePath && assetPath != "Assets/_Game/Nereid/Resources/NereidBowDistance.fbx") return;
             foreach (var filter in imported.GetComponentsInChildren<MeshFilter>())
             {
                 var mesh = filter.sharedMesh;
@@ -26,52 +26,61 @@ namespace Raid.Nereid.Editor
                 bool lowerLid=filter.name.Contains("CreatureGill");
                 bool tissue=skin || lowerLid || filter.name.Contains("CreatureDark");
                 var anatomy=tissue ? new List<Vector4>(vertices.Length) : null;
-                var lids=skin || lowerLid ? new Vector3[vertices.Length] : null;
+                bool cornea=filter.name.Contains("CreatureEye");
+                var optics=cornea?mesh.uv:null;
+                var lids=skin || lowerLid || cornea ? new Vector3[vertices.Length] : null;
                 var model = imported.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
                 var inverse = model.inverse;
-                for (int i = 0; i < vertices.Length; i++)
+                var swallowNeck=new Vector3[vertices.Length];
+                var swallowSac=new Vector3[vertices.Length];
+                // Measured orbital centres in the same bow-space metres as both published LODs.
+                var portIris=new Vector3(-5.45f,11.04f,33.97f);
+                var starboardIris=new Vector3(6.31f,11.38f,34.56f);
+                for (int i=0;i<vertices.Length;i++)
                 {
-                    Vector3 displayed=model.MultiplyPoint3x4(vertices[i]);
-                    Vector3 p=NereidBowProfile03.ToRest(displayed);
-                    Vector3 DisplayDelta(Vector3 delta) => inverse.MultiplyVector(NereidBowProfile03.ToModel(p+delta)-displayed);
-                    // The mantle, gill slits and plates expand around the fixed feeding collar.
-                    float chest = Mathf.SmoothStep(0,1,Mathf.InverseLerp(17,25,p.z)) *
-                        Mathf.SmoothStep(0,1,Mathf.InverseLerp(40,33,p.z));
-                    // Lateral gill bellows flare beneath the eyes while the posterior sac takes a shallower breath.
-                    float lateral = Mathf.Exp(-Mathf.Pow((Mathf.Abs(p.x)-6.7f)/2.5f,2)-
-                                              Mathf.Pow((p.y-5.5f)/2.0f,2)-Mathf.Pow((p.z-29.5f)/4.2f,2));
-                    float chamber = Mathf.Exp(-Mathf.Pow((p.z-29)/5.1f,2));
-                    var inhale = new Vector3(p.x*.040f,(p.y-3.4f)*.043f,.12f)*chest;
-                    inhale += new Vector3(Mathf.Sign(p.x)*.31f,.13f,-.095f)*lateral;
-                    inhale.y += .13f*chamber*chest;
-                    breath[i] = DisplayDelta(inhale);
-                    if (tissue)
+                    Vector3 p=model.MultiplyPoint3x4(vertices[i]);
+                    float side=Mathf.Sign(p.x);
+                    bool arm=armCoordinates.Length==vertices.Length && armCoordinates[i].x>=.5f;
+                    float t=arm ? armCoordinates[i].y : 0f;
+                    float free=arm ? 1f-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.16f,.69f,t)) : 1f;
+                    float cuff=Mathf.SmoothStep(0,1,Mathf.InverseLerp(20.3f,29.3f,p.z));
+                    float sac=Mathf.Exp(-Mathf.Pow((p.z-46f)/9.6f,2));
+                    float neck=Mathf.Exp(-Mathf.Pow((p.z-31.7f)/5.7f,2));
+                    float gill=Mathf.Exp(-Mathf.Pow((Mathf.Abs(p.x)-6.4f)/2.4f,2)-
+                        Mathf.Pow((p.y-8.8f)/2.5f,2)-Mathf.Pow((p.z-37.6f)/4.3f,2));
+                    float along=Mathf.InverseLerp(19.8f,58.8f,p.z);
+                    float flank=Mathf.Clamp01((Mathf.Abs(p.x)-1.4f)*.35f);
+                    Vector3 radial=new Vector3(p.x*.095f,(p.y-7.9f)*.10f,.19f);
+                    Vector3 filling=(radial*(.51f+sac*.75f)+new Vector3(side*.22f,.13f,.10f)*gill)*cuff*free;
+                    breath[i]=inverse.MultiplyVector(filling);
+                    swallowNeck[i]=inverse.MultiplyVector((radial*.95f+Vector3.forward*.43f)*neck*cuff*free);
+                    swallowSac[i]=inverse.MultiplyVector((radial*.89f+Vector3.up*.29f)*sac*cuff*free);
+                    if(tissue)
                     {
-                        float side=Mathf.Sign(p.x);
-                        float flank=Mathf.Clamp01((Mathf.Abs(p.x)-1.7f)*.27f);
-                        // Curved timing lines bend around the cheeks and broad sac at different depths.
-                        float fold=.055f*Mathf.Sin(p.y*.57f+Mathf.Abs(p.x)*.41f+p.z*.28f+side*.35f);
-                        float along=(p.z-16.0f)/24.0f+(p.y-5)*.017f+side*.016f+fold;
-                        float saddle=Mathf.Exp(-Mathf.Pow((p.z-22.1f)/3.45f,2))*flank;
-                        anatomy.Add(new Vector4(along,flank,lateral,saddle));
-                        if (lids!=null)
-                        {
-                            float y=p.y-(side>0 ? 6.51f : 6.32f);
-                            float z=p.z-(side>0 ? 26.43f : 26.74f);
-                            float opening=Mathf.Clamp01(1-z*z/(1.68f*1.68f));
-                            float lidBand=lowerLid ? -y : y;
-                            float lid=opening*Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.03f,.30f,lidBand))*
-                                Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.3f,.62f,lidBand))*flank;
-                            lids[i]=DisplayDelta(new Vector3(side*.10f,
-                                lowerLid ? .13f : -.49f,-.04f)*lid);
-                        }
+                        float fold=.025f*Mathf.Sin(p.y*.38f+p.x*.20f);
+                        anatomy.Add(new Vector4(along+fold,flank,gill,neck));
                     }
-                    if (armCoordinates.Length != vertices.Length || armCoordinates[i].x < .5f) continue;
-                    int arm = Mathf.RoundToInt(armCoordinates[i].x) - 1;
-                    ArmPose(arm, Mathf.Sign(displayed.x), armCoordinates[i].y, out Vector3 a, out Vector3 b);
-                    sine[i]=inverse.MultiplyVector(a);
-                    cosine[i]=inverse.MultiplyVector(b);
+                    if(lids!=null)
+                    {
+                        var orbit=side>0 ? starboardIris : portIris;
+                        float dz=p.z-orbit.z;
+                        float h=(p.y-orbit.y+.065f*dz)/.98f;
+                        float rim=Mathf.Clamp01(1f-dz*dz/2.5f);
+                        float upper=rim*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.07f,.45f,h))*
+                            Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.7f,.70f,h))*Mathf.Clamp01(1-Mathf.Abs(p.x-orbit.x)/1.5f);
+                        if(cornea)
+                        {
+                            float radius=(optics[i]*2-Vector2.one).magnitude;
+                            upper*=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.62f,.96f,radius));
+                        }
+                        lids[i]=inverse.MultiplyVector(new Vector3(side*.065f,-.41f,-.03f)*upper);
+                    }
+                    if(!arm)continue;
+                    ArmPose(Mathf.RoundToInt(armCoordinates[i].x)-1,side,t,out var a,out var b);
+                    sine[i]=inverse.MultiplyVector(a);cosine[i]=inverse.MultiplyVector(b);
                 }
+                mesh.AddBlendShapeFrame("NereidSwallowNeck",100,swallowNeck,null,null);
+                mesh.AddBlendShapeFrame("NereidSwallowSac",100,swallowSac,null,null);
                 if (anatomy!=null) mesh.SetUVs(2,anatomy);
                 if (lids!=null) mesh.AddBlendShapeFrame("NereidLids",100,lids,null,null);
                 mesh.AddBlendShapeFrame("NereidInhale",100,breath,null,null);
@@ -83,13 +92,13 @@ namespace Raid.Nereid.Editor
         // UV2 identifies the arm and its longitudinal coordinate on skin, cups and folds.
         static void ArmPose(int arm, float side, float t, out Vector3 sine, out Vector3 cosine)
         {
-            // The mid-arm is pressed against the hull. Most displacement occurs beyond this contact.
-            float reach=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.53f,1,t));
-            float flex=.12f*Mathf.Pow(Mathf.Sin(Mathf.InverseLerp(.13f,.53f,t)*Mathf.PI),2);
-            float amplitude=reach*1.04f+flex;
-            float phase=arm*1.81f+side*.86f-t*3.9f;
-            var outward=new Vector3(side*.57f,.54f,.24f)*amplitude;
-            var curl=new Vector3(side*.17f,-.32f,.62f)*amplitude;
+            // The distal sucker pad carries load. The free elbow and web take up slack
+            // in a travelling muscle wave without dragging the sealed tip across steel.
+            float free=Mathf.Sin(Mathf.PI*Mathf.InverseLerp(.045f,.84f,t));
+            float amplitude=free*free;
+            float phase=arm*1.77f+side*.37f-t*4.85f;
+            var outward=new Vector3(side*.56f,.40f+.16f*Mathf.Cos(arm),.22f)*amplitude;
+            var curl=new Vector3(-side*.16f,.26f,.63f)*amplitude;
             sine=outward*Mathf.Cos(phase)-curl*Mathf.Sin(phase);
             cosine=outward*Mathf.Sin(phase)+curl*Mathf.Cos(phase);
         }

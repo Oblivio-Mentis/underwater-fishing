@@ -8,6 +8,9 @@ namespace Raid.Nereid
     {
         public Renderer[] eyes;
 
+        [Tooltip("Projected screen height at which the distant bow silhouette takes over.")]
+        [Range(.2f,.9f)] public float nearScreenHeight=.68f;
+
         [Header("Mantle and water")]
         [Tooltip("Seconds per quiet cycle, including movement of the gills and the exhalation.")]
         [Range(4f,14f)] public float breathingPeriod=7.95f;
@@ -18,6 +21,11 @@ namespace Raid.Nereid
         [Tooltip("Distance from the creature's skin beyond which gill water stops emitting.")]
         [Range(8,48)] public float waterRange=40;
 
+        [Tooltip("Relative amplitude of the free portion of the arms. The attached tips stay planted.")]
+        [Range(.2f,1.4f)] public float armSweep=1f;
+        [Tooltip("Axis shows the travelling contraction from throat to mantle during a confirmed meal.")]
+        public AnimationCurve swallowPulse=new AnimationCurve(new Keyframe(0,0),new Keyframe(.36f,1),new Keyframe(1,0));
+
         static readonly int MantleResponse=Shader.PropertyToID("_NereidMantleResponse");
         static readonly int AlarmTravel=Shader.PropertyToID("_NereidAlarmTravel");
         static readonly int EyeResponse=Shader.PropertyToID("_NereidEyeResponse");
@@ -26,13 +34,12 @@ namespace Raid.Nereid
         readonly List<Coat> attachments=new();
         readonly List<Renderer> unskinnedEyes=new();
         MaterialPropertyBlock block;
-        Vector3 restScale,restPosition;
         float swallowedAt=-100,burpedAt=-100,chargeUntil=-100,chargeDuration=.44f,burpSeverity=1;
 
         struct Surface
         {
             public SkinnedMeshRenderer renderer;
-            public int inhale,reach,curl,lids;
+            public int inhale,reach,curl,lids,throatStroke,sacStroke;
             public bool responsive;
         }
         struct Coat
@@ -43,30 +50,33 @@ namespace Raid.Nereid
 
         void Awake()
         {
-            restScale=transform.localScale;
-            restPosition=transform.localPosition;
             block=new MaterialPropertyBlock();
+            var lodMeshes = Resources.LoadAll<Mesh>("NereidBowDistance");
+            var close = new List<Renderer>();
+            var distant = new List<Renderer>();
             foreach(var filter in GetComponentsInChildren<MeshFilter>())
             {
                 var mesh=filter.sharedMesh;
                 var original=filter.GetComponent<MeshRenderer>();
                 if (!original || !mesh || mesh.GetBlendShapeIndex("NereidInhale")<0) continue;
-                var go=new GameObject("Breathing surface");
-                go.transform.SetParent(filter.transform,false);
-                var animated=go.AddComponent<SkinnedMeshRenderer>();
-                animated.sharedMesh=mesh;
-                animated.sharedMaterials=original.sharedMaterials;
-                animated.shadowCastingMode=original.shadowCastingMode;
-                animated.receiveShadows=original.receiveShadows;
-                var limits=mesh.bounds;
-                limits.Expand(Vector3.one*3);
-                animated.localBounds=limits;
-                articulated.Add(new Surface { renderer=animated, inhale=mesh.GetBlendShapeIndex("NereidInhale"),
-                    reach=mesh.GetBlendShapeIndex("NereidReach"),curl=mesh.GetBlendShapeIndex("NereidCurl"),
-                    lids=mesh.GetBlendShapeIndex("NereidLids"),
-                    responsive=original.sharedMaterial && original.sharedMaterial.HasProperty(MantleResponse) });
+                var animated=CreateSurface("Breathing surface",filter.transform,mesh,original);
+                close.Add(animated);
+                var lodMesh=System.Array.Find(lodMeshes, m=>m.name==mesh.name);
+                if (lodMesh && lodMesh.GetBlendShapeIndex("NereidInhale")>=0)
+                    distant.Add(CreateSurface("Distant surface",filter.transform,lodMesh,original));
+                else
+                    distant.Add(animated);
                 if(eyes!=null) for(int i=0;i<eyes.Length;i++) if(eyes[i]==original) eyes[i]=animated;
                 original.enabled=false;
+            }
+            if (close.Count>0 && lodMeshes.Length>0)
+            {
+                var group=gameObject.AddComponent<LODGroup>();
+                group.fadeMode=LODFadeMode.CrossFade;
+                group.animateCrossFading=false;
+                group.SetLODs(new[]{new LOD(nearScreenHeight,close.ToArray()) {fadeTransitionWidth=.15f},
+                                    new LOD(0f,distant.ToArray())});
+                group.RecalculateBounds();
             }
             if(eyes!=null)
                 foreach(var eye in eyes)
@@ -81,6 +91,26 @@ namespace Raid.Nereid
                     if (coats[i] && coats[i].HasProperty(Tendon) && coats[i].GetFloat(Tendon)>.5f)
                         attachments.Add(new Coat {renderer=renderer,slot=i});
             }
+        }
+
+        SkinnedMeshRenderer CreateSurface(string label,Transform parent,Mesh mesh,MeshRenderer original)
+        {
+            var go=new GameObject(label);
+            go.transform.SetParent(parent,false);
+            var animated=go.AddComponent<SkinnedMeshRenderer>();
+            animated.sharedMesh=mesh;
+            animated.sharedMaterials=original.sharedMaterials;
+            animated.shadowCastingMode=original.shadowCastingMode;
+            animated.receiveShadows=original.receiveShadows;
+            var limits=mesh.bounds;
+            limits.Expand(Vector3.one*3);
+            animated.localBounds=limits;
+            articulated.Add(new Surface { renderer=animated, inhale=mesh.GetBlendShapeIndex("NereidInhale"),
+                reach=mesh.GetBlendShapeIndex("NereidReach"),curl=mesh.GetBlendShapeIndex("NereidCurl"),
+                lids=mesh.GetBlendShapeIndex("NereidLids"),throatStroke=mesh.GetBlendShapeIndex("NereidSwallowNeck"),
+                sacStroke=mesh.GetBlendShapeIndex("NereidSwallowSac"),
+                responsive=original.sharedMaterial && original.sharedMaterial.HasProperty(MantleResponse) });
+            return animated;
         }
 
         public void ConfirmedSwallow() { swallowedAt=Time.time; swallowWaterStep=0; }
@@ -127,11 +157,15 @@ namespace Raid.Nereid
             block.SetFloat(EyeResponse,eyeGain+.26f*swallow+.38f*charge+.59f*release);
             block.SetVector(MantleResponse,new Vector4(inhale,meal,charge,alarmGain));
             block.SetFloat(AlarmTravel,alarm);
+            float neckWave=meal<0 ? 0f : swallowPulse.Evaluate(Mathf.Clamp01(meal/.61f));
+            float sacWave=meal<0 ? 0f : swallowPulse.Evaluate(Mathf.Clamp01((meal-.28f)/.72f));
             foreach(var s in articulated)
             {
                 s.renderer.SetBlendShapeWeight(s.inhale,inhale*94+charge*28);
-                s.renderer.SetBlendShapeWeight(s.reach,Mathf.Sin(armPhase)*94);
-                s.renderer.SetBlendShapeWeight(s.curl,Mathf.Cos(armPhase)*94);
+                s.renderer.SetBlendShapeWeight(s.reach,(Mathf.Sin(armPhase+swallow*.31f)*64+(charge-release)*24)*armSweep);
+                s.renderer.SetBlendShapeWeight(s.curl,(Mathf.Cos(armPhase-2.2f*release)*68+charge*15)*armSweep);
+                if(s.throatStroke>=0)s.renderer.SetBlendShapeWeight(s.throatStroke,(neckWave*.95f+charge*.38f-release*.59f)*100);
+                if(s.sacStroke>=0)s.renderer.SetBlendShapeWeight(s.sacStroke,(sacWave+charge*.73f-release*.58f)*100);
                 if(s.lids>=0) s.renderer.SetBlendShapeWeight(s.lids,Mathf.Clamp01(lidClosure)*100);
                 if(s.responsive) s.renderer.SetPropertyBlock(block);
             }
@@ -139,9 +173,6 @@ namespace Raid.Nereid
             foreach(var coat in attachments)
                 if(coat.renderer.enabled && coat.renderer.isVisible) coat.renderer.SetPropertyBlock(block,coat.slot);
 
-            float breath=(inhale-.5f)*.008f;
-            transform.localScale=Vector3.Scale(restScale,new Vector3(1+breath+swallow*.012f+release*.025f,1-breath*.7f+swallow*.009f+charge*.022f-release*.012f,1));
-            transform.localPosition=restPosition+Vector3.forward*(release*.045f);
             PresentGillWater(phase,inhale,meal,alarm,alarmGain);
         }
 
@@ -151,8 +182,6 @@ namespace Raid.Nereid
         {
             ClearFeedingReaction();
             if(block==null) return;
-            transform.localScale=restScale;
-            transform.localPosition=restPosition;
             foreach(var s in articulated) if(s.responsive && s.renderer) s.renderer.SetPropertyBlock(null);
             foreach(var eye in unskinnedEyes) if(eye) eye.SetPropertyBlock(null);
             foreach(var coat in attachments) if(coat.renderer) coat.renderer.SetPropertyBlock(null,coat.slot);

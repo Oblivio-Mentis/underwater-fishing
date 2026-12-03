@@ -2,7 +2,7 @@ Shader "RAID/NEREID/Bathyal iris"
 {
     Properties
     {
-        _BaseColor("Amber iris",Color)=(.51,.29,.092,1)
+        _BaseColor("Iris pigment",Color)=(.69,.65,.37,1)
         _VeinColor("Dark limbus",Color)=(.129,.080,.050,1)
         _EmissionColor("Retinal glint",Color)=(.42,.17,.043,1)
         [HideInInspector] _NereidMantleResponse("Inhale, meal, charge, release",Vector)=(0,-2,0,0)
@@ -13,6 +13,7 @@ Shader "RAID/NEREID/Bathyal iris"
         Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
         CBUFFER_START(UnityPerMaterial)
         half4 _BaseColor;
         half4 _VeinColor;
@@ -20,13 +21,20 @@ Shader "RAID/NEREID/Bathyal iris"
         half _NereidEyeResponse;
         half4 _NereidMantleResponse;
         CBUFFER_END
-        struct Attributes {float4 positionOS:POSITION;float3 normalOS:NORMAL;half4 motif:COLOR;};
+        struct Attributes {float4 positionOS:POSITION;float3 normalOS:NORMAL;float2 uv:TEXCOORD0;};
+        void FadeBowLOD(float4 clip)
+        {
+            #if defined(LOD_FADE_CROSSFADE)
+            LODFadeCrossFade(clip);
+            #endif
+        }
         ENDHLSL
         Pass
         {
             Tags {"LightMode"="UniversalForward"}
             HLSLPROGRAM
             #pragma target 3.5
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
@@ -42,11 +50,15 @@ Shader "RAID/NEREID/Bathyal iris"
             Varyings vert(Attributes input)
             {
                 Varyings output;VertexPositionInputs p=GetVertexPositionInputs(input.positionOS.xyz);
-                output.positionCS=p.positionCS;output.positionWS=p.positionWS;output.positionOS=input.positionOS.xyz;
-                output.motif=input.motif.rgb;output.normalWS=TransformObjectToWorldNormal(input.normalOS);output.fog=ComputeFogFactor(p.positionCS.z);return output;
+                output.positionWS=p.positionWS;output.positionOS=input.positionOS.xyz;
+                float3 normal=TransformObjectToWorldNormal(input.normalOS);
+                output.positionCS=p.positionCS;
+                output.motif=half3(input.uv,0);output.normalWS=normal;
+                output.fog=ComputeFogFactor(output.positionCS.z);return output;
             }
             half4 frag(Varyings input):SV_Target
             {
+                FadeBowLOD(input.positionCS);
 
                 float2 uv=input.motif.rg*2-1;
                 half3 normal=normalize(input.normalWS);
@@ -59,25 +71,32 @@ Shader "RAID/NEREID/Bathyal iris"
                 half radius=length(uv);
                 half angle=atan2(uv.y,uv.x);
                 half fibers=.48+.23*sin(19*angle+radius*5)+.13*cos(31*angle-radius*7);
-                half limbus=smoothstep(.64,.99,radius);
+                half limbus=smoothstep(.73,.995,radius);
                 half pupilY=abs(uv.y-.08*uv.x*uv.x+.025);
                 half mealBlink=1-smoothstep(.03,.44,abs(_NereidMantleResponse.y-.34));
                 half alert=saturate(_NereidMantleResponse.z+.64*_NereidMantleResponse.w);
                 half irisOpening=1+.49*mealBlink-.42*alert+.054*(_NereidMantleResponse.x-.5);
-                half aperture=1-smoothstep(.115,.169,pupilY/max(.045,irisOpening*(1-uv.x*uv.x/.68)));
-                aperture*=1-smoothstep(.74,.84,abs(uv.x));
-                half3 iris=lerp(_BaseColor.rgb*(.47+.62*fibers),_VeinColor.rgb,limbus);
+                half aperture=1-smoothstep(.15,.23,pupilY/max(.04,irisOpening*(1-uv.x*uv.x/.55)));
+                aperture*=1-smoothstep(.56,.73,abs(uv.x));
+                half lidShade=1-.60*smoothstep(.36,.86,uv.y+.15*uv.x);
+                half socket=smoothstep(.82,.95,radius);
+                half ridge=1-smoothstep(.018,.155,abs(radius-1.04));
+                half3 iris=lerp(_BaseColor.rgb*(.47+.62*fibers),_VeinColor.rgb,limbus)*lidShade;
+                half ring=(1-smoothstep(.04,.19,abs(radius-.54)))*(1-aperture);
                 SurfaceData surface=(SurfaceData)0;
-                surface.albedo=lerp(iris,half3(.008,.009,.006),aperture);
-                surface.specular=half3(.020,.017,.013);surface.smoothness=.38;
+                half3 lid=lerp(half3(.040,.024,.044),half3(.105,.066,.094),.32+.46*ridge+.12*uv.y);
+                surface.albedo=lerp(lerp(iris,half3(.008,.009,.006),aperture),lid,socket);
+                surface.specular=half3(.020,.017,.013);surface.smoothness=lerp(.57,.39,socket);
                 surface.normalTS=half3(0,0,1);surface.occlusion=1;surface.alpha=1;
-                half ring=(1-smoothstep(.08,.22,abs(radius-.54)))*(1-aperture);
-                surface.emission=_EmissionColor.rgb*(.024+.099*fibers)*ring*_NereidEyeResponse;
+
+                surface.emission=_EmissionColor.rgb*(.105+.15*fibers+.43*ring)*lidShade*(1-aperture)*(1-limbus)*_NereidEyeResponse;
                 half4 color=UniversalFragmentPBR(lighting,surface);
-                // Deep water retains a narrow amber iris ring around the dark horizontal pupil.
-                color.rgb+=surface.albedo*.055+_BaseColor.rgb*ring*.035;
+                // Deep water retains a pale iris around the dark horizontal pupil.
+                Light eyeLight=GetMainLight(lighting.shadowCoord);
+                half glint=pow(saturate(dot(normal,SafeNormalize(eyeLight.direction+viewDir))),68);
+                color.rgb+=surface.albedo*.10+_BaseColor.rgb*ring*.07+glint*eyeLight.color*.115;
                 half bright=max(max(color.r,color.g),color.b);
-                color.rgb=color.rgb/(1+.45*bright);
+                color.rgb=color.rgb/(1+.18*bright);
                 color.rgb=MixFog(color.rgb,input.fog);return color;
             }
             ENDHLSL
@@ -88,6 +107,7 @@ Shader "RAID/NEREID/Bathyal iris"
             Tags {"LightMode"="ShadowCaster"}
             ZWrite On ZTest LEqual ColorMask 0
             HLSLPROGRAM
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma vertex shadowVert
             #pragma fragment depthFrag
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -109,7 +129,7 @@ Shader "RAID/NEREID/Bathyal iris"
                 #endif
                 return clip;
             }
-            half4 depthFrag():SV_Target {return 0;}
+            half4 depthFrag(float4 clip:SV_POSITION):SV_Target {FadeBowLOD(clip);return 0;}
             ENDHLSL
         }
         Pass
@@ -118,10 +138,11 @@ Shader "RAID/NEREID/Bathyal iris"
             Tags {"LightMode"="DepthOnly"}
             ZWrite On ColorMask R
             HLSLPROGRAM
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma vertex depthVert
             #pragma fragment depthFrag
             float4 depthVert(Attributes input):SV_POSITION {return TransformObjectToHClip(input.positionOS.xyz);}
-            half4 depthFrag():SV_Target {return 0;}
+            half4 depthFrag(float4 clip:SV_POSITION):SV_Target {FadeBowLOD(clip);return 0;}
             ENDHLSL
         }
     }

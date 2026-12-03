@@ -15,7 +15,7 @@ Shader "RAID/Suspended water fines"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "NereidDiveLamp.hlsl"
             #include "NereidWaterFlow.hlsl"
-            float4 _NereidWorkLightPositions[3], _NereidWorkLightDirections[3], _NereidWorkLightRadiance[3];
+            #include "NereidWorkLights.hlsl"
             float4 _EyeWake;
             CBUFFER_START(UnityPerMaterial)
                 float _Waterline, _Density, _DeepWater, _FlowGain;
@@ -66,13 +66,16 @@ Shader "RAID/Suspended water fines"
                 // organic matter, never as slightly darker water or as bright snow.
                 float3 light = lerp(float3(.30,.36,.29),float3(.08,.13,.16),_DeepWater);
                 light+=NereidBeam(p)*lerp(float3(.345,.42,.285),float3(.36,.585,.72),_DeepWater);
-                [unroll] for(int j=0;j<3;j++)
+                UNITY_BRANCH if (NereidInWorkLightRange(p))
                 {
-                    float4 source = _NereidWorkLightPositions[j], axis = _NereidWorkLightDirections[j], lamp = _NereidWorkLightRadiance[j];
-                    float3 ray=p-source.xyz; float sq=max(dot(ray,ray),.001);
-                    float cone=saturate((dot(axis.xyz,ray*rsqrt(sq))-axis.w)*lamp.w);
-                    float falloff=saturate(1.-sq*source.w);
-                    light+=lamp.rgb*(.195*cone*cone*falloff*falloff/max(8.,sq));
+                    [unroll] for(int j=0;j<NEREID_WORK_LIGHT_COUNT;j++)
+                    {
+                        float4 source = _NereidWorkLightPositions[j], axis = _NereidWorkLightDirections[j], lamp = _NereidWorkLightRadiance[j];
+                        float3 ray=p-source.xyz; float sq=max(dot(ray,ray),.001);
+                        float cone=saturate((dot(axis.xyz,ray*rsqrt(sq))-axis.w)*lamp.w);
+                        float falloff=saturate(1.-sq*source.w);
+                        light+=lamp.rgb*(.195*cone*cone*falloff*falloff/max(8.,sq));
+                    }
                 }
                 // Only the near and mid layers catch the lamps; the far haze stays ambient.
                 light*=lerp(.28,1.,v.layer.y)*lerp(.74,1.06,v.seed.x);

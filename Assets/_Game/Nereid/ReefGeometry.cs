@@ -10,6 +10,29 @@ namespace Raid.Nereid
         readonly List<Color> colours=new();
         readonly List<int> indices=new();
         List<Vector4> practicals;
+        List<Vector2> bladeFlex;
+        float longestFlex;
+        List<int> distantIndices;
+        int nextNearIndex;
+        internal bool HasDistantShape => distantIndices != null;
+
+        // Only selected shapes supply a coarser index stream. Shapes sharing this
+        // chunk before, between and after them are copied from LOD 0 verbatim.
+        internal List<int> BeginDistantShape()
+        {
+            distantIndices ??= new List<int>();
+            CopyUnchangedIndices();
+            return distantIndices;
+        }
+
+        internal void EndDistantShape() => nextNearIndex = indices.Count;
+
+        void CopyUnchangedIndices()
+        {
+            for (; nextNearIndex < indices.Count; nextNearIndex++)
+                distantIndices.Add(indices[nextNearIndex]);
+        }
+
         // Station geometry is batched across rooms. Each room keeps the local source for its
         // emergency lighting in UV1, so a lit shelf never illuminates through the next bulkhead.
         internal void SetPractical(int first, Vector3 lamp, int circuit)
@@ -25,6 +48,15 @@ namespace Raid.Nereid
         {
             points.Add(point);colours.Add(colour);return points.Count-1;
         }
+        internal int AddGrassLeaf(Vector3 point, Color colour, float flex, float phase)
+        {
+            bladeFlex ??= new List<Vector2>();
+            while (bladeFlex.Count < points.Count) bladeFlex.Add(Vector2.zero);
+            bladeFlex.Add(new Vector2(flex, phase));
+            longestFlex = Mathf.Max(longestFlex, flex);
+            return Add(point, colour);
+        }
+
         public void Face(int a,int b,int c) {indices.Add(a);indices.Add(b);indices.Add(c);}
         public void Quad(int a,int b,int c,int d) {Face(a,b,c);Face(a,c,d);}
 
@@ -81,7 +113,7 @@ namespace Raid.Nereid
             }
         }
 
-        public Mesh Mesh(string name)
+        public Mesh Mesh(string name, Vector3[] normals = null)
         {
             var result=new Mesh{name=name};
             if(points.Count>65534) result.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
@@ -91,7 +123,25 @@ namespace Raid.Nereid
                 while (practicals.Count < points.Count) practicals.Add(Vector4.zero);
                 result.SetUVs(1, practicals);
             }
-            result.SetColors(colours);result.SetTriangles(indices,0);result.RecalculateNormals();result.RecalculateBounds();
+            result.SetColors(colours);
+            result.SetTriangles(indices,0);
+            if (normals == null) result.RecalculateNormals();
+            else result.normals = normals;
+            if (HasDistantShape)
+            {
+                CopyUnchangedIndices();
+                result.lodCount = 2;
+                result.SetIndices(distantIndices, MeshTopology.Triangles, 0, 1, false, 0);
+            }
+            if (bladeFlex != null)
+            {
+                while (bladeFlex.Count < points.Count) bladeFlex.Add(Vector2.zero);
+                result.SetUVs(3, bladeFlex);
+                var bounds = result.bounds;
+                float pad = .30f * longestFlex;
+                bounds.Expand(new Vector3(pad, .08f, pad));
+                result.bounds = bounds;
+            }
             return result;
         }
     }

@@ -719,7 +719,7 @@ MeshRenderer:
   - {fileID: 2100000, guid: a428c1cdf3599bb4fbf7dc0fcbd4d220, type: 2}
   - {fileID: 2100000, guid: 75da4110a87d0c24ea87672c7d444734, type: 2}
   - {fileID: 2100000, guid: c4416849ac991804ab0442bbc546ac75, type: 2}
-  - {fileID: 2100000, guid: 3368e2a03eb1f32488c5d99e7751378f, type: 2}
+  - {fileID: 2100000, guid: a7689027c4a9465ab95d456dca9219c8, type: 2}
   - {fileID: 2100000, guid: d26e1a83704f35341a78721bfb302388, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -867,7 +867,7 @@ MeshRenderer:
   - {fileID: 2100000, guid: a428c1cdf3599bb4fbf7dc0fcbd4d220, type: 2}
   - {fileID: 2100000, guid: 75da4110a87d0c24ea87672c7d444734, type: 2}
   - {fileID: 2100000, guid: c4416849ac991804ab0442bbc546ac75, type: 2}
-  - {fileID: 2100000, guid: 3368e2a03eb1f32488c5d99e7751378f, type: 2}
+  - {fileID: 2100000, guid: a7689027c4a9465ab95d456dca9219c8, type: 2}
   - {fileID: 2100000, guid: d26e1a83704f35341a78721bfb302388, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -1085,7 +1085,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 0.70, g: 0.85, b: 0.89, a: 1}
+  m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
   m_Intensity: 24
   m_Range: 8.6
   m_SpotAngle: 79
@@ -1454,7 +1454,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 1, g: 0.82, b: 0.65, a: 1}
+  m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
   m_Intensity: 46
   m_Range: 8.6
   m_SpotAngle: 79

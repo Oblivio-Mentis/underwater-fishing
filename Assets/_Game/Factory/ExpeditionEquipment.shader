@@ -7,10 +7,10 @@ Shader "RAID/Faceted Expedition Equipment"
         _Fabric("Suit fabric / tool casing",Color)=(.30,.37,.38,1)
         _Casing("Moulded casing in fabric paint slot", Range(0,1)) = 0
         _Steel("Pressure steel",Color)=(.47,.53,.54,1)
-        _LightSteel("Light alloy",Color)=(.77,.75,.68,1)
-        _Safety("Safety ochre",Color)=(.85,.56,.22,1)
-        _Bronze("Oxide bronze",Color)=(.47,.31,.19,1)
-        _Visor("Visor blue",Color)=(.20,.34,.39,1)
+        _LightSteel("Light alloy",Color)=(.74,.79,.80,1)
+        _Safety("Alloy markings",Color)=(.46,.51,.53,1)
+        _Bronze("Dark brushed fittings",Color)=(.293,.331,.35,1)
+        _Visor("Smoked visor",Color)=(.085,.129,.15,1)
         _FacetWeight("Flat face lighting", Range(0,1)) = .88
         _Metallic("Metallic", Range(0,1)) = .17
         _Smoothness("Smoothness", Range(0,1)) = .26

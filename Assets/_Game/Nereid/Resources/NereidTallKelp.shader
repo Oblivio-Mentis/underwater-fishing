@@ -2,8 +2,8 @@ Shader "RAID/Tall laminaria"
 {
     Properties
     {
-        _BladeShade("Blade pigment in shade (linear multiplier)", Vector) = (.30,.45,.49,0)
-        _BladeTip("Upper blade pigment (linear multiplier)", Vector) = (.55,.72,.63,0)
+        _BladeShade("Blade pigment in shade (linear multiplier)", Vector) = (.49,.53,.49,0)
+        _BladeTip("Upper blade pigment (linear multiplier)", Vector) = (.73,.77,.70,0)
         _BladeLampGain("Blade reflectance under work lights", Range(0,1)) = .58
         _BladeTransmission("Crown backlighting", Range(0,.5)) = .21
         _FrondSway("Current displacement (m)", Range(0,.65)) = .29
@@ -23,6 +23,7 @@ Shader "RAID/Tall laminaria"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "NereidDiveLamp.hlsl"
+            #include "NereidWorkLights.hlsl"
             #include "NereidWaterFlow.hlsl"
             #include "NereidWaterColumn.hlsl"
             #include "NereidSunOpenings.hlsl"
@@ -35,7 +36,7 @@ Shader "RAID/Tall laminaria"
             CBUFFER_END
             float3 _NereidReefClarity;
             struct Input {float3 pos:POSITION; float3 normal:NORMAL; float2 rhythm:TEXCOORD0; float3 midrib:TEXCOORD1; half4 color:COLOR;};
-            struct Vary {float4 clip:SV_POSITION; float3 pos:TEXCOORD0; half3 color:COLOR; half3 normal:TEXCOORD1;};
+            struct Vary {float4 clip:SV_POSITION; float3 pos:TEXCOORD0; half3 color:COLOR; half3 normal:TEXCOORD1; half crown:TEXCOORD2; half3 hullLight:TEXCOORD3;};
             Vary vert(Input v)
             {
                 float3 p=TransformObjectToWorld(v.pos);
@@ -84,16 +85,15 @@ Shader "RAID/Tall laminaria"
                 push+=flank*rsqrt(max(dot(flank,flank),.000001))*wake*(1.32+.13*sin(_Time.y*3.1+along));
                 p.xz+=push*_BendMetres*smoothstep(0,.43,h)/max(1.,length(push));
                 Vary o; o.clip=TransformWorldToHClip(p); o.pos=p;
-                // Olive laminaria from the palette: the top light is cool, so the blade loses the acid yellow.
+                // Broad pigment gradients follow a blade from its anchored stipe into the light.
                 half crown=smoothstep(.16,.93,h);
                 half3 tissue=lerp(_BladeShade.rgb,_BladeTip.rgb,crown);
-                half3 key=normalize(half3(-.49,.84,-.21));
                 half3 n=TransformObjectToWorldNormal(v.normal);
                 n=normalize(n+half3(-crossCurrent.x*n.y, dot(n.xz,crossCurrent), -crossCurrent.y*n.y)*roll);
-                half incidence=abs(dot(n,key));
-                half transmission=saturate(dot(SafeNormalize(p-GetCameraPositionWS()),key))*crown;
                 o.normal=n;
-                o.color=v.color.rgb*tissue*(.50+.54*incidence+_BladeTransmission*transmission);
+                o.crown=crown;
+                o.color=v.color.rgb*tissue;
+                o.hullLight=o.color*_BladeLampGain*NereidWorkLightDiffuse(p,n,lerp(.14,.55,crown));
                 if (_NereidGardenSunlight>.001)
                 {
                     float2 foot=NereidSunFoot(p);
@@ -102,8 +102,8 @@ Shader "RAID/Tall laminaria"
                     half skylight=crown*(1.-saturate(_NereidWaterLight.y));
                     half window=opening*NereidSunFolds(foot,_Time.y)*skylight*_NereidGardenSunlight;
                     o.color*=lerp(half3(.67,.89,.93),half3(1.,1.,1.),saturate(.6*crown+opening));
-                    o.color+=v.color.rgb*half3(.32,.54,.34)*sqrt(opening)*skylight*edge*_NereidGardenSunlight;
-                    o.color+=v.color.rgb*half3(1.48,1.27,.38)*window*(.19+.55*edge+.50*transmission);
+                    o.color+=v.color.rgb*half3(.23,.33,.28)*sqrt(opening)*skylight*edge*_NereidGardenSunlight;
+                    o.color+=v.color.rgb*half3(.80,.89,.76)*window*(.21+.53*edge);
                 }
                 return o;
             }
@@ -115,10 +115,17 @@ Shader "RAID/Tall laminaria"
                 float glint=NereidBeam(i.pos);
                 // A folded blade reflects the mask light differently on each side of its
                 // midrib. Roll off the wet highlight when the diver is right on the leaf.
-                half facing=abs(dot(normalize(i.normal),ray/d));
+                half3 normal=SafeNormalize(i.normal);
+                half3 view=ray/d;
+                half3 sky=normalize(half3(-.49,.84,-.21));
+                half incidence=abs(dot(normal,sky));
+                half through=saturate(dot(view,sky))*i.crown;
+                half facing=abs(dot(normal,view));
                 half beam=glint/(1.+.42*glint);
                 half sheen=(1.-facing)*(1.-facing);
-                float3 close=i.color*(.84+_BladeLampGain*beam*(.30+.70*facing));
+                half daylight=(.46+.47*incidence+_BladeTransmission*through)
+                    * (1.-.72*saturate(_NereidWaterLight.z));
+                float3 close=i.color*(daylight+_BladeLampGain*beam*(.35+.65*facing))+i.hullLight;
                 close+=beam*sheen*half3(.004,.013,.014);
                 float extinction=lerp(.00136,_NereidReefClarity.x,_NereidTurbidity);
                 return half4(NereidWaterFade(close,ray/d,d*d,extinction),1);

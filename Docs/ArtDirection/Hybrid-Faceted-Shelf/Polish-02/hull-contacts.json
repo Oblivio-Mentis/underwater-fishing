@@ -1,0 +1,125 @@
+{
+  "source_commit": "76e9e215",
+  "near_sha256": "7fa0a8742942d5aaab992cb9e2b523718a7ef8c4ac5ac45e198ed01df6be377d",
+  "far_sha256": "8869b8a8a8036f6ceaab6e6343ba2c3e68e23b02c975769a0bfbf8cc8cbc763a",
+  "distal_contacts": [
+    {
+      "lod": "Near",
+      "arm": 1,
+      "steel": "Port shoulder shell leaves",
+      "intersecting_pairs": 32,
+      "max_pad_key_motion_metres": 0.0
+    },
+    {
+      "lod": "Near",
+      "arm": 2,
+      "steel": "Starboard shoulder shell leaves",
+      "intersecting_pairs": 43,
+      "max_pad_key_motion_metres": 0.0
+    },
+    {
+      "lod": "Near",
+      "arm": 3,
+      "steel": "Port keel wear strips",
+      "intersecting_pairs": 15,
+      "max_pad_key_motion_metres": 0.0
+    },
+    {
+      "lod": "Near",
+      "arm": 4,
+      "steel": "Port observation coaming 3",
+      "intersecting_pairs": 79,
+      "max_pad_key_motion_metres": 0.0
+    },
+    {
+      "lod": "Near",
+      "arm": 5,
+      "steel": "Starboard observation coaming 3",
+      "intersecting_pairs": 68,
+      "max_pad_key_motion_metres": 0.0
+    },
+    {
+      "lod": "Near",
+      "arm": 6,
+      "steel": "Port shoulder shell leaves",
+      "intersecting_pairs": 85,
+      "max_pad_key_motion_metres": 0.0
+    },
+    {
+      "lod": "Near",
+      "arm": 7,
+      "steel": "Starboard shoulder shell leaves",
+      "intersecting_pairs": 84,
+      "max_pad_key_motion_metres": 0.0
+    },
+    {
+      "lod": "Near",
+      "arm": 8,
+      "steel": "Starboard keel wear strips",
+      "intersecting_pairs": 76,
+      "max_pad_key_motion_metres": 0.0
+    },
+    {
+      "lod": "Far",
+      "arm": 1,
+      "steel": "Port shoulder shell leaves",
+      "intersecting_pairs": 32,
+      "max_pad_key_motion_metres": 0.0
+    },
+    {
+      "lod": "Far",
+      "arm": 2,
+      "steel": "Starboard shoulder shell leaves",
+      "intersecting_pairs": 43,
+      "max_pad_key_motion_metres": 0.0
+    },
+    {
+      "lod": "Far",
+      "arm": 3,
+      "steel": "Port keel wear strips",
+      "intersecting_pairs": 15,
+      "max_pad_key_motion_metres": 0.0
+    },
+    {
+      "lod": "Far",
+      "arm": 4,
+      "steel": "Port observation coaming 3",
+      "intersecting_pairs": 79,
+      "max_pad_key_motion_metres": 0.0
+    },
+    {
+      "lod": "Far",
+      "arm": 5,
+      "steel": "Starboard observation coaming 3",
+      "intersecting_pairs": 68,
+      "max_pad_key_motion_metres": 0.0
+    },
+    {
+      "lod": "Far",
+      "arm": 6,
+      "steel": "Port shoulder shell leaves",
+      "intersecting_pairs": 83,
+      "max_pad_key_motion_metres": 0.0
+    },
+    {
+      "lod": "Far",
+      "arm": 7,
+      "steel": "Starboard shoulder shell leaves",
+      "intersecting_pairs": 74,
+      "max_pad_key_motion_metres": 0.0
+    },
+    {
+      "lod": "Far",
+      "arm": 8,
+      "steel": "Starboard keel wear strips",
+      "intersecting_pairs": 80,
+      "max_pad_key_motion_metres": 0.0
+    }
+  ],
+  "visible_holes_arm_8_at_480x270": {
+    "before_revision_4f125128": 36,
+    "Near": 0,
+    "Far": 0
+  },
+  "unity_physics": "FBX importer: 5 shaped body meshes + 5 LOD meshes. PhysX: 2 original colliders; 3 vessel transforms; 2940 rays / transform; 418 base hits; 27 clear gullet rays; 0 changed hits; max distance drift 0,000111 metres."
+}

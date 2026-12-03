@@ -51,6 +51,7 @@ namespace Raid
                     RaidWorld.Instance.TravelRemaining<=0 && DiverMotor.ServerDivers.Count==peers && UI.UiRoot.Instance &&
                     UI.UiRoot.Instance.Context.Player!=null,"LAN crew",90);
                 if(inspectReef)await InspectIndustrialReef(report,folder);
+                else if(Array.IndexOf(args,"-raid-squid-arms")>=0)await FilmSquidGrip(report,folder);
                 else if(Array.IndexOf(args,"-raid-water-devices")>=0)await DeviceOutlets(report,folder);
                 else if(Array.IndexOf(args,"-raid-blast-water")>=0)await BlastWater(report,folder);
                 else if(Array.IndexOf(args,"-raid-rammer-landing")>=0 || Array.IndexOf(args,"-raid-predator-resistance")>=0)
@@ -98,6 +99,9 @@ namespace Raid
         {
             var report=new Report();
             WetCargoShoal shoal=null;
+            bool filmSquid=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-squid-arms")>=0;
+            bool filmedGrip=false;
+            float firstGripTime=-1;
             bool filmPeel=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-observe-peel")>=0;
             string folder=Path.GetDirectoryName(path);
             float expires=Time.realtimeSinceStartup+260;
@@ -115,6 +119,21 @@ namespace Raid
                     report.recovered=Mathf.Max(report.recovered,s.returned);
                     report.minimumIntegrity=Mathf.Min(report.minimumIntegrity,s.integrity);
                     for(int i=0;i<d.DefenseActorCount;i++)report.species|=1<<(int)d.DefenseActorAt(i).kind;
+                    if(filmSquid && !filmedGrip && UI.UiRoot.Instance?.Context?.Player is DiverMotor captive &&
+                        captive.RaidGripVisual > 0 && d.DefenseFixtureTongueWrap(captive.RaidGripVisual,out _,out _))
+                    {
+                        if (firstGripTime < 0)
+                        {
+                            UI.UiRoot.Instance.ShowPage(UI.UiPage.None);
+                            captive.CameraImpulse.BeginBackgroundQa(10);
+                            firstGripTime=Time.unscaledTime;
+                        }
+                        if (Time.unscaledTime-firstGripTime > .72f)
+                        {
+                            UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"captive.png"),1600);
+                            filmedGrip=true;
+                        }
+                    }
                     if(filmPeel && UI.UiRoot.Instance?.Context?.Player is DiverMotor guest)
                         for(int i=0;i<d.DefenseActorCount;i++)
                         {
@@ -602,6 +621,9 @@ namespace Raid
             ReportPhase("latch and harpoon",report,folder);
             bool titan=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-titan-latch")>=0;
             bool opposite=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-opposite-latch")>=0;
+            bool filmSquid=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-squid-arms")>=0;
+            bool filmedGrip=false;
+            float firstGripTime=-1;
             bool filmPeel=Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-peel-only")>=0;
             if(!d.DefenseFixtureSpawn(DefenseSpecies.Remora,titan,opposite?9:1,opposite?9:8))throw new InvalidOperationException("No remora entry");
             float nextMotionLog=0;

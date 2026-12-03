@@ -6,13 +6,13 @@ namespace Raid.Nereid
     {
         KrakenFlameFx fire;
         int fireSequence, firePhase;
-        float fieryOpening, incomingFishGape;
+        float fieryOpening, incomingFishGape, fireInhale, fireLight;
 
         void PresentFieryBurp(RaidWorld world)
         {
             incomingFishGape=factory.FishAtMouth*.30f;
             var state=world.BowBreath;
-            if(state.sequence==0){fieryOpening=0;if(fire)fire.Hide();return;}
+            if(state.sequence==0){fireLight=fireInhale=fieryOpening=0;if(fire)fire.Hide();return;}
             float age=Mathf.Max(0,(float)(world.BreathClock-state.startedAt));
             if(state.sequence!=fireSequence)
             {
@@ -30,6 +30,8 @@ namespace Raid.Nereid
             float building=Mathf.Sin(Mathf.PI*Mathf.InverseLerp(.36f,KrakenBreathState.Ignite,age));
             float roarAge=age-KrakenBreathState.Roar;
             float roar=roarAge<0?0:Mathf.SmoothStep(0,1,roarAge/.13f)*Mathf.Exp(-roarAge*2.75f);
+            fireInhale=building;
+            fireLight=flame+.22f*roar;
             fieryOpening=flame*.73f-building*.19f+roar*.71f;
             if(age>=KrakenBreathState.Ignite && firePhase<1)
             {
@@ -60,7 +62,7 @@ namespace Raid.Nereid
 
         void ResetFieryBurp()
         {
-            fieryOpening=incomingFishGape=0;
+            fireLight=fireInhale=fieryOpening=incomingFishGape=0;
             fireSequence=firePhase=0;
             if(fire)fire.Hide();
         }

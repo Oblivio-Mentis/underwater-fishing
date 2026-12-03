@@ -41,7 +41,7 @@ namespace Raid.Nereid.Editor
             var fossil=tray+Vector3.up*.145f;
             reader.Tube(mineral,fossil+Vector3.back*.16f,fossil+Vector3.forward*.14f+Vector3.up*.045f,.074f,.124f,6);
             reader.Tube(metal,fossil+Vector3.back*.15f-Vector3.up*.028f,fossil+Vector3.back*.12f+Vector3.up*.034f,.076f,-1,6);
-            reader.Lamp("Specimen worklight",new(.64f,.87f,.86f),head-Vector3.up*.17f,3.4f,2.25f);
+            reader.Lamp("Specimen worklight",NereidPracticalBeam.WorkLightColour,head-Vector3.up*.17f,3.4f,2.25f);
             var prep=Group("Specimen transport pods",P(0,1.18f,.70f));
             foreach(float z in new[]{.42f,.96f})
             {

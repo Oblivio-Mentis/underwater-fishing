@@ -31,7 +31,7 @@ half3 WaterColumnColor(float3 viewDirection,float extinction)
     shelf*=lerp(half3(1.04,1.08,1.04),half3(.60,.77,1.04),backwater*down);
     // Forward-scattered daylight is aquamarine over the diver; the low horizon
     // retains a colder band, so silhouettes keep a contrasting backdrop.
-    shelf+=(half3(.054,.131,.130)*halo+tint*half3(.10,.24,.15)*up)*(1-_NereidWaterLight.y);
+    shelf+=(half3(.042,.083,.101)*halo+tint*half3(.10,.24,.15)*up)*(1-_NereidWaterLight.y);
     // Just enough scattered light remains above the thermocline to separate a
     // turning flank from the horizon. Ink attenuates this with the water pigment.
     shelf+=tint*half3(.05,.24,.43)*(_NereidWaterLight.y*halo);

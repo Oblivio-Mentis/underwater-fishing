@@ -33,20 +33,11 @@ def fit(neutral, fitted, parts):
         tags[skin][ids] = np.column_stack((np.full(len(ids), index), np.repeat(np.arange(43)/42, 18)))
         tree = BVHTree.FromPolygons(rings.reshape(-1, 3).tolist(), quads)
 
-        def surface(origin, direction):
-            point, normal, _, _ = tree.ray_cast(origin, direction)
-            if point is None:
-                raise ValueError(f"Missed surface of arm {arm}, ring {i}")
-            return np.asarray(point), np.asarray(normal)
-
         for i in range(43):
             frame = section_frame(rings, new, i)
-            rotation = frame @ section_frame(rest, old, i).T
             scale = np.linalg.norm(rings[i]-new[i]) / np.linalg.norm(rest[i]-old[i])
             # Use the actual faceted cross-section, including the curled tips.
-            def radial_contact(center):
-                offset = rotation @ (center-old[i])
-                direction = unit(offset-frame[:, 2]*offset.dot(frame[:, 2]))
+            def radial_contact(direction):
                 # Intersect the actual ring edges, including at the open end caps.
                 distances = (rings[i]-new[i]) @ np.cross(frame[:, 2], direction)
                 for j, left in enumerate(distances):
@@ -60,36 +51,52 @@ def fit(neutral, fitted, parts):
                         return point, normal if normal.dot(direction) > 0 else -normal
                 raise ValueError(f"No radial edge on arm {arm}, ring {i}")
 
-            for fold in nerves[arm*2:arm*2+2]:
+            side = np.sign(new[0, 0])
+            roll = min(1., max(0., (-new[i,1]-6.)/13.))
+            ventral = np.array([side*.78, -.80+1.54*roll, .27])
+            tangent = frame[:, 2]
+            front = unit(ventral-tangent*ventral.dot(tangent))
+            cross = np.cross(tangent, front)
+            for lane, fold in enumerate(nerves[arm*2:arm*2+2]):
                 row = fold[i*7:i*7+7]
-                points = neutral[folds][row]
-                center = points.mean(axis=0)
-                seat, _ = radial_contact(center)
-                fitted[folds][row] = seat + (points-center) @ rotation.T * scale
+                direction = unit(-.14*front + (1 if lane else -1)*cross)
+                seat, normal = radial_contact(direction)
+                gauge = np.linalg.norm(rings[i]-new[i],axis=1).mean()*.073
+                angles = np.arange(7)*(2*np.pi/7)
+                transverse = unit(np.cross(tangent,normal))
+                fitted[folds][row] = (seat + normal*gauge*(np.cos(angles)[:,None]*.70-.26)
+                                      + transverse*gauge*np.sin(angles)[:,None])
                 tags[folds][row] = (index, i/42)
 
             if i not in range(5, 38, 4):
                 continue
             start = arm*18 + (i-5)//4*2
-            for cup in suckers[start:start+2]:
+            # The oral surface rolls from the underside onto the outside of
+            # each planted arm, so the two rows continue to breathe above sand.
+            for row, cup in enumerate(suckers[start:start+2]):
                 points = neutral[cups][cup].reshape(7, 10, 3)
                 centers = points.mean(axis=1)
                 old_normal = unit(centers[3]-centers[0])
                 x_axis = unit(points[2, 0]-centers[2])
                 local = points.reshape(-1, 3)-centers[2]
-                seat, normal = radial_contact(centers[2])
+                direction = unit(front + cross*((row-.5)*1.48))
+                seat, normal = radial_contact(direction)
                 across = unit(np.cross(frame[:, 2], normal))
                 along = np.cross(normal, across)
-                radius = np.linalg.norm(points[2, 0]-centers[2])*scale
-                lateral = local @ x_axis * scale
-                axial = local @ np.cross(old_normal, x_axis) * scale
+                radius = np.linalg.norm(points[2, 0]-centers[2])*scale*1.14
+                lateral = local @ x_axis * scale*1.14
+                axial = local @ np.cross(old_normal, x_axis) * scale*1.20
                 # Each concentric ring follows the hide under it. The skirt penetrates
                 # the skin and the rolled lip stands proud even on a tight bend.
                 heights = np.repeat([-.09, .035, .17, .24, .12, .035, .025], 10)
                 for k, vertex in enumerate(cup):
                     plane = seat + across*lateral[k] + along*axial[k]
-                    contact, _ = surface(plane + normal*radius*2, -normal)
-                    fitted[cups][vertex] = contact + normal*radius*heights[k]
+                    contact, _, _, _ = tree.ray_cast(plane + normal*radius*2, -normal, radius*4)
+                    if contact is None:
+                        # The lip of an oblique cup can wrap around the tangent
+                        # horizon of a curling tip. Seat that vertex on the flank.
+                        contact = tree.find_nearest(plane)[0]
+                    fitted[cups][vertex] = np.asarray(contact) + normal*radius*heights[k]
                 stride = np.linalg.norm(new[i+1]-new[i-1])*.5
                 tags[cups][cup, 0] = index
                 tags[cups][cup, 1] = (i + axial / stride) / 42

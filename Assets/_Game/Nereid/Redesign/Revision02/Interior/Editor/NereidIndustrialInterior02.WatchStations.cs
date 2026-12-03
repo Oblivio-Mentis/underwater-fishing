@@ -47,11 +47,11 @@ namespace Raid.Nereid.Editor
             Place(room, "GuardLamp", "Bench apron service lamp", new(3.15f,2.01f,-8.375f),
                 new(-25,0,0), new(.76f,.8f,.86f));
             WorkingLight(room,"Swarf bench working pool",new(3.27f,1.94f,-8.48f),new(2.59f,.92f,-9.30f),
-                new(.97f,.84f,.67f),12.4f,5.25f,74);
+                NereidPracticalBeam.WorkLightColour,12.4f,5.25f,74);
             Essential(room,reserve,"Emergency calibration key",new(3.10f,1.93f,-8.50f),new(2.76f,.88f,-9.24f),
                 new(1,.76f,.48f),4.65f,4.45f,85);
             Essential(room,reserve,"Recorder strip inspection",new(4.56f,2.17f,-10.20f),new(4.65f,1.62f,-10.12f),
-                new(.74f,.86f,.94f),2.38f,2.55f,87);
+                NereidPracticalBeam.WorkLightColour,2.38f,2.55f,87);
         }
 
         static void BuildHelm(Transform room, Transform bridge, Transform reserve)
@@ -76,12 +76,12 @@ namespace Raid.Nereid.Editor
             Place(room,"GuardLamp","Navigation red-adaptation visor",new(-.23f,6.69f,-30.01f),
                 new(-42,180,0),new(1.33f,.87f,.88f));
             WorkingLight(room,"Chart and telegraph key",new(.96f,6.68f,-29.85f),new(.84f,5.58f,-28.79f),
-                new(.76f,.85f,.93f),10.4f,5.5f,78);
-            // Crossing warm and cool pools pick out the rubber seat edge and both casting shoulders.
+                NereidPracticalBeam.WorkLightColour,10.4f,5.5f,78);
+            // Crossing pools pick out the rubber seat edge and both casting shoulders.
             Essential(room,reserve,"Port watch relief lamp",new(-2.66f,6.71f,-29.78f),new(-1.71f,5.80f,-28.20f),
-                new(.98f,.74f,.46f),6.4f,6.6f,75);
+                NereidPracticalBeam.WorkLightColour,6.4f,6.6f,75);
             Essential(room,reserve,"Compass and starboard watch lamp",new(.22f,6.66f,-29.85f),new(.56f,5.72f,-28.69f),
-                new(.73f,.84f,.94f),6.7f,5.85f,88);
+                NereidPracticalBeam.WorkLightColour,6.7f,5.85f,88);
         }
 
         static void BuildTankInspection(Transform room, Transform reserve)
@@ -93,9 +93,9 @@ namespace Raid.Nereid.Editor
             Place(room,"TankPrism","Starboard submerged elongated prism",b,new(-19,90,0),new(2.36f,1.19f,1));
             // WetCargoShoal swims below the shield's stock centre, deeper than the old sill wash.
             lamps.port=Essential(room,reserve,"Port specimen crosslight",a+new Vector3(.11f,-.07f,0),
-                new(.82f,-2.16f,-1.76f),new(.73f,.88f,.94f),19f,10f,88);
+                new(.82f,-2.16f,-1.76f),NereidPracticalBeam.WorkLightColour,19f,10f,88);
             lamps.starboard=Essential(room,reserve,"Starboard specimen crosslight",b+new Vector3(-.11f,-.07f,0),
-                new(-.81f,-2.33f,-2.79f),new(.95f,.83f,.66f),17.6f,10.35f,87);
+                new(-.81f,-2.33f,-2.79f),NereidPracticalBeam.WorkLightColour,17.6f,10.35f,87);
         }
 
         static Light Essential(Transform room,Transform bus,string name,Vector3 from,Vector3 to,Color colour,

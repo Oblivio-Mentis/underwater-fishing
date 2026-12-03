@@ -48,6 +48,7 @@ namespace Raid
             body=DiveOutfit.Pivot(transform,"Expedition suit",Vector3.zero);
             avatar=Instantiate(diver.crewAppearance,body,false);
             avatar.Prepare();
+            diver.ObserverLampLens = avatar.helmetLens;
             GoshaPerch=DiveOutfit.Pivot(body,"Gosha perch",RaidWorld.GoshaShoulderOffset);
             head=DiveOutfit.Pivot(body,"Helmet pose",body.InverseTransformPoint(avatar.head.position));
             for(int i=0;i<2;i++)
@@ -99,6 +100,7 @@ namespace Raid
                 displaySlot=targetSlot=tool.ActiveSlot;
                 return;
             }
+            if (avatar.helmetLens) avatar.helmetLens.enabled = diver.LampOn && !diver.IsDead;
             bool captive=diver.RaidGripVisual!=0 && !diver.IsDead;
             if(captive && !raidSignal)raidSignal=DefenseSignal.Attach(avatar.transform);
             if(raidSignal)raidSignal.Present(captive,true);
@@ -249,7 +251,7 @@ namespace Raid
             var motion=fall>.1f?Action.Knockdown:throwFollow>0?Action.Throw:reach>.01f?Action.PressPanel:draw>0?Action.SwapEquipment:
                 cuddling?Action.PetGosha:ball?(wind>.01f?Action.WindThrow:Action.HoldBall):
                 salvage!=null?Action.CarrySalvage:shownFish!=null||heldKind!=null?Action.CarryFish:kick>.01f?Action.Shoot:
-                helper||tool.HookedFish!=null?Action.Reel:gun.gameObject.activeSelf?Action.Harpoon:
+                helper?Action.CarrySalvage:gun.gameObject.activeSelf && tool.WindingLine?Action.Reel:gun.gameObject.activeSelf?Action.Harpoon:
                 !diver.IsWalking?Action.Swim:run>.15f?Action.Sprint:speed>.1f?Action.Walk:Action.Idle;
             ApplyAppearance(motion,dt);
         }
@@ -274,24 +276,29 @@ namespace Raid
             float lowered=GoshaBallGrip.Stow(draw)*32+run*13f;
             var aim=yaw*Quaternion.Euler(Mathf.Clamp(diver.ViewPitch,-80,80)+lowered-kick*5,run*-16f,run*(8f+beat*3f));
             var shoulders=(arms[0].Upper.position+arms[1].Upper.position)*.5f;
-            gun.SetPositionAndRotation(shoulders+yaw*(Vector3.right*(.095f-run*.026f)-Vector3.up*(.115f+run*.048f))
-                +aim*new Vector3(0,beat*stride*.008f+idle*.002f,.143f-kick*.035f),aim);
+            bool supporting=reach<.015f;
+            if (supporting) arms[0].Upper.position+=yaw*(avatar.movingSupportShoulder*stride);
+            var position=shoulders+yaw*(Vector3.right*(.095f-run*.026f)-Vector3.up*(.115f+run*.048f))
+                +aim*new Vector3(0,beat*stride*.008f+idle*.002f,.268f-kick*.035f);
+            float ArmReach(Limb arm) => arm.Lower.localPosition.magnitude+arm.End.localPosition.magnitude-.002f;
+            position=avatar.ReachableHarpoon(position,aim,arms[0].Upper.position,ArmReach(arms[0]),
+                arms[1].Upper.position,ArmReach(arms[1]),supporting);
+            gun.SetPositionAndRotation(position,aim);
             shuttle.localPosition=Vector3.back*kick*.028f;
-            ReachGrip(arms[1],gun.TransformPoint(V(.022f,-.103f,-.087f)),aim*Quaternion.Euler(0,-12,-66),
-                yaw*V(.78f,-.75f,-.42f));
-            if(reach<.015f)
+            ReachGrip(arms[1],gun.TransformPoint(avatar.triggerWrist),aim*Quaternion.Euler(avatar.triggerAngles),
+                yaw*V(.78f,-.75f,-.42f), true);
+            if(supporting)
             {
-                arms[0].Upper.position+=yaw*(avatar.movingSupportShoulder*stride);
                 var pole=Vector3.Lerp(V(-.41f,-1.17f,-.4f),avatar.movingSupportPole,stride);
-                ReachGrip(arms[0],gun.TransformPoint(V(-.034f,-.047f,.117f)),aim*Quaternion.Euler(-9,9,64),yaw*pole);
+                ReachGrip(arms[0],gun.TransformPoint(avatar.supportWrist),aim*Quaternion.Euler(avatar.supportAngles),yaw*pole,true);
             }
         }
 
-        static void ReachGrip(Limb arm,Vector3 grip,Quaternion handRotation,Vector3 elbowPole)
+        static void ReachGrip(Limb arm,Vector3 grip,Quaternion handRotation,Vector3 elbowPole,bool wristSocket=false)
         {
             var shoulder=arm.Upper.position;
             float upper=arm.Lower.localPosition.magnitude,lower=arm.End.localPosition.magnitude;
-            var target=grip-handRotation*V(0,0,.042f);
+            var target=wristSocket ? grip : grip-handRotation*V(0,0,.042f);
             var axis=(target-shoulder).normalized;
             float reach=Mathf.Clamp(Vector3.Distance(shoulder,target),Mathf.Abs(upper-lower)+.001f,upper+lower-.001f);
             float along=(upper*upper-lower*lower+reach*reach)/(2*reach);

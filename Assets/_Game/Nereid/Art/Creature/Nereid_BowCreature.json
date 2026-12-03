@@ -9,16 +9,16 @@
     "Nereid_CreatureGill"
   ],
   "mesh_count": 5,
-  "triangles": 58964,
+  "triangles": 55260,
   "unity_bounds_min": [
-    -17.663854598999023,
-    -10.846863746643066,
-    -4.236414432525635
+    -16.247215270996094,
+    -13.720890045166016,
+    6.6079792976379395
   ],
   "unity_bounds_max": [
-    17.672069549560547,
-    18.988082885742188,
-    54.11738967895508
+    17.92319107055664,
+    16.30694580078125,
+    59.519989013671875
   ],
   "feeding_opening": {
     "centre": [
@@ -30,6 +30,7 @@
     "clear_height": 6,
     "clear_depth_end": 19.0
   },
-  "design": "Hollow-front mantle, deep throat, eight posed gripping arms with modelled cupped suckers, overlapping dorsal armour, two convex side eyes; no gameplay or collision data.",
+  "design": "Entire octopus sculpture with a continuous web, pear-shaped mantle and paired rows of volumetric suckers. Eight arms grip the shoulder plates, lower coamings and keel wear strips on the hull. The original teeth, gullet and oral folds remain inside the pressure collar.",
+  "mantle_source_task": "01a238d6-1fed-7d81-939b-a77e58e4c1bf",
   "collar_datum_z": 19.0
 }

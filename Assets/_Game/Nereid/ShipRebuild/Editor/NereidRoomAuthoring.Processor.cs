@@ -43,7 +43,7 @@ namespace Raid.Nereid.Editor
                     lamp.Beam(hull,start,column,.146f,.133f);
                     lamp.Beam(enamel,column,end,.170f,.153f);
                     HoodedLamp(lamp,end+Vector3.down*.095f,Vector3.right,Vector3.forward,.49f,.20f);
-                    lamp.Lamp("Inspection wash",new Color(.89f,.85f,.73f),end+new Vector3(.19f,-.23f,.05f),25f,7.0f);
+                    lamp.Lamp("Inspection wash",NereidPracticalBeam.WorkLightColour,end+new Vector3(.19f,-.23f,.05f),25f,7.0f);
                     foreach(var piece in parts)
                         piece.StorePalette(PressFolder+"/Meshes/"+piece.node.name+".asset",finish,cabinSwatches);
                     drive.batchLamp=room.Find("Press working light").GetComponent<Renderer>();

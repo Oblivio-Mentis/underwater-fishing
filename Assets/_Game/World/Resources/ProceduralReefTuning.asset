@@ -33,6 +33,7 @@ MonoBehaviour:
     cargoBerth: {x: 23, y: -28}
     cargoBerthRadius: 4.5
     berthScour: 5.2
+    berthOutcropScale: 1
     dungeons: {x: 5, y: 9}
     caves: {x: 8, y: 14}
     arches: {x: 10, y: 17}
@@ -73,8 +74,11 @@ MonoBehaviour:
   rockChance: 0.7
   growthCell: 4.2
   growthChance: 0.85
-  kelpDensity: 0.5
-  forestBladeHeight: {x: 10, y: 22}
+  bankThreshold: 0.52
+  kelpDensity: 0.24
+  forestBladeHeight: {x: 5.8, y: 15.5}
+  berthKelpHeight: 24
+  berthCoralPatches: 3
   gardenOutcrops: 3
   gardenSunlight: 1
   backgroundShoals: 44

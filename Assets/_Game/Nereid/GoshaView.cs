@@ -13,14 +13,17 @@ namespace Raid.Nereid
         Transform creature,body,ball,handBall;
         MeshRenderer worldBall;
         Material shell;
-        bool ownsShell;
+        Transform[] mandibles;
+        readonly Quaternion[] jawRest = new Quaternion[2];
+        float jawClosure, alertness, legEffort;
+        float swimPose, perchPose, snap;
         Vector3 bodyRestPosition;
         Quaternion bodyRestRotation;
         readonly Quaternion[] legRest=new Quaternion[8], feelerRest=new Quaternion[2];
         bool presented;
         GoshaMode previousMode;
         float bank,perchBlend;
-        internal bool PetVisible => creature.gameObject.activeSelf;
+        internal bool PetVisible => creature && creature.gameObject.activeSelf;
         internal Vector3 PetCenter => creature.position;
         Vector3 lastBall,lastPet;
         uint lastLaunch;
@@ -29,7 +32,6 @@ namespace Raid.Nereid
         internal static readonly Vector3 JawSocket=new(0,-.195f,1.69f);
         internal Transform PetAnchor => creature;
         internal Transform BallAnchor=>ball;
-        readonly Color rose=new(.49f,.21f,.42f),plates=new(.54f,.39f,.51f),ivory=new(.86f,.71f,.66f);
         Transform Node(Transform parent,string label,Vector3 offset)
         {var o=new GameObject(label).transform;o.SetParent(parent,false);o.localPosition=offset;return o;}
         void MeshPart(Transform node,ReefGeometry source)
@@ -42,96 +44,29 @@ namespace Raid.Nereid
         {
             var world=RaidWorld.Instance;
             var model=world.expeditionLayout?world.expeditionLayout.goshaModel:null;
-            if(model && model.IsComplete)
+            if(!model || !model.IsComplete) model=GoshaModel.Default;
+            if(!model || !model.IsComplete)
             {
-                model=Instantiate(model,transform,false);
-                creature=model.creature;body=model.body;
-                worldBall=model.ball;ball=worldBall.transform;
-                model.legs.CopyTo(legs,0);model.feelers.CopyTo(feelers,0);
-                shell=worldBall.sharedMaterial;
+                Debug.LogError("Gosha needs an authored body, ball, eight legs and two feelers.",this);
+                enabled=false;
+                return;
             }
-            else BuildOriginalModel();
-
-            if(!shell)MakeShell();
+            model=Instantiate(model,transform,false);
+            creature=model.creature;body=model.body;
+            worldBall=model.ball;ball=worldBall.transform;
+            model.legs.CopyTo(legs,0);model.feelers.CopyTo(feelers,0);
+            mandibles=model.mandibles;
+            if(mandibles is {Length:2})
+                for(int i=0;i<2;i++) if(mandibles[i]) jawRest[i]=mandibles[i].localRotation;
+            shell=worldBall.sharedMaterial;
+            if(!shell && GoshaModel.Default is { } original)
+                worldBall.sharedMaterial=shell=original.ball.sharedMaterial;
             body.localScale*=world.tuning.petScale;
             bodyRestPosition=body.localPosition;
             bodyRestRotation=body.localRotation;
             for(int i=0;i<legs.Length;i++)legRest[i]=legs[i].localRotation;
             for(int i=0;i<feelers.Length;i++)feelerRest[i]=feelers[i].localRotation;
         }
-
-        void MakeShell()
-        {
-            shell=new Material(Resources.Load<Shader>("NereidReef")){name="Gosha lacquer and woven ball"};
-            shell.SetFloat("_PigmentLightCap",1.18f);
-            ownsShell=true;
-        }
-
-        void BuildOriginalModel()
-        {
-            MakeShell();
-            creature=Node(transform,"Гоша",Vector3.zero);
-            body=Node(creature,"Shieldback",Vector3.zero);
-            var g=new ReefGeometry();
-            g.Tube(new[]{new Vector3(0,0,-1.52f),new(0,-.08f,-.94f),new(0,.03f,-.25f),new(0,.04f,.54f),new(0,-.17f,1.13f)},
-                new[]{.08f,.4f,.63f,.65f,.35f},rose,12,.7f);
-            for(int i=0;i<5;i++)
-            {
-                float z=-.88f+i*.35f,w=.42f+.19f*Mathf.Sin((i+1)*.56f);
-                g.Tube(new[]{new Vector3(0,.12f,z-.29f),new(0,.17f,z-.09f),new(0,.14f,z+.16f)},
-                    new[]{w*.71f,w,w*.93f},Color.Lerp(plates,ivory,.11f*i),12,.63f);
-            }
-            for(int j=0;j<2;j++)
-            {
-                int side=j==0?-1:1;
-                g.Tube(new[]{new Vector3(.4f*side,-.08f,.7f),new(.69f*side,-.24f,1.1f),new(.52f*side,-.26f,1.43f),new(.32f*side,-.19f,1.49f)},
-                    new[]{.24f,.17f,.105f,.014f},ivory,8,.62f);
-                g.Tube(new[]{new Vector3(.34f*side,.12f,.87f),new(.4f*side,.17f,1.03f),new(.39f*side,.17f,1.11f)},new[]{.07f,.115f,.05f},new Color(.059f,.029f,.083f),9);
-                g.Tube(new[]{new Vector3(.4f*side,.2f,1.095f),new(.4f*side,.208f,1.11f)},new[]{.036f,.025f},new Color(.96f,.82f,.56f),8);
-                var tip=new ReefGeometry();feelers[j]=Node(body,"Sensory filament",new Vector3(side*.32f,.05f,.9f));
-                tip.Tube(new[]{Vector3.zero,new(.26f*side,.29f,.35f),new(.66f*side,.41f,.64f),new(.95f*side,.34f,.8f)},new[]{.07f,.04f,.023f,.009f},ivory,6);
-                MeshPart(feelers[j],tip);
-                for(int i=0;i<4;i++)
-                {
-                    var leg=legs[j*4+i]=Node(body,"Walking leg",new Vector3(side*.43f,-.06f,.53f-i*.37f));
-                    var limb=new ReefGeometry();
-                    limb.Tube(new[]{Vector3.zero,new Vector3(side*.42f,-.22f,-.12f),new(side*.59f,-.57f,-.29f)},new[]{.125f,.085f,.024f},Color.Lerp(rose,ivory,.4f),7);
-                    MeshPart(leg,limb);
-                }
-            }
-            MeshPart(body,g);
-            ball=Node(transform,"Мяч Гоши",Vector3.zero);
-            var ropeBall=new ReefGeometry();
-            const int rows=12,cols=20;
-            for(int j=0;j<=rows;j++)for(int i=0;i<cols;i++)
-            {
-                float angle=(i+(j%2)*.18f)*Mathf.PI*2/cols,lat=Mathf.PI*j/rows;
-                var normal=new Vector3(Mathf.Sin(lat)*Mathf.Cos(angle),Mathf.Cos(lat),Mathf.Sin(lat)*Mathf.Sin(angle));
-                var color=j==3||j==9?new Color(.96f,.86f,.55f):j==4||j==8?new Color(.06f,.33f,.38f):new Color(1,.32f,.085f);
-                ropeBall.Add(normal*(i%5==0?.142f:.146f),color);
-                if(j>0){int a=(j-1)*cols+i,b=(j-1)*cols+(i+1)%cols;ropeBall.Quad(a,b,b+cols,a+cols);}
-            }
-            MeshPart(ball,ropeBall);
-            worldBall=ball.GetComponent<MeshRenderer>();
-        }
-#if UNITY_EDITOR
-        internal GoshaModel BuildAuthoringTemplate()
-        {
-            BuildOriginalModel();
-            var model=gameObject.AddComponent<GoshaModel>();
-            model.creature=creature;model.body=body;model.ball=worldBall;
-            legs.CopyTo(model.legs,0);feelers.CopyTo(model.feelers,0);
-            return model;
-        }
-
-        internal void ReleaseAuthoringTemplate()
-        {
-            foreach(var mesh in meshes)DestroyImmediate(mesh);
-            meshes.Clear();
-            if(ownsShell && shell)DestroyImmediate(shell);
-            ownsShell=false;
-        }
-#endif
 
         void LateUpdate()
         {
@@ -191,11 +126,13 @@ namespace Raid.Nereid
             var travel=presented&&!revealed?Vector3.Distance(lastPet,s.Position):0;
             lastPet=s.Position;
             int previousStride = Mathf.FloorToInt(gait / Mathf.PI);
-            gait+=(Mathf.Min(travel,.54f)*8.6f);
             if (presented && previousMode == GoshaMode.Cradled && s.Mode != previousMode)
                 RaidWorld.Instance?.Sounds?.Shot(WorldSound.GoshaSetDown, at);
+            var previousPosition=creature.position;
             bool held=s.Mode==GoshaMode.Riding||s.Mode==GoshaMode.Cradled;
             creature.position=!presented||revealed||held?at:Vector3.Lerp(creature.position,at,blend);
+            float visualTravel=presented && !revealed && !held ? Vector3.Distance(previousPosition,creature.position) : 0;
+            gait=Mathf.Repeat(gait+Mathf.Min(visualTravel,.54f)*8.6f,Mathf.PI*2);
             if(dir.sqrMagnitude>.01f)
             {
                 float turn=Vector3.SignedAngle(Vector3.ProjectOnPlane(creature.forward,Vector3.up),
@@ -225,12 +162,7 @@ namespace Raid.Nereid
             body.localPosition=bodyRestPosition+Vector3.up*((happy?.039f:swim?.022f:.006f)*Mathf.Sin(phase));
             float placing=Mathf.Sin(s.DenPlacement/255f*Mathf.PI);
             body.localRotation=bodyRestRotation*Quaternion.Euler((happy?-12:swim?5*Mathf.Sin(phase*.6f):0)+placing*19,0,bank+(happy?10:2)*Mathf.Sin(phase));
-            for(int i=0;i<legs.Length;i++)
-            {
-                float cycle=Mathf.Sin(phase+i*1.72f);int sign=i<4?-1:1;
-                legs[i].localRotation=legRest[i]*Quaternion.Euler((idle?4:16)*cycle,sign*(swim?19:8)*cycle,sign*(idle?3:11)*Mathf.Max(0,-cycle));
-            }
-            for(int j=0;j<2;j++)feelers[j].localRotation=feelerRest[j]*Quaternion.Euler((happy?-26:0)+Mathf.Sin(phase*.73f+j)*8,(j==0?-1:1)*Mathf.Cos(phase*.7f)*8,0);
+            PoseAppendages(s,swim,happy,held,visualTravel,dt,t);
             var ballAt=s.BallPosition;
             var world=RaidWorld.Instance;
             bool viewedHolder=eye!=null && eye.OwnerId==s.Holder && camera!=null;
@@ -288,6 +220,49 @@ namespace Raid.Nereid
             lastBall=ball.position;presented=true;
             PresentWork(s,swim,dt);
         }
-        void OnDestroy(){DisposeWork();if(handBall!=null)Destroy(handBall.gameObject);if(ownsShell && shell)Destroy(shell);foreach(var mesh in meshes)Destroy(mesh);}
+        void PoseAppendages(GoshaSnapshot s,bool swimming,bool happy,bool held,float travel,float dt,float time)
+        {
+            float response = presented ? 1f-Mathf.Exp(-9f*dt) : 1f;
+            float speed = dt>.0001f ? travel/dt : 0f;
+            legEffort = Mathf.Lerp(legEffort,Mathf.Clamp01(speed/.62f),response);
+            swimPose = Mathf.Lerp(swimPose,swimming && !held ? 1f : 0f,response);
+            perchPose = Mathf.Lerp(perchPose,held ? 1f : 0f,response);
+            var task = (GoshaTask)s.Task;
+            bool searching = task is GoshaTask.Searching or GoshaTask.Chasing || s.Mode==GoshaMode.Fetching;
+            bool cargo = s.Ball==GoshaBallMode.Carried || s.Load>0 || task==GoshaTask.Carrying;
+            if(observedWork && s.Lunge!=lastLungeSequence) snap=1f;
+            else snap=Mathf.MoveTowards(snap,0f,dt*3.4f);
+            alertness=Mathf.Lerp(alertness,searching || happy ? 1f : 0f,response);
+            jawClosure=Mathf.Lerp(jawClosure,cargo ? 1f : 0f,response);
+
+            for(int i=0;i<legs.Length;i++)
+            {
+                int row=i%4, side=i<4 ? -1 : 1;
+                // Stance sweeps backward; the shorter recovery stroke lifts the foot above the deck.
+                float beat=gait+row*2.33f+(side==1 ? Mathf.PI : 0f);
+                float paddle=time*5.2f-row*.88f+side*.37f;
+                float stepYaw=14f*Mathf.Cos(beat)*legEffort;
+                float lift=15f*Mathf.Pow(Mathf.Max(0f,Mathf.Sin(beat)),2)*legEffort;
+                float sweep=Mathf.Lerp(stepYaw,-9f+20f*Mathf.Sin(paddle),swimPose);
+                float bend=Mathf.Lerp(lift,7f+9f*Mathf.Cos(paddle),swimPose);
+                sweep=Mathf.Lerp(sweep,-13f+row*3f,perchPose);
+                bend=Mathf.Lerp(bend,9f+3f*Mathf.Sin(time*1.7f+row),perchPose);
+                legs[i].localRotation=legRest[i]*Quaternion.Euler(0f,side*sweep,side*bend);
+            }
+            for(int j=0;j<feelers.Length;j++)
+            {
+                int side=j==0 ? -1 : 1;
+                float sense=Mathf.Sin(time*2.13f+j*.97f);
+                float pitch=-4f-14f*alertness+4f*sense+9f*swimPose+12f*snap;
+                float fan=5f+6f*sense+4f*Mathf.Sin(time*1.21f+j)+4f*perchPose;
+                feelers[j].localRotation=feelerRest[j]*Quaternion.Euler(pitch,side*fan,0f);
+                if(mandibles is not {Length:2} || !mandibles[j]) continue;
+                float breath=2.2f*Mathf.Sin(time*2.1f+j*.4f)*(1f-jawClosure);
+                float opening=Mathf.Lerp(5f,-6.5f,jawClosure)+breath+snap*14f;
+                mandibles[j].localRotation=jawRest[j]*Quaternion.Euler(1.5f*breath,side*opening,side*(3f*perchPose));
+            }
+        }
+
+        void OnDestroy(){DisposeWork();if(handBall!=null)Destroy(handBall.gameObject);foreach(var mesh in meshes)Destroy(mesh);}
     }
 }

@@ -45,7 +45,7 @@ namespace Raid.Nereid
             }
             else
             {
-                Box(mesh,At(width*.28f,2.42f,.105f),new Vector3(.29f,.062f,.034f),facing,service==1 ? Ochre : Enamel);
+                Box(mesh,At(width*.28f,2.42f,.105f),new Vector3(.29f,.062f,.034f),facing,service==1 ? BrushedSteel : Enamel);
                 Box(mesh,At(width*.34f,1.52f,.13f),new Vector3(.046f,.28f,.075f),facing,Paint[4]);
             }
         }
@@ -140,7 +140,7 @@ namespace Raid.Nereid
                     StationBeam(metal,shoe,elbow,.37f,.55f,depthAxis,hull);
                     StationBeam(metal,elbow,tip,.31f,.49f,depthAxis,hull);
                     StationBeam(metal,spring,tip,.22f,.43f,depthAxis,enamel*.76f);
-                    StationBeam(metal,Vector3.Lerp(shoe,elbow,.51f),Vector3.Lerp(spring,tip,.37f),.13f,.23f,depthAxis,Ochre*.78f);
+                    StationBeam(metal,Vector3.Lerp(shoe,elbow,.51f),Vector3.Lerp(spring,tip,.37f),.13f,.23f,depthAxis,BrushedSteel*.78f);
                     Box(metal,shoe,new Vector3(.45f,.68f,.90f),turn,Paint[1]);
                     var tubeA = Vector3.Lerp(shoe,elbow,.26f) - Vector3.up*.27f;
                     var tubeB = Vector3.Lerp(shoe,elbow,.78f) - Vector3.up*.27f;
@@ -149,7 +149,7 @@ namespace Raid.Nereid
                     if (working)
                         StationBeam(lights,Vector3.Lerp(tubeA,tubeB,.09f)-Vector3.up*.082f,
                             Vector3.Lerp(tubeA,tubeB,.91f)-Vector3.up*.082f,.045f,.24f,depthAxis,
-                            bay == 0 ? new Color(.23f,.50f,.52f) : new Color(.62f,.34f,.13f));
+                            bay == 0 ? new Color(.23f,.50f,.52f) : new Color(.41f,.46f,.48f));
                     metal.SetPractical(first,working ? (tubeA+tubeB)*.5f-Vector3.up*.33f :
                         At(0,hall.galleryDeck,z),bay == 0 ? 0 : 1);
                 }
@@ -174,13 +174,13 @@ namespace Raid.Nereid
                 var socket = At(root,deck-1.20f,sign*.77f);
                 var tip = At(nose+.64f,deck-.24f,sign*.77f);
                 StationBeam(metal,socket,tip,.16f,.19f,turn*Vector3.forward,Enamel*.82f);
-                Box(metal,At((root+nose)*.5f,deck+.99f,sign*halfDeck),new Vector3(length,.10f,.10f),turn,Ochre);
+                Box(metal,At((root+nose)*.5f,deck+.99f,sign*halfDeck),new Vector3(length,.10f,.10f),turn,BrushedSteel);
                 Box(metal,At((root+nose)*.5f,deck+.48f,sign*halfDeck),new Vector3(length,.054f,.055f),turn,Enamel);
                 for (int i = 0; i <= 2; i++)
                     Box(metal,At(Mathf.Lerp(nose+.055f,root-.06f,i*.5f),deck+.50f,sign*halfDeck),
                         new Vector3(.075f,.99f,.08f),turn,Enamel);
             }
-            Box(metal,At(nose,deck+1f,0),new Vector3(.10f,.095f,2*halfDeck),turn,Ochre);
+            Box(metal,At(nose,deck+1f,0),new Vector3(.10f,.095f,2*halfDeck),turn,BrushedSteel);
             // A compact angled process desk at the tip leaves the route along the gallery open.
             var facing = turn * Quaternion.Euler(0,90,0);
             var console = At(nose+.21f,deck+.81f,0);
@@ -246,7 +246,7 @@ namespace Raid.Nereid
             Vector3 lamp = At(.62f,top-.30f,.93f);
             bool pump = room.exhibit == 1;
             Box(optics,lamp,new Vector3(1.13f,.046f,.20f),heading,
-                pump ? new Color(.72f,.42f,.18f) : new Color(.28f,.61f,.59f));
+                pump ? new Color(.74f,.78f,.80f) : new Color(.62f,.66f,.69f));
             if (pump)
             {
                 // Heat exchanger: a tapered drum, belted flanges and an ochre bypass line.
@@ -256,10 +256,10 @@ namespace Raid.Nereid
                 foreach (float x in new[]{-1.10f,-.89f,.70f,.94f})
                     metal.Tube(new[]{Bearing(x),Bearing(x+.073f)},new[]{.73f,.73f},Enamel,12);
                 for (int end = -1; end <= 1; end += 2)
-                    Box(metal,At(end*.87f,.62f,.60f),new Vector3(.39f,.45f,.97f),heading,Ochre*.76f);
+                    Box(metal,At(end*.87f,.62f,.60f),new Vector3(.39f,.45f,.97f),heading,BrushedSteel*.76f);
                 var run = new[]{Bearing(-1.59f),At(-1.60f,2.52f,.61f),At(-1.35f,2.81f,.61f),
                     At(1.25f,2.81f,.61f),At(1.51f,2.52f,.61f),Bearing(1.51f)};
-                metal.Tube(run,new[]{.12f,.12f,.13f,.13f,.12f,.12f},Ochre,8);
+                metal.Tube(run,new[]{.12f,.12f,.13f,.13f,.12f,.12f},BrushedSteel,8);
             }
             else if (room.exhibit == 2)
             {
@@ -382,10 +382,10 @@ namespace Raid.Nereid
                         new Vector3(.20f,.17f,.044f),facing,light==2?blue:amber);
                 for (int k=0;k<4;k++)
                     Box(metal,At(side*(width*.66f),.102f,outer-.36f-k*.52f),
-                        new Vector3(.47f,.018f,.14f),facing*Quaternion.Euler(0,side*27f,0),Ochre);
+                        new Vector3(.47f,.018f,.14f),facing*Quaternion.Euler(0,side*27f,0),BrushedSteel);
                 var rail=new[]{At(side*(width-.32f),.17f,outer+1.96f),At(side*(width-.32f),.95f,outer+1.67f),
                     At(side*(width-.32f),1.02f,outer+.24f),At(side*(width-.32f),.16f,outer+.12f)};
-                metal.Tube(rail,new[]{.09f,.09f,.09f,.09f},Ochre*.87f,7);
+                metal.Tube(rail,new[]{.09f,.09f,.09f,.09f},BrushedSteel*.87f,7);
             }
             // The broad key at the top and the short approach lamps are visible before the
             // wall consoles. Retired shutters are stowed up in the header, never across the waterway.
@@ -412,7 +412,7 @@ namespace Raid.Nereid
                     float axis=x-i*.82f;
                     var flow=new[]{At(axis,.13f,.22f),At(axis,.73f,1.06f),
                         At(axis,2.94f,1.06f),At(axis,3.55f,.51f),At(axis,3.55f,-.46f)};
-                    metal.Tube(flow,new[]{.21f,.31f,.31f,.27f,.27f},i==0 ? Ochre : steel,10);
+                    metal.Tube(flow,new[]{.21f,.31f,.31f,.27f,.27f},i==0 ? BrushedSteel : steel,10);
                     for(int j=0;j<2;j++)
                         metal.Tube(new[]{At(axis,.99f+j*1.59f,1.06f),At(axis,1.13f+j*1.59f,1.06f)},
                             new[]{.38f,.38f},Enamel,10);
@@ -431,7 +431,7 @@ namespace Raid.Nereid
                     float a=2*Mathf.PI*i/petals,b=a+2*Mathf.PI/petals-.035f;
                     Flat(metal,Sensor(a,.19f,.04f),Sensor(a,.97f,.38f),Sensor(b,.97f,.38f),Sensor(b,.19f,.04f),steel);
                 }
-                metal.Tube(new[]{hub,hub+tilt*Vector3.forward*.84f},new[]{.13f,.06f},Ochre,8);
+                metal.Tube(new[]{hub,hub+tilt*Vector3.forward*.84f},new[]{.13f,.06f},BrushedSteel,8);
                 var eye=hub+tilt*Vector3.forward*.84f;
                 scope.Tube(new[]{eye,eye+tilt*Vector3.forward*.095f},new[]{.082f,.067f},new Color(.31f,.73f,.70f),8);
             }
@@ -440,14 +440,14 @@ namespace Raid.Nereid
                 // Outboard cargo corbel, pulley and separated sling parked beside the cargo lane.
                 var basePoint=At(x,.16f,.06f); var elbow=At(x,3.90f,.14f); var arm=At(x-.92f,4.23f,1.82f);
                 StationBeam(metal,basePoint,elbow,.37f,.31f,facing*Vector3.right,steel);
-                StationBeam(metal,elbow,arm,.28f,.42f,Vector3.up,Ochre);
+                StationBeam(metal,elbow,arm,.28f,.42f,Vector3.up,BrushedSteel);
                 StationBeam(metal,Vector3.Lerp(basePoint,elbow,.73f),Vector3.Lerp(elbow,arm,.81f),
                     .12f,.18f,facing*Vector3.right,Enamel);
                 var wheelAxis=facing*Vector3.right*.16f;
                 metal.Tube(new[]{arm-wheelAxis,arm+wheelAxis},new[]{.28f,.28f},Enamel,12);
                 var sling=arm-Vector3.up*1.61f;
                 metal.Tube(new[]{arm,sling,sling+facing*new Vector3(-.25f,-.24f,.06f),
-                    sling+facing*new Vector3(-.43f,-.06f,.06f)},new[]{.045f,.055f,.076f,.065f},Ochre,7);
+                    sling+facing*new Vector3(-.43f,-.06f,.06f)},new[]{.045f,.055f,.076f,.065f},BrushedSteel,7);
             }
         }
 
@@ -489,7 +489,7 @@ namespace Raid.Nereid
                 metal.Tube(arm,new[]{.13f,.13f,.15f},Enamel,6);
                 float y=side>0 ? 1.65f : 2.45f;
                 Box(metal,At(side*(width+.17f),y,.75f),new Vector3(.35f,.82f,.29f),facing,Paint[4]);
-                Box(lens,At(side*(width+.17f),y,.91f),new Vector3(.18f,.54f,.045f),facing,new Color(.25f,.76f,.58f));
+                Box(lens,At(side*(width+.17f),y,.91f),new Vector3(.18f,.54f,.045f),facing,new Color(.68f,.72f,.74f));
             }
             // One watertight leaf has swung all the way out against its stop. A folded hinge
             // and wheel stand silhouetted beside the aperture, never inside the return route.
@@ -502,7 +502,7 @@ namespace Raid.Nereid
             for (int i=0;i<2;i++)
             {
                 var pin=Leaf(-.02f,.43f+i*1.48f,0);
-                metal.Tube(new[]{pin,pin+Vector3.up*.29f},new[]{.13f,.13f},Ochre,8);
+                metal.Tube(new[]{pin,pin+Vector3.up*.29f},new[]{.13f,.13f},BrushedSteel,8);
             }
             var hub=Leaf(-.99f,1.38f,.34f);
             const int spokes=8;
@@ -513,14 +513,14 @@ namespace Raid.Nereid
                 wheel[i]=hub+leaf*new Vector3(Mathf.Cos(angle)*.34f,Mathf.Sin(angle)*.34f,0);
                 thickness[i]=.048f;
                 if(i%2==0 && i<spokes)
-                    metal.Tube(new[]{hub,wheel[i]},new[]{.041f,.032f},Ochre,6);
+                    metal.Tube(new[]{hub,wheel[i]},new[]{.041f,.032f},BrushedSteel,6);
             }
-            metal.Tube(wheel,thickness,Ochre,6);
+            metal.Tube(wheel,thickness,BrushedSteel,6);
             // Two upward steps on the green transom are a distinct rescue symbol at a distance.
             Box(metal,At(0,rise+.19f,.67f),new Vector3(1.61f,.41f,.28f),facing,Paint[4]);
             for(int sign=-1;sign<=1;sign+=2)
                 StationBeam(lens,At(0,rise+.29f,.83f),At(sign*.40f,rise+.12f,.83f),.055f,.036f,
-                    facing*Vector3.forward,new Color(.27f,.78f,.56f));
+                    facing*Vector3.forward,new Color(.66f,.71f,.73f));
         }
 
         void FitPortalManifold(DungeonPlan station, ReefGeometry metal, float mouth)
@@ -536,16 +536,15 @@ namespace Raid.Nereid
                 float y = 1.36f+line*.32f;
                 var run = new[]{At(-.57f,y+.36f,.12f),At(-.44f,y+.18f,.24f),
                     At(-.27f,y,.28f),At(.40f,y,.28f),At(.56f,y-.17f,.13f)};
-                metal.Tube(run,new[]{.074f,.085f,.085f,.085f,.067f},line == 0 ? Ochre : Enamel,8);
+                metal.Tube(run,new[]{.074f,.085f,.085f,.085f,.067f},line == 0 ? BrushedSteel : Enamel,8);
             }
-            var amber = Into(Batch.Glow, station.origin);
-            Box(amber,At(.22f,2.38f,.112f),new Vector3(.61f,.08f,.034f),heading,new Color(.78f,.43f,.17f));
+            var lens = Into(Batch.Glow, station.origin);
+            Box(lens,At(.22f,2.38f,.112f),new Vector3(.61f,.08f,.034f),heading,new Color(.67f,.71f,.72f));
         }
 
         void LightStationPassages(DungeonPlan station, Quaternion rotation)
         {
-            // Recessed pressure-door strips read from either side of the jamb. The warm
-            // housing on the way out distinguishes an exit from the cooler internal doors.
+            // Recessed pressure-door strips read from either side of the jamb. Brighter strips identify the exit in the dark.
             var lights = Into(Batch.Glow, station.origin);
             var hall = station.rooms[0];
             float front = hall.centre.y + hall.size.y*.5f;
@@ -554,7 +553,7 @@ namespace Raid.Nereid
                 bool exterior = gap.axis==1 && Mathf.Abs(gap.at.y-front)<.05f || gap.at==station.EscapeDoor;
                 if (gap.bottom>.1f && !exterior || gap.top-gap.bottom<1.6f) continue;
                 var along = gap.axis==0 ? Vector2.up : Vector2.right;
-                var colour = exterior ? new Color(.83f,.49f,.20f) : new Color(.24f,.63f,.60f);
+                var colour = exterior ? new Color(.82f,.86f,.87f) : new Color(.44f,.48f,.51f);
                 var turn = rotation * Quaternion.Euler(0,gap.axis==0 ? 90 : 0,0);
                 for (int side=-1; side<=1; side+=2)
                 {
@@ -583,7 +582,7 @@ namespace Raid.Nereid
                 for(int end=-1;end<=1;end+=2)
                     Box(steel, At(dx, roof-.13f, end*1.95f),new Vector3(.60f,.23f,.22f),turn,Paint[4]);
             }
-            Box(steel,At(0,roof-.55f,.42f),new Vector3(1.62f,.35f,1.08f),turn,Ochre*.78f);
+            Box(steel,At(0,roof-.55f,.42f),new Vector3(1.62f,.35f,1.08f),turn,BrushedSteel*.78f);
             var elbow=At(.34f,roof-1.42f,1.12f);
             var wrist=At(.18f,roof-2.27f,.15f);
             steel.Tube(new[]{At(0,roof-.62f,.42f),elbow,wrist},new[]{.27f,.21f,.14f},steelBlue,8);
@@ -618,12 +617,12 @@ namespace Raid.Nereid
                     joint+turn*new Vector3(side*.14f,-.31f,.68f)},new[]{.19f,.15f,.055f},ceramic,7);
                 var clamp=Bone(.05f)+turn*new Vector3(side*.31f,-.16f,0);
                 steel.Tube(new[]{wrist,wrist+turn*new Vector3(side*.39f,-.30f,0),clamp},
-                    new[]{.11f,.087f,.055f},Ochre,7);
+                    new[]{.11f,.087f,.055f},BrushedSteel,7);
             }
             var backLight=At(-.75f,y-.20f,-.10f);
             steel.Tube(new[]{At(-.68f,roof-.30f,-.54f),backLight},new[]{.034f,.036f},Paint[4],5);
             Box(steel,backLight,new Vector3(.22f,.19f,1.28f),turn,Paint[1]);
-            Box(markers,backLight+turn*Vector3.right*.12f,new Vector3(.035f,.085f,1.06f),turn,new Color(.26f,.74f,.68f));
+            Box(markers,backLight+turn*Vector3.right*.12f,new Vector3(.035f,.085f,1.06f),turn,new Color(.67f,.71f,.73f));
             steel.SetPractical(firstVertex, backLight, 0);
         }
 

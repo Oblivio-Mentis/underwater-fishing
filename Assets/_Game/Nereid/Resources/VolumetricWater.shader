@@ -28,12 +28,13 @@ Shader "Hidden/RAID/Volumetric Water"
             float4 _NereidSunRadiance;
             float4 _NereidSunPhase;
             float4 _NereidLampForward, _NereidLampOriginRange, _NereidLampCone;
-            float4 _NereidWorkLightPositions[3], _NereidWorkLightDirections[3], _NereidWorkLightRadiance[3];
+            #include "NereidWorkLights.hlsl"
             float _RaidLampsActive;
             float4 _RaidLampOrigins[4], _RaidLampDirections[4], _RaidLampOptics[4], _RaidLampInnerCos[4];
             float4 _NereidPeerLampPositions[4], _NereidPeerLampDirections[4], _NereidPeerLampRadiance[4];
             float _NereidPeerLampCount;
             float _NereidLampScatterGain;
+            float _NereidWorkLightWaterScatter;
 
             // Per-pixel low-discrepancy jitter (R2 addition sequence). The previous
             // 4x4 ordered pattern was indexed with full-resolution coordinates while
@@ -50,17 +51,84 @@ Shader "Hidden/RAID/Volumetric Water"
             // direction of the camera ray. Cone edges are feathered by the light's
             // own inner angle so shafts have no hard outline.
             float3 NereidLampScatter(float3 p, float3 ray, float3 origin, float3 axis,
-                float cosOuter, float cosInner, float3 radiance)
+                float cosOuter, float cosInner, float3 radiance, float reflectorWeight = 0.)
             {
                 float3 v = p - origin;
                 float d2 = max(dot(v, v), .04);
                 float d = sqrt(d2);
                 float3 dir = v / d;
-                float cone = smoothstep(cosOuter, max(cosInner, cosOuter + .0001), dot(dir, axis));
+                float alignment = dot(dir, axis);
+                float cone = smoothstep(cosOuter, max(cosInner, cosOuter + .0001), alignment);
+                // The deck optic has a central reflector under its wide diffuser. Scale the
+                // solid angle (1-cos), so concentrating the core preserves integrated light.
+                if (reflectorWeight > 0.)
+                {
+                    const float coreArea = .36;
+                    float2 core = 1. - (1. - float2(cosOuter, cosInner)) * coreArea;
+                    float focused = smoothstep(core.x, max(core.y, core.x + .0001), alignment);
+                    cone = lerp(cone, focused / coreArea, reflectorWeight);
+                }
                 float phase = NereidPhase(dot(dir, -ray), .35);
                 // The emitter itself never blooms: the first half metre of a helmet
                 // beam recedes instead of painting a disc across the screen.
                 return radiance * (cone * phase * smoothstep(.25, 2.2, d) / (d2 + 1.));
+            }
+
+            // Restrict integration to the visible section of the companion's actual cone.
+            // A metre-wide shaft beside the camera otherwise falls between samples in a long ocean ray.
+            float3 CrewBeam(float3 ray, float sceneDistance, float3 sigma, int lamp)
+            {
+                float4 source = _NereidPeerLampPositions[lamp];
+                float4 axis = _NereidPeerLampDirections[lamp];
+                float3 rel = _WorldSpaceCameraPos - source.xyz;
+                float z = dot(rel, axis.xyz), dz = dot(ray, axis.xyz);
+                float enter = 0., leave = sceneDistance;
+                if (abs(dz) > 1e-5)
+                {
+                    float2 ends = (float2(.03, source.w) - z) / dz;
+                    enter = max(enter, min(ends.x, ends.y));
+                    leave = min(leave, max(ends.x, ends.y));
+                }
+                else if (z <= 0. || z >= source.w) return 0.;
+                if (leave <= enter) return 0.;
+
+                const float cosOuter = .883;
+                const float c2 = cosOuter * cosOuter;
+                float a = c2 - dz * dz;
+                float b = c2 * dot(rel, ray) - z * dz;
+                float c = c2 * dot(rel, rel) - z * z;
+                if (abs(a) < 1e-5)
+                {
+                    if (abs(b) < 1e-5) { if (c > 0.) return 0.; }
+                    else if (b > 0.) leave = min(leave, -.5 * c / b);
+                    else enter = max(enter, -.5 * c / b);
+                }
+                else
+                {
+                    float disc = b * b - a * c;
+                    if (disc < 0.) { if (a > 0.) return 0.; }
+                    else
+                    {
+                        float2 hit = (-b + float2(-1,1) * sqrt(disc)) / a;
+                        if (a > 0.) { enter = max(enter, hit.x); leave = min(leave, hit.y); }
+                        else if (dz > 0.) enter = max(enter, hit.x);
+                        else leave = min(leave, hit.y);
+                    }
+                }
+                if (leave <= enter) return 0.;
+                float stepLength = (leave - enter) * .2;
+                float3 light = 0.;
+                [unroll] for (int j=0; j<5; j++)
+                {
+                    float t = enter + (j + .5) * stepLength;
+                    float3 v = rel + ray * t;
+                    float d = sqrt(max(dot(v,v),.001));
+                    float along = dot(v, axis.xyz);
+                    float cone = smoothstep(cosOuter, .978, along / d);
+                    float fade = smoothstep(.08,.50,d) * (1.-smoothstep(source.w*.65,source.w,along));
+                    light += exp(-sigma*(t+d)) * (cone * fade * NereidPhase(dot(-ray,v/d), .27) / (.24+d*d));
+                }
+                return light * stepLength * axis.w * _NereidPeerLampRadiance[lamp].rgb;
             }
 
             half4 FragScatter(Varyings i) : SV_Target
@@ -95,7 +163,7 @@ Shader "Hidden/RAID/Volumetric Water"
                 float3 scatterCoefficient = sigma * .0795775;
                 float3 accumulated = 0;
                 float3 gardenLight = lerp(_NereidSunRadiance.rgb,
-                    dot(_NereidSunRadiance.rgb,float3(.21,.72,.07))*float3(.70,1.43,1.24),.64);
+                    dot(_NereidSunRadiance.rgb,float3(.21,.72,.07))*float3(.84,1.10,1.16),.55);
                 bool gardenRay = _NereidGardenSunlight > .001 && _NereidSunRadiance.w > .001 &&
                     NereidRayThroughOpening(NereidSunFoot(_WorldSpaceCameraPos), NereidSunFoot(_WorldSpaceCameraPos+ray*marchLength));
 
@@ -131,7 +199,7 @@ Shader "Hidden/RAID/Volumetric Water"
                         if (opening > .008)
                             daylight += gardenLight * (_NereidSunRadiance.w * shadow *
                                 min(sunPhase + 1.9, 6.) * opening * NereidSunFolds(foot,_Time.y) *
-                                _NereidGardenSunlight * 19.);
+                                _NereidGardenSunlight * 11.);
                     }
 
                     float3 lamps = 0;
@@ -142,14 +210,21 @@ Shader "Hidden/RAID/Volumetric Water"
                             _NereidLampCone.x, _NereidLampCone.y, _NereidLampForward.w * float3(.91, .96, 1.));
                     }
                     // NEREID exterior work lamps.
-                    [unroll]
-                    for (int w = 0; w < 3; w++)
+                    UNITY_BRANCH if (NereidInWorkLightRange(p))
                     {
-                        float4 source = _NereidWorkLightPositions[w];
-                        float4 axis = _NereidWorkLightDirections[w];
-                        float4 radiance = _NereidWorkLightRadiance[w];
-                        lamps += NereidLampScatter(p, ray, source.xyz, axis.xyz, axis.w,
-                            axis.w + rcp(max(radiance.w, .001)), radiance.rgb);
+                        [unroll]
+                        for (int w = 0; w < NEREID_WORK_LIGHT_COUNT; w++)
+                        {
+                            float4 source = _NereidWorkLightPositions[w];
+                            float3 offset = p - source.xyz;
+                            float fraction = dot(offset, offset) * source.w;
+                            if (source.w <= 0. || fraction >= 1.) continue;
+                            float attenuation = saturate(1. - fraction * fraction);
+                            float4 axis = _NereidWorkLightDirections[w];
+                            float4 radiance = _NereidWorkLightRadiance[w];
+                            lamps += NereidLampScatter(p, ray, source.xyz, axis.xyz, axis.w,
+                                axis.w + rcp(max(radiance.w, .001)), radiance.rgb * (attenuation * attenuation * _NereidWorkLightWaterScatter), .52);
+                        }
                     }
                     // Raid searchlights on the hull.
                     if (_RaidLampsActive > .5)
@@ -164,23 +239,13 @@ Shader "Hidden/RAID/Volumetric Water"
                                 optics.w, _RaidLampInnerCos[r], optics.rgb * axis.w);
                         }
                     }
-                    // Companion helmets inside the local client's crew.
-                    if (_NereidPeerLampCount > .5)
-                    {
-                        [unroll]
-                        for (int c = 0; c < 4; c++)
-                        {
-                            if (c >= (int)_NereidPeerLampCount) break;
-                            float4 origin = _NereidPeerLampPositions[c];
-                            float4 axis = _NereidPeerLampDirections[c];
-                            float4 radiance = _NereidPeerLampRadiance[c];
-                            lamps += NereidLampScatter(p, ray, origin.xyz, axis.xyz,
-                                .883, .978, radiance.rgb * axis.w);
-                        }
-                    }
-
                     accumulated += transmittance * scatterCoefficient * (daylight + lamps * _NereidLampScatterGain) * dt * surfaceFade;
                 }
+                // Red is chiefly absorbed by seawater. Suspended grains near a white
+                // inspection light scatter a neutral spectrum; Beer extinction still tints its tail.
+                float3 suspended = dot(scatterCoefficient,float3(.21,.72,.07)) * float3(.93,1.,1.05);
+                [loop] for (int crew=0; crew<(int)_NereidPeerLampCount; crew++)
+                    accumulated += CrewBeam(ray, marchLength, sigma, crew) * suspended * _NereidLampScatterGain;
                 return half4(accumulated, marchLength);
             }
             ENDHLSL

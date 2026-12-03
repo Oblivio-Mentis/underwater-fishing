@@ -63,10 +63,10 @@ namespace Raid.Nereid.Editor
             // Each material occupies one flat texel. Flat normals on the actual mesh describe
             // the plane changes. There is no surface grain or view-dependent detail in the palette.
             var chips=new (Material key,string rgb,float metal,float smooth,float glow)[] {
-                (dark,"384449",.19f,.25f,0),(hull,"495A5B",.22f,.29f,0),(enamel,"556962",.15f,.27f,0),
-                (ceramic,"737E75",.09f,.25f,0),(steel,"818C88",.43f,.34f,0),(ochre,"94774F",.18f,.28f,0),
-                (rubber,"353E40",.03f,.21f,0),(deck,"4F5B5C",.24f,.27f,0),(warm,"DFC5A0",.03f,.30f,.67f),
-                (cyan,"AAC8C5",.03f,.32f,.50f),(alarm,"B97A61",.05f,.30f,.44f),
+                (dark,"384449",.19f,.25f,0),(hull,"495A5B",.22f,.29f,0),(enamel,"4A575E",.15f,.27f,0),
+                (ceramic,"6E7A80",.09f,.25f,0),(steel,"7F8F98",.43f,.34f,0),(ochre,"64747A",.18f,.28f,0),
+                (rubber,"353E40",.03f,.21f,0),(deck,"4F5B5C",.24f,.27f,0),(warm,"D3DEE5",.03f,.30f,.67f),
+                (cyan,"B6C5CE",.03f,.32f,.50f),(alarm,"B97A61",.05f,.30f,.44f),
                 (glass,"536C71",.28f,.47f,0),(water,"656B5A",.06f,.26f,0) };
             const int size=4;
             int cells=size*size;

@@ -81,7 +81,7 @@ namespace Raid.Nereid
             {
                 var legacy=world.container.GetComponent<Collider>();if(legacy!=null)legacy.enabled=false;
                 ownsMaterials=true;
-                ochre=Finish("Recovery cage · enamel",new Color(.78f,.36f,.09f),.38f,false);
+                ochre=Finish("Recovery cage · enamel",new Color(.40f,.447f,.47f),.38f,false);
                 var instrumentShader=Resources.Load<Shader>("CargoInstrument");
                 signal=new Material(instrumentShader){name="Recovery cage illuminated indicator"};
                 fascia=new Material(instrumentShader){name="Recovery cage matte instrument face"};
@@ -155,7 +155,7 @@ namespace Raid.Nereid
             }
             var lamp=Pivot(transform,"Cage work lights",new Vector3(0,Rim-.26f,-End+.3f)).gameObject.AddComponent<Light>();
             lamp.transform.rotation=Quaternion.LookRotation(new Vector3(0,-.65f,.78f));lamp.type=LightType.Spot;
-            lamp.color=new Color(.45f,.83f,1f);lamp.intensity=4.6f;lamp.range=5.5f;lamp.spotAngle=110;lamp.shadows=LightShadows.None;
+            lamp.color=NereidPracticalBeam.WorkLightColour;lamp.intensity=4.6f;lamp.range=5.5f;lamp.spotAngle=110;lamp.shadows=LightShadows.None;
         }
 
         void CombineShell(Transform root)

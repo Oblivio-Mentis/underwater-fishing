@@ -389,7 +389,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 1, g: 0.72, b: 0.46, a: 1}
+  m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
   m_Intensity: 135
   m_Range: 12
   m_SpotAngle: 76
@@ -469,8 +469,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 634830380251495980}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.22453728, y: 0.61979276, z: -0.19137388, w: 0.72719735}
-  m_LocalPosition: {x: 0.26413584, y: -1.7636598, z: -5.492045}
+  m_LocalRotation: {x: 0.409074571, y: 0.528487306, z: -0.322513087, w: 0.670331613}
+  m_LocalPosition: {x: -4.4102392, y: -5.3362085, z: -6.7027984}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -487,11 +487,11 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 1, g: 0.77, b: 0.52, a: 1}
-  m_Intensity: 180
-  m_Range: 24
-  m_SpotAngle: 54
-  m_InnerSpotAngle: 26
+  m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
+  m_Intensity: 1290
+  m_Range: 46
+  m_SpotAngle: 100
+  m_InnerSpotAngle: 64
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 0
@@ -1608,8 +1608,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3011518581795861434}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.22453728, y: 0.61979276, z: -0.19137388, w: 0.72719735}
-  m_LocalPosition: {x: 0.14269733, y: -1.7120267, z: 6.527955}
+  m_LocalRotation: {x: 0.302963027, y: 0.676954438, z: -0.364014325, w: 0.563417842}
+  m_LocalPosition: {x: -4.4776773, y: -5.0294442, z: 6.5072016}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1625,11 +1625,11 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 1, g: 0.77, b: 0.52, a: 1}
-  m_Intensity: 180
-  m_Range: 24
-  m_SpotAngle: 54
-  m_InnerSpotAngle: 26
+  m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
+  m_Intensity: 1390
+  m_Range: 48
+  m_SpotAngle: 100
+  m_InnerSpotAngle: 64
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 0
@@ -2507,7 +2507,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 1, g: 0.72, b: 0.46, a: 1}
+  m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
   m_Intensity: 135
   m_Range: 12
   m_SpotAngle: 76
@@ -3690,6 +3690,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4029726836467944869}
+  - component: {fileID: 7183108709442110114}
   m_Layer: 0
   m_Name: NereidOceanEnvelope
   m_TagString: Untagged
@@ -3793,7 +3794,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 1, g: 0.72, b: 0.46, a: 1}
+  m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
   m_Intensity: 135
   m_Range: 12
   m_SpotAngle: 76
@@ -3890,7 +3891,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 1, g: 0.72, b: 0.46, a: 1}
+  m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
   m_Intensity: 135
   m_Range: 12
   m_SpotAngle: 76
@@ -4206,8 +4207,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6791536078120120788}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.22453728, y: -0.61979276, z: 0.19137388, w: 0.72719735}
-  m_LocalPosition: {x: -0.26413584, y: -1.7636598, z: -5.492045}
+  m_LocalRotation: {x: 0.409074571, y: -0.528487306, z: 0.322513087, w: 0.670331613}
+  m_LocalPosition: {x: 4.4102392, y: -5.3362085, z: -6.7027984}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -4224,11 +4225,11 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 1, g: 0.77, b: 0.52, a: 1}
-  m_Intensity: 180
-  m_Range: 24
-  m_SpotAngle: 54
-  m_InnerSpotAngle: 26
+  m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
+  m_Intensity: 1290
+  m_Range: 46
+  m_SpotAngle: 100
+  m_InnerSpotAngle: 64
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 0
@@ -4653,8 +4654,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7543673161270002110}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.22453728, y: -0.61979276, z: 0.19137388, w: 0.72719735}
-  m_LocalPosition: {x: -0.14269733, y: -1.7120267, z: 6.527955}
+  m_LocalRotation: {x: 0.302963027, y: -0.676954438, z: 0.364014325, w: 0.563417842}
+  m_LocalPosition: {x: 4.4776773, y: -5.0294442, z: 6.5072016}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4670,11 +4671,11 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 1, g: 0.77, b: 0.52, a: 1}
-  m_Intensity: 180
-  m_Range: 24
-  m_SpotAngle: 54
-  m_InnerSpotAngle: 26
+  m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
+  m_Intensity: 1390
+  m_Range: 48
+  m_SpotAngle: 100
+  m_InnerSpotAngle: 64
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 0
@@ -5208,7 +5209,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 1, g: 0.74, b: 0.49, a: 1}
+  m_Color: {r: 0.93, g: 0.958, b: 0.98, a: 1}
   m_Intensity: 180
   m_Range: 12
   m_SpotAngle: 88
@@ -5292,7 +5293,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 6.1143, y: 6.1143, z: 12}
+  m_LocalScale: {x: 10.932084, y: 10.932084, z: 13.5}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4991111873994198094}
@@ -5367,7 +5368,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   source: {fileID: 6441025203622129173}
-  scatter: 9
+  scatter: 4
 --- !u!1 &6897020030010012009
 GameObject:
   m_ObjectHideFlags: 0
@@ -5397,7 +5398,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 6.1143, y: 6.1143, z: 12}
+  m_LocalScale: {x: 10.932084, y: 10.932084, z: 13.5}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 590605578883800121}
@@ -5472,4 +5473,23 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   source: {fileID: 5635705832598262619}
-  scatter: 9
+  scatter: 4
+--- !u!114 &7183108709442110114
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5619201284997192544}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b48d92f99e2a43e58ee042647a0ddd51, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  sandReturn: 0.56
+  waterScatter: 0.43
+  sources:
+  - {fileID: 6441025203622129173}
+  - {fileID: 7267655360014445257}
+  - {fileID: 5635705832598262619}
+  - {fileID: 3015187035166823510}

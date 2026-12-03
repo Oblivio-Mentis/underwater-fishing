@@ -457,6 +457,9 @@ MonoBehaviour:
   poseDrivers: []
   driverOffsets: []
   shoalMesh: {fileID: 4300000, guid: 9da3ba87c4ac8b245ba552c1fb4bf7d7, type: 2}
+  fullSkin: {fileID: 4300000, guid: c4034daf6c0cf1a4d8648a847249f656, type: 2}
+  distantSkin: {fileID: 4300000, guid: 429e84acde9e2d24f9a7e622291a6b05, type: 2}
+  distantScreenHeight: 0.045
   flankRings: []
   nose: {x: -0.016098, y: -0.053222507, z: 0.5}
   beak: {x: 0, y: 0, z: 0}

@@ -19,6 +19,7 @@ Shader "RAID/NEREID/Bathyal hide"
         Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
         CBUFFER_START(UnityPerMaterial)
         half4 _BaseColor;
         half4 _VeinColor;
@@ -29,12 +30,19 @@ Shader "RAID/NEREID/Bathyal hide"
         half _ResponseStrength, _AttachmentTissue, _NereidAlarmTravel;
         CBUFFER_END
         struct Attributes {float4 positionOS:POSITION;float3 normalOS:NORMAL;half4 motif:COLOR;float4 anatomy:TEXCOORD2;};
+        void FadeBowLOD(float4 clip)
+        {
+            #if defined(LOD_FADE_CROSSFADE)
+            LODFadeCrossFade(clip);
+            #endif
+        }
         ENDHLSL
         Pass
         {
             Tags {"LightMode"="UniversalForward"}
             HLSLPROGRAM
             #pragma target 3.5
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
@@ -49,13 +57,22 @@ Shader "RAID/NEREID/Bathyal hide"
             struct Varyings {float4 positionCS:SV_POSITION;float3 positionWS:TEXCOORD0;float3 positionOS:TEXCOORD1;half3 normalWS:TEXCOORD2;half fog:TEXCOORD3;half3 motif:TEXCOORD4;half4 anatomy:TEXCOORD5;};
             Varyings vert(Attributes input)
             {
-                Varyings output;VertexPositionInputs p=GetVertexPositionInputs(input.positionOS.xyz);
-                output.positionCS=p.positionCS;output.positionWS=p.positionWS;output.positionOS=input.positionOS.xyz;
-                output.anatomy=input.anatomy;output.motif=input.motif.rgb;output.normalWS=TransformObjectToWorldNormal(input.normalOS);output.fog=ComputeFogFactor(p.positionCS.z);return output;
+                Varyings output;
+                float3 world=TransformObjectToWorld(input.positionOS.xyz), normal=TransformObjectToWorldNormal(input.normalOS);
+                output.positionCS=TransformWorldToHClip(world);output.positionWS=world;output.positionOS=input.positionOS.xyz;
+                output.anatomy=input.anatomy;output.motif=input.motif.rgb;output.normalWS=normal;output.fog=ComputeFogFactor(output.positionCS.z);return output;
             }
             half4 frag(Varyings input):SV_Target
             {
-                half3 normal=SafeNormalize(lerp(normalize(input.normalWS),FacetNormalWS(input.positionWS,input.normalWS),.62));
+                FadeBowLOD(input.positionCS);
+                half3 normal=SafeNormalize(lerp(normalize(input.normalWS),FacetNormalWS(input.positionWS,input.normalWS),.19));
+                float3 p=input.positionOS;
+                float arch=p.z*.46+p.x*.72+.96*sin(p.y*.38+p.z*.17);
+                float ripple=sin(arch*2.15+.72*cos(p.x*.45-p.z*.29));
+                float crest=smoothstep(.31,.91,ripple);
+                float mantle=smoothstep(35,42,p.z)*smoothstep(2,7,p.y);
+                half3 muscle=TransformObjectToWorldDir(float3(.65,.24,.43));
+                normal=SafeNormalize(normal+(muscle-normal*dot(muscle,normal))*cos(arch*2.15)*(.043+.095*mantle));
                 half3 maps=saturate(input.motif);
                 half cavity=maps.b*_CavityDepth;
                 half3 viewDir=SafeNormalize(GetWorldSpaceViewDir(input.positionWS));
@@ -66,7 +83,10 @@ Shader "RAID/NEREID/Bathyal hide"
                 lighting.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(input.positionCS);lighting.shadowMask=half4(1,1,1,1);
                 // Coarse chromatophore bands and a warmer ventral zone are painted on the imported vertices.
                 half3 hide=lerp(_BaseColor.rgb,_VentralColor.rgb,maps.g*.79);
-                hide=lerp(hide,_VeinColor.rgb,maps.r*.94);
+                hide=lerp(hide,_VeinColor.rgb,maps.r*.83);
+                half mottling=.5+.5*sin(p.z*.73+.47*p.y+sin(p.x*.63))*cos(p.y*.87-.34*p.x);
+                hide*=.88+.20*mottling+crest*(.085+.19*mantle);
+                hide+=half3(.021,.007,.015)*mantle*crest;
                 // The baked channels follow skinned tissue and name the sockets where it meets the hull.
                 half attachment=_AttachmentTissue;
                 half along=lerp(input.anatomy.x+(maps.r-.5)*.034,.19,attachment);
@@ -110,7 +130,8 @@ Shader "RAID/NEREID/Bathyal hide"
                 half bright=max(max(color.r,color.g),color.b);
                 color.rgb=color.rgb/(1+.64*bright);
                 color.rgb*=lerp(half3(1,1,1),half3(1.03,.90,.76),saturate(bright)*.50);
-                color.rgb+=hide*.058*(1-cavity);
+                half waterWrap=.30+.70*saturate(normal.y*.5+.5);
+                color.rgb+=hide*(.11+.10*waterWrap+.085*grazing)*(1-cavity*.72);
                 color.rgb=MixFog(color.rgb,input.fog);return color;
             }
             ENDHLSL
@@ -121,6 +142,8 @@ Shader "RAID/NEREID/Bathyal hide"
             Tags {"LightMode"="ShadowCaster"}
             ZWrite On ZTest LEqual ColorMask 0
             HLSLPROGRAM
+            #pragma target 3.5
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma vertex shadowVert
             #pragma fragment depthFrag
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -142,7 +165,7 @@ Shader "RAID/NEREID/Bathyal hide"
                 #endif
                 return clip;
             }
-            half4 depthFrag():SV_Target {return 0;}
+            half4 depthFrag(float4 clip:SV_POSITION):SV_Target {FadeBowLOD(clip);return 0;}
             ENDHLSL
         }
         Pass
@@ -151,10 +174,15 @@ Shader "RAID/NEREID/Bathyal hide"
             Tags {"LightMode"="DepthOnly"}
             ZWrite On ColorMask R
             HLSLPROGRAM
+            #pragma target 3.5
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma vertex depthVert
             #pragma fragment depthFrag
-            float4 depthVert(Attributes input):SV_POSITION {return TransformObjectToHClip(input.positionOS.xyz);}
-            half4 depthFrag():SV_Target {return 0;}
+            float4 depthVert(Attributes input):SV_POSITION
+            {
+                return TransformObjectToHClip(input.positionOS.xyz);
+            }
+            half4 depthFrag(float4 clip:SV_POSITION):SV_Target {FadeBowLOD(clip);return 0;}
             ENDHLSL
         }
     }

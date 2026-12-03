@@ -53,8 +53,8 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 101}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: 0, y: 3.414999, z: -11.579582}
-  m_Size: 58.360832
+  m_LocalReferencePoint: {x: 0, y: 3.414999, z: -13.986708}
+  m_Size: 53.54658
   m_FadeMode: 0
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
@@ -126,12 +126,6 @@ LODGroup:
     - renderer: {fileID: 6523}
     - renderer: {fileID: 6623}
     - renderer: {fileID: 6723}
-    - renderer: {fileID: 317651452704846923}
-    - renderer: {fileID: 188128243872800523}
-    - renderer: {fileID: 154044233418366923}
-    - renderer: {fileID: 40326800696243723}
-    - renderer: {fileID: 157501879253024523}
-    - renderer: {fileID: 310108594308584523}
     - renderer: {fileID: 6923}
     - renderer: {fileID: 7023}
     - renderer: {fileID: 7123}
@@ -7315,7 +7309,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 4
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &40326800696243704
 Transform:
   m_ObjectHideFlags: 0
@@ -7631,7 +7625,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 4
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &154044233418366904
 Transform:
   m_ObjectHideFlags: 0
@@ -7744,7 +7738,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 4
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &157501879253024504
 Transform:
   m_ObjectHideFlags: 0
@@ -7857,7 +7851,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 4
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &188128243872800504
 Transform:
   m_ObjectHideFlags: 0
@@ -8085,7 +8079,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 4
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &310108594308584504
 Transform:
   m_ObjectHideFlags: 0
@@ -8311,7 +8305,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 4
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &317651452704846904
 Transform:
   m_ObjectHideFlags: 0
@@ -9047,7 +9041,6 @@ MeshRenderer:
   - {fileID: 2100000, guid: 76a1849a7d7c9374e813cce1e94db58b, type: 2}
   - {fileID: 2100000, guid: 8695c3f726ba15b4a9f6189049498249, type: 2}
   - {fileID: 2100000, guid: d26323f97c3a16f41b3a05e250cad4b5, type: 2}
-  - {fileID: 2100000, guid: 1d707ba15a1a5c908dd8dddac1957590, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

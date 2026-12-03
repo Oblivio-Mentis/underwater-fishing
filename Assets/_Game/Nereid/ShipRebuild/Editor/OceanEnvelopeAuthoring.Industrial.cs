@@ -137,7 +137,7 @@ namespace Raid.Nereid.Editor
                     var light=new GameObject("Recessed amber wash").AddComponent<Light>();light.transform.SetParent(lamps.node,false);
                     light.transform.localPosition=at+Vector3.right*side*.32f+n*.22f-lamps.node.localPosition;
                     light.transform.localRotation=Quaternion.LookRotation(new Vector3(side*.16f,-1,.26f));
-                    light.type=LightType.Spot;light.range=12;light.innerSpotAngle=42;light.spotAngle=76;light.color=new(1,.72f,.46f);light.intensity=135;
+                    light.type=LightType.Spot;light.range=12;light.innerSpotAngle=42;light.spotAngle=76;light.color=NereidPracticalBeam.WorkLightColour;light.intensity=135;
                     light.shadows=LightShadows.None;
                 }
             }

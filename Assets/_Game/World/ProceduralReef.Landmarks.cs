@@ -39,18 +39,32 @@ namespace Raid.Nereid
                     rings[k,j]=pos;
                 }
                 BuryRockRing(rings, facets);
+                var distant = g.BeginDistantShape();
                 for(int j=0;j<facets;j++)
                 {
                     int next=(j+1)%facets;
+                    int firstBand = g.VertexCount;
                     for(int k=1;k<levels;k++)
+                    {
+                        int band = g.VertexCount;
                         Flat(g,rings[k-1,j],rings[k,j],rings[k,next],rings[k-1,next],
                             tone*Mathf.Lerp(.70f,1.07f,heights[k])*(k==3?.76f:1f));
+                        // Keep the entire footprint, every angular facet, the middle
+                        // shoulder and the uneven summit. Only vertical bands merge.
+                        if (k == 1 || k == 3 || k == levels-1)
+                        {
+                            DistantQuad(distant, firstBand, band+1, band+2, firstBand+3);
+                            firstBand = g.VertexCount;
+                        }
+                    }
                     if(j>0 && j<facets-1)
                     {
                         int n=g.Add(rings[levels-1,0],tone);g.Add(rings[levels-1,next],tone);g.Add(rings[levels-1,j],tone);
                         g.Face(n,n+1,n+2);
+                        distant.Add(n); distant.Add(n+1); distant.Add(n+2);
                     }
                 }
+                g.EndDistantShape();
                 // Weed and coral cling to the middle of the column.
                 for (int k = 0; k < 6; k++)
                 {

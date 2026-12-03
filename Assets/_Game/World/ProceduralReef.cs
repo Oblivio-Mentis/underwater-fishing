@@ -52,7 +52,8 @@ namespace Raid.Nereid
         Material coastSand, coastRock;
         readonly Dictionary<Batch,Material> batchMaterials = new();
         readonly List<Object> owned = new();
-        readonly List<Renderer> detail = new(), solids = new();
+        readonly List<Renderer> detail = new();
+        readonly List<(Renderer surface, bool hasRockLod)> solids = new();
         readonly List<MeshRenderer> groves = new();
         readonly Dictionary<(int chunk, Batch batch), ReefGeometry> batches = new();
         readonly List<GameObject> retired = new();
@@ -178,7 +179,7 @@ namespace Raid.Nereid
                     var renderer = piece.AddComponent<MeshRenderer>();
                     renderer.sharedMaterial = material;
                     if (solid) piece.AddComponent<MeshCollider>().sharedMesh = mesh;
-                    solids.Add(renderer);
+                    solids.Add((renderer, false));
                 }
             }
         }
@@ -207,7 +208,7 @@ namespace Raid.Nereid
             {
                 var brace=Quaternion.Euler(0,site.yaw+i*120f,0)*Vector3.forward*1.35f;
                 var anchor=OnMeshBed(new Vector2(foot.x+brace.x,foot.z+brace.z));
-                body.Tube(new[]{anchor,foot+Vector3.up*height*.43f},new[]{.10f,.057f},Ochre,6);
+                body.Tube(new[]{anchor,foot+Vector3.up*height*.43f},new[]{.10f,.057f},BrushedSteel,6);
             }
             var lens=SurveyBeacon;
             glow.Tube(new[]{lens-Vector3.up*.25f,lens+Vector3.up*.21f},new[]{.25f,.23f},new Color(.39f,.88f,.76f),8);
@@ -216,16 +217,20 @@ namespace Raid.Nereid
 
         // ---- Seabed -------------------------------------------------------------------------
 
-        static readonly Color Chalk = new(.225f, .292f, .234f), Silt = new(.072f, .132f, .137f), Stratum = new(.102f, .150f, .148f);
-        static readonly Color PathSand = new(.243f, .286f, .243f), DarkStone = new(.060f, .095f, .110f), KelpSilt = new(.058f, .108f, .088f);
+        static readonly Color Chalk = new(.27f, .305f, .28f), Silt = new(.12f, .17f, .165f), Stratum = new(.108f, .145f, .153f);
+        static readonly Color PathSand = new(.275f, .31f, .288f), DarkStone = new(.060f, .095f, .110f), KelpSilt = new(.058f, .108f, .088f);
+
+        static readonly Color ShellSand = new(.39f, .40f, .309f);
 
         Color BedColour(float x, float z, float y, float slope)
         {
-            float tide = ReefNoise.Value(x * .185f + 4, z * .196f + 3, BuiltSeed + 61);
-            float current = Mathf.Sin(x * .56f + z * .34f + 2 * tide) * .18f;
+            float tide = ReefNoise.Value(x * .069f + 4, z * .084f + 3, BuiltSeed + 61);
+            float current = Mathf.Sin(x * .21f + z * .14f + 2 * tide) * .09f;
             var grit = Color.Lerp(Silt, Chalk, Mathf.Clamp01(tide * .85f + current));
             float deposit=Layout.SedimentShift(x,z);
-            grit=Color.Lerp(grit,PathSand,Mathf.Clamp01(deposit*.33f+Layout.Scour(new Vector2(x,z))*.38f)/(1+.3f*slope));
+            var point = new Vector2(x, z);
+            float scour = Layout.Scour(point);
+            grit = Color.Lerp(grit, PathSand, Mathf.Clamp01(deposit * .33f + scour * .38f) / (1 + .3f * slope));
             grit = Color.Lerp(grit, Stratum, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.25f, 2.2f, slope)) * .82f);
             // Bedded limestone: dark seams between chalk beds, visible on any face that rises.
             float band = Mathf.Repeat(y * .17f + ReefNoise.Value(x * .028f, z * .031f, BuiltSeed + 67) * 1.7f, 1f);
@@ -237,13 +242,21 @@ namespace Raid.Nereid
             grit = Color.Lerp(grit, KelpSilt, Layout.KelpMask(x, z) * .4f);
             float plateau = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.75f, 1.25f, Layout.PlateauDistance(x, z)));
             grit = Color.Lerp(grit, PathSand, plateau * Mathf.Lerp(.08f, .43f, tide) / (1 + slope));
+            // Shell hash collects in light, irregular runs between the rooted meadows.
+            float openSand = (1f - StonyBank(point, scour)) * (1f - Mathf.InverseLerp(.30f, 1.15f, slope));
+            grit = Color.Lerp(grit, ShellSand, openSand * Mathf.Lerp(.24f, .61f, Mathf.Max(tide, scour)));
             // Each biome reads in the sand itself: warm chalk on the coral shelf, cold silt in the trough.
             float bio = Layout.Biome(x, z);
-            grit = Color.Lerp(grit, new Color(.34f, .31f, .20f), Mathf.Clamp01(1 - Mathf.Abs(bio - .56f) * 7f) * .28f);
+            grit = Color.Lerp(grit, new Color(.31f, .31f, .265f), Mathf.Clamp01(1 - Mathf.Abs(bio - .56f) * 7f) * .28f);
             grit = Color.Lerp(grit, new Color(.045f, .085f, .095f), Mathf.Clamp01(1 - Mathf.Abs(bio - .24f) * 7f) * .35f);
             grit = Color.Lerp(grit, new Color(.10f, .16f, .10f), Mathf.Clamp01(1 - Mathf.Abs(bio - .40f) * 8f) * .18f);
             float wall = Mathf.InverseLerp(tuning.layout.radius, tuning.layout.radius + tuning.layout.wallStart + tuning.layout.wallRise, Mathf.Sqrt(x * x + z * z));
-            return Color.Lerp(grit, new Color(.030f, .060f, .080f), wall * .7f);
+            var pigment = Color.Lerp(grit, new Color(.030f, .060f, .080f), wall * .7f);
+            // Loose sand spills down the cargo terrace. Carry its cover across tile
+            // edges so oblique work lights do not reveal the heightfield triangles.
+            float fromBerth = Vector2.Distance(point, Layout.Settings.cargoBerth) - Layout.Settings.cargoBerthRadius;
+            pigment.a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(15f, 27f, fromBerth));
+            return pigment;
         }
 
         Color SurfacePigment(Vector3 p)
@@ -340,7 +353,11 @@ namespace Raid.Nereid
             Bed.sharedMesh = bedMesh;
 
             // Drawn in chunks so the camera culls the parts it cannot see.
+            // Use the entire heightfield for lighting. Computing each tile's normals in
+            // isolation leaves a visible seam where the two copies of a border vertex meet.
+            var bedNormals = bedMesh.normals;
             int per = tuning.cellsPerChunk;
+            var tileNormals = new Vector3[(per + 1) * (per + 1)];
             for (int cz = 0; cz < chunks; cz++)
             for (int cx = 0; cx < chunks; cx++)
             {
@@ -350,13 +367,14 @@ namespace Raid.Nereid
                 {
                     int k = (cz * per + j) * side + cx * per + i;
                     piece.Add(points[k], colours[k]);
+                    tileNormals[j * (per + 1) + i] = bedNormals[k];
                     if (i > 0 && j > 0)
                     {
                         int corner = j * (per + 1) + i;
                         piece.Quad(corner - per - 2, corner - 1, corner, corner - per - 1);
                     }
                 }
-                var draw = Publish("Seabed " + cx + "," + cz, piece, coastSand, parent, false);
+                var draw = Publish("Seabed " + cx + "," + cz, piece, coastSand, parent, false, tileNormals);
                 draw.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             }
         }
@@ -395,6 +413,8 @@ namespace Raid.Nereid
                 source = new Material(source) { name = source.name + " (" + batch + ")" };
                 source.SetFloat("_CoastRangeGroup",Solid[(int)batch] ? 2 : 1);
                 source.SetFloat("_SandLightWaves",0);
+                if (batch == Batch.Growth && source.HasProperty("_EelgrassCurrent"))
+                    source.SetFloat("_EelgrassCurrent", 1f);
                 owned.Add(source);
             }
             batchMaterials.Add(batch,source);
@@ -411,7 +431,7 @@ namespace Raid.Nereid
                 var renderer = piece.GetComponent<MeshRenderer>();
                 if (Solid[(int)batch])
                 {
-                    solids.Add(renderer);
+                    solids.Add((renderer, entry.Value.HasDistantShape));
                     if (batch == Batch.Rock) SquidCover.AddTo(piece);
                 }
                 else
@@ -423,11 +443,11 @@ namespace Raid.Nereid
             batches.Clear();
         }
 
-        GameObject Publish(string label, ReefGeometry geometry, Material material, Transform parent, bool solid)
+        GameObject Publish(string label, ReefGeometry geometry, Material material, Transform parent, bool solid, Vector3[] normals = null)
         {
             var piece = new GameObject(label);
             piece.transform.SetParent(parent, false);
-            var mesh = geometry.Mesh(label);
+            var mesh = geometry.Mesh(label, normals);
             owned.Add(mesh);
             piece.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = piece.AddComponent<MeshRenderer>();
@@ -495,7 +515,23 @@ namespace Raid.Nereid
             Shader.SetGlobalVector("_NereidCoastRanges",new Vector4(tuning.detailRange,tuning.solidRange,0,0));
             float near = tuning.detailRange * tuning.detailRange, far = tuning.solidRange * tuning.solidRange;
             foreach (var r in detail) if (r) r.enabled = (r.bounds.ClosestPoint(at) - at).sqrMagnitude < near;
-            foreach (var r in solids) if (r) r.enabled = (r.bounds.ClosestPoint(at) - at).sqrMagnitude < far;
+            // A half-metre projected detail is about five pixels at the switch.
+            // Query the nearest point of each chunk so the diver never swims into
+            // a coarse arch just because its origin is across the ravine.
+            float pixelsAtOneMetre = eye.pixelHeight / (2f * Mathf.Tan(eye.fieldOfView * Mathf.Deg2Rad * .5f));
+            float switchDistance = pixelsAtOneMetre * .10f;
+            foreach (var (surface, hasRockLod) in solids)
+            {
+                if (!surface) continue;
+                float distanceSquared = surface.bounds.SqrDistance(at);
+                surface.enabled = distanceSquared < far;
+                if (!hasRockLod || !surface.enabled) continue;
+                float threshold = switchDistance * (surface.forceMeshLod == 1 ? .92f : 1f);
+                bool coarse = eye.orthographic ? eye.pixelHeight < 20f * eye.orthographicSize
+                                               : distanceSquared > threshold * threshold;
+                short lod = (short)(coarse ? 1 : 0);
+                if (surface.forceMeshLod != lod) surface.forceMeshLod = lod;
+            }
         }
     }
 }

@@ -18,7 +18,7 @@ namespace Raid.Nereid
             var lenses=new ReefGeometry();
             var port=new ReefGeometry();
             var starboard=new ReefGeometry();
-            var warm=Finish("Baffled window light bars",new(.97f,.61f,.30f),.11f,1.75f);
+            var warm=Finish("Baffled window light bars",NereidPracticalBeam.WorkLightColour,.11f,1.75f);
             var red=Finish("Port navigation glass",new(.88f,.18f,.12f),.03f,1.55f);
             var green=Finish("Starboard navigation glass",new(.26f,.76f,.73f),.03f,1.55f);
 
@@ -52,7 +52,7 @@ namespace Raid.Nereid
             Tube(port,new[]{new Vector3(.48f,7.29f,-17.38f),new Vector3(.48f,7.43f,-17.445f)},.072f,9);
 
             Shape(deck,"Machined housing and sensor aerials",mounts,iron);
-            Shape(deck,"Warm lighting underneath the window soffits",lenses,warm);
+            Shape(deck,"Task lighting underneath the window soffits",lenses,warm);
             Shape(deck,"Port and survey mast position lamps",port,red);
             Shape(deck,"Starboard running lights",starboard,green);
         }
@@ -94,7 +94,7 @@ namespace Raid.Nereid
             var lamp=optic.gameObject.AddComponent<Light>();
             lamp.type=LightType.Spot;
             lamp.lightUnit=LightUnit.Candela;
-            lamp.color=new(1,.65f,.35f);
+            lamp.color=NereidPracticalBeam.WorkLightColour;
             lamp.range=6.8f;
             lamp.intensity=power;
             lamp.spotAngle=96;

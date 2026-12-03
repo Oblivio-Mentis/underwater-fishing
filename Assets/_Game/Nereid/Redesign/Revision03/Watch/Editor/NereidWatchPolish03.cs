@@ -12,7 +12,6 @@ namespace Raid.Nereid.Editor
     {
         const string Root="Compartment indirect light and pressure deck";
         const string Folder="Assets/_Game/Nereid/Redesign/Revision03/Watch/Finishes";
-        static readonly Color Warm=new(.99f,.85f,.68f), Cool=new(.72f,.85f,.97f);
 
         [MenuItem("RAID/NEREID/Revision 03/Install watch lighting and operating mill")]
         static void Selected()
@@ -48,18 +47,18 @@ namespace Raid.Nereid.Editor
                 light.spotAngle=111;light.innerSpotAngle=59;light.range=distance;light.intensity=intensity;
                 lamps.Add(new NereidWatchLighting03.Bounce{light=light,intensity=intensity});
             }
-            Return("Containment arch sidelight",new(3.62f,2.45f,5.14f),new(.8f,.38f,6.8f),Warm,13,8.8f);
-            Return("Bow crossover return",new(-4.48f,1.94f,3.88f),new(-1.25f,.25f,3.2f),Cool,12,8.2f);
-            Return("Port tank sill reflection",new(-5.21f,1.87f,-3.35f),new(-3.35f,.12f,-.85f),Cool,12,8);
-            Return("Starboard tank sill reflection",new(5.27f,1.94f,.36f),new(3.33f,.12f,-2.80f),Warm,12.5f,8.7f);
-            Return("Aft crossover return",new(3.62f,2.00f,-7.42f),new(.20f,.3f,-7.44f),Cool,13,8.3f);
-            Return("Bench backplate reflection",new(4.93f,1.94f,-11.65f),new(2.17f,.34f,-9.82f),Warm,13,7.8f);
-            Return("Mill port cheek crosslight",new(-4.93f,2.06f,-11.78f),new(-3.21f,.83f,-14.03f),Cool,17,8.25f);
-            Return("Mill service sill return",new(-1.74f,1.6f,-13.9f),new(-3.88f,.17f,-11.04f),Warm,11,8);
-            Return("Gear room bulkhead return",new(3.54f,2.11f,-20.72f),new(.8f,.37f,-18.75f),Cool,11,8.4f);
-            Return("Companionway wall return",new(-3.62f,3.75f,-22.18f),new(-2.3f,3.27f,-24.1f),Warm,11,7.2f);
-            Return("Bridge port coaming return",new(-3.35f,6.46f,-27.61f),new(-.29f,5.08f,-26.45f),Cool,13,8.4f);
-            Return("Lock valve return",new(8.41f,1.75f,-12.99f),new(6.48f,.24f,-14.25f),Warm,9,6);
+            Return("Containment arch sidelight",new(3.62f,2.45f,5.14f),new(.8f,.38f,6.8f),NereidPracticalBeam.WorkLightColour,13,8.8f);
+            Return("Bow crossover return",new(-4.48f,1.94f,3.88f),new(-1.25f,.25f,3.2f),NereidPracticalBeam.WorkLightColour,12,8.2f);
+            Return("Port tank sill reflection",new(-5.21f,1.87f,-3.35f),new(-3.35f,.12f,-.85f),NereidPracticalBeam.WorkLightColour,12,8);
+            Return("Starboard tank sill reflection",new(5.27f,1.94f,.36f),new(3.33f,.12f,-2.80f),NereidPracticalBeam.WorkLightColour,12.5f,8.7f);
+            Return("Aft crossover return",new(3.62f,2.00f,-7.42f),new(.20f,.3f,-7.44f),NereidPracticalBeam.WorkLightColour,13,8.3f);
+            Return("Bench backplate reflection",new(4.93f,1.94f,-11.65f),new(2.17f,.34f,-9.82f),NereidPracticalBeam.WorkLightColour,13,7.8f);
+            Return("Mill port cheek crosslight",new(-4.93f,2.06f,-11.78f),new(-3.21f,.83f,-14.03f),NereidPracticalBeam.WorkLightColour,17,8.25f);
+            Return("Mill service sill return",new(-1.74f,1.6f,-13.9f),new(-3.88f,.17f,-11.04f),NereidPracticalBeam.WorkLightColour,11,8);
+            Return("Gear room bulkhead return",new(3.54f,2.11f,-20.72f),new(.8f,.37f,-18.75f),NereidPracticalBeam.WorkLightColour,11,8.4f);
+            Return("Companionway wall return",new(-3.62f,3.75f,-22.18f),new(-2.3f,3.27f,-24.1f),NereidPracticalBeam.WorkLightColour,11,7.2f);
+            Return("Bridge port coaming return",new(-3.35f,6.46f,-27.61f),new(-.29f,5.08f,-26.45f),NereidPracticalBeam.WorkLightColour,13,8.4f);
+            Return("Lock valve return",new(8.41f,1.75f,-12.99f),new(6.48f,.24f,-14.25f),NereidPracticalBeam.WorkLightColour,9,6);
             rig.bulkheadReturns=lamps.ToArray();
             int slots=FinishArchitecture(vessel,shader,plan);
             rig.lockDeck=Finish("Flood chamber deck",new(.19f,.245f,.249f),true,.24f,.34f,shader,plan);

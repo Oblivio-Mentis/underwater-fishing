@@ -53,12 +53,12 @@ namespace Raid.Nereid.Editor
                     // Reuse its actual shade and isolate the working field of the two lanes.
                     var cantilever=Named(press.transform,"Inspection wash").GetComponent<Light>();
                     Aim(cantilever,Vector3.Lerp(intake,landing,.52f),9.5f,7.1f,74f,
-                        i==0?new Color(1,.83f,.62f):new Color(.74f,.88f,.98f));
+                        NereidPracticalBeam.WorkLightColour);
                     var hood=Named(vessel,(i==0?"Outboard":"Inboard")+" cutter inspection lamp");
                     var cutterLight=hood.GetComponentInChildren<Light>(true);
-                    Aim(cutterLight,roof.TransformPoint(new(0,.56f,.16f)),7.5f,6.3f,71f,new Color(.75f,.88f,1));
+                    Aim(cutterLight,roof.TransformPoint(new(0,.56f,.16f)),7.5f,6.3f,71f,NereidPracticalBeam.WorkLightColour);
                     var lamp=NewSpot(roof,"Draw head work pool",new(-.32f,.971f,.333f));
-                    Aim(lamp,Vector3.Lerp(intake,landing,.78f),7.1f,7.7f,55f,new Color(1,.82f,.59f));
+                    Aim(lamp,Vector3.Lerp(intake,landing,.78f),7.1f,7.7f,55f,NereidPracticalBeam.WorkLightColour);
                 }
                 motion.drawRolls=rolls.ToArray();motion.flywheels=wheels.ToArray();Mark(motion);
 
@@ -71,7 +71,7 @@ namespace Raid.Nereid.Editor
                     number.color=new Color(.035f,.070f,.095f);Mark(number);
                     if(i!=0 && i!=3)continue;
                     var lamp=NewSpot(canopy,"Dressing inspection beam",new(0,2.147f,.460f));
-                    Aim(lamp,canopy.TransformPoint(new(i==0?.22f:-.22f,.97f,.14f)),4.1f,3.4f,76f,new Color(.79f,.88f,.97f));
+                    Aim(lamp,canopy.TransformPoint(new(i==0?.22f:-.22f,.97f,.14f)),4.1f,3.4f,76f,NereidPracticalBeam.WorkLightColour);
                 }
                 var berth=Named(vessel,"Companion watch berth");
                 // These two older skins each contained a solid slab over the sleeping and display space.
@@ -84,11 +84,11 @@ namespace Raid.Nereid.Editor
                 var den=Instance("Quilted berth alcove",berth);
                 Sign(den,"Companion berth name","ГОША",new(.378f,1.047f,-.007f),Vector3.left,.75f,.17f);
                 var light=Named(berth,"Berth lantern pool").GetComponent<Light>();
-                Aim(light,berth.TransformPoint(new(-.28f,.29f,.18f)),6f,3.3f,85f,new Color(1,.69f,.43f));
+                Aim(light,berth.TransformPoint(new(-.28f,.29f,.18f)),6f,3.3f,85f,NereidPracticalBeam.WorkLightColour);
                 var pool=Named(vessel,"Bunk reading pool").GetComponent<Light>();
                 Undo.RecordObject(pool.transform,"Mount the ceiling reading light on the new crown");
                 pool.transform.position=den.TransformPoint(new(.153f,1.134f,-.07f));Mark(pool.transform);
-                Aim(pool,den.TransformPoint(new(-.17f,.255f,.01f)),4.2f,3.9f,82f,new Color(1,.83f,.63f));
+                Aim(pool,den.TransformPoint(new(-.17f,.255f,.01f)),4.2f,3.9f,82f,NereidPracticalBeam.WorkLightColour);
 
                 var mark=new GameObject(Refit);mark.transform.SetParent(motion.transform,false);
                 Undo.RegisterCreatedObjectUndo(mark,"Record installed refit");

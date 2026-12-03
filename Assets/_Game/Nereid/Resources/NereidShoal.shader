@@ -24,6 +24,7 @@ Shader "RAID/Nereid Decorative Shoal"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Assets/_Game/Materials/FacetNormal.hlsl"
             #include "NereidDiveLamp.hlsl"
+            #include "NereidWorkLights.hlsl"
             #include "NereidWaterColumn.hlsl"
             CBUFFER_START(UnityPerMaterial)
             half4 _Back,_Belly,_Fin;
@@ -47,6 +48,7 @@ Shader "RAID/Nereid Decorative Shoal"
                 half fog:TEXCOORD3;
                 float2 uv:TEXCOORD5;
                 half2 shade:TEXCOORD4; // belly weight, fin membrane
+                half3 hullLight:TEXCOORD6;
             };
 
             Output Vertex(Input i)
@@ -61,6 +63,7 @@ Shader "RAID/Nereid Decorative Shoal"
                 o.clip=TransformWorldToHClip(o.world);
                 o.uv=i.uv;
                 o.normal=TransformObjectToWorldNormal(i.normal);
+                o.hullLight=NereidWorkLightDiffuse(o.world,o.normal,.12);
                 bool fin=i.uv.x>=.66;
                 o.pigment=i.uv.x<.33?_Back.rgb:fin?_Fin.rgb:_Belly.rgb;
                 // Countershading from the object normal, same logic as the catchable fish but per vertex.
@@ -91,7 +94,7 @@ Shader "RAID/Nereid Decorative Shoal"
                 body+=half3(.30,.42,.42)*pow(edge,3.)*(.25+.45*i.shade.y);
                 half crossing=saturate(dot(n,normalize(overhead-v)));
                 body+=half3(.12,.18,.17)*crossing*crossing*.35;
-                body+=pigment*NereidBeam(i.world)*(.42+.30*face);
+                body+=pigment*(NereidBeam(i.world)*(.42+.30*face)+i.hullLight);
                 float3 delta=i.world-GetCameraPositionWS();
                 half3 submerged=NereidWaterFade(body,-v,dot(delta,delta),_NereidReefClarity.x);
                 return half4(lerp(MixFog(body,i.fog),submerged,_NereidTurbidity),1);

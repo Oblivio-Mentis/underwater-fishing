@@ -8,11 +8,7 @@ namespace Raid.Nereid
     [DefaultExecutionOrder(520), DisallowMultipleComponent]
     public sealed partial class NereidHullLighting : MonoBehaviour
     {
-        static readonly int Positions=Shader.PropertyToID("_NereidWorkLightPositions");
-        static readonly int Directions=Shader.PropertyToID("_NereidWorkLightDirections");
-        static readonly int Radiance=Shader.PropertyToID("_NereidWorkLightRadiance");
         static readonly int Seabed=Shader.PropertyToID("_NereidWorkLightSeabed");
-        readonly Vector4[] positions=new Vector4[3], directions=new Vector4[3], radiance=new Vector4[3];
         readonly Light[] beams=new Light[5];
         readonly float[] baseRanges=new float[5];
         float lightReach=1;
@@ -21,7 +17,7 @@ namespace Raid.Nereid
         readonly bool[] nearby=new bool[5];
         Transform fixtures, cradle;
         NereidVessel vessel;
-        Material iron, brass, blueLens, amberLens;
+        Material iron, collar, workGlass;
         Vector3 landing;
         bool initialized;
         readonly Dictionary<Renderer,Material[]> originalCoatings=new();
@@ -35,26 +31,27 @@ namespace Raid.Nereid
             Shader.SetGlobalFloat(Seabed,landing.y-1f);
             fixtures=Pivot(transform,"Exterior work lamps",Vector3.zero);
             iron=Finish("Cast pressure housing",new Color(.17f,.23f,.25f),.72f);
-            brass=Finish("Retaining collars",new Color(.53f,.34f,.13f),.63f);
-            blueLens=Finish("Opal work glass",new Color(.63f,.9f,1f),.15f,2.6f);
-            amberLens=Finish("Amber work glass",new Color(1f,.68f,.36f),.12f,2.8f);
+            collar=Finish("Retaining collars",new Color(.36f,.42f,.44f),.63f);
+            workGlass=Finish("Opal work glass",NereidPracticalBeam.WorkLightColour,.15f,2.1f);
             // Ship coordinates are in hull units (2 metres). The cage lamp hangs clear of the dock overhang.
             beams[0]=Fixture("Cargo cradle searchlight",new Vector3(10.41f,-.24f,-16.03f),landing+Vector3.up*.65f,
-                new Color(1f,.77f,.49f),amberLens,1890,27,42,60);
+                NereidPracticalBeam.WorkLightColour,workGlass,1890,27,42,60);
             cradle=beams[0].transform.parent;
             beams[1]=Fixture("Starboard approach flood",new Vector3(6.8f,-2.37f,-7.8f),transform.TransformPoint(new Vector3(9.8f,-8.62f,-7.3f)),
-                new Color(.68f,.87f,1f),blueLens,1550,23,43,67);
+                NereidPracticalBeam.WorkLightColour,workGlass,1550,23,43,67);
             beams[2]=Fixture("Stern return flood",new Vector3(6.8f,-2.37f,-19.7f),transform.TransformPoint(new Vector3(10.6f,-8.62f,-20.7f)),
-                new Color(1f,.81f,.59f),amberLens,1700,24,37,68);
+                NereidPracticalBeam.WorkLightColour,workGlass,1700,24,37,68);
+            if (!GetComponentInChildren<NereidWorkLightBank>(true))
+                fixtures.gameObject.AddComponent<NereidWorkLightBank>().sources = new[] { beams[0], beams[1], beams[2] };
             BuildWaterBeams();
             var cargo=beams[0];
             cargo.shadows=LightShadows.Hard;cargo.shadowNearPlane=.23f;cargo.shadowNormalBias=.18f;
             cargo.GetUniversalAdditionalLightData().additionalLightsShadowResolutionTier=UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierLow;
             BuildHullGuides();
             beams[3]=Fixture("Outer hatch wall wash",new Vector3(11.54f,2.02f,-15.49f),transform.TransformPoint(new Vector3(10.30f,.55f,-13.71f)),
-                new Color(1.0f,.72f,.47f),amberLens,225,11.5f,52,88);
+                NereidPracticalBeam.WorkLightColour,workGlass,225,11.5f,52,88);
             beams[4]=Fixture("Saddle-tank grazing light",new Vector3(9.53f,-.24f,-15.84f),transform.TransformPoint(new Vector3(7.50f,-.68f,-20.18f)),
-                new Color(.54f,.82f,1.0f),blueLens,1755,19,52,80);
+                NereidPracticalBeam.WorkLightColour,workGlass,1755,19,52,80);
             BuildExteriorDetail();
             for(int i=0;i<beams.Length;i++)baseRanges[i]=beams[i].range;
             initialized=true;
@@ -114,7 +111,7 @@ namespace Raid.Nereid
                             case "Nereid_Dark":  paint=new Color(.093f,.128f,.143f);metal=.30f;break;
                             case "Nereid_Grate": paint=new Color(.24f,.30f,.30f);metal=.38f;break;
                             case "Nereid_Trim":  paint=new Color(.321f,.392f,.393f);metal=.54f;break;
-                            case "Nereid_Ochre": paint=new Color(.61f,.39f,.15f);metal=.15f;break;
+                            case "Nereid_Ochre": paint=new Color(.4f,.447f,.47f);metal=.15f;break;
                             default: continue;
                         }
                         finish=new Material(shader){name=source.name+" marine finish",hideFlags=HideFlags.DontSave};
@@ -164,7 +161,7 @@ namespace Raid.Nereid
             var rim=new ReefGeometry();
             Ring(rim,.213f,.175f,.018f);
             for(int s=-1;s<=1;s+=2)Pipe(rim,new Vector3(-.163f,s*.082f,.185f),new Vector3(.163f,s*.082f,.185f),.011f);
-            Shape(head,"Bronze lens guard",rim,brass);
+            Shape(head,"Lens guard",rim,collar);
             var glass=new ReefGeometry();
             // The emitter is recessed behind a domed diffuser; the bronze
             // guards silhouette against it at grazing angles as the diver returns.
@@ -183,7 +180,7 @@ namespace Raid.Nereid
         {
             var carrier=new ReefGeometry();
             var hatch=new ReefGeometry();
-            var warm=Finish("Ceramic hatch guide",new Color(.95f,.63f,.35f),.16f,1.30f);
+            var warm=Finish("Ceramic hatch guide",NereidPracticalBeam.WorkLightColour,.16f,1.30f);
             // This bracket cantilevers from the solid header; the lamp grazes the sea-facing armour and leaves.
             carrier.Tube(new[]{new Vector3(10.28f,2.0f,-15.49f),new Vector3(10.48f,2.18f,-15.49f),new Vector3(11.54f,2.18f,-15.49f),new Vector3(11.54f,2.02f,-15.49f)},
                 new[]{.093f,.065f,.065f,.078f},Color.white,8);
@@ -296,23 +293,13 @@ namespace Raid.Nereid
             {
                 var light=beams[i];var tr=light.transform;
                 // The two grazing lights only cover the ship skin around the exterior airlock.
-                float distance=i<positions.Length?(nearby[i]?62:56):(nearby[i]?40:34);
+                float distance=i<waterBeams.Length?(nearby[i]?62:56):(nearby[i]?40:34);
                 bool active=camera!=null && (camera.transform.position-tr.position).sqrMagnitude<distance*distance;
                 if(active!=nearby[i]){light.enabled=active;nearby[i]=active;}
-                if(i>=positions.Length)continue;
+                if(i>=waterBeams.Length)continue;
                 if(waterBeams[i]!=null)waterBeams[i].enabled=scatter && active && light.isActiveAndEnabled;
-                float outer=Mathf.Cos(light.spotAngle*Mathf.Deg2Rad*.5f);
-                float inner=Mathf.Cos(light.innerSpotAngle*Mathf.Deg2Rad*.5f);
-                var pos=tr.position;var axis=tr.forward;var tint=light.color.linear;
-                float power=light.isActiveAndEnabled?light.intensity:0;
-                positions[i]=new Vector4(pos.x,pos.y,pos.z,1/(light.range*light.range));
-                directions[i]=new Vector4(axis.x,axis.y,axis.z,outer);
-                radiance[i]=new Vector4(tint.r*power,tint.g*power,tint.b*power,1/Mathf.Max(.001f,inner-outer));
             }
             PresentExteriorLamps(camera,underwater!=null && underwater.WaterBlend>.25f);
-            Shader.SetGlobalVectorArray(Positions,positions);
-            Shader.SetGlobalVectorArray(Directions,directions);
-            Shader.SetGlobalVectorArray(Radiance,radiance);
         }
 
         void OnEnable(){if(initialized && fixtures!=null)fixtures.gameObject.SetActive(true);}
@@ -326,8 +313,6 @@ namespace Raid.Nereid
                 if(beams[i]!=null)beams[i].enabled=false;
             }
             PresentExteriorLamps(null,false);
-            System.Array.Clear(radiance,0,radiance.Length);
-            Shader.SetGlobalVectorArray(Radiance,radiance);
         }
 
         void OnDestroy()

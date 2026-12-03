@@ -40,8 +40,8 @@ namespace Raid.Nereid.Editor
             steel=Mat("Pressure enamel",new Color(.105f,.19f,.205f),.46f,.31f);
             dark=Mat("Gunmetal frames",new Color(.028f,.045f,.051f),.52f,.25f);
             trim=Mat("Worn machined steel",new Color(.31f,.36f,.355f),.7f,.41f);
-            ochre=Mat("Muted equipment ochre",new Color(.58f,.35f,.105f),.24f,.28f);
-            cyan=Mat("Reservoir light diffuser",new Color(.18f,.56f,.59f),.25f,.37f,1.05f);
+            ochre=Mat("Muted equipment ochre",new Color(.37f,.407f,.425f),.24f,.28f);
+            cyan=Mat("Reservoir light diffuser",new Color(.8f,.84f,.86f),.25f,.37f,1.05f);
             glass=Flow("Pressure glass",new Color(.38f,.59f,.62f,.16f),new Color(.1f,.5f,.57f));
             tubeGlass=Flow("Process pipe pressure glass",new Color(.38f,.59f,.62f,.16f),new Color(.1f,.5f,.57f),CullMode.Back);
             feedGlass=Flow("Feeding pressure glass",new Color(.48f,.52f,.46f,.16f),new Color(.6f,.41f,.16f),CullMode.Back);

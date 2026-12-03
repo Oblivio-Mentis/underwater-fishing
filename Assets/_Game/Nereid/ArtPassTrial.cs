@@ -23,7 +23,10 @@ namespace Raid.Nereid
         {
             public string name, station, prop, workload;
             public int depth;
+            public float bottomClearance;
             public Vector3 feet, look;
+            // Relative to the observing diver: metres right, up and forward.
+            public Vector3[] crewOffsets;
             public bool shipLocal, benchmark, mantleSequence;
         }
         [Serializable] sealed class Sample
@@ -35,7 +38,7 @@ namespace Raid.Nereid
             public Vector3 eye, direction;
             public bool inside;
             public double gameMedianMs, gameP95Ms;
-            public int gameSamples, minimumOccupancy;
+            public int gameSamples, minimumOccupancy, presentedCpuSamples, presentedGpuSamples;
             public double frameMedianMs, frameP95Ms, cpuMedianMs, cpuP95Ms, gpuMedianMs, gpuP95Ms;
         }
         [Serializable] sealed class Result
@@ -163,8 +166,42 @@ namespace Raid.Nereid
             if(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
             {result.pipeline=urp.name;result.msaa=urp.msaaSampleCount;result.renderScale=urp.renderScale;}
             foreach(var mark in marks)yield return CaptureMark(mark);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-raid-shelf-lod") >= 0)
+                yield return CheckShelfDetail();
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-raid-transit-film")>=0)
                 yield return NereidTransitFilm.Record(world,eye,folder);
+        }
+
+        IEnumerator CheckShelfDetail()
+        {
+            // Isolated visual specimen. Use the same retained contact triangles the harpoon reads.
+            var fish = Instantiate(TripoSwimRig.Prefab("Bristlefish")).GetComponent<TripoSwimRig>();
+            try
+            {
+                fish.enabled = true;
+                var barycentric = Vector3.one / 3;
+                Vector3? contact = null;
+                foreach (float distance in new[] {2f, 160f, 2f})
+                {
+                    fish.transform.position = eye.transform.position + eye.transform.forward * distance;
+                    var expected = distance > 100 ? fish.distantSkin : fish.fullSkin;
+                    yield return Await("Owned camera selects " + expected.name, () => fish.skin.sharedMesh == expected, 3);
+                    if (!fish.TryContact(false, 0, barycentric, out var point, out var normal) || normal.sqrMagnitude < .5f)
+                        throw new InvalidOperationException("Lost the body contact surface across fish LODs.");
+                    if (contact.HasValue && Vector3.Distance(point, contact.Value) > .005f)
+                        throw new InvalidOperationException("The same harpoon hit moved relative to its bones after a LOD swap.");
+                    contact = point;
+                }
+                var floor = ProceduralReef.Active.Bed;
+                if (!floor || !floor.Raycast(new Ray(floor.bounds.center + Vector3.up * (floor.bounds.extents.y+2),
+                    Vector3.down), out _, floor.bounds.size.y+4))
+                    throw new InvalidOperationException("Generated seabed does not support a downward raycast.");
+                var coarse = FindObjectsByType<MeshRenderer>().Where(r => r.forceMeshLod == 1 &&
+                    r.enabled && r.TryGetComponent<MeshCollider>(out var c) && c.enabled && c.sharedMesh).ToArray();
+                if (coarse.Length == 0) throw new InvalidOperationException("No distant rock with active collision at this review mark.");
+                Debug.Log($"[Shelf review] Full ? distant ? full skin, stable harpoon anchor, seabed ray, {coarse.Length} coarse rock chunks with collision.");
+            }
+            finally { Destroy(fish.gameObject); }
         }
 
         IEnumerator CaptureMark(Mark mark)
@@ -179,9 +216,24 @@ namespace Raid.Nereid
             var hull=NereidVessel.Active.transform;
             Vector3 feet=mark.shipLocal?hull.TransformPoint(mark.feet):mark.feet;
             Vector3 look=mark.shipLocal?hull.TransformPoint(mark.look):mark.look;
+            if (mark.bottomClearance > 0f)
+            {
+                var bed = ProceduralReef.Active.Bed;
+                var top = new Vector3(feet.x, bed.bounds.max.y + 2f, feet.z);
+                if (!bed.Raycast(new Ray(top, Vector3.down), out var floor, bed.bounds.size.y + 4f))
+                    throw new InvalidOperationException("No seabed under " + mark.name);
+                feet.y = floor.point.y + mark.bottomClearance;
+            }
+            if (mark.workload == "school")
+            {
+                var schools = FindAnyObjectByType<NereidDecorativeShoals>();
+                if (!schools || !schools.TrySchoolPortrait(out feet, out look, out var members))
+                    throw new InvalidOperationException("No visible coastal shoal for the review");
+                Debug.Log($"[Shelf review] {members} fish, feet={feet:F3}, target={look:F3}");
+            }
             var inventory=owner.GetComponent<HarpoonTool>();
             int slot = mark.prop == "gloves" ? 1 : 0;
-            if (inventory.ActiveSlot != slot) inventory.SelectSlot(slot);
+            if (inventory.ActiveSlot != slot) inventory.DefenseFixtureSelect(slot);
             ShipConsole station=null;
             FishActor featured=null;
             if(!string.IsNullOrEmpty(mark.station))
@@ -190,7 +242,17 @@ namespace Raid.Nereid
                 look=station.screenAnchor.position;
                 feet=look-station.screenAnchor.forward*1.7f-Vector3.up*.6f;
             }
-            if(mark.prop=="crew")
+            if (mark.crewOffsets != null && mark.crewOffsets.Length > 0)
+            {
+                yield return Await("Dive partners joined", () => DiverMotor.ServerDivers.Count(
+                    d => d && !d.IsOwner && !d.IsDead) >= mark.crewOffsets.Length, 45);
+                var crew = DiverMotor.ServerDivers.Where(d => d && !d.IsOwner && !d.IsDead)
+                    .OrderBy(d => d.Owner.ClientId).ToArray();
+                var heading = Quaternion.LookRotation(look - (feet + Vector3.up * .6f));
+                for (int i = 0; i < mark.crewOffsets.Length; i++)
+                    crew[i].Teleport(feet + heading * mark.crewOffsets[i]);
+            }
+            else if(mark.prop=="crew")
             {
                 peer=DiverMotor.ServerDivers.FirstOrDefault(d=>d && !d.IsOwner);
                 if (!peer) throw new InvalidOperationException("Crew portrait requires an independent client.");
@@ -203,12 +265,18 @@ namespace Raid.Nereid
                 peer=DiverMotor.ServerDivers.FirstOrDefault(d=>d && !d.IsOwner);
                 if(peer)peer.Teleport(look+Vector3.left*.6f);
             }
-            else if(peer)peer.Teleport(hull.TransformPoint(new Vector3(2,.52f,-9)));
+            else
+            {
+                foreach (var diver in DiverMotor.ServerDivers)
+                    if (diver && !diver.IsOwner) diver.Teleport(hull.TransformPoint(new Vector3(2,.52f,-9)));
+            }
             owner.Teleport(feet);
             if(mark.prop=="ball")world.StageBallTrial(feet+Vector3.forward*.85f);
             if(mark.prop=="large")
             {
-                featured=FindObjectsByType<FishActor>().Single(f=>f.depthTier==mark.depth && f.SpeciesId=="Sailray");
+                featured = FishActor.ServerSchool.Where(f => f && f.depthTier == mark.depth && f.SpeciesId == "Sailray")
+                    .OrderBy(f => (f.transform.position - look).sqrMagnitude).FirstOrDefault();
+                if (!featured) throw new InvalidOperationException("The generated coast has no Sailray for this portrait.");
             }
             yield return null;
             owner.LookAtConsole(look);
@@ -251,7 +319,7 @@ namespace Raid.Nereid
                 if(!found)throw new InvalidOperationException("No first-hit ray to the featured fish at "+center);
                 owner.LookAtConsole(hit.point);
                 yield return new WaitForSecondsRealtime(.25f);
-                if(!inventory.QaFireOwned())throw new InvalidOperationException("The owned harpoon could not fire at the featured fish.");
+                if(!inventory.QaFireOwned(backgroundCapture: true))throw new InvalidOperationException("The owned harpoon could not fire at the featured fish.");
                 yield return Await("Physical hunt connects to the ray",()=>inventory.HookedFish==featured,3);
                 yield return new WaitForSecondsRealtime(.18f);
             }
@@ -270,7 +338,7 @@ namespace Raid.Nereid
                 yield return Await("Owned hand pose", () =>
                 {
                     if (inventory.ActiveSlot == slot) return true;
-                    inventory.SelectSlot(slot);
+                    inventory.DefenseFixtureSelect(slot);
                     return false;
                 }, 5);
                 yield return new WaitForSecondsRealtime(.55f);
@@ -304,6 +372,38 @@ namespace Raid.Nereid
                 yield return Await("Live assault group", () => world.threats.DefenseActorCount >= 2, 35);
             }
             if (mark.mantleSequence) yield return RecordMantle(mark);
+            if (mark.prop == "gosha")
+            {
+                if (!world.Team.goshaTamed)
+                    throw new InvalidOperationException("The Gosha portrait requires a save with the pet on board.");
+                var view = FindAnyObjectByType<GoshaView>();
+                yield return Await("Pet visible on deck", () => view && view.PetVisible, 8);
+                var pet = view.GetComponentInChildren<GoshaModel>();
+                var face = (pet.feelers[0].position + pet.feelers[1].position) * .5f;
+                var forward = Vector3.ProjectOnPlane(pet.creature.forward, Vector3.up).normalized;
+                Vector3 side = Vector3.Cross(Vector3.up, forward);
+                var cameraTarget = face + forward * 1.15f + side * .56f + Vector3.up * .5f;
+                owner.Teleport(cameraTarget - (eye.transform.position - owner.transform.position));
+                yield return null;
+                face = (pet.feelers[0].position + pet.feelers[1].position) * .5f;
+                owner.LookAtConsole(face);
+                yield return new WaitForEndOfFrame();
+            }
+            if (mark.crewOffsets != null && mark.crewOffsets.Length > 0)
+            {
+                int count = Mathf.RoundToInt(Shader.GetGlobalFloat("_NereidPeerLampCount"));
+                if (count < mark.crewOffsets.Length)
+                    throw new InvalidOperationException($"Only {count} companion lamps registered for {mark.name}.");
+                if (mark.name == "ledge-bow" && Environment.GetCommandLineArgs().Contains("-raid-inspect-crew-beams"))
+                {
+                    try
+                    {
+                        Shader.SetGlobalFloat("_NereidPeerLampCount", 0);
+                        UiQaProbe.CaptureArtView(Path.Combine(folder, mark.name + "-no-companion-scatter.png"));
+                    }
+                    finally { Shader.SetGlobalFloat("_NereidPeerLampCount", count); }
+                }
+            }
             CaptureImage(mark);
             var sample=new Sample{name=mark.name,depth=mark.depth,eye=eye.transform.position,direction=eye.transform.forward,inside=owner.IsInside};
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-game-timing") >= 0)
@@ -326,6 +426,10 @@ namespace Raid.Nereid
             if (mark.workload == "mill" && (!mill || !shoal || mill.processingLanes.Length != 4))
                 throw new InvalidOperationException("Missing four processing lanes");
             var frames = new List<double>();
+            var cpu = new List<double>();
+            var gpu = new List<double>();
+            var timings = new FrameTiming[1];
+            ulong lastStamp = 0;
             var endFrame = new WaitForEndOfFrame();
             int minimum = int.MaxValue;
             bool lastQualified = false;
@@ -340,6 +444,7 @@ namespace Raid.Nereid
                     if (!world.StartCatchWorks(first, batchSize)) throw new InvalidOperationException("Mill dispatch refused");
                     lastQualified = false;
                 }
+                FrameTimingManager.CaptureFrameTimings();
                 yield return endFrame;
                 double now = Time.realtimeSinceStartupAsDouble;
                 int occupancy = 0;
@@ -367,12 +472,23 @@ namespace Raid.Nereid
                 if (lastQualified && qualified)
                 {
                     frames.Add((now-previous)*1000);
+                    if (FrameTimingManager.GetLatestTimings(1, timings) > 0 &&
+                        timings[0].frameStartTimestamp > lastStamp)
+                    {
+                        lastStamp = timings[0].frameStartTimestamp;
+                        if (timings[0].cpuFrameTime > 0) cpu.Add(timings[0].cpuFrameTime);
+                        if (timings[0].gpuFrameTime > 0) gpu.Add(timings[0].gpuFrameTime);
+                    }
                     minimum = Mathf.Min(minimum, occupancy);
                 }
                 previous = now;
                 lastQualified = qualified;
             }
             if (frames.Count < 30) throw new InvalidOperationException("Too few representative frames at "+mark.name+": "+frames.Count);
+            if (cpu.Count > 0) (sample.cpuMedianMs, sample.cpuP95Ms) = Distribution(cpu);
+            if (gpu.Count > 0) (sample.gpuMedianMs, sample.gpuP95Ms) = Distribution(gpu);
+            sample.presentedCpuSamples = cpu.Count;
+            sample.presentedGpuSamples = gpu.Count;
             sample.gameSamples = frames.Count;
             sample.minimumOccupancy = minimum;
             (sample.gameMedianMs, sample.gameP95Ms) = Distribution(frames);

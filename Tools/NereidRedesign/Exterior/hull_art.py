@@ -231,6 +231,5 @@ def production():
         hand="Port" if s<0 else "Starboard"
         side_hull(parts,s,hand);machinery(parts,s,hand)
     command(parts); containment(parts); dock(parts)
-    exposed_mantle(parts)
     for s in [-1,1]:upper_skin(parts,s,"Port" if s<0 else "Starboard")
     return parts
