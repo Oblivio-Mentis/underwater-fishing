@@ -1,0 +1,66 @@
+4,73 ready owner=0 players=1
+7,45 hint 01
+7,84 OK new diver has no confirmed first catch
+9,06 hint
+9,36 OK pause hides guidance
+9,75 OK in-game settings toggle
+9,76 OK reset requires confirmation
+9,96 hint 02
+11,56 hint
+11,99 OK busy airlock does not request another button press
+18,97 OK real sea gate opened after flooding
+18,97 OK shelf contains a free solo species
+23,19 hint 03
+24,06 hint
+24,64 hint 05
+24,86 OK authoritative harpoon hit
+24,87 catch id=5428473608291017369 mode=Struggling/HookShock line=3,93 contact=3,42 stamina=12,00 tension=0,00 hold=False/True/False slack=True blocked=False/False oxygen=232,8
+25,76 hint
+25,87 hint 05
+26,89 catch id=5428473608291017369 mode=Struggling/Lateral line=5,65 contact=5,64 stamina=12,00 tension=0,00 hold=False/True/False slack=False blocked=False/False oxygen=230,8
+28,95 catch id=5428473608291017369 mode=Struggling/Lateral line=7,62 contact=7,62 stamina=12,00 tension=0,00 hold=False/True/False slack=False blocked=False/False oxygen=228,7
+29,55 hint
+29,96 hint 06
+30,96 catch id=5428473608291017369 mode=Struggling/Surge line=7,78 contact=8,23 stamina=11,08 tension=0,20 hold=True/True/True slack=False blocked=False/False oxygen=226,7
+32,99 catch id=5428473608291017369 mode=Struggling/Lateral line=7,63 contact=7,65 stamina=9,53 tension=0,19 hold=True/True/False slack=False blocked=False/False oxygen=224,7
+35,01 catch id=5428473608291017369 mode=Struggling/SurgeWindup line=4,07 contact=4,10 stamina=7,53 tension=0,37 hold=True/True/True slack=False blocked=False/False oxygen=222,7
+37,04 catch id=5428473608291017369 mode=Struggling/Surge line=3,79 contact=3,77 stamina=5,09 tension=0,23 hold=True/True/False slack=False blocked=False/False oxygen=220,7
+39,01 OK confirmed fish 5428473608291017369 landed in slot 1, last=5428473608291017369 hooked= mode=Transported line=0,00 oxygen=218,7
+39,01 OK fish physically landed in inventory
+39,13 hint
+39,55 hint 07
+42,12 hint
+42,54 hint 08
+43,44 OK real cage deposit
+43,49 hint
+43,92 hint 09
+44,80 hint
+45,21 hint 10
+55,64 OK one catch delivered and shared hoist recognised by its owner
+56,57 hint
+56,99 OK busy airlock does not request another button press
+64,41 OK real deck gate opened after draining
+64,70 hint 11.monitor
+66,52 hint
+66,94 hint 12.kraken
+71,01 hint
+71,42 hint 12
+74,68 hint
+75,10 hint 20.personal
+79,17 hint
+79,59 hint 20.team
+82,93 hint
+83,35 hint 23.current
+87,42 hint
+87,84 hint 23.locked
+91,17 OK underfed raid starts
+91,33 hint
+91,59 hint D01.Exit
+102,26 hint
+102,68 hint D05
+105,14 hint
+106,01 hint D06.Exit
+107,37 hint
+110,42 hint D07
+113,19 OK raid preserved fishing progress
+113,19 PASS

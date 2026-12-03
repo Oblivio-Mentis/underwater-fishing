@@ -1,0 +1,49 @@
+7,26 ready owner=0 players=1
+7,26 OK authored tutorial catalogue loaded
+7,77 viewport (1152.00, 648.00)
+7,77 OK requested aspect ratio applied
+7,78 OK safe arrow (1.00, 0.00, 0.00) at (0.97, 0.50)
+7,79 OK horizontal edge
+7,80 OK safe arrow (-1.00, 0.00, 0.00) at (0.03, 0.50)
+7,80 OK horizontal edge
+7,81 OK safe arrow (0.00, 1.00, 0.00) at (0.50, 0.94)
+7,81 OK vertical edge
+7,82 OK safe arrow (0.00, -1.00, 0.00) at (0.50, 0.06)
+7,82 OK vertical edge
+7,84 OK safe arrow (0.00, 0.00, -1.00) at (0.97, 0.50)
+7,84 OK behind the player
+7,85 OK safe arrow (0.00, 0.00, 1.00) at (0.50, 0.53)
+7,85 OK visible target clears the crosshair
+8,35 viewport (960.00, 720.00)
+8,35 OK requested aspect ratio applied
+8,37 OK safe arrow (1.00, 0.00, 0.00) at (0.97, 0.50)
+8,37 OK horizontal edge
+8,38 OK safe arrow (-1.00, 0.00, 0.00) at (0.03, 0.50)
+8,38 OK horizontal edge
+8,40 OK safe arrow (0.00, 1.00, 0.00) at (0.50, 0.96)
+8,40 OK vertical edge
+8,41 OK safe arrow (0.00, -1.00, 0.00) at (0.50, 0.04)
+8,41 OK vertical edge
+8,42 OK safe arrow (0.00, 0.00, -1.00) at (0.97, 0.50)
+8,42 OK behind the player
+8,44 OK safe arrow (0.00, 0.00, 1.00) at (0.50, 0.52)
+8,44 OK visible target clears the crosshair
+8,94 viewport (1600.00, 720.00)
+8,94 OK requested aspect ratio applied
+8,96 OK safe arrow (1.00, 0.00, 0.00) at (0.97, 0.50)
+8,96 OK horizontal edge
+8,97 OK safe arrow (-1.00, 0.00, 0.00) at (0.03, 0.50)
+8,97 OK horizontal edge
+8,98 OK safe arrow (0.00, 1.00, 0.00) at (0.50, 0.94)
+8,98 OK vertical edge
+9,00 OK safe arrow (0.00, -1.00, 0.00) at (0.50, 0.06)
+9,00 OK vertical edge
+9,01 OK safe arrow (0.00, 0.00, -1.00) at (0.97, 0.50)
+9,01 OK behind the player
+9,03 OK safe arrow (0.00, 0.00, 1.00) at (0.50, 0.53)
+9,03 OK visible target clears the crosshair
+11,78 hint 01
+11,79 OK tutorial CPU marker registered
+12,26 OK captured stationary gameplay frames
+12,26 CPU samples 180, median 10,5 us, p95 15,9 us
+12,26 PASS

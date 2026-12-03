@@ -1,0 +1,9 @@
+5,14 ready owner=0 players=2
+48,86 OK receiving aid did not award the rescuer's lesson to its target
+48,86 OK the first player's hook leaves the second player's local lesson untouched
+49,30 hint Radar
+49,53 wait for CoopFish.Reels
+49,64 hint
+50,06 hint CoopFish.Reels
+50,06 OK visible target for CoopFish.Reels
+55,08 PASS
