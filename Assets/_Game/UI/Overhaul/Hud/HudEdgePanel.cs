@@ -53,7 +53,8 @@ namespace Raid.UI
             cargoProgress = true;
             return this;
         }
-        public bool Empty => string.IsNullOrEmpty(first.label) && string.IsNullOrEmpty(note);
+        public bool Empty => string.IsNullOrEmpty(first.label) && string.IsNullOrEmpty(second.label) &&
+            string.IsNullOrEmpty(third.label) && string.IsNullOrEmpty(note);
         public HudHint(Mark symbol, HudBinding first = default, HudBinding second = default, HudBinding third = default, string note = null) : this()
         { this.symbol = symbol; this.first = first; this.second = second; this.third = third; this.note = note; }
     }
@@ -69,10 +70,17 @@ namespace Raid.UI
         public RectTransform[] rows;
         Canvas canvas;
 
+        readonly float[] keyWidths = new float[3];
+
         public void Initialize()
         {
             canvas = GetComponentInParent<Canvas>();
-            foreach (var key in keys) key.Initialize();
+            for (int i = 0; i < keys.Length; i++)
+            {
+                keys[i].Initialize();
+                labels[i].alignment = TextAlignmentOptions.MidlineLeft;
+            }
+            note.alignment = TextAlignmentOptions.MidlineLeft;
         }
 
         internal void Show(HudHint hint, bool visible)
@@ -80,50 +88,75 @@ namespace Raid.UI
             visible &= !hint.Empty;
             Active(this, visible);
             if (!visible) return;
-            float width = Mathf.Min(700f, safe.rect.width * .53f);
-            float top = ProcessingReceiptHud.TopInset(App);
-            if (App.processingReceipt.HasReceipt) top += ProcessingReceiptHud.ReceiptHeight;
-            var anchor = new Vector2(.5f, 1f);
-            UiKit.Place(Root, anchor, anchor, new Vector2(0, -top), new Vector2(width, 120));
-            Root.localScale = Vector3.one;
-            Active(symbol, false);
-            float offset = 0;
-            void Row(int index, HudBinding binding)
+
+            float scale = ReadableScale(canvas);
+            Root.localScale = Vector3.one * scale;
+            float width = Mathf.Clamp(safe.rect.width * .39f / scale, 202, 342);
+            float column = 0;
+            for (int i = 0; i < rows.Length; i++)
             {
+                var binding = i == 0 ? hint.first : i == 1 ? hint.second : hint.third;
                 bool show = !string.IsNullOrEmpty(binding.label);
-                Active(rows[index], show);
-                if (!show) return;
-                Active(keys[index], false);
-                AtTop(rows[index], 0, -offset, width, 30);
-                var label = labels[index];
-                AtTop(label.rectTransform, 0, 0, width, 30);
-                label.alignment = TextAlignmentOptions.Center;
-                label.color = Color.white;
-                string key = binding.key switch
-                {
-                    Key.Left or Key.LiftLeft => "ЛКМ", Key.Right => "ПКМ", Key.One => "1",
-                    Key.Wheel => "Колесо", Key.None => "", _ => binding.key.ToString()
-                };
-                key = HudKeyLabel.For(binding.action ?? (index == 0 ? hint.inputAction : null), key);
-                Set(label, key.Length == 0 ? binding.label : key + "  ·  " + binding.label);
-                offset += 30;
+                Active(rows[i], show);
+                if (!show) continue;
+                keyWidths[i] = keys[i].Set(binding.key, binding.action ?? (i == 0 ? hint.inputAction : null));
+                Active(keys[i], keyWidths[i] > 0);
+                column = Mathf.Max(column, keyWidths[i]);
+                Set(labels[i], binding.label);
             }
-            Row(0, hint.first); Row(1, hint.second); Row(2, hint.third);
-            Active(note, !string.IsNullOrEmpty(hint.note));
-            if (note.gameObject.activeSelf)
+
+            AtTop(symbol.rectTransform, 8, -9, 28, 28);
+            symbol.sprite = DiveInstruments.Art(hint.symbol);
+            symbol.color = hint.caution ? UiTheme.Amber : UiTheme.Cyan;
+            float top = 9;
+            float rowWidth = width - 54;
+            for (int i = 0; i < rows.Length; i++)
             {
-                note.alignment = TextAlignmentOptions.Center;
-                note.color = Color.white;
-                AtTop(note.rectTransform, 0, -offset, width, 42);
+                if (!rows[i].gameObject.activeSelf) continue;
+                float inset = keyWidths[i] > 0 ? column + 9 : 0;
+                float height = FitText(labels[i], inset, 0, rowWidth - inset, 32);
+                AtTop(rows[i], 44, -top, rowWidth, height);
+                if (keyWidths[i] > 0)
+                    AtTop(keys[i].rectTransform, 0, 0, keyWidths[i], 32);
+                top += height + 2;
+            }
+
+            bool hasNote = !string.IsNullOrEmpty(hint.note);
+            Active(note, hasNote);
+            if (hasNote)
+            {
                 Set(note, hint.note);
-                offset += 42;
+                top += FitText(note, 44, -top, rowWidth, 25);
             }
             Active(track, hint.progress > 0);
             if (hint.progress > 0)
             {
-                AtTop(track.rectTransform, width * .25f, -offset, width * .5f, 4);
+                AtTop(track.rectTransform, 44, -top, rowWidth - 6, 5);
                 Fraction(progress, hint.progress);
+                top += 8;
             }
+
+            // Both the legacy cargo card and the dive chart can occupy the lower right.
+            float bottom = Mathf.Max(32, Mathf.Max(TopOf(App.hud.cargoPanel), TopOf(App.hud.instruments.navigation)));
+            float heightTotal = Mathf.Max(47, top + 7);
+            bottom = Mathf.Clamp(bottom, 0, Mathf.Max(0, safe.rect.height - heightTotal * scale - 8));
+            UiKit.Place(Root, Vector2.right, Vector2.right, new Vector2(-24, bottom), new Vector2(width, heightTotal));
+        }
+
+        static float FitText(TMP_Text text, float x, float y, float width, float minimumHeight)
+        {
+            var rect = text.rectTransform;
+            AtTop(rect, x, y, width, rect.sizeDelta.y);
+            float height = Mathf.Max(minimumHeight, Mathf.Ceil(text.preferredHeight) + 4);
+            rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+            return height;
+        }
+
+        float TopOf(RectTransform panel)
+        {
+            if (!panel || !panel.gameObject.activeInHierarchy) return 0;
+            var top = panel.TransformPoint(new Vector3(0, panel.rect.yMax, 0));
+            return safe.InverseTransformPoint(top).y - safe.rect.yMin + 22;
         }
 
         internal static float ReadableScale(Canvas canvas) => Mathf.Clamp(.76f / Mathf.Max(.1f, canvas.scaleFactor), 1, 1.75f);

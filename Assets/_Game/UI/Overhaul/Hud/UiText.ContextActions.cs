@@ -46,7 +46,7 @@ namespace Raid.UI
             var rig=tool.CarriedInvention;
             if(rig!=null)
             {
-                var stow=tool.CanStowCarriedInvention(rig,out _)?new HudBinding(Key.R,"Убрать в карман"):default;
+                var stow=tool.CanStowCarriedInvention(rig,out _)?new HudBinding(Key.R,"Убрать в карман",tool.ReleaseBinding):default;
                 string label=TechCatalog.Find(rig.kind)?.title ?? "Корзина улова";
                 var place=rig.operatorId!=player.OwnerId?default:rig.kind=="charge"
                     ?new HudBinding(Key.Left,"Бросить")
@@ -153,10 +153,10 @@ namespace Raid.UI
             bool raidNearby=c.DefendingReservoir && (c.Threats.WavePosition-player.transform.position).sqrMagnitude<15*15;
             if(raidNearby || !player.IsInside && HudWarnings.AttackNearby(c))
             {
-                if(tool.HarpoonInHands)return new(Mark.Jaw,new(Key.Left,"Выстрелить в хищника"),new(Key.Right,"Прицелиться"));
-                if(tool.OwnsHarpoon)return new(Mark.Spear,new(Key.One,"Взять гарпун"));
+                if(tool.HarpoonInHands)return new(Mark.Jaw,new(Key.Left,"Выстрелить в хищника",tool.FireBinding),new(Key.Right,"Прицелиться"));
+                if(tool.OwnsHarpoon)return new(Mark.Spear,new(Key.One,"Взять гарпун",tool.FirstSlotBinding));
             }
-            if(tool.HarpoonInHands)return new HudHint(Mark.Spear,new(Key.Left,"Выстрелить"),new(Key.Right,"Прицелиться"),kind==DroppedKind.Harpoon?new(Key.Q,"Выбросить"):default){idle=true};
+            if(tool.HarpoonInHands)return new HudHint(Mark.Spear,new(Key.Left,"Выстрелить",tool.FireBinding),new(Key.Right,"Прицелиться"),kind==DroppedKind.Harpoon?new(Key.Q,"Выбросить"):default){idle=true};
             string orders=world.GoshaTrainingHint(player);
             if(!string.IsNullOrEmpty(orders))return Training(world,orders);
             return default;
