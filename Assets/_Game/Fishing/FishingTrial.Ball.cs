@@ -115,6 +115,8 @@ namespace Raid
                 "Water retrieval did not place the ball in the normal inventory.");
             Check("Submerged owner retrieved the same loose ball and retained it in numbered slot 3.");
 
+            yield return Shot("ball-in-pocket.png");
+
             Phase("Drop the held ball, then drop a loaded harpoon");
             long gunId=host.HarpoonId;
             Require(gunId>0 && host.RequestDropSelected(),"Q did not accept the selected hand-held ball.");
