@@ -42,13 +42,14 @@ namespace Raid.Nereid
             await LockMove("Leave the pressure station",chamber.transform.InverseTransformPoint(owner.transform.position).x,0,1.18f);
             await LockMove("Approach open sea sill",7.65f,0,1.18f);
             await LockMove("Swim across outer door",10.02f,0,1.21f);
-            await LockMove("Ocean muster "+rank,rank==0?22.6f:25.6f,(rank-1.5f)*1.77f,1.68f);
+            // Remain in the boarding approach, before the procedural seabed beyond the stern.
+            await LockMove("Ocean muster "+rank,rank==0?14.8f:16.5f,(rank-1.5f)*1.77f,2.4f);
             if(chamber.Contains(owner.transform.position) || owner.IsInside)throw new InvalidOperationException("The diver did not leave the wet chamber. "+this);
         }
 
         async Awaitable ReturnToLock(int rank)
         {
-            await LockMove("Align with the sea gate from open water",22.6f,0,1.55f);
+            await LockMove("Align with the sea gate from open water",14.8f,0,2.4f);
             await LockMove("Approach from sea",10.05f,0,1.2f);
             await LockMove("Return across sea sill",7.39f,0,1.20f);
             await ChamberBerth(rank,true);

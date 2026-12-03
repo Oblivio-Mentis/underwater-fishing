@@ -224,12 +224,15 @@ namespace Raid.Nereid
                 UiRoot.Instance.Page!=UiPage.SkillTree || !ShipConsole.CanUseKind(owner,ShipConsoleKind.SkillTree))
             {if(Now>deadline)throw new InvalidOperationException("Physical or server monitor sight failed. "+this);owner.TourDrive(Vector3.zero,face.position);await Tick();}
             state.monitorServerSight=true;
-            var button=UiRoot.Instance.GetComponentsInChildren<UnityEngine.UI.Button>()
-                .First(b=>b && b.isActiveAndEnabled && b.name=="Sector0");
-            var point=UiQaProbe.ReticleTarget(button);
-            await Look("Aim at harpoon skill sector",point,.65f);
-            if(!UiRoot.Instance.QaClickReticle())throw new InvalidOperationException("Reticle failed to activate the physical sector. "+this);
-            await Until(()=>UiRoot.Instance.GetComponentsInChildren<UI.SkillPurchaseButton>().Any(b=>b && b.isActiveAndEnabled),3);
+            var tree=UiRoot.Instance.skills;
+            foreach (var step in new[]{"Open personal upgrades","Open harpoon branch"})
+            {
+                var button=tree.categories[0].button;
+                await Look(step,UiQaProbe.ReticleTarget(button),.65f);
+                if(!UiRoot.Instance.QaClickReticle())throw new InvalidOperationException(step+" through monitor reticle failed. "+this);
+                await Until(()=>tree.hubBack.gameObject.activeInHierarchy || tree.branchPage.gameObject.activeInHierarchy,3);
+            }
+            await Until(()=>tree.branchPage.gameObject.activeInHierarchy && tree.graph.GetComponentInChildren<UiSkillNodeView>(),3);
             state.monitorClicked=true;
             UiQaProbe.CapturePeerCamera(Path.Combine(folder,"physical-monitor.png"),960);
             await Walk("Leave workshop through same door",2.05f,-9.94f);
@@ -250,13 +253,13 @@ namespace Raid.Nereid
 
         async Awaitable VisitBridge()
         {
-            await Walk("Companionway foot",-.75f,-14.45f);
+            await Walk("Companionway foot",-2.58f,-14.45f);
             await Walk("Climb bridge stairs",-2.58f,-25.06f,5.32f);
             if(state.local.y<4.65f)throw new InvalidOperationException("Bridge stair did not gain deck height. "+this);
             await Walk("Bridge landing",-2.58f,-26.05f,5.32f);
             await Look("Panoramic navigation watch",hull.TransformPoint(new(.25f,6.19f,-35)),1.55f);
             await Walk("Stair return",-2.58f,-24.92f,5.32f);
-            await Walk("Descend companionway",-.75f,-14.41f);
+            await Walk("Descend companionway",-2.58f,-14.41f);
             await Walk("Cross to starboard side of hall",.77f,-14.12f);
         }
     }
