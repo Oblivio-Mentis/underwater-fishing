@@ -156,16 +156,27 @@ namespace Raid
                     Check(world.Team.tank.Count(x=>x.id==fish.id && x.species==fish.species)==1 && cage.ModelFor(fish.id)==original[fish.id],
                         "Original "+fish.species+" #"+fish.id+" uses the exact same visible model in the aquarium.");
                 var rail=vessel.authoredRail;
-                Vector3 tankCenter=rail && rail.aquarium?rail.aquarium.position:vessel.transform.TransformPoint(new Vector3(0,1.54f,-3));
-                await Until(()=>stock.All(catchItem=>
+                var field = vessel.GetComponentInChildren<DefenseFieldView>(true);
+                Vector3 tankCenter = field ? field.transform.TransformPoint(Vector3.down * field.DepthBelowCenter * .45f)
+                    : rail && rail.aquarium ? rail.aquarium.position : vessel.transform.TransformPoint(new Vector3(0,1.54f,-3));
+                bool InWater(Vector3 point)
                 {
-                    var model=cage.ModelFor(catchItem.id);
-                    if(model==null || !model.gameObject.activeInHierarchy || !model.GetComponent<Renderer>().enabled)return false;
-                    if(rail && rail.aquarium) return rail.InsideAquarium(model.position);
-                    var delta=model.position-tankCenter;
-                    return Mathf.Abs(delta.y)<1.60f && Vector2.SqrMagnitude(new Vector2(delta.x,delta.z))<6.25f;
-                }),"All four visible models remain inside the glass tank as the cage returns",1.4f);
-                report.Checks.Add("All four active meshes remain in the aquarium while the lift returns.");
+                    if (field) return field.ContainsWorld(point);
+                    if (rail && rail.aquarium) return rail.InsideAquarium(point);
+                    var delta = point - tankCenter;
+                    return Mathf.Abs(delta.y)<1.60f && new Vector2(delta.x,delta.z).sqrMagnitude<6.25f;
+                }
+                await Until(()=>stock.All(item =>
+                {
+                    var model = cage.ModelFor(item.id);
+                    if (!model || !model.gameObject.activeInHierarchy || !InWater(model.position)) return false;
+                    var skin = model.GetComponent<TripoSwimRig>();
+                    Renderer body = skin ? skin.skin : model.GetComponent<MeshRenderer>();
+                    return body && body.enabled && body.gameObject.activeInHierarchy && InWater(body.bounds.center);
+                }),"All four visible bodies enter the authored reservoir enclosure as the cage returns",2f);
+                report.Checks.Add("All four active fish bodies are inside the reservoir while the lift returns.");
+                if (field) host.Teleport(field.transform.TransformPoint(new Vector3(field.radii.x + 3f,
+                    -field.DepthBelowCenter*.4f, 0)) - Vector3.up*.6f);
                 host.LookAtConsole(tankCenter);
                 await Awaitable.WaitForSecondsAsync(.70f);
                 ShootFrame("08-aquarium.png");
@@ -179,8 +190,9 @@ namespace Raid
                     var sample=species.ToCargo(cabinCatch);
                     Check(world.Team.LoadCargo(sample,world.progression),"A separate catch is ready to test the cabin hoist.");
                     var face=internalSwitch.screenAnchor;
-                    host.Teleport(face.position-face.forward*1.35f-Vector3.up*.6f);
-                    host.LookAtConsole(face.position);
+                    var cap = internalSwitch.dispatchButton.palmContact ? internalSwitch.dispatchButton.palmContact.position : face.position;
+                    host.Teleport(cap-face.forward*1.52f-Vector3.up*.6f);
+                    host.LookAtConsole(cap);
                     await Until(()=>ShipConsole.ResolveSight(host,camera)==internalSwitch,"Cabin diver can target the actual hoist cap");
                     int prior=internalSwitch.dispatchButton.PressCount;
                     Check(UiRoot.Instance.QaClickReticle(),"Cabin hoist responds to the owned pointer.");
