@@ -530,6 +530,8 @@ namespace Raid
             },"a remora attaches before its supporting field breaks",14);
             d.DefenseFixtureSetIntegrity(0);
             report.Check(d.Defense.breached && team.ongoingDefense.lossLimit>0 && team.tank.Count==20,"A breach opens theft without instantly removing stock.");
+            report.Check(team.ongoingDefense.remainingCarriers>=d.defenseTuning.minimumTheftSchool,
+                "The full theft school rushes the tank together on the breach tick.");
             WatchField(host,d,d.Defense.impactPoint,10);
             await Awaitable.WaitForSecondsAsync(.16f);
             UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,"05-shield-collapse.png"));
@@ -542,7 +544,7 @@ namespace Raid
                 {
                     var actor=d.DefenseActorAt(i);
                     if(actor.pose==AttackerPose.Snatch)sawSnatch=true;
-                    if(actor.stolenId<=0)continue;
+                    if(actor.stolenId<=0 || actor.accompanyingFish is not {Length:>0})continue;
                     carrier=actor.id;
                     return true;
                 }
@@ -579,7 +581,7 @@ namespace Raid
                 "the watched thief has sprinted away from the mouth of the cargo bay",5);
             report.Check(true,"The carrier accelerates away and remains while a diver watches it.");
             d.BlastDefense(TrackCarrier(),.20f,180);
-            await Wait(()=>d.Defense.returned>0,"a defeated carrier returns its held fish",10);
+            await Wait(()=>d.Defense.returned>=2,"a defeated carrier returns its whole bite",10);
             report.recovered=d.Defense.returned;
             // The crew just finished watching the first thief. Regroup inside so the
             // escape check for the second thief has an explicitly unwatched lane.

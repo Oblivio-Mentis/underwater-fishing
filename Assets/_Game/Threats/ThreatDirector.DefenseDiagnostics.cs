@@ -172,7 +172,7 @@ namespace Raid
         {
             foreach(var actor in attackers)
             {
-                if(actor.data.id!=id || actor.catchItem==null)continue;
+                if(actor.data.id!=id || actor.haul==null)continue;
                 position=actor.data.position;
                 return true;
             }

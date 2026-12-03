@@ -54,7 +54,9 @@ namespace Raid
             public Vector3 goal, waypoint, pathGoal, exit, fleeGoal;
             public Vector3? stockApproach;
             public DiverMotor target;
-            public CatchItem catchItem;
+            public List<CatchItem> haul;
+            public int fishToSnatch;
+            public Vector3 stockPickup;
             public CapsuleCollider collider;
             public Collider[] hitShapes;
             public CharacterController captiveController;
@@ -699,7 +701,7 @@ namespace Raid
 
         bool TickBreachPursuit(DefenseAttacker a,float dt)
         {
-            if(a.breachPursuitUsed || a.catchItem!=null || a.data.kind!=DefenseSpecies.Abductor ||
+            if(a.breachPursuitUsed || a.haul!=null || a.data.kind!=DefenseSpecies.Abductor ||
                 !a.breachPursuit && DefenseAge>8)return false;
             if(!EligibleVictim(a.target) || !a.target.CanBeRaidCaptive)
                 a.target=ChooseDefenseVictim(a,SquidDetectionRange);
@@ -1364,18 +1366,18 @@ namespace Raid
 
         void TickWithdrawal(int index,DefenseAttacker a,float dt)
         {
-            if(a.catchItem!=null)
+            if(a.haul!=null)
             {
                 TickDefenseEscape(index,a,dt,true);
                 return;
             }
-            bool canCarry=Defense.breached && a.data.kind is DefenseSpecies.Thief or DefenseSpecies.Stalker or DefenseSpecies.Abductor;
+            bool canCarry=Defense.breached && a.fishToSnatch>0;
             if(canCarry && a.data.pose!=AttackerPose.Retreat &&
                 (DefenseAge<defenseTuning.theftSeconds || a.data.pose==AttackerPose.Snatch) &&
-                activeRaid.lost+activeRaid.inTransit.Count<activeRaid.lossLimit)
+                activeRaid.UnclaimedFish>0)
             {
                 a.seekingStock=true;
-                var pickup=TheftPickup();
+                var pickup=a.stockPickup;
                 if(a.data.pose==AttackerPose.Snatch)
                 {
                     float age=(float)(DefenseClock-a.data.poseAt);
@@ -1385,10 +1387,22 @@ namespace Raid
                             Steer(a,a.goal,a.card.burstSpeed*.55f,dt,true);
                         return;
                     }
-                    a.catchItem=RaidWorld.Instance.TakeDefenseCatch();
-                    if(a.catchItem==null){SetPose(a,AttackerPose.Retreat,0);return;}
-                    a.data.stolenId=a.catchItem.id;
-                    a.data.stolenSpecies=a.catchItem.species;
+                    int bite=a.fishToSnatch;
+                    // With three fish left, take all three rather than leave a lone fish for a second bite.
+                    if(bite==2 && activeRaid.UnclaimedFish==3 && defenseTuning.maximumFishPerBite>=3)bite=3;
+                    a.haul=RaidWorld.Instance.TakeDefenseCatch(bite);
+                    if(a.haul==null){SetPose(a,AttackerPose.Retreat,0);return;}
+                    a.data.stolenId=a.haul[0].id;
+                    a.data.stolenSpecies=a.haul[0].species;
+                    // Show the fish protruding on either side of the jaws. Keep the
+                    // complete, individually identified catch on the authority.
+                    int visibleExtras=Mathf.Min(2,a.haul.Count-1);
+                    if(visibleExtras>0)
+                    {
+                        a.data.accompanyingFish=new CarriedFish[visibleExtras];
+                        for(int i=0;i<visibleExtras;i++)
+                            a.data.accompanyingFish[i]=new CarriedFish{id=a.haul[i+1].id,species=a.haul[i+1].species};
+                    }
                     a.data.stolenAt=DefenseClock;
                     SetPose(a,AttackerPose.Carry,0);
                     return;
@@ -1398,7 +1412,7 @@ namespace Raid
                 Vector3 facing=(pickup-a.data.position).normalized;
                 float mouthReach=.8f*a.data.scale;
                 Vector3 poised=pickup-facing*(mouthReach+.53f);
-                if(!Steer(a,a.stockApproach??poised,a.card.speed,dt,true))return;
+                if(!Steer(a,a.stockApproach??poised,Mathf.Lerp(a.card.speed,a.card.burstSpeed,.7f),dt,true))return;
                 if(a.stockApproach.HasValue){a.stockApproach=null;a.nextRoute=0;return;}
                 a.data.snatchPoint=pickup;
                 a.goal=pickup-facing*mouthReach;
@@ -1449,19 +1463,6 @@ namespace Raid
             var world=RaidWorld.Instance;
             ReleaseVictim(a);
             ClearHooks(a,false);
-            if(a.catchItem!=null)
-            {
-                if(fled)
-                {
-                    world.LoseDefenseCatch(a.catchItem);
-                    var lost=Defense;lost.lost=activeRaid.lost;defenseState.Value=lost;
-                }
-                else
-                {
-                    world.RecoverDefenseCatch(a.catchItem,true);
-                    var recovered=Defense;recovered.returned++;defenseState.Value=recovered;
-                }
-            }
             if(activeRaid.breached && (a.data.kind is DefenseSpecies.Thief or DefenseSpecies.Stalker or DefenseSpecies.Abductor))
                 activeRaid.remainingCarriers=Mathf.Max(0,activeRaid.remainingCarriers-1);
             activeRaid.spent=Mathf.Min(activeRaid.budget,activeRaid.spent+a.cost);
@@ -1471,7 +1472,15 @@ namespace Raid
             defenseState.Value=stateCopy;
             if(a.collider)Destroy(a.collider.gameObject);
             attackers.RemoveAt(index);
-            if(world.ArchiveDefense() && loot)world.CreateDefenseCatch(a.data.kind,a.data.position,a.data.forward,catcher,
+            bool saved=a.haul!=null?world.ResolveDefenseCatch(a.haul,fled):world.ArchiveDefense();
+            if(a.haul!=null)
+            {
+                var result=Defense;
+                result.lost=activeRaid.lost;
+                result.returned=activeRaid.Recovered;
+                defenseState.Value=result;
+            }
+            if(saved && loot)world.CreateDefenseCatch(a.data.kind,a.data.position,a.data.forward,catcher,
                 blastOrigin,blastRadius,fallFromShield);
         }
 

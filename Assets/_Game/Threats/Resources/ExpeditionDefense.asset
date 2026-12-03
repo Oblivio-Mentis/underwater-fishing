@@ -19,7 +19,9 @@ MonoBehaviour:
   theftSeconds: 17
   minorLossFraction: 0.1
   severeLossFraction: 0.35
-  lateLossCap: 24
+  minimumTheftSchool: 8
+  maximumTheftSchool: 24
+  maximumFishPerBite: 12
   warningSeconds: 37
   encirclementSeconds: 8
   retreatSeconds: 4
