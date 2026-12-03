@@ -56,7 +56,6 @@ namespace Raid.Nereid.Editor
                 for(int n=0;n<6;n++)
                     well.Box(r.steel,at+Z*((n-2.5f)*.122f)+Y*.014f,new(.24f,.012f,.038f),Quaternion.Euler(0,11,0));
             }
-            r.Sign("Mill entry designation","ЦЕХ  /  ПЕРЕРАБОТКА",new(-4.87f,2.78f,-8.39f),-Z,1.84f,.25f,r.frame);
         }
 
         static void Equipment(Room r)
@@ -99,7 +98,6 @@ namespace Raid.Nereid.Editor
             r.TaskLamp("Breathing set check light",new(3.41f,2.87f,-17.90f),new(3.73f,.95f,-17.72f),
                 .73f,false,9,4.7f);
             r.Sign("Equipment door plate","СНАРЯЖЕНИЕ",new(2.89f,2.66f,-16.31f),-Z,1.47f,.24f,r.frame);
-            r.Sign("Bridge stair plate","↑  МОСТИК",new(-3.76f,2.43f,-17.57f),Z,.95f,.22f,r.frame);
         }
 
         static void Airlock(Room r)

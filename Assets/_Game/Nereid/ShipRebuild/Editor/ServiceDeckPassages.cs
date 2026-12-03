@@ -7,7 +7,7 @@ using Object = UnityEngine.Object;
 namespace Raid.Nereid.Editor
 {
     /// <summary>Fits the paired service rooms and restores the enclosed stair inside engineering.</summary>
-    public static class ServiceDeckPassages
+    public static partial class ServiceDeckPassages
     {
         const string Kit = "Assets/_Game/Nereid/ShipRebuild/";
         const string RootName = "Service deck passage castings";
@@ -50,6 +50,8 @@ namespace Raid.Nereid.Editor
             assemblies.SetParent(ship, false);
             if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder(Kit + "Meshes", "Service deck passages");
 
+            ShipPhotometryInstall.FitGalleryFixtures(ship);
+            ConsoleBacking(assemblies, ship);
             var divisions = Part(ship, "Research and separation bulkheads");
             Enable(Part(ship, "Service corridor returns"), false);
             foreach (var door in divisions.GetComponentsInChildren<NereidPassageDoor>())
@@ -91,12 +93,32 @@ namespace Raid.Nereid.Editor
                     if(obstacle.transform.IsChildOf(ship))
                         throw new InvalidOperationException($"Port service walk blocked at {x},{z} by {AnimationUtility.CalculateTransformPath(obstacle.transform,ship)}.");
             }
-            var stair = Part(ship,"NEREID_Rebuilt/EquipmentRoom/Engineering to bridge");
+            var stair = Part(ship, RootName + "/Bridge stair carriage");
             var deck = Object.FindAnyObjectByType<NereidDeckNavigation>();
             var stairFoot = deck.bridgeStairFoot;
-            if (!stair.gameObject.activeInHierarchy || !stair.GetComponentInChildren<BoxCollider>() ||
+            if (!stair.gameObject.activeInHierarchy || !stair.GetComponent<MeshCollider>() ||
                 stairFoot.z >= -16.11f || deck.bridgeStairLanding.z >= stairFoot.z)
                 throw new InvalidOperationException("The functioning stair must lie entirely inside engineering.");
+            var carriage = stair.GetComponent<MeshCollider>();
+            foreach (float t in new[] { .12f, .32f, .45f, .5f, .55f, .70f, .94f })
+            foreach (float x in new[] { -.59f, 0f, .59f })
+            {
+                var tread = Vector3.Lerp(Foot,Landing,t) + Vector3.right*x;
+                var ray = new Ray(ship.TransformPoint(tread + Vector3.up*.35f), -ship.up);
+                if (!carriage.Raycast(ray, out var hit, ship.TransformVector(Vector3.up*.6f).magnitude) ||
+                    Mathf.Abs(ship.InverseTransformPoint(hit.point).y-tread.y) > .015f)
+                    throw new InvalidOperationException("Stair walking surface does not follow the flight profile at "+tread);
+            }
+            var headliner = Part(ship, RootName + "/Bridge stair overhead lining").GetComponent<MeshCollider>();
+            foreach (float z in new[] { Foot.z, BridgeTrunkAuthoring.Knee+.08f, BridgeTrunkAuthoring.Knee,
+                                         BridgeTrunkAuthoring.Knee-.08f, -21.5f, Landing.z })
+            foreach (float x in new[] { -.66f, 0f, .66f })
+            {
+                var origin = new Vector3(Foot.x+x, BridgeTrunkAuthoring.Ceiling(z)-.40f, z);
+                var ray = new Ray(ship.TransformPoint(origin), ship.up);
+                if (!headliner.Raycast(ray, out _, ship.TransformVector(Vector3.up*.48f).magnitude))
+                    throw new InvalidOperationException("Missing visible ceiling across the stair at "+origin);
+            }
             // Sample both shoulders and the centre along both landings and every part of the slope.
             float floorToRoof = float.PositiveInfinity;
             for (int step=-3; step<=43; step++)
@@ -104,7 +126,7 @@ namespace Raid.Nereid.Editor
             {
                 float t=step/40f;
                 var point=Vector3.LerpUnclamped(Foot,Landing,t);
-                point.y=Mathf.Lerp(Foot.y,Landing.y,Mathf.Clamp01(t))+.17f;
+                point.y=Mathf.Lerp(Foot.y,Landing.y,t)+.17f;
                 point.x+=offset;
                 var hits=Physics.RaycastAll(ship.TransformPoint(point),ship.up,ship.TransformVector(Vector3.up*5f).magnitude,
                     ~0,QueryTriggerInteraction.Ignore).Where(h=>h.collider.transform.IsChildOf(ship)).ToArray();
@@ -208,6 +230,11 @@ namespace Raid.Nereid.Editor
             if (forward)
             {
                 // This insert joins the observation hall ceiling and spans the complete vessel beam.
+                // The old pipe cut was baked into the wider door trim. The pipe now crosses the outer wall.
+                var facing = Part(door, "Door jambs, sill and drive").GetComponent<MeshFilter>();
+                facing.sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(Kit + "Meshes/Pump room passage - coaming.asset")
+                    ?? throw new InvalidOperationException("Missing unpierced cargo door facing.");
+                Modified(facing);
                 var coffer=Part(door,"Pressure infill");
                 coffer.localScale=new(.5f/door.localScale.x,.5f/door.localScale.y,1);
                 Modified(coffer);
@@ -251,6 +278,28 @@ namespace Raid.Nereid.Editor
             Save(part);
         }
 
+        static void ConsoleBacking(Transform assemblies, Transform ship)
+        {
+            // Close the full recess behind the console and its adjacent equipment backboards up to the hull.
+            var centre = new Vector3(5.43f, 0, -11.11f);
+            var locker = new ShipSectionMesh(assemblies, Vector3.zero, "Workshop service cabinet", centre);
+            var paint = Finish("Petrol marine enamel");
+            var frame = Finish("Graphite forged frames");
+            var steel = Finish("Machined titanium");
+            const float top = 1.34f;
+            locker.Slab(paint, centre + Vector3.up*(top*.5f), new(1.20f,top,5.98f));
+            locker.Box(frame, centre + Vector3.up*(top-.035f), new(1.22f,.070f,6.00f), default, .02f);
+            locker.Box(steel, centre + Vector3.up*(top+.005f), new(1.16f,.028f,5.94f), default, .025f);
+            foreach(float z in new[]{-13.63f,-12.25f,-10.87f,-9.49f})
+            {
+                locker.Box(frame,new(4.821f,.61f,z),new(.032f,.87f,.88f),default,.025f);
+                locker.Box(paint,new(4.799f,.61f,z),new(.023f,.81f,.81f));
+            }
+            Save(locker);
+            var bottles = Part(ship,"NEREID_Rebuilt/AftTransfer/High pressure cylinders");
+            At(ship,bottles,new(5.23f,.80f+top-.145f,-9.35f));
+        }
+
         static void Companionway(Transform ship, Transform assemblies, Transform equipment)
         {
             var watch=Part(ship,"Watch deck revision");
@@ -259,15 +308,8 @@ namespace Raid.Nereid.Editor
             Enable(Part(equipment,"Sloped companionway overhead"),false);
             Enable(Part(equipment,"Bridge companionway lining"),true);
             var stairs=Part(equipment,"Engineering to bridge");
-            Enable(stairs,true);
-            At(ship,stairs,(Foot+Landing)*.5f);
-            stairs.localScale = new(.76f,1,1);
-            Modified(stairs);
-            var ramp=Part(stairs,"Inclined collision");
-            Enable(ramp,true);
-            var collision=ramp.GetComponent<BoxCollider>();
-            collision.enabled=true;
-            Modified(collision);
+            Enable(stairs,false);
+            BuildStairs(assemblies);
             var deck=Object.FindAnyObjectByType<NereidDeckNavigation>();
             deck.bridgeStairFoot=Foot;
             deck.bridgeStairLanding=Landing;
@@ -290,7 +332,7 @@ namespace Raid.Nereid.Editor
                 }
             }
             Modified(deck);
-            // An illuminated wall panel and flush tread nosings mark the turn from the equipment entrance.
+            // Flush deck and tread markers lead to the stair from the equipment entrance.
             var marks=new ShipSectionMesh(assemblies,Vector3.zero,"Companionway deck markers",Foot);
             var iron=Finish("Graphite forged frames");
             var steel=Finish("Machined titanium");
@@ -302,14 +344,6 @@ namespace Raid.Nereid.Editor
                 foreach(int side in new[]{-1,1})
                     marks.Box(key,p+Vector3.right*(.40f+i*.055f)*side,new(.26f,.015f,.046f),default,.008f);
             }
-            // Fit to the port machinery liner rather than suspending a sign in the corridor.
-            var plaque=new Vector3(-4.003f,1.12f,-17.20f);
-            marks.Box(iron,plaque,new(.10f,.45f,1.12f));
-            marks.Box(steel,plaque+Vector3.right*.052f,new(.040f,.355f,1.065f));
-            marks.Box(iron,plaque+Vector3.right*.082f,new(.031f,.298f,1.008f));
-            var face=plaque+Vector3.right*.103f + Vector3.back*.32f;
-            for(int i=0;i<3;i++)
-                marks.Box(light,face+new Vector3(0,-.076f+i*.065f,.12f-i*.093f),new(.012f,.026f,.104f),default,.002f);
             // The port-side service walk bypasses the stair at deck level. Its flush guides turn at the lower landing.
             const float edge=-3.90f;
             for(int i=0;i<5;i++)
@@ -319,17 +353,6 @@ namespace Raid.Nereid.Editor
                 marks.Box(steel,new(edge,.047f,z),new(.023f,.009f,.73f),default,.003f);
                 marks.Box(light,new(edge,.048f,z+.31f),new(.043f,.010f,.083f),default,.003f);
             }
-            var title = new GameObject("Companionway destination", typeof(RectTransform), typeof(TMPro.TextMeshPro)).GetComponent<TMPro.TextMeshPro>();
-            title.transform.SetParent(marks.node, false);
-            title.transform.localPosition = plaque - Foot + new Vector3(.112f, .008f, .113f);
-            title.transform.localRotation = Quaternion.LookRotation(Vector3.left, Vector3.up);
-            title.font = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/PTSans-SDF.asset");
-            title.fontSize = 1.15f;
-            title.alignment = TMPro.TextAlignmentOptions.Center;
-            title.rectTransform.sizeDelta = new(.71f,.24f);
-            title.text = "МОСТИК";
-            title.color = new Color(.90f,.94f,.87f);
-
             // Recessed aisle lamps are mounted to the liner below the bright cabin panels.
             var lampBody=Finish("Petrol marine enamel");
             for (int i=0; i<4; i++)
@@ -341,18 +364,6 @@ namespace Raid.Nereid.Editor
             }
             marks.Lamp("Lower landing courtesy light",new Color(1f,.84f,.63f),new(-2.77f,1.39f,-17.12f),4.4f,5.3f);
             marks.Lamp("Port service aisle reflected light",new Color(.72f,.89f,1f),new(-3.64f,1.30f,-22.02f),2.6f,4.7f);
-            // The first step and each post interval carry a small recessed marker on the solid tread lip.
-            for(int step=0;step<39;step+=5)
-            {
-                var front=Vector3.Lerp(Foot,Landing,step/39f);
-                front.y=Landing.y*(step+1)/39f-.037f;
-                foreach(int side in new[]{-1,1})
-                {
-                    var nose=front+new Vector3(.585f*side,0,.012f);
-                    marks.Box(iron,nose,new(.16f,.053f,.021f));
-                    marks.Box(light,nose+Vector3.forward*.012f,new(.113f,.018f,.012f));
-                }
-            }
             Save(marks);
         }
     }

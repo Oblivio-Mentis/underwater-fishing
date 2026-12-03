@@ -11,9 +11,11 @@ namespace Raid.Nereid.Editor
         const string Root = "Assets/_Game/Nereid/ShipRebuild";
         const string Room = Root + "/Prefabs/Rooms/EquipmentRoom.prefab";
         const string Prefab = Root + "/Prefabs/Rooms/Bridge companionway lining.prefab";
-        const float Port = -3.68f, Starboard = -1.46f, Knee = -19.46f, Landing = -24.93f;
+        internal const float Port = -3.68f, Starboard = -1.46f;
+        internal const float Knee = -19.46f;
+        const float Landing = -24.93f;
         const float Soffit = 3.44f, Gradient = .672f;
-        static float Ceiling(float z) => Soffit + Mathf.Max(0,Knee - z)*Gradient;
+        internal static float Ceiling(float z) => Soffit + Mathf.Max(0,Knee - z)*Gradient;
         static Vector3 At(float x, float z, float drop = 0) => new(x,Ceiling(z)-drop,z);
         static Material Finish(string name) => AssetDatabase.LoadAssetAtPath<Material>(Root+"/Materials/"+name+".mat");
 

@@ -84,7 +84,6 @@ namespace Raid.Nereid.Editor
                     rib.Beam(r.steel,Vector3.Lerp(knuckle,tip,t),Vector3.Lerp(seat+Y*.44f,tip+Y*.13f,t+.14f),.081f,.083f);
                 rib.Box(r.ochre,knuckle-Z*.14f,new(.25f,.13f,.055f));
             }
-            r.Sign("Hall departure board","←  МАСТЕРСКАЯ    ·    ЦЕХ  →",new(0,2.97f,-7.91f),Z,2.60f,.26f,r.frame);
             // The hatch/rail above the reservoir and the full glazing under foot stay open.
             foreach(int sign in new[]{-1,1})
             {
@@ -158,8 +157,6 @@ namespace Raid.Nereid.Editor
             foreach(float y in new[]{-.103f,.103f})diagram.Beam(r.blue,d-X*.30f+Y*y-Z*.03f,d+X*.25f+Y*y-Z*.03f,.016f,.014f);
             Arc(diagram,r.blue,r.blue,d-Z*.028f,-X,Y,.172f,.151f,.009f,0,360,12);
             r.TaskLamp("Bench inspection arm",datum+new Vector3(-.42f,2.58f,.12f),bed,1.42f,true,15,5);
-            r.Sign("Workshop legend","МАСТЕРСКАЯ  /  КАЛИБРОВКА",datum+new Vector3(.02f,2.28f,.28f),
-                -Z,2.30f,.23f,r.frame);
         }
     }
 }
