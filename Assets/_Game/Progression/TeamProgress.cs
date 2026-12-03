@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Raid
 {
-    public enum CatchDestination : byte { Hold, Process, Feed }
+    public enum CatchDestination : byte { Hold, Process, Feed, Selected }
 
     [Serializable]
     public sealed class CatchItem : UnityEngine.ISerializationCallbackReceiver
@@ -27,9 +27,9 @@ namespace Raid
             new CatchItem(id,0,0,0,1,tier,scrap,electronics){salvage=true};
         public CatchItem(long id, int biomass, int chitin, int offering, int cargoSize, int depthTier, int scrap=0, int electronics=0, string species=null)
         { this.id = id; this.biomass = biomass; this.chitin = chitin; this.offering = offering; this.cargoSize = cargoSize; this.depthTier = depthTier; this.scrap=scrap; this.electronics=electronics; this.species=species; }
-        public bool IsValid => destination>=CatchDestination.Hold && destination<=CatchDestination.Feed &&
+        public bool IsValid => destination>=CatchDestination.Hold && destination<=CatchDestination.Selected &&
             id>0 && biomass>=0 && chitin>=0 && scrap>=0 && electronics>=0 && offering>=0 && cargoSize>0 && depthTier>0 &&
-            (!dispatchCommitted || destination!=CatchDestination.Hold) &&
+            (!dispatchCommitted || destination is CatchDestination.Process or CatchDestination.Feed) &&
             (!salvage || string.IsNullOrEmpty(species) && biomass==0 && chitin==0 && offering==0 && destination==CatchDestination.Hold);
         public CatchItem Copy()
         {

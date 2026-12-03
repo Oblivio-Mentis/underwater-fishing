@@ -9,7 +9,7 @@ using UnityEngine.InputSystem;
 namespace Raid
 {
     // Command IDs are used on the wire. Value 2 belonged to a retired navigation command.
-    public enum WorldAction { DiveOne, DiveTwo, Process=3, Feed, LoadCargo=10, Hoist, Collect, ProcessAll, FeedAll, StopProcessing, StopFeeding, HoldFish, SendFish, SendProcessingDraft, SendFeedingDraft }
+    public enum WorldAction { DiveOne, DiveTwo, Process=3, Feed, LoadCargo=10, Hoist, Collect, ProcessAll, FeedAll, StopProcessing, StopFeeding, HoldFish, SendFish, SendProcessingDraft, SendFeedingDraft, SelectFish }
 
     public sealed partial class RaidWorld : NetworkBehaviour
     {

@@ -609,18 +609,20 @@ namespace Raid
             report.Check(UiRoot.Instance.QaHudRoot.GetComponentsInChildren<AimReticle>().Length==1 &&
                 !UiRoot.Instance.GetComponentsInChildren<RectTransform>().Any(rect=>rect.name=="Physical monitor sight"),
                 "World-space monitors no longer draw a second reticle.");
-            await PointAtControl("Less");
-            report.Check(UiRoot.Instance.QaClickReticle(),"The aquarium quantity can be adjusted using the reticle.");
-            await PointAtControl("Batch_Process");
-            report.Check(UiRoot.Instance.QaClickReticle(),"The aquarium processes the chosen quantity with one reticle click.");
-            await WaitRackUi(()=>!UiRoot.Instance.CommandPending && stock.Count(fish=>fish.destination==CatchDestination.Process)==15,
-                "the server accepted the selected batch of 15 out of 16 fish");
-            await PointAtControl("All_Feed");
-            report.Check(UiRoot.Instance.QaClickReticle(),"The aquarium has a shortcut for all remaining unassigned fish.");
-            await WaitRackUi(()=>!UiRoot.Instance.CommandPending && stock.Count(fish=>fish.destination==CatchDestination.Feed)==1,
-                "the shortcut left the existing processing assignments intact and selected the remaining fish for feeding");
+            var fishTile = UiRoot.Instance.GetComponentsInChildren<UiFishTileView>().Single(tile => tile.species == "Needlefish");
+            host.LookAtConsole(UiQaProbe.ReticleTarget(fishTile.button));
+            await Awaitable.WaitForSecondsAsync(.3f);
+            report.Check(UiRoot.Instance.QaClickReticle(),"Opened the needlefish batch card.");
+            await PointAtControl("Select stock");
+            report.Check(UiRoot.Instance.QaClickReticle(),"Selected all sixteen catches.");
+            await WaitRackUi(()=>!UiRoot.Instance.CommandPending && stock.All(fish=>FishRouteQuote.IsDraft(fish)),
+                "all catches marked without a destination");
+            await PointAtControl("Decrease quantity");
+            report.Check(UiRoot.Instance.QaClickReticle(),"Reduced the shared quantity.");
+            await WaitRackUi(()=>!UiRoot.Instance.CommandPending && stock.Count(fish=>FishRouteQuote.IsDraft(fish))==15,
+                "the server accepted 15 of 16 fish");
             report.Check(stock.All(fish=>!fish.dispatchCommitted) && !FishRoute.active,
-                "Batch selection waits for the separate dispatch command.");
+                "Only a physical dispatch switch can start the pipe.");
             report.Check(!DiverMotor.PressureEnabled && host.PressureStress==0,"Pressure effects are suspended.");
         }
 

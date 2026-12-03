@@ -22,7 +22,7 @@ namespace Raid.UI
                 if (App.Context.World.AvailableForPlanning(item))
                 {
                     counts.available++;
-                    if (item.destination != CatchDestination.Hold) counts.assigned++;
+                    if (FishRouteQuote.IsDraft(item)) counts.assigned++;
                 }
                 stockBySpecies[item.species] = counts;
             }

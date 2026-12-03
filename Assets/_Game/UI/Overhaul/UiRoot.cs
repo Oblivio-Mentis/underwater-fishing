@@ -811,11 +811,16 @@ namespace Raid.UI
                 if(route.stopping){Toast("Подача закрыта. Рыба в трубе завершает путь");return;}
                 Send(feeding?WorldAction.StopFeeding:WorldAction.StopProcessing,route.sequence);return;
             }
+            if (feeding && (view.gamePhase != GameCyclePhase.Feeding || view.feedingStarted || view.feedingStartRemaining <= 0))
+            {
+                Toast("Кормление доступно, когда Кракен голоден");
+                return;
+            }
             var destination=feeding?CatchDestination.Feed:CatchDestination.Process;
             long quote=Context.World.SelectionQuote(destination);
             if(quote==0)
             {
-                Toast(feeding?"На кормление ничего не назначено":"На переработку ничего не назначено");
+                Toast("Выберите рыбу на мониторе резервуара");
                 return;
             }
             Send(feeding?WorldAction.SendFeedingDraft:WorldAction.SendProcessingDraft,quote);
@@ -836,18 +841,13 @@ namespace Raid.UI
             return true;
         }
 
-        public void AssignFish(CatchDestination source,CatchDestination destination,long[] ids)
+        internal void SetFishQuantity(string species, int previous, int requested, Vector3 point)
         {
-            if (TryPlanContact(out var point)) AssignFish(source,destination,ids,point);
+            if (CommandPending) return;
+            if (BeginCommand(WorldAction.SelectFish, 0))
+                Context.World.SetFishQuantity(species, previous, requested, point, pendingRequestId);
         }
 
-        internal void AssignFish(CatchDestination source,CatchDestination destination,long[] ids,Vector3 point)
-        {
-            if(ids==null || ids.Length==0)return;
-            var action=destination==CatchDestination.Process?WorldAction.Process:
-                destination==CatchDestination.Feed?WorldAction.Feed:WorldAction.HoldFish;
-            if(BeginCommand(action,ids[0]))Context.World.AssignFishRoutes(source,destination,ids,point,pendingRequestId);
-        }
         bool BeginCommand(WorldAction action,long id)
         {
             if(!Context.Connected||Context.World==null){Toast(UiText.NotConnected,true);return false;}
@@ -859,6 +859,8 @@ namespace Raid.UI
         string Fingerprint()
         {
             var v=Context.View;if(v==null)return "";
+            if (pendingAction == WorldAction.SelectFish)
+                return v.reservoirSelectionRevision.ToString();
             if(pendingAction==WorldAction.Process||pendingAction==WorldAction.Feed||pendingAction==WorldAction.HoldFish)
                 return v.tank.Find(x=>x.id==pendingId)?.destination.ToString() ?? "gone";
             if(pendingAction==WorldAction.LoadCargo)return v.CargoUsed.ToString();if(pendingAction==WorldAction.Hoist)return v.hoistPhase.ToString();

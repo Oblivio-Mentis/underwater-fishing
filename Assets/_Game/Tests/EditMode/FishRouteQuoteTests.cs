@@ -33,6 +33,46 @@ namespace Raid.Tests
             Assert.IsTrue(a.PublicCopy().dispatchCommitted);
         }
 
+        [Test] public void SharedBatchRetainsCatchIdentityAndRejectsRacingOrFailedWrites()
+        {
+            var team = new TeamProgress();
+            var a = new CatchItem(11,2,0,3,1,1,species:"Needlefish");
+            var b = new CatchItem(12,6,1,4,1,1,species:"Needlefish");
+            var c = new CatchItem(13,0,2,1,1,1,species:"Bristlefish");
+            team.tank.AddRange(new[] { b,c,a });
+            Assert.IsTrue(team.TrySetFishQuantity("Needlefish", 0, 1, _ => true, () => true, out _));
+            Assert.AreEqual(CatchDestination.Selected, a.destination);
+            Assert.IsFalse(a.dispatchCommitted);
+            Assert.IsFalse(team.TrySetFishQuantity("Needlefish", 0, 2, _ => true, () => true, out var reason));
+            Assert.AreEqual("changed", reason);
+            Assert.IsFalse(team.TrySetFishQuantity("Needlefish", 1, 2, _ => true, () => false, out reason));
+            Assert.AreEqual("unavailable", reason);
+            Assert.AreEqual(1, team.reservoirSelectionRevision);
+            Assert.AreEqual(CatchDestination.Hold, b.destination);
+            Assert.AreEqual(CatchDestination.Hold, c.destination);
+            Assert.AreNotEqual(FishRouteQuote.ComputeSelection(new[]{a},CatchDestination.Feed),
+                FishRouteQuote.ComputeSelection(new[]{a},CatchDestination.Process));
+            Assert.AreEqual(CatchDestination.Selected, team.PublicView().tank.Find(f => f.id == a.id).destination);
+        }
+
+        [Test] public void OldLaneAndSpeciesDraftsMergeButFishAlreadyInPipeKeepTheirRoute()
+        {
+            var team = new TeamProgress();
+            var a = new CatchItem(11,2,0,3,1,1,species:"A"){destination=CatchDestination.Feed};
+            var b = new CatchItem(12,6,1,4,1,1,species:"B"){destination=CatchDestination.Process};
+            var c = new CatchItem(13,6,1,4,1,1,species:"B"){destination=CatchDestination.Process,dispatchCommitted=true};
+            var d = new CatchItem(14,2,0,3,1,1,species:"A");
+            team.tank.AddRange(new[]{a,b,c,d});
+            team.reservoirSelection.Add(new ReservoirSpeciesSelection{species="A",count=1});
+            team.MigrateReservoirSelection();
+            team.MigrateReservoirSelection();
+            Assert.IsEmpty(team.reservoirSelection);
+            Assert.IsTrue(a.IsValid && b.IsValid && c.IsValid && d.IsValid);
+            foreach (var item in new[]{a,b,d}) Assert.AreEqual(CatchDestination.Selected,item.destination);
+            Assert.AreEqual(CatchDestination.Process,c.destination);
+            Assert.IsTrue(c.dispatchCommitted);
+        }
+
         [Test] public void DisplayOrderAndUnrelatedTechnicalStockDoNotInvalidateFishConfirmation()
         {
             var a=new CatchItem(11,2,0,3,1,1);var b=new CatchItem(12,6,1,4,1,2);

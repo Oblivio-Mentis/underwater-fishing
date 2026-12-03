@@ -8,13 +8,12 @@ namespace Raid.UI
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class ReservoirKeyInk : MaskableGraphic
     {
-        public enum Key { Back, Less, More, All, Lane }
+        public enum Key { Back, Less, More, All }
         public Key kind;
         public InstrumentTarget target;
         public InstrumentFrame surface;
         public Button button;
         public TMP_Text label;
-        public Image symbol;
         public Color accent;
         float focus = -1, selection = -1, opacity = -1;
 
@@ -40,11 +39,9 @@ namespace Raid.UI
                 button.image.color = wash;
                 surface.SetVerticesDirty();
             }
-            if (symbol) symbol.color = ink;
             if (label) label.color = Color.Lerp(ink, Color.white, .18f);
             canvasRenderer.SetAlpha(a);
             if (label) label.canvasRenderer.SetAlpha(a);
-            if (symbol) symbol.canvasRenderer.SetAlpha(a);
             SetVerticesDirty();
         }
 
@@ -54,7 +51,7 @@ namespace Raid.UI
             Rect r = rectTransform.rect;
             var center = r.center;
             Color ink = Color.Lerp(accent, Color.white, Mathf.Clamp01(focus));
-            if (kind == Key.Lane || kind == Key.All)
+            if (kind == Key.All)
             {
                 float emphasis = Mathf.Clamp01(Mathf.Max(focus * .65f, selection));
                 float half = r.width * .5f - 7, y = r.yMin + 2;
@@ -62,13 +59,6 @@ namespace Raid.UI
                 {
                     ink.a = emphasis;
                     Line(mesh, new Vector2(-half,y), new Vector2(Mathf.Lerp(-half,half,emphasis),y), 2.8f, ink);
-                }
-                if (kind == Key.Lane && selection > .01f)
-                {
-                    var p = new Vector2(r.xMax - 23, 0);
-                    ink.a = selection;
-                    Line(mesh,p + new Vector2(-6,0),p + new Vector2(-2,-4),2.3f,ink);
-                    Line(mesh,p + new Vector2(-2,-4),p + new Vector2(6,5),2.3f,ink);
                 }
                 return;
             }

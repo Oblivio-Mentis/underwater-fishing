@@ -38,16 +38,15 @@ namespace Raid.Nereid
                 case ShipConsoleKind.Process:
                 case ShipConsoleKind.Feed:
                     bool feed = Kind == ShipConsoleKind.Feed;
-                    var target = feed ? CatchDestination.Feed : CatchDestination.Process;
-                    int count = team.tank.FindAll(item => FishRouteQuote.IsDraft(item,target)).Count;
+                    int count = team.tank.FindAll(item => FishRouteQuote.IsDraft(item)).Count;
                     bool flowing = route.active && route.feeding == feed;
                     heading = feed ? "КОРМЛЕНИЕ" : "ПЕРЕРАБОТКА";
-                    value = flowing ? $"Поток   {route.completed} / {route.total}" : $"Назначено   {count}";
+                    value = flowing ? $"Поток   {route.completed} / {route.total}" : $"Выбрано   {count}";
                     detail = feed
                         ? $"Рацион   {TeamProgress.FoodText(team.offeringPoints)} / {TeamProgress.FoodText(team.CurrentFoodRequirement(world.progression))}\n{Raid.UI.FeedingCycleText.Status(team)}"
                         : "Линия разделки";
                     detail += flowing ? (route.stopping ? "\nКлапан закрыт" : "\nТрубопровод открыт") :
-                        (route.active ? "\nДругая линия занята" : count > 0 ? "\nГотово к пуску" : "\nОжидание назначения");
+                        (route.active ? "\nДругая линия занята" : count > 0 ? "\nГотово к пуску" : "\nВыберите рыбу на мониторе");
                     ratio = flowing ? (float)route.completed / Mathf.Max(1,route.total) : (float)count / Mathf.Max(1,team.tank.Count);
                     break;
                 case ShipConsoleKind.CargoControl:
@@ -70,7 +69,7 @@ namespace Raid.Nereid
                     heading = "ОСНАЩЕНИЕ"; value = "Модули экипажа"; detail = "Дерево развития"; ratio = 0; break;
                 default:
                     heading = "ПОЛЕ УЛОВА"; value = $"Улов   {team.tank.Count} / {team.ReservoirCapacity(world.progression)}";
-                    detail = route.active ? (route.feeding ? "Подача к пасти" : "Подача в переработчик") : "Выбрать назначение рыбы";
+                    detail = route.active ? (route.feeding ? "Подача к пасти" : "Подача в переработчик") : "Выбрать количество рыбы";
                     ratio = (float)team.tank.Count / Mathf.Max(1,team.ReservoirCapacity(world.progression));
                     var raid=world.threats;
                     if(raid && raid.DefenseActive)

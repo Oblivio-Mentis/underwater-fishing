@@ -11,8 +11,8 @@ namespace Raid
             HashStock(stock.Where(x=>x.offering>0),requiredFood,false);
 
         public static bool IsDraft(CatchItem item,CatchDestination? destination=null) =>
-            !item.IsSalvage && !item.dispatchCommitted && item.destination!=CatchDestination.Hold &&
-            (!destination.HasValue || item.destination==destination.Value);
+            item != null && !item.IsSalvage && !item.dispatchCommitted && item.destination!=CatchDestination.Hold &&
+            (!destination.HasValue || item.destination==CatchDestination.Selected || item.destination==destination.Value);
 
         public static long ComputeDraft(IEnumerable<CatchItem> stock,CatchDestination? destination=null)
         {

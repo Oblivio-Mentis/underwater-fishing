@@ -60,11 +60,6 @@ namespace Raid.UI.Editor
                 Place(v.perSelection[i], 401, y, 238, 39);
                 if (i > 0) Place(page.Find("Rule " + i), 0, y + 22, 1050, 1);
             }
-            v.sendFeed = Key(page, "Feed selected species", "Кракену", -263, -328, 492, 66, Hex("EDC8A0"));
-            v.sendProcess = Key(page, "Process selected species", "На переработку", 263, -328, 492, 66, Cyan);
-            Image(v.sendFeed, "Destination", GeneratedSprite("Jaw"), Hex("EDC8A0"), new Vector2(-190, 0), Vector2.one * 43);
-            Image(v.sendProcess, "Destination", GeneratedSprite("Recycle"), Cyan, new Vector2(-190, 0), Vector2.one * 43);
-            v.dispatchHint = Text(page, "Dispatch status", "", 23, TextColor, new Vector2(0, -269), new Vector2(1050, 39), TextAlignmentOptions.Center);
             var grid = v.gridContent.GetComponent<GridLayoutGroup>();
             grid.childAlignment = TextAnchor.UpperCenter;
             grid.cellSize = new Vector2(249, 242);
