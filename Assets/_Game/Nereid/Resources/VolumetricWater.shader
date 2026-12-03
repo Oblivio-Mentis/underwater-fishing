@@ -51,13 +51,23 @@ Shader "Hidden/RAID/Volumetric Water"
             // direction of the camera ray. Cone edges are feathered by the light's
             // own inner angle so shafts have no hard outline.
             float3 NereidLampScatter(float3 p, float3 ray, float3 origin, float3 axis,
-                float cosOuter, float cosInner, float3 radiance)
+                float cosOuter, float cosInner, float3 radiance, float reflectorWeight = 0.)
             {
                 float3 v = p - origin;
                 float d2 = max(dot(v, v), .04);
                 float d = sqrt(d2);
                 float3 dir = v / d;
-                float cone = smoothstep(cosOuter, max(cosInner, cosOuter + .0001), dot(dir, axis));
+                float alignment = dot(dir, axis);
+                float cone = smoothstep(cosOuter, max(cosInner, cosOuter + .0001), alignment);
+                // The deck optic has a central reflector under its wide diffuser. Scale the
+                // solid angle (1-cos), so concentrating the core preserves integrated light.
+                if (reflectorWeight > 0.)
+                {
+                    const float coreArea = .36;
+                    float2 core = 1. - (1. - float2(cosOuter, cosInner)) * coreArea;
+                    float focused = smoothstep(core.x, max(core.y, core.x + .0001), alignment);
+                    cone = lerp(cone, focused / coreArea, reflectorWeight);
+                }
                 float phase = NereidPhase(dot(dir, -ray), .35);
                 // The emitter itself never blooms: the first half metre of a helmet
                 // beam recedes instead of painting a disc across the screen.
@@ -213,7 +223,7 @@ Shader "Hidden/RAID/Volumetric Water"
                             float4 axis = _NereidWorkLightDirections[w];
                             float4 radiance = _NereidWorkLightRadiance[w];
                             lamps += NereidLampScatter(p, ray, source.xyz, axis.xyz, axis.w,
-                                axis.w + rcp(max(radiance.w, .001)), radiance.rgb * (attenuation * attenuation * _NereidWorkLightWaterScatter));
+                                axis.w + rcp(max(radiance.w, .001)), radiance.rgb * (attenuation * attenuation * _NereidWorkLightWaterScatter), .52);
                         }
                     }
                     // Raid searchlights on the hull.

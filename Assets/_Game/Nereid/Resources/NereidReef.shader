@@ -346,6 +346,15 @@ Shader "RAID/Nereid Reef"
                 closeColor+=_Hide*pool*rim*half3(.025,.092,.103);
                 half3 murk=NereidWaterFade(closeColor,view,d*d,_NereidReefClarity.x);
                 half3 workLight=base*HullIrradiance(i.pos,n)*.95;
+                if (_Sand>.5 && rift<.5)
+                {
+                    // Wet sediment keeps its pigment where the four footprints overlap.
+                    // Roll only the bright end of the reflected hull light into a soft shoulder.
+                    half luminance=NereidLuminance(workLight);
+                    half excess=max(0.,luminance-.12);
+                    half shoulder=.12+excess/(1.+excess*3.5);
+                    workLight*=min(1.,shoulder/max(.001,luminance));
+                }
                 // The volumetric composite attenuates this camera leg once together with the other opaque surfaces.
                 half3 workTransmission=lerp(transmit,exp2(-d*_NereidReefClarity.z*half3(.089,.064,.055)),
                     _NereidTurbidity);
