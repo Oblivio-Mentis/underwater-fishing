@@ -26,6 +26,11 @@ namespace Raid.UI
         float minimumWidth;
 
         internal bool Visible => gameObject.activeInHierarchy && HasReceipt;
+        internal Transform ResourceAmount(int material)
+        {
+            var row = material >= 0 && material < FoodRow ? rows[material] : null;
+            return row && row.isActiveAndEnabled ? row.amount.transform : null;
+        }
         internal bool HasReceipt
         {
             get

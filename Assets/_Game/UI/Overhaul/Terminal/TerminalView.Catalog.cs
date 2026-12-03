@@ -12,6 +12,22 @@ namespace Raid.UI
         float scrollPixels, selectedOffset;
         bool catalogColumnsChosen;
 
+        internal UiFishTileView TutorialFishTile()
+        {
+            UiFishTileView nearest = null;
+            float distance = float.PositiveInfinity;
+            foreach (var species in speciesOrder)
+            {
+                if (!stockBySpecies.TryGetValue(species,out var counts) || counts.available <= 0) continue;
+                var tile = catalogTiles[species];
+                float height = Mathf.Abs(ViewportHeightOf(tile) - catalogScroll.viewport.rect.center.y);
+                if (height >= distance) continue;
+                nearest = tile;
+                distance = height;
+            }
+            return nearest;
+        }
+
         void RefreshCatalog()
         {
             stockBySpecies.Clear();

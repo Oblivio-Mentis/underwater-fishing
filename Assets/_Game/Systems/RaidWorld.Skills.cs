@@ -13,6 +13,7 @@ namespace Raid
         const string LanProfilePreference="RAID.profile.radial";
         public PlayerProgress LocalProgress { get; private set; }
         public event Action<bool,string> SkillResponded;
+        internal event Action LocalUpgradePurchased;
 
         void UnbindProfile(NetworkConnection sender,FishNet.Transporting.RemoteConnectionStateArgs state)
         {
@@ -184,7 +185,7 @@ namespace Raid
             Publish();
             SendProfile(sender,player);
             diver.ConfirmInteraction();
-            SkillReply(sender,true,reason);
+            SkillReply(sender,true,reason,purchased:true);
         }
 
         bool SaveTransaction()
@@ -199,6 +200,10 @@ namespace Raid
         }
 
         [TargetRpc]
-        void SkillReply(NetworkConnection target,bool accepted,string explanation) => SkillResponded?.Invoke(accepted,explanation);
+        void SkillReply(NetworkConnection target,bool accepted,string explanation,bool purchased=false)
+        {
+            SkillResponded?.Invoke(accepted,explanation);
+            if (accepted && purchased) LocalUpgradePurchased?.Invoke();
+        }
     }
 }
