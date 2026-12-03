@@ -68,8 +68,6 @@ namespace Raid.UI.Editor
             Place(v.catalogScroll, 0, -63, 1092, 608);
             foreach (var header in v.catalogMaterials) HeaderCell(header);
             foreach (var header in v.cardMaterials) HeaderCell(header);
-            foreach (var depth in v.depths)
-                Frame(depth, Hex("579C9E"), false, .10f);
         }
 
         static void HeaderCell(UiMaterialView header)
