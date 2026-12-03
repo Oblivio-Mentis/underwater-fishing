@@ -26,14 +26,14 @@ namespace Raid
 
         public void EnsureFeedingCycle(ProgressionTuning tuning, Func<double> random)
         {
-            if (gameCycleVersion > 0) return;
+            if (gameCycleVersion > 0) { UpgradeFeedingGoal(tuning); return; }
             feedingHistory ??= new();
             BeginFeedingDay(tuning, random);
         }
 
         public void BeginFeedingDay(ProgressionTuning tuning, Func<double> random)
         {
-            gameCycleVersion = 1;
+            gameCycleVersion = 2;
             gamePhase = GameCyclePhase.Day;
             feedingStarted = false;
             feedingStartRemaining = nightRemaining = dayElapsed = 0;
@@ -46,8 +46,17 @@ namespace Raid
             hungerRemaining = feedingTimer.hiddenFeedingTime;
         }
 
+        void UpgradeFeedingGoal(ProgressionTuning tuning)
+        {
+            if (gameCycleVersion != 1 || tuning == null) return;
+            if (gamePhase != GameCyclePhase.Night) cycleRequiredFood = RequiredFood(tuning);
+            else cycleRequiredFood = Math.Max(1, cycleRequiredFood / FoodScale) * FoodScale;
+            gameCycleVersion = 2;
+        }
+
         internal void ApplyFeedingMinimumOnLoad(ProgressionTuning tuning)
         {
+            UpgradeFeedingGoal(tuning);
             if (gameCycleVersion == 0 || gamePhase != GameCyclePhase.Day || tuning == null) return;
             if (!feedingTimer.ExtendSavedDay(tuning.feeding, 1, TeamValue(SkillLine.Satiety))) return;
             dayMinTime = feedingTimer.minFeedingTime;
@@ -153,7 +162,7 @@ namespace Raid
         void ValidateFeedingCycle()
         {
             if (gameCycleVersion == 0) return;
-            if (gameCycleVersion != 1 || !Enum.IsDefined(typeof(GameCyclePhase), gamePhase) || feedingTimer == null ||
+            if ((gameCycleVersion < 1 || gameCycleVersion > 2) || !Enum.IsDefined(typeof(GameCyclePhase), gamePhase) || feedingTimer == null ||
                 feedingHistory == null || feedingHistory.Count > 2 || cycleRequiredFood <= 0 ||
                 !float.IsFinite(dayMinTime) || dayMinTime <= 0 || !float.IsFinite(dayMaxTime) || dayMaxTime < dayMinTime ||
                 !float.IsFinite(dayElapsed) || dayElapsed < 0 || dayElapsed > dayMaxTime ||

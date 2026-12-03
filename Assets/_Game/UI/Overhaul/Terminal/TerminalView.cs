@@ -80,7 +80,7 @@ namespace Raid.UI
             var treasury = view.Treasury;
             var points = catalogPoints;
             ForecastAll(points, out long food);
-            decimal required = Math.Max(1, App.Context.FoodRequired * TeamProgress.FoodScale);
+            decimal required = Math.Max(1, App.Context.FoodRequired);
             for (int i = 0; i < catalogMaterials.Length; i++)
             {
                 bool saturation = i == 4;
@@ -213,7 +213,7 @@ namespace Raid.UI
             var points = detailPoints;
             Forecast(stock.Take(selected), points, out long food);
 
-            decimal required = Math.Max(1, App.Context.FoodRequired * TeamProgress.FoodScale);
+            decimal required = Math.Max(1, App.Context.FoodRequired);
             var sampleQuote = sample == null ? default : view.ProcessPreview(sample, App.Context.Tuning);
             for (int i = 0; i < perOne.Length; i++)
             {

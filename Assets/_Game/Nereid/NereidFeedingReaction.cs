@@ -182,8 +182,7 @@ namespace Raid.Nereid
         {
             if(world==null||world.View==null||world.progression==null)return;
             foodPeak=Mathf.Max(foodPeak,world.View.offeringPoints);
-            long required=(long)world.progression.foodRequired+((long)world.View.highestDepth-1)*world.progression.foodPerDepth;
-            foodRequired=(int)System.Math.Max(1,System.Math.Min(int.MaxValue,required*TeamProgress.FoodScale));
+            foodRequired=world.View.CurrentFoodRequirement(world.progression);
         }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public void BeginBackgroundCameraQa(float seconds){CameraImpulse?.BeginBackgroundQa(seconds);}

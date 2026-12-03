@@ -30,13 +30,13 @@ namespace Raid
 
         internal int GrowingFood(ProgressionTuning tuning)
         {
-            double initial = FeedingBase(tuning);
+            double initial = FeedingBase(tuning) / FoodScale;
             double growth = Math.Max(1, tuning.foodGrowthPerCycle);
             double cycles = tuning.foodGrowthCurve is {length:>0}
                 ? Math.Max(0,tuning.foodGrowthCurve.Evaluate(feedingCycle)) : feedingCycle;
-            double cap = Math.Min(int.MaxValue,Math.Max(initial,(double)tuning.foodHardCap*FoodScale));
-            double calculated = initial*Math.Pow(growth,cycles);
-            return (int)Math.Ceiling(Math.Min(cap,double.IsNaN(calculated)?initial:calculated));
+            double cap = Math.Min(int.MaxValue / FoodScale, Math.Max(initial, tuning.foodHardCap));
+            double units = initial + cycles + (growth - 1) * cycles * (cycles - 1) / 2;
+            return (int)Math.Min(cap, double.IsNaN(units) ? initial : units) * FoodScale;
         }
 
         internal int HeldRaidStock=>ongoingDefense?.inTransit?.Count??0;

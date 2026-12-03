@@ -106,10 +106,20 @@ namespace Raid.Tests
             Assert.That(team.hoistRemaining, Is.LessThan(tuning.raisingSeconds));
         }
 
+        [Test]
+        public void AppetiteGrowsInWholeUnitsAfterEachFeeding()
+        {
+            foreach (int need in new[]{4,5,6,7,8,10,11,13,15})
+            {
+                Assert.That(team.RequiredFood(tuning), Is.EqualTo(need * TeamProgress.FoodScale));
+                team.EvaluateHunger(tuning);
+            }
+        }
+
         [TestCase(0, FeedingOutcome.None, 1f)]
-        [TestCase(1, FeedingOutcome.Underfed, 11f/12f)]
-        [TestCase(6, FeedingOutcome.Underfed, .5f)]
-        [TestCase(12, FeedingOutcome.Enough, 0f)]
+        [TestCase(1, FeedingOutcome.Underfed, .75f)]
+        [TestCase(2, FeedingOutcome.Underfed, .5f)]
+        [TestCase(4, FeedingOutcome.Enough, 0f)]
         [TestCase(20, FeedingOutcome.Overfed, 0f)]
         public void FeedingHasFourOutcomesAndBoundedCarry(int offered, FeedingOutcome outcome, float deficit)
         {

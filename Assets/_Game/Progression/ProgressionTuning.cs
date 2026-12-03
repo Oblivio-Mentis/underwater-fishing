@@ -34,10 +34,11 @@ namespace Raid
         [Min(.01f)] public float raisingSeconds = 8f;
         [Min(.01f)] public float unloadingSeconds = 3f;
         [Min(.01f)] public float returningSeconds = 6f;
-        [Min(1)] public int foodRequired = 12;
+        [Min(1)] public int foodRequired = 4;
         [Min(0)] public int foodPerDepth = 6;
-        [Range(1f,2f)] public float foodGrowthPerCycle = 1.17f;
-        [Tooltip("Optional curve maps the number of completed feedings to the growth exponent. Empty uses the cycle number.")]
+        [Tooltip("Growth of the increment per completed cycle: 1.125 adds another unit to the step over eight cycles.")]
+        [Range(1f,2f)] public float foodGrowthPerCycle = 1.125f;
+        [Tooltip("Optional curve maps the number of completed feedings to the appetite progression. Empty uses the cycle number.")]
         public AnimationCurve foodGrowthCurve = new();
         [Min(12)] public int foodHardCap = 2500;
         [Min(0)] public int maximumFoodCarry = 3;
