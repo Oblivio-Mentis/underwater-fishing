@@ -59,7 +59,9 @@ namespace Raid.Nereid
                 double deadline=Now+100;
                 while(!UiRoot.Instance || !UiRoot.Instance.Context.Player || !RaidWorld.Instance || !RaidWorld.Instance.NetworkObject ||
                     !RaidWorld.Instance.IsClientInitialized || !NereidVessel.Active || !NereidAirlock.Active ||
-                    !UiRoot.Instance.Context.Player.IsOwner || RaidWorld.Instance.TravelRemaining>0)
+                    !UiRoot.Instance.Context.Player.IsOwner || RaidWorld.Instance.TravelRemaining>0 || UiInputGate.WorldLoading ||
+                    !ProceduralReef.Active || !ProceduralReef.Active.TryGetComponent<NereidReef>(out var reef) ||
+                    !reef.CollisionReady(RaidWorld.Instance.CurrentDepth))
                 {if(Now>deadline)throw new TimeoutException("Owned camera and NEREID vessel never became ready.");await Awaitable.NextFrameAsync();}
                 owner=UiRoot.Instance.Context.Player; world=RaidWorld.Instance;camera=owner.GetComponentInChildren<Camera>();
                 server=world.IsServerInitialized;hull=NereidVessel.Active.transform;chamber=NereidAirlock.Active;
