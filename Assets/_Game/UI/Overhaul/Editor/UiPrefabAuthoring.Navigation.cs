@@ -108,7 +108,8 @@ namespace Raid.UI.Editor
                 view.depths[i].outgoing=outgoing[i].ToArray();
                 view.depths[i].Present(destinations[i]==1,destinations[i]==1);
             }
-            var dive = Node(chart,"Dive",new Vector2(454,-345),new Vector2(215,50));
+            // Align with the eastern column and leave the diver's right-hand tool outside the caption.
+            var dive = Node(chart,"Dive",new Vector2(336,-337),new Vector2(215,50));
             var bezel = dive.gameObject.AddComponent<RawImage>();
             bezel.texture=atlas;
             bezel.material=material;
@@ -116,7 +117,7 @@ namespace Raid.UI.Editor
             bezel.color=Hex("C4E8EC");
             view.diveButton=dive.gameObject.AddComponent<Button>();
             view.diveButton.targetGraphic=bezel;
-            var diveLabel=Text(dive,"Caption","Погрузиться",18,TextColor,Vector2.zero,new Vector2(190,36),TextAlignmentOptions.Center);
+            var diveLabel=Text(dive,"Caption","Погрузиться",21,TextColor,Vector2.zero,new Vector2(190,36),TextAlignmentOptions.Center);
             diveLabel.characterSpacing=6;
             view.diveButton.interactable=false;
         }
