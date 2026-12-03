@@ -40,7 +40,6 @@ namespace Raid.Nereid
                 foreach(var label in authored.GetComponentsInChildren<TMP_Text>(true))
                 {
                     if(label.name!="Button engraving")continue;
-                    label.text="ДЕРЖАТЬ";
                     label.fontSize=.064f;
                     label.textWrappingMode=TextWrappingModes.NoWrap;
                     break;
@@ -143,7 +142,7 @@ namespace Raid.Nereid
             {
                 meterText=Label(panel,font,"Capacity readout",new Vector3(.169f,.097f,-.20f),.155f,new Vector2(.74f,.16f));
                 var label=Label(panel,font,"Button engraving",new Vector3(.169f,.177f,.405f),.080f,new Vector2(.29f,.09f));
-                label.text="ДЕРЖАТЬ";
+                label.text="ПОДЪЁМ";
             }
 
             if(world)
