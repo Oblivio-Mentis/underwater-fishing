@@ -15,7 +15,7 @@ namespace Raid.Nereid.Editor
         public static void Apply(Transform ship)
         {
             if (ship.Find(Assembly)) return;
-            var factory = Object.FindObjectsByType<FactoryVisuals>(FindObjectsSortMode.None)
+            var factory = Object.FindObjectsByType<FactoryVisuals>()
                 .Single(f => f.gameObject.scene == ship.gameObject.scene);
             var supports = ship.Find("Separation manifold and support skids");
             var lanes = factory.processingLanes;
