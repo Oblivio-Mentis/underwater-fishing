@@ -153,8 +153,6 @@ namespace Raid.UI
                 return hint.Id == null ? SituationalHint() : hint;
             }
             if (!Done("06") && seaEnteredAt >= 0 && ReadyAge - seaEnteredAt < SwimDelay) return default;
-            hint = PersonalInteractionHint();
-            if (hint.Id != null) return hint;
             hint = FishingHint();
             if (hint.Id == null) hint = StationHint();
             return hint.Id == null ? SituationalHint() : hint;

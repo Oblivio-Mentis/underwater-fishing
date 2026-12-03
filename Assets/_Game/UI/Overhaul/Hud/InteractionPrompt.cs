@@ -31,6 +31,7 @@ namespace Raid.UI
         string shownTitle;
         Vector4 previousBounds,previousPoint,previousState;
         internal bool ShowsCargo => wanted && current.cargoProgress && panel.gameObject.activeSelf;
+        internal bool ShowsActionOn(Transform target) => wanted && !locked && current.anchor == target && panel.gameObject.activeInHierarchy;
 
         internal static InteractionPrompt Create(UiRoot root,RectTransform area,TMP_FontAsset font)
         {

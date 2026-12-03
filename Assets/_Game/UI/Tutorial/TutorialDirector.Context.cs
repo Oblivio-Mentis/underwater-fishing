@@ -121,7 +121,7 @@ namespace Raid.UI
             return default;
         }
 
-        TutorialHint PersonalInteractionHint()
+        TutorialHint SituationalHint()
         {
             if (Player.IsDead || Player.IsHelpless || Player.IsTrapped) return default;
             var instruments = ui.hud ? ui.hud.instruments : null;
@@ -133,13 +133,6 @@ namespace Raid.UI
                 return Point("Gosha", "Гоша может сопровождать вас. «Самостоятельность» учит его ловить рыбу, а «Сборщик хлама» — приносить материалы.", pet.Position, true, 6);
 
             if (TryEquipmentHint(instruments, out var equipment)) return equipment;
-            return default;
-        }
-
-        TutorialHint SituationalHint()
-        {
-            if (Player.IsDead || Player.IsHelpless || Player.IsTrapped) return default;
-            var instruments = ui.hud ? ui.hud.instruments : null;
             if (!Done("Processing.Queue") && Player.IsInside && World.FishRoute.active && !World.FishRoute.feeding)
             {
                 var station = ContextStation(ShipConsoleKind.Process);

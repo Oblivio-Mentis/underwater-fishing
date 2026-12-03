@@ -231,7 +231,7 @@ namespace Raid.UI
             if (tool.ActiveSlot != 0)
             {
                 string slotKey = HudKeyLabel.For(tool.FirstSlotBinding, "—");
-                return Aim("equip-harpoon", $"Выберите гарпун клавишей {slotKey}.", firstFish.transform);
+                return FishActionHint("equip-harpoon", $"Выберите гарпун клавишей {slotKey}.");
             }
             if (refill) return Aim("new-catch", "Поймайте рыбу для клетки.", firstFish.transform);
             if ((firstFish.transform.position - eye).sqrMagnitude > range * range)
@@ -240,7 +240,7 @@ namespace Raid.UI
             if (!tool.ShotReady) return default;
             if (HarpoonTool.AimCast(tool.tuning, eye, fishingEye.transform.forward, out var hit, range) &&
                 hit.collider.GetComponentInParent<FishActor>() == firstFish)
-                return Aim("04", $"Нажмите {HudKeyLabel.For(tool.FireBinding, "—")}, чтобы выстрелить из гарпуна.", firstFish.transform);
+                return FishActionHint("04", $"Нажмите {HudKeyLabel.For(tool.FireBinding, "—")}, чтобы выстрелить из гарпуна.");
             return Aim("aim-harpoon", "Наведите гарпун на рыбу.", firstFish.transform);
         }
 
@@ -248,6 +248,13 @@ namespace Raid.UI
             fish && fish.IsClientInitialized && fish.isActiveAndEnabled && fish.AvailableForSoloCatch &&
             fish.depthTier == World.CurrentDepth && (fish.transform.position - eye).sqrMagnitude <= nearby * nearby &&
             tool.CanStowCatch(fish);
+
+        TutorialHint FishActionHint(string id, string text)
+        {
+            var hint = Aim(id, text, firstFish.transform);
+            if (ui.hud.ShowsActionOn(firstFish.transform)) hint.Text = string.Empty;
+            return hint;
+        }
 
         FishActor NearestFish(HarpoonTool tool, Vector3 eye, float nearby)
         {

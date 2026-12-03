@@ -18,6 +18,7 @@ namespace Raid.UI
         public Image cargoBar, cageHold;
         InteractionPrompt spatial;
         internal bool SpatialCargoHold => spatial && spatial.ShowsCargo;
+        internal bool ShowsActionOn(Transform target) => spatial && spatial.ShowsActionOn(target);
         int lastSlot = -1;
         bool lastInside;
         ShipConsole lastMonitor;
