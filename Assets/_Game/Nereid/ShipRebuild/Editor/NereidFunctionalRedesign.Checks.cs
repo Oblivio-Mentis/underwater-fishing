@@ -84,7 +84,7 @@ namespace Raid.Nereid.Editor
             var footMark=vessel.TransformPoint(deck.bridgeStairFoot);
             var landingMark=vessel.TransformPoint(deck.bridgeStairLanding);
             var eyeOffset=vessel.up*1.25f;
-            foreach (var v in new[] {W(0,.55f,-8.02f), W(0,.55f,-8.08f), W(1.40f,.55f,-16.08f), W(1.40f,.55f,-16.17f),
+            foreach (var v in new[] {W(0,.55f,-8.02f), W(0,.55f,-8.08f), W(0,.55f,-16.08f), W(0,.55f,-16.17f),
                 Vector3.Lerp(footMark,landingMark,.64f)+eyeOffset, landingMark+eyeOffset,
                 W(1,.6f,4.47f), W(1,.6f,4.53f), pressure.TransformPoint(new Vector3(-.25f,1,0))})
                 Require(rooms.ContainsSealed(v), "Dry hand-off missing at " + vessel.InverseTransformPoint(v));
@@ -115,11 +115,11 @@ namespace Raid.Nereid.Editor
                 }
             }
             ClearWalk(W(0,0,-8.42f),W(0,0,-15.77f));
-            ClearWalk(W(-2.64f,0,-9.94f),W(2.17f,0,-9.94f));
-            ClearWalk(W(-2.64f,0,-9.99f),W(-2.68f,0,-11.97f));
-            ClearWalk(W(.78f,0,-14.55f),W(1.24f,0,-16.95f));
+            ClearWalk(W(-2.68f,0,-12),W(2.17f,0,-12));
+            ClearWalk(W(0,0,-14.55f),W(0,0,-16.98f));
             ClearWalk(W(0,0,-20f),pressure.TransformPoint(new Vector3(-.75f,0,0)));
-            ClearWalk(W(0,0,-14.17f),footMark);
+            ClearWalk(W(0,0,-16.98f), W(-2.58f,0,-16.98f));
+            ClearWalk(W(-2.58f,0,-16.98f),footMark);
             ClearWalk(footMark,landingMark);
 
             Require(factory && factory.processingLanes is { Length: 4 } && factory.belts.Length == 4 &&

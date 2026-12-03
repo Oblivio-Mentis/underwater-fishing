@@ -206,7 +206,8 @@ namespace Raid.Nereid
         {
             await Walk("Tank aft walkway",3.27f,-7.08f);
             await Walk("Hall center crossover",0,-7.08f);
-            await Walk("Through main pressure arch",0,-9.94f);
+            await Walk("Through main pressure arch",0,-9.72f);
+            await Walk("At the paired service rooms",0,-12.00f);
         }
 
         async Awaitable Rooms()
@@ -214,7 +215,7 @@ namespace Raid.Nereid
             await Look("See graft restraints",hull.TransformPoint(new(0,1.8f,7.77f)),1.7f);
             await Look("Observe tank and feeding junction",hull.TransformPoint(new(-.48f,-1.0f,-1.6f)),1.1f);
             await ViaHall();
-            await Walk("Workshop glass door",2.17f,-9.94f);
+            await Walk("Workshop glass door",2.17f,-12.00f);
             var station=ShipConsole.Stations.First(s=>s && s.kind==ShipConsoleKind.SkillTree);
             var face=station.screenAnchor;
             await Move("At physical skills monitor",face.position-face.forward*1.83f-Vector3.up*.60f);
@@ -235,31 +236,35 @@ namespace Raid.Nereid
             await Until(()=>tree.branchPage.gameObject.activeInHierarchy && tree.graph.GetComponentInChildren<UiSkillNodeView>(),3);
             state.monitorClicked=true;
             UiQaProbe.CapturePeerCamera(Path.Combine(folder,"physical-monitor.png"),960);
-            await Walk("Leave workshop through same door",2.05f,-9.94f);
-            await Walk("Service corridor",0,-9.94f);
-            await Walk("Enter mill door",-2.17f,-9.94f);
-            await Walk("Mill visitor aisle",-2.64f,-9.99f);
+            await Walk("Leave workshop through same door",2.05f,-12.00f);
+            await Walk("Service corridor",0,-12.00f);
+            await Walk("Enter mill door",-2.17f,-12.00f);
+            await Walk("Mill visitor aisle",-2.60f,-12.00f);
             await Walk("Between production pairs",-2.68f,-11.97f);
             await Look("Four cutter lanes",hull.TransformPoint(new(-4.42f,.96f,-14.28f)),1.3f);
-            await Walk("Clear forward cassette",-2.64f,-9.94f);
-            await Walk("Leave mill",-2.10f,-9.94f);
-            await Walk("Main service land",0,-9.94f);
-            await Walk("Equipment approach",.78f,-14.55f);
-            await Walk("Equipment door",1.24f,-16.95f);
-            await Look("Vending and expedition equipment",hull.TransformPoint(new(3.36f,1.10f,-21.23f)),1.0f);
-            await Walk("Return to service hall",.78f,-14.13f);
+            await Walk("Clear milling cassette",-2.60f,-12.00f);
+            await Walk("Leave mill",-2.10f,-12.00f);
+            await Walk("Main service land",0,-12.00f);
+            await Walk("Equipment approach",0,-14.55f);
+            await Walk("Equipment door",0,-16.95f);
+            await Look("Vending and expedition equipment",hull.TransformPoint(new(-3.55f,1.10f,-22.18f)),1.0f);
+
             await VisitBridge();
         }
 
         async Awaitable VisitBridge()
         {
-            await Walk("Companionway foot",-2.58f,-14.45f);
+            await Walk("Through engineering bulkhead",0,-16.98f);
+            await Walk("Bottom landing",-2.58f,-16.98f);
+            await Walk("Companionway foot",-2.58f,-17.65f);
             await Walk("Climb bridge stairs",-2.58f,-25.06f,5.32f);
             if(state.local.y<4.65f)throw new InvalidOperationException("Bridge stair did not gain deck height. "+this);
             await Walk("Bridge landing",-2.58f,-26.05f,5.32f);
             await Look("Panoramic navigation watch",hull.TransformPoint(new(.25f,6.19f,-35)),1.55f);
             await Walk("Stair return",-2.58f,-24.92f,5.32f);
-            await Walk("Descend companionway",-2.58f,-14.41f);
+            await Walk("Descend companionway",-2.58f,-17.64f);
+            await Walk("Turn on bottom landing",-2.58f,-16.98f);
+            await Walk("Return through engineering bulkhead",0,-16.98f);
             await Walk("Cross to starboard side of hall",.77f,-14.12f);
         }
     }
