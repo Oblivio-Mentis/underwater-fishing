@@ -139,6 +139,7 @@ namespace Raid
             if(pet.Ball==GoshaBallMode.Carried)
                 pet.BallPosition=pet.Position+pet.Heading*(GoshaView.JawSocket.z*tuning.petScale)+Vector3.up*(GoshaView.JawSocket.y*tuning.petScale-GoshaView.DeckOffset);
             pet.Load=(byte)Mathf.Min(255,carried.Count);
+            pet.OrderOwner=orderDiver ? orderDiver.OwnerId : -1;
             pet.Work=(byte)work;
             pet.Lunge=hunt.LungeSequence;
             pet.Task=(byte)CurrentTask();
