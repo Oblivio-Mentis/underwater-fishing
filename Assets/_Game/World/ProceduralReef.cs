@@ -245,7 +245,12 @@ namespace Raid.Nereid
             grit = Color.Lerp(grit, new Color(.045f, .085f, .095f), Mathf.Clamp01(1 - Mathf.Abs(bio - .24f) * 7f) * .35f);
             grit = Color.Lerp(grit, new Color(.10f, .16f, .10f), Mathf.Clamp01(1 - Mathf.Abs(bio - .40f) * 8f) * .18f);
             float wall = Mathf.InverseLerp(tuning.layout.radius, tuning.layout.radius + tuning.layout.wallStart + tuning.layout.wallRise, Mathf.Sqrt(x * x + z * z));
-            return Color.Lerp(grit, new Color(.030f, .060f, .080f), wall * .7f);
+            var pigment = Color.Lerp(grit, new Color(.030f, .060f, .080f), wall * .7f);
+            // Loose sand spills down the cargo terrace. Carry its cover across tile
+            // edges so oblique work lights do not reveal the heightfield triangles.
+            float fromBerth = Vector2.Distance(point, Layout.Settings.cargoBerth) - Layout.Settings.cargoBerthRadius;
+            pigment.a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(15f, 27f, fromBerth));
+            return pigment;
         }
 
         Color SurfacePigment(Vector3 p)

@@ -107,18 +107,18 @@ Shader "RAID/Nereid Reef"
                 return max(total,floorReturn*sediment);
             }
             struct Input {float3 pos:POSITION;float3 norm:NORMAL;half4 color:COLOR;float2 bladeFlex:TEXCOORD3;};
-            struct Vary {float4 clip:SV_POSITION;float3 pos:TEXCOORD0;half3 norm:TEXCOORD1;half4 color:COLOR;float3 local:TEXCOORD2;};
+            struct Vary {float4 clip:SV_POSITION;float3 pos:TEXCOORD0;half4 norm:TEXCOORD1;half4 color:COLOR;float3 local:TEXCOORD2;};
             Vary vert(Input v)
             {
                 Vary o;o.pos=StretchRemora(TransformObjectToWorld(v.pos),_RemoraJaw,_RemoraForward.xyz,_RemoraPull.xyz);
-                o.norm=TransformObjectToWorldNormal(v.norm);
+                o.norm=half4(TransformObjectToWorldNormal(v.norm),v.color.a);
                 // Only the leaf midribs and tips carry a bend weight. Co-batched gravel,
                 // holdfasts and coral keep their authored positions.
                 UNITY_BRANCH if (_EelgrassCurrent > .5 && v.bladeFlex.x > 0)
                 {
                     float2 lean = EelgrassLean(o.pos, v.bladeFlex.y, _Time.y);
                     o.pos.xz += lean * v.bladeFlex.x;
-                    o.norm = normalize(o.norm - half3(lean.x, 0, lean.y) * o.norm.y * v.bladeFlex.x);
+                    o.norm.xyz = normalize(o.norm.xyz - half3(lean.x, 0, lean.y) * o.norm.y * v.bladeFlex.x);
                 }
                 o.clip=TransformWorldToHClip(o.pos);
                 o.color=v.color;
@@ -157,11 +157,12 @@ Shader "RAID/Nereid Reef"
                 float2 projected=i.pos.xz+float2(-.28,.24)*i.pos.y;
                 half field=ReefNoise(projected*.103+float2(time*.045,0));
                 half litPool=smoothstep(.31,.83,field)*smoothstep(.22,.74,ReefNoise(projected*.23+field*1.86));
-                half3 facet = FacetNormalWS(i.pos, i.norm);
-                half3 smoothN = SafeNormalize(i.norm);
+                half3 facet = FacetNormalWS(i.pos, i.norm.xyz);
+                half3 smoothN = SafeNormalize(i.norm.xyz);
                 // Only loose sediment gets soft shading. Exposed steep faces retain the
                 // limestone planes; small foliage uses the curves of its authored mesh.
-                half looseSand = _Sand * smoothstep(.44h, .83h, smoothN.y);
+                half terraceSand = _GeneratedShelf * (1.-_Rift) * i.norm.w;
+                half looseSand = _Sand * max(smoothstep(.44h, .83h, smoothN.y), terraceSand);
                 half organic = max(_Hide * .76h, 1.0h - saturate(abs(_CoastRangeGroup - 1.0h)));
                 half3 n = SafeNormalize(lerp(facet, smoothN, max(looseSand, organic)));
                 float3 eye=GetCameraPositionWS();
