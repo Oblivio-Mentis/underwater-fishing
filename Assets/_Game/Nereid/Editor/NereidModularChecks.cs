@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -34,7 +35,20 @@ namespace Raid.Nereid.Editor
             var exhibit=layout.GetComponentsInChildren<Transform>().Single(t=>t.name=="Expedition equipment displays");
             var suits=exhibit.GetComponentsInChildren<SkinnedMeshRenderer>();
             var launchers=exhibit.GetComponentsInChildren<HarpoonVisualRig>();
-            Check(suits.Length>=4 && launchers.Length>=6,"Four crew suits and six expedition harpoons in the equipment room.");
+            var lockers = exhibit.GetComponentsInChildren<Transform>().Where(t => t.name.EndsWith("suit locker", StringComparison.Ordinal)).ToArray();
+            Check(lockers.Length == 4 && lockers.All(t => t.GetComponentInChildren<SkinnedMeshRenderer>()),
+                "Four individual dressing stations each contain a rigged suit.");
+            var cabinetRight = Vector3.Cross(exhibit.up, -lockers[0].forward);
+            var numbers = lockers.OrderBy(t => Vector3.Dot(t.position, cabinetRight))
+                .Select(t => t.GetComponentsInChildren<TMP_Text>().Single(label => label.name == "Crew berth identifier").text);
+            Check(numbers.SequenceEqual(new[] { "01", "02", "03", "04" }), "The four canopy plates read 01 to 04 from the diver's left.");
+            var bench = exhibit.Find("Barrel inspection bench");
+            Check(bench && launchers.Length == 2 && launchers.All(g => g.Ready && g.transform.IsChildOf(bench)),
+                "Both available harpoons are on the inspection bench.");
+            var spans = launchers.Select(g => g.GetComponentsInChildren<MeshFilter>().SelectMany(f =>
+                f.sharedMesh.vertices.Select(v => Vector3.Dot(f.transform.TransformPoint(v) - bench.position, bench.forward))).ToArray())
+                .OrderBy(v => v.Min()).ToArray();
+            Check(spans[0].Max() + .015f < spans[1].Min(), "The two service harpoons have separate, clear resting positions.");
             Check(suits.All(s=>s.forceMeshLod>0 && s.sharedMesh.lodCount>s.forceMeshLod &&
                   s.sharedMesh.GetIndexCount(0,s.forceMeshLod)<s.sharedMesh.GetIndexCount(0,0)),
                 "The displayed suits use a simplified rigged mesh.");
