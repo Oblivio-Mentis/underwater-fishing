@@ -23,6 +23,7 @@ Shader "RAID/Tall laminaria"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "NereidDiveLamp.hlsl"
+            #include "NereidWorkLights.hlsl"
             #include "NereidWaterFlow.hlsl"
             #include "NereidWaterColumn.hlsl"
             #include "NereidSunOpenings.hlsl"
@@ -35,7 +36,7 @@ Shader "RAID/Tall laminaria"
             CBUFFER_END
             float3 _NereidReefClarity;
             struct Input {float3 pos:POSITION; float3 normal:NORMAL; float2 rhythm:TEXCOORD0; float3 midrib:TEXCOORD1; half4 color:COLOR;};
-            struct Vary {float4 clip:SV_POSITION; float3 pos:TEXCOORD0; half3 color:COLOR; half3 normal:TEXCOORD1; half crown:TEXCOORD2;};
+            struct Vary {float4 clip:SV_POSITION; float3 pos:TEXCOORD0; half3 color:COLOR; half3 normal:TEXCOORD1; half crown:TEXCOORD2; half3 hullLight:TEXCOORD3;};
             Vary vert(Input v)
             {
                 float3 p=TransformObjectToWorld(v.pos);
@@ -92,6 +93,7 @@ Shader "RAID/Tall laminaria"
                 o.normal=n;
                 o.crown=crown;
                 o.color=v.color.rgb*tissue;
+                o.hullLight=o.color*_BladeLampGain*NereidWorkLightDiffuse(p,n,lerp(.14,.55,crown));
                 if (_NereidGardenSunlight>.001)
                 {
                     float2 foot=NereidSunFoot(p);
@@ -123,7 +125,7 @@ Shader "RAID/Tall laminaria"
                 half sheen=(1.-facing)*(1.-facing);
                 half daylight=(.46+.47*incidence+_BladeTransmission*through)
                     * (1.-.72*saturate(_NereidWaterLight.z));
-                float3 close=i.color*(daylight+_BladeLampGain*beam*(.35+.65*facing));
+                float3 close=i.color*(daylight+_BladeLampGain*beam*(.35+.65*facing))+i.hullLight;
                 close+=beam*sheen*half3(.004,.013,.014);
                 float extinction=lerp(.00136,_NereidReefClarity.x,_NereidTurbidity);
                 return half4(NereidWaterFade(close,ray/d,d*d,extinction),1);
