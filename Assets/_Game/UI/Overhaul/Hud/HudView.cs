@@ -11,7 +11,6 @@ namespace Raid.UI
         public HudSafeArea safe;
         public HudEdgePanel prompts;
         public HudWarnings warnings;
-        public HudDefenseSignals defenseSignals;
         public AimReticle reticle;
         public FishingPullEdges pullEdges;
         public RectTransform cargoPanel;
@@ -111,7 +110,6 @@ namespace Raid.UI
 
         public void UpdateScan()
         {
-            defenseSignals.Present(App.Context);
             var diver = App.Context.Player;
             bool active = diver != null && diver.MarkerActive && !diver.IsDead;
             Active(scanMarker, active);

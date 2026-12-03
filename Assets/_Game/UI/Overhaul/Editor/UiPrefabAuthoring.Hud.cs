@@ -22,7 +22,6 @@ namespace Raid.UI.Editor
             view.safe = safe.gameObject.AddComponent<HudSafeArea>();
             view.instruments = BuildInstruments(root);
             view.reel = BuildReel(root);
-            view.defenseSignals = BuildDefenseSignals(root);
             view.warnings = BuildWarnings(safe);
             view.prompts = BuildPrompts(safe);
             var reticle = Node(root, "Harpoon Reticle", Vector2.zero, new Vector2(72, 72));
@@ -210,24 +209,6 @@ namespace Raid.UI.Editor
             view.staminaArc.thickness = 5;
             view.staminaArc.raycastTarget = false;
             root.gameObject.SetActive(false);
-            return view;
-        }
-
-        static HudDefenseSignals BuildDefenseSignals(Transform parent)
-        {
-            var root = Full(parent, "Defense contacts");
-            var view = root.gameObject.AddComponent<HudDefenseSignals>();
-            view.markers = new UiDefenseMarkerView[4];
-            for (int i = 0; i < 4; i++)
-            {
-                var marker = Panel(root, "Contact " + i, new Color(Steel.r, Steel.g, Steel.b, .65f), Vector2.zero, new Vector2(112, 30));
-                var item = marker.gameObject.AddComponent<UiDefenseMarkerView>();
-                item.icon = Image(marker.transform, "Icon", Existing(DiveInstruments.Mark.Shield), UiTheme.Red, new Vector2(-42, 0), new Vector2(22, 22));
-                item.caption = Text(marker.transform, "Distance", "", 16, UiTheme.Red, new Vector2(12, 0), new Vector2(78, 24));
-                item.stem = Image(marker.transform, "Stem", null, UiTheme.Red, new Vector2(0, -18), new Vector2(3, 8));
-                marker.gameObject.SetActive(false);
-                view.markers[i] = item;
-            }
             return view;
         }
 
