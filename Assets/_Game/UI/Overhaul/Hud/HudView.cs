@@ -69,9 +69,7 @@ namespace Raid.UI
                 idleUntil = Time.unscaledTime + 6;
             }
             RefreshPrompt(context, monitor);
-            instruments.Refresh(context, oxygenFraction, !cargoPanel.gameObject.activeSelf && !monitor);
-            if (monitor) Active(instruments.hotbar, false);
-            Active(instruments.vitals, !monitor || oxygenFraction < .25f || player.Health < 35);
+            instruments.Refresh(context, oxygenFraction, !cargoPanel.gameObject.activeSelf);
             warnings.Refresh(context, oxygenFraction);
             RefreshEvents(context);
         }

@@ -133,6 +133,7 @@ namespace Raid.UI.Editor
                 view.well = Panel(view.rim.transform, "Well", new Color(Steel.r, Steel.g, Steel.b, .56f), Vector2.zero, new Vector2(62, 62));
                 view.icon = Image(view.well.transform, "Item", Existing(DiveInstruments.Mark.Spear), TextColor, Vector2.zero, new Vector2(48, 48));
                 view.key = Text(slot, "Key", i == 9 ? "0" : (i + 1).ToString(), 14, TextColor, new Vector2(-25, 28), new Vector2(20, 20), TextAlignmentOptions.Center);
+                view.key.fontSharedMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/UI/Overhaul/Fonts/HudStatus.mat");
                 view.amount = Text(slot, "Stack", "", 15, TextColor, new Vector2(20, -28), new Vector2(45, 22), TextAlignmentOptions.MidlineRight);
                 slot.gameObject.SetActive(false);
                 slots[i] = view;
