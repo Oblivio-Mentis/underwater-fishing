@@ -36,8 +36,6 @@ namespace Raid.Nereid.Editor
         {
             if (!ship || Application.isPlaying) throw new InvalidOperationException("Open a stopped NEREID scene.");
             var room = Part(ship, "EquipmentRoom");
-            if (room.Find(Refit)) return;
-            if (!AssetDatabase.IsValidFolder(Output)) AssetDatabase.CreateFolder(Base + "/Meshes", "Crew outfit refit");
             var exhibits = Part(room, "Expedition equipment displays");
             var lockers = exhibits.GetComponentsInChildren<Transform>(true)
                 .Where(t => t.name.EndsWith("suit locker", StringComparison.Ordinal)).ToArray();
@@ -47,10 +45,18 @@ namespace Raid.Nereid.Editor
             lockers = lockers.OrderBy(t => Vector3.Dot(t.position, right)).ToArray();
             for (int i = 0; i < lockers.Length; i++)
             {
-                var sign = Part(lockers[i], "Watch number").GetComponent<TMP_Text>();
-                sign.text = (i + 1).ToString("00");
-                Mark(sign);
+                foreach (string plate in new[] { "Watch number", "Crew berth identifier" })
+                {
+                    var sign = Part(lockers[i], plate).GetComponent<TMP_Text>();
+                    string value = (i + 1).ToString("00");
+                    if (sign.text == value) continue;
+                    sign.text = value;
+                    Mark(sign);
+                    EditorSceneManager.MarkSceneDirty(ship.gameObject.scene);
+                }
             }
+            if (room.Find(Refit)) return;
+            if (!AssetDatabase.IsValidFolder(Output)) AssetDatabase.CreateFolder(Base + "/Meshes", "Crew outfit refit");
             var gunRack = Part(exhibits, "Harpoon charging cabinet").gameObject;
             gunRack.SetActive(false);
             Mark(gunRack);
@@ -225,9 +231,9 @@ namespace Raid.Nereid.Editor
                 lines.Box(frame, new(4.015f, 1.735f, z), new(.115f, .326f, .074f));
                 lines.Box(paint, new(3.961f, 1.52f, z), new(.147f,.19f,.20f));
                 Pipe(rubber, .035f, new(3.973f, 1.66f, z), new(3.922f, 1.56f, z), new(3.91f, 1.43f, z),
-                    new(3.895f, 1.346f, z + .032f), new(p.x + .03f, p.y + 1.205f, z + .032f));
-                lines.Tube(steel, new(p.x + .03f, p.y + 1.18f, z + .032f),
-                    new(p.x + .03f, p.y + 1.24f, z + .032f), .071f);
+                    new(3.895f, 1.41f, z + .032f), new(p.x + .03f, p.y + 1.354f, z + .032f));
+                lines.Tube(steel, new(p.x + .03f, p.y + 1.345f, z + .032f),
+                    new(p.x + .03f, p.y + 1.403f, z + .032f), .071f);
             }
             for (int i = 0; i <= 3; i++)
                 lines.Box(frame, new(-1.2f + i * 1.39f, 2.82f, -24.768f), new(.09f,.19f,.17f));
