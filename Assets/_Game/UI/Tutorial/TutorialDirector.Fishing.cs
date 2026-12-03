@@ -237,7 +237,12 @@ namespace Raid.UI
             if ((firstFish.transform.position - eye).sqrMagnitude > range * range)
                 return Aim("03", "Подплывите к рыбе.", firstFish.transform);
             Complete("03");
-            if (!tool.ShotReady) return default;
+            if (!tool.ShotReady)
+            {
+                var tracking = Aim("04", string.Empty, firstFish.transform);
+                tracking.Text = string.Empty;
+                return tracking;
+            }
             if (HarpoonTool.AimCast(tool.tuning, eye, fishingEye.transform.forward, out var hit, range) &&
                 hit.collider.GetComponentInParent<FishActor>() == firstFish)
                 return FishActionHint("04", $"Нажмите {HudKeyLabel.For(tool.FireBinding, "—")}, чтобы выстрелить из гарпуна.");

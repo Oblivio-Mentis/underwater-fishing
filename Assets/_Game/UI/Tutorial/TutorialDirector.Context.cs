@@ -151,7 +151,7 @@ namespace Raid.UI
                     return Aim("Depth.Console", "Доступна новая глубина. На навигационном мониторе можно выбрать маршрут.", station.screenAnchor ? station.screenAnchor : station.transform);
                 }
             }
-            if (!Done("Radar") && ui.Page == UiPage.None && !Player.IsInside && instruments && Visible(instruments.submarine))
+            if (!Done("Radar") && ui.Page == UiPage.None && !Player.IsInside && !InLock && instruments && Visible(instruments.submarine))
                 return Aim("Radar", "Значок подлодки на радаре показывает, в какую сторону плыть домой.", instruments.submarine.transform, true, 5);
             return default;
         }
