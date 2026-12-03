@@ -101,6 +101,8 @@ namespace Raid.UI
         public const string MenuSettingsLocalOnly = "Поле зрения и чувствительность относятся только к вашей камере. Они не меняют скорость водолаза, серверные правила или настройки других игроков.";
         public const string MenuRestore = "По умолчанию";
         public const string MenuRestoreDone = "Локальные настройки восстановлены";
+        public const string PauseExitTitle = "Выйти в главное меню?";
+        public const string PauseExitBody = "Вы покинете текущую сессию";
         public const string MenuDisconnectTitle = "Покинуть сессию?";
         public const string MenuDisconnectHost = "Вы — хост. Ваш выход завершит сессию для всего экипажа. Миграция хоста не поддерживается.";
         public const string MenuDisconnectClient = "Вы вернётесь в главное меню. Прогресс экипажа остаётся у хоста.";

@@ -62,6 +62,11 @@ namespace Raid.UI
         InputSystemUIInputModule inputModule;
         FishSchoolTransition loading;
         PauseMenu pause;
+        PauseExitDialog pauseExit;
+        int restoredPauseFrame = -1;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal PauseExitDialog ExitForReview => pauseExit;
+#endif
         TMP_Text localVoiceLabel;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         internal string ReviewMicText { get; set; }
@@ -78,7 +83,7 @@ namespace Raid.UI
         internal bool EditingCheatQuantity => cheats?.QuantityFocused == true;
         internal bool AllowsVoiceInput(bool focused, bool rebinding)
         {
-            if (!focused || rebinding || UiInputGate.WorldLoading || HasDialog || CheatsOpen ||
+            if (!focused || rebinding || UiInputGate.WorldLoading || HasDialog || pauseExit?.Visible == true || CheatsOpen ||
                 Context.Session?.lobby?.OverlayActive == true) return false;
             var selected = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
             if (!selected) return true;
@@ -155,6 +160,7 @@ namespace Raid.UI
             boardInput=new ReticleBoardInput(overlayCanvas.GetComponent<GraphicRaycaster>(),events);
             menu.Bind(this);hud.Bind(this);processingReceipt.Bind(this);terminal.Bind(this);cargo.Bind(this);skills.Bind(this);confirmationView.Bind(this);
             pause = new PauseMenu(this);
+            pauseExit = new PauseExitDialog(this, inputModule);
             modalGroups=new[]{pause.Group,menu.Root.GetComponent<CanvasGroup>(),terminal.Root.GetComponent<CanvasGroup>(),cargo.Root.GetComponent<CanvasGroup>(),skills.Root.GetComponent<CanvasGroup>()};
             MakeConfirmation();
             localVoiceLabel = UiKit.Label(overlayCanvas.transform, "Microphone state", "", 19, Color.white);
@@ -231,6 +237,15 @@ namespace Raid.UI
             cancelled?.Invoke();
             if(Page==UiPage.Pause)pause.Focus();
         }
+        internal void OpenPauseExit() => pauseExit.Open();
+        internal void HidePauseForExit() => pause.Set(false, true, true);
+        internal void RestorePauseFromExit()
+        {
+            if (Page != UiPage.Pause || !Context.Connected || UiInputGate.WorldLoading) return;
+            restoredPauseFrame = Time.frameCount;
+            pause.Set(true, true, false);
+            pause.Focus(true);
+        }
         internal void LeaveSession()
         {
             if (leavingSession || Context.Session == null) return;
@@ -240,6 +255,7 @@ namespace Raid.UI
         }
         public void ShowPage(UiPage value)
         {
+            pauseExit?.Dismiss();
             if(menu.exitDialog && menu.exitDialog.Visible)menu.exitDialog.DismissForNavigation();
             if(Page==UiPage.Terminal&&value!=UiPage.Terminal)terminal.Close();
             if (value != UiPage.None && CheatsOpen) CloseCheats();
@@ -313,6 +329,7 @@ namespace Raid.UI
         }
         public void ClosePanel()
         {
+            if(pauseExit.Visible){pauseExit.Cancel();return;}
             if(menu.exitDialog.Visible){menu.exitDialog.Cancel();return;}
             if(confirmation.gameObject.activeSelf){CancelConfirmation();return;}
             if(Page==UiPage.Settings){menu.settings.Back();return;}
@@ -357,6 +374,7 @@ namespace Raid.UI
             if(menu==null)return;
             UiInputGate.PollRelease();
             pause.Tick();
+            pauseExit.Tick();
             var voice = Context.Session?.Voice;
             var lobby = Context.Session?.lobby;
             bool showVoice = Context.Session && Context.Session.SteamMode && lobby &&
@@ -398,7 +416,7 @@ namespace Raid.UI
                     SetCursor();
                 }
             }
-            if(!leavingSession && Application.isFocused && !overlayBefore && !EditingCheatQuantity && (Page == UiPage.Pause || Time.unscaledTime>=UiInputGate.ResumeAt) && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            if(!leavingSession && restoredPauseFrame!=Time.frameCount && Application.isFocused && !overlayBefore && !EditingCheatQuantity && (Page == UiPage.Pause || Time.unscaledTime>=UiInputGate.ResumeAt) && (keyboard?.escapeKey.wasPressedThisFrame==true || pauseExit.Visible && inputModule.cancel?.action?.WasPressedThisFrame()==true))
             {
                 HandleEscape();
             }
@@ -952,8 +970,13 @@ namespace Raid.UI
             if(!focused && !UiInputGate.WorldLoading && Context.Connected && (Page==UiPage.None||computerSurface)){if(confirmAction!=null)CancelConfirmation();ShowPage(UiPage.Pause);Toast(UiText.FocusPause);}
             else SetCursor();
         }
+        void OnDisable()
+        {
+            if (pauseExit?.Visible == true) { pauseExit.Dismiss(); RestorePauseFromExit(); }
+        }
         void OnDestroy()
         {
+            pauseExit?.Dispose();
             pause?.Dispose();
             loading?.Dispose();
             if(Instance!=this)return;if(subscribedWorld!=null)subscribedWorld.CommandResponded-=OnCommandReply;

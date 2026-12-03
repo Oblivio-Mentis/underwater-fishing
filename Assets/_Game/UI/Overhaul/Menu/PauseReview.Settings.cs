@@ -126,7 +126,7 @@ namespace Raid.UI
                 }
                 await Delay(.3f);Check("ten cycles, one layout",ui.Page==UiPage.None && page.form.Find("Panel outline") &&
                     page.form.GetComponentsInChildren<CanvasGroup>(true).Length==1);
-                ui.ShowPage(UiPage.Pause);await Delay(.23f);Buttons()[2].onClick.Invoke();ui.confirmationView.accept.onClick.Invoke();
+                ui.ShowPage(UiPage.Pause);await Delay(.23f);Buttons()[2].onClick.Invoke();await Delay(.35f);ui.ExitForReview.Leave.onClick.Invoke();
                 await Wait(()=>network.IsOffline && ui.Page==UiPage.Main,"return to main");
                 ui.menu.mainSettings.onClick.Invoke();await Delay(.4f);await Shot("main-settings");
                 Check("main uses original layout and same committed FOV",!page.InGame && page.heading.text==UiText.SettingsHeading && page.rows[9].slider.value==ui.Settings.fov && !frame.gameObject.activeSelf);
@@ -185,7 +185,7 @@ namespace Raid.UI
             {
                 ui.HandleEscape();
                 await Wait(()=>ui.Page==UiPage.Pause,"host back to pause");
-                ui.CommitSettings(baseline);await Delay(.25f);Buttons()[2].onClick.Invoke();ui.confirmationView.accept.onClick.Invoke();
+                ui.CommitSettings(baseline);await Delay(.25f);Buttons()[2].onClick.Invoke();await Delay(.35f);ui.ExitForReview.Leave.onClick.Invoke();
             }
             await Wait(()=>network.IsOffline && ui.Page==UiPage.Main,"network exit",55);
             Check("session end releases Settings",!page.InGame && !page.PendingVideo && !page.Dirty);
