@@ -269,7 +269,16 @@ namespace Raid.Nereid
 
         async Awaitable StairPhoto(string name, Vector3 focus)
         {
-            await Look(name, hull.TransformPoint(focus), .65f);
+            var at=hull.TransformPoint(focus);
+            double deadline=Now+3;
+            Step(name);
+            while(Vector3.Angle(camera.transform.forward,at-camera.transform.position)>6f)
+            {
+                if(Now>deadline) throw new TimeoutException("Camera did not finish turning at "+name);
+                owner.TourDrive(Vector3.zero,at);
+                await Tick();
+            }
+            await Look(name,at,.20f);
             if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
                 UiQaProbe.CapturePeerCamera(Path.Combine(folder, name+".png"),1280);
         }
