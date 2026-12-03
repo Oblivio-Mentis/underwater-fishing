@@ -17,8 +17,10 @@ namespace Raid.Nereid
 
         async Awaitable BoardLock(int rank)
         {
-            await Walk("Rack passage to transfer",0,-14.08f);
-            await Walk("Cross transfer bay",4.92f,-14.08f);
+            await Walk("Cross service hall",.66f,-14.08f);
+            await Walk("Equipment entry",1.24f,-17.35f);
+            await Walk("Pass expedition lockers",.2f,-23.25f);
+            await Walk("Vestibule below bridge",0,-28.50f);
             await LockMove("Cross cabin gate",1.43f,0);
             await ChamberBerth(rank,false);
         }
@@ -56,8 +58,8 @@ namespace Raid.Nereid
             await LockMove("Dry side of chamber",1.36f,0);
             await LockMove("Walk through cabin gate",-1.47f,0);
             // Park beyond the crossing; never stand in the door's occupancy volume.
-            await Walk("Clear the transverse passage",3.9f-rank*.73f,-14.08f);
-            await Walk("Dry muster "+rank,3.9f-rank*.73f,-14.90f);
+            await Walk("Clear the transverse passage",0,-28.0f);
+            await Walk("Dry muster "+rank,-.95f+rank*.61f,-26.4f+rank*.40f);
             if(!owner.IsInside || chamber.Contains(owner.transform.position))
                 throw new InvalidOperationException("Dry deck handoff failed. "+this);
         }

@@ -228,20 +228,24 @@ namespace Raid.Nereid
             await Walk("Leave workshop through same door",2.05f,-9.94f);
             await Walk("Service corridor",0,-9.94f);
             await Walk("Enter mill door",-2.17f,-9.94f);
-            await Walk("Between production pairs",-3.55f,-9.99f);
-            await Look("Four cutter lanes",hull.TransformPoint(new(-3.64f,.96f,-14.35f)),1.3f);
+            await Walk("Mill visitor aisle",-2.64f,-9.99f);
+            await Walk("Between production pairs",-2.68f,-11.97f);
+            await Look("Four cutter lanes",hull.TransformPoint(new(-4.42f,.96f,-14.28f)),1.3f);
+            await Walk("Clear forward cassette",-2.64f,-9.94f);
             await Walk("Leave mill",-2.10f,-9.94f);
             await Walk("Main service land",0,-9.94f);
-            await Walk("Equipment door",0,-16.95f);
+            await Walk("Equipment approach",.78f,-14.55f);
+            await Walk("Equipment door",1.24f,-16.95f);
             await Look("Vending and expedition equipment",hull.TransformPoint(new(3.36f,1.10f,-21.23f)),1.0f);
-            await Walk("Companionway foot",-2.58f,-17.55f);
+            await Walk("Return to service hall",.78f,-14.13f);
+            await Walk("Companionway foot",-.75f,-14.45f);
             await Walk("Climb bridge stairs",-2.58f,-25.06f,5.32f);
             if(state.local.y<4.65f)throw new InvalidOperationException("Bridge stair did not gain deck height. "+this);
             await Walk("Bridge landing",-2.58f,-26.05f,5.32f);
             await Look("Panoramic navigation watch",hull.TransformPoint(new(.25f,6.19f,-35)),1.55f);
             await Walk("Stair return",-2.58f,-24.92f,5.32f);
-            await Walk("Descend companionway",-2.58f,-17.54f);
-            await Walk("Cross to gear deck center",0,-16.98f);
+            await Walk("Descend companionway",-.75f,-14.41f);
+            await Walk("Cross to starboard side of hall",.77f,-14.12f);
         }
     }
 }

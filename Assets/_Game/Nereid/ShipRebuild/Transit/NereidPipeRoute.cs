@@ -105,7 +105,8 @@ namespace Raid.Nereid
         }
 
         void OnValidate() => pending = true;
-        void OnEnable() => pending = true;
+        internal static uint GeometryVersion { get; private set; }
+        void OnEnable() { pending = true; GeometryVersion++; }
         void Update() => EnsureCurrent();
 
         void EnsureCurrent()
@@ -122,6 +123,7 @@ namespace Raid.Nereid
         public void Rebuild()
         {
             pending = false;
+            GeometryVersion++;
             samples.Clear();
             distances.Clear();
             if (!skin)
@@ -241,6 +243,7 @@ namespace Raid.Nereid
 
         void OnDisable()
         {
+            GeometryVersion++;
             interiorWater?.Dispose();
             interiorWater=null;
             if(wallCollider)wallCollider.sharedMesh=null;

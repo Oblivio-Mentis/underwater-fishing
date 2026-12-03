@@ -50,7 +50,19 @@ namespace Raid.Nereid
             floor=0;
             bool overStairs=Mathf.Abs(local.x-StairX)<=StairWidth*.5f+.08f &&
                 local.z<=StairStart+.12f && local.z>=StairEnd-.06f;
-            if(overStairs)
+            var navigation=NereidDeckNavigation.Active;
+            if(navigation && navigation.bridgeStairFoot!=navigation.bridgeStairLanding)
+            {
+                var foot=navigation.bridgeStairFoot;
+                var top=navigation.bridgeStairLanding;
+                var run=new Vector2(top.x-foot.x,top.z-foot.z);
+                var offset=new Vector2(local.x-foot.x,local.z-foot.z);
+                float t=Vector2.Dot(run,offset)/Mathf.Max(.0001f,run.sqrMagnitude);
+                floor=Mathf.Lerp(foot.y,top.y,t);
+                if(t>=-.01f && t<=1.01f && (offset-run*t).sqrMagnitude<.36f &&
+                    local.y>=floor-.14f && local.y<=floor+2.01f)return true;
+            }
+            else if(overStairs)
             {
                 floor=UpperDeck*Mathf.InverseLerp(StairStart,StairEnd,local.z);
                 if(local.y>=floor-.14f && local.y<=floor+2.01f)return true;

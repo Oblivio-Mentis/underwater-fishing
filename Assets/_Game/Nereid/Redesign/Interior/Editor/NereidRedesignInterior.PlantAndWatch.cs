@@ -132,7 +132,6 @@ namespace Raid.Nereid.Editor
             tube.Beam(r.alarm,gauge-Z*.058f,gauge+new Vector3(-.047f,.033f,-.058f),.014f,.012f);
             // Keep the full door aperture, pad clearances and gradual waterline untouched.
             r.TaskLamp("Flood valve inspection light",pump+new Vector3(.33f,1.05f,.07f),pump,.43f,false,4.6f,3.6f);
-            r.Sign("Flood pump identification","ОСУШЕНИЕ  /  02",pump+new Vector3(.05f,.66f,.02f),-Z,1.08f,.18f,r.frame);
             var seal=r.Part("Dry threshold foot markings",new(5.49f,.025f,-14));
             for(int k=0;k<8;k++)
                 seal.Box(r.ochre,new(5.42f,.028f,-14+(k-3.5f)*.305f),new(.13f,.014f,.13f),Quaternion.Euler(0,26,0));
