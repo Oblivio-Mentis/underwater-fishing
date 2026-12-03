@@ -92,9 +92,10 @@ namespace Raid.Nereid.Editor
             var stations=Object.FindObjectsByType<ShipConsole>();
             var vessel=layout.GetComponentInParent<NereidVessel>();
             bool redesigned=vessel.transform.Find("Research and separation bulkheads");
-            int consoleCount=redesigned?7:6;
+            var expectedStations=new[]{ShipConsoleKind.Reservoir,ShipConsoleKind.Depths,ShipConsoleKind.SkillTree,
+                ShipConsoleKind.Process,ShipConsoleKind.Feed,redesigned?ShipConsoleKind.Sleep:ShipConsoleKind.CargoControl};
             Check(instruments.Length==3 && instruments.All(i=>i.console && i.console.IsMonitor) &&
-                  stations.Length==consoleCount && stations.Select(s=>s.kind).Distinct().Count()==consoleCount,
+                  stations.Length==expectedStations.Length && expectedStations.All(k=>stations.Any(s=>s.kind==k)),
                 "Three crew displays: reservoir, navigation and upgrades. Three action keys are independent.");
             var discharge=stations.Single(s=>s.kind==ShipConsoleKind.Process);
             var feeding=stations.Single(s=>s.kind==ShipConsoleKind.Feed);
@@ -104,11 +105,12 @@ namespace Raid.Nereid.Editor
                   separation>.15f && separation<2f && !discharge.GetComponentInParent<NereidInstrument>() &&
                   !feeding.GetComponentInParent<NereidInstrument>(),
                 "The two physical switches are adjacent in the aquarium hall, independent of display housings.");
-            var cargoKey=stations.Single(s=>s.kind==ShipConsoleKind.CargoControl);
-            Check(cargoKey.dispatchButton && cargoKey.dispatchButton.hitFace && !cargoKey.GetComponent<NereidInstrument>(),
-                "The internal hoist control has a pressable cap without a screen.");
+            var cageKey=Object.FindAnyObjectByType<CargoDispatch>();
+            Check(cageKey && cageKey.GetComponentInParent<CargoBasket>() &&
+                  cageKey.TryGetComponent<Collider>(out var cageCap) && cageCap.enabled && !cageCap.isTrigger,
+                "The catch basket carries its own physical dispatch button.");
             Physics.SyncTransforms();
-            CheckBulkheads(layout.transform,passages.Single(p=>p.passage==PassageId.Pump).transform,lockRig);
+            CheckBulkheads(vessel.transform,passages.Single(p=>p.passage==PassageId.Pump).transform,lockRig,decks);
             var centre=(discharge.screenAnchor.position+feeding.screenAnchor.position)*.5f;
             var operatorEye=centre-(discharge.screenAnchor.forward+feeding.screenAnchor.forward).normalized*1.25f;
             foreach(var line in new[]{discharge,feeding})
@@ -159,7 +161,7 @@ namespace Raid.Nereid.Editor
             Debug.Log("[NEREID MODULAR QA] PASSED");
         }
 
-        static void CheckBulkheads(Transform hull,Transform pump,NereidPressureDoors pressure)
+        static void CheckBulkheads(Transform hull,Transform pump,NereidPressureDoors pressure,NereidDeckNavigation deck)
         {
             bool Covered(Transform root,Vector3 origin,Vector3 direction,float distance)
             {
@@ -184,9 +186,13 @@ namespace Raid.Nereid.Editor
                            from y in new[]{.25f,.95f,1.85f,3.15f,3.95f} select new Vector3(sign*offset,y,0);
             Check(cargoJambs.All(p=>BothFaces(pressure.cabinFrame,p,Vector3.forward,.79f)),
                 "The dry lock has continuous returns all the way to both cargo bulkhead jambs.");
-            var stairSides=from z in new[]{-21.38f,-22.21f,-23.03f,-23.80f,-24.50f} from sign in new[]{-1,1}
-                           let eye=hull.TransformPoint(new Vector3(-2.58f,2.86f+(-19.50f-z)*.72f,z))
-                           select Covered(hull,eye,sign*hull.right,3.25f);
+            var foot=deck.bridgeStairFoot;
+            var landing=deck.bridgeStairLanding;
+            if(foot==landing){foot=new(-2.58f,0,-17.65f);landing=new(-2.58f,4.85f,-24.85f);}
+            var lateral=hull.TransformDirection(Vector3.Cross(Vector3.up,landing-foot).normalized);
+            var stairSides=from t in new[]{.67f,.75f,.83f,.90f,.96f} from sign in new[]{-1,1}
+                           let eye=hull.TransformPoint(Vector3.Lerp(foot,landing,t))+hull.up*1.52f
+                           select Covered(hull,eye,sign*lateral,3.25f);
             Check(stairSides.All(p=>p),"The rising stairwell encloses both shoulders all the way to the bridge.");
         }
 
