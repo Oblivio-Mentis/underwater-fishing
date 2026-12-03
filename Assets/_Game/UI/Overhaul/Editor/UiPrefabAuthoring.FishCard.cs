@@ -151,7 +151,6 @@ namespace Raid.UI.Editor
             CardType(v.selectedValue, 171, 147, 151, 90, 81, right, chalk, FontWeight.Bold);
             CardType(v.availableValue, 319, 136, 129, 44, 27, left, secondary);
             CardLabel(page, "Batch heading", "Выбрано в партию", 234, 229, 570, 54, 35, chalk);
-            CardLabel(page, "Dispatch guide", "Подача — кнопкой у пасти или переработчика", 234, 89, 603, 37, 22, secondary);
             CardLabel(page, "Stock heading", "В запасе", 12, 161, 130, 35, 24, secondary);
             v.stockValue = CardLabel(page, "Stock quantity", "0", 12, 119, 157, 52, 40, chalk);
             CardLabel(page, "Free heading", "Свободно", 466, 161, 142, 35, 24, secondary);
