@@ -494,20 +494,21 @@ namespace Raid
                         var world=RaidWorld.Instance;
                         if(world && world.container)raidCargoShoal=world.container.GetComponentInChildren<WetCargoShoal>();
                     }
-                    view.cargo=!snapshot.ocean && raidCargoShoal?raidCargoShoal.DetachRaidCatch(snapshot.stolenId):null;
-                    view.cargoOrigin=snapshot.snatchPoint;
-                    view.cargoRotation=mouth.rotation*Quaternion.Euler(31,64,52);
-                    if(view.cargo)
+                    var caught=GripModel(snapshot.stolenId,snapshot.stolenSpecies,mouth,!snapshot.ocean,out bool detached);
+                    view.cargo=caught;
+                    view.cargoOrigin=detached?Vector3.MoveTowards(mouth.position,caught.position,2.3f*root.lossyScale.x):snapshot.snatchPoint;
+                    view.cargoRotation=detached?caught.rotation:mouth.rotation*Quaternion.Euler(31,64,52);
+                    if(snapshot.accompanyingFish!=null)
                     {
-                        view.cargoOrigin=Vector3.MoveTowards(mouth.position,view.cargo.position,2.3f*root.lossyScale.x);
-                        view.cargoRotation=view.cargo.rotation;
-                        view.cargo.SetParent(mouth,true);
-                    }
-                    else
-                    {
-                        var stored=DefenseCreatureAssets.ReadKey(snapshot.stolenSpecies,out var kind)?DefenseCreatureAssets.Model(kind,mouth):null;
-                        view.cargo=(stored?stored:CatchFishModel.Create(mouth,snapshot.stolenSpecies,snapshot.stolenId)).transform;
-                        view.cargo.localScale=Vector3.one*.84f;
+                        for(int i=0;i<snapshot.accompanyingFish.Length;i++)
+                        {
+                            var fish=snapshot.accompanyingFish[i];
+                            var extra=GripModel(fish.id,fish.species,mouth,true,out _);
+                            extra.SetParent(caught,true);
+                            float side=i==0?-1:1;
+                            extra.localPosition=new Vector3(.10f*side,.075f*side,-.11f);
+                            extra.localRotation=Quaternion.Euler(11*side,26*side,18*side);
+                        }
                     }
                 }
             }
@@ -521,6 +522,21 @@ namespace Raid
                 var orientation=mouth.rotation*Quaternion.Euler(wriggle*15,83+wriggle*12,13+wriggle*21+tipWave*4);
                 view.cargo.SetPositionAndRotation(grab,Quaternion.Slerp(view.cargoRotation,orientation,t));
             }
+        }
+
+        Transform GripModel(long id,string species,Transform mouth,bool fromTank,out bool detached)
+        {
+            var model=fromTank && raidCargoShoal?raidCargoShoal.DetachRaidCatch(id):null;
+            detached=model!=null;
+            if(detached)
+            {
+                model.SetParent(mouth,true);
+                return model;
+            }
+            var predator=DefenseCreatureAssets.ReadKey(species,out var kind)?DefenseCreatureAssets.Model(kind,mouth):null;
+            model=(predator?predator:CatchFishModel.Create(mouth,species,id)).transform;
+            model.localScale=Vector3.one*.84f;
+            return model;
         }
 
         static bool ViewFaceLatch(AttackerSnapshot snapshot,VisibleAttacker view,float blend,out Vector3 root,out Quaternion rotation)

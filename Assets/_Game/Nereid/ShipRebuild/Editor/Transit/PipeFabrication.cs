@@ -90,7 +90,7 @@ namespace Raid.Nereid.Editor
             var arch=Find(vessel.transform,"Process hall pressure arch");
             var aisle=Find(vessel.transform,"Starboard inspection aisle");
 
-            if(process && arch)
+            if(process && arch && arch.gameObject.activeInHierarchy)
             {
                 var trim=Find(vessel.transform,"Pump room passage")?.Find("Door jambs, sill and drive");
                 FitPenetration(vessel.transform,arch,process,0,1,2,.61f,.58f,"Process arch",trim);

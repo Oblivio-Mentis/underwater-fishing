@@ -15,6 +15,8 @@ namespace Raid
         public float dayMinTime, dayMaxTime, dayElapsed, feedingStartRemaining, nightRemaining;
         public bool feedingStarted;
         public int cycleRequiredFood;
+        // Public summaries omit the hidden timer and the detailed host feeding history.
+        public int lastFeedingPercent = -1;
         public long cycleFoodPeak, cycleDivertedFood, availableFoodBeforeFeeding, reservoirFoodBeforeFeeding;
 
         public bool CanBuyUpgrades => gameCycleVersion == 0 || gamePhase == GameCyclePhase.Night;

@@ -205,7 +205,7 @@ namespace Raid.UI
             if (shownBinding != draft.voiceBinding)
             {
                 shownBinding = draft.voiceBinding;
-                bindingLabel = InputControlPath.ToHumanReadableString(shownBinding, InputControlPath.HumanReadableStringOptions.OmitDevice);
+                bindingLabel = HudKeyLabel.FromPath(shownBinding);
             }
             UiKit.Set(binding.value, rebinding ? UiText.PressTalkKey : bindingLabel);
             bindButton.interactable = !pending && !rebinding && voice != null && draft.micMode == 0;
@@ -344,6 +344,9 @@ namespace Raid.UI
         {
             layout.Section(voiceHeading);
             layout.Section(crewHeading);
+            layout.Section(tutorialHeading);
+            layout.Row(tutorialEnabledRow);
+            layout.Row(tutorialResetRow);
             foreach (var row in new[] { chat, microphone, binding, volume, test }) layout.Row(row);
             layout.Row(peerTemplate, captionSize: 21, mute: muteTemplate);
             layout.Note(deviceNote, 18);
@@ -390,6 +393,9 @@ namespace Raid.UI
                 if (peerRows.Count == 0) Place(emptyCrew);
                 foreach (var item in peerRows) Place(item.row);
             }
+            Place(tutorialHeading);
+            Place(tutorialEnabledRow);
+            Place(tutorialResetRow);
             ApplyVoiceSpace(start - y + (inPause ? 10 : 19));
             RefreshNavigation();
         }

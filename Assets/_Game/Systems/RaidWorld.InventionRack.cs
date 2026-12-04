@@ -139,7 +139,7 @@ namespace Raid
             int limit = team.TechStackLimit(kind);
             if (limit == 0 || team.TechRank(kind,"unlock") == 0)
             {
-                reason = "Сначала исследуйте чертёж";
+                reason = TeamProgress.TechnologyNotResearched;
                 return false;
             }
             if (tool) slot = tool.FindInventionPocket(kind,limit);

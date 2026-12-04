@@ -32,10 +32,19 @@ namespace Raid.Nereid.Editor
             Vector3 W(float x, float y, float z) => vessel.TransformPoint(new Vector3(x,y,z));
             Physics.SyncTransforms();
 
-            var windows = rooms.GetComponentsInChildren<MeshRenderer>()
-                .Where(r => r.name.IndexOf("observation window", StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
-            Require(windows.Length >= 6 && windows.All(r => r.enabled && r.GetComponent<MeshFilter>()?.sharedMesh),
-                "Both observation hull walls must retain their outstanding window meshes.");
+            var windowGlass=AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Game/Nereid/ShipRebuild/Materials/Laminated observation glass.mat");
+            foreach(int side in new[]{-1,1})
+            foreach(float z in new[]{-6f,-1.8f,2.4f})
+            foreach(float y in new[]{.52f,1.65f,3.54f})
+            {
+                var hits=Physics.RaycastAll(W(side*5.45f,y,z),side*vessel.right,1.55f,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                bool glazed=hits.Any(h=>h.collider.transform.IsChildOf(vessel) &&
+                    h.collider.GetComponentInParent<MeshRenderer>() is MeshRenderer r && r.enabled &&
+                    r.sharedMaterials.Contains(windowGlass));
+                Require(windowGlass && glazed,$"Missing physical observation glazing at {W(side*5.94f,y,z)}.");
+            }
             var glass = deck.reservoirGlass;
             Require(glass && glass.enabled && glass.Raycast(new Ray(glass.bounds.center + vessel.up * 1.2f, -vessel.up), out _, 2.5f),
                 "The floor observation window has a solid player surface directly over the tank.");
@@ -71,11 +80,15 @@ namespace Raid.Nereid.Editor
                 rooms.ContainsSealed(receiver.ServicePipe.destination.transform.position),
                 "Gosha's cargo tube must physically reach the tank, and his own service passage must return to the deck.");
 
+            var pressure=rooms.GetComponentInChildren<NereidPressureDoors>().transform;
+            var footMark=vessel.TransformPoint(deck.bridgeStairFoot);
+            var landingMark=vessel.TransformPoint(deck.bridgeStairLanding);
+            var eyeOffset=vessel.up*1.25f;
             foreach (var v in new[] {W(0,.55f,-8.02f), W(0,.55f,-8.08f), W(0,.55f,-16.08f), W(0,.55f,-16.17f),
-                W(-2.58f,3.11f,-21.5f), W(-2.58f,5.36f,-24.83f), W(-2.58f,5.36f,-25.01f),
-                W(1,.6f,4.47f), W(1,.6f,4.53f), W(5.87f,.55f,-14)})
+                Vector3.Lerp(footMark,landingMark,.64f)+eyeOffset, landingMark+eyeOffset,
+                W(1,.6f,4.47f), W(1,.6f,4.53f), pressure.TransformPoint(new Vector3(-.25f,1,0))})
                 Require(rooms.ContainsSealed(v), "Dry hand-off missing at " + vessel.InverseTransformPoint(v));
-            Require(!rooms.ContainsSealed(W(7,.55f,-14)) && !rooms.ContainsSealed(W(6.8f,.6f,-9.9f)),
+            Require(!rooms.ContainsSealed(pressure.TransformPoint(new Vector3(4.32f,1,0))) && !rooms.ContainsSealed(W(6.8f,.6f,-9.9f)),
                 "The movable lock chamber and open ocean must remain independent of always-dry bounds.");
 
             var doors = vessel.GetComponentsInChildren<NereidPassageDoor>();
@@ -102,9 +115,13 @@ namespace Raid.Nereid.Editor
                 }
             }
             ClearWalk(W(0,0,-8.42f),W(0,0,-15.77f));
-            ClearWalk(W(-3.575f,0,-9.94f),W(3.42f,0,-9.94f));
-            ClearWalk(W(-3.575f,0,-9.94f),W(-3.575f,0,-14.04f));
-            ClearWalk(W(0,0,-14),W(5.51f,0,-14));
+            ClearWalk(W(-5.10f,0,-12),W(2.17f,0,-12));
+            ClearWalk(W(0,0,-14.55f),W(0,0,-16.98f));
+            ClearWalk(W(0,0,-20f),pressure.TransformPoint(new Vector3(-.75f,0,0)));
+            ClearWalk(W(0,0,-16.98f), W(-3.55f,0,-16.98f));
+            ClearWalk(W(-2.35f,0,-16.98f),footMark);
+            ClearWalk(footMark,landingMark);
+            ServiceDeckPassages.Validate(vessel);
 
             Require(factory && factory.processingLanes is { Length: 4 } && factory.belts.Length == 4 &&
                 factory.rollers.Length == 28 && factory.processingLanes.All(l => l.spout && l.landing && l.intake && l.cutter) &&

@@ -59,7 +59,9 @@ namespace Raid.Nereid
                 double deadline=Now+100;
                 while(!UiRoot.Instance || !UiRoot.Instance.Context.Player || !RaidWorld.Instance || !RaidWorld.Instance.NetworkObject ||
                     !RaidWorld.Instance.IsClientInitialized || !NereidVessel.Active || !NereidAirlock.Active ||
-                    !UiRoot.Instance.Context.Player.IsOwner || RaidWorld.Instance.TravelRemaining>0)
+                    !UiRoot.Instance.Context.Player.IsOwner || RaidWorld.Instance.TravelRemaining>0 || UiInputGate.WorldLoading ||
+                    !ProceduralReef.Active || !ProceduralReef.Active.TryGetComponent<NereidReef>(out var reef) ||
+                    !reef.CollisionReady(RaidWorld.Instance.CurrentDepth))
                 {if(Now>deadline)throw new TimeoutException("Owned camera and NEREID vessel never became ready.");await Awaitable.NextFrameAsync();}
                 owner=UiRoot.Instance.Context.Player; world=RaidWorld.Instance;camera=owner.GetComponentInChildren<Camera>();
                 server=world.IsServerInitialized;hull=NereidVessel.Active.transform;chamber=NereidAirlock.Active;
@@ -90,9 +92,31 @@ namespace Raid.Nereid
                 {
                     int fps = Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-art-pairs") >= 0 ? 18 : 8;
                     recording=FishingRecorder.Begin(Path.Combine(folder,"first-person"),300,fps,true);
-                    if(!lockOnly)await Rooms();
-                    else await ViaHall();
-                    await LockHost();
+                    bool stairsOnly = Array.IndexOf(Environment.GetCommandLineArgs(), "-nereid-stairs") >= 0;
+                    if(stairsOnly && expected != 1) throw new InvalidOperationException("The focused stair survey requires one host.");
+                    if(stairsOnly)
+                    {
+                        await ViaHall();
+                        await Walk("Centre of research entrance",2.20f,-12);
+                        await Walk("Back to service passage",0,-12);
+                        await Walk("Centre of mill entrance",-2.20f,-12);
+                        await Walk("Traverse between both mill presses",-5.10f,-12);
+                        await Walk("Back to service passage",0,-12);
+                        await VisitBridge();
+                    }
+                    else if(!lockOnly)await Rooms();
+                    else
+                    {
+                        await ViaHall();
+                        await Walk("Main hall stair approach",.78f,-14.13f);
+                        await VisitBridge();
+                    }
+                    // Guests traverse the central aisle one at a time. Keep the host off their goals.
+                    if(!stairsOnly)
+                    {
+                        await Walk("Stand clear for the boarding watch",-.85f,-12.70f);
+                        await LockHost();
+                    }
                 }
                 else await LockPeer();
                 state.status="passed";Step("Complete");
@@ -199,7 +223,8 @@ namespace Raid.Nereid
         {
             await Walk("Tank aft walkway",3.27f,-7.08f);
             await Walk("Hall center crossover",0,-7.08f);
-            await Walk("Through main pressure arch",0,-9.94f);
+            await Walk("Through main pressure arch",0,-9.72f);
+            await Walk("At the paired service rooms",0,-12.00f);
         }
 
         async Awaitable Rooms()
@@ -207,7 +232,7 @@ namespace Raid.Nereid
             await Look("See graft restraints",hull.TransformPoint(new(0,1.8f,7.77f)),1.7f);
             await Look("Observe tank and feeding junction",hull.TransformPoint(new(-.48f,-1.0f,-1.6f)),1.1f);
             await ViaHall();
-            await Walk("Workshop glass door",2.17f,-9.94f);
+            await Walk("Workshop glass door",2.17f,-12.00f);
             var station=ShipConsole.Stations.First(s=>s && s.kind==ShipConsoleKind.SkillTree);
             var face=station.screenAnchor;
             await Move("At physical skills monitor",face.position-face.forward*1.83f-Vector3.up*.60f);
@@ -217,31 +242,76 @@ namespace Raid.Nereid
                 UiRoot.Instance.Page!=UiPage.SkillTree || !ShipConsole.CanUseKind(owner,ShipConsoleKind.SkillTree))
             {if(Now>deadline)throw new InvalidOperationException("Physical or server monitor sight failed. "+this);owner.TourDrive(Vector3.zero,face.position);await Tick();}
             state.monitorServerSight=true;
-            var button=UiRoot.Instance.GetComponentsInChildren<UnityEngine.UI.Button>()
-                .First(b=>b && b.isActiveAndEnabled && b.name=="Sector0");
-            var point=UiQaProbe.ReticleTarget(button);
-            await Look("Aim at harpoon skill sector",point,.65f);
-            if(!UiRoot.Instance.QaClickReticle())throw new InvalidOperationException("Reticle failed to activate the physical sector. "+this);
-            await Until(()=>UiRoot.Instance.GetComponentsInChildren<UI.SkillPurchaseButton>().Any(b=>b && b.isActiveAndEnabled),3);
+            var tree=UiRoot.Instance.skills;
+            foreach (var step in new[]{"Open personal upgrades","Open harpoon branch"})
+            {
+                var button=tree.categories[0].button;
+                await Look(step,UiQaProbe.ReticleTarget(button),.65f);
+                if(!UiRoot.Instance.QaClickReticle())throw new InvalidOperationException(step+" through monitor reticle failed. "+this);
+                await Until(()=>tree.hubBack.gameObject.activeInHierarchy || tree.branchPage.gameObject.activeInHierarchy,3);
+            }
+            await Until(()=>tree.branchPage.gameObject.activeInHierarchy && tree.graph.GetComponentInChildren<UiSkillNodeView>(),3);
             state.monitorClicked=true;
             UiQaProbe.CapturePeerCamera(Path.Combine(folder,"physical-monitor.png"),960);
-            await Walk("Leave workshop through same door",2.05f,-9.94f);
-            await Walk("Service corridor",0,-9.94f);
-            await Walk("Enter mill door",-2.17f,-9.94f);
-            await Walk("Between production pairs",-3.55f,-9.99f);
-            await Look("Four cutter lanes",hull.TransformPoint(new(-3.64f,.96f,-14.35f)),1.3f);
-            await Walk("Leave mill",-2.10f,-9.94f);
-            await Walk("Main service land",0,-9.94f);
+            await Walk("Leave workshop through same door",2.05f,-12.00f);
+            await Walk("Service corridor",0,-12.00f);
+            await Walk("Enter mill door",-2.17f,-12.00f);
+            await Walk("Mill visitor aisle",-2.60f,-12.00f);
+            await Walk("Between production pairs",-5.10f,-12);
+            await Look("Four cutter lanes",hull.TransformPoint(new(-4.42f,.96f,-14.28f)),1.3f);
+            await Walk("Clear milling cassette",-2.60f,-12.00f);
+            await Walk("Leave mill",-2.10f,-12.00f);
+            await Walk("Main service land",0,-12.00f);
+            await Walk("Equipment approach",0,-14.55f);
             await Walk("Equipment door",0,-16.95f);
-            await Look("Vending and expedition equipment",hull.TransformPoint(new(3.36f,1.10f,-21.23f)),1.0f);
-            await Walk("Companionway foot",-2.58f,-17.55f);
-            await Walk("Climb bridge stairs",-2.58f,-25.06f,5.32f);
+            await Look("Vending and expedition equipment",hull.TransformPoint(new(-2.34f,1.10f,-24.22f)),1.0f);
+
+            await VisitBridge();
+        }
+
+        async Awaitable StairPhoto(string name, Vector3 focus)
+        {
+            var at=hull.TransformPoint(focus);
+            double deadline=Now+3;
+            Step(name);
+            while(Vector3.Angle(camera.transform.forward,at-camera.transform.position)>6f)
+            {
+                if(Now>deadline) throw new TimeoutException("Camera did not finish turning at "+name);
+                owner.TourDrive(Vector3.zero,at);
+                await Tick();
+            }
+            await Look(name,at,.20f);
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                UiQaProbe.CapturePeerCamera(Path.Combine(folder, name+".png"),1280);
+        }
+
+        async Awaitable VisitBridge()
+        {
+            await Walk("Through engineering bulkhead",0,-16.98f);
+            await StairPhoto("01 - Engineering entrance",new(-2.35f,.33f,-18.04f));
+            await Walk("Side service walk entrance",-3.55f,-16.98f);
+            await Walk("Follow the wall beyond the whole flight",-3.55f,-24.28f);
+            await StairPhoto("Port side service walk",new(-3.55f,.72f,-17.05f));
+            await Walk("Return along the port wall",-3.55f,-16.98f);
+            if (hull.InverseTransformPoint(owner.transform.position).y>1f)
+                throw new InvalidOperationException("The level side walk rose onto the stair.");
+            await Walk("Bottom landing",-2.35f,-16.98f);
+            await StairPhoto("02 - Lower landing",new(-2.35f,3.80f,-23.35f));
+            await Walk("Companionway foot",-2.35f,-17.65f);
+            await Walk("Climb to middle of stairs",-2.35f,-21.30f,2.95f);
+            await StairPhoto("03 - Stairwell headroom",new(-2.35f,5.56f,-25.40f));
+            await Walk("Climb bridge stairs",-2.35f,-25.06f,5.32f);
             if(state.local.y<4.65f)throw new InvalidOperationException("Bridge stair did not gain deck height. "+this);
-            await Walk("Bridge landing",-2.58f,-26.05f,5.32f);
+            await Walk("Bridge landing",-2.35f,-26.05f,5.32f);
             await Look("Panoramic navigation watch",hull.TransformPoint(new(.25f,6.19f,-35)),1.55f);
-            await Walk("Stair return",-2.58f,-24.92f,5.32f);
-            await Walk("Descend companionway",-2.58f,-17.54f);
-            await Walk("Cross to gear deck center",0,-16.98f);
+            await StairPhoto("04 - Return from bridge",new(-2.35f,3.00f,-21.40f));
+            await Walk("Stair return",-2.35f,-24.92f,5.32f);
+            await Walk("Descend companionway",-2.35f,-17.64f);
+            if (hull.InverseTransformPoint(owner.transform.position).y>1f)
+                throw new InvalidOperationException("Descended stair never reached engineering deck. "+this);
+            await Walk("Turn on bottom landing",-2.35f,-16.98f);
+            await Walk("Return through engineering bulkhead",0,-16.98f);
+            await Walk("Cross to starboard side of hall",.77f,-14.12f);
         }
     }
 }

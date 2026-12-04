@@ -122,7 +122,7 @@ namespace Raid
             }
             UI.UiRoot.Instance.ShowPage(UI.UiPage.None);
             await CheckGroup("P05 two selected predators, re-priority, wall, target loss and cabin",Priority);
-            await CheckGroup("P05 low oxygen card alongside directed predator warning",Oxygen);
+            await CheckGroup("P05 low oxygen gauge alongside directed predator warning",Oxygen);
             await CheckGroup("P05/P10 neutral damage and directed hit",Damage);
             await CheckGroup("P09 selected Gosha ball survives squid rescue",PocketRelease);
             await CheckGroup("P09/P12 existing line and release during entry",()=>Capture(false));
@@ -178,10 +178,10 @@ namespace Raid
             {
                 var hud=FindObjectsByType<UI.HudWarnings>(FindObjectsInactive.Include).Single();
                 const BindingFlags fields=BindingFlags.Instance|BindingFlags.NonPublic;
-                var signal=typeof(UI.HudWarnings).GetField("signal",fields);
+                var instruments=FindObjectsByType<UI.DiveInstruments>(FindObjectsInactive.Include).Single();
                 var danger=typeof(UI.HudWarningEdges).GetField("danger",fields);
                 var bearing=typeof(UI.HudWarningEdges).GetField("bearing",fields);
-                IntentCheck(signal!=null && danger!=null && bearing!=null,"Missing warning presentation fields.");
+                IntentCheck(instruments.oxygenBar && instruments.oxygenValue && danger!=null && bearing!=null,"Missing warning presentation fields.");
                 float health=viewer.Health;
                 viewer.Teleport(site);
                 try
@@ -195,10 +195,11 @@ namespace Raid
                     viewer.DamageOxygen(viewer.Oxygen-viewer.AirCapacity*.16f);
                     await IntentWait(()=>viewer.Oxygen>0 && viewer.Oxygen<=viewer.AirCapacity*.2f &&
                         TryGetPredatorThreat(viewer,0,out int id,out _,out _) && id==hunter.data.id &&
-                        (UI.HudWarnings.Signal)signal.GetValue(hud)==UI.HudWarnings.Signal.Oxygen && hud.card.gameObject.activeInHierarchy &&
+                        instruments.oxygenBar.isActiveAndEnabled && instruments.oxygenValue.isActiveAndEnabled &&
+                        Mathf.Abs(instruments.oxygenBar.fillAmount-viewer.Oxygen/viewer.AirCapacity)<.035f && !hud.card.gameObject.activeInHierarchy &&
                         hud.edges.isActiveAndEnabled && (float)danger.GetValue(hud.edges)>.10f &&
-                        ((Vector2)bearing.GetValue(hud.edges)).sqrMagnitude>.8f,"live oxygen card and directional edge in the same frame");
-                    log.Add($"O2 {viewer.Oxygen:F1}/{viewer.AirCapacity:F1}, card '{hud.title.text}', actor {hunter.data.id}, bearing {bearing.GetValue(hud.edges)}.");
+                        ((Vector2)bearing.GetValue(hud.edges)).sqrMagnitude>.8f,"live oxygen gauge and directional edge in the same frame");
+                    log.Add($"O2 {viewer.Oxygen:F1}/{viewer.AirCapacity:F1}, gauge '{instruments.oxygenValue.text}', actor {hunter.data.id}, bearing {bearing.GetValue(hud.edges)}.");
                 }
                 finally{viewer.Teleport(cabin);}
                 await IntentWait(()=>viewer.IsInside && viewer.Oxygen>=viewer.AirCapacity-.05f && !viewer.IsDead &&

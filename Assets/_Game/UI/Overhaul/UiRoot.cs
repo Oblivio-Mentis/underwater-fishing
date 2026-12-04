@@ -29,6 +29,8 @@ namespace Raid.UI
         public UiAudioController audio;
         public UiAudioController Audio=>audio;
         public UiContext Context {get;}=new UiContext();
+        public TutorialConfig tutorialConfig;
+        internal TutorialDirector Tutorial { get; private set; }
         public UiSettings Settings {get;private set;}
         public UiPage Page {get;private set;}=UiPage.Main;
         public bool CommandPending {get;private set;}
@@ -158,15 +160,17 @@ namespace Raid.UI
             inputModule=events.GetComponent<InputSystemUIInputModule>();if(inputModule==null)inputModule=events.gameObject.AddComponent<InputSystemUIInputModule>();
             events.sendNavigationEvents=true;
             boardInput=new ReticleBoardInput(overlayCanvas.GetComponent<GraphicRaycaster>(),events);
+            Tutorial=gameObject.AddComponent<TutorialDirector>();
+            Tutorial.Bind(this);
             menu.Bind(this);hud.Bind(this);processingReceipt.Bind(this);terminal.Bind(this);cargo.Bind(this);skills.Bind(this);confirmationView.Bind(this);
             pause = new PauseMenu(this, inputModule);
             pauseExit = new PauseExitDialog(this, inputModule);
             modalGroups=new[]{pause.Group,menu.Root.GetComponent<CanvasGroup>(),terminal.Root.GetComponent<CanvasGroup>(),cargo.Root.GetComponent<CanvasGroup>(),skills.Root.GetComponent<CanvasGroup>()};
             MakeConfirmation();
             localVoiceLabel = UiKit.Label(overlayCanvas.transform, "Microphone state", "", 19, Color.white);
-            var topCenter = new Vector2(.5f, 1);
-            UiKit.Place(localVoiceLabel.rectTransform, topCenter, topCenter, new Vector2(0, -44), new Vector2(220, 30));
-            localVoiceLabel.alignment = TextAlignmentOptions.Center;
+            // Leave the upper centre free for life state, receipts and action hints.
+            UiKit.Place(localVoiceLabel.rectTransform, Vector2.up, Vector2.up, new Vector2(36, -326), new Vector2(220, 30));
+            localVoiceLabel.alignment = TextAlignmentOptions.MidlineLeft;
             SettingsDisplay.Validate(Settings,SettingsDisplay.Sizes());
             ApplySettings();ShowPage(UiPage.Main);
         }
@@ -482,6 +486,7 @@ namespace Raid.UI
                 bool dead=connected && Context.Player.IsDead;
                 if(dead && !wasDead)
                 {
+                    if (toastText.text == UiText.FocusPause) { toastUntil=0; toastPanel.gameObject.SetActive(false); }
                     if(confirmation.gameObject.activeSelf)CancelConfirmation();
                     if(Page!=UiPage.None)ShowPage(UiPage.None);
                 }
@@ -789,6 +794,7 @@ namespace Raid.UI
             if(station==null&&ShipConsole.Stations.Count>0)return;
             if(station!=null && !station.IsMonitor)
             {
+                if (station.kind==ShipConsoleKind.Sleep && Context.View?.gamePhase!=GameCyclePhase.Night) return;
                 station.dispatchButton?.Press(Context.Player);
                 if(station.kind==ShipConsoleKind.Sleep)
                     Context.World.RequestSleep();
@@ -975,7 +981,7 @@ namespace Raid.UI
         void OnApplicationFocus(bool focused)
         {
             if(menu==null)return;
-            if(!focused && !UiInputGate.WorldLoading && Context.Connected && (Page==UiPage.None||computerSurface)){if(confirmAction!=null)CancelConfirmation();ShowPage(UiPage.Pause);Toast(UiText.FocusPause);}
+            if(!focused && !UiInputGate.WorldLoading && Context.Connected && (Page==UiPage.None||computerSurface)){if(confirmAction!=null)CancelConfirmation();ShowPage(UiPage.Pause);if(!Context.Player.IsDead)Toast(UiText.FocusPause);}
             else SetCursor();
         }
         void OnDisable()

@@ -44,19 +44,9 @@ namespace Raid.Nereid.Editor
                 var rig=root.gameObject.AddComponent<ShipCabinAtmosphere>();rig.vessel=vessel.GetComponent<NereidVessel>();
                 rig.watchGrade=Grade(root,"Sealed watch",30);
                 rig.battleGrade=Grade(root,"Action stations",31);
-                foreach(float side in new[]{-1f,1f})
-                {
-                    var stations=side<0 ? new[]{-8.72f,-11.23f,-13.19f,-15.12f} : new[]{-8.72f,-11.23f,-12.04f};
-                    foreach(float z in stations)
-                    {
-                        var light=Prefab(root,"Recessed watchlight");
-                        light.SetLocalPositionAndRotation(new(side*1.332f,.43f,z),Quaternion.LookRotation(-side*Vector3.right));
-                        Mark(light);
-                    }
-                }
                 var motes=new List<ParticleSystem>();
-                Cove(root,new Vector3(1.331f,1.79f,-8.77f),new Vector3(-.28f,.48f,-10.45f),true,motes);
-                Cove(root,new Vector3(-1.331f,1.70f,-12.16f),new Vector3(.22f,.51f,-13.68f),false,motes);
+                Cove(root,CovePosition(true),new Vector3(-.28f,.48f,-10.45f),true,motes);
+                Cove(root,CovePosition(false),new Vector3(.22f,.51f,-13.68f),false,motes);
                 rig.ventilation=motes.ToArray();
                 EditorSceneManager.MarkSceneDirty(vessel.gameObject.scene);
                 Undo.CollapseUndoOperations(group);
@@ -72,6 +62,30 @@ namespace Raid.Nereid.Editor
             volume.sharedProfile=AssetDatabase.LoadAssetAtPath<VolumeProfile>(Folder+name+".asset");
             if(!volume.sharedProfile)throw new InvalidOperationException("Missing URP profile "+name);
             return volume;
+        }
+
+        static Vector3 CovePosition(bool warm) => new(warm ? 1.29f : -1.29f, 2.74f, warm ? -8.77f : -12.16f);
+
+        internal static void FitGalleryFixtures(Transform vessel)
+        {
+            var rig = vessel.Find(Name);
+            if (!rig) return;
+            for (int i = rig.childCount - 1; i >= 0; i--)
+            {
+                var fitting = rig.GetChild(i);
+                if (fitting.name == "Recessed watchlight")
+                    Object.DestroyImmediate(fitting.gameObject);
+                else if (fitting.name == "Caged passage luminaire")
+                {
+                    bool warm = fitting.Find("Warm main passage key");
+                    fitting.localPosition = CovePosition(warm);
+                    Mark(fitting);
+                    var source = fitting.GetComponentInChildren<Light>();
+                    var aim = warm ? new Vector3(-.28f,.48f,-10.45f) : new Vector3(.22f,.51f,-13.68f);
+                    source.transform.rotation = Quaternion.LookRotation(rig.TransformPoint(aim) - source.transform.position);
+                    Mark(source.transform);
+                }
+            }
         }
 
         static void Cove(Transform root,Vector3 at,Vector3 aim,bool hero,List<ParticleSystem> motes)

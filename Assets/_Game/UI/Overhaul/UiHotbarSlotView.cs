@@ -1,4 +1,5 @@
 using TMPro;
+using UnityEngine.InputSystem;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,6 +13,7 @@ namespace Raid.UI
         bool selected, initialized;
         float light=-1, reveal=1;
         int previousCount=-1;
+        string displayedPath;
         Image departure;
         float departureLeft;
         Color iconInk;
@@ -37,17 +39,28 @@ namespace Raid.UI
             icon.preserveAspect=true;
             icon.rectTransform.sizeDelta=new Vector2(57,52);
             icon.rectTransform.anchoredPosition=new Vector2(1,-1);
-            key.rectTransform.anchoredPosition=new Vector2(-22,22);
-            key.fontSize=14; key.enableAutoSizing=false;
-            key.alignment=TextAlignmentOptions.Center;
+            key.rectTransform.anchorMin=key.rectTransform.anchorMax=key.rectTransform.pivot=Vector2.up;
+            key.rectTransform.anchoredPosition=new Vector2(6,-4);
+            key.rectTransform.sizeDelta=new Vector2(52,21);
+            key.margin=Vector4.zero;
+            key.transform.SetAsLastSibling();
+            key.enabled=true;
+            key.gameObject.SetActive(true);
+            key.fontSize=16; key.enableAutoSizing=false;
+            key.alignment=TextAlignmentOptions.TopLeft;
             amount.alignment=TextAlignmentOptions.MidlineRight;
             amount.rectTransform.anchoredPosition=new Vector2(10,-21);
             amount.fontSize=16;
         }
-        internal void Present(int index,bool active,Sprite item,Color tint,int count,bool showCount)
+        internal void Present(int index,InputAction binding,bool active,Sprite item,Color tint,int count,bool showCount)
         {
             selected=active;
-            key.text=Keys[index%Keys.Length];
+            string path=binding != null && binding.bindings.Count > 0 ? binding.bindings[0].effectivePath : null;
+            if (!initialized || displayedPath != path)
+            {
+                displayedPath=path;
+                UiKit.Set(key, HudKeyLabel.For(binding,Keys[index%Keys.Length]));
+            }
             if (icon.sprite!=item || !initialized)
             {
                 departureLeft=0;
@@ -89,7 +102,7 @@ namespace Raid.UI
             {
                 light=next;
                 selectionFrame.color=Color.Lerp(new Color(.70f,.80f,.78f,.51f),new Color(.92f,.98f,.95f,.99f),light);
-                key.color=Color.Lerp(new Color(.68f,.75f,.74f),Color.white,light);
+                key.color=Color.white;
             }
             if(icon.color!=iconInk)icon.color=iconInk;
             if(departure.enabled)

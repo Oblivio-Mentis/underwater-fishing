@@ -77,7 +77,7 @@ namespace Raid.UI
                 defenseReadoutWaveCaption.text = UiText.WaveLabel;
                 defenseReadoutWaveCaption.fontWeight = FontWeight.Medium;
             }
-            defenseWave.fontWeight = FontWeight.Medium;
+            defenseWave.fontWeight = FontWeight.SemiBold;
 
             for (int i = 0; i < defenseReadoutIcons.Length; i++)
             {
@@ -102,6 +102,7 @@ namespace Raid.UI
             text.alignment = TextAlignmentOptions.Left;
             text.enableAutoSizing = false;
             text.fontSize = size;
+            text.fontWeight = FontWeight.SemiBold;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.overflowMode = TextOverflowModes.Overflow;
             text.raycastTarget = false;

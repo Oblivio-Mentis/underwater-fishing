@@ -1,0 +1,8 @@
+4,94 ready owner=0 players=1
+7,65 hint 01
+7,94 OK profile survives process restart at the fresh campaign spawn
+7,98 hint
+8,34 OK reset confirmation shown
+8,34 OK confirmed reset cleared personal milestones
+11,09 hint 01
+11,09 PASS

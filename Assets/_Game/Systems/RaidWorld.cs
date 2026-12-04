@@ -40,6 +40,10 @@ namespace Raid
         public int StockLossCount => stockLossDisplay.Value;
         public float TravelRemaining => travelDisplay.Value;
         public event Action<int,bool,string> CommandResponded;
+        internal event Action<MaterialCost, MaterialCost, int, int> WalletChanged;
+        internal event Action<int, int> ReservoirStockChanged;
+        MaterialCost publishedMaterials;
+        int publishedFood, publishedFish;
         private TeamProgress team,view;
         private DiverMotor localDiver;
         private InputAction interact;
@@ -135,6 +139,9 @@ namespace Raid
             StartGosha();
             if(threats!=null) threats.StockAttacked+=OnStockAttacked;
             if(restarted || seeded) Save();
+            publishedMaterials = team.Treasury;
+            publishedFood = team.offeringPoints;
+            publishedFish = team.tank.Count;
             Publish();
         }
         public override void OnStartClient()
@@ -479,15 +486,41 @@ namespace Raid
             if(count>0)
             {
                 for(int i=0;i<count;i++)team.tank.Remove(available[available.Count-1-i]);
-                waveLossBudget-=count;stockLossDisplay.Value+=count;Publish();Save();
+                waveLossBudget-=count;stockLossDisplay.Value+=count;Publish(lostFish:count);Save();
             }
         }
-        private void Publish()
+        private void Publish(int lostFish = 0)
         {
             if(team==null)return;
             if(IsServerInitialized)RefreshVendorStock();
+            var materials = team.Treasury;
+            int food = team.offeringPoints;
+            if (!materials.Equals(publishedMaterials) || food != publishedFood)
+            {
+                SendWalletChange(publishedMaterials, materials, publishedFood, food);
+                publishedMaterials = materials;
+                publishedFood = food;
+            }
+            // A thief may already have the fish in transit. Only its confirmed escape
+            // counts as a loss, even when the tank size stays the same on that tick.
+            int fish = team.tank.Count;
+            if (fish != publishedFish || lostFish > 0)
+            {
+                SendReservoirStock(fish, lostFish);
+                publishedFish = fish;
+            }
             snapshot.Value=JsonUtility.ToJson(team.PublicView());
         }
+        // Snapshots may coalesce between network ticks. Deliver each published balance
+        // change in order to current observers, independently of processor VFX.
+        [ObserversRpc]
+        void SendWalletChange(MaterialCost before, MaterialCost after, int oldFood, int newFood)
+            => WalletChanged?.Invoke(before, after, oldFood, newFood);
+
+        [ObserversRpc]
+        void SendReservoirStock(int currentFish, int lostFish)
+            => ReservoirStockChanged?.Invoke(currentFish, lostFish);
+
         private void Save()
         {
             if(saveFailed || team==null || string.IsNullOrEmpty(savePath)) return;
@@ -505,7 +538,6 @@ namespace Raid
             GUILayout.Label("B "+view.biomass+" · Chitin "+view.chitin+" · Scrap "+view.scrap+" · Electronics "+view.electronics);
             GUILayout.Label("Lifetime "+view.lifetimeCatch+" · Tank "+view.tank.Count+" · Food "+view.offering+" · Hunger "+view.hungerRemaining.ToString("F0")+"s");
             GUILayout.Label("Cargo "+view.CargoUsed+"/"+view.Capacity(progression)+" · "+view.hoistPhase+" "+view.hoistRemaining.ToString("F0"));
-            if(threats!=null) GUILayout.Label(threats.Message);
             bool nearCargo=Vector3.Distance(localDiver.transform.position,CargoLoadingPosition)<tuning.interactionRange;
             bool nearTerminal=CanUseTerminal;
             if(nearCargo && Cursor.lockState!=CursorLockMode.Locked)

@@ -26,8 +26,13 @@ namespace Raid
         public bool HasFishDispatch => FishRoute.active || View!=null && View.tank.Exists(item=>item.dispatchCommitted);
         void ResetFishRoute() { routeIds.Clear();fishRoute.Value=default;nextRoutePublish=0;routeElapsed=0; }
 
-        internal bool AvailableForPlanning(CatchItem item) =>
-            item != null && !item.IsSalvage && !item.dispatchCommitted && !IsRouting(item.id);
+        internal bool AvailableForPlanning(CatchItem item) => AvailableForPlanning(item, null);
+
+        internal bool AvailableForPlanning(CatchItem item, HashSet<long> routing) =>
+            item != null && !item.IsSalvage && !item.dispatchCommitted &&
+            !(routing == null ? IsRouting(item.id) : routing.Contains(item.id));
+
+        internal int RoutingCount => fishRoute.Value.active ? routeIds.Count : 0;
 
         internal List<CatchItem> AvailableSpecies(string species)
         {

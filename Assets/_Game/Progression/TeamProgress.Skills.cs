@@ -90,6 +90,12 @@ namespace Raid
             projection.cargo=cargo.ConvertAll(item=>item.PublicCopy());
             projection.reservoirSelection=reservoirSelection.ConvertAll(item=>new ReservoirSpeciesSelection{species=item.species,count=item.count});
             projection.feedingTimer=null;
+            projection.lastFeedingPercent = -1;
+            if (feedingHistory != null && feedingHistory.Count > 0)
+            {
+                var last = feedingHistory[feedingHistory.Count - 1];
+                projection.lastFeedingPercent = (int)Math.Min(100L, 100L * last.actualFed / Math.Max(1, last.requiredFood));
+            }
             projection.feedingHistory=null;
             projection.cycleFoodPeak=projection.cycleDivertedFood=0;
             projection.availableFoodBeforeFeeding=projection.reservoirFoodBeforeFeeding=0;

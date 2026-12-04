@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.TextCore.LowLevel;
 using UnityEngine.UI;
 
 namespace Raid.UI.Editor
@@ -34,23 +33,8 @@ namespace Raid.UI.Editor
             return mat;
         }
 
-        static TMP_FontAsset TitleFont()
-        {
-            const string dir = "Assets/_Game/UI/Overhaul/Fonts/";
-            const string path = dir + "Lato-Light-Title.asset";
-            var asset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
-            if (asset) return asset;
-            var ttf = AssetDatabase.LoadAssetAtPath<Font>(dir + "Lato-Light.ttf");
-            asset = TMP_FontAsset.CreateFontAsset(ttf, 100, 10, GlyphRenderMode.SDFAA, 512, 512, AtlasPopulationMode.Dynamic, false);
-            if (!asset.TryAddCharacters("FISH ORBE D", out string missing))
-                throw new System.InvalidOperationException("Missing title glyphs: " + missing);
-            asset.atlasPopulationMode = AtlasPopulationMode.Static;
-            AssetDatabase.CreateAsset(asset, path);
-            AssetDatabase.AddObjectToAsset(asset.material, asset);
-            foreach (var atlas in asset.atlasTextures) AssetDatabase.AddObjectToAsset(atlas, asset);
-            EditorUtility.SetDirty(asset);
-            return asset;
-        }
+        static TMP_FontAsset TitleFont() =>
+            AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(JuraFontAuthoring.Directory + "Jura-Bold.asset");
 
         static void SetPoint(RectTransform rect, float x, float y, Vector2 size)
         {

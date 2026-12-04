@@ -80,7 +80,7 @@ namespace Raid
         internal Transform PromptAnchor => aimed!=null && products.TryGetValue(aimed.id,out var target) ? target : null;
         internal VendorAction PromptAction => action;
         internal string PromptReason => action switch {
-            VendorAction.Locked => "Нужен чертёж", VendorAction.Full => "Нет места",
+            VendorAction.Locked => TeamProgress.TechnologyNotResearched, VendorAction.Full => "Нет места",
             VendorAction.TeamLimit => RaidWorld.VendorTeamLimitReason, _ => null
         };
         VendorAction action;
@@ -124,7 +124,7 @@ namespace Raid
             purpose.text=product?.purpose??"";
             status.text=receipt?"Выдача началась":action switch {
                 VendorAction.Ready => UI.UiRoot.Instance ? "Готов к выдаче" : "ЛКМ · Получить",
-                VendorAction.Locked => "Нужен чертёж",
+                VendorAction.Locked => TeamProgress.TechnologyNotResearched,
                 VendorAction.Full => "Нет места",
                 VendorAction.TeamLimit => RaidWorld.VendorTeamLimitReason,
                 _ => product==null?ReadyHint:"Ожидание"

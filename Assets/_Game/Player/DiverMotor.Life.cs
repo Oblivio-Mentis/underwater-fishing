@@ -77,7 +77,7 @@ namespace Raid
             }
         }
 
-        void BeginDeath(bool consumed)
+        void BeginDeath(bool consumed, bool swallowedByVessel = false)
         {
             if(IsDead)return;
             var state=_state.Value;
@@ -90,6 +90,7 @@ namespace Raid
             state.Noclip = state.FastMovement = false;
             state.Dead=true;
             state.Consumed=consumed;
+            state.SwallowedByVessel=swallowedByVessel;
             state.MayReturn=false;
             state.Sprinting=state.Trapped=false;
             state.Oxygen=0;
@@ -191,7 +192,7 @@ namespace Raid
         {
             RemoveDeathBody();
             var state=_state.Value;
-            state.Dead=state.Consumed=state.MayReturn=state.Trapped=false;
+            state.Dead=state.Consumed=state.SwallowedByVessel=state.MayReturn=state.Trapped=false;
             state.Oxygen=Mathf.Clamp(tuning.rescueOxygen,1,tuning.oxygenCapacity*OxygenMultiplier);
             state.Stress=0;
             state.Health=45;
@@ -203,13 +204,21 @@ namespace Raid
             Teleport(position);
         }
 
+        internal bool SwallowedByVessel => _state.Value.SwallowedByVessel;
+        internal UnityEngine.InputSystem.InputAction WatchBinding => _watch;
+        internal UnityEngine.InputSystem.InputAction ReturnBinding => _return;
+        internal bool HasSpectatorTarget => ClientCrew.Exists(EligibleSpectatorTarget);
+        bool EligibleSpectatorTarget(DiverMotor diver) => diver && diver != this && diver.IsClientInitialized && !diver.IsHelpless;
+        bool watchRequested;
+
         public void CycleSpectator()
         {
             if(!IsOwner || !IsDead)return;
+            watchRequested=true;
             DiverMotor first=null,next=null;
             foreach(var diver in ClientCrew)
             {
-                if(diver==this || diver==null || !diver.IsClientInitialized || diver.IsHelpless)continue;
+                if(!EligibleSpectatorTarget(diver))continue;
                 if(first==null || diver.OwnerId<first.OwnerId)first=diver;
                 if((Spectating==null || diver.OwnerId>Spectating.OwnerId) && (next==null || diver.OwnerId<next.OwnerId))next=diver;
             }
@@ -225,7 +234,7 @@ namespace Raid
             {
                 SetCameraGrip(0);
                 eyeFollowing=false;
-                if(Spectating!=null && (!Spectating.IsClientInitialized || Spectating.IsHelpless))CycleSpectator();
+                if ((watchRequested || SwallowedByVessel) && !EligibleSpectatorTarget(Spectating)) CycleSpectator();
                 var subject=Spectating;
                 PresentRemoraMouth(subject);
                 if(subject!=null)
@@ -254,6 +263,7 @@ namespace Raid
             }
             if(viewingDeath)
             {
+                watchRequested=false;
                 Spectating=null;
                 if(deathShade!=null){deathShade.enabled=false;deathShade.color=Color.clear;}
                 viewingDeath=false;

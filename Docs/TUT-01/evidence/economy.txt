@@ -1,0 +1,140 @@
+5,12 ready owner=0 players=1
+5,12 OK fresh host campaign and station profile
+5,12 station proof short informational hints=True
+5,12 OK fixture deposited catch 9130801
+5,12 OK fixture deposited catch 9130802
+5,34 wait for visible 11.monitor
+7,84 hint 11.monitor
+8,28 approach Reservoir
+8,39 hint
+8,65 wait for visible 12.kraken
+8,81 hint 12.kraken
+8,92 wait for visible 14.card
+9,74 hint
+10,15 hint 12
+11,08 hint
+11,50 hint 13
+12,42 hint
+12,84 hint 14.card
+12,94 OK available control FishTile(Clone)
+12,94 aim at FishTile(Clone)
+12,96 OK clicked FishTile(Clone)
+12,96 wait for visible 14.yield
+12,96 hint
+13,36 hint 14.stock
+14,28 hint
+14,70 hint 14.yield
+14,83 wait for visible 15.feed
+15,62 hint
+16,04 hint 14.satiety
+16,96 hint
+17,38 hint 14
+18,30 hint
+18,71 hint 15.feed
+18,87 wait for visible 16.plan
+19,64 hint
+20,07 hint 15
+20,98 hint
+21,40 hint 16.plan
+21,55 OK available control Increase quantity
+21,55 aim at Increase quantity
+21,58 OK clicked Increase quantity
+21,71 hint
+22,10 hint 16.forecast
+22,20 OK adjustment saved one fish without dispatch
+22,20 wait for visible 16.forecast
+22,26 OK reservoir lessons 11–16 complete
+22,27 approach Process
+22,27 hint
+22,52 hint 15.feed.key
+22,65 wait for visible 18.switch
+23,44 hint
+23,86 hint 18.switch
+24,01 OK physical click Process
+24,06 OK only the selected fish entered Process
+24,06 wait for visible 18.flow
+24,20 hint
+24,63 hint 18.flow
+24,80 wait for visible 18
+25,54 hint
+25,95 hint 19.monitor
+32,35 hint
+32,78 hint 18
+32,97 OK processing credited the crew wallet
+33,45 approach Reservoir
+33,52 hint
+33,76 OK available control Increase quantity
+33,76 aim at Increase quantity
+33,76 OK clicked Increase quantity
+34,08 hint 16.forecast
+34,30 OK adjustment saved one fish without dispatch
+34,33 wait for visible 17.satiety
+34,50 hint
+34,92 hint 17.satiety
+35,09 approach Feed
+35,09 hint
+35,31 hint 17.switch
+35,49 wait for visible 17.switch
+35,59 OK physical click Feed
+35,67 OK only the selected fish entered Feed
+35,67 wait for visible 17.full
+35,79 hint
+36,20 hint 19.monitor
+43,81 hint
+44,23 hint 17.full
+44,37 OK server accepted the meal and opened the night shop
+45,08 approach SkillTree
+45,15 hint
+45,40 wait for visible 20.personal
+45,57 hint 20.personal
+45,68 wait for visible 21.personal
+46,49 hint
+46,91 hint 20.team
+47,83 hint
+48,25 hint 20
+49,17 hint
+49,58 hint 21.personal
+49,70 OK available control Skill category 0
+49,70 aim at Skill category 0
+49,70 OK clicked Skill category 0
+49,70 OK available control Skill category 0
+49,70 aim at Skill category 0
+49,73 OK clicked Skill category 0
+49,73 wait for visible 21.price
+49,73 hint
+50,12 hint 21.effect
+51,04 hint
+51,45 hint 21.price
+51,57 wait for visible 22.buy
+52,37 hint
+52,81 hint 21.rank
+53,71 hint
+54,13 hint 21
+55,05 hint
+55,47 hint 22.buy
+55,59 OK first purchase starts unowned
+55,60 OK available control harpoon.cable1
+55,60 aim at harpoon.cable1
+56,01 OK pressed centred purchase card harpoon.cable1
+56,86 hold completed; invoking the real purchase for harpoon.cable1.01
+56,94 skill server reply True Трос
+56,94 purchase submitted=True reply=True accepted=True peakCharge=1,00 reticle=harpoon.cable1 page=SkillTree serverSight=True hostRank=True ownerRank=True learned=True
+56,94 OK physical purchase debited exactly the quoted price
+57,12 hint
+57,35 approach Depths
+57,63 hint 23.current
+57,71 wait for visible 23.current
+57,77 wait for visible 23.unlock
+61,70 hint
+62,12 hint 23.locked
+66,19 hint
+66,61 hint 23.unlock
+66,72 wait for visible 25
+70,68 hint
+71,10 hint 23
+75,17 hint
+75,58 hint 24
+79,66 hint
+80,08 hint 25
+84,08 OK navigation and goal completed without starting a dive
+84,08 PASS

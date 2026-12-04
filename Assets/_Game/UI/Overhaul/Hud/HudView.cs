@@ -11,7 +11,6 @@ namespace Raid.UI
         public HudSafeArea safe;
         public HudEdgePanel prompts;
         public HudWarnings warnings;
-        public HudDefenseSignals defenseSignals;
         public AimReticle reticle;
         public FishingPullEdges pullEdges;
         public RectTransform cargoPanel;
@@ -19,16 +18,14 @@ namespace Raid.UI
         public Image cargoBar, cageHold;
         InteractionPrompt spatial;
         internal bool SpatialCargoHold => spatial && spatial.ShowsCargo;
+        internal bool ShowsActionOn(Transform target) => spatial && spatial.ShowsActionOn(target);
         int lastSlot = -1;
         bool lastInside;
         ShipConsole lastMonitor;
         float idleUntil;
         DiverMotor observedPlayer;
         RaidWorld observedWorld;
-        bool previousWave;
-        int previousLoss;
         string previousWorldMessage;
-        DefensePhase seenDefensePhase;
 
         public void HitMark(Color tint, float strength) => reticle.Hit(tint, strength);
         public void PullEdge(Vector2 direction, float strength) => pullEdges.Show(direction, strength);
@@ -69,18 +66,16 @@ namespace Raid.UI
                 idleUntil = Time.unscaledTime + 6;
             }
             RefreshPrompt(context, monitor);
-            instruments.Refresh(context, oxygenFraction, !cargoPanel.gameObject.activeSelf && !monitor);
-            if (monitor) Active(instruments.hotbar, false);
-            Active(instruments.vitals, !monitor || oxygenFraction < .25f || player.Health < 35);
+            instruments.Refresh(context, oxygenFraction, !cargoPanel.gameObject.activeSelf);
             warnings.Refresh(context, oxygenFraction);
             RefreshEvents(context);
         }
 
         internal void RefreshPrompt(UiContext context, ShipConsole monitor)
         {
-            var hint = monitor ? UiText.MonitorActions(monitor) : UiText.ContextAction(context);
+            var hint = context.Player.IsDead ? default : monitor ? UiText.MonitorActions(monitor) : UiText.ContextAction(context);
             spatial.Present(hint);
-            prompts.Show(hint, !hint.spatial && !spatial.gameObject.activeSelf && !monitor && !UiInputGate.Modal && (!hint.idle || Time.unscaledTime < idleUntil), cargoPanel.gameObject.activeSelf);
+            prompts.Show(hint, !hint.spatial && !spatial.gameObject.activeSelf && !monitor && !UiInputGate.Modal && (!hint.idle || Time.unscaledTime < idleUntil));
             Active(reticle, !context.Player.IsDead && !UiInputGate.Modal);
             reticle.ContextColor = hint.caution ? UiTheme.Amber : context.AimedConsole != null || context.AimedFish != null ? UiTheme.Cyan : UiTheme.Text;
         }
@@ -116,7 +111,6 @@ namespace Raid.UI
 
         public void UpdateScan()
         {
-            defenseSignals.Present(App.Context);
             var diver = App.Context.Player;
             bool active = diver != null && diver.MarkerActive && !diver.IsDead;
             Active(scanMarker, active);
@@ -132,31 +126,15 @@ namespace Raid.UI
 
         void RefreshEvents(UiContext context)
         {
-            bool wave = context.DefendingReservoir;
             string message = context.World.Message ?? "";
-            int loss = context.World.StockLossCount;
-            if (observedPlayer != context.Player || observedWorld != context.World || loss < previousLoss)
+            if (observedPlayer != context.Player || observedWorld != context.World)
             {
                 observedPlayer = context.Player;
                 observedWorld = context.World;
-                previousWave = wave;
-                previousLoss = loss;
                 previousWorldMessage = message;
-                seenDefensePhase = context.Threats ? context.Threats.Defense.phase : DefensePhase.Idle;
                 return;
             }
             if (message != previousWorldMessage && message.StartsWith("Feeding: ") && !message.Contains("None")) App.Toast(UiText.WorldMessage(message));
-            var raid = context.Threats;
-            if (raid && raid.Defense.phase != seenDefensePhase)
-            {
-                seenDefensePhase = raid.Defense.phase;
-                if (seenDefensePhase != DefensePhase.Idle && !string.IsNullOrEmpty(raid.Message)) App.Toast(raid.Message, seenDefensePhase != DefensePhase.Recovery);
-            }
-            if (raid && !raid.DefenseActive && wave && !previousWave && !Root.gameObject.activeInHierarchy) App.Toast(UiText.HudWave + ". " + UiText.HudWaveHint, true);
-            if (!wave && previousWave) App.Toast(UiText.HudWaveEnded);
-            if (loss > previousLoss) App.Toast(UiText.HudStockLost(loss - previousLoss), true);
-            previousWave = wave;
-            previousLoss = loss;
             previousWorldMessage = message;
         }
     }

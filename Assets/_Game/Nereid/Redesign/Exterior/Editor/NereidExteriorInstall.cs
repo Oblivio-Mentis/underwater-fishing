@@ -15,7 +15,7 @@ namespace Raid.Nereid.Editor
         const string FarMesh = ArtDirectory + "/Nereid outer works distance mesh.asset";
         const string Hull = "Assets/_Game/Nereid/ShipRebuild/Prefabs/Hull/PressureHull.prefab";
         const string OldEnvelope = "Assets/_Game/Nereid/ShipRebuild/OceanEnvelope/NereidOceanEnvelope.prefab";
-        const string Font = "Assets/_Game/UI/Overhaul/Fonts/PTSans-SDF.asset";
+        const string Font = "Assets/_Game/UI/Overhaul/Fonts/Jura/Jura-Regular.asset";
         const string MantlePrefix = "Outer mantle lobe ";
         const string FarObject = "Distant silhouette";
 

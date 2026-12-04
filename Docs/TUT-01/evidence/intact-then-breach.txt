@@ -1,0 +1,51 @@
+4,66 ready owner=0 players=1
+4,66 OK fresh isolated defense campaign and profile
+4,76 OK the feeding deadline caused a real unprovoked raid
+4,76 waiting for D01.Exit
+7,40 hint D01.Exit
+7,73 D01.Exit Голодный Кракен привлёк хищников. Выйдите к резервуару через шлюз.
+7,79 waiting for D02
+7,79 hint D02
+7,84 D02 Защитный щит не позволяет хищникам добраться до рыбы.
+11,40 OK actual exit completes the defense approach
+11,41 OK remora enters the live assault
+11,47 hint
+11,89 hint D03
+15,30 waiting for D03
+15,30 D03 Зацепите хищника гарпуном, чтобы отвести его от щита.
+15,46 OK server validates the remora harpoon hit
+15,46 OK hitting a latched predator does not yet count as a repel
+19,77 OK player landed the shield attacker before the breach
+19,81 hint
+20,23 hint D02.Shield
+24,30 hint
+24,72 hint D04.Wave
+27,79 hint
+28,20 hint D04.Enemies
+31,27 hint
+31,69 hint D04.Stock
+35,70 OK all four real defense HUD readings were presented
+35,70 waiting for D07
+35,76 hint
+36,18 hint D07
+36,23 D07 Вам удалось сохранить улов. Рыбу в резервуаре можно отправить на кормление или переработку.
+36,29 OK intact shield reports a protected haul
+42,18 OK theft training remains available after a clean defense
+42,25 hint
+42,33 OK the feeding deadline caused a real unprovoked raid
+42,33 OK two thieves have live paths to the reservoir
+42,34 OK breach alone leaves every original fish in the reservoir
+42,34 waiting for D05
+42,67 hint D05
+42,73 D05 Щит пробит! Хищники могут украсть ваш улов.
+45,14 hint
+45,63 hint D06
+45,68 OK D06 points to the actual predator carrying an original fish
+47,06 D06 carrier hooked with the server harpoon
+53,80 OK harpoon interception returned the exact fish once without a pickup
+53,80 OK retired carrier no longer has a recovery arrow
+53,85 hint
+54,27 hint 01
+58,81 OK only escaped fish left the final reservoir manifest
+58,81 OK normal guidance resumes after recovery
+58,81 PASS

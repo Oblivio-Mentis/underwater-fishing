@@ -36,7 +36,20 @@ namespace Raid
         [Range(0,1)] public float damaged=.60f, critical=.25f;
         [Min(.25f)] public float restorationSeconds=5, theftSeconds=17;
         [Range(0,.6f)] public float minorLossFraction=.10f, severeLossFraction=.35f;
-        [Min(1)] public int lateLossCap=24;
+        [Tooltip("Even a lightly stocked tank draws a pack. Late arrivals leave empty if the exposed fish are gone.")]
+        [Range(2,32)] public int minimumTheftSchool=8;
+        [Tooltip("Maximum number of predators in the simultaneous rush through a broken shield.")]
+        [Range(2,32)] public int maximumTheftSchool=24;
+        [Tooltip("Maximum number of real reservoir fish one carrier can take in a single bite.")]
+        [Range(2,16)] public int maximumFishPerBite=12;
+
+        internal int TheftSchoolSize(int exposedQuota)
+        {
+            if(exposedQuota<=0)return 0;
+            int desired=Mathf.CeilToInt(2*Mathf.Sqrt(exposedQuota))+2;
+            int maximum=Mathf.Clamp(maximumTheftSchool,2,32);
+            return Mathf.Clamp(desired,Mathf.Clamp(minimumTheftSchool,2,maximum),maximum);
+        }
         [Header("Escalation and passes")]
         [Min(.5f)] public float warningSeconds=37, encirclementSeconds=8;
         [Min(.1f)] public float retreatSeconds=4;

@@ -125,7 +125,7 @@ namespace Raid
                 guest = DiverMotor.ServerDivers.FirstOrDefault(d=>d && !d.IsOwner);
                 var remote = Remote();
                 return host && guest && host.OwnerId!=guest.OwnerId && remote?.connected==true && remote.owner==guest.OwnerId &&
-                    remote.players==2 && UiRoot.Instance?.Context.Player==host && RemoteTeam()?.gamePhase==GameCyclePhase.Day;
+                    remote.players==2 && remote.page=="None" && UiRoot.Instance?.Page==UiPage.None && UiRoot.Instance?.Context.Player==host && RemoteTeam()?.gamePhase==GameCyclePhase.Day;
             },100);
             result.hostOwner=host.OwnerId; result.buttonOwner=guest.OwnerId;
             world.ValidatedRestRequest += Observe;
@@ -145,9 +145,11 @@ namespace Raid
             yield return Send("reticle_aim",button.name);
             yield return Wait("Server ray hits the guest's sleep button",()=>ShipConsole.CanUseKind(guest,button.kind));
             int beforeInteraction=guest.InteractionSequence;
+            yield return Send("capture","sleep-switch-day.png");
             yield return Send("reticle_click");
-            yield return Wait("Day click reaches the server and leaves the crew awake",()=>
-                result.dayRequests==1 && hardware.PressCount==hostObservedPresses+1 && guest.InteractionSequence==beforeInteraction &&
+            yield return new WaitForSecondsRealtime(.6f);
+            yield return Wait("Day switch stays locked and leaves the crew awake",()=>
+                result.dayRequests==0 && hardware.PressCount==hostObservedPresses && guest.InteractionSequence==beforeInteraction &&
                 world.Team.gamePhase==GameCyclePhase.Day && RemoteTeam()?.gamePhase==GameCyclePhase.Day);
 
             yield return Wait("Stock species available for the feeding fixture",()=>FishActor.ServerSchool.Any(f=>f && f.offering>0));
@@ -171,7 +173,7 @@ namespace Raid
             yield return Send("capture","sleep-switch-night.png");
             yield return Send("reticle_click");
             yield return Wait("One night click starts the same new day on the server and both clients",()=>
-                result.otherOwners==0 && hardware.PressCount==hostObservedPresses+2 && result.nightRequests==1 && guest.InteractionSequence==beforeInteraction+1 && host.InteractionSequence==hostBefore &&
+                result.otherOwners==0 && hardware.PressCount==hostObservedPresses+1 && result.nightRequests==1 && guest.InteractionSequence==beforeInteraction+1 && host.InteractionSequence==hostBefore &&
                 world.Team.gamePhase==GameCyclePhase.Day && world.View?.gamePhase==GameCyclePhase.Day &&
                 RemoteTeam()?.gamePhase==GameCyclePhase.Day && world.Team.nightRemaining==0 && world.Team.dayElapsed<8);
         }

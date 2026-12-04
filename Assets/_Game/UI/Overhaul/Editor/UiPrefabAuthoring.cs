@@ -64,7 +64,7 @@ namespace Raid.UI.Editor
         }
 
         static void LoadAuthoringFont() =>
-            font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/PTSans-SDF.asset");
+            font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/Jura/Jura-Regular.asset");
 
         static void ImportSprites()
         {
@@ -230,6 +230,7 @@ namespace Raid.UI.Editor
             var rect = Node(parent, name, position, area);
             var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
             text.font = font;
+            text.fontWeight = FontWeight.Medium;
             text.text = value;
             text.fontSize = size;
             text.color = color;

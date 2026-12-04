@@ -12,6 +12,9 @@ namespace Raid
         public float deficit, mitigation, integrity;
         public bool breached, resolutionComplete, provoked;
         public int remainingCarriers;
+        public List<long> rescuedIds=new();
+        public int Recovered => rescuedIds.Count;
+        public int UnclaimedFish => lossLimit-lost-Recovered-inTransit.Count;
         public int initialStock;
         public bool initialStockValid;
         public RepelledThreat repelled;
@@ -46,15 +49,19 @@ namespace Raid
             if(feedingCycle<0 || cumulativeRaidLoss<0)throw new InvalidOperationException("Invalid feeding cycle.");
             var raid=ongoingDefense;
             if(raid==null)return;
+            raid.rescuedIds??=new(); // Older checkpoints only tracked confirmed escapes.
             if(raid.seed==0 || raid.budget<=0 || raid.spent<0 || raid.spent>raid.budget || raid.appetite<=0 ||
                 raid.lossLimit<0 || raid.lost<0 || raid.lost>raid.lossLimit || !float.IsFinite(raid.deficit) ||
                 raid.deficit<=0 || raid.deficit>1 || !float.IsFinite(raid.mitigation) || raid.mitigation<0 || raid.mitigation>1 ||
                 !float.IsFinite(raid.integrity) || raid.integrity<0 ||
-                raid.remainingCarriers<0 || raid.remainingCarriers>32 || raid.initialStock<0 || raid.inTransit==null || raid.inTransit.Count+raid.lost>raid.lossLimit ||
+                raid.remainingCarriers<0 || raid.remainingCarriers>32 || raid.initialStock<0 || raid.inTransit==null || (long)raid.inTransit.Count+raid.lost+raid.Recovered>raid.lossLimit ||
                 (byte)raid.repelled>(byte)RepelledThreat.LatchedRemora || !float.IsFinite(raid.defendedBearing))
                 throw new InvalidOperationException("Invalid raid checkpoint.");
+            var rescued=new HashSet<long>();
+            foreach(long id in raid.rescuedIds)
+                if(!delivered.Contains(id) || !rescued.Add(id))throw new InvalidOperationException("Invalid recovered catch.");
             foreach(var item in raid.inTransit)
-                if(item==null || !item.IsValid || item.dispatchCommitted || item.IsSalvage || !delivered.Contains(item.id) || !stock.Add(item.id))
+                if(item==null || !item.IsValid || item.dispatchCommitted || item.IsSalvage || rescued.Contains(item.id) || !delivered.Contains(item.id) || !stock.Add(item.id))
                     throw new InvalidOperationException("Invalid stolen catch checkpoint.");
         }
     }

@@ -49,6 +49,7 @@ namespace Raid.Nereid
         readonly Vector4[] pipeAxes = new Vector4[MaxPipeContacts];
         int pipeContactCount;
         bool pipesReady;
+        uint pipeGeometryVersion;
         internal int PipeSealCount => pipeContactCount;
         internal Vector3 PipeSealWorld(int index) => transform.TransformPoint((Vector3)pipePoints[index]);
 
@@ -233,7 +234,11 @@ namespace Raid.Nereid
                 if (sparks) sparks.localBounds = new Bounds(Vector3.zero, (dimensions + Vector3.one * 2.6f) * 2);
                 pipesReady = false;
             }
-            if (!pipesReady) CachePipeSeals();
+            if (!pipesReady || pipeGeometryVersion != NereidPipeRoute.GeometryVersion)
+            {
+                CachePipeSeals();
+                pipeGeometryVersion = NereidPipeRoute.GeometryVersion;
+            }
 
             if (impactSequence == 0 && lastSequence != 0)
             {
@@ -306,7 +311,7 @@ namespace Raid.Nereid
             if (!vessel) return;
             foreach (var route in vessel.GetComponentsInChildren<NereidPipeRoute>(true))
             {
-                if (!route.IsConnected || !route.gameObject.activeInHierarchy) continue;
+                if (!route.isActiveAndEnabled || !route.IsConnected) continue;
                 int samples = Mathf.Clamp(Mathf.CeilToInt(route.Length/.12f),16,160);
                 bool lastInside = ContainsWorld(route.WorldPoint(0));
                 for (int i = 1; i <= samples && pipeContactCount < MaxPipeContacts; i++)

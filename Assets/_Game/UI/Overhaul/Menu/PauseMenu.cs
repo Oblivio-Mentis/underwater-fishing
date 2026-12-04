@@ -36,7 +36,7 @@ namespace Raid.UI
             view.blocksRaycasts = false;
             layout = UiKit.Node(surface, "Actions");
             Place(layout, 0, 0, 628, 448);
-            var heading = UiKit.Label(layout, "Title", "Пауза", 70, Color.white);
+            var heading = UiKit.Label(layout, "Title", "Пауза", 70, Color.white, FontWeight.Bold);
             heading.alignment = TextAlignmentOptions.Center;
             Place(heading.rectTransform, 0, 178, 628, 92);
             material = new Material(Resources.Load<Shader>("PauseContour"));
@@ -53,7 +53,7 @@ namespace Raid.UI
                 button.targetGraphic = graphic;
                 button.surface = graphic;
                 button.icon = i;
-                button.caption = UiKit.Label(row, "Label", labels[i], 34, Color.white);
+                button.caption = UiKit.Label(row, "Label", labels[i], 34, Color.white, FontWeight.SemiBold);
                 Place(button.caption.rectTransform, 79, 0, 378, 68);
                 button.caption.alignment = TextAlignmentOptions.MidlineLeft;
                 button.caption.textWrappingMode = TextWrappingModes.NoWrap;

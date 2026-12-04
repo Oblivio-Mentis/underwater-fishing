@@ -1,0 +1,107 @@
+4,93 ready owner=0 players=1
+4,94 OK deferred fixture starts in daylight with an empty reservoir, wallet and profile
+4,94 approach Reservoir
+5,32 wait for visible 14.empty
+7,65 hint 12.kraken
+8,57 hint
+8,99 hint 12
+9,91 hint
+10,32 hint 13
+11,24 hint
+11,66 hint 14.empty
+11,96 OK no fish card is targeted and no allocation is credited for empty stock
+12,00 wait for visible 19.monitor
+12,00 hint 19.monitor
+12,06 approach SkillTree
+12,16 hint
+12,38 wait for visible 21.personal
+12,58 hint 20.personal
+13,50 hint
+13,92 hint 20.team
+14,83 hint
+15,25 hint 20
+16,17 hint
+16,59 hint 21.personal
+16,64 OK available control Skill category 0
+16,64 aim at Skill category 0
+16,65 OK clicked Skill category 0
+16,66 OK available control Skill category 0
+16,66 aim at Skill category 0
+16,67 OK clicked Skill category 0
+16,67 wait for visible 22.night
+16,68 hint
+17,04 hint 21.effect
+17,96 hint
+18,37 hint 21.price
+19,29 hint
+19,72 hint 21.rank
+20,64 hint
+21,05 hint 21
+21,97 hint
+22,39 hint 22.night
+22,45 OK daytime exposes no purchasable card
+22,57 wait for visible 22.materials
+22,70 hint
+23,12 hint 22.materials
+23,17 OK an empty wallet defers the first purchase during the open night shop
+23,18 wait for visible 23.monitor
+23,18 hint
+23,54 hint 23.monitor
+23,60 approach Depths
+23,62 hint
+23,94 wait for visible 25
+23,97 hint 23.current
+28,04 hint
+28,46 hint 23.locked
+32,53 hint
+32,95 hint 23.unlock
+37,02 hint
+37,44 hint 23
+41,50 hint
+41,92 hint 24
+46,00 hint
+46,42 hint 25
+50,42 OK navigation and the global goal finish without buying an upgrade or travelling
+50,48 hint
+51,62 OK there is no purchase invitation while the crew still has no funds
+51,62 OK crew delivered a catch after the introductory route ended
+51,70 approach Reservoir
+52,08 OK stock card represents the delivered fish
+52,08 OK available control FishTile(Clone)
+52,08 aim at FishTile(Clone)
+52,09 OK clicked FishTile(Clone)
+52,09 OK available control Increase quantity
+52,09 aim at Increase quantity
+52,10 OK clicked Increase quantity
+52,48 hint 14.stock
+52,58 OK adjustment saved one fish without dispatch
+52,58 approach Process
+52,64 hint
+52,98 OK activated the physical processor for the new catch
+53,29 hint 18.flow
+54,22 hint
+54,64 hint Processing.Queue
+58,70 hint
+61,07 wait for visible 22.return
+61,54 hint 18
+62,46 hint
+62,88 hint 22.return
+62,94 OK confirmed earnings restore the deferred invitation after the route has ended
+62,94 approach SkillTree
+63,06 hint
+63,24 OK available control Skill category 0
+63,24 aim at Skill category 0
+63,24 OK clicked Skill category 0
+63,24 OK available control Skill category 0
+63,24 aim at Skill category 0
+63,25 OK clicked Skill category 0
+63,25 wait for visible 22.buy
+63,58 hint 22.buy
+63,63 OK available control harpoon.cable1
+63,63 aim at harpoon.cable1
+64,03 OK pressed centred purchase card harpoon.cable1
+64,88 hold completed; invoking the real purchase for harpoon.cable1.01
+64,97 skill server reply True Трос
+64,97 purchase submitted=True reply=True accepted=True peakCharge=1,00 reticle=harpoon.cable1 page=SkillTree serverSight=True hostRank=True ownerRank=True learned=True
+64,97 OK the delayed purchase finished once at its quoted price and preserved navigation progress
+64,97 PASS

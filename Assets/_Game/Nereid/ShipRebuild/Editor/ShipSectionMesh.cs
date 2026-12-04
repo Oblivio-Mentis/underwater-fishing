@@ -194,18 +194,22 @@ namespace Raid.Nereid.Editor
             return true;
         }
 
-        internal void Store(string path)
+        internal void Store(string path, bool replaceGeometry = false)
         {
             if(vertices.Count==0)return;
             var mesh=AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if(mesh==null)
+            bool create = !mesh;
+            if(create || replaceGeometry)
             {
-                mesh=new Mesh {name=node.name,indexFormat=vertices.Count>65000?IndexFormat.UInt32:IndexFormat.UInt16};
+                if (create) mesh = new Mesh { name = node.name };
+                else mesh.Clear();
+                mesh.indexFormat = vertices.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
                 mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.subMeshCount=indices.Count;
                 for(int i=0;i<indices.Count;i++)mesh.SetTriangles(indices[i],i);
                 mesh.RecalculateNormals();mesh.RecalculateBounds();mesh.RecalculateTangents();
                 if(mesh.subMeshCount!=finishes.Count)throw new InvalidOperationException("Incorrect ship material slots");
-                AssetDatabase.CreateAsset(mesh,path);
+                if (create) AssetDatabase.CreateAsset(mesh,path);
+                else EditorUtility.SetDirty(mesh);
             }
             node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             node.gameObject.AddComponent<MeshRenderer>().sharedMaterials=finishes.ToArray();

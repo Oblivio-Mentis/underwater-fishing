@@ -18,49 +18,66 @@ namespace Raid
 
         bool ExposedStock(CatchItem item) => !item.IsSalvage && !item.dispatchCommitted && !IsRouting(item.id);
 
-        internal int DefenseLossLimit(float severity,int budget,DefenseTuning options)
+        internal int DefenseLossLimit(float severity,DefenseTuning options)
         {
             int available=0;
-            foreach(var specimen in team.tank)if(ExposedStock(specimen))available++;
-            float fraction=Mathf.Lerp(options.minorLossFraction,
-                Mathf.Min(progression.maximumStockLossFraction,options.severeLossFraction),Mathf.Clamp01(severity));
-            int cap=Mathf.Clamp(Mathf.Max(progression.maximumStockLossCount,Mathf.CeilToInt(budget*.36f)),0,options.lateLossCap);
-            return Mathf.Clamp(Mathf.FloorToInt(available*fraction),0,cap);
+            foreach(var fish in team.tank)if(ExposedStock(fish))available++;
+            float fraction=Mathf.Lerp(options.minorLossFraction,options.severeLossFraction,Mathf.Clamp01(severity));
+            fraction=Mathf.Clamp01(Mathf.Min(progression.maximumStockLossFraction,fraction));
+            return available>0 && fraction>0?Mathf.Max(1,Mathf.FloorToInt(available*fraction)):0;
         }
 
-        internal CatchItem TakeDefenseCatch()
+        internal List<CatchItem> TakeDefenseCatch(int requested)
         {
-            var raid=team.ongoingDefense;
-            if(!IsServerInitialized || raid==null || raid.lost+raid.inTransit.Count>=raid.lossLimit)return null;
-            int index=team.tank.FindLastIndex(ExposedStock);
-            if(index<0)return null;
-            var item=team.tank[index];
-            team.tank.RemoveAt(index);raid.inTransit.Add(item);
-            if(SaveTransaction()){Publish();return item;}
-            raid.inTransit.Remove(item);team.tank.Insert(index,item);
+            var raid=team?.ongoingDefense;
+            if(!IsServerInitialized || raid==null)return null;
+            int count=Mathf.Min(requested,raid.UnclaimedFish);
+            if(count<=0)return null;
+            var haul=new List<CatchItem>(count);
+            var positions=new List<int>(count);
+            for(int i=team.tank.Count-1;i>=0 && haul.Count<count;i--)
+            {
+                var fish=team.tank[i];
+                if(!ExposedStock(fish) || raid.rescuedIds.Contains(fish.id))continue;
+                haul.Add(fish);
+                positions.Add(i);
+                team.tank.RemoveAt(i);
+            }
+            if(haul.Count==0)return null;
+            raid.inTransit.AddRange(haul);
+            if(SaveTransaction()){Publish();return haul;}
+            raid.inTransit.RemoveRange(raid.inTransit.Count-haul.Count,haul.Count);
+            for(int i=haul.Count-1;i>=0;i--)team.tank.Insert(positions[i],haul[i]);
             return null;
         }
 
-        internal void RecoverDefenseCatch(CatchItem item,bool publish)
-        {
-            if(item==null || team?.ongoingDefense?.inTransit.Remove(item)!=true)return;
-            team.tank.Add(item);
-            if(publish)Publish();
-        }
-
-        internal bool LoseDefenseCatch(CatchItem item)
+        internal bool ResolveDefenseCatch(List<CatchItem> haul,bool escaped)
         {
             var raid=team?.ongoingDefense;
-            if(item==null || raid?.inTransit.Remove(item)!=true)return false;
-            raid.lost++;team.cumulativeRaidLoss++;
-            if(!SaveTransaction())
+            if(raid==null || haul.Count==0 || !haul.TrueForAll(raid.inTransit.Contains))return false;
+            foreach(var fish in haul)raid.inTransit.Remove(fish);
+            void ReturnToTank()
             {
-                raid.lost--;team.cumulativeRaidLoss--;
-                team.tank.Add(item);Publish();
-                return false;
+                foreach(var fish in haul)raid.rescuedIds.Add(fish.id);
+                team.tank.AddRange(haul);
             }
-            stockLossDisplay.Value++;Publish();
-            return true;
+            if(escaped)
+            {
+                raid.lost+=haul.Count;
+                team.cumulativeRaidLoss+=haul.Count;
+            }
+            else ReturnToTank();
+            bool saved=SaveTransaction();
+            if(escaped && !saved)
+            {
+                raid.lost-=haul.Count;
+                team.cumulativeRaidLoss-=haul.Count;
+                ReturnToTank();
+            }
+            int lost=escaped && saved?haul.Count:0;
+            if(lost>0)stockLossDisplay.Value+=lost;
+            Publish(lostFish:lost);
+            return saved;
         }
 
         internal bool TryGetDefenseLoot(long id,out CatchItem item)=>defenseLoot.TryGetValue(id,out item);

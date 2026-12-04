@@ -16,6 +16,8 @@ namespace Raid
             public FieldCondition condition;
             public int seed, budget, spent, wave, lost, returned, impact, sortieFocusSlot;
             public int waveTotal, waveRemaining, initialStock;
+            // Counts only successful interceptions in this live raid. A failed escape save also restores stock.
+            public int interceptedFish;
             public bool waveTelemetryValid, initialStockValid;
             public ulong promoted;
             public float integrity, maximum, severity, impactStrength, initialBlackout;
@@ -23,6 +25,12 @@ namespace Raid
             public Vector3 impactPoint, approachStart, approachEnd, sortieFocusPoint;
             public bool breached, provoked, formingSortie;
             public float Ratio => maximum>0?Mathf.Clamp01(integrity/maximum):1;
+        }
+
+        public struct CarriedFish
+        {
+            public long id;
+            public string species;
         }
 
         public struct AttackerSnapshot
@@ -43,6 +51,7 @@ namespace Raid
             public double poseAt, stolenAt, tongueGripAt, tongueReleasedAt, fightAt;
             public string stolenSpecies;
             public long stolenId;
+            public CarriedFish[] accompanyingFish;
         }
 
         readonly SyncVar<DefenseSnapshot> defenseState=new(new SyncTypeSettings(.08f));
@@ -192,18 +201,11 @@ namespace Raid
         {
             if(record==null || DefenseActive || !NereidVessel.Active)return;
             var world=RaidWorld.Instance;
-            for(int i=record.inTransit.Count-1;i>=0;i--)world.RecoverDefenseCatch(record.inTransit[i],false);
+            world.Team.tank.AddRange(record.inTransit);
+            record.inTransit.Clear();
             StartDefense(record);
             if(record.breached && !record.resolutionComplete)
-            {
-                var thief=defenseTuning.For(DefenseSpecies.Thief);
-                for(int i=0;thief!=null && i<record.remainingCarriers;i++)
-                {
-                    if(!TryArrival(i*11,thief.kind,out var point,out var slot))continue;
-                    if(!TrySpawnAttacker(thief,point,slot,1,false))continue;
-                    SetPose(attackers[^1],AttackerPose.Carry,0);
-                }
-            }
+                LaunchTheftSchool(record.UnclaimedFish>0?record.remainingCarriers:0);
             world.ArchiveDefense();
         }
 
@@ -216,7 +218,7 @@ namespace Raid
             SelectDefenseApproach(record.seed,out var approachStart,out var approachEnd);
             bool withdrawing=record.breached || record.spent>=record.budget;
             defenseState.Value=new DefenseSnapshot {
-                seed=record.seed, budget=record.budget, spent=record.spent, lost=record.lost,
+                seed=record.seed, budget=record.budget, spent=record.spent, lost=record.lost, returned=record.Recovered,
                 integrity=Mathf.Clamp(record.integrity,0,ProgressionIntegrity),maximum=ProgressionIntegrity,
                 severity=record.deficit, phase=record.resolutionComplete?DefensePhase.Recovery:withdrawing?DefensePhase.Resolution:DefensePhase.Warning,
                 initialBlackout=DefenseBlackout,
@@ -234,9 +236,6 @@ namespace Raid
             withdrawingEscorts.Clear();
             oppositeCounterFlank=false;
             if(!withdrawing && !record.resolutionComplete)FishActor.ScatterFromDefense(DefenseCenter,19f,3.5f,depthTier);
-            SetDefenseMessage(record.resolutionComplete?"Генераторы восстанавливают поле.":
-                record.breached?"Поле разрушено! Перехватите воров с рыбой.":withdrawing?"Стая отходит. Улов сохранён.":
-                record.provoked?"Рёв кракена. Стая идёт к подлодке!":"Кракен голоден. Возвращайтесь к подлодке!");
         }
 
         void SelectDefenseApproach(int seed,out Vector3 start,out Vector3 end)
@@ -356,14 +355,7 @@ namespace Raid
             return true;
         }
 
-        void SetDefenseMessage(string text)
-        {
-            var current=state.Value;
-            current.Message=text;
-            state.Value=current;
-        }
-
-        void AdvanceDefense(DefensePhase phase,string text)
+        void AdvanceDefense(DefensePhase phase)
         {
             var current=Defense;
             current.phase=phase;
@@ -376,7 +368,6 @@ namespace Raid
             }
             if(phase==DefensePhase.Recovery)current.blackoutFadeAt=current.phaseAt+defenseTuning.blackoutHoldSeconds;
             defenseState.Value=current;
-            SetDefenseMessage(text);
         }
 
         void TickDefense(float dt)
@@ -395,18 +386,18 @@ namespace Raid
             switch(snapshot.phase)
             {
                 case DefensePhase.Warning:
-                    if(now>=snapshot.assaultAt-defenseTuning.encirclementSeconds)AdvanceDefense(DefensePhase.Encirclement,"Стая приближается. Следите за прожекторами!");
+                    if(now>=snapshot.assaultAt-defenseTuning.encirclementSeconds)AdvanceDefense(DefensePhase.Encirclement);
                     break;
                 case DefensePhase.Encirclement:
                     if(now>=snapshot.assaultAt)
                     {
                         nextGroupAt=now;
-                        AdvanceDefense(DefensePhase.Assault,"Защищайте поле с уловом!");
+                        AdvanceDefense(DefensePhase.Assault);
                     }
                     break;
                 case DefensePhase.Assault:
                     if(age>=defenseTuning.maximumAssaultSeconds || activeRaid.spent>=activeRaid.budget && AssaultActorCount()==0)
-                        AdvanceDefense(DefensePhase.Resolution,"Стая отходит. Улов сохранён.");
+                        AdvanceDefense(DefensePhase.Resolution);
                     else if(now>=nextGroupAt)
                     {
                         TickSorties(now);
@@ -416,7 +407,7 @@ namespace Raid
                     if(AssaultActorCount()==0)
                     {
                         activeRaid.resolutionComplete=true;
-                        AdvanceDefense(DefensePhase.Recovery,snapshot.breached?"Генераторы восстанавливают поле.":"Улов защищён. Стая рассеивается.");
+                        AdvanceDefense(DefensePhase.Recovery);
                         RaidWorld.Instance?.ArchiveDefense();
                     }
                     break;
@@ -430,7 +421,6 @@ namespace Raid
                         var world=RaidWorld.Instance;
                         if(world?.Team!=null)world.Team.ongoingDefense=null;
                         ResetDefense(recovering.blackoutFadeAt,keepOcean:true);
-                        SetDefenseMessage("Поле восстановлено. Экспедиция продолжается.");
                         world?.ArchiveDefense();
                     }
                     break;
@@ -475,11 +465,12 @@ namespace Raid
                 Defense.breached || landed.hooks.Count==0)return;
             var kind=landed.data.kind;
             if(kind!=DefenseSpecies.Rammer && !(kind==DefenseSpecies.Remora && landed.attached))return;
+            foreach(var hook in landed.hooks)hook.tool?.ConfirmShieldDefense();
             if(!repelledGroups.Add(landed.data.group))return;
             foreach(var wing in attackers)
             {
                 if(wing==landed || !wing.sortieMember || wing.data.group!=landed.data.group || wing.attached ||
-                    wing.hooks.Count>0 || wing.data.victim>=0 || wing.catchItem!=null ||
+                    wing.hooks.Count>0 || wing.data.victim>=0 || wing.haul!=null ||
                     wing.data.pose is AttackerPose.Strike or AttackerPose.Tongue)continue;
                 withdrawingEscorts.Add(wing.data.id);
                 wing.finishedPass=true;
@@ -500,7 +491,6 @@ namespace Raid
             s.formingSortie=false;
             s.sortieAt=0;
             defenseState.Value=s;
-            SetDefenseMessage("Заход сорван. Прикрытие отходит от борта!");
         }
 
         Sortie SortieFor(int group)
@@ -547,7 +537,6 @@ namespace Raid
                 snapshot.sortieAt=nextGroupAt;
                 snapshot.formingSortie=true;
                 defenseState.Value=snapshot;
-                if(responding)SetDefenseMessage("Стая перегруппировалась. Следите за прожектором на фланге!");
                 return;
             }
             if(LaunchGroup(now))return;
@@ -678,7 +667,6 @@ namespace Raid
             {
                 activeRaid.repelled=RepelledThreat.None;
                 activeRaid.defendedBearing=0;
-                SetDefenseMessage("Обход с фланга. Защищайте улов!");
                 RaidWorld.Instance?.ArchiveDefense();
             }
             return true;
@@ -812,7 +800,7 @@ namespace Raid
                 data.fightRemaining=1-Mathf.Clamp01(actor.progress/FightWork(actor));
                 data.urgency=actor.data.victim>=0?DefenseUrgency.Rescue:
                     data.ocean?DefenseUrgency.None:
-                    actor.catchItem!=null || actor.seekingStock?DefenseUrgency.Stock:
+                    actor.haul!=null || actor.seekingStock?DefenseUrgency.Stock:
                     actor.attached || Defense.phase==DefensePhase.Assault && !actor.target && data.hookCount==0 &&
                     data.pose is AttackerPose.Approach or AttackerPose.Windup or AttackerPose.Strike
                         ?DefenseUrgency.Shield:DefenseUrgency.None;
@@ -857,7 +845,7 @@ namespace Raid
             return new Vector3(local.x/fieldRadii.x,local.y/fieldRadii.y,local.z/fieldRadii.z).sqrMagnitude<1;
         }
 
-        Vector3 FieldContact(Vector3 from,float outwardOffset=0)
+        internal Vector3 FieldContact(Vector3 from,float outwardOffset=0)
         {
             if(fieldView)
             {
@@ -894,26 +882,84 @@ namespace Raid
             activeRaid.breached=true;
             value.breached=true;value.condition=FieldCondition.Broken;
             var world=RaidWorld.Instance;
-            activeRaid.lossLimit=world.DefenseLossLimit(value.severity,value.budget,defenseTuning);
-            // If defenders caught every robber before the breach, only a living reserve
-            // that the raid can still afford may attempt theft. It has to swim all the way in.
-            if(activeRaid.lossLimit>0 && !attackers.Exists(a=>!a.data.ocean && a.data.kind is (DefenseSpecies.Thief or DefenseSpecies.Stalker or DefenseSpecies.Abductor)) &&
-                AssaultActorCount()<SortieCapacity())
-            {
-                var thief=defenseTuning.For(DefenseSpecies.Thief);
-                if(thief!=null && thief.simultaneous>0 && thief.cost>0 && AvailableBudget()>=thief.cost &&
-                    TryArrival(Mathf.Max(0,value.sortieFocusSlot),thief.kind,out var entry,out var slot))
-                    TrySpawnAttacker(thief,entry,slot,groupSerial+1,false);
-            }
-            activeRaid.remainingCarriers=attackers.FindAll(a=>!a.data.ocean && a.data.kind is (DefenseSpecies.Thief or DefenseSpecies.Stalker or DefenseSpecies.Abductor)).Count;
-            value.promoted=Defense.promoted;
+            activeRaid.lossLimit=world.DefenseLossLimit(value.severity,defenseTuning);
             defenseState.Value=value;
+            AdvanceDefense(DefensePhase.Resolution);
+            LaunchTheftSchool(defenseTuning.TheftSchoolSize(activeRaid.lossLimit));
+            world.ArchiveDefense();
+        }
+
+        // A breach mobilises the whole school on the same server tick. Only a
+        // swimmer that reaches the reservoir can reserve its own share of the catch.
+        void LaunchTheftSchool(int wanted)
+        {
+            int quota=activeRaid.UnclaimedFish;
+            var school=new List<DefenseAttacker>();
             foreach(var a in attackers)
             {
-                if(!a.data.ocean && a.hooks.Count==0 && a.data.victim<0)SetPose(a,AttackerPose.Carry,0);
+                if(a.data.ocean)continue;
+                if(a.data.kind is DefenseSpecies.Thief or DefenseSpecies.Stalker or DefenseSpecies.Abductor)
+                    school.Add(a);
+                if(a.hooks.Count==0 && a.data.victim<0)SetPose(a,AttackerPose.Carry,0);
             }
-            AdvanceDefense(DefensePhase.Resolution,"Поле разрушено! Перехватите воров с рыбой.");
-            world.ArchiveDefense();
+            var thief=defenseTuning.For(DefenseSpecies.Thief);
+            int group=groupSerial=Mathf.Max(groupSerial,Defense.wave)+1;
+            int laneOffset=raidRandom.Next(16);
+            var pickup=TheftPickup();
+            for(int i=0;thief!=null && school.Count<wanted && i<wanted*2;i++)
+            {
+                if(!TryTheftEntry(thief,i+laneOffset,group,pickup))continue;
+                var a=attackers[^1];
+                SetPose(a,AttackerPose.Approach,0);
+                school.Add(a);
+            }
+            var axis=fieldAnchor?fieldAnchor.forward:Vector3.forward;
+            var side=fieldAnchor?fieldAnchor.right:Vector3.right;
+            int remaining=quota;
+            for(int i=0;i<school.Count;i++)
+            {
+                var a=school[i];
+                a.data.group=group;
+                var berth=pickup+axis*((a.data.id%7-3)*.52f)+side*(Vector3.Dot(a.exit-pickup,side)<0?-1.35f:1.35f);
+                a.stockPickup=MarineSpawn.InOpenWater(depthTier,berth,.45f)?berth:pickup;
+                int share=Mathf.CeilToInt((float)remaining/(school.Count-i));
+                a.fishToSnatch=Mathf.Clamp(share,2,Mathf.Clamp(defenseTuning.maximumFishPerBite,2,16));
+                remaining=Mathf.Max(0,remaining-a.fishToSnatch);
+            }
+            if(school.Count>0)
+            {
+                var state=Defense;
+                state.wave=group;
+                state.waveRemaining=state.waveTotal=school.Count;
+                state.waveTelemetryValid=true;
+                defenseState.Value=state;
+            }
+            activeRaid.remainingCarriers=school.Count;
+            PublishAttackers();
+        }
+
+        bool TryTheftEntry(DefenseTuning.Species thief,int lane,int group,Vector3 pickup)
+        {
+            Vector3 axis=fieldAnchor?fieldAnchor.right:Vector3.right;
+            for(int attempt=0;attempt<6;attempt++)
+            {
+                int sector=lane+attempt*7;
+                float angle=((sector/2*37)%95)-47;
+                Vector3 outward=Quaternion.AngleAxis(angle,Vector3.up)*axis*((sector&1)==0?1:-1);
+                var entry=pickup+outward*(27+(sector%5)*3.1f)+Vector3.up*(sector%3-1)*1.25f;
+                if(!MarineSpawn.InOpenWater(depthTier,entry,.75f) || CrewSeesEscape(entry) ||
+                    !DefensePathClear(entry,pickup,null,true) || !TheftEntrySpaced(entry))continue;
+                if(TrySpawnAttacker(thief,entry,-1,group,false))return true;
+            }
+            return TryArrival(lane,thief.kind,out _,out _,accept:(p,slot)=>
+                TheftEntrySpaced(p) && TrySpawnAttacker(thief,p,slot,group,false));
+        }
+
+        bool TheftEntrySpaced(Vector3 point)
+        {
+            foreach(var a in attackers)
+                if((a.data.position-point).sqrMagnitude<9)return false;
+            return true;
         }
 
         void RefreshFieldCondition()

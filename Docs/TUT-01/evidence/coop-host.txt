@@ -1,0 +1,41 @@
+5,15 ready owner=0 players=1
+7,87 hint 01
+12,80 OK new diver has no confirmed first catch
+14,41 hint
+14,71 OK pause hides guidance
+15,11 OK in-game settings toggle
+15,11 OK reset requires confirmation
+15,32 hint 02
+16,81 OK shelf contains a free solo species
+16,85 hint
+21,07 hint 03
+21,91 hint
+22,53 hint 05
+22,71 OK authoritative harpoon hit
+22,71 catch id=4613875977629133620 mode=Struggling/HookShock line=4,20 contact=4,22 stamina=9,60 tension=0,00 hold=False/True/False slack=False blocked=False/False oxygen=234,0
+24,73 catch id=4613875977629133620 mode=Struggling/Lateral line=7,42 contact=7,15 stamina=8,12 tension=0,00 hold=False/True/False slack=True blocked=False/False oxygen=232,0
+26,20 hint
+26,61 hint 06
+26,75 catch id=4613875977629133620 mode=Struggling/Lateral line=10,47 contact=10,08 stamina=8,42 tension=0,00 hold=True/True/True slack=True blocked=False/False oxygen=230,0
+28,76 catch id=4613875977629133620 mode=Struggling/Surge line=7,12 contact=7,26 stamina=6,22 tension=0,30 hold=True/True/True slack=False blocked=False/False oxygen=228,0
+30,79 catch id=4613875977629133620 mode=Struggling/Lateral line=3,63 contact=3,64 stamina=4,14 tension=0,46 hold=True/True/True slack=False blocked=False/False oxygen=225,9
+32,85 catch id=4613875977629133620 mode=Struggling/Surge line=2,15 contact=2,17 stamina=1,75 tension=0,37 hold=False/True/False slack=False blocked=False/False oxygen=223,9
+33,70 hint
+34,35 OK confirmed fish 4613875977629133620 landed in slot 1, last=4613875977629133620 hooked= mode=Transported line=0,00 oxygen=222,4
+34,35 OK fish physically landed in inventory
+38,69 hint 07
+38,73 OK real cage deposit
+38,76 hint
+39,16 hint 09
+39,54 only the peer can initiate this hoist
+40,40 hint
+40,81 hint 10
+44,06 hint
+44,47 hint Health
+47,12 hint
+51,28 OK one catch delivered and shared hoist recognised by its owner
+51,50 hint Health
+53,99 OK catch owner returned to the deck
+55,57 hint
+55,99 hint Gosha
+58,99 PASS

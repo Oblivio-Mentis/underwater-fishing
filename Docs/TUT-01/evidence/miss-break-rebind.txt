@@ -1,0 +1,23 @@
+4,73 ready owner=0 players=1
+4,74 OK fresh local fishing profile
+6,12 OK initial fishing position is clear
+10,48 hint 04
+10,52 OK shot guidance shown for a real fish in range
+10,71 hint
+10,76 OK owned harpoon fires into unobstructed water
+11,04 hint 04
+11,38 OK server accepted the miss and fishing milestones stayed incomplete
+11,67 hint
+12,08 hint 05
+12,14 OK live tension HUD displays the active override F9: Удерживайте F9 для подмотки. Отпускайте, чтобы натяжение оставалось в зелёной или жёлтой зоне.
+12,83 OK original effective binding restored
+12,83 OK clear staging point beyond the current line range
+12,87 hint 03
+13,47 OK range break detached the fish without landing it or mastering the catch
+13,48 OK another shot is available after the break
+13,63 hint
+14,05 hint 04
+14,27 hint
+14,65 hint 05
+14,65 OK the next confirmed hook repeats tension guidance
+14,73 PASS

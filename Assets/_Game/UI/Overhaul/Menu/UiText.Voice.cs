@@ -10,8 +10,7 @@ namespace Raid.UI
         public const string TalkKey = "Клавиша разговора";
         public const string PressTalkKey = "Нажмите клавишу…";
         public static string KeyConflict(string path,string action) =>
-            UnityEngine.InputSystem.InputControlPath.ToHumanReadableString(path,
-                UnityEngine.InputSystem.InputControlPath.HumanReadableStringOptions.OmitDevice) +
+            HudKeyLabel.FromPath(path) +
             " уже используется — " + action + ". Выберите другую клавишу.";
         public const string VoiceVolume = "Громкость голосов";
         public const string DeviceNote = "Микрофон выбирается в настройках Steam";
@@ -26,13 +25,12 @@ namespace Raid.UI
         public const string PeerSilent = "Заглушён";
         public const string PeerSound = "Со звуком";
         public const string Speaking = "Говорит";
-        public const string MicOff = "МИКР. ВЫКЛ";
         public const string MicLive = "●  МИКРОФОН";
         public const string MicReady = "МИКР. ОЖИДАЕТ";
         public const string MicTesting = "ТЕСТ МИКР.";
         public static string MicStatus(bool muted, bool online, bool error, bool testing, bool recording)
         {
-            if (muted) return MicOff;
+            if (muted) return "";
             if (!online) return "ГОЛОС НЕДОСТУПЕН";
             if (error) return "МИКР. НЕДОСТУПЕН";
             if (testing) return MicTesting;

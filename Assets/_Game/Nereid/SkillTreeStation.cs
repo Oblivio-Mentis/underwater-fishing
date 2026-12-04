@@ -50,8 +50,8 @@ namespace Raid.Nereid
             idle.rectTransform.sizeDelta=NereidDeckExtension.ScreenSize*.89f;
             idle.textWrappingMode=TextWrappingModes.NoWrap;
             idle.fontSize=1.23f;
-            idle.color=UI.UiTheme.Cyan;
-            idle.text="NEREID\n\nМОДУЛИ ЭКИПАЖА";
+            idle.color=Color.white;
+            idle.text="Улучшения";
         }
 
         void LateUpdate()

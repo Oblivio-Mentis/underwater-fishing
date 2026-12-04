@@ -1,0 +1,50 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Raid.UI
+{
+    // One small preference record per local player. The campaign save belongs to the host.
+    internal sealed class TutorialProfile
+    {
+        [Serializable] sealed class Record
+        {
+            public bool enabled = true;
+            public string[] learned = Array.Empty<string>();
+            public long lastCatch, lastCargo;
+        }
+        readonly string key;
+        readonly HashSet<string> learned = new(StringComparer.Ordinal);
+        bool dirty;
+        public bool Enabled { get; private set; }
+        public long LastCatch { get; private set; }
+        public long LastCargo { get; private set; }
+        public TutorialProfile(string identity)
+        {
+            key = "RAID.Tutorial.v1." + identity;
+            Record record = null;
+            try { if (PlayerPrefs.HasKey(key)) record = JsonUtility.FromJson<Record>(PlayerPrefs.GetString(key)); }
+            catch (ArgumentException) { Debug.LogWarning("Cannot read saved tutorial progress."); }
+            Enabled = record?.enabled ?? true;
+            LastCatch = record?.lastCatch ?? 0;
+            LastCargo = record?.lastCargo ?? 0;
+            if (record?.learned != null) learned.UnionWith(record.learned);
+        }
+        public bool Done(string id) => learned.Contains(id);
+        public void Complete(string id) { dirty |= learned.Add(id); }
+        public void SetEnabled(bool value) { if (Enabled != value) { Enabled = value; dirty = true; Flush(); } }
+        public void RememberCatch(long id) { dirty |= LastCatch != id; LastCatch = id; }
+        public void RememberCargo(long id) { dirty |= LastCargo != id; LastCargo = id; }
+        public void Clear() { learned.Clear(); LastCatch = LastCargo = 0; dirty = true; Flush(); }
+        public void Flush()
+        {
+            if (!dirty) return;
+            var ids = new string[learned.Count];
+            learned.CopyTo(ids);
+            Array.Sort(ids, StringComparer.Ordinal);
+            PlayerPrefs.SetString(key, JsonUtility.ToJson(new Record { enabled = Enabled, learned = ids, lastCatch = LastCatch, lastCargo = LastCargo }));
+            PlayerPrefs.Save();
+            dirty = false;
+        }
+    }
+}

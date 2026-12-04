@@ -150,27 +150,37 @@ namespace Raid.UI.Editor
 
         static GameObject BuildReceipt()
         {
-            var root = Node(null, "ProcessingReceipt", Vector2.zero, new Vector2(430, 300));
+            var root = Full(null, "ProcessingReceipt");
             var view = root.gameObject.AddComponent<ProcessingReceiptHud>();
             view.fade = root.gameObject.AddComponent<CanvasGroup>();
             view.fade.interactable = false; view.fade.blocksRaycasts = false;
             view.sound = root.gameObject.AddComponent<UiSoundFeedback>();
-            var panel = Panel(root, "Deposit card", Steel, Vector2.zero, new Vector2(430, 300));
-            Anchor(panel.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-42, -125), new Vector2(430, 300));
-            view.panel = panel.rectTransform;
-            view.title = Text(panel.transform, "Source", "", 21, Cyan, new Vector2(0, 115), new Vector2(390, 34));
-            view.rows = new UiReceiptRowView[4];
-            for (int i = 0; i < 4; i++)
-            {
-                var row = Node(panel.transform, "Resource " + i, new Vector2(0, 70 - i * 42), new Vector2(390, 36));
-                var item = row.gameObject.AddComponent<UiReceiptRowView>();
-                item.icon = Image(row, "Icon", Existing(MaterialStrip.Icon(i)), TextColor, new Vector2(-178, 0), new Vector2(30, 30));
-                item.caption = Text(row, "Name", MaterialStrip.Label(i), 18, Muted, new Vector2(-95, 0), new Vector2(135, 30));
-                item.balance = Text(row, "Balance", "", 19, TextColor, new Vector2(50, 0), new Vector2(210, 30));
-                item.addition = Text(row, "Addition", "", 19, UiTheme.Green, new Vector2(170, 0), new Vector2(95, 30), TextAlignmentOptions.MidlineRight);
-                view.rows[i] = item;
-            }
-            root.gameObject.SetActive(false);
+            var material = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/UI/Overhaul/Fonts/HudStatus.mat");
+            view.lifeStatus = Text(root, "Life status", "", 22, Color.white, Vector2.zero, new Vector2(700, 76), TextAlignmentOptions.Center);
+            view.lifeStatus.fontSharedMaterial = material;
+            view.lifeStatus.enableAutoSizing = true;
+            view.lifeStatus.fontSizeMin = 16;
+            view.lifeStatus.fontSizeMax = 22;
+            view.lifeStatus.gameObject.SetActive(false);
+
+            view.cycleFoot = Node(root, "Below feeding and defense", new Vector2(-36, -153), Vector2.zero, Vector2.one, Vector2.one);
+            var row = Node(view.cycleFoot, "Resource gain", new Vector2(0, -10), new Vector2(172, 36), Vector2.one, Vector2.one);
+            var gain = view.rowTemplate = row.gameObject.AddComponent<ResourceGainRow>();
+            gain.opacity = row.gameObject.AddComponent<CanvasGroup>();
+            gain.opacity.interactable = gain.opacity.blocksRaycasts = false;
+            var middleLeft = new Vector2(0, .5f);
+            gain.icon = Image(row, "Resource icon", Existing(MaterialStrip.Icon(0)), Color.white, Vector2.zero, new Vector2(30, 30));
+            Anchor(gain.icon, middleLeft, middleLeft, Vector2.zero, new Vector2(30, 30));
+            gain.amount = Text(row, "Balance and gain", "120  <color=#A7E5C6>+35</color>", 23, Color.white,
+                Vector2.zero, Vector2.zero, TextAlignmentOptions.MidlineLeft);
+            gain.amount.fontWeight = FontWeight.SemiBold;
+            gain.amount.fontSharedMaterial = material;
+            gain.amount.textWrappingMode = TextWrappingModes.NoWrap;
+            var amounts = gain.amount.rectTransform;
+            amounts.anchorMin = Vector2.zero;
+            amounts.anchorMax = Vector2.one;
+            amounts.offsetMin = new Vector2(38, 0);
+            amounts.offsetMax = Vector2.zero;
             return Save(root.gameObject, "ProcessingReceiptHud");
         }
     }

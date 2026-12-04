@@ -67,6 +67,7 @@ namespace Raid.UI
                 Range(0,1,()=>draft.reduceInterfaceMotion?1:0,v=>draft.reduceInterfaceMotion=v!=0,Switch)
             };
             BindVoice();
+            BindTutorial();
             for(int i=0;i<rows.Length;i++) {
                 int index=i;var row=rows[i];var binding=bindings[i];
                 if(row.slider) {
@@ -88,6 +89,7 @@ namespace Raid.UI
             });
             apply.button.onClick.AddListener(Apply);
             back.button.onClick.AddListener(Back);
+            navigation.InsertRange(navigation.IndexOf(rows[7].slider), new Selectable[] { tutorialSwitch, tutorialReset });
             navigation.Add(reset);navigation.Add(back.button);navigation.Add(apply.button);
         }
         public void Open(bool paused)
@@ -139,6 +141,7 @@ namespace Raid.UI
                 }
             }
             RefreshVoice();
+            RefreshTutorial();
             reset.interactable=!pending;
             apply.button.interactable=Dirty&&!pending;
             RefreshNavigation();

@@ -7,6 +7,8 @@ namespace Raid.Nereid
         public Transform[] crewSpawns;
         public Transform[] companionWaypoints;
         public Transform[] raiderApproach;
+        [Tooltip("Foot and landing in vessel-local coordinates. Leave both at zero for legacy decks.")]
+        public Vector3 bridgeStairFoot, bridgeStairLanding;
         public Collider reservoirGlass;
         public NereidShipLayout rooms;
         public static NereidDeckNavigation Active { get; private set; }

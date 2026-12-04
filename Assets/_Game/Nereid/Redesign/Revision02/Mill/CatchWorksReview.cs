@@ -68,8 +68,8 @@ namespace Raid.Nereid
                 await Awaitable.NextFrameAsync();
             }
             var models=Enumerable.Range(0,Count).Select(i=>shoal.ModelFor(First+i)).ToArray();
-            host.Teleport(hull.TransformPoint(new Vector3(-3.575f,.48f,-9.23f)));
-            var target=hull.TransformPoint(new Vector3(-3.575f,.57f,-12.59f));
+            host.Teleport(hull.TransformPoint(new Vector3(-1.88f,.48f,-11.99f)));
+            var target=hull.TransformPoint(new Vector3(-4.42f,.57f,-11.99f));
             host.LookAtConsole(target);
             var recorder=FishingRecorder.Begin(Path.Combine(folder,"frames"),45,24,true);
             int startingBiomass=world.Team.biomass;

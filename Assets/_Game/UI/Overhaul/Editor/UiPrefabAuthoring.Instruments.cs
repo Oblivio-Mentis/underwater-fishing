@@ -68,8 +68,6 @@ namespace Raid.UI.Editor
             Place(v.catalogScroll, 0, -63, 1092, 608);
             foreach (var header in v.catalogMaterials) HeaderCell(header);
             foreach (var header in v.cardMaterials) HeaderCell(header);
-            foreach (var depth in v.depths)
-                Frame(depth, Hex("579C9E"), false, .10f);
         }
 
         static void HeaderCell(UiMaterialView header)
@@ -213,12 +211,6 @@ namespace Raid.UI.Editor
             var dial = v.radarDial;
             var face = Frame(dial, new Color(.70f,.89f,.85f,.70f),true,.035f);
             face.stroke = 1; face.halo = 2;
-            foreach (var marker in hud.defenseSignals.markers)
-            {
-                marker.GetComponent<Image>().color = new Color(.03f,.06f,.065f,.55f);
-                marker.caption.fontSize = 20;
-                marker.icon.rectTransform.sizeDelta = Vector2.one * 27;
-            }
         }
     }
 }

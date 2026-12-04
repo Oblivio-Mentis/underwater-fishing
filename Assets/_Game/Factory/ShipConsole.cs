@@ -25,7 +25,7 @@ namespace Raid
             }
         }
         public static readonly List<ShipConsole> Stations=new List<ShipConsole>();
-        public string Caption => kind==ShipConsoleKind.Sleep?"Пойти спать":kind==ShipConsoleKind.CargoControl?"Грузовой подъёмник":kind==ShipConsoleKind.SkillTree?"Дерево навыков":kind==ShipConsoleKind.Process?"Переработчик":kind==ShipConsoleKind.Feed?"Кормление":kind==ShipConsoleKind.Workshop?"Сервисный пульт":kind==ShipConsoleKind.Depths?"Навигация":"Резервуар";
+        public string Caption => kind==ShipConsoleKind.Sleep?"Закончить ночь":kind==ShipConsoleKind.CargoControl?"Грузовой подъёмник":kind==ShipConsoleKind.SkillTree?"Дерево навыков":kind==ShipConsoleKind.Process?"Переработчик":kind==ShipConsoleKind.Feed?"Кормление":kind==ShipConsoleKind.Workshop?"Сервисный пульт":kind==ShipConsoleKind.Depths?"Навигация":"Резервуар";
         void OnEnable() { if(kind!=ShipConsoleKind.Workshop && !Stations.Contains(this))Stations.Add(this); if (displayLight) displayLight.enabled = true; }
         [Header("Display spill")]
         [SerializeField, Range(0, 2)] float displayIntensity = .55f;

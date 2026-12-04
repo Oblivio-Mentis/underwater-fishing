@@ -161,6 +161,40 @@ namespace Raid.UI
         Vector2 pan, targetPan;
         bool built;
         internal bool TechnologyOpen => technologyMode && gameObject.activeInHierarchy;
+        internal bool TutorialBranchOpen => branch >= 0;
+        internal Transform TutorialCategory(string key)
+        {
+            if (branch >= 0 || technologyMode) return null;
+            int index;
+            if (scope.Length == 0) index = key == "personal" ? 0 : key == "team" ? 1 : -1;
+            else
+            {
+                index = Array.IndexOf(BranchSections, key);
+                if (scope == "team") index -= 3;
+                else if (index >= 3) index = -1;
+            }
+            return index >= 0 && index < categories.Length && categories[index].isActiveAndEnabled
+                ? categories[index].button.transform : null;
+        }
+
+        internal UiSkillNodeView TutorialUpgrade(bool affordableOnly)
+        {
+            UiSkillNodeView best = null;
+            float distance = float.PositiveInfinity;
+            foreach (var card in nodes)
+            {
+                if (!card.isActiveAndEnabled || card.skill == SkillId.None) continue;
+                var node = SkillTreeDefinition.Get(card.skill);
+                if (card.rank >= node.Definition.MaxRank || !SkillTreeDefinition.IsAvailable(card.skill, Owned(branch)) ||
+                    (affordableOnly && !card.button.IsInteractable())) continue;
+                Vector2 center = graphViewport.InverseTransformPoint(card.transform.position);
+                float score = (center - graphViewport.rect.center).sqrMagnitude;
+                if (score >= distance) continue;
+                best = card;
+                distance = score;
+            }
+            return best;
+        }
         bool technologyMode;
         int technologyCategory = -1;
         string scope = "";

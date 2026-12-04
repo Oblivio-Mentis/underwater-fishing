@@ -7,9 +7,9 @@ namespace Raid.Nereid
     {
         public Renderer[] windows;
         public Transform[] dogs;
-        [ColorUsage(false, true)] public Color latched = new(.38f,.50f,.46f);
-        [ColorUsage(false, true)] public Color moving = new(1.65f,.51f,.09f);
-        [ColorUsage(false, true)] public Color clear = new(.22f,1.05f,.78f);
+        [ColorUsage(false, true)] public Color latched = new(.51f,.59f,.63f);
+        [ColorUsage(false, true)] public Color moving = new(1.13f,1.28f,1.34f);
+        [ColorUsage(false, true)] public Color clear = new(.80f,.94f,1.02f);
         MaterialPropertyBlock ink;
         float last = -1;
         static readonly int Tint = Shader.PropertyToID("_BaseColor"), Emission = Shader.PropertyToID("_EmissionColor");

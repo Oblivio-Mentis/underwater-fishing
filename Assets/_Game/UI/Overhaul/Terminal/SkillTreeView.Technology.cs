@@ -13,6 +13,7 @@ namespace Raid.UI
         public TMP_Text equipmentStatus;
         public Button previousRig, nextRig, robotCamera, trapDispatch;
         int rigIndex, selectedRobot;
+        internal TechItem InspectedTechnology => TechnologyOpen && branch >= 0 ? selectedTechnology : null;
 
         void BindTechnology()
         {

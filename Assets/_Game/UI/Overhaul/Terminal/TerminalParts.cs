@@ -18,8 +18,8 @@ namespace Raid.UI
             var icon=UiKit.Symbol(heading,"Station symbol",name=="CargoView"?DiveInstruments.Mark.Crate:DiveInstruments.Mark.Submarine,Color.white);
             UiKit.Size(icon,50,68);
             var titles=UiKit.Column(heading,"Titles",0);UiKit.Size(titles,62,flexibleWidth:1);
-            var eyebrow=UiKit.Label(titles,"Kicker",kicker,17,UiTheme.Cyan);UiKit.Size(eyebrow,22);
-            var label=UiKit.Label(titles,"Title",title,33);UiKit.Size(label,40);
+            var eyebrow=UiKit.Label(titles,"Kicker",kicker,17,UiTheme.Cyan,FontWeight.Regular);UiKit.Size(eyebrow,22);
+            var label=UiKit.Label(titles,"Title",title,33,weight:FontWeight.Bold);UiKit.Size(label,40);
             label.fontStyle=FontStyles.Bold;
             var close=UiKit.Button(heading,"Close",UiText.CloseTerminal,app.ClosePanel,false,52);UiKit.Size(close,52,116);close.GetComponent<LayoutElement>().flexibleWidth=0;
             return column;

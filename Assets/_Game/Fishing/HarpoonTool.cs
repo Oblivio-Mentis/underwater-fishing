@@ -110,6 +110,8 @@ namespace Raid
         bool CanStartHarpoonShot => Motor && !Motor.IsHelpless && Motor.CanDrawAfterRaidGrip && HarpoonInHands &&
             !HasBallLine && !HasDefenseLine && !TetherActive && !_fish && !(RaidWorld.Instance?.GoshaKnocked(Motor)??false);
         public int ShotSequence => _shotSequence.Value;
+        float shotReadyLocally;
+        internal bool ShotReady => Time.unscaledTime >= (IsServerInitialized ? _nextFire : shotReadyLocally);
         public DiverMotor AssistTarget => MotorOf(_assistTarget.Value);
         public DiverMotor AssistingDiver => MotorOf(_assistant.Value);
         public LootActor CarriedSalvage => LootActor.HeldBy(Motor);
@@ -245,6 +247,7 @@ namespace Raid
         {
             pockets.Clear();
             stackedCatch.Clear();
+            lastLandedCatch.Value = lastLoadedCatch.Value = 0;
             inventionPocketsRestored=false;
             for(int slot=TechSlot.FirstPocket;slot<MaximumSlots;slot++)pockets.Add(default);
             SetPocketCapacity(TechSlot.BasePocketCount);
@@ -268,7 +271,9 @@ namespace Raid
 
         internal InputAction FireBinding => _fire;
         internal InputAction AssistBinding => _assist;
-        internal InputAction FirstSlotBinding => _select!=null ? _select[0] : null;
+        internal InputAction ReleaseBinding => _release;
+        internal InputAction SlotBinding(int index) => _select != null && (uint)index < (uint)_select.Length ? _select[index] : null;
+        internal InputAction FirstSlotBinding => SlotBinding(0);
         public override void OnStartClient()
         {
             _fish = _fishObject.Value == null ? null : _fishObject.Value.GetComponent<FishActor>();
@@ -357,6 +362,8 @@ namespace Raid
                 reel |= Time.unscaledTime < _qaReelUntil;
                 assist |= Time.unscaledTime < _qaGripUntil;
             }
+            if (_qaBackgroundReel && Time.unscaledTime < _qaReelUntil && !QaCaptureBlocked && !UI.UiInputGate.PointerReserved)
+                reel = true;
 #endif
             SetControlsServer(reel, assist);
         }
@@ -435,6 +442,7 @@ namespace Raid
         [ObserversRpc]
         private void ShotVisualObservers(Vector3 origin, Vector3 endpoint, HarpoonContact contact,HarpoonSurface surface,Vector3 normal)
         {
+            if (tuning) shotReadyLocally = Time.unscaledTime + Mathf.Max(.1f, tuning.fireCooldown);
             LastShotSurface=surface;
             LastShotNormal=normal;
             LastShotContact=contact;
@@ -479,16 +487,19 @@ namespace Raid
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         private float _qaReelUntil, _qaGripUntil;
+        bool _qaBackgroundReel;
+        static bool QaCaptureBlocked => UI.UiInputGate.WorldLoading || UI.UiInputGate.Modal ||
+            Time.unscaledTime < UI.UiInputGate.ResumeAt || UI.UiRoot.Instance?.HasDialog == true;
 
-        internal bool QaHoldOwned(bool grip, float duration)
+        internal bool QaHoldOwned(bool grip, float duration, bool backgroundCapture = false)
         {
             if (!IsClientInitialized || !IsOwner) return false;
             // A held ball reserves the pointer immediately. Releasing a previous synthetic hold
             // still has to clear the owner timer before the next independent shot.
-            if (duration > 0 && (Motor.IsHelpless || UI.UiInputGate.Blocked || UI.UiInputGate.PointerReserved)) return false;
+            if (duration > 0 && (Motor.IsHelpless || (backgroundCapture ? QaCaptureBlocked : UI.UiInputGate.Blocked) || UI.UiInputGate.PointerReserved)) return false;
             float until = Time.unscaledTime + Mathf.Clamp(duration, 0, 15);
             if (grip) _qaGripUntil = until;
-            else _qaReelUntil = until;
+            else { _qaReelUntil = until; _qaBackgroundReel = backgroundCapture; }
             return true;
         }
 
@@ -595,6 +606,7 @@ namespace Raid
                 {
                     loaded = RemoveHeavy();
                     if (!loaded) team.cargo.RemoveAll(entry => entry.id == item.id);
+                    else lastLoadedCatch.Value = item.id;
                 }
             }
             for (int slot = TechSlot.FirstPocket; slot < SlotCount; slot++)
@@ -602,6 +614,7 @@ namespace Raid
                 while (FishInSlot(slot) is FishActor species && species &&
                     team.LoadCargo(species.ToCargo(CatchIdInSlot(slot)), progression))
                 {
+                    lastLoadedCatch.Value = CatchIdInSlot(slot);
                     EmptyPocket(slot, false);
                     loaded = true;
                 }
@@ -617,6 +630,7 @@ namespace Raid
             if(slot<0)return false;
             // The scene actor repopulates the shoal; the immutable captured ID travels with its owner.
             PushCatch(slot,new PocketItem { species = fish.NetworkObject, id = fish.CargoId });
+            lastLandedCatch.Value = fish.CargoId;
             _fish = null;
             _fishObject.Value = null;
             FinishFishingLine();

@@ -122,7 +122,7 @@ namespace Raid.Nereid.Editor
                 var go=new GameObject("Editable lettering");
                 var t=go.transform;t.SetParent(part.node,false);t.localPosition=normal*.021f;t.localRotation=look;
                 var text=go.AddComponent<TextMeshPro>();
-                text.font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/PTSans-SDF.asset");
+                text.font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/Jura/Jura-Regular.asset");
                 text.text=label;text.fontSize=height*5.55f;text.color=new Color(.90f,.85f,.68f);
                 text.alignment=TextAlignmentOptions.Center;text.textWrappingMode=TextWrappingModes.NoWrap;
                 text.rectTransform.sizeDelta=new Vector2(width*.95f,height);

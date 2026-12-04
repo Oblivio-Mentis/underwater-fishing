@@ -1,0 +1,6 @@
+Windows x64. Gameplay source f5ed148f.
+QA: RAID014_BUILD Succeeded errors=0 warnings=13 bytes=424703860
+Release: RAID014_BUILD Succeeded errors=0 warnings=14 bytes=353369641
+Release smoke: local host, -noaudio, isolated profile and save.
+[WorldLoad] attempt=1 role=local-host frame=22 t=4,143 build=465e0b841374469ebed8b44eb99943d3 session.ready scene=InterfaceVerticalSlice
+[WorldLoad] attempt=1 role=local-host frame=22 t=4,143 build=465e0b841374469ebed8b44eb99943d3 local-player.ready owner=0

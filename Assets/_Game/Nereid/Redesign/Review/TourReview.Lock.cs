@@ -17,8 +17,10 @@ namespace Raid.Nereid
 
         async Awaitable BoardLock(int rank)
         {
-            await Walk("Rack passage to transfer",0,-14.08f);
-            await Walk("Cross transfer bay",4.92f,-14.08f);
+            await Walk("Cross service hall",.66f,-14.08f);
+            await Walk("Equipment entry",1.24f,-17.35f);
+            await Walk("Pass expedition lockers",.2f,-23.25f);
+            await Walk("Vestibule below bridge",0,-28.50f);
             await LockMove("Cross cabin gate",1.43f,0);
             await ChamberBerth(rank,false);
         }
@@ -40,12 +42,14 @@ namespace Raid.Nereid
             await LockMove("Leave the pressure station",chamber.transform.InverseTransformPoint(owner.transform.position).x,0,1.18f);
             await LockMove("Approach open sea sill",7.65f,0,1.18f);
             await LockMove("Swim across outer door",10.02f,0,1.21f);
-            await LockMove("Ocean muster "+rank,rank==0?13.4f:14.9f,(rank-1.5f)*1.77f,1.68f);
+            // Remain in the boarding approach, before the procedural seabed beyond the stern.
+            await LockMove("Ocean muster "+rank,rank==0?14.8f:16.5f,(rank-1.5f)*1.77f,2.4f);
             if(chamber.Contains(owner.transform.position) || owner.IsInside)throw new InvalidOperationException("The diver did not leave the wet chamber. "+this);
         }
 
         async Awaitable ReturnToLock(int rank)
         {
+            await LockMove("Align with the sea gate from open water",14.8f,0,2.4f);
             await LockMove("Approach from sea",10.05f,0,1.2f);
             await LockMove("Return across sea sill",7.39f,0,1.20f);
             await ChamberBerth(rank,true);
@@ -56,8 +60,8 @@ namespace Raid.Nereid
             await LockMove("Dry side of chamber",1.36f,0);
             await LockMove("Walk through cabin gate",-1.47f,0);
             // Park beyond the crossing; never stand in the door's occupancy volume.
-            await Walk("Clear the transverse passage",3.9f-rank*.73f,-14.08f);
-            await Walk("Dry muster "+rank,3.9f-rank*.73f,-14.90f);
+            await Walk("Clear the transverse passage",0,-28.0f);
+            await Walk("Dry muster "+rank,-.95f+rank*.61f,-26.4f+rank*.40f);
             if(!owner.IsInside || chamber.Contains(owner.transform.position))
                 throw new InvalidOperationException("Dry deck handoff failed. "+this);
         }

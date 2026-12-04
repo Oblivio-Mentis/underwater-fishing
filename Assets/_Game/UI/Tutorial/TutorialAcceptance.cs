@@ -1,0 +1,287 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Raid.Nereid;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Raid.UI
+{
+    // An opt-in development player, a dedicated campaign and a unique diver identity.
+    // The test arranges viewpoints; the ordinary server still decides shots, cargo and raids.
+    internal sealed partial class TutorialAcceptance : MonoBehaviour
+    {
+        string directory, mode;
+        UiRoot ui;
+        DiverMotor diver;
+        RaidWorld world;
+        bool play;
+        string last;
+        readonly HashSet<string> captured = new();
+        string Arg(string key)
+        {
+            var args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, key);
+            return i < 0 || i + 1 >= args.Length ? null : args[i + 1];
+        }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-tut-review") < 0) return;
+            new GameObject("TUT-01 acceptance").AddComponent<TutorialAcceptance>();
+        }
+        async void Start()
+        {
+            directory = Arg("-tut-review"); mode = Arg("-tut-case");
+            if (string.IsNullOrEmpty(directory) || string.IsNullOrEmpty(Arg("-raid-save")) ||
+                !Guid.TryParse(Arg("-raid-profile"), out _)) { enabled = false; return; }
+            Directory.CreateDirectory(directory);
+            try
+            {
+                await Wait(() => { ui = UiRoot.Instance; diver = ui?.Context.Player; world = ui?.Context.World;
+                    return diver && world && world.View != null && !UiInputGate.WorldLoading && world.TravelRemaining <= 0; }, 135);
+                if (ui.Page == UiPage.Pause) ui.ShowPage(UiPage.None);
+                play = true;
+                Log("ready owner=" + diver.OwnerId + " players=" + ui.Context.Players.Count);
+                File.WriteAllText(Path.Combine(directory,"ready"), "ok");
+                if (mode == "solo" || mode == "crew-fish") await Solo();
+                else if (mode == "crew" || mode == "porter") await Crew();
+                else if (mode == "stations") await StationsProof();
+                else if (mode == "defense") await DefenseProof();
+                else if (mode == "context") await ContextProof();
+                else if (mode == "deferred") await DeferredProof();
+                else if (mode == "edges") await EdgesProof();
+                else if (mode == "layout") await LayoutProof();
+                else if (mode == "resume") await Resume();
+                else throw new ArgumentException("Unknown TUT-01 test case.");
+                Log("PASS");
+                File.WriteAllText(Path.Combine(directory,"result"), "PASS");
+            }
+            catch(Exception e)
+            {
+                Log(e.ToString()); File.WriteAllText(Path.Combine(directory,"result"),e.ToString());
+            }
+            play = false;
+            Application.Quit();
+        }
+        void Log(string message) => File.AppendAllText(Path.Combine(directory,"events.txt"),
+            Time.realtimeSinceStartup.ToString("F2") + " " + message + Environment.NewLine);
+        void Check(bool yes,string label) { Log((yes ? "OK " : "FAIL ") + label); if (!yes) throw new InvalidOperationException(label); }
+        static async Awaitable Wait(Func<bool> test, float timeout)
+        {
+            float end = Time.realtimeSinceStartup + timeout;
+            while (!test()) { if (Time.realtimeSinceStartup > end) throw new TimeoutException("Timed out waiting for tutorial scenario."); await Awaitable.NextFrameAsync(); }
+        }
+        static async Awaitable Delay(float seconds)
+        {
+            float end = Time.realtimeSinceStartup + seconds;
+            do { await Awaitable.NextFrameAsync(); } while (Time.realtimeSinceStartup < end);
+        }
+        async Awaitable Resume()
+        {
+            await Delay(3);
+            Check(ui.Tutorial.Done("01"), "profile survives process restart at the fresh campaign spawn");
+            ui.ShowPage(UiPage.Pause);
+            ui.ShowPage(UiPage.Settings);
+            await Delay(.35f);
+            var reset = ui.menu.settings.scroll.content.Find("Прогресс обучения").GetComponent<UiSettingRowView>();
+            reset.value.GetComponent<Button>().onClick.Invoke();
+            Check(ui.HasDialog, "reset confirmation shown");
+            ui.confirmationView.accept.onClick.Invoke();
+            Check(!ui.Tutorial.Done("01") && !ui.Tutorial.Done("06"), "confirmed reset cleared personal milestones");
+            ui.ShowPage(UiPage.None);
+            await Wait(() => ui.Tutorial.VisibleId == "01", 15);
+        }
+
+        async Awaitable Crew()
+        {
+            // The controller waits for these signals to stage late joins and reconnections.
+            bool dispatched = false, verified = false;
+            float retryAt = 0;
+            var camera = diver.GetComponentInChildren<Camera>();
+            for (float end=Time.realtimeSinceStartup+240; Time.realtimeSinceStartup < end;)
+            {
+                if (File.Exists(Path.Combine(directory,"finish"))) return;
+                if (!diver || !world || world.View == null)
+                {
+                    if (verified || mode == "crew") return;
+                    throw new InvalidOperationException("Peer disconnected before verifying delivery.");
+                }
+                if (ui.Page == UiPage.Pause) ui.ShowPage(UiPage.None);
+                if (mode == "porter" && world.View.hoistPhase == HoistPhase.Loading && world.View.cargo.Count > 0)
+                {
+                    var control = world.container.GetComponentInChildren<CargoDispatch>();
+                    diver.LookAtConsole(control.transform.position);
+                    if (Time.unscaledTime >= retryAt && CargoDispatch.Aimed(diver, camera) == control)
+                    {
+                        world.Command(WorldAction.Hoist, 0);
+                        retryAt = Time.unscaledTime + .8f;
+                        dispatched = true;
+                        Log("peer requested shared cage hoist");
+                    }
+                }
+                if (dispatched && !verified && world.View.tank.Count > 0)
+                {
+                    Check(world.View.tank.Count == 1 && !ui.Tutorial.Done("06") && !ui.Tutorial.Done("08"),
+                        "another player's catch arrived once, personal landing and deposit remain incomplete");
+                    verified = true;
+                    File.WriteAllText(Path.Combine(directory,"shared-delivery"),"ok");
+                }
+                if (world.IsServerInitialized && File.Exists(Path.Combine(directory,"enter-lock")))
+                {
+                    File.Delete(Path.Combine(directory,"enter-lock"));
+                    diver.Teleport(NereidAirlock.Active.transform.TransformPoint(new Vector3(3,1,0)));
+                }
+                var own = ui.Context.Player;
+                if (own) File.WriteAllText(Path.Combine(directory,"roster"),
+                    $"{ui.Context.Players.Count} {own.OwnerId} {ui.Tutorial.Done("01")} {ui.Tutorial.Done("06")} {ui.Tutorial.VisibleId}");
+                await Delay(.3f);
+            }
+            throw new TimeoutException("Fleet controller");
+        }
+        async Awaitable Solo()
+        {
+            if (mode == "crew-fish") await Wait(() => ui.Context.Players.Count == 4, 90);
+            await Wait(()=>ui.Tutorial.VisibleId!=null,35);
+            Check(!ui.Tutorial.Done("06"),"new diver has no confirmed first catch");
+            await Delay(.65f);
+            var airlock = NereidAirlock.Active;
+            var pad = airlock.GetPad(0);
+            diver.LookAtConsole(diver.transform.position + (diver.transform.position - pad.transform.position));
+            await Delay(.5f); Photo("behind");
+            var deck = diver.transform.position;
+            ui.ShowPage(UiPage.Pause); await Delay(.3f);
+            Check(ui.Tutorial.VisibleId==null,"pause hides guidance");
+            ui.ShowPage(UiPage.Settings); await Delay(.35f);
+            var row = ui.menu.settings.scroll.content.Find("Обучающие подсказки").GetComponent<UiSettingRowView>();
+            row.value.GetComponent<Button>().onClick.Invoke();
+            Check(!ui.Tutorial.HintsEnabled,"in-game settings toggle");
+            row.value.GetComponent<Button>().onClick.Invoke();
+            ui.menu.settings.scroll.content.Find("Прогресс обучения").GetComponent<UiSettingRowView>().value.GetComponent<Button>().onClick.Invoke();
+            Check(ui.HasDialog,"reset requires confirmation");
+            ui.CancelConfirmation();
+            ui.ShowPage(UiPage.None);
+            diver.Teleport(airlock.transform.TransformPoint(new Vector3(3,1,0)));
+            diver.LookAtConsole(airlock.GetPad(2).transform.position);
+            await Wait(()=>ui.Tutorial.Done("01"),8);
+            await Delay(1.6f); Photo("chamber");
+            if (mode == "solo") await CycleAirlock(airlock, true);
+            FishActor fish = null;
+            await Wait(() => (fish = AccessibleCandidate()) != null, 25);
+            Check(fish, "shelf contains a free solo species");
+            if (!TryCatchView(fish, ui.Context.Harpoon.FishingRange + 3, out var initialEye))
+                Check(TryCatchView(fish, 9, out initialEye), "clear underwater sight line");
+            diver.Teleport(initialEye - Vector3.up*.6f);
+            diver.LookAtConsole(fish.transform.position);
+            await Delay(5);
+            var tool = ui.Context.Harpoon;
+            for(int i=0;i<20 && !tool.HookedFish;i++)
+            {
+                if (!TryCatchView(fish, 4, out var pos)) { await Delay(.15f); continue; }
+                diver.Teleport(pos-Vector3.up*.6f);
+                diver.LookAtConsole(fish.transform.position);
+                await Delay(.24f);
+                if(tool.QaFireOwned(true)) await Delay(.65f);
+            }
+            Check(tool.HookedFish==fish || ui.Tutorial.Done("06"),"authoritative harpoon hit");
+            if (tool.HookedFish) await CatchProof(fish,tool);
+            Check(tool.CatchCount>0, "fish physically landed in inventory");
+            await Wait(()=>ui.Tutorial.Done("06"),5);
+            await Delay(4);
+            var control=world.container.GetComponentInChildren<CargoDispatch>();
+            for(int slot=TechSlot.FirstPocket;slot<tool.SlotCount;slot++)
+                if(tool.FishInSlot(slot)) { tool.SelectSlot(slot); break; }
+            foreach(var offset in new[]{new Vector3(1.12f,-.30f,-.35f),new Vector3(2.14f,-.18f,-.4f), Vector3.zero})
+            {
+                diver.Teleport(control.Frame.TransformPoint(offset));
+                diver.LookAtConsole(control.Frame.position);
+                await Delay(.3f);
+                if(CargoDispatch.CanLoad(world,diver) && tool.QaPrimaryOwned()) break;
+            }
+            await Wait(()=>world.Team.cargo.Count>0,6);
+            Check(ui.Tutorial.Done("08") || tool.CatchCount==0,"real cage deposit");
+            await Delay(.8f);
+            if (mode == "crew-fish")
+            {
+                var porter = DiverMotor.ServerDivers.Where(d => d && !d.IsOwner).OrderBy(d => d.OwnerId).First();
+                Log("only the peer can initiate this hoist");
+                var views = new[] { new Vector3(1.05f,-.6f,0), new Vector3(.85f,-.6f,-.72f), new Vector3(.9f,-.05f,-.45f) };
+                for (int attempt = 0; attempt < 9 && world.Team.hoistPhase == HoistPhase.Loading && world.Team.tank.Count == 0; attempt++)
+                {
+                    porter.Teleport(control.transform.position + control.Frame.TransformDirection(views[attempt % views.Length]));
+                    await Delay(2.4f);
+                }
+            }
+            else foreach(var offset in new[]{new Vector3(1.05f,-.6f,0),new Vector3(.85f,-.6f,-.72f),new Vector3(.9f,-.05f,-.45f)})
+            {
+                diver.Teleport(control.transform.position+control.Frame.TransformDirection(offset));
+                diver.LookAtConsole(control.transform.position); await Delay(.35f);
+                if(CargoDispatch.CanUse(diver)) {world.Command(WorldAction.Hoist,0); break;}
+            }
+            await Wait(()=>world.Team.tank.Count>0,45);
+            await Wait(()=>ui.Tutorial.Done("09"),6);
+            Check(world.Team.tank.Count == 1 && ui.Tutorial.Done("09"), "one catch delivered and shared hoist recognised by its owner");
+            diver.Teleport(airlock.transform.TransformPoint(new Vector3(3,1,0)));
+            await Delay(.7f);
+            if (mode == "solo") await CycleAirlock(airlock, false);
+            diver.Teleport(deck);
+            await Delay(2);
+            if (mode == "crew-fish")
+            {
+                Check(ui.Tutorial.Done("10"), "catch owner returned to the deck");
+                await Delay(5);
+                return;
+            }
+            foreach(var kind in new[]{ShipConsoleKind.Reservoir,ShipConsoleKind.SkillTree,ShipConsoleKind.Depths})
+            {
+                var station=ShipConsole.Stations.First(s=>s && s.kind==kind);
+                var face=station.screenAnchor;
+                diver.Teleport(face.position-face.forward*1.6f-Vector3.up*.6f);
+                diver.LookAtConsole(face.position); await Delay(1.2f);
+                ui.QaPointAtMonitor(); await Delay(7);
+                Photo(kind.ToString()); ui.ShowPage(UiPage.None);
+            }
+            diver.Teleport(deck);
+            Check(world.threats.DefenseFixtureBegin(.8f,4),"underfed raid starts");
+            await Delay(5);
+            world.threats.DefenseFixtureForceAssault(); await Delay(6);
+            world.threats.DefenseFixtureSetIntegrity(0); await Delay(6);
+            world.threats.DefenseFixtureEnd(); await Delay(5);
+            Check(ui.Tutorial.Done("06"),"raid preserved fishing progress");
+        }
+        async Awaitable CycleAirlock(NereidAirlock chamber, bool toSea)
+        {
+            var camera = diver.GetComponentInChildren<Camera>();
+            var pad = chamber.GetPad(toSea ? 2 : 1);
+            var station = toSea ? new Vector3(6.69f,1,-1.62f) : new Vector3(2.31f,1,1.60f);
+            var target = pad.GetComponent<Collider>().bounds.center;
+            diver.Teleport(chamber.transform.TransformPoint(station));
+            await Wait(() =>
+            {
+                diver.LookAtConsole(target);
+                return AirlockPad.Aimed(diver, camera) == pad && chamber.ValidatePress(diver, pad.Id, camera.transform.forward, out _);
+            }, 6);
+            pad.Press(diver);
+            await Wait(() => world.Airlock.Busy, 4);
+            await Delay(.5f);
+            Check(ui.Tutorial.VisibleId != (toSea ? "02" : "10"), "busy airlock does not request another button press");
+            await Wait(() => world.Airlock.Phase == (toSea ? AirlockPhase.OuterOpen : AirlockPhase.InnerOpen), 28);
+            Check(true, toSea ? "real sea gate opened after flooding" : "real deck gate opened after draining");
+        }
+
+        void LateUpdate()
+        {
+            if (!play || !ui) return;
+            var id=ui.Tutorial.VisibleId;
+            if (id==last) return;
+            last=id;
+            Log("hint " + id);
+            if (id!=null && (mode=="solo" || mode=="defense" || mode=="stations") && captured.Add(id)) Photo("stage-"+id);
+        }
+        void Photo(string name) => UiQaProbe.CapturePeerCamera(Path.Combine(directory,name+".png"),1280);
+    }
+}
+#endif

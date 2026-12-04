@@ -1,0 +1,20 @@
+5,15 ready owner=1 players=3
+7,86 hint 01
+27,60 hint
+28,02 hint Rescue.Predator
+32,34 hint
+32,76 hint 01
+33,55 hint
+34,03 peer requested shared cage hoist
+37,70 hint aim-harpoon
+39,02 hint
+39,44 hint 03
+40,95 hint
+41,37 hint Rescue.Predator
+45,27 OK another player's catch arrived once, personal landing and deposit remain incomplete
+45,29 hint
+45,71 hint 03
+49,67 hint
+50,08 hint Health
+52,92 hint
+53,12 PASS

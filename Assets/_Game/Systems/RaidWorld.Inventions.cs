@@ -31,7 +31,7 @@ namespace Raid
             if(!RigRequest(diver) || team.Player(ProgressKey(diver))==null || !ShipConsole.CanUseKind(diver,ShipConsoleKind.SkillTree))return;
             bool ok=team.TryBuyTech(id,upgrade,rank,revision,SaveTransaction,out var reason);
             if(ok){Publish();diver.ConfirmInteraction();}
-            SkillReply(diver.Owner,ok,reason);
+            SkillReply(diver.Owner,ok,reason,purchased:ok);
         }
 
         bool Engaged(int owner) => team.rigs.Exists(r=>r.operatorId==owner || r.helperId==owner || r.baitId==owner);

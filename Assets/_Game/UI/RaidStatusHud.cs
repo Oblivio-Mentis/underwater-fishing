@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -22,9 +23,9 @@ namespace Raid
             terminal.targetGraphic=button.GetComponent<Image>(); button.GetComponent<Image>().color=new Color(.06f,.23f,.26f,.95f);
             var rect=button.GetComponent<RectTransform>(); rect.anchorMin=rect.anchorMax=new Vector2(.5f,0);rect.pivot=new Vector2(.5f,0);
             rect.anchoredPosition=new Vector2(0,18);rect.sizeDelta=new Vector2(240,34);
-            var label=new GameObject("Label",typeof(RectTransform),typeof(Text));label.transform.SetParent(button.transform,false);
+            var label=new GameObject("Label",typeof(RectTransform),typeof(TextMeshProUGUI));label.transform.SetParent(button.transform,false);
             var labelRect=label.GetComponent<RectTransform>();labelRect.anchorMin=Vector2.zero;labelRect.anchorMax=Vector2.one;labelRect.offsetMin=labelRect.offsetMax=Vector2.zero;
-            var text=label.GetComponent<Text>();text.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");text.fontSize=17;text.alignment=TextAnchor.MiddleCenter;text.color=Color.white;text.text="Терминал резервуара [E]";text.raycastTarget=false;
+            var text=label.GetComponent<TextMeshProUGUI>();text.font=TMP_Settings.defaultFontAsset;text.fontWeight=FontWeight.SemiBold;text.fontSize=17;text.alignment=TextAlignmentOptions.Center;text.color=Color.white;text.text="Терминал резервуара [E]";text.raycastTarget=false;
             terminal.onClick.AddListener(world.ToggleTerminal);
             if(FindAnyObjectByType<EventSystem>()==null)
             {

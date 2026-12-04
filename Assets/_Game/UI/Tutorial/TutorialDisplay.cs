@@ -1,0 +1,179 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Raid.UI
+{
+    internal sealed class TutorialDisplay
+    {
+        readonly Canvas canvas;
+        readonly CanvasGroup group;
+        readonly RectTransform area, arrow;
+        readonly TutorialChevron chevron;
+        readonly TMP_Text caption;
+        readonly Material captionMaterial;
+        readonly TutorialConfig config;
+        TutorialHint shown;
+        bool positioned;
+        Vector2 velocity;
+        float headingSpeed;
+        internal string VisibleId => group.alpha >= .75f ? shown.Id : null;
+        internal float VisibleTime { get; private set; }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal RectTransform ReviewArrow => arrow;
+#endif
+
+        internal TutorialDisplay(Canvas canvas, TutorialConfig config)
+        {
+            this.canvas = canvas;
+            this.config = config;
+            area = UiKit.Node(canvas.transform, "Обучение");
+            UiKit.Fill(area);
+            group = area.gameObject.AddComponent<CanvasGroup>();
+            group.interactable = group.blocksRaycasts = false;
+            group.alpha = 0;
+            arrow = UiKit.Node(area, "Направление");
+            UiKit.Place(arrow, Vector2.one * .5f, Vector2.one * .5f, Vector2.zero, Vector2.one * config.arrowSize);
+            chevron = arrow.gameObject.AddComponent<TutorialChevron>();
+            chevron.raycastTarget = false;
+            caption = UiKit.Label(area, "Подсказка", "", config.textSize, Color.white);
+            caption.alignment = TextAlignmentOptions.Center;
+            caption.fontSizeMin = Mathf.Min(config.textSize, 17);
+            caption.richText = false;
+            caption.raycastTarget = false;
+            captionMaterial = new Material(caption.fontSharedMaterial);
+            captionMaterial.EnableKeyword("UNDERLAY_ON");
+            captionMaterial.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(.015f,.025f,.03f,.95f));
+            captionMaterial.SetFloat(ShaderUtilities.ID_UnderlayDilate, .5f);
+            captionMaterial.SetFloat(ShaderUtilities.ID_UnderlaySoftness, .28f);
+            caption.fontSharedMaterial = captionMaterial;
+            caption.UpdateMeshPadding();
+        }
+
+        internal void Hide()
+        {
+            group.alpha = 0;
+            shown = default;
+            VisibleTime = 0;
+            positioned = false;
+            velocity = Vector2.zero;
+            headingSpeed = 0;
+        }
+
+        static Vector2 ScreenToCanvas(RectTransform rect, Vector2 pixel)
+        {
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, pixel, null, out var local);
+            return local;
+        }
+        // Screen-space overlay and diegetic monitor controls have different projections.
+        static bool Project(TutorialHint hint, Camera eye, out Vector2 pixel, out bool behind)
+        {
+            pixel = default;
+            behind = false;
+            if (hint.HasTarget && !hint.Target) return false;
+            if (!hint.HasTarget && !hint.HasPosition) return false;
+            Vector3 position = hint.Target ? hint.Target.TransformPoint(hint.Offset) : hint.Position;
+            if (hint.Canvas && hint.Canvas.renderMode == RenderMode.ScreenSpaceOverlay)
+            {
+                pixel = RectTransformUtility.WorldToScreenPoint(null, position);
+                return true;
+            }
+            Camera projection = hint.Canvas && hint.Canvas.worldCamera ? hint.Canvas.worldCamera : eye;
+            if (!projection) return false;
+            var screen = projection.WorldToScreenPoint(position);
+            pixel = screen;
+            behind = screen.z < projection.nearClipPlane;
+            if (screen.z < 0) pixel = projection.pixelRect.center * 2 - pixel;
+            return true;
+        }
+
+        internal void Draw(TutorialHint desired, Camera eye, bool reducedMotion)
+        {
+            float dt = Time.unscaledDeltaTime;
+            float step = dt / Mathf.Max(.05f, config.fadeSeconds);
+            if (desired.Id != shown.Id)
+            {
+                group.alpha = Mathf.MoveTowards(group.alpha, 0, step);
+                VisibleTime = 0;
+                if (group.alpha > 0) return;
+                positioned = false;
+                velocity = Vector2.zero;
+                headingSpeed = 0;
+            }
+            shown = desired;
+            if (shown.Id == null) return;
+            group.alpha = Mathf.MoveTowards(group.alpha, 1, step);
+            if (VisibleId != null) VisibleTime += dt;
+            UiKit.Set(caption, shown.Text);
+            var safe = Screen.safeArea;
+            Vector2 min = ScreenToCanvas(area, safe.min);
+            Vector2 max = ScreenToCanvas(area, safe.max);
+            Vector2 centre = (min + max) * .5f;
+            Vector2 half = (max - min) * .5f;
+            float inset = Mathf.Min(config.edgeInset, Mathf.Min(half.x, half.y) * .28f);
+            Vector2 bounds = Vector2.Max(Vector2.one * 8, half - Vector2.one * inset);
+            var textRect = caption.rectTransform;
+            UiKit.Place(textRect, Vector2.one * .5f, Vector2.one * .5f,
+                new Vector2(centre.x, centre.y - half.y * .55f), new Vector2(Mathf.Min(740, half.x * 1.65f), 72));
+            bool hasArrow = Project(shown, eye, out var pixel, out bool behind);
+            if (arrow.gameObject.activeSelf != hasArrow) arrow.gameObject.SetActive(hasArrow);
+            if (!hasArrow) return;
+
+            Vector2 delta = ScreenToCanvas(area, pixel) - centre;
+            Vector2 direction, dest;
+            if (behind || Mathf.Abs(delta.x) > bounds.x || Mathf.Abs(delta.y) > bounds.y)
+            {
+                // A point directly behind has no unique turn direction; keep a stable side.
+                if (delta.sqrMagnitude < 4) delta = positioned && arrow.anchoredPosition.x < centre.x ? Vector2.left : Vector2.right;
+                float scale = Mathf.Max(Mathf.Abs(delta.x) / bounds.x, Mathf.Abs(delta.y) / bounds.y);
+                dest = centre + delta / Mathf.Max(.00001f, scale);
+                direction = delta;
+            }
+            else
+            {
+                Vector2 target = centre + delta;
+                dest = target + Vector2.up * (config.arrowSize * 1.35f);
+                if (dest.y > centre.y + bounds.y) dest.y = target.y - config.arrowSize * 1.35f;
+                direction = target - dest;
+            }
+            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90;
+            arrow.anchoredPosition = positioned && !reducedMotion ?
+                Vector2.SmoothDamp(arrow.anchoredPosition, dest, ref velocity, .105f, Mathf.Infinity, dt) : dest;
+            if (positioned && !reducedMotion) angle = Mathf.SmoothDampAngle(arrow.localEulerAngles.z, angle, ref headingSpeed, .11f, Mathf.Infinity, dt);
+            arrow.localRotation = Quaternion.Euler(0,0,angle);
+            positioned = true;
+            var c = Color.white;
+            c.a = reducedMotion ? .96f : .89f + .1f * Mathf.Cos(Time.unscaledTime * 2 * Mathf.PI / Mathf.Max(.5f,config.pulseSeconds));
+            chevron.canvasRenderer.SetAlpha(c.a);
+        }
+        internal void Dispose() => Object.Destroy(captionMaterial);
+    }
+
+    // Concentric tapered chevrons give the small white marker a soft halo at any UI scale.
+    internal sealed class TutorialChevron : MaskableGraphic
+    {
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            float s = rectTransform.rect.width;
+            for (int band = 0; band < 4; band++)
+            {
+                float w = s * (.21f - band * .046f);
+                var tint = new Color32(255,255,255, (byte)(band == 3 ? 250 : 12 + band * 11));
+                int start = vh.currentVertCount;
+                for (int j = -1; j <= 1; j++)
+                {
+                    float y = (j == 0 ? .28f : -.1f) * s;
+                    float x = j * s * .34f;
+                    vh.AddVert(new Vector3(x,y + w,0), tint, Vector2.zero);
+                    vh.AddVert(new Vector3(x,y - w,0), tint, Vector2.zero);
+                }
+                for (int j = 0; j < 4; j += 2)
+                {
+                    vh.AddTriangle(start+j,start+j+2,start+j+1);
+                    vh.AddTriangle(start+j+1,start+j+2,start+j+3);
+                }
+            }
+        }
+    }
+}

@@ -26,6 +26,8 @@ namespace Raid.UI
         public TMP_Text[] rowCaptions, perOne, perSelection;
         public Image[] rowIcons;
         public UiNavigationDepthView[] depths;
+        public Button diveButton;
+        int selectedDepth;
         public UiSoundFeedback sound;
         readonly List<UiFishTileView> tiles = new();
         string selectedSpecies;
@@ -38,6 +40,9 @@ namespace Raid.UI
         public override void Bind(UiRoot app)
         {
             base.Bind(app);
+            foreach (var card in depths)
+                card.button.onClick.AddListener(() => SelectDepth(card.depth));
+            diveButton.onClick.AddListener(Dive);
             backButton.onClick.RemoveListener(BackToCatalog);
             backButton.onClick.AddListener(BackToCatalog);
             quantitySlider.onValueChanged.RemoveListener(ChangeQuantity);
@@ -250,18 +255,26 @@ namespace Raid.UI
         {
             FlushSelection();
             dragging = false;
+            selectedDepth = 0;
         }
 
         void RefreshNavigation()
         {
-            foreach (var depth in depths)
+            var view = App.Context.View;
+            if (!view.CanVisitDepth(selectedDepth)) selectedDepth = App.Context.World.CurrentDepth;
+            foreach (var card in depths)
             {
-                Set(depth.access, App.Context.View.CanVisitDepth(depth.depth) ? UiText.DepthAvailable : UiText.HullUnlock);
-                string reason = TravelReason(depth.depth);
-                depth.button.interactable = string.IsNullOrEmpty(reason);
-                Set(depth.reason, reason);
-                depth.access.color = depth.button.interactable ? UiTheme.Cyan : UiTheme.Amber;
+                bool open = card.depth > 0 && view.CanVisitDepth(card.depth);
+                card.Present(open, open && card.depth == selectedDepth);
             }
+            diveButton.interactable = string.IsNullOrEmpty(TravelReason(selectedDepth));
+        }
+
+        void SelectDepth(int destination)
+        {
+            if (destination <= 0 || !App.Context.View.CanVisitDepth(destination)) return;
+            selectedDepth = destination;
+            RefreshNavigation();
         }
 
         string TravelReason(int destination)
@@ -269,6 +282,7 @@ namespace Raid.UI
             string reason = TerminalParts.BaseReason(App);
             if (!string.IsNullOrEmpty(reason)) return reason;
             var context = App.Context;
+            if (context.DefendingReservoir) return UiText.CommandReason("defense");
             if (destination == context.World.CurrentDepth) return UiText.AlreadyHere;
             if (!context.View.CanVisitDepth(destination)) return UiText.DepthLocked;
             if (context.World.HasFishDispatch) return UiText.RouteBusy;
@@ -278,12 +292,11 @@ namespace Raid.UI
             return "";
         }
 
-        public void ConfirmDepth(int depth)
+        void Dive()
         {
-            string reason = TravelReason(depth);
-            if (!string.IsNullOrEmpty(reason)) { App.Toast(reason, true); return; }
-            App.Confirm(UiText.DiveConfirmTitle, (depth == 1 ? UiText.DepthOneTitle : UiText.DepthTwoTitle) + "\n\n" + UiText.DiveConfirmHint,
-                () => TerminalParts.Execute(App, () => TravelReason(depth), depth == 1 ? WorldAction.DiveOne : WorldAction.DiveTwo));
+            int target = selectedDepth;
+            if (target != 1 && target != 2) return;
+            TerminalParts.Execute(App, () => TravelReason(target), target == 1 ? WorldAction.DiveOne : WorldAction.DiveTwo);
         }
     }
 }

@@ -179,7 +179,7 @@ namespace Raid.Nereid.Editor
             go.transform.SetParent(root,false);
             go.transform.SetLocalPositionAndRotation(at,Quaternion.LookRotation(-normal,Vector3.up));
             var text=go.AddComponent<TextMeshPro>();
-            text.font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/PTSans-SDF.asset");
+            text.font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Game/UI/Overhaul/Fonts/Jura/Jura-Regular.asset");
             text.text=value;text.fontSize=height*5.7f;text.color=new Color(.96f,.84f,.59f);
             text.alignment=TextAlignmentOptions.Center;text.textWrappingMode=TextWrappingModes.NoWrap;
             text.rectTransform.sizeDelta=new(width,height);text.raycastTarget=false;

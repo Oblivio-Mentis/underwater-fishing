@@ -1,0 +1,58 @@
+5,15 ready owner=1 players=2
+5,16 OK fresh contextual lessons
+5,16 wait for Radar
+7,89 hint Radar
+7,89 OK visible target for Radar
+8,24 hint
+8,25 hidden Radar
+8,25 OK interrupted radar lesson remains available
+8,25 wait for Radar
+8,56 hint Radar
+8,56 OK visible target for Radar
+13,56 OK server registered actual impact damage
+13,56 wait for Health
+13,63 hint
+14,05 hint Health
+14,05 OK visible target for Health
+14,11 wait for Oxygen.Gauge
+14,23 hint
+14,65 hint Oxygen.Gauge
+14,66 OK visible target for Oxygen.Gauge
+14,71 wait for Oxygen.Return
+17,72 hint
+18,14 hint Oxygen.Return
+18,20 OK return arrow leads to the real sea-side airlock
+18,33 hint
+18,34 hidden Oxygen.Return
+18,75 hint Health
+22,82 hint
+26,95 wait for Gosha
+27,22 hint Gosha
+27,30 OK Gosha lesson follows this owner's live companion
+33,30 hint
+33,30 hidden Gosha
+33,30 OK locked trap cannot enter the inventory
+33,30 OK actual rack-to-pocket issue Оборудование в кармане
+33,30 wait for Equipment.trap
+33,70 hint Equipment.trap
+33,70 OK visible target for Equipment.trap
+33,78 OK slot and help belong to the unlocked catalog item
+39,78 hint
+39,78 hidden Equipment.trap
+39,78 wait for Rescue.Crew
+40,18 hint Rescue.Crew
+40,18 OK visible target for Rescue.Crew
+43,44 hint
+43,49 hidden Rescue.Crew
+43,63 wait for CoopFish.Partner
+43,92 hint CoopFish.Partner
+43,93 OK visible target for CoopFish.Partner
+48,93 OK one real owner line does not land a partner fish
+49,00 hint
+49,56 wait for CoopFish.Reels
+49,88 hint CoopFish.Reels
+49,88 OK visible target for CoopFish.Reels
+55,00 hint
+55,14 hidden CoopFish.Reels
+55,14 OK current pressure-disabled build keeps the pressure gauge and lesson dormant
+55,14 PASS

@@ -15,6 +15,8 @@ namespace Raid
 
     public sealed partial class TeamProgress
     {
+        public const string TechnologyNotResearched = "Неизученная технология";
+
         public int TechStackLimit(string kind)
         {
             var definition=TechCatalog.Find(kind);
@@ -40,7 +42,7 @@ namespace Raid
         {
             if(!InventoryPocket(profile,slot,out reason))return false;
             int limit=TechStackLimit(kind);
-            if(limit==0 || TechRank(kind,"unlock")==0){reason="Сначала откройте чертёж";return false;}
+            if(limit==0 || TechRank(kind,"unlock")==0){reason=TechnologyNotResearched;return false;}
             var current=profile.pocketStacks[slot];
             if(current.count>0 && current.kind!=kind){reason="В выбранном кармане уже есть другой предмет";return false;}
             if(current.count>=limit){reason="Стак заполнен";return false;}

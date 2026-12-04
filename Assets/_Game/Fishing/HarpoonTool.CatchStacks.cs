@@ -11,6 +11,20 @@ namespace Raid
         }
 
         readonly SyncList<CatchReserve> stackedCatch = new();
+        readonly SyncVar<long> lastLandedCatch = new(new SyncTypeSettings(ReadPermission.OwnerOnly));
+        readonly SyncVar<long> lastLoadedCatch = new(new SyncTypeSettings(ReadPermission.OwnerOnly));
+        internal long LastLandedCatch => lastLandedCatch.Value;
+        internal long LastLoadedCatch => lastLoadedCatch.Value;
+
+        internal int FindCatchSlot(long id)
+        {
+            if (id <= 0) return -1;
+            for (int slot = TechSlot.FirstPocket; slot < SlotCount; slot++)
+                if (CatchIdInSlot(slot) == id) return slot;
+            foreach (var extra in stackedCatch)
+                if (extra.item.id == id) return extra.slot;
+            return -1;
+        }
 
         int LocalCatchStack => 1 + (IsServerInitialized
             ? RaidWorld.Instance?.SkillValue(Motor,SkillLine.CatchStack) ?? 0

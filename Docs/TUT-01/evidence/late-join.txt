@@ -1,0 +1,15 @@
+Two players
+2 0 True False 02
+2 1 False False 01
+Four players
+4 0 True False 02
+4 1 False False 01
+4 2 False False 01
+4 3 False False 01
+Disconnect
+3 0 True False 02
+Rejoin
+4 0 True False 02
+4 4 False False 01
+4 2 False False 01
+4 3 False False 01

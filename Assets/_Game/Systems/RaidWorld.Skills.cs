@@ -13,6 +13,7 @@ namespace Raid
         const string LanProfilePreference="RAID.profile.radial";
         public PlayerProgress LocalProgress { get; private set; }
         public event Action<bool,string> SkillResponded;
+        internal event Action LocalUpgradePurchased;
 
         void UnbindProfile(NetworkConnection sender,FishNet.Transporting.RemoteConnectionStateArgs state)
         {
@@ -82,7 +83,9 @@ namespace Raid
             return item;
         }
 
-        void ConnectProfile()
+        void ConnectProfile() => BindProfile(LocalLanProfile());
+
+        internal static string LocalLanProfile()
         {
             string key=PlayerPrefs.GetString(LanProfilePreference,"");
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -90,8 +93,7 @@ namespace Raid
             int fixture=Array.IndexOf(args,"-raid-profile");
             if(fixture>=0 && fixture+1<args.Length && Guid.TryParse(args[fixture+1],out var fixtureKey))
             {
-                BindProfile(fixtureKey.ToString("N"));
-                return;
+                return fixtureKey.ToString("N");
             }
 #endif
             if(!Guid.TryParseExact(key,"N",out _))
@@ -100,7 +102,7 @@ namespace Raid
                 PlayerPrefs.SetString(LanProfilePreference,key);
                 PlayerPrefs.Save();
             }
-            BindProfile(key);
+            return key;
         }
 
         [ServerRpc(RequireOwnership=false)]
@@ -183,7 +185,7 @@ namespace Raid
             Publish();
             SendProfile(sender,player);
             diver.ConfirmInteraction();
-            SkillReply(sender,true,reason);
+            SkillReply(sender,true,reason,purchased:true);
         }
 
         bool SaveTransaction()
@@ -198,6 +200,10 @@ namespace Raid
         }
 
         [TargetRpc]
-        void SkillReply(NetworkConnection target,bool accepted,string explanation) => SkillResponded?.Invoke(accepted,explanation);
+        void SkillReply(NetworkConnection target,bool accepted,string explanation,bool purchased=false)
+        {
+            SkillResponded?.Invoke(accepted,explanation);
+            if (accepted && purchased) LocalUpgradePurchased?.Invoke();
+        }
     }
 }

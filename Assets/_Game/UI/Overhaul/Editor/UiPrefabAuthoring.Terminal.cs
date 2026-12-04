@@ -120,23 +120,7 @@ namespace Raid.UI.Editor
                 value.rectTransform.anchoredPosition = new Vector2(381, value.rectTransform.anchoredPosition.y);
             }
 
-            var title = view.navigationPage.Find("Title").GetComponent<TMP_Text>();
-            title.rectTransform.anchoredPosition = new Vector2(-250, 325);
-            title.fontSize = 35;
-            foreach (var depth in view.depths)
-            {
-                depth.GetComponent<Image>().color = Hex("193338");
-                FitLabel(depth.title, 466, 67, 24, 34);
-                depth.title.fontWeight = FontWeight.SemiBold;
-                foreach (var paragraph in new[] { depth.loot, depth.risk })
-                {
-                    FitLabel(paragraph, 438, 98, 18, 24);
-                    paragraph.textWrappingMode = TextWrappingModes.Normal;
-                }
-                depth.access.fontSize = 24;
-                depth.reason.fontSize = 23;
-                depth.button.GetComponentInChildren<TMP_Text>().fontSize = 26;
-            }
+
         }
 
         static void BuildFishCard(TerminalView view, Transform page)
@@ -166,23 +150,5 @@ namespace Raid.UI.Editor
             view.rowCaptions = labels.ToArray(); view.perOne = one.ToArray(); view.perSelection = total.ToArray(); view.rowIcons = icons.ToArray();
         }
 
-        static void BuildNavigation(TerminalView view, Transform page)
-        {
-            Text(page, "Title", UiText.DepthsTab, 30, TextColor, new Vector2(-390, 330), new Vector2(600, 46));
-            view.depths = new UiNavigationDepthView[2];
-            for (int i = 0; i < 2; i++)
-            {
-                var card = Panel(page, "Depth " + (i + 1), PanelTint, new Vector2(-270 + i * 540, -10), new Vector2(510, 570), true);
-                var depth = card.gameObject.AddComponent<UiNavigationDepthView>();
-                depth.depth = i + 1;
-                depth.title = Text(card.transform, "Title", i == 0 ? UiText.DepthOneTitle : UiText.DepthTwoTitle, 30, TextColor, new Vector2(0, 230), new Vector2(460, 48), TextAlignmentOptions.Center);
-                depth.loot = Text(card.transform, "Loot", i == 0 ? UiText.DepthOneLoot : UiText.DepthTwoLoot, 21, TextColor, new Vector2(0, 115), new Vector2(450, 90), TextAlignmentOptions.Top);
-                depth.risk = Text(card.transform, "Risk", i == 0 ? UiText.DepthOneRisk : UiText.DepthTwoRisk, 20, Muted, new Vector2(0, 20), new Vector2(450, 75), TextAlignmentOptions.Top);
-                depth.access = Text(card.transform, "Access", "", 20, Cyan, new Vector2(0, -80), new Vector2(450, 55), TextAlignmentOptions.Center);
-                depth.reason = Text(card.transform, "Reason", "", 19, UiTheme.Amber, new Vector2(0, -150), new Vector2(450, 65), TextAlignmentOptions.Top);
-                depth.button = Button(card.transform, "Dive", UiText.StartExpedition, new Vector2(0, -235), new Vector2(430, 54), true);
-                view.depths[i] = depth;
-            }
-        }
     }
 }

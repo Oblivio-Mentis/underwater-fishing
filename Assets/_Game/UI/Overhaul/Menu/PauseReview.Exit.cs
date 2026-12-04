@@ -89,15 +89,16 @@ namespace Raid.UI
             var receipt=ui.processingReceipt;
             var treasury=world.View.Treasury;
             var batch=new MaterialCost(100,0,0,0);
-            typeof(RaidWorld).GetMethod("SendProcessingReceipt",BindingFlags.NonPublic|BindingFlags.Instance)
-                .Invoke(world,new object[]{batch,treasury,treasury.Add(batch),false});
-            await Wait(()=>receipt.Visible,"receipt");
-            var row=receipt.rows[0];
-            string first=row.addition.text;
-            await Delay(.2f);string middle=row.addition.text;
-            await Delay(.55f);
-            Check("receipt transfers +N to balance without changing actual treasury",first!=middle && row.addition.text=="" &&
-                row.shownBalance==treasury.biomass+100 && world.View.Treasury.Equals(treasury));
+            typeof(RaidWorld).GetMethod("SendWalletChange",BindingFlags.NonPublic|BindingFlags.Instance)
+                .Invoke(world,new object[]{treasury,treasury.Add(batch),0,0});
+            ui.HandleEscape();
+            var biomass = receipt.rowTemplate;
+            await Wait(()=>receipt.Visible && biomass.amount.GetParsedText() == UiNumber.Integer(treasury.biomass) + "  +100",
+                "right HUD shows the previous balance and all credited biomass");
+            Check("receipt uses the inventory biomass icon", biomass.icon.sprite == DiveInstruments.Art(MaterialStrip.Icon(0)));
+            await Wait(()=>receipt.Visible && biomass.amount.text == UiNumber.Integer(treasury.biomass + 100), "credited balance");
+            Check("receipt presentation leaves the real treasury unchanged",world.View.Treasury.Equals(treasury));
+            ui.HandleEscape();await Delay(.3f);
             await OpenExit();diver.DamageOxygen(diver.AirCapacity+1);
             await Wait(()=>diver.IsDead,"hypoxia death",90);await Delay(.5f);
             Check("death removed confirmation and restored HUD camera",!dialog.Visible && ui.Page==UiPage.None && !raw.texture && ui.hudCanvas.renderMode==RenderMode.ScreenSpaceOverlay);
