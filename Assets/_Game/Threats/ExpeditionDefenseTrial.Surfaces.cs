@@ -22,6 +22,9 @@ namespace Raid
                 float deadline = Time.unscaledTime + 2f;
                 while (Time.unscaledTime < deadline && bolt.Phase != HarpoonShotFx.CablePhase.Idle)
                 {
+                    // Camera motion and the world-space line have both been applied to this frame.
+                    await Awaitable.EndOfFrameAsync();
+                    if (bolt.Phase == HarpoonShotFx.CablePhase.Idle) break;
                     Vector3 tip = bolt.BoltPoint, knot = bolt.LineKnot;
                     Vector3 view = eye.WorldToViewportPoint(tip);
                     trace.WriteLine(FormattableString.Invariant($"{Time.realtimeSinceStartupAsDouble:F6},{bolt.Phase},{tip.x:F4},{tip.y:F4},{tip.z:F4},{knot.x:F4},{knot.y:F4},{knot.z:F4},{view.x:F5},{view.y:F5},{Vector3.Distance(knot, bolt.CableEnd):F6}"));
