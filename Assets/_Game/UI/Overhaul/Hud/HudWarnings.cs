@@ -190,16 +190,28 @@ namespace Raid.UI
             edges.Present(direction, threatAlpha, hitDirection, hitAlpha, tint, vital);
         }
 
-        // Horizontal azimuth stays meaningful even when the diver looks straight up or down.
+        // A level target in front maps to the top, directly behind to the bottom.
+        // On the flanks, elevation moves the hot spot continuously along the screen edge.
         internal static Vector2 Bearing(Transform view, Vector3 source)
         {
-            Vector3 offset = Vector3.ProjectOnPlane(source - view.position, Vector3.up);
-            if (offset.sqrMagnitude < .0001f) return Vector2.zero;
-            Vector3 forward = Vector3.ProjectOnPlane(view.forward, Vector3.up);
-            if (forward.sqrMagnitude < .0025f) forward = Vector3.Cross(view.right, Vector3.up);
-            forward.Normalize();
-            offset.Normalize();
-            return new Vector2(Vector3.Dot(Vector3.Cross(Vector3.up, forward), offset), Vector3.Dot(forward, offset));
+            Vector3 offset = source - view.position;
+            if (offset.sqrMagnitude < .000001f) return Vector2.zero;
+            Vector3 local = view.InverseTransformDirection(offset.normalized);
+            float horizontal = new Vector2(local.x, local.z).magnitude;
+            if (horizontal < .0001f) return local.y >= 0 ? Vector2.up : Vector2.down;
+
+            float azimuth = Mathf.Atan2(local.x, local.z);
+            float elevation = Mathf.Atan2(local.y, horizontal);
+            float angle = azimuth - elevation * (local.x / horizontal);
+            // Within a small cone overhead or underfoot, the horizontal azimuth loses
+            // meaning. Converge smoothly to the corresponding vertical edge.
+            const float polarCone = .22f;
+            if (horizontal < polarCone)
+            {
+                float pole = local.y >= 0 ? 0f : Mathf.PI * (azimuth < 0 ? -1f : 1f);
+                angle = Mathf.Lerp(pole, angle, Mathf.SmoothStep(0f, 1f, horizontal / polarCone));
+            }
+            return new Vector2(Mathf.Sin(angle), Mathf.Cos(angle));
         }
 
         void ClearPredatorEdges()
