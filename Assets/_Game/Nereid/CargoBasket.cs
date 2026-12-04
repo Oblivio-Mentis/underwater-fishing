@@ -29,7 +29,7 @@ namespace Raid.Nereid
         float buttonDepth;
         bool ownsMaterials;
         static readonly int BaseColor=Shader.PropertyToID("_BaseColor"), Emission=Shader.PropertyToID("_EmissionColor");
-        static readonly Color Green=new(.20f,.91f,.56f), Amber=new(1f,.73f,.13f), Red=new(1f,.19f,.10f);
+        static readonly Color Green=new(.20f,.91f,.56f), Loaded=new(.62f,.76f,.96f), Red=new(1f,.12f,.18f);
 
         internal static CargoBasket Install(RaidWorld world)
         {
@@ -278,7 +278,7 @@ namespace Raid.Nereid
             float pressDepth=state.hoistPhase==HoistPhase.Raising?.092f*(1-Ease(progress/.075f)):0;
             buttonDepth=Mathf.Lerp(buttonDepth,pressDepth,1-Mathf.Exp(-Time.deltaTime*18));
             buttonStem.localPosition=new Vector3(.215f-buttonDepth,-.02f,.43f);
-            var ready=state.CargoUsed>0?Amber:Green;
+            var ready=state.CargoUsed>0?Loaded:Green;
             Tint(buttonLens,atField?ready:new Color(.14f,.28f,.33f),atField?.96f:.59f);
         }
 
@@ -287,7 +287,7 @@ namespace Raid.Nereid
             if(used==previousUsed && limit==previousLimit)return;
             previousUsed=used;previousLimit=limit;
             float fraction=Mathf.Clamp01((float)used/Mathf.Max(1,limit));
-            Color color=fraction<=.58f?Color.Lerp(Green,Amber,fraction/.58f):Color.Lerp(Amber,Red,(fraction-.58f)/.42f);
+            Color color=fraction<=.58f?Color.Lerp(Green,Loaded,fraction/.58f):Color.Lerp(Loaded,Red,(fraction-.58f)/.42f);
             int amount=Mathf.Clamp(Mathf.CeilToInt(fraction*meter.Length),1,meter.Length);
             for(int i=0;i<meter.Length;i++)Tint(meter[i],color,i<amount?.90f:.18f);
             if(meterText!=null)meterText.text=used+" / "+limit;

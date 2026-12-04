@@ -104,7 +104,7 @@ namespace Raid.Nereid.Editor
             bool rest = station.kind == ShipConsoleKind.Sleep;
             var metal = GetMaterial("Machined titanium");
             var frame = GetMaterial("Graphite forged frames");
-            var signal = Signal(feed ? "Feed key amber" : "Process key cyan",feed ? new Color(1f,.31f,.075f) : new Color(.13f,.84f,.86f));
+            var signal = Signal(feed ? "Feed key amber" : "Process key cyan",feed ? NereidPracticalBeam.WorkLightColour : new Color(.13f,.84f,.86f));
             var ink = Signal("Dispatch key inlay",new Color(.85f,.9f,.83f));
             var body = GetMaterial(feed ? "Rescue ochre" : "Petrol marine enamel");
             var rubber = GetMaterial("Reinforced hose rubber");

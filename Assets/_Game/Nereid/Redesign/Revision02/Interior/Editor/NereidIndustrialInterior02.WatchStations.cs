@@ -49,7 +49,7 @@ namespace Raid.Nereid.Editor
             WorkingLight(room,"Swarf bench working pool",new(3.27f,1.94f,-8.48f),new(2.59f,.92f,-9.30f),
                 NereidPracticalBeam.WorkLightColour,12.4f,5.25f,74);
             Essential(room,reserve,"Emergency calibration key",new(3.10f,1.93f,-8.50f),new(2.76f,.88f,-9.24f),
-                new(1,.76f,.48f),4.65f,4.45f,85);
+                NereidPracticalBeam.WorkLightColour,4.65f,4.45f,85);
             Essential(room,reserve,"Recorder strip inspection",new(4.56f,2.17f,-10.20f),new(4.65f,1.62f,-10.12f),
                 NereidPracticalBeam.WorkLightColour,2.38f,2.55f,87);
         }

@@ -112,8 +112,8 @@ namespace Raid
             }
             texture.SetPixels32(pixels);texture.Apply(true,true);return texture;
         }
-        static readonly Color[] colors={new(.075f,.14f,.16f),new(.29f,.42f,.44f),new(.75f,.39f,.085f),
-            new(.16f,.46f,.43f),new(.09f,.88f,.83f),new(.82f,.14f,.075f)};
+        static readonly Color[] colors={new(.075f,.14f,.16f),new(.29f,.42f,.44f),new(.40f,.50f,.55f),
+            new(.16f,.46f,.43f),new(.09f,.88f,.83f),new(.23f,.30f,.34f)};
         static void Materials()
         {
             if(palette!=null && palette[0])return;
@@ -325,7 +325,13 @@ namespace Raid
             if(light!=signal)
             {
                 signal=light;
-                Color c=light==3?new Color(1,.10f,.025f):light==2?new Color(1,.55f,.035f):light==1?new Color(.38f,1,.40f):colors[4];
+                Color c = light switch
+                {
+                    3 => new Color(1f, .08f, .14f),
+                    2 => new Color(.72f, .85f, 1f),
+                    1 => new Color(.38f, 1f, .40f),
+                    _ => colors[4]
+                };
                 beaconInk.SetColor("_BaseColor",c);beaconInk.SetColor("_EmissionColor",c*1.8f);
                 beacon.SetPropertyBlock(beaconInk);
             }

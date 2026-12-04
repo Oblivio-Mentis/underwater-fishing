@@ -176,8 +176,8 @@ namespace Raid.Factory
             {
                 ShowMillSignal(processorLamp,0);ShowMillSignal(secondProcessorLamp,1);
             }
-            else if(processorLamp!=null){block.Clear();block.SetColor(EmissionId,new Color(1,.39f,.08f)*(batchActive&&!batchFeeding?3+3*pulse:.7f));processorLamp.SetPropertyBlock(block);if(secondProcessorLamp)secondProcessorLamp.SetPropertyBlock(block);}
-            if(mouthLamp!=null){block.Clear();block.SetColor(EmissionId,new Color(.75f,.26f,.1f)*(batchActive&&batchFeeding?2+3*pulse:.4f));mouthLamp.SetPropertyBlock(block);}
+            else if(processorLamp!=null){block.Clear();block.SetColor(EmissionId,new Color(.20f,.61f,.66f)*(batchActive&&!batchFeeding?3+3*pulse:.7f));processorLamp.SetPropertyBlock(block);if(secondProcessorLamp)secondProcessorLamp.SetPropertyBlock(block);}
+            if(mouthLamp!=null){block.Clear();block.SetColor(EmissionId,new Color(.58f,.64f,.70f)*(batchActive&&batchFeeding?2+3*pulse:.4f));mouthLamp.SetPropertyBlock(block);}
             glassBlock.SetFloat(FlowId,batchActive&&!batchFeeding?1:0);if(processGlass!=null)foreach(var glass in processGlass)if(glass!=null)glass.SetPropertyBlock(glassBlock);
             glassBlock.SetFloat(FlowId,batchActive&&batchFeeding?1:0);if(feedGlass!=null)foreach(var glass in feedGlass)if(glass!=null)glass.SetPropertyBlock(glassBlock);
             float breath=1+Mathf.Sin(t*1.4f)*.016f;
@@ -189,7 +189,7 @@ namespace Raid.Factory
         {
             if(!lamp)return;
             float speed=workingDrive.Speed, load=workingDrive.BankLoad(bank);
-            Color off=new(.073f,.18f,.16f), run=new(.24f,1.38f,.86f), work=new(2.9f,1.2f,.22f);
+            Color off=new(.073f,.18f,.16f), run=new(.24f,1.38f,.86f), work=new(.48f,1.52f,1.65f);
             var signal=IsProcessing?Color.Lerp(Color.Lerp(work,run,speed),work,load):Color.Lerp(off,work*.48f,speed);
             block.Clear();block.SetColor(EmissionId,signal);
             lamp.SetPropertyBlock(block);

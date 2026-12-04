@@ -38,7 +38,7 @@ namespace Raid.UI.Editor
             runtime.bubbleMesh=bubble.GetComponent<MeshFilter>().sharedMesh;Object.DestroyImmediate(bubble);
             runtime.bubbleMaterial=glass;
             AddLight("Tank water fill",root,new Vector3(0,2.8f,-3),new Color(.2f,.8f,.9f),28,6);
-            AddLight("Workshop warm fill",root,new Vector3(-3.5f,3.2f,-5.5f),new Color(1,.66f,.31f),38,7);
+            AddLight("Workshop warm fill",root,new Vector3(-3.5f,3.2f,-5.5f),Raid.Nereid.NereidPracticalBeam.WorkLightColour,38,7);
             AddLight("Mouth inspection fill",root,new Vector3(-1.4f,3.1f,5.8f),new Color(.36f,.48f,.58f),9,5);
             EditorSceneManager.SaveScene(scene,ScenePath);AssetDatabase.SaveAssets();
             Debug.Log("[RAID011 Factory] Installed in InterfaceVerticalSlice only. New aft hatch and service ramp; original RAID010 assets and NetworkObject IDs retained.");
@@ -55,15 +55,15 @@ namespace Raid.UI.Editor
             steel=Mat("Brushed pressure steel",new Color(.18f,.29f,.32f),.7f,.32f);
             dark=Mat("Machine dark steel",new Color(.035f,.075f,.09f),.58f,.23f);
             trim=Mat("Machined stainless trim",new Color(.31f,.4f,.41f),.76f,.28f);
-            amber=Mat("Enamel safety ochre",new Color(.83f,.36f,.055f),.35f,.34f);
+            amber=Mat("Enamel safety ochre",new Color(.395f,.43f,.45f),.35f,.34f);
             rubber=Mat("Conveyor rubber",new Color(.07f,.1f,.1f),.05f,.18f);
             skin=TissueMat("Living mouth skin",new Color(.42f,.185f,.255f),.51f,.18f);
             flesh=TissueMat("Mouth inner folds",new Color(.31f,.105f,.165f),.56f,.18f);
             tooth=Mat("Mouth ivory teeth",new Color(.68f,.61f,.48f),.02f,.46f);
             cyan=Mat("Inspection cyan emission",new Color(.14f,.66f,.72f),.2f,.35f,1.8f);
-            orange=Mat("Batch amber emission",new Color(.95f,.37f,.06f),.2f,.3f,2);
+            orange=Mat("Batch amber emission",new Color(.24f,.62f,.65f),.2f,.3f,2);
             glass=FlowMat("Process flow glass",new Color(.13f,.3f,.35f,.24f),new Color(.2f,.46f,.5f));
-            feedGlass=FlowMat("Feeding flow glass",new Color(.28f,.24f,.18f,.24f),new Color(.52f,.42f,.26f));
+            feedGlass=FlowMat("Feeding flow glass",new Color(.24f,.27f,.30f,.24f),new Color(.46f,.51f,.56f));
             steel.SetTexture("_BaseMap",null);
             rubber.SetTexture("_BaseMap",ConveyorBand());
             EditorUtility.SetDirty(steel);EditorUtility.SetDirty(rubber);
@@ -187,7 +187,7 @@ namespace Raid.UI.Editor
         static void BuildPults(Transform root)
         {
             var processSignal=Mat("Process station cyan",new Color(.12f,.61f,.67f),.12f,.32f,.8f);
-            var feedSignal=Mat("Feed station amber",new Color(.75f,.4f,.1f),.1f,.32f,.8f);
+            var feedSignal=Mat("Feed station amber",new Color(.75f,.80f,.85f),.1f,.32f,.8f);
             Pult(root,"FishRoute_Process",new Vector3(-2.4f,0,-3),90,"01 / ПЕРЕРАБОТКА\nМАТЕРИАЛЫ",false,processSignal);
             Pult(root,"FishRoute_Feed",new Vector3(2.4f,0,-3),-90,"02 / КОРМЛЕНИЕ\nКОРМ",false,feedSignal);
             Pult(root,"UpgradeConsole",new Vector3(4.6f,0,-5.8f),90,"УЛУЧШЕНИЯ",true,cyan);

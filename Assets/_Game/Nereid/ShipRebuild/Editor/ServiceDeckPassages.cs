@@ -362,7 +362,7 @@ namespace Raid.Nereid.Editor
                 marks.Box(lampBody,socket+new Vector3(.035f,.023f,0),new(.12f,.15f,.36f));
                 marks.Box(light,socket+new Vector3(.083f,-.041f,0),new(.027f,.038f,.245f));
             }
-            marks.Lamp("Lower landing courtesy light",new Color(1f,.84f,.63f),new(-2.77f,1.39f,-17.12f),4.4f,5.3f);
+            marks.Lamp("Lower landing courtesy light",NereidPracticalBeam.WorkLightColour,new(-2.77f,1.39f,-17.12f),4.4f,5.3f);
             marks.Lamp("Port service aisle reflected light",new Color(.72f,.89f,1f),new(-3.64f,1.30f,-22.02f),2.6f,4.7f);
             Save(marks);
         }

@@ -44,7 +44,7 @@ namespace Raid.Nereid.Editor
             cyan=Mat("Reservoir light diffuser",new Color(.8f,.84f,.86f),.25f,.37f,1.05f);
             glass=Flow("Pressure glass",new Color(.38f,.59f,.62f,.16f),new Color(.1f,.5f,.57f));
             tubeGlass=Flow("Process pipe pressure glass",new Color(.38f,.59f,.62f,.16f),new Color(.1f,.5f,.57f),CullMode.Back);
-            feedGlass=Flow("Feeding pressure glass",new Color(.48f,.52f,.46f,.16f),new Color(.6f,.41f,.16f),CullMode.Back);
+            feedGlass=Flow("Feeding pressure glass",new Color(.48f,.52f,.56f,.16f),new Color(.58f,.65f,.72f),CullMode.Back);
             var original=AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Factory/Generated/Materials/Living_mouth_skin.mat");
             string skinPath=Path+"/Materials/Rooted graft tissue.mat";
             skin=AssetDatabase.LoadAssetAtPath<Material>(skinPath);
@@ -220,7 +220,7 @@ namespace Raid.Nereid.Editor
             }
             bool feeding=station.kind==ShipConsoleKind.Feed;
             var signal=Mat(feeding?"Feeding selector button":"Processing selector button",
-                feeding?new Color(.87f,.46f,.12f):new Color(.12f,.65f,.71f),.18f,.36f,1.3f);
+                feeding?new Color(.87f,.91f,.94f):new Color(.12f,.65f,.71f),.18f,.36f,1.3f);
             Box("Selector cast foot",root,new Vector3(.055f,.11f,.025f),new Vector3(.87f,.19f,.64f),dark,.06f);
             Box("Offset selector pedestal",root,new Vector3(.075f,.55f,.07f),new Vector3(.62f,.76f,.49f),steel,.07f);
             Box("Selector maintenance panel",root,new Vector3(.075f,.57f,-.19f),new Vector3(.46f,.5f,.035f),dark,.025f);
@@ -240,7 +240,7 @@ namespace Raid.Nereid.Editor
             Box("Asymmetric control housing shoulder",root,new Vector3(.48f,1.18f,.13f),new Vector3(.17f,.39f,.35f),steel,.045f);
             Box("Selector function plaque",root,new Vector3(.02f,.985f,-.345f),new Vector3(.99f,.36f,.045f),dark,.028f);
             RouteLabel(feeding?"КОРМЛЕНИЕ":"ПЕРЕРАБОТКА",root,new Vector3(.02f,1.055f,-.373f),.112f,new Vector2(.96f,.14f),new Color(.88f,.93f,.89f));
-            RouteLabel("ЛКМ · ПУСК/СТОП",root,new Vector3(.02f,.92f,-.373f),.072f,new Vector2(.96f,.13f),feeding?new Color(.92f,.65f,.3f):new Color(.25f,.8f,.84f));
+            RouteLabel("ЛКМ · ПУСК/СТОП",root,new Vector3(.02f,.92f,-.373f),.072f,new Vector2(.96f,.13f),feeding?NereidPracticalBeam.WorkLightColour:new Color(.25f,.8f,.84f));
         }
 
         static void RouteLabel(string text,Transform parent,Vector3 position,float size,Vector2 bounds,Color color)

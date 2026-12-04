@@ -127,7 +127,7 @@ namespace Raid.Nereid
             block??=new MaterialPropertyBlock();
             Color signal=opening>=.998f ? new Color(.12f,.82f,.53f) :
                 opening<=.001f ? new Color(.08f,.23f,.27f) :
-                Color.Lerp(new Color(1,.27f,.025f),new Color(1,.65f,.13f),.5f+.5f*Mathf.Sin(Time.time*7));
+                Color.Lerp(new Color(.37f,.46f,.57f),NereidPracticalBeam.WorkLightColour,.5f+.5f*Mathf.Sin(Time.time*7));
             foreach(var lamp in signalLights)
                 if(lamp){lamp.GetPropertyBlock(block);block.SetColor(BaseColor,signal);block.SetColor(Emission,signal*2.4f);lamp.SetPropertyBlock(block);}
         }

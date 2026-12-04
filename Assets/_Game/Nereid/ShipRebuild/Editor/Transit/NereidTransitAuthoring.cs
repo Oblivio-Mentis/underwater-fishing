@@ -116,7 +116,7 @@ namespace Raid.Nereid.Editor
                 {
                     var signal=Instrument("Cargo signal",Color.white);
                     var fascia=Instrument("Cargo instrument fascia",new Color(.016f,.032f,.048f));
-                    CargoBasket.Bake(template.transform,legacy.Find("Basket base"),legacy.Find("Basket rim").GetComponent<Renderer>().sharedMaterial,enamel,signal,fascia);
+                    CargoBasket.Bake(template.transform,legacy.Find("Basket base"),trim,enamel,signal,fascia);
                     prefab=PrefabUtility.SaveAsPrefabAsset(template,path);
                 }
                 finally {Object.DestroyImmediate(template);}
