@@ -78,6 +78,7 @@ namespace Raid
             report.Check(impulses>0,$"Actual shot crossed the membrane and produced {impulses} local energy particles.");
             lane=false;
             var reef=UnityEngine.Object.FindAnyObjectByType<NereidReef>();
+            Collider selectedRock = null;
             foreach(var rock in reef.GetComponentsInChildren<Collider>())
             {
                 if(lane)break;
@@ -89,19 +90,19 @@ namespace Raid
                     var eye=bounds.center+side*(bounds.extents.magnitude+2f);
                     if(!MarineSpawn.InOpenWater(world.CurrentDepth,eye-Vector3.up*.6f,.65f))continue;
                     if(!HarpoonTool.AimCast(tool.tuning,eye,-side,out var hit) || hit.collider!=rock || hit.distance<1.5f)continue;
-                    stand=eye;contact=hit.point;lane=true;
+                    stand=eye;contact=hit.point;selectedRock=rock;lane=true;
                 }
             }
             report.Check(lane,"Found a reachable rock face hit by the physical harpoon ray.");
             int rockFlecks=0;
             void Impact(WaterFxKind k,Vector3 p,int n){if(k==WaterFxKind.Impact && Vector3.Distance(p,contact)<1.1f)rockFlecks+=n;}
             WaterFx.Emitted+=Impact;
-            try{await Shoot(stand,contact,"02-rock-contact");}finally{WaterFx.Emitted-=Impact;}
+            try{await Shoot(stand,contact,"02-rock-contact",selectedRock);}finally{WaterFx.Emitted-=Impact;}
             report.Check(tool.LastShotSurface==HarpoonSurface.Reef && rockFlecks>0,
                 $"Expected a reef face, server surface {tool.LastShotSurface}, {rockFlecks} local impact particles at {contact}.");
             report.phase="done";
 
-            async Awaitable Shoot(Vector3 eye,Vector3 aim,string name)
+            async Awaitable Shoot(Vector3 eye,Vector3 aim,string name,Collider expected = null)
             {
                 host.Teleport(eye-Vector3.up*.60f);
                 float ready=Time.unscaledTime+1f;
@@ -111,10 +112,26 @@ namespace Raid
                     await Awaitable.NextFrameAsync();
                 }
                 host.LookAtConsole(aim);Physics.SyncTransforms();
+                if (expected)
+                {
+                    float deadline = Time.unscaledTime + 4f;
+                    bool aligned = false;
+                    while (Time.unscaledTime < deadline)
+                    {
+                        host.Teleport(eye - Vector3.up * .60f);
+                        host.LookAtConsole(aim);
+                        Physics.SyncTransforms();
+                        if (HarpoonTool.AimCast(tool.tuning, tool.FishingAnchor, host.AimDirection, out var hit, tool.FishingRange)
+                            && hit.collider == expected && Vector3.Distance(hit.point, aim) < .75f)
+                        { aligned = true; break; }
+                        await Awaitable.NextFrameAsync();
+                    }
+                    report.Check(aligned, $"Server aim on {expected.name} from {tool.FishingAnchor} toward {aim} before firing.");
+                }
                 int prior=tool.ShotSequence;
                 bool observed = false;
-                Vector3 endpoint = default;
-                void Observe(Vector3 from, Vector3 to) { endpoint = to; observed = true; }
+                Vector3 origin = default, endpoint = default;
+                void Observe(Vector3 from, Vector3 to) { origin = from; endpoint = to; observed = true; }
                 tool.ShotVisual += Observe;
                 try
                 {
@@ -123,7 +140,7 @@ namespace Raid
                 }
                 finally { tool.ShotVisual -= Observe; }
                 await Awaitable.WaitForSecondsAsync(.16f);
-                report.checks.Add($"Observed {name} via {tool.LastShotSurface}, endpoint {endpoint}, target {aim}.");
+                report.checks.Add($"Observed {name} via {tool.LastShotSurface}, origin {origin}, endpoint {endpoint}, target {aim}.");
                 UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,name+".png"));
                 await Awaitable.WaitForSecondsAsync(1);
             }

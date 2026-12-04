@@ -476,7 +476,7 @@ namespace Raid
         private IEnumerator VerifyCrewRecovery(FishActor heavy, string departingKey, MaterialCost balanceBeforeReconnect, long[] retainedCatchIds, long[] caughtIds)
         {
             // Exercise the normal death transition without forcing a diver to suffocate for minutes.
-            helper.Motor.SendMessage("BeginDeath",false,SendMessageOptions.RequireReceiver);
+            helper.Motor.DamageFromFaceLatch(1000f);
             yield return Wait(()=>helper.Motor.IsDead && helper.HookedFish==null && host.HookedFish==heavy && heavy.HookCount==1,
                 3,"Death left stale line ownership.");
             helper.Motor.Rescue();
