@@ -10,7 +10,7 @@ namespace Raid.UI
         Vector3 target, shown;
         DiverMotor viewer;
         RaidWorld world;
-        int depth, inputFrame;
+        int expeditionDepth, inputFrame;
 
         internal void Show(Vector2 direction, float strength)
         {
@@ -39,13 +39,13 @@ namespace Raid.UI
                 return;
             }
             int currentDepth = context.World ? context.World.CurrentDepth : 0;
-            if (viewer != context.Player || world != context.World || depth != currentDepth)
+            if (viewer != context.Player || world != context.World || expeditionDepth != currentDepth)
             {
-                ClearPull();
+                shown = Vector3.zero;
                 viewer = context.Player;
                 world = context.World;
-                depth = currentDepth;
-                return;
+                expeditionDepth = currentDepth;
+                SetVerticesDirty();
             }
             if (shown.Equals(target)) return;
             float dt = Time.unscaledDeltaTime;
