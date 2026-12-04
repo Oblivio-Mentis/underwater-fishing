@@ -409,6 +409,7 @@ namespace Raid.Nereid
             }
             across=new List<float>(columns).ToArray();
             var cap = new Vector3[depth.Length, across.Length];
+            var contactVertices = new int[depth.Length, across.Length];
             Vector3 Foot(float x, float z)
             {
                 var at = plan.World(x, 0, z);
@@ -438,9 +439,12 @@ namespace Raid.Nereid
                         roof.y=Mathf.Max(roof.y,Mathf.Lerp(bed.y,plan.origin.y+plan.EscapeSill+DungeonPlan.EscapeHeight+.64f,opening));
                     }
                     cap[i, j] = roof;
+                    // Keep the original per-point RNG draw for the exposed portal strata.
                     var tone = Color.Lerp(StoneLow, StoneHigh, random.Range(.48f, 1f));
+                    contactVertices[i, j] = rock.Add(roof, tone);
                     if (i > 0 && j > 0)
-                        Flat(rock, cap[i - 1, j - 1], cap[i, j - 1], roof, cap[i - 1, j], tone);
+                        rock.ContactQuad(contactVertices[i - 1, j - 1], contactVertices[i, j - 1],
+                            contactVertices[i, j], contactVertices[i - 1, j]);
                     if (i != depth.Length - 1 || j == 0)
                         continue;
                     // The soffit meets the beveled liner; the flanks continue into the sediment.
@@ -487,6 +491,7 @@ namespace Raid.Nereid
                             rock.Face(n, n + 1, n + 2);
                     }
                 }
+            DrawStationSand(plan, rock, cap, across, depth);
             // Open ring frames and a displaced grille lead to daylight, above the lock sill.
             float sill=plan.EscapeSill;
             Vector3 E(float x,float y,float z)=>plan.World(escapeX+x,sill+y,z);
@@ -507,6 +512,57 @@ namespace Raid.Nereid
             }
             FitStationEscapeTrunk(plan, steel, inner, outer);
             FitStationDock(plan, steel, door, nose);
+        }
+
+        // A broad cap triangle can cut through a flat room lid between its sampled corners.
+        // Drape the visible sediment over that existing solid surface. PhysX retains the
+        // original cap triangles, ceiling slabs and both portal liners.
+        void DrawStationSand(DungeonPlan plan, ReefGeometry rock, Vector3[,] cap, float[] across, float[] depth)
+        {
+            // Share rows and columns across cell boundaries so the shading normals also join.
+            List<(int cell, float t)> Samples(float[] axis)
+            {
+                var samples = new List<(int, float)>();
+                for (int i = 0; i < axis.Length - 1; i++)
+                {
+                    int divisions = Mathf.Max(1, Mathf.CeilToInt((axis[i + 1] - axis[i]) / 1.5f));
+                    for (int j = 0; j < divisions; j++) samples.Add((i, (float)j / divisions));
+                }
+                samples.Add((axis.Length - 2, 1));
+                return samples;
+            }
+            var xs = Samples(across);
+            var zs = Samples(depth);
+            var toLocal = Quaternion.Inverse(Quaternion.Euler(0, plan.yaw, 0));
+            rock.BeginVisualSurface();
+            for (int z = 0; z < zs.Count; z++)
+            for (int x = 0; x < xs.Count; x++)
+            {
+                var (j, u) = xs[x];
+                var (i, v) = zs[z];
+                var a = cap[i, j];
+                var diagonal = cap[i + 1, j + 1] - a;
+                var point = a + diagonal * Mathf.Min(u, v)
+                    + (cap[i, j + 1] - a) * Mathf.Max(0, u - v)
+                    + (cap[i + 1, j] - a) * Mathf.Max(0, v - u);
+                var local = toLocal * (point - plan.origin);
+                float support = point.y;
+                foreach (var room in plan.rooms)
+                {
+                    float dx = Mathf.Max(0, Mathf.Abs(local.x - room.centre.x) - room.size.x * .5f);
+                    float dz = Mathf.Max(0, Mathf.Abs(local.z - room.centre.y) - room.size.y * .5f);
+                    float outside = Mathf.Sqrt(dx * dx + dz * dz);
+                    // A small shoulder beyond the lid catches its corners between samples.
+                    float crown = plan.origin.y + room.height + .34f - Mathf.Max(0, outside - 1.2f) * .85f;
+                    support = Mathf.Max(support, crown);
+                }
+                float rim = Mathf.Min(Mathf.Min(local.x - across[0], across[across.Length - 1] - local.x),
+                    Mathf.Min(local.z - depth[0], depth[depth.Length - 1] - local.z));
+                point.y = Mathf.Lerp(point.y, support, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(rim)));
+                int k = rock.AddStationSand(point, SurfacePigment(point));
+                if (x > 0 && z > 0) rock.Quad(k - xs.Count - 1, k - 1, k, k - xs.Count);
+            }
+            rock.EndVisualSurface();
         }
 
         void FitPressureRoom(DungeonPlan plan, RoomPlan room, ReefGeometry g, Quaternion turn)

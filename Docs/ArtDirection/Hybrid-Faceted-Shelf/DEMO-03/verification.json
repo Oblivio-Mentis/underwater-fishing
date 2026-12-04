@@ -1,0 +1,2554 @@
+{
+  "engine": "6000.5.6f1",
+  "platform": "Windows x64, D3D11",
+  "gpu": "GeForce RTX 4070",
+  "baseline": "968136bc71cc5ec627ed10388b0b32fb06ff626e",
+  "candidate": "1d8e6ec94ff1cf6cf7eb56f21f2fd4df080ebbfe",
+  "builds": {
+    "baseline": {
+      "guid": "75b92aee334443729b81d9092f92cbd1",
+      "assembly_csharp_sha256": "ef136cb239b20a846b7b37793d0e323b4dd2a729631c589c91a16f75d001ba95",
+      "globalgamemanagers_sha256": "5620792abb573ac58410b24d242552221d225d1fd4c71f169b66b7ce4c6d92b0"
+    },
+    "finalqa": {
+      "guid": "90c1047861434cc8ae97459a25d801c5",
+      "assembly_csharp_sha256": "559d4ac90f919189406c2e680fab5e3778bb4a289fcc6bcdacd5bd66fb640a57",
+      "globalgamemanagers_sha256": "f23166b9a160ab08c2a5e24e5ebb4e25c396cdeddffe1b7910d2d40a9eb9c1e5"
+    },
+    "fixed-old": {
+      "guid": "59e8557a252e43dc882f66d5a7e7ab45",
+      "assembly_csharp_sha256": "343d836a079e4cc4a8da2ca5498cf92f3a2a03a6dabaa78d9109f16eef0647b2",
+      "globalgamemanagers_sha256": "93d56f7c4175f631fb24d85d2f9406f5ebf291f37619dfc3393baab7423ae326"
+    },
+    "fixed-new": {
+      "guid": "e0faa003683146da94391949828cafab",
+      "assembly_csharp_sha256": "b70ca5bcc94b0b28164db530c1faa6a1efb8c730fa1030190cd432149e002ffc",
+      "globalgamemanagers_sha256": "0bf0317a9699ef7e5ca082eca2f494cb0df9d5694eb211c2ed59419f4991bb7f"
+    },
+    "uionly": {
+      "guid": "cf318a82b53c46d78882724a30590317",
+      "assembly_csharp_sha256": "b63bda8fb2ff998957d2edf001c74440a4161e725f393223022b47f7681de28e",
+      "globalgamemanagers_sha256": "826761dfdd95e3dea0966f11a1b3e5f45ef92d2cfd13e8df26d1c6d3b8d2f058"
+    },
+    "Release": {
+      "guid": "8ba281943a5e44daa44b689dee9f87fd",
+      "assembly_csharp_sha256": "2694b188f154a4b78cf379bc74e85936e44772247f1173be763c8d2888d41294",
+      "globalgamemanagers_sha256": "04a200f26d4b0c4912d074d25b5dd48aa846f66e3951db987ab7e8425d923f64"
+    }
+  },
+  "observations": {
+    "drawn samples": [
+      "draw FreightLock0-roof renderer=Limestone 34 position=(-114.358, -0.382, 3.646) color=RGBA(0.202, 0.237, 0.196, 0.000) normal=(0.3507, 0.9353, -0.0479) roofMask=1 material=Current-washed limestone sand (generated coast) (Limestone) #568105589213744958 RAID/Nereid Reef _GeneratedShelf=1 _Sand=1 _Rift=0 _SandLightWaves=1,15 _CoastRangeGroup=2 _ReefRelief=0,87",
+      "draw open renderer=Seabed 4,3 position=(34.947, -34.164, -51.901) color=RGBA(0.237, 0.268, 0.221, 0.395) normal=(0.2897, 0.9549, 0.0654) roofMask=0 material=Current-washed limestone sand (generated coast) #568105589213748962 RAID/Nereid Reef _GeneratedShelf=1 _Sand=1 _Rift=0 _SandLightWaves=1,15 _CoastRangeGroup=0 _ReefRelief=0,87",
+      "hull ray=Starboard dorsal ceramic shield (12.897, 8.815, -9.299) color=RGBA(0.000, 0.000, 0.000, 0.000) normal=(0.3164, 0.9486, -0.0078) material=Oxidised pressure plate #568105584918801744 RAID/Nereid Hull Coating _Marine=1",
+      "hull ray=Starboard observation glazing (12.656, 8.685, -9.208) color=RGBA(0.000, 0.000, 0.000, 0.000) normal=(0.4724, 0.8814, -0.0022) material=Atlantic blue pressure steel #568105584918801688 RAID/Nereid Hull Coating _Marine=1"
+    ],
+    "source roof": [
+      "FreightLock0-roof ray=Limestone 34 (-114.367, -0.330, 3.605) color=RGBA(0.148, 0.171, 0.184, 0.940) normal=(0.3886, 0.9205, -0.0409) material=Current-washed limestone sand (generated coast) (Limestone) #568105589213744050 RAID/Nereid Reef _GeneratedShelf=1 _Sand=1 _Rift=0 _SandLightWaves=0 _CoastRangeGroup=2 _ReefRelief=0,87",
+      "FreightLock0-roof camera=(-115.0400, 3.3755, 0.6764) dir=(0.1410, -0.7768, 0.6138) depth=1 night=False water=(-1.00, 0.00, 0.00, 0.00) main=RGBA(0.048, 0.215, 0.350, 0.650) materials=339"
+    ],
+    "day roof": [
+      "FreightLock0-roof camera=(-115.0400, 3.3755, 0.6764) dir=(0.1410, -0.7768, 0.6138) depth=1 night=False water=(-1.00, 0.00, 0.00, 0.00) main=RGBA(0.048, 0.215, 0.350, 0.650) materials=338"
+    ],
+    "night roof": [
+      "FreightLock0-roof camera=(-115.0400, 3.3755, 0.6764) dir=(0.1417, -0.7767, 0.6137) depth=1 night=True water=(-1.00, 0.00, 0.00, 1.00) main=RGBA(0.048, 0.215, 0.350, 0.650) materials=338"
+    ],
+    "alarm roof": [
+      "FreightLock0-roof camera=(-115.0400, 3.3755, 0.6764) dir=(0.1410, -0.7768, 0.6138) depth=1 night=False water=(-1.00, 1.00, 0.70, 0.00) main=RGBA(0.048, 0.215, 0.350, 0.650) materials=343"
+    ],
+    "front menu state": {
+      "page": "Settings",
+      "connected": false
+    },
+    "camera columns": [
+      "mark",
+      "region tier",
+      "x",
+      "y",
+      "z",
+      "dirX",
+      "dirY",
+      "dirZ"
+    ],
+    "second seed night": "seed=-1480706813 hash=BD6A9A977AC745FC quality=PC resolution=2560x1440 night=True tuning=1,15",
+    "peer": "seed=424242 fingerprint=434E42D234FED8BF renderers=536 missing=0 camera=(-115.2168, 3.3755, 0.7068)",
+    "regeneration": [
+      "before regeneration Current-washed limestone sand (generated coast) (Limestone) #568105589213744958 RAID/Nereid Reef _GeneratedShelf=1 _Sand=1 _Rift=0 _SandLightWaves=1,15 _CoastRangeGroup=2 _ReefRelief=0,87 | Current-washed limestone sand (generated coast) #568105589213748962 RAID/Nereid Reef _GeneratedShelf=1 _Sand=1 _Rift=0 _SandLightWaves=1,15 _CoastRangeGroup=0 _ReefRelief=0,87",
+      "intermediate seed=-1480706813 oldStoneAlive=False oldSandAlive=False",
+      "regenerated seed=424242 fingerprint=434E42D234FED8BF matches=True",
+      "tune 0: stone=0 bed=0",
+      "tune 0,43: stone=0,43 bed=0,43",
+      "tune 1,15: stone=1,15 bed=1,15"
+    ],
+    "shadow presets": [
+      "profile=PC atlas=2048 aux=2048 cascades=4 distance=50 supportsSoft=True",
+      "profile=PC Medium atlas=2048 aux=2048 cascades=2 distance=36 supportsSoft=True",
+      "profile=PC Low atlas=1024 aux=2048 cascades=1 distance=24 supportsSoft=True"
+    ],
+    "graphics menu": [
+      "PASS pause graphics row Качество теней",
+      "PASS missing preference follows current preset",
+      "PASS draft is transactional",
+      "PASS discard preserved saved shadows",
+      "PASS applied Низкое atlas=1024 cascades=1",
+      "PASS applied Среднее atlas=2048 cascades=2",
+      "PASS applied Высокое atlas=4096 cascades=4",
+      "PASS independent override survived graphics preset change",
+      "PASS reset offers preset",
+      "PASS main menu shares the confirmed value",
+      "PASS pause graphics row Качество теней",
+      "PASS restart retained High and actual URP atlas",
+      "PASS return to preset restored authored pipeline"
+    ],
+    "additional pair": {
+      "fixed-old": {
+        "other_players_seen": 0,
+        "views": [
+          {
+            "name": "FreightLock0-roof",
+            "samples": 393,
+            "cpuMedianMs": 0.9036,
+            "cpuP95Ms": 6.8927,
+            "gpuMedianMs": 2.178048,
+            "gpuP95Ms": 2.787328
+          },
+          {
+            "name": "open",
+            "samples": 534,
+            "cpuMedianMs": 0.91,
+            "cpuP95Ms": 1.2637,
+            "gpuMedianMs": 1.982464,
+            "gpuP95Ms": 2.500608
+          }
+        ]
+      },
+      "fixed-new": {
+        "other_players_seen": 0,
+        "views": [
+          {
+            "name": "FreightLock0-roof",
+            "samples": 516,
+            "cpuMedianMs": 0.7679,
+            "cpuP95Ms": 0.9689,
+            "gpuMedianMs": 2.511872,
+            "gpuP95Ms": 3.156992
+          },
+          {
+            "name": "open",
+            "samples": 546,
+            "cpuMedianMs": 0.8177,
+            "cpuP95Ms": 0.9717,
+            "gpuMedianMs": 2.2016,
+            "gpuP95Ms": 2.819072
+          }
+        ]
+      }
+    }
+  },
+  "seeds": {
+    "baseline/dayA": {
+      "settings": {
+        "profile": "PC",
+        "pipeline": "PC_RPAsset",
+        "width": 2560,
+        "height": 1440,
+        "msaa": 1,
+        "renderScale": 1.0,
+        "vsync": 0
+      },
+      "geometry": [
+        "seed=424242 hash=434E42D234FED8BF quality=PC resolution=2560x1440 night=False tuning=1,15",
+        "FreightLock0 origin=(-115.0894, -16.5524, 1.7208) yaw=192,9354 inRift=False top=(-114.2519, -0.3245, 3.5805) seam=(-83.2602, -17.1421, -3.5377) bed=(-74.5860, -45.2174, -5.5300)",
+        "Observatory1 origin=(128.8498, -32.8684, 53.4800) yaw=352,4041 inRift=False top=(128.7177, -18.1499, 51.4447) seam=(97.2858, -26.4434, 47.2531) bed=(88.4639, -24.4351, 46.0766)",
+        "PumpWell2 origin=(53.5510, -44.5885, -148.3899) yaw=220,2099 inRift=False top=(55.1476, -28.3033, -147.1208) seam=(78.9144, -37.4898, -167.2122) bed=(85.7112, -35.4847, -172.9580)",
+        "FreightLock3 origin=(-19.8453, -44.9378, 120.0150) yaw=-165,9575 inRift=True top=(-18.9719, -29.7482, 121.8582) seam=(10.4554, -37.9148, 114.4979) bed=(19.0895, -24.7778, 112.3384)",
+        "PumpWell4 origin=(-74.8812, -53.7239, -134.5329) yaw=297,0511 inRift=False top=(-73.2819, -37.6470, -135.7987) seam=(-81.0350, -43.6304, -150.9816) bed=(-85.0826, -39.8082, -158.9079)"
+      ],
+      "cameras": [
+        [
+          "FreightLock0-roof",
+          1,
+          -115.04,
+          3.3755,
+          0.6764,
+          0.141,
+          -0.7768,
+          0.6138
+        ],
+        [
+          "FreightLock0-seam",
+          1,
+          -78.9947,
+          -12.3421,
+          -4.5647,
+          -0.6663,
+          -0.7298,
+          0.1532
+        ],
+        [
+          "FreightLock0-wide",
+          1,
+          -110.7694,
+          12.2755,
+          19.1999,
+          -0.1749,
+          -0.6187,
+          -0.7659
+        ],
+        [
+          "FreightLock0-interior",
+          1,
+          -117.2851,
+          -15.6024,
+          -7.8388,
+          0.3212,
+          0.0456,
+          0.9459
+        ],
+        [
+          "FreightLock0-bed",
+          1,
+          -74.0781,
+          -41.9174,
+          -2.7282,
+          -0.1423,
+          -0.7523,
+          -0.6433
+        ],
+        [
+          "Observatory1-roof",
+          1,
+          128.2327,
+          -14.4499,
+          54.4742,
+          0.0871,
+          -0.7753,
+          -0.6256
+        ],
+        [
+          "Observatory1-seam",
+          1,
+          92.6628,
+          -21.0805,
+          46.6754,
+          0.6477,
+          -0.7565,
+          0.0909
+        ],
+        [
+          "Observatory1-wide",
+          1,
+          130.7313,
+          -5.5499,
+          35.6604,
+          -0.1029,
+          -0.6191,
+          0.7785
+        ],
+        [
+          "Observatory1-interior",
+          1,
+          127.7442,
+          -31.9184,
+          61.7708,
+          0.0136,
+          0.0533,
+          -0.9985
+        ],
+        [
+          "Observatory1-bed",
+          1,
+          88.7671,
+          -21.1351,
+          43.2912,
+          -0.0834,
+          -0.7537,
+          0.6519
+        ],
+        [
+          "PumpWell2-roof",
+          1,
+          53.1279,
+          -24.6033,
+          -149.3477,
+          0.4099,
+          -0.7767,
+          0.4783
+        ],
+        [
+          "PumpWell2-seam",
+          1,
+          82.2061,
+          -32.6897,
+          -170.0928,
+          -0.5197,
+          -0.7312,
+          0.4419
+        ],
+        [
+          "PumpWell2-wide",
+          1,
+          65.3952,
+          -15.7033,
+          -134.8405,
+          -0.5065,
+          -0.6187,
+          -0.6005
+        ],
+        [
+          "PumpWell2-interior",
+          1,
+          47.6546,
+          -43.6385,
+          -155.3648,
+          0.724,
+          0.0489,
+          0.6881
+        ],
+        [
+          "PumpWell2-bed",
+          1,
+          87.4412,
+          -32.1847,
+          -170.7245,
+          -0.422,
+          -0.7525,
+          -0.5056
+        ],
+        [
+          "FreightLock3-roof",
+          1,
+          -19.8502,
+          -26.0482,
+          118.9546,
+          0.1587,
+          -0.7762,
+          0.6102
+        ],
+        [
+          "FreightLock3-seam",
+          1,
+          14.1952,
+          -31.6242,
+          113.5458,
+          -0.5165,
+          -0.8465,
+          0.1295
+        ],
+        [
+          "FreightLock3-wide",
+          1,
+          -15.1993,
+          -17.1482,
+          137.3861,
+          -0.1896,
+          -0.6188,
+          -0.7623
+        ],
+        [
+          "FreightLock3-interior",
+          1,
+          -22.1906,
+          -43.9878,
+          110.638,
+          0.3408,
+          0.0463,
+          0.939
+        ],
+        [
+          "FreightLock3-bed",
+          1,
+          19.6474,
+          -21.4778,
+          115.1702,
+          -0.1546,
+          -0.7515,
+          -0.6414
+        ],
+        [
+          "PumpWell4-roof",
+          1,
+          -76.0593,
+          -33.947,
+          -134.3468,
+          0.5633,
+          -0.7741,
+          -0.289
+        ],
+        [
+          "PumpWell4-seam",
+          1,
+          -83.1613,
+          -38.8304,
+          -154.9213,
+          0.3135,
+          -0.7299,
+          0.6074
+        ],
+        [
+          "PumpWell4-wide",
+          1,
+          -59.1273,
+          -25.047,
+          -142.9587,
+          -0.6995,
+          -0.6193,
+          0.3566
+        ],
+        [
+          "PumpWell4-interior",
+          1,
+          -82.221,
+          -52.7739,
+          -130.7849,
+          0.8281,
+          0.0541,
+          -0.5579
+        ],
+        [
+          "PumpWell4-bed",
+          1,
+          -82.5743,
+          -36.5082,
+          -160.1599,
+          -0.5864,
+          -0.7531,
+          0.2983
+        ],
+        [
+          "open",
+          1,
+          35.929,
+          -30.7764,
+          -54.3632,
+          -0.2282,
+          -0.7875,
+          0.5724
+        ],
+        [
+          "hull",
+          1,
+          19.9347,
+          12.6,
+          -11.9347,
+          -0.8364,
+          -0.4497,
+          0.3135
+        ],
+        [
+          "depth-II",
+          2,
+          39.0583,
+          -15.4,
+          -41.0456,
+          0.3061,
+          -0.4898,
+          -0.8163
+        ],
+        [
+          "returned",
+          1,
+          -115.04,
+          3.3755,
+          0.6764,
+          0.141,
+          -0.7768,
+          0.6138
+        ]
+      ]
+    },
+    "finalqa/dayA": {
+      "settings": {
+        "profile": "PC",
+        "pipeline": "PC_RPAsset",
+        "width": 2560,
+        "height": 1440,
+        "msaa": 1,
+        "renderScale": 1.0,
+        "vsync": 0
+      },
+      "geometry": [
+        "seed=424242 hash=434E42D234FED8BF quality=PC resolution=2560x1440 night=False tuning=1,15",
+        "FreightLock0 origin=(-115.0894, -16.5524, 1.7208) yaw=192,9354 inRift=False top=(-114.2519, -0.3245, 3.5805) seam=(-83.2602, -17.1421, -3.5377) bed=(-74.5860, -45.2174, -5.5300)",
+        "Observatory1 origin=(128.8498, -32.8684, 53.4800) yaw=352,4041 inRift=False top=(128.7177, -18.1499, 51.4447) seam=(97.2858, -26.4434, 47.2531) bed=(88.4639, -24.4351, 46.0766)",
+        "PumpWell2 origin=(53.5510, -44.5885, -148.3899) yaw=220,2099 inRift=False top=(55.1476, -28.3033, -147.1208) seam=(78.9144, -37.4898, -167.2122) bed=(85.7112, -35.4847, -172.9580)",
+        "FreightLock3 origin=(-19.8453, -44.9378, 120.0150) yaw=-165,9575 inRift=True top=(-18.9719, -29.7482, 121.8582) seam=(10.4554, -37.9148, 114.4979) bed=(19.0895, -24.7778, 112.3384)",
+        "PumpWell4 origin=(-74.8812, -53.7239, -134.5329) yaw=297,0511 inRift=False top=(-73.2819, -37.6470, -135.7987) seam=(-81.0350, -43.6304, -150.9816) bed=(-85.0826, -39.8082, -158.9079)"
+      ],
+      "cameras": [
+        [
+          "FreightLock0-roof",
+          1,
+          -115.04,
+          3.3755,
+          0.6764,
+          0.141,
+          -0.7768,
+          0.6138
+        ],
+        [
+          "FreightLock0-seam",
+          1,
+          -78.9947,
+          -12.3421,
+          -4.5647,
+          -0.6663,
+          -0.7298,
+          0.1532
+        ],
+        [
+          "FreightLock0-wide",
+          1,
+          -110.7645,
+          12.2755,
+          19.1986,
+          -0.1752,
+          -0.6187,
+          -0.7659
+        ],
+        [
+          "FreightLock0-interior",
+          1,
+          -117.2851,
+          -15.6024,
+          -7.8388,
+          0.3212,
+          0.0456,
+          0.9459
+        ],
+        [
+          "FreightLock0-bed",
+          1,
+          -74.0781,
+          -41.9174,
+          -2.7282,
+          -0.1423,
+          -0.7523,
+          -0.6433
+        ],
+        [
+          "Observatory1-roof",
+          1,
+          128.2327,
+          -14.4499,
+          54.4742,
+          0.0871,
+          -0.7753,
+          -0.6256
+        ],
+        [
+          "Observatory1-seam",
+          1,
+          92.6628,
+          -21.0805,
+          46.6754,
+          0.6478,
+          -0.7564,
+          0.0906
+        ],
+        [
+          "Observatory1-wide",
+          1,
+          130.7289,
+          -5.5499,
+          35.6623,
+          -0.1029,
+          -0.6191,
+          0.7785
+        ],
+        [
+          "Observatory1-interior",
+          1,
+          127.7442,
+          -31.9184,
+          61.7708,
+          0.0136,
+          0.0533,
+          -0.9985
+        ],
+        [
+          "Observatory1-bed",
+          1,
+          88.7804,
+          -21.1351,
+          43.2764,
+          -0.0851,
+          -0.7526,
+          0.653
+        ],
+        [
+          "PumpWell2-roof",
+          1,
+          53.1299,
+          -24.6033,
+          -149.3493,
+          0.4095,
+          -0.7767,
+          0.4787
+        ],
+        [
+          "PumpWell2-seam",
+          1,
+          82.2026,
+          -32.6897,
+          -170.0922,
+          -0.5193,
+          -0.7314,
+          0.4419
+        ],
+        [
+          "PumpWell2-wide",
+          1,
+          65.3932,
+          -15.7033,
+          -134.839,
+          -0.5064,
+          -0.6187,
+          -0.6006
+        ],
+        [
+          "PumpWell2-interior",
+          1,
+          47.6546,
+          -43.6385,
+          -155.3648,
+          0.724,
+          0.0489,
+          0.6881
+        ],
+        [
+          "PumpWell2-bed",
+          1,
+          87.4412,
+          -32.1847,
+          -170.7245,
+          -0.422,
+          -0.7525,
+          -0.5056
+        ],
+        [
+          "FreightLock3-roof",
+          1,
+          -19.8574,
+          -26.0482,
+          118.9549,
+          0.1594,
+          -0.7761,
+          0.6101
+        ],
+        [
+          "FreightLock3-seam",
+          1,
+          14.1923,
+          -31.6242,
+          113.5461,
+          -0.5162,
+          -0.8466,
+          0.1295
+        ],
+        [
+          "FreightLock3-wide",
+          1,
+          -15.1969,
+          -17.1482,
+          137.3859,
+          -0.1896,
+          -0.6188,
+          -0.7623
+        ],
+        [
+          "FreightLock3-interior",
+          1,
+          -22.1906,
+          -43.9878,
+          110.638,
+          0.3408,
+          0.0463,
+          0.939
+        ],
+        [
+          "FreightLock3-bed",
+          1,
+          19.6474,
+          -21.4778,
+          115.1702,
+          -0.1546,
+          -0.7515,
+          -0.6414
+        ],
+        [
+          "PumpWell4-roof",
+          1,
+          -76.0645,
+          -33.947,
+          -134.3425,
+          0.5633,
+          -0.7741,
+          -0.289
+        ],
+        [
+          "PumpWell4-seam",
+          1,
+          -83.1651,
+          -38.8304,
+          -154.9181,
+          0.3138,
+          -0.7299,
+          0.6072
+        ],
+        [
+          "PumpWell4-wide",
+          1,
+          -59.1296,
+          -25.047,
+          -142.9559,
+          -0.6995,
+          -0.6193,
+          0.3566
+        ],
+        [
+          "PumpWell4-interior",
+          1,
+          -82.221,
+          -52.7739,
+          -130.7849,
+          0.8281,
+          0.0541,
+          -0.5579
+        ],
+        [
+          "PumpWell4-bed",
+          1,
+          -82.5762,
+          -36.5082,
+          -160.1583,
+          -0.5866,
+          -0.7528,
+          0.2986
+        ],
+        [
+          "open",
+          1,
+          35.9306,
+          -30.7764,
+          -54.3664,
+          -0.2285,
+          -0.7871,
+          0.5729
+        ],
+        [
+          "hull",
+          1,
+          19.9382,
+          12.6,
+          -11.9382,
+          -0.8364,
+          -0.4496,
+          0.3135
+        ],
+        [
+          "depth-II",
+          2,
+          39.0583,
+          -15.4,
+          -41.0456,
+          0.3061,
+          -0.4898,
+          -0.8163
+        ],
+        [
+          "returned",
+          1,
+          -115.04,
+          3.3755,
+          0.6764,
+          0.1417,
+          -0.7767,
+          0.6137
+        ]
+      ]
+    },
+    "baseline/dayB": {
+      "settings": {
+        "profile": "PC",
+        "pipeline": "PC_RPAsset",
+        "width": 2560,
+        "height": 1440,
+        "msaa": 1,
+        "renderScale": 1.0,
+        "vsync": 0
+      },
+      "geometry": [
+        "seed=-1480706813 hash=BD6A9A977AC745FC quality=PC resolution=2560x1440 night=False tuning=1,15",
+        "FreightLock0 origin=(-158.8376, -21.6526, 47.7884) yaw=96,92394 inRift=True top=(-160.7748, -7.8774, 48.4266) seam=(-156.9313, -19.9055, 80.0769) bed=(-155.8583, -33.3997, 88.9120)",
+        "PumpWell1 origin=(-73.8924, -44.4949, -146.9365) yaw=232,6786 inRift=False top=(-72.0594, -26.9550, -146.0420) seam=(-56.1597, -39.0194, -166.8971) bed=(-50.7638, -34.8350, -173.9749)",
+        "Observatory2 origin=(93.7574, -60.0836, 41.3225) yaw=358,4862 inRift=False top=(93.4104, -45.7388, 39.3126) seam=(60.7653, -52.7261, 38.4499) bed=(51.8684, -53.0535, 38.2148)"
+      ],
+      "cameras": [
+        [
+          "FreightLock0-roof",
+          1,
+          -157.8772,
+          -4.1774,
+          48.0831,
+          -0.6252,
+          -0.7768,
+          0.0759
+        ],
+        [
+          "FreightLock0-seam",
+          1,
+          -156.4718,
+          -15.1055,
+          84.5614,
+          -0.0817,
+          -0.7295,
+          -0.6791
+        ],
+        [
+          "FreightLock0-wide",
+          1,
+          -176.7552,
+          4.7226,
+          50.3792,
+          0.7802,
+          -0.6183,
+          -0.0949
+        ],
+        [
+          "FreightLock0-interior",
+          1,
+          -149.2396,
+          -20.7026,
+          46.6229,
+          -0.974,
+          0.0462,
+          0.2218
+        ],
+        [
+          "FreightLock0-bed",
+          1,
+          -158.8348,
+          -30.0997,
+          89.2826,
+          0.6575,
+          -0.7492,
+          -0.0802
+        ],
+        [
+          "PumpWell1-roof",
+          1,
+          -74.5243,
+          -23.255,
+          -147.9259,
+          0.5028,
+          -0.7747,
+          0.3835
+        ],
+        [
+          "PumpWell1-seam",
+          1,
+          -53.7669,
+          -33.9056,
+          -170.0905,
+          -0.3793,
+          -0.7883,
+          0.4844
+        ],
+        [
+          "PumpWell1-wide",
+          1,
+          -59.4067,
+          -14.355,
+          -136.4116,
+          -0.6246,
+          -0.6191,
+          -0.476
+        ],
+        [
+          "PumpWell1-interior",
+          1,
+          -80.6027,
+          -43.5449,
+          -152.0524,
+          0.8599,
+          0.0529,
+          0.5078
+        ],
+        [
+          "PumpWell1-bed",
+          1,
+          -48.5456,
+          -31.535,
+          -172.2824,
+          -0.5224,
+          -0.754,
+          -0.3983
+        ],
+        [
+          "Observatory2-roof",
+          1,
+          93.2039,
+          -42.0388,
+          42.304,
+          0.024,
+          -0.7769,
+          -0.6292
+        ],
+        [
+          "Observatory2-seam",
+          1,
+          56.1637,
+          -47.926,
+          38.3491,
+          0.6853,
+          -0.7281,
+          0.0175
+        ],
+        [
+          "Observatory2-wide",
+          1,
+          93.7109,
+          -33.1388,
+          23.3193,
+          -0.019,
+          -0.6187,
+          0.7854
+        ],
+        [
+          "Observatory2-interior",
+          1,
+          93.5286,
+          -59.1336,
+          49.9803,
+          -0.0883,
+          0.0515,
+          -0.9948
+        ],
+        [
+          "Observatory2-bed",
+          1,
+          51.8471,
+          -49.7535,
+          35.3353,
+          -0.0141,
+          -0.7515,
+          0.6595
+        ],
+        [
+          "open",
+          1,
+          23.8425,
+          -22.228,
+          -48.4931,
+          -0.2228,
+          -0.7856,
+          0.5773
+        ],
+        [
+          "hull",
+          1,
+          19.8793,
+          12.6,
+          -11.9822,
+          -0.8363,
+          -0.4497,
+          0.3137
+        ],
+        [
+          "depth-II",
+          2,
+          39.0583,
+          -15.4,
+          -41.0456,
+          0.3061,
+          -0.4898,
+          -0.8163
+        ],
+        [
+          "returned",
+          1,
+          -157.8772,
+          -4.1774,
+          48.0831,
+          -0.6252,
+          -0.7768,
+          0.0759
+        ]
+      ]
+    },
+    "finalqa/dayB": {
+      "settings": {
+        "profile": "PC",
+        "pipeline": "PC_RPAsset",
+        "width": 2560,
+        "height": 1440,
+        "msaa": 1,
+        "renderScale": 1.0,
+        "vsync": 0
+      },
+      "geometry": [
+        "seed=-1480706813 hash=BD6A9A977AC745FC quality=PC resolution=2560x1440 night=False tuning=1,15",
+        "FreightLock0 origin=(-158.8376, -21.6526, 47.7884) yaw=96,92394 inRift=True top=(-160.7748, -7.8774, 48.4266) seam=(-156.9313, -19.9055, 80.0769) bed=(-155.8583, -33.3997, 88.9120)",
+        "PumpWell1 origin=(-73.8924, -44.4949, -146.9365) yaw=232,6786 inRift=False top=(-72.0594, -26.9550, -146.0420) seam=(-56.1597, -39.0194, -166.8971) bed=(-50.7638, -34.8350, -173.9749)",
+        "Observatory2 origin=(93.7574, -60.0836, 41.3225) yaw=358,4862 inRift=False top=(93.4104, -45.7388, 39.3126) seam=(60.7653, -52.7261, 38.4499) bed=(51.8684, -53.0535, 38.2148)"
+      ],
+      "cameras": [
+        [
+          "FreightLock0-roof",
+          1,
+          -157.8772,
+          -4.1774,
+          48.0831,
+          -0.6252,
+          -0.7768,
+          0.0759
+        ],
+        [
+          "FreightLock0-seam",
+          1,
+          -156.4694,
+          -15.1055,
+          84.5609,
+          -0.0824,
+          -0.7295,
+          -0.679
+        ],
+        [
+          "FreightLock0-wide",
+          1,
+          -176.7552,
+          4.7226,
+          50.3792,
+          0.7802,
+          -0.6183,
+          -0.0949
+        ],
+        [
+          "FreightLock0-interior",
+          1,
+          -149.2396,
+          -20.7026,
+          46.6229,
+          -0.974,
+          0.0462,
+          0.2218
+        ],
+        [
+          "FreightLock0-bed",
+          1,
+          -158.8348,
+          -30.0997,
+          89.2826,
+          0.6575,
+          -0.7492,
+          -0.0802
+        ],
+        [
+          "PumpWell1-roof",
+          1,
+          -74.5243,
+          -23.255,
+          -147.9259,
+          0.5025,
+          -0.775,
+          0.3833
+        ],
+        [
+          "PumpWell1-seam",
+          1,
+          -53.7689,
+          -33.9056,
+          -170.0919,
+          -0.379,
+          -0.7883,
+          0.4847
+        ],
+        [
+          "PumpWell1-wide",
+          1,
+          -59.4085,
+          -14.355,
+          -136.4133,
+          -0.6246,
+          -0.6192,
+          -0.476
+        ],
+        [
+          "PumpWell1-interior",
+          1,
+          -80.6027,
+          -43.5449,
+          -152.0524,
+          0.8599,
+          0.0529,
+          0.5078
+        ],
+        [
+          "PumpWell1-bed",
+          1,
+          -48.5376,
+          -31.535,
+          -172.2764,
+          -0.5231,
+          -0.7531,
+          -0.3989
+        ],
+        [
+          "Observatory2-roof",
+          1,
+          93.2238,
+          -42.0388,
+          42.3052,
+          0.0214,
+          -0.7768,
+          -0.6294
+        ],
+        [
+          "Observatory2-seam",
+          1,
+          56.1637,
+          -47.926,
+          38.3491,
+          0.6853,
+          -0.7281,
+          0.0175
+        ],
+        [
+          "Observatory2-wide",
+          1,
+          93.7258,
+          -33.1388,
+          23.3192,
+          -0.0197,
+          -0.6187,
+          0.7854
+        ],
+        [
+          "Observatory2-interior",
+          1,
+          93.5286,
+          -59.1336,
+          49.9803,
+          -0.0883,
+          0.0515,
+          -0.9948
+        ],
+        [
+          "Observatory2-bed",
+          1,
+          51.8446,
+          -49.7535,
+          35.3358,
+          -0.0135,
+          -0.7516,
+          0.6595
+        ],
+        [
+          "open",
+          1,
+          23.8496,
+          -22.228,
+          -48.4934,
+          -0.2243,
+          -0.7853,
+          0.5771
+        ],
+        [
+          "hull",
+          1,
+          19.8827,
+          12.6,
+          -11.9827,
+          -0.8363,
+          -0.4496,
+          0.3137
+        ],
+        [
+          "depth-II",
+          2,
+          39.0583,
+          -15.4,
+          -41.0456,
+          0.3061,
+          -0.4898,
+          -0.8163
+        ],
+        [
+          "returned",
+          1,
+          -157.8748,
+          -4.1774,
+          48.0825,
+          -0.6252,
+          -0.7768,
+          0.0759
+        ]
+      ]
+    },
+    "finalqa/nightA": {
+      "settings": {
+        "profile": "PC",
+        "pipeline": "PC_RPAsset",
+        "width": 2560,
+        "height": 1440,
+        "msaa": 1,
+        "renderScale": 1.0,
+        "vsync": 0
+      },
+      "geometry": [
+        "seed=424242 hash=434E42D234FED8BF quality=PC resolution=2560x1440 night=True tuning=1,15",
+        "FreightLock0 origin=(-115.0894, -16.5524, 1.7208) yaw=192,9354 inRift=False top=(-114.2519, -0.3245, 3.5805) seam=(-83.2602, -17.1421, -3.5377) bed=(-74.5860, -45.2174, -5.5300)",
+        "Observatory1 origin=(128.8498, -32.8684, 53.4800) yaw=352,4041 inRift=False top=(128.7177, -18.1499, 51.4447) seam=(97.2858, -26.4434, 47.2531) bed=(88.4639, -24.4351, 46.0766)",
+        "PumpWell2 origin=(53.5510, -44.5885, -148.3899) yaw=220,2099 inRift=False top=(55.1476, -28.3033, -147.1208) seam=(78.9144, -37.4898, -167.2122) bed=(85.7112, -35.4847, -172.9580)",
+        "FreightLock3 origin=(-19.8453, -44.9378, 120.0150) yaw=-165,9575 inRift=True top=(-18.9719, -29.7482, 121.8582) seam=(10.4554, -37.9148, 114.4979) bed=(19.0895, -24.7778, 112.3384)",
+        "PumpWell4 origin=(-74.8812, -53.7239, -134.5329) yaw=297,0511 inRift=False top=(-73.2819, -37.6470, -135.7987) seam=(-81.0350, -43.6304, -150.9816) bed=(-85.0826, -39.8082, -158.9079)"
+      ],
+      "cameras": [
+        [
+          "FreightLock0-roof",
+          1,
+          -115.04,
+          3.3755,
+          0.6764,
+          0.1417,
+          -0.7767,
+          0.6137
+        ],
+        [
+          "FreightLock0-seam",
+          1,
+          -78.9947,
+          -12.3421,
+          -4.5647,
+          -0.6663,
+          -0.7298,
+          0.1532
+        ],
+        [
+          "FreightLock0-wide",
+          1,
+          -110.7645,
+          12.2755,
+          19.1986,
+          -0.1752,
+          -0.6187,
+          -0.7659
+        ],
+        [
+          "FreightLock0-interior",
+          1,
+          -117.2851,
+          -15.6024,
+          -7.8388,
+          0.3212,
+          0.0456,
+          0.9459
+        ],
+        [
+          "FreightLock0-bed",
+          1,
+          -74.0781,
+          -41.9174,
+          -2.7282,
+          -0.1423,
+          -0.7523,
+          -0.6433
+        ],
+        [
+          "Observatory1-roof",
+          1,
+          128.2369,
+          -14.4499,
+          54.4716,
+          0.0866,
+          -0.7754,
+          -0.6254
+        ],
+        [
+          "Observatory1-seam",
+          1,
+          92.6628,
+          -21.0805,
+          46.6754,
+          0.6478,
+          -0.7564,
+          0.0906
+        ],
+        [
+          "Observatory1-wide",
+          1,
+          130.7313,
+          -5.5499,
+          35.6604,
+          -0.1028,
+          -0.6191,
+          0.7785
+        ],
+        [
+          "Observatory1-interior",
+          1,
+          127.7442,
+          -31.9184,
+          61.7708,
+          0.0136,
+          0.0533,
+          -0.9985
+        ],
+        [
+          "Observatory1-bed",
+          1,
+          88.7804,
+          -21.1351,
+          43.2764,
+          -0.0848,
+          -0.7528,
+          0.6528
+        ],
+        [
+          "PumpWell2-roof",
+          1,
+          53.1319,
+          -24.6033,
+          -149.3508,
+          0.4095,
+          -0.7767,
+          0.4787
+        ],
+        [
+          "PumpWell2-seam",
+          1,
+          82.2061,
+          -32.6897,
+          -170.0928,
+          -0.5193,
+          -0.7314,
+          0.4419
+        ],
+        [
+          "PumpWell2-wide",
+          1,
+          65.3952,
+          -15.7033,
+          -134.8405,
+          -0.5064,
+          -0.6187,
+          -0.6006
+        ],
+        [
+          "PumpWell2-interior",
+          1,
+          47.6546,
+          -43.6385,
+          -155.3648,
+          0.724,
+          0.0489,
+          0.6881
+        ],
+        [
+          "PumpWell2-bed",
+          1,
+          87.4412,
+          -32.1847,
+          -170.7245,
+          -0.4214,
+          -0.7527,
+          -0.5059
+        ],
+        [
+          "FreightLock3-roof",
+          1,
+          -19.8431,
+          -26.0482,
+          118.9542,
+          0.158,
+          -0.7762,
+          0.6103
+        ],
+        [
+          "FreightLock3-seam",
+          1,
+          14.1952,
+          -31.6242,
+          113.5458,
+          -0.5162,
+          -0.8466,
+          0.1295
+        ],
+        [
+          "FreightLock3-wide",
+          1,
+          -15.1919,
+          -17.1482,
+          137.3857,
+          -0.1897,
+          -0.6188,
+          -0.7623
+        ],
+        [
+          "FreightLock3-interior",
+          1,
+          -22.1906,
+          -43.9878,
+          110.638,
+          0.3408,
+          0.0463,
+          0.939
+        ],
+        [
+          "FreightLock3-bed",
+          1,
+          19.6545,
+          -21.4778,
+          115.1693,
+          -0.1554,
+          -0.7514,
+          -0.6412
+        ],
+        [
+          "PumpWell4-roof",
+          1,
+          -76.0748,
+          -33.947,
+          -134.3339,
+          0.565,
+          -0.7721,
+          -0.2909
+        ],
+        [
+          "PumpWell4-seam",
+          1,
+          -83.1708,
+          -38.8304,
+          -154.9132,
+          0.3153,
+          -0.7301,
+          0.6062
+        ],
+        [
+          "PumpWell4-wide",
+          1,
+          -59.1273,
+          -25.047,
+          -142.9587,
+          -0.6995,
+          -0.6194,
+          0.3565
+        ],
+        [
+          "PumpWell4-interior",
+          1,
+          -82.221,
+          -52.7739,
+          -130.7849,
+          0.8281,
+          0.0541,
+          -0.5579
+        ],
+        [
+          "PumpWell4-bed",
+          1,
+          -82.5818,
+          -36.5082,
+          -160.1533,
+          -0.5856,
+          -0.7542,
+          0.2972
+        ],
+        [
+          "open",
+          1,
+          35.9323,
+          -30.7764,
+          -54.3696,
+          -0.2282,
+          -0.7875,
+          0.5724
+        ],
+        [
+          "hull",
+          1,
+          19.9382,
+          12.6,
+          -11.9382,
+          -0.8364,
+          -0.4496,
+          0.3135
+        ],
+        [
+          "depth-II",
+          2,
+          39.0583,
+          -15.4,
+          -41.0456,
+          0.3061,
+          -0.4898,
+          -0.8163
+        ],
+        [
+          "returned",
+          1,
+          -115.04,
+          3.3755,
+          0.6764,
+          0.1417,
+          -0.7767,
+          0.6137
+        ]
+      ]
+    },
+    "finalqa/alarmA": {
+      "settings": {
+        "profile": "PC",
+        "pipeline": "PC_RPAsset",
+        "width": 2560,
+        "height": 1440,
+        "msaa": 1,
+        "renderScale": 1.0,
+        "vsync": 0
+      },
+      "geometry": [
+        "seed=424242 hash=434E42D234FED8BF quality=PC resolution=2560x1440 night=False tuning=1,15",
+        "FreightLock0 origin=(-115.0894, -16.5524, 1.7208) yaw=192,9354 inRift=False top=(-114.2519, -0.3245, 3.5805) seam=(-83.2602, -17.1421, -3.5377) bed=(-74.5860, -45.2174, -5.5300)",
+        "Observatory1 origin=(128.8498, -32.8684, 53.4800) yaw=352,4041 inRift=False top=(128.7177, -18.1499, 51.4447) seam=(97.2858, -26.4434, 47.2531) bed=(88.4639, -24.4351, 46.0766)",
+        "PumpWell2 origin=(53.5510, -44.5885, -148.3899) yaw=220,2099 inRift=False top=(55.1476, -28.3033, -147.1208) seam=(78.9144, -37.4898, -167.2122) bed=(85.7112, -35.4847, -172.9580)",
+        "FreightLock3 origin=(-19.8453, -44.9378, 120.0150) yaw=-165,9575 inRift=True top=(-18.9719, -29.7482, 121.8582) seam=(10.4554, -37.9148, 114.4979) bed=(19.0895, -24.7778, 112.3384)",
+        "PumpWell4 origin=(-74.8812, -53.7239, -134.5329) yaw=297,0511 inRift=False top=(-73.2819, -37.6470, -135.7987) seam=(-81.0350, -43.6304, -150.9816) bed=(-85.0826, -39.8082, -158.9079)"
+      ],
+      "cameras": [
+        [
+          "FreightLock0-roof",
+          1,
+          -115.04,
+          3.3755,
+          0.6764,
+          0.141,
+          -0.7768,
+          0.6138
+        ],
+        [
+          "FreightLock0-seam",
+          1,
+          -78.9947,
+          -12.3421,
+          -4.5647,
+          -0.6663,
+          -0.7298,
+          0.1532
+        ],
+        [
+          "FreightLock0-wide",
+          1,
+          -110.7621,
+          12.2755,
+          19.198,
+          -0.1753,
+          -0.6187,
+          -0.7658
+        ],
+        [
+          "FreightLock0-interior",
+          1,
+          -117.2851,
+          -15.6024,
+          -7.8388,
+          0.3212,
+          0.0456,
+          0.9459
+        ],
+        [
+          "FreightLock0-bed",
+          1,
+          -74.0781,
+          -41.9174,
+          -2.7282,
+          -0.1431,
+          -0.7521,
+          -0.6433
+        ],
+        [
+          "Observatory1-roof",
+          1,
+          128.2411,
+          -14.4499,
+          54.4689,
+          0.0854,
+          -0.7759,
+          -0.625
+        ],
+        [
+          "Observatory1-seam",
+          1,
+          92.6661,
+          -21.0822,
+          46.6716,
+          0.6476,
+          -0.7565,
+          0.0912
+        ],
+        [
+          "Observatory1-wide",
+          1,
+          130.7363,
+          -5.5499,
+          35.6567,
+          -0.1032,
+          -0.619,
+          0.7786
+        ],
+        [
+          "Observatory1-interior",
+          1,
+          127.7442,
+          -31.9184,
+          61.7708,
+          0.0136,
+          0.0533,
+          -0.9985
+        ],
+        [
+          "Observatory1-bed",
+          1,
+          88.7804,
+          -21.1351,
+          43.2764,
+          -0.0851,
+          -0.7526,
+          0.653
+        ],
+        [
+          "PumpWell2-roof",
+          1,
+          53.1358,
+          -24.6033,
+          -149.3538,
+          0.4086,
+          -0.7767,
+          0.4793
+        ],
+        [
+          "PumpWell2-seam",
+          1,
+          82.2132,
+          -32.6897,
+          -170.0941,
+          -0.5201,
+          -0.7309,
+          0.4418
+        ],
+        [
+          "PumpWell2-wide",
+          1,
+          65.3992,
+          -15.7033,
+          -134.8435,
+          -0.5066,
+          -0.6187,
+          -0.6004
+        ],
+        [
+          "PumpWell2-interior",
+          1,
+          47.6546,
+          -43.6385,
+          -155.3648,
+          0.724,
+          0.0489,
+          0.6881
+        ],
+        [
+          "PumpWell2-bed",
+          1,
+          87.4412,
+          -32.1847,
+          -170.7245,
+          -0.422,
+          -0.7525,
+          -0.5056
+        ],
+        [
+          "FreightLock3-roof",
+          1,
+          -19.8431,
+          -26.0482,
+          118.9542,
+          0.1572,
+          -0.7763,
+          0.6104
+        ],
+        [
+          "FreightLock3-seam",
+          1,
+          14.2009,
+          -31.6242,
+          113.5452,
+          -0.517,
+          -0.8461,
+          0.1296
+        ],
+        [
+          "FreightLock3-wide",
+          1,
+          -15.1869,
+          -17.1482,
+          137.3854,
+          -0.19,
+          -0.6187,
+          -0.7623
+        ],
+        [
+          "FreightLock3-interior",
+          1,
+          -22.1906,
+          -43.9878,
+          110.638,
+          0.3408,
+          0.0463,
+          0.939
+        ],
+        [
+          "FreightLock3-bed",
+          1,
+          19.6545,
+          -21.4778,
+          115.1693,
+          -0.1554,
+          -0.7514,
+          -0.6412
+        ],
+        [
+          "PumpWell4-roof",
+          1,
+          -76.0567,
+          -33.947,
+          -134.3489,
+          0.5627,
+          -0.7747,
+          -0.2884
+        ],
+        [
+          "PumpWell4-seam",
+          1,
+          -83.1556,
+          -38.8304,
+          -154.9262,
+          0.3129,
+          -0.7298,
+          0.6079
+        ],
+        [
+          "PumpWell4-wide",
+          1,
+          -59.1205,
+          -25.047,
+          -142.967,
+          -0.6996,
+          -0.6192,
+          0.3567
+        ],
+        [
+          "PumpWell4-interior",
+          1,
+          -82.221,
+          -52.7739,
+          -130.7849,
+          0.8281,
+          0.0541,
+          -0.5579
+        ],
+        [
+          "PumpWell4-bed",
+          1,
+          -82.5743,
+          -36.5082,
+          -160.1599,
+          -0.5866,
+          -0.7528,
+          0.2986
+        ],
+        [
+          "open",
+          1,
+          35.9356,
+          -30.7764,
+          -54.3759,
+          -0.229,
+          -0.7863,
+          0.5738
+        ],
+        [
+          "hull",
+          1,
+          19.9382,
+          12.6,
+          -11.9382,
+          -0.8364,
+          -0.4496,
+          0.3135
+        ],
+        [
+          "depth-II",
+          2,
+          39.0583,
+          -15.4,
+          -41.0456,
+          0.3061,
+          -0.4898,
+          -0.8163
+        ],
+        [
+          "returned",
+          1,
+          -115.04,
+          3.3755,
+          0.6764,
+          0.141,
+          -0.7768,
+          0.6138
+        ]
+      ]
+    }
+  },
+  "runs": {
+    "game/fixed-old": [
+      {
+        "clock_mhz_range": [
+          630.0,
+          2760.0
+        ],
+        "other_players_seen": 0,
+        "marks": [
+          {
+            "name": "FreightLock0-roof",
+            "samples": 179,
+            "eye": {
+              "x": -115.03646850585938,
+              "y": 3.3754849433898926,
+              "z": 0.675825834274292
+            },
+            "dir": {
+              "x": 0.1409837305545807,
+              "y": -0.7767558693885803,
+              "z": 0.6138191223144531
+            },
+            "cpuMedianMs": 2.1712,
+            "cpuP95Ms": 2.9974,
+            "gpuMedianMs": 2.1248,
+            "gpuP95Ms": 2.767872,
+            "gameMedianMs": 2.165699999999049,
+            "gameP95Ms": 3.780100000000175,
+            "drawCalls": 587,
+            "setPassCalls": 78,
+            "renderedTriangles": 776713,
+            "materials": 338,
+            "workingSetMiB": 1124.2,
+            "privateMiB": 1773.1
+          },
+          {
+            "name": "open",
+            "samples": 176,
+            "eye": {
+              "x": 35.945491790771484,
+              "y": -30.776399612426758,
+              "z": -54.39501190185547
+            },
+            "dir": {
+              "x": -0.23057177662849426,
+              "y": -0.7839429974555969,
+              "z": 0.5764286518096924
+            },
+            "cpuMedianMs": 2.2251,
+            "cpuP95Ms": 4.6594,
+            "gpuMedianMs": 2.178048,
+            "gpuP95Ms": 2.796544,
+            "gameMedianMs": 2.223000000000752,
+            "gameP95Ms": 5.007000000000872,
+            "drawCalls": 1118,
+            "setPassCalls": 90,
+            "renderedTriangles": 553282,
+            "materials": 338,
+            "workingSetMiB": 1127.7,
+            "privateMiB": 1773.5
+          }
+        ]
+      },
+      {
+        "clock_mhz_range": [
+          2505.0,
+          2760.0
+        ],
+        "other_players_seen": 1,
+        "marks": [
+          {
+            "name": "FreightLock0-roof",
+            "samples": 177,
+            "eye": {
+              "x": -115.03646850585938,
+              "y": 3.3754849433898926,
+              "z": 0.675825834274292
+            },
+            "dir": {
+              "x": 0.1409837305545807,
+              "y": -0.7767558693885803,
+              "z": 0.6138191223144531
+            },
+            "cpuMedianMs": 2.5618,
+            "cpuP95Ms": 5.1203,
+            "gpuMedianMs": 2.372608,
+            "gpuP95Ms": 3.544064,
+            "gameMedianMs": 2.445899999999668,
+            "gameP95Ms": 5.418399999999934,
+            "drawCalls": 587,
+            "setPassCalls": 76,
+            "renderedTriangles": 776498,
+            "materials": 339,
+            "workingSetMiB": 1116.4,
+            "privateMiB": 1769.3
+          },
+          {
+            "name": "open",
+            "samples": 178,
+            "eye": {
+              "x": 35.945491790771484,
+              "y": -30.776399612426758,
+              "z": -54.39501190185547
+            },
+            "dir": {
+              "x": -0.2303083837032318,
+              "y": -0.7843436002731323,
+              "z": 0.5759890675544739
+            },
+            "cpuMedianMs": 2.2084,
+            "cpuP95Ms": 4.1178,
+            "gpuMedianMs": 2.134016,
+            "gpuP95Ms": 2.869248,
+            "gameMedianMs": 2.194400000000485,
+            "gameP95Ms": 4.3811999999974205,
+            "drawCalls": 1122,
+            "setPassCalls": 95,
+            "renderedTriangles": 560945,
+            "materials": 339,
+            "workingSetMiB": 1161.5,
+            "privateMiB": 1914.8
+          }
+        ]
+      },
+      {
+        "clock_mhz_range": [
+          2505.0,
+          2760.0
+        ],
+        "other_players_seen": 2,
+        "marks": [
+          {
+            "name": "FreightLock0-roof",
+            "samples": 176,
+            "eye": {
+              "x": -115.04000091552734,
+              "y": 3.3754849433898926,
+              "z": 0.676427960395813
+            },
+            "dir": {
+              "x": 0.1409837305545807,
+              "y": -0.7767558693885803,
+              "z": 0.6138191223144531
+            },
+            "cpuMedianMs": 3.1149,
+            "cpuP95Ms": 6.3677,
+            "gpuMedianMs": 2.546688,
+            "gpuP95Ms": 6.3744,
+            "gameMedianMs": 2.98039999999844,
+            "gameP95Ms": 7.422299999999993,
+            "drawCalls": 580,
+            "setPassCalls": 76,
+            "renderedTriangles": 774497,
+            "materials": 338,
+            "workingSetMiB": 1099.3,
+            "privateMiB": 1751.7
+          },
+          {
+            "name": "open",
+            "samples": 178,
+            "eye": {
+              "x": 35.94384002685547,
+              "y": -30.776399612426758,
+              "z": -54.39183044433594
+            },
+            "dir": {
+              "x": -0.2303083837032318,
+              "y": -0.7843436002731323,
+              "z": 0.5759890675544739
+            },
+            "cpuMedianMs": 2.1683,
+            "cpuP95Ms": 4.362,
+            "gpuMedianMs": 2.081792,
+            "gpuP95Ms": 2.727936,
+            "gameMedianMs": 2.133600000000513,
+            "gameP95Ms": 4.677799999999621,
+            "drawCalls": 1122,
+            "setPassCalls": 94,
+            "renderedTriangles": 548925,
+            "materials": 338,
+            "workingSetMiB": 1107.4,
+            "privateMiB": 1773.5
+          }
+        ]
+      }
+    ],
+    "game/fixed-new": [
+      {
+        "clock_mhz_range": [
+          465.0,
+          2760.0
+        ],
+        "other_players_seen": 0,
+        "marks": [
+          {
+            "name": "FreightLock0-roof",
+            "samples": 165,
+            "eye": {
+              "x": -115.04000091552734,
+              "y": 3.3754849433898926,
+              "z": 0.676427960395813
+            },
+            "dir": {
+              "x": 0.14172135293483734,
+              "y": -0.7767341732978821,
+              "z": 0.613676905632019
+            },
+            "cpuMedianMs": 3.1992,
+            "cpuP95Ms": 32.7813,
+            "gpuMedianMs": 2.842624,
+            "gpuP95Ms": 9.73824,
+            "gameMedianMs": 3.2128000000000156,
+            "gameP95Ms": 32.7844000000006,
+            "drawCalls": 587,
+            "setPassCalls": 80,
+            "renderedTriangles": 799661,
+            "materials": 339,
+            "workingSetMiB": 1102.0,
+            "privateMiB": 1758.1
+          },
+          {
+            "name": "open",
+            "samples": 179,
+            "eye": {
+              "x": 35.945491790771484,
+              "y": -30.776399612426758,
+              "z": -54.39501190185547
+            },
+            "dir": {
+              "x": -0.23057177662849426,
+              "y": -0.7839429974555969,
+              "z": 0.5764286518096924
+            },
+            "cpuMedianMs": 2.3135,
+            "cpuP95Ms": 4.4353,
+            "gpuMedianMs": 2.285568,
+            "gpuP95Ms": 2.886656,
+            "gameMedianMs": 2.241900000001351,
+            "gameP95Ms": 4.891799999999336,
+            "drawCalls": 1125,
+            "setPassCalls": 93,
+            "renderedTriangles": 562335,
+            "materials": 338,
+            "workingSetMiB": 1156.0,
+            "privateMiB": 1836.0
+          }
+        ]
+      },
+      {
+        "clock_mhz_range": [
+          600.0,
+          2760.0
+        ],
+        "other_players_seen": 1,
+        "marks": [
+          {
+            "name": "FreightLock0-roof",
+            "samples": 176,
+            "eye": {
+              "x": -115.04000091552734,
+              "y": 3.3754849433898926,
+              "z": 0.676427960395813
+            },
+            "dir": {
+              "x": 0.14172135293483734,
+              "y": -0.7767341732978821,
+              "z": 0.613676905632019
+            },
+            "cpuMedianMs": 2.7491,
+            "cpuP95Ms": 4.3322,
+            "gpuMedianMs": 2.62656,
+            "gpuP95Ms": 3.571712,
+            "gameMedianMs": 2.750299999998873,
+            "gameP95Ms": 4.802800000000218,
+            "drawCalls": 582,
+            "setPassCalls": 78,
+            "renderedTriangles": 795885,
+            "materials": 338,
+            "workingSetMiB": 1119.2,
+            "privateMiB": 1764.7
+          },
+          {
+            "name": "open",
+            "samples": 179,
+            "eye": {
+              "x": 35.94384002685547,
+              "y": -30.776399612426758,
+              "z": -54.39183044433594
+            },
+            "dir": {
+              "x": -0.2303083837032318,
+              "y": -0.7843436002731323,
+              "z": 0.5759890675544739
+            },
+            "cpuMedianMs": 2.3268,
+            "cpuP95Ms": 4.4021,
+            "gpuMedianMs": 2.292736,
+            "gpuP95Ms": 2.895872,
+            "gameMedianMs": 2.2753000000008683,
+            "gameP95Ms": 4.892000000001673,
+            "drawCalls": 1127,
+            "setPassCalls": 99,
+            "renderedTriangles": 576297,
+            "materials": 338,
+            "workingSetMiB": 1165.3,
+            "privateMiB": 1887.8
+          }
+        ]
+      },
+      {
+        "clock_mhz_range": [
+          1440.0,
+          2760.0
+        ],
+        "other_players_seen": 2,
+        "marks": [
+          {
+            "name": "FreightLock0-roof",
+            "samples": 175,
+            "eye": {
+              "x": -115.04000091552734,
+              "y": 3.3754849433898926,
+              "z": 0.676427960395813
+            },
+            "dir": {
+              "x": 0.1409837305545807,
+              "y": -0.7767558693885803,
+              "z": 0.6138191223144531
+            },
+            "cpuMedianMs": 3.08,
+            "cpuP95Ms": 6.4034,
+            "gpuMedianMs": 2.640896,
+            "gpuP95Ms": 6.40512,
+            "gameMedianMs": 3.071300000000221,
+            "gameP95Ms": 7.654200000001055,
+            "drawCalls": 586,
+            "setPassCalls": 76,
+            "renderedTriangles": 804707,
+            "materials": 339,
+            "workingSetMiB": 1024.5,
+            "privateMiB": 1772.8
+          },
+          {
+            "name": "open",
+            "samples": 176,
+            "eye": {
+              "x": 35.94384002685547,
+              "y": -30.776399612426758,
+              "z": -54.39183044433594
+            },
+            "dir": {
+              "x": -0.2303083837032318,
+              "y": -0.7843436002731323,
+              "z": 0.5759890675544739
+            },
+            "cpuMedianMs": 3.3125,
+            "cpuP95Ms": 6.4651,
+            "gpuMedianMs": 2.670592,
+            "gpuP95Ms": 6.404096,
+            "gameMedianMs": 3.197499999998854,
+            "gameP95Ms": 8.15640000000073,
+            "drawCalls": 1129,
+            "setPassCalls": 91,
+            "renderedTriangles": 562777,
+            "materials": 339,
+            "workingSetMiB": 1058.0,
+            "privateMiB": 1854.8
+          }
+        ]
+      }
+    ],
+    "native/fixed-old": [
+      {
+        "clock_mhz_range": [
+          495.0,
+          2760.0
+        ],
+        "other_players_seen": 2,
+        "marks": [
+          {
+            "name": "FreightLock0-roof",
+            "samples": 503,
+            "eye": {
+              "x": -115.04000091552734,
+              "y": 3.3754849433898926,
+              "z": 0.676427960395813
+            },
+            "dir": {
+              "x": 0.14172135293483734,
+              "y": -0.7767341732978821,
+              "z": 0.613676905632019
+            },
+            "cpuMedianMs": 0.8758,
+            "cpuP95Ms": 1.2235,
+            "gpuMedianMs": 2.362368,
+            "gpuP95Ms": 3.006464,
+            "gameMedianMs": 2.52970000000019,
+            "gameP95Ms": 4.260500000000889,
+            "drawCalls": 585,
+            "setPassCalls": 77,
+            "renderedTriangles": 774561,
+            "materials": 338,
+            "workingSetMiB": 1046.8,
+            "privateMiB": 1860.7
+          },
+          {
+            "name": "open",
+            "samples": 520,
+            "eye": {
+              "x": 35.945491790771484,
+              "y": -30.776399612426758,
+              "z": -54.39501190185547
+            },
+            "dir": {
+              "x": -0.2303083837032318,
+              "y": -0.7843436002731323,
+              "z": 0.5759890675544739
+            },
+            "cpuMedianMs": 0.936,
+            "cpuP95Ms": 1.1927,
+            "gpuMedianMs": 2.192384,
+            "gpuP95Ms": 2.920448,
+            "gameMedianMs": 2.532799999997337,
+            "gameP95Ms": 6.40210000000252,
+            "drawCalls": 1124,
+            "setPassCalls": 91,
+            "renderedTriangles": 538482,
+            "materials": 339,
+            "workingSetMiB": 1035.1,
+            "privateMiB": 1877.2
+          }
+        ]
+      },
+      {
+        "clock_mhz_range": [
+          615.0,
+          2760.0
+        ],
+        "other_players_seen": 0,
+        "marks": [
+          {
+            "name": "FreightLock0-roof",
+            "samples": 441,
+            "eye": {
+              "x": -115.03646850585938,
+              "y": 3.3754849433898926,
+              "z": 0.675825834274292
+            },
+            "dir": {
+              "x": 0.1409837305545807,
+              "y": -0.7767558693885803,
+              "z": 0.6138191223144531
+            },
+            "cpuMedianMs": 0.8745,
+            "cpuP95Ms": 1.3582,
+            "gpuMedianMs": 2.185216,
+            "gpuP95Ms": 2.824192,
+            "gameMedianMs": 2.652599999999339,
+            "gameP95Ms": 4.295099999998442,
+            "drawCalls": 582,
+            "setPassCalls": 78,
+            "renderedTriangles": 776541,
+            "materials": 337,
+            "workingSetMiB": 1108.3,
+            "privateMiB": 1858.5
+          },
+          {
+            "name": "open",
+            "samples": 542,
+            "eye": {
+              "x": 35.945491790771484,
+              "y": -30.776399612426758,
+              "z": -54.39501190185547
+            },
+            "dir": {
+              "x": -0.2303083837032318,
+              "y": -0.7843436002731323,
+              "z": 0.5759890675544739
+            },
+            "cpuMedianMs": 0.8844,
+            "cpuP95Ms": 1.1334,
+            "gpuMedianMs": 1.980416,
+            "gpuP95Ms": 2.624512,
+            "gameMedianMs": 2.198100000001091,
+            "gameP95Ms": 5.510799999999705,
+            "drawCalls": 1119,
+            "setPassCalls": 97,
+            "renderedTriangles": 545617,
+            "materials": 338,
+            "workingSetMiB": 1128.1,
+            "privateMiB": 1843.8
+          }
+        ]
+      },
+      {
+        "clock_mhz_range": [
+          480.0,
+          2760.0
+        ],
+        "other_players_seen": 1,
+        "marks": [
+          {
+            "name": "FreightLock0-roof",
+            "samples": 561,
+            "eye": {
+              "x": -115.04000091552734,
+              "y": 3.3754849433898926,
+              "z": 0.676427960395813
+            },
+            "dir": {
+              "x": 0.1409837305545807,
+              "y": -0.7767558693885803,
+              "z": 0.6138191223144531
+            },
+            "cpuMedianMs": 0.7775,
+            "cpuP95Ms": 1.0707,
+            "gpuMedianMs": 2.167808,
+            "gpuP95Ms": 2.765824,
+            "gameMedianMs": 2.201100000000622,
+            "gameP95Ms": 3.8573999999993447,
+            "drawCalls": 588,
+            "setPassCalls": 76,
+            "renderedTriangles": 776576,
+            "materials": 338,
+            "workingSetMiB": 1135.8,
+            "privateMiB": 1845.4
+          },
+          {
+            "name": "open",
+            "samples": 512,
+            "eye": {
+              "x": 35.945491790771484,
+              "y": -30.776399612426758,
+              "z": -54.39501190185547
+            },
+            "dir": {
+              "x": -0.23057177662849426,
+              "y": -0.7839429974555969,
+              "z": 0.5764286518096924
+            },
+            "cpuMedianMs": 0.9431,
+            "cpuP95Ms": 1.379,
+            "gpuMedianMs": 1.999872,
+            "gpuP95Ms": 4.517888,
+            "gameMedianMs": 2.23890000000182,
+            "gameP95Ms": 5.568999999997715,
+            "drawCalls": 1124,
+            "setPassCalls": 92,
+            "renderedTriangles": 542833,
+            "materials": 339,
+            "workingSetMiB": 1116.4,
+            "privateMiB": 1890.0
+          }
+        ]
+      }
+    ],
+    "native/fixed-new": [
+      {
+        "clock_mhz_range": [
+          615.0,
+          2760.0
+        ],
+        "other_players_seen": 2,
+        "marks": [
+          {
+            "name": "FreightLock0-roof",
+            "samples": 450,
+            "eye": {
+              "x": -115.04000091552734,
+              "y": 3.3754849433898926,
+              "z": 0.676427960395813
+            },
+            "dir": {
+              "x": 0.1409837305545807,
+              "y": -0.7767558693885803,
+              "z": 0.6138191223144531
+            },
+            "cpuMedianMs": 0.8234,
+            "cpuP95Ms": 1.1605,
+            "gpuMedianMs": 2.53952,
+            "gpuP95Ms": 7.19872,
+            "gameMedianMs": 2.8159999999992635,
+            "gameP95Ms": 4.576200000002473,
+            "drawCalls": 589,
+            "setPassCalls": 78,
+            "renderedTriangles": 795874,
+            "materials": 338,
+            "workingSetMiB": 1015.7,
+            "privateMiB": 1765.6
+          },
+          {
+            "name": "open",
+            "samples": 455,
+            "eye": {
+              "x": 35.94218826293945,
+              "y": -30.776399612426758,
+              "z": -54.388648986816406
+            },
+            "dir": {
+              "x": -0.23004457354545593,
+              "y": -0.7847439050674438,
+              "z": 0.5755490064620972
+            },
+            "cpuMedianMs": 0.9299,
+            "cpuP95Ms": 1.2236,
+            "gpuMedianMs": 2.215936,
+            "gpuP95Ms": 3.641344,
+            "gameMedianMs": 2.566200000000407,
+            "gameP95Ms": 10.464500000001209,
+            "drawCalls": 1119,
+            "setPassCalls": 94,
+            "renderedTriangles": 566385,
+            "materials": 339,
+            "workingSetMiB": 1019.3,
+            "privateMiB": 1779.4
+          }
+        ]
+      },
+      {
+        "clock_mhz_range": [
+          480.0,
+          2760.0
+        ],
+        "other_players_seen": 1,
+        "marks": [
+          {
+            "name": "FreightLock0-roof",
+            "samples": 521,
+            "eye": {
+              "x": -115.04000091552734,
+              "y": 3.3754849433898926,
+              "z": 0.676427960395813
+            },
+            "dir": {
+              "x": 0.1409837305545807,
+              "y": -0.7767558693885803,
+              "z": 0.6138191223144531
+            },
+            "cpuMedianMs": 0.8027,
+            "cpuP95Ms": 1.0162,
+            "gpuMedianMs": 2.510848,
+            "gpuP95Ms": 3.263488,
+            "gameMedianMs": 2.6945999999998804,
+            "gameP95Ms": 4.123399999999222,
+            "drawCalls": 597,
+            "setPassCalls": 79,
+            "renderedTriangles": 809631,
+            "materials": 338,
+            "workingSetMiB": 1168.8,
+            "privateMiB": 1854.2
+          },
+          {
+            "name": "open",
+            "samples": 563,
+            "eye": {
+              "x": 35.94384002685547,
+              "y": -30.776399612426758,
+              "z": -54.39183044433594
+            },
+            "dir": {
+              "x": -0.2303083837032318,
+              "y": -0.7843436002731323,
+              "z": 0.5759890675544739
+            },
+            "cpuMedianMs": 0.8067,
+            "cpuP95Ms": 0.9669,
+            "gpuMedianMs": 2.198528,
+            "gpuP95Ms": 2.83648,
+            "gameMedianMs": 2.2647999999989565,
+            "gameP95Ms": 6.49140000000159,
+            "drawCalls": 1124,
+            "setPassCalls": 95,
+            "renderedTriangles": 568682,
+            "materials": 338,
+            "workingSetMiB": 1190.5,
+            "privateMiB": 1864.7
+          }
+        ]
+      },
+      {
+        "clock_mhz_range": [
+          2655.0,
+          2760.0
+        ],
+        "other_players_seen": 2,
+        "marks": [
+          {
+            "name": "FreightLock0-roof",
+            "samples": 464,
+            "eye": {
+              "x": -115.03646850585938,
+              "y": 3.3754849433898926,
+              "z": 0.675825834274292
+            },
+            "dir": {
+              "x": 0.1409837305545807,
+              "y": -0.7767558693885803,
+              "z": 0.6138191223144531
+            },
+            "cpuMedianMs": 0.8557,
+            "cpuP95Ms": 1.1963,
+            "gpuMedianMs": 2.763776,
+            "gpuP95Ms": 3.51232,
+            "gameMedianMs": 2.9020000000006263,
+            "gameP95Ms": 4.333700000000107,
+            "drawCalls": 586,
+            "setPassCalls": 78,
+            "renderedTriangles": 793895,
+            "materials": 337,
+            "workingSetMiB": 1111.4,
+            "privateMiB": 1863.7
+          },
+          {
+            "name": "open",
+            "samples": 495,
+            "eye": {
+              "x": 35.945491790771484,
+              "y": -30.776399612426758,
+              "z": -54.39501190185547
+            },
+            "dir": {
+              "x": -0.2303083837032318,
+              "y": -0.7843436002731323,
+              "z": 0.5759890675544739
+            },
+            "cpuMedianMs": 0.9017,
+            "cpuP95Ms": 1.2377,
+            "gpuMedianMs": 2.408448,
+            "gpuP95Ms": 3.163136,
+            "gameMedianMs": 3.127500000001504,
+            "gameP95Ms": 7.234600000000313,
+            "drawCalls": 1119,
+            "setPassCalls": 88,
+            "renderedTriangles": 555502,
+            "materials": 338,
+            "workingSetMiB": 1116.8,
+            "privateMiB": 1886.5
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -24,7 +24,7 @@ Shader "RAID/Nereid Hull Coating"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
-            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Assets/_Game/Materials/FacetNormal.hlsl"
             #include "NereidWaterColumn.hlsl"
@@ -128,9 +128,8 @@ Shader "RAID/Nereid Hull Coating"
                     // The submerged hull catches the same refracted net as the seabed.
                     // Only surfaces facing the surface and reached by the sun receive it.
                     Light key=GetMainLight(TransformWorldToShadowCoord(i.position));
-                    half sunPower=smoothstep(.10,.55,NereidLuminance(key.color))*saturate(key.shadowAttenuation);
-                    half net=NereidCaustics(i.position,n,_Time.y);
-                    steel+=_BaseColor.rgb*half3(1.04,.99,.88)*net*sunPower*1.05;
+                    half sunPower=NereidCausticSun(key.color,key.shadowAttenuation);
+                    steel+=_BaseColor.rgb*NereidCausticLight(i.position,n,_Time.y,sunPower);
                 }
                 // Roll off reflections from close work lights while preserving their shape.
                 half peak=max(steel.r,max(steel.g,steel.b));

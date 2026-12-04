@@ -179,6 +179,7 @@ namespace Raid.Nereid
             {
                 coastSand = new Material(sand) { name = sand.name + " (generated coast)" };
                 coastSand.SetFloat("_GeneratedShelf", 1f);
+                coastSand.SetFloat("_SandLightWaves", tuning.sandLightWaves);
                 owned.Add(coastSand);
             }
             if (rock && rock.HasProperty("_GeneratedShelf"))
@@ -502,7 +503,7 @@ namespace Raid.Nereid
             {
                 source = new Material(source) { name = source.name + " (" + batch + ")" };
                 source.SetFloat("_CoastRangeGroup",Solid[(int)batch] ? 2 : 1);
-                source.SetFloat("_SandLightWaves",0);
+                if (batch != Batch.Limestone) source.SetFloat("_SandLightWaves", 0f);
                 if (batch == Batch.Growth && source.HasProperty("_EelgrassCurrent"))
                     source.SetFloat("_EelgrassCurrent", 1f);
                 owned.Add(source);
@@ -543,7 +544,12 @@ namespace Raid.Nereid
             piece.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = piece.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
-            if (solid) piece.AddComponent<MeshCollider>().sharedMesh = mesh;
+            if (solid)
+            {
+                var contact = geometry.ContactMesh(mesh);
+                if (contact != mesh) owned.Add(contact);
+                piece.AddComponent<MeshCollider>().sharedMesh = contact;
+            }
             return piece;
         }
 
@@ -601,7 +607,11 @@ namespace Raid.Nereid
             var eye = look && look.DiverCamera && look.DiverCamera.isActiveAndEnabled ? look.DiverCamera : Camera.main;
             if (!eye) return;
             if (coastSand && coastSand.GetFloat("_SandLightWaves") != tuning.sandLightWaves)
-                coastSand.SetFloat("_SandLightWaves",tuning.sandLightWaves);
+            {
+                coastSand.SetFloat("_SandLightWaves", tuning.sandLightWaves);
+                if (batchMaterials.TryGetValue(Batch.Limestone, out var limestone) && limestone)
+                    limestone.SetFloat("_SandLightWaves", tuning.sandLightWaves);
+            }
             var at = eye.transform.position;
             Shader.SetGlobalVector("_NereidCoastRanges",new Vector4(tuning.detailRange,tuning.solidRange,0,0));
             float near = tuning.detailRange * tuning.detailRange, far = tuning.solidRange * tuning.solidRange;

@@ -13,6 +13,7 @@ Shader "Hidden/RAID/Volumetric Water"
             #pragma vertex Vert
             #pragma fragment FragScatter
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
@@ -157,6 +158,10 @@ Shader "Hidden/RAID/Volumetric Water"
                 // boundaries no longer show as horizontal bands on open water.
                 float jitter = NereidJitter(i.positionCS.xy) - .5;
 
+                // Each shaft already integrates many depth samples. Use the four-tap
+                // soft kernel in the volume and the profile's full filter on surfaces.
+                ShadowSamplingData volumeShadow = GetMainLightShadowSamplingData();
+                volumeShadow.softShadowQuality = SOFT_SHADOW_QUALITY_LOW;
                 float3 sunUp = normalize(_NereidSunDirection.xyz);
                 float sunPhase = NereidPhase(dot(ray, sunUp), _NereidSunPhase.x);
                 float3 sigma = NereidExtinction();
@@ -180,7 +185,7 @@ Shader "Hidden/RAID/Volumetric Water"
 
                     float shadow = 1;
                     #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE) || defined(_MAIN_LIGHT_SHADOWS_SCREEN)
-                    shadow = MainLightRealtimeShadow(TransformWorldToShadowCoord(p));
+                    shadow = MainLightRealtimeShadow(TransformWorldToShadowCoord(p), GetMainLightShadowParams(), volumeShadow);
                     #endif
                     float depthFade = lerp(1., smoothstep(-26., -8., p.y), _NereidSunPhase.y);
                     float3 daylight = _NereidSunRadiance.rgb * _NereidSunRadiance.w *

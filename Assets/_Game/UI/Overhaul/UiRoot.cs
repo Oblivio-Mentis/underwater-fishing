@@ -891,6 +891,8 @@ namespace Raid.UI
             UiKit.Set(toastText,message);toastText.color=dangerous?UiTheme.Red:UiTheme.Text;toastPanel.gameObject.SetActive(true);toastUntil=Time.unscaledTime+4.5f;
             var feedback=toastPanel.GetComponent<UiSoundFeedback>();if(dangerous)feedback?.PlayError();else feedback?.PlayNotification();
         }
+        readonly SettingsGraphics graphicsSettings = new();
+
         public void ApplySettings()
         {
             SettingsDisplay.Apply(Settings);
@@ -901,7 +903,7 @@ namespace Raid.UI
             scaler.referenceResolution=overlayReferenceSize/Settings.scale;
             hudScaler.referenceResolution=hudReferenceSize/Settings.scale;
             audio?.Apply(Settings);
-            SettingsDisplay.Quality(Settings);
+            graphicsSettings.Apply(Settings);
             ApplyCameraSettings();
         }
         internal void CommitSettings(UiSettings value)
@@ -990,6 +992,7 @@ namespace Raid.UI
         }
         void OnDestroy()
         {
+            graphicsSettings.Restore();
             pauseExit?.Dispose();
             pause?.Dispose();
             loading?.Dispose();
