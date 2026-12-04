@@ -272,12 +272,8 @@ namespace Raid
                 {
                     HitSurface(struck,end,impactNormal);
                     Phase=attached!=null?CablePhase.Attached:CablePhase.AwaitingAttachment;phaseAt=now;
-                    if(struck==HarpoonSurface.Armor)
-                    {
-                        Retract(now);
-                        recoilAxis=Vector3.Reflect(flightRotation*Vector3.forward,impactNormal).normalized;
-                        recoilDistance=1.35f;
-                    }
+                    if (!confirmed && struck == HarpoonSurface.Armor)
+                        BeginArmorBounce(now);
                     var contact=confirmed?hit:inFlightContact;
                     if(wetShot && IsBiological(contact) && contact.Resolve(out _,out var wound,out var surfaceNormal,out _))
                         MarkWound(wound,surfaceNormal,now);
@@ -314,13 +310,14 @@ namespace Raid
                 SetBolt(tip, flightRotation);
                 if(wetShot && IsBiological(hit))PresentWound(targetPoint,targetNormal,now);
             }
+            else if (Phase == CablePhase.Ricocheting)
+            {
+                float t = Mathf.Clamp01((now - phaseAt) / ArmorBounceSeconds);
+                PresentArmorBounce(t);
+                if (t >= 1) Retract(now);
+            }
             else if(Phase==CablePhase.Retracting)
             {
-                if (!tool.OwnsHarpoon || tool.ActiveSlot != 0 || tool.Motor.HandsInRaidGrip)
-                {
-                    Clear();
-                    return;
-                }
                 float t=Mathf.Clamp01((now-phaseAt)/Mathf.Max(.01f,retrievalSeconds));
                 float travel = Mathf.SmoothStep(0, 1, t);
                 Vector3 socket = loadedBolt.TransformPoint(BoltNockLocal);
