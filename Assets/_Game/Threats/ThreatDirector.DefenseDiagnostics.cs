@@ -26,7 +26,7 @@ namespace Raid
             var state=Reef;
             if(state.HasKraken || state.KrakenPhase!=0 || state.Sweep!=default || state.Kraken!=default)return true;
             foreach(var part in GetComponentsInChildren<Transform>(true))
-                if(part.name is "РљСЂР°РєРµРЅ" or "Kraken mantle" or "Mantle over the rift" or "Resting arms at the fissure" or
+                if(part.name is "Кракен" or "Kraken mantle" or "Mantle over the rift" or "Resting arms at the fissure" or
                     "Rift eyes" or "Sweeping arm" or "Rising silt" or "Sweep shadow")return true;
             return false;
         }
@@ -364,29 +364,29 @@ namespace Raid
             }
             if(!defenseTools)return;
             GUILayout.BeginArea(new Rect(Screen.width-350,60,338,Screen.height-120),GUI.skin.box);
-            GUILayout.Label("РћР±РѕСЂРѕРЅР° NEREID В· РґРёР°РіРЅРѕСЃС‚РёРєР° [F9]");
+            GUILayout.Label("Оборона NEREID · диагностика [F9]");
             var world=RaidWorld.Instance;var s=Defense;
-            GUILayout.Label($"{s.phase}   В·   Р’РѕР»РЅР° {s.wave}   В·   {attackers.Count} РІ РІРѕРґРµ");
-            GUILayout.Label($"Р‘СЋРґР¶РµС‚ {s.budget}   В·   Р Р°Р·СЂРµС€РµРЅРѕ {s.spent}   В·   РџРѕС‚РµСЂРё {s.lost}   В·   Р’РѕР·РІСЂР°С‚ {s.returned}");
-            GUILayout.Label($"РќРµРґРѕРєРѕСЂРј {debugDeficit:P0}");
+            GUILayout.Label($"{s.phase}   ·   Волна {s.wave}   ·   {attackers.Count} в воде");
+            GUILayout.Label($"Бюджет {s.budget}   ·   Разрешено {s.spent}   ·   Потери {s.lost}   ·   Возврат {s.returned}");
+            GUILayout.Label($"Недокорм {debugDeficit:P0}");
             debugDeficit=GUILayout.HorizontalSlider(debugDeficit,.01f,1);
-            GUILayout.BeginHorizontal();GUILayout.Label("РђРїРїРµС‚РёС‚ / С†РёРєР»");
+            GUILayout.BeginHorizontal();GUILayout.Label("Аппетит / цикл");
             debugAppetite=GUILayout.TextField(debugAppetite,6);debugCycle=GUILayout.TextField(debugCycle,6);
             GUILayout.EndHorizontal();
-            if(GUILayout.Button("РќР°С‡Р°С‚СЊ РѕР±РѕСЂРѕРЅСѓ"))
+            if(GUILayout.Button("Начать оборону"))
             {
                 if(int.TryParse(debugCycle,out int cycle))world.Team.feedingCycle=Mathf.Max(0,cycle);
                 int food=int.TryParse(debugAppetite,out int units)?Mathf.Clamp(units,1,20000)*TeamProgress.FoodScale:world.Team.RequiredFood(world.progression);
                 DefenseFixtureBegin(debugDeficit,food);
             }
-            if(GUILayout.Button("РќР°С‡Р°С‚СЊ РїРµСЂРІС‹Р№ РЅР°Р»С‘С‚"))DefenseFixtureForceAssault();
-            debugLarge=GUILayout.Toggle(debugLarge,"РљСЂСѓРїРЅР°СЏ РѕСЃРѕР±СЊ");
+            if(GUILayout.Button("Начать первый налёт"))DefenseFixtureForceAssault();
+            debugLarge=GUILayout.Toggle(debugLarge,"Крупная особь");
             foreach(DefenseSpecies kind in System.Enum.GetValues(typeof(DefenseSpecies)))
                 if(GUILayout.Button(DefenseCreatureAssets.Name(kind)))DefenseFixtureSpawn(kind,debugLarge,groupSerial+1,7.5f);
             debugIntegrity=GUILayout.HorizontalSlider(debugIntegrity,0,Mathf.Max(1,s.maximum));
-            if(GUILayout.Button("РЈСЃС‚Р°РЅРѕРІРёС‚СЊ РїСЂРѕС‡РЅРѕСЃС‚СЊ "+Mathf.RoundToInt(debugIntegrity)))DefenseFixtureSetIntegrity(debugIntegrity);
-            if(GUILayout.Button("РџСЂРѕР»РѕРјРёС‚СЊ РїРѕР»Рµ"))DefenseFixtureSetIntegrity(0);
-            if(GUILayout.Button("Р—Р°РІРµСЂС€РёС‚СЊ РѕР±РѕСЂРѕРЅСѓ"))DefenseFixtureEnd();
+            if(GUILayout.Button("Установить прочность "+Mathf.RoundToInt(debugIntegrity)))DefenseFixtureSetIntegrity(debugIntegrity);
+            if(GUILayout.Button("Проломить поле"))DefenseFixtureSetIntegrity(0);
+            if(GUILayout.Button("Завершить оборону"))DefenseFixtureEnd();
             foreach(var actor in attackers)
                 GUILayout.Label($"{actor.data.id} / {actor.data.group}   {DefenseCreatureAssets.Name(actor.data.kind)}   {actor.data.pose}");
             GUILayout.EndArea();
