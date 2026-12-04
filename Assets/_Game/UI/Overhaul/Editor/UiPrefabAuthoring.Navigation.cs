@@ -40,7 +40,7 @@ namespace Raid.UI.Editor
 
             var routes = Full(chart,"Routes");
             var stations = Full(chart,"Stations");
-            string[] names = {"SHIP","BLUEBODY","TUNNELS","CORALS","UNDERWATER CAVES","MURKY WATER","WATER STREAMS","SUNKEN CITY","THE ABYSS"};
+            string[] names = {"SHIP",UiText.NavigationBluebody,UiText.NavigationTunnels,"CORALS","UNDERWATER CAVES","MURKY WATER","WATER STREAMS","SUNKEN CITY","THE ABYSS"};
             string[] palette = {"AECACC","8BE9B9","9DAFB8","D891AA","8FC5CA","98C7B4","B7A7D7","8CBDD9","90B2BB"};
             Vector2[] positions = {
                 new(-137,levels[0]),new(197,levels[0]), new(-250,levels[1]),new(30,levels[1]),new(310,levels[1]),

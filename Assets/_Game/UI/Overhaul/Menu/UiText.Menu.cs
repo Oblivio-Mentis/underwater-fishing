@@ -17,6 +17,27 @@ namespace Raid.UI
         public const string MenuMainTitle = "Подготовка к погружению";
         public const string MenuMainSubtitle = "Один водолаз или экипаж до пяти человек";
         public const string MenuCreate = "Создать сессию";
+        public const string CampaignNew = "Начать новую игру", CampaignContinue = "Продолжить играть";
+        public const string CampaignMissing = "Нет сохранённой игры";
+        public const string CampaignInvalid = "Сохранение повреждено или несовместимо.";
+        public const string CampaignReadFailed = "Не удалось прочитать сохранение.";
+        public const string CampaignCliUnavailable = "Выбор кампании недоступен при отдельном тестовом запуске.";
+        public const string CampaignConfirmYes = "Начать";
+        public const string CampaignSlotEmpty = "Пусто", CampaignSlotRemnants = "Есть резервные данные", CampaignSlotUnavailable = "Недоступно";
+        public static string CampaignSlot(int slot) => "Слот " + slot;
+        public static string CampaignSlotDetails(CampaignSave saved, WorldTuning tuning)
+        {
+            string location = saved.Depth == 2 ? NavigationTunnels : NavigationBluebody;
+            string depth = tuning ? tuning.DepthMetres(saved.Depth).ToString("0.#") + " м" : "Глубина " + saved.Depth;
+            return $"{location} · {depth} · {saved.LastSavedUtc.ToLocalTime():dd.MM.yyyy HH:mm}";
+        }
+        public static string CampaignConfirm(int slot) => $"Перезаписать слот {slot}?";
+        public const string CampaignChanged = "Сохранение изменилось. Выберите кампанию заново.";
+        public const string CampaignWriteFailed = "Не удалось безопасно открыть кампанию. Попробуйте снова.";
+        public const string CampaignStartFailed = "Не удалось подготовить игровой мир.";
+        public const string CampaignCancelled = "Запуск кампании отменён.";
+        public const string CampaignPublishing = "Игра началась. Steam ещё открывает вход для экипажа.";
+        public static string CampaignRecovery(string location) => "Замена прервана. Временные файлы: " + location;
         public const string SessionCode = "Код подключения";
         public const string JoinHint = "Введите код";
         public const string JoinAction = "Подключиться";

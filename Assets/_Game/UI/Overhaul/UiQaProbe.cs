@@ -37,6 +37,7 @@ namespace Raid.UI
             public PlayerProgress localProgress;
             public int skillTreeNodes;
             public string[] pockets;
+            public TechSlot[] equipmentPockets;
             public string heldSpecies, harpoonInstance, selectedItem, selectedInstance;
             public DropReadout[] droppedItems;
             public bool handsFull;
@@ -207,6 +208,15 @@ namespace Raid.UI
         }
         void Execute(Request r)
         {
+            if (r.action == "menu_layout")
+            {
+                var root = UiRoot.Instance;
+                if (root.Context.Connected || r.number < 640 || r.number2 < 480)
+                    throw new InvalidOperationException("Menu layout requires an offline menu and a valid window size.");
+                Screen.SetResolution((int)r.number, (int)r.number2, FullScreenMode.Windowed);
+                root.QaMenuLayout(r.point.x, r.point.y > 0);
+                return;
+            }
             if(r.action=="view" || r.action=="spectate" || r.action=="return_to_ship")
             {
                 var diver=UiRoot.Instance.Context.Player;
@@ -493,6 +503,8 @@ namespace Raid.UI
                 snapshot.handsFull = tool.HandsFull;
                 snapshot.heldSpecies = tool.CarriedFish == null ? "" : tool.CarriedFish.SpeciesId;
                 snapshot.pockets = Enumerable.Range(TechSlot.FirstPocket,tool.PocketCapacity).Select(i => tool.HasBallInSlot(i) ? "ball" : tool.FishInSlot(i)?.SpeciesId ?? "").ToArray();
+                snapshot.equipmentPockets = Enumerable.Range(TechSlot.FirstPocket, TechSlot.PocketCount)
+                    .Select(tool.InventionInSlot).ToArray();
                 snapshot.helperOwner = tool.AssistingDiver == null ? -1 : tool.AssistingDiver.OwnerId;
                 snapshot.assistedOwner = tool.AssistTarget == null ? -1 : tool.AssistTarget.OwnerId;
             }

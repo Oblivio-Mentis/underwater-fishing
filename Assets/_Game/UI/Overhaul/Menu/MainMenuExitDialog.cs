@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -13,6 +14,7 @@ namespace Raid.UI
         public CanvasGroup fade;
         public RawImage background;
         public RectTransform layout, marker;
+        public TMP_Text question;
         public MainMenuChoice stay, quit;
         public Shader blurShader;
 
@@ -20,6 +22,8 @@ namespace Raid.UI
         State state;
         UiRoot app;
         Action onQuit;
+        Action onCampaignConfirmed;
+        MainMenuChoice origin;
         Camera cameraSource;
         Canvas source;
         CanvasGroup menuGroup;
@@ -49,14 +53,32 @@ namespace Raid.UI
             input=EventSystem.current.GetComponent<InputSystemUIInputModule>();
             stay.exitOwner=quit.exitOwner=this;
             stay.button.onClick.AddListener(()=>{if(armed)Cancel();});
-            quit.button.onClick.AddListener(ConfirmExit);
+            quit.button.onClick.AddListener(Confirm);
         }
 
         public void Open()
         {
-            if(Visible || quitRequested || app.Page!=UiPage.Main || app.HasDialog || app.Context.Connected)return;
-            cameraSource=app.Context.Session.menuCamera;
+            if(app.Page!=UiPage.Main)return;
+            OpenPrompt(app.menu.mainQuit.GetComponent<MainMenuChoice>(),0,null);
+        }
+
+        internal void OpenCampaign(MainMenuChoice choice,int slot,Action confirmed)
+        {
+            if(app.Page!=UiPage.CampaignSelection)return;
+            OpenPrompt(choice,slot,confirmed);
+        }
+
+        void OpenPrompt(MainMenuChoice choice,int slot,Action confirmed)
+        {
+            if(Visible || quitRequested || app.HasDialog || app.Context.Connected)return;
+            cameraSource=app.Context.Session?.menuCamera;
             if(!cameraSource)return;
+            origin=choice;
+            onCampaignConfirmed=confirmed;
+            bool campaign=confirmed!=null;
+            question.text=campaign ? UiText.CampaignConfirm(slot) : UiText.MenuQuitTitle;
+            stay.caption.text=stay.halo.text=campaign ? UiText.Cancel : UiText.StayInGame;
+            quit.caption.text=quit.halo.text=campaign ? UiText.CampaignConfirmYes : UiText.ConfirmMainExit;
             if(!blur)blur=new Material(blurShader){hideFlags=HideFlags.DontSave};
             previousMask=cameraSource.cullingMask;previousFar=cameraSource.farClipPlane;
             previousPlane=source.planeDistance;
@@ -68,7 +90,7 @@ namespace Raid.UI
             source.planeDistance=near+.1f;
             previousInteraction=menuGroup.interactable;previousRaycasts=menuGroup.blocksRaycasts;
             previousFrontInput=frontRaycaster.enabled;frontRaycaster.enabled=true;
-            app.menu.presentation.heldChoice=app.menu.mainQuit.GetComponent<MainMenuChoice>();
+            app.menu.presentation.heldChoice=origin;
             menuGroup.interactable=false;menuGroup.blocksRaycasts=false;
             state=State.Open;armed=false;openedAt=Time.unscaledTime;
             movedPointer=false;openingPointer=Mouse.current?.position.ReadValue()??Vector2.zero;
@@ -149,9 +171,16 @@ namespace Raid.UI
             if((position-openingPointer).sqrMagnitude>1)movedPointer=true;
             return movedPointer && state==State.Open;
         }
-        void ConfirmExit()
+        void Confirm()
         {
             if(state!=State.Open || !armed || !Application.isFocused)return;
+            if(onCampaignConfirmed!=null)
+            {
+                var confirmed=onCampaignConfirmed;
+                Finish(true);
+                confirmed();
+                return;
+            }
             quitRequested=true;state=State.Quitting;armed=false;fade.interactable=false;
             onQuit();
         }
@@ -160,6 +189,9 @@ namespace Raid.UI
 
         void Finish(bool restoreFocus)
         {
+            var choice=origin;
+            origin=null;
+            onCampaignConfirmed=null;
             state=State.Closed;
             CameraCaptureBridge.RemoveCaptureAction(cameraSource,Capture);
             source.renderMode=RenderMode.ScreenSpaceOverlay;source.worldCamera=null;source.planeDistance=previousPlane;
@@ -170,7 +202,7 @@ namespace Raid.UI
             fade.interactable=true;
             gameObject.SetActive(false);
             ReleaseTargets();
-            if(restoreFocus && app.Page==UiPage.Main)app.menu.mainQuit.Select();
+            if(restoreFocus && choice && choice.button.IsInteractable())choice.button.Select();
         }
         void ReleaseTargets()
         {

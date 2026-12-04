@@ -9,6 +9,7 @@ namespace Raid
         public float interactionRange=4f;
         public float transitionSeconds=3f;
         public float shallowDepth=20f, deepDepth=60f;
+        public float DepthMetres(int depth) => depth == 2 ? deepDepth : shallowDepth;
         public float snapshotInterval=.25f;
         public float autoSaveInterval=15f;
         public float rescueRange=2.5f;

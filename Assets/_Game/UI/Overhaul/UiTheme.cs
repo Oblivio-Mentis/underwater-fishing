@@ -58,7 +58,7 @@ namespace Raid.UI
         public static bool Blocked => WorldLoading || Active && (Modal || held.Count != 0 || Time.unscaledTime < ResumeAt || !Application.isFocused);
         public static void Reset() { held.Clear(); Active=false; Modal=false; AllowAssist=false; PointerReserved=false; MonitorLook=false; WorldLoading=false; ResumeAt=0; }
     }
-    public enum UiPage { None, Main, Connection, Crew, Terminal, Cargo, Pause, Settings, SkillTree, CreateSession, JoinSession }
+    public enum UiPage { None, Main, Connection, Crew, Terminal, Cargo, Pause, Settings, SkillTree, CreateSession, JoinSession, CampaignSelection, CampaignSlots }
     public interface IUiController
     {
         UiContext Context { get; }

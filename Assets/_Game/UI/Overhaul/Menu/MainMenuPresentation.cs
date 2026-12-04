@@ -8,6 +8,7 @@ namespace Raid.UI
         public KrakenComposition composition;
         public CanvasGroup main, panel, brand, titles;
         public SettingsPage settings;
+        public CampaignSelectionView campaignSelection;
         public CreateSessionView creation;
         public JoinSessionView joining;
         public MainMenuChoice[] choices;
@@ -25,18 +26,21 @@ namespace Raid.UI
         {
             page = next;
             target = next switch {
-                UiPage.Main => main, UiPage.CreateSession => creation.group, UiPage.JoinSession => joining.group, UiPage.Settings=>settings.group, _ => panel
+                UiPage.Main => main, UiPage.CampaignSlots => campaignSelection.slotGroup,
+                UiPage.CampaignSelection => campaignSelection.group, UiPage.CreateSession => creation.group,
+                UiPage.JoinSession => joining.group, UiPage.Settings=>settings.group, _ => panel
             };
             bool sharedTitle = target != panel;
             bool ocean = !connected && (sharedTitle || next==UiPage.Connection);
             bool fade = initialized && composition.gameObject.activeSelf && ocean && !Reduced && isActiveAndEnabled;
             initialized = true;
             composition.gameObject.SetActive(ocean);
-            groups ??= new[] { main, creation.group, joining.group, settings.group, panel };
+            groups ??= new[] { main, campaignSelection.slotGroup, campaignSelection.group, creation.group, joining.group, settings.group, panel };
             foreach (var group in groups) {
                 bool active = group == target;
-                group.interactable = group.blocksRaycasts = active;
+                group.interactable = active;
                 if (!fade) group.alpha = active ? 1 : 0;
+                group.blocksRaycasts = active && group.alpha > .01f;
                 SetVisible(group,active);
             }
             if (!fade) titles.alpha=next==UiPage.Settings ? 0 : 1;
@@ -83,6 +87,7 @@ namespace Raid.UI
                 clear &= group.alpha<=.001f;
             }
             if(clear) Fade(target,true,step);
+            target.blocksRaycasts = target.alpha > .01f;
             Fade(brand,target!=panel,step);
             Fade(titles,page!=UiPage.Settings,step);
             if (!brand.gameObject.activeSelf) return;
@@ -92,6 +97,7 @@ namespace Raid.UI
             var active = heldChoice ? heldChoice : (selected && selected.button.IsInteractable() && (!EventSystem.current ||
                 EventSystem.current.currentSelectedGameObject==selected.gameObject) ? selected : null);
             foreach (var item in choices) item.Paint(item == active,blend);
+            if (campaignSelection) campaignSelection.Paint(active,blend);
             creation.enter.Paint(creation.enter == active,blend);
             creation.back.Paint(creation.back == active,blend);
             joining.steam.Paint(joining.steam==active,blend,joining.Online ? .85f : .45f);

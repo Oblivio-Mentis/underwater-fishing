@@ -41,6 +41,7 @@ namespace Raid.UI
         public const string UpgradeConfirmHint="Материалы спишутся после проверки сервером.";
         public const string DepthOneTitle="ГЛУБИНА 1  /  МЕЛКОВОДЬЕ";
         public const string DepthTwoTitle="ГЛУБИНА 2  /  ГЛУБОКАЯ ЗОНА";
+        public const string NavigationBluebody = "BLUEBODY", NavigationTunnels = "TUNNELS";
         public const string DepthOneLoot="Биомасса и металлолом. Небольшая рыба, крупная добыча и грузовые ящики.";
         public const string DepthTwoLoot="Хитин и электроника. Сильнее сопротивление крупной рыбы и опаснее хищник.";
         public const string DepthOneRisk="Следите за кислородом и хищником. Возвращайте улов через лебёдку.";

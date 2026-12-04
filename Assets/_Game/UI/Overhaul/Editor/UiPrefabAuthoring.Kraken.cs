@@ -189,6 +189,7 @@ namespace Raid.UI.Editor
             skin.panel.alpha = 0; skin.panel.gameObject.SetActive(false);
             main.gameObject.SetActive(true);
             AuthorCreateSession(view);
+            AuthorCampaignSelection(view);
             AuthorJoinSession(view);
             AuthorSettings(view);
             AuthorExitDialog(view);

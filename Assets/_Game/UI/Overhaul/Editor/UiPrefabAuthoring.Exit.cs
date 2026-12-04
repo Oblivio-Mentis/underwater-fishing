@@ -25,7 +25,7 @@ namespace Raid.UI.Editor
             dialog.background=Full(root,"Live menu blur").gameObject.AddComponent<RawImage>();
             dialog.blurShader=AssetDatabase.LoadAssetAtPath<Shader>(KrakenArt+"ExitBlur.shader");
             dialog.layout=Node(root,"Safe layout",Vector2.zero,new Vector2(1920,1080));
-            var title=Text(dialog.layout,"Question",UiText.MenuQuitTitle,80,Color.white,new Vector2(0,130),new Vector2(1560,120),TextAlignmentOptions.Center);
+            var title=dialog.question=Text(dialog.layout,"Question",UiText.MenuQuitTitle,80,Color.white,new Vector2(0,130),new Vector2(1560,120),TextAlignmentOptions.Center);
             title.raycastTarget=false;
             MainMenuChoice Row(string name,string text,float y)
             {

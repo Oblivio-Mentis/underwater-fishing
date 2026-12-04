@@ -190,7 +190,7 @@ namespace Raid
 
         bool SaveTransaction()
         {
-            if(saveFailed || team==null || string.IsNullOrEmpty(savePath))return false;
+            if(!CanSave)return false;
             try { TeamSave.Save(savePath,team);return true; }
             catch(Exception error)
             {

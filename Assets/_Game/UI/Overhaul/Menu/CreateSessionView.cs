@@ -17,6 +17,10 @@ namespace Raid.UI
         bool pending, wasReady;
         string revealedId;
         float reveal, copied;
+        CampaignSave campaign;
+        bool startNew;
+        int slot;
+        internal UiPage BackPage { get; private set; } = UiPage.CampaignSelection;
         SteamLobby Lobby => app.Context.Session?.lobby;
 
         public void Bind(UiRoot root)
@@ -38,6 +42,24 @@ namespace Raid.UI
             StartCoroutine(Prepare());
         }
 
+        internal void SelectCampaign(CampaignSave selected, bool newGame, int selectedSlot, UiPage backPage)
+        {
+            campaign = selected;
+            startNew = newGame;
+            slot = selectedSlot;
+            BackPage = backPage;
+        }
+
+        internal void Close()
+        {
+            StopAllCoroutines();
+            pending = false;
+            campaign = null;
+            startNew = false;
+            slot = 0;
+            BackPage = UiPage.CampaignSelection;
+        }
+
         IEnumerator Prepare()
         {
             yield return null;
@@ -50,7 +72,7 @@ namespace Raid.UI
         void Enter()
         {
             if (app.Page != UiPage.CreateSession || !enter.button.IsInteractable()) return;
-            Lobby?.EnterPrepared();
+            Lobby?.EnterPrepared(campaign, startNew, slot);
             Refresh();
         }
 
@@ -80,6 +102,9 @@ namespace Raid.UI
             string message = pending || phase == SteamLobby.Phase.Creating ? UiText.PreparingSession :
                 lobby && phase == SteamLobby.Phase.Error ? lobby.ErrorText : UiText.SessionUnavailable;
             code.text = shown.Length > 0 ? shown : message;
+            bool error = phase == SteamLobby.Phase.Error;
+            code.fontSize = error ? 23 : 38;
+            code.textWrappingMode = error ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
             if (revealedId != shown) { revealedId = shown; reveal = shown.Length > 0 ? 0 : 1; }
             copy.interactable = ready;
             icon.gameObject.SetActive(shown.Length > 0);
