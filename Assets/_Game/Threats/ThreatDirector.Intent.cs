@@ -46,8 +46,9 @@ namespace Raid
             double now=DefenseClock;
             int bestPhase=0;
             float bestDistance=float.PositiveInfinity;
-            foreach(var actor in defenseActors)
+            for(int i=0;i<defenseActors.Count;i++)
             {
+                var actor=defenseActors[i];
                 if(actor.huntedOwnerPlusOne!=viewer.OwnerId+1 || actor.huntedObjectId!=viewer.ObjectId ||
                     now-actor.huntObservedAt>1)continue;
                 int phase=actor.pose is AttackerPose.Strike or AttackerPose.Tongue?3:actor.pose==AttackerPose.Windup?2:1;
