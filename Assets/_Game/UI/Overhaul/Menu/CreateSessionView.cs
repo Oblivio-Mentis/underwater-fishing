@@ -20,6 +20,7 @@ namespace Raid.UI
         CampaignSave campaign;
         bool startNew;
         int slot;
+        internal UiPage BackPage { get; private set; } = UiPage.CampaignSelection;
         SteamLobby Lobby => app.Context.Session?.lobby;
 
         public void Bind(UiRoot root)
@@ -41,11 +42,12 @@ namespace Raid.UI
             StartCoroutine(Prepare());
         }
 
-        internal void SelectCampaign(CampaignSave selected, bool newGame, int selectedSlot)
+        internal void SelectCampaign(CampaignSave selected, bool newGame, int selectedSlot, UiPage backPage)
         {
             campaign = selected;
             startNew = newGame;
             slot = selectedSlot;
+            BackPage = backPage;
         }
 
         internal void Close()
@@ -55,6 +57,7 @@ namespace Raid.UI
             campaign = null;
             startNew = false;
             slot = 0;
+            BackPage = UiPage.CampaignSelection;
         }
 
         IEnumerator Prepare()

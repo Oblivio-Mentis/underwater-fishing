@@ -339,7 +339,7 @@ namespace Raid.UI
             if(menu.exitDialog.Visible){menu.exitDialog.Cancel();return;}
             if(confirmation.gameObject.activeSelf){CancelConfirmation();return;}
             if(Page==UiPage.Settings){menu.settings.Back();return;}
-            if(Page==UiPage.CreateSession){ShowPage(UiPage.CampaignSelection);return;}
+            if(Page==UiPage.CreateSession){ShowPage(menu.creation.BackPage);return;}
             if(Page==UiPage.CampaignSelection){ShowPage(UiPage.CampaignSlots);return;}
             if(Page==UiPage.JoinSession){ShowPage(UiPage.Main);return;}
             if(computerSurface)dismissedMonitor=Context.SelectedConsole;

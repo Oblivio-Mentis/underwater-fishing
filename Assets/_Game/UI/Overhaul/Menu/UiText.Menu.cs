@@ -23,7 +23,7 @@ namespace Raid.UI
         public const string CampaignReadFailed = "Не удалось прочитать сохранение.";
         public const string CampaignCliUnavailable = "Выбор кампании недоступен при отдельном тестовом запуске.";
         public const string CampaignConfirm = "Начать заново?", CampaignConfirmYes = "Начать";
-        public const string CampaignSlotEmpty = "Пусто", CampaignSlotUnavailable = "Недоступно";
+        public const string CampaignSlotEmpty = "Пусто", CampaignSlotRemnants = "Есть резервные данные", CampaignSlotUnavailable = "Недоступно";
         public static string CampaignSlot(int slot) => "Слот " + slot;
         public static string CampaignSlotDetails(CampaignSave saved, WorldTuning tuning)
         {

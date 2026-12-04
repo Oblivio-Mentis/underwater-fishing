@@ -48,7 +48,7 @@ namespace Raid.UI
                 slotStatuses[i].text = saved.State switch
                 {
                     CampaignSaveState.Valid => UiText.CampaignSlotDetails(saved, app.Context.World?.tuning),
-                    CampaignSaveState.Missing => UiText.CampaignSlotEmpty,
+                    CampaignSaveState.Missing => saved.HasArtifacts ? UiText.CampaignSlotRemnants : UiText.CampaignSlotEmpty,
                     _ => UiText.CampaignSlotUnavailable
                 };
             }
@@ -58,7 +58,19 @@ namespace Raid.UI
         void SelectSlot(int index)
         {
             if (app.Page != UiPage.CampaignSlots || slotGroup.alpha <= .01f || !slots[index].button.IsInteractable()) return;
+            if (app.Context.Session?.CanStartConnection != true)
+            {
+                app.Toast(UiText.NetworkPending);
+                return;
+            }
             slot = index + 1;
+            var selected = Inspect(slot);
+            if (selected.State == CampaignSaveState.Missing && !selected.HasArtifacts)
+            {
+                creation.SelectCampaign(selected, true, slot, UiPage.CampaignSlots);
+                app.ShowPage(UiPage.CreateSession);
+                return;
+            }
             app.ShowPage(UiPage.CampaignSelection);
         }
 
@@ -142,7 +154,7 @@ namespace Raid.UI
                 app.Toast(UiText.CampaignChanged, true);
                 return;
             }
-            creation.SelectCampaign(selected, startNew, slot);
+            creation.SelectCampaign(selected, startNew, slot, UiPage.CampaignSelection);
             app.ShowPage(UiPage.CreateSession);
         }
 
