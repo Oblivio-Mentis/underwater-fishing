@@ -37,6 +37,7 @@ namespace Raid.UI
             public PlayerProgress localProgress;
             public int skillTreeNodes;
             public string[] pockets;
+            public TechSlot[] equipmentPockets;
             public string heldSpecies, harpoonInstance, selectedItem, selectedInstance;
             public DropReadout[] droppedItems;
             public bool handsFull;
@@ -502,6 +503,8 @@ namespace Raid.UI
                 snapshot.handsFull = tool.HandsFull;
                 snapshot.heldSpecies = tool.CarriedFish == null ? "" : tool.CarriedFish.SpeciesId;
                 snapshot.pockets = Enumerable.Range(TechSlot.FirstPocket,tool.PocketCapacity).Select(i => tool.HasBallInSlot(i) ? "ball" : tool.FishInSlot(i)?.SpeciesId ?? "").ToArray();
+                snapshot.equipmentPockets = Enumerable.Range(TechSlot.FirstPocket, TechSlot.PocketCount)
+                    .Select(tool.InventionInSlot).ToArray();
                 snapshot.helperOwner = tool.AssistingDiver == null ? -1 : tool.AssistingDiver.OwnerId;
                 snapshot.assistedOwner = tool.AssistTarget == null ? -1 : tool.AssistTarget.OwnerId;
             }
