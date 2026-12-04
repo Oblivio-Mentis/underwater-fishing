@@ -14,10 +14,20 @@ namespace Raid
         int seenRaidBreak;
         float raidBreakAt=-10;
         int cameraGrip;
-        Vector2 gripLook, gripLookSmoothed, gripCenter;
+        Vector2 gripLook, gripLookSmoothed, gripCenter, gripTurnVelocity;
         bool gripAimed;
         internal int RaidCaptive=>raidCaptive;
         internal int RaidGripVisual=>Mathf.Abs(raidGripView.Value);
+        internal double LastRaidCaptureAt=>raidGripStartedAt.Value;
+        internal bool HandsInRaidGrip=>RaidGripVisual!=0 || RemoraOnFace;
+        internal bool CanDrawAfterRaidGrip=>!HandsInRaidGrip && HandProgress<=0;
+        internal float RaidHandBlend { get; private set; }
+        internal bool FaceGripPose { get; private set; }
+        const float HandsToGripSeconds=.32f;
+        bool raisingHands;
+        float handFrom,handChangedAt;
+        float HandProgress=>Mathf.MoveTowards(handFrom,raisingHands?1:0,(Time.unscaledTime-handChangedAt)/
+            (raisingHands?HandsToGripSeconds:Mathf.Max(.05f,tuning.remoraExitSeconds)));
         internal bool CanBreakRaidGrip=>raidGripView.Value<0;
         internal bool CanBeRaidCaptive=>raidCaptive==0 && Time.timeAsDouble>=raidCaptureSafeUntil;
         internal bool RemoraOnFace=>oceanGripView.Value==(byte)DefenseSpecies.Remora+1;
@@ -25,6 +35,8 @@ namespace Raid
         internal bool HunterHolding=>oceanGripView.Value==(byte)DefenseSpecies.Stalker+1;
         int CameraGrip => RemoraOnFace ? 0 : RaidGripVisual;
         RemoraMouthView mouthView;
+        internal float RemoraMouthClosure=>mouthView?mouthView.Closure:0;
+        DiverMotor mouthSubject;
 
         void SetCameraGrip(int grip)
         {
@@ -32,6 +44,7 @@ namespace Raid
             cameraGrip=grip;
             gripCenter=new Vector2(_yaw,_pitch);
             gripLook=gripLookSmoothed=Vector2.zero;
+            gripTurnVelocity=Vector2.zero;
             gripAimed=false;
         }
 
@@ -46,7 +59,7 @@ namespace Raid
         {
             SetCameraGrip(CameraGrip);
             var director=ThreatDirector.Instance;
-            if(cameraGrip==0 || !director || !director.TryCaptiveViewTarget(cameraGrip,out var target))return;
+            if(cameraGrip==0 || !director || !director.TryCaptiveViewTarget(cameraGrip,out var target,out var species))return;
             var direction=target-eye;
             if(direction.sqrMagnitude<.04f)return;
             float horizontal=new Vector2(direction.x,direction.z).magnitude;
@@ -58,19 +71,71 @@ namespace Raid
                 CameraImpulse?.Hit(.031f,2.4f,Vector3.Dot(heading*Vector3.right,direction.normalized));
                 gripAimed=true;
             }
-            float follow=1-Mathf.Exp(-dt*13f);
-            gripCenter.x=Mathf.LerpAngle(gripCenter.x,yaw,follow);
-            gripCenter.y=Mathf.Lerp(gripCenter.y,pitch,follow);
+            if(species==DefenseSpecies.Abductor)
+                TurnToSquid(new Vector2(yaw,pitch),dt);
+            else
+            {
+                float follow=1-Mathf.Exp(-dt*13f);
+                gripCenter.x=Mathf.LerpAngle(gripCenter.x,yaw,follow);
+                gripCenter.y=Mathf.Lerp(gripCenter.y,pitch,follow);
+            }
             gripLookSmoothed=Vector2.Lerp(gripLookSmoothed,gripLook,1-Mathf.Exp(-dt*19f));
             _yaw=Mathf.Repeat(gripCenter.x+gripLookSmoothed.x,360);
             _pitch=Mathf.Clamp(gripCenter.y+gripLookSmoothed.y,-85,85);
         }
 
-        void PresentRemoraMouth()
+        void TurnToSquid(Vector2 target,float dt)
         {
-            bool visible=RemoraOnFace && !IsDead;
-            if(!mouthView && visible)mouthView=RemoraMouthView.Attach(_camera.transform);
-            if(mouthView)mouthView.gameObject.SetActive(visible);
+            float acceleration=Mathf.Max(1,tuning.squidTurnAcceleration);
+            float topSpeed=Mathf.Max(1,tuning.squidTurnSpeed);
+            // Integrate braking at the same resolution at 30 and 144 Hz. A resumed
+            // window gets a short turn from its last view instead of a catch-up snap.
+            float remaining=Mathf.Min(dt,.1f);
+            while(remaining>.00001f)
+            {
+                float step=Mathf.Min(remaining,1f/120);
+                remaining-=step;
+                var error=new Vector2(Mathf.DeltaAngle(gripCenter.x,target.x),target.y-gripCenter.y);
+                float distance=error.magnitude;
+                var axis=error.normalized;
+                float speedStep=acceleration*step;
+                // Reserve distance for this integration step AND for braking its
+                // exit velocity to zero. This also settles short turns near ±180°.
+                float halfStep=speedStep*.5f;
+                float brakingSpeed=Mathf.Sqrt(Mathf.Max(0,halfStep*halfStep+
+                    2*acceleration*distance-speedStep*Vector2.Dot(gripTurnVelocity,axis)))-halfStep;
+                float speed=Mathf.Clamp(brakingSpeed,0,topSpeed);
+                var velocity=Vector2.MoveTowards(gripTurnVelocity,axis*speed,speedStep);
+                var travel=(gripTurnVelocity+velocity)*(.5f*step);
+                if(Vector2.Dot(travel,error)>=distance*distance)
+                {
+                    gripCenter=target;
+                    gripTurnVelocity=Vector2.zero;
+                    return;
+                }
+                gripCenter+=travel;
+                gripCenter.y=Mathf.Clamp(gripCenter.y,-85,85);
+                gripTurnVelocity=velocity;
+            }
+        }
+
+        void PresentRemoraMouth(DiverMotor subject)
+        {
+            if(!subject)
+            {
+                if(mouthView && mouthView.gameObject.activeSelf)mouthView.ClearView();
+                mouthSubject=null;
+                return;
+            }
+            if(subject!=mouthSubject)
+            {
+                mouthView?.ClearView();
+                mouthSubject=subject;
+            }
+            bool latched=!subject.IsDead && subject.RemoraOnFace;
+            if(!mouthView && latched)mouthView=RemoraMouthView.Attach(_camera);
+            if(mouthView)
+                mouthView.Present(latched,Time.unscaledDeltaTime,subject.tuning);
         }
 
         void ResetRaidGrip()
@@ -81,6 +146,8 @@ namespace Raid
             raidGripStartedAt.Value=0;
             raidBreakSequence.Value=0;
             oceanGripView.Value=0;
+            raisingHands=false;
+            handFrom=0;
         }
 
         internal bool BeginRaidCarry(int id,bool solo,double startedAt,byte oceanGrip=0)
@@ -155,6 +222,36 @@ namespace Raid
             float t=Mathf.Clamp01((Time.unscaledTime-raidBreakAt)/.58f);
             push=t<1?Mathf.SmoothStep(0,1,t/.18f)*(1-Mathf.SmoothStep(0,1,(t-.20f)/.8f)):0;
             return caught || push>.001f;
+        }
+
+        void RaidGripChanged(int previous,int next,bool asServer)
+        {
+            if(!asServer && IsServerInitialized)return;
+            bool raise=next!=0;
+            if(raise==raisingHands)return;
+            handFrom=HandProgress;
+            handChangedAt=Time.unscaledTime;
+            raisingHands=raise;
+        }
+
+        void UpdateRaidHands()
+        {
+            bool held=HandsInRaidGrip && !IsDead;
+            if(held)FaceGripPose=RemoraOnFace;
+            RaidHandBlend=IsDead?0:Mathf.SmoothStep(0,1,HandProgress);
+            if(!held && RaidHandBlend<=0)FaceGripPose=false;
+        }
+
+        // Wrist sockets in eye space. One palm seats on a jaw hinge as the other
+        // peels outward, then they exchange load. Both rigs use the same contacts.
+        internal void FaceGripWrist(int side,float brace,out Vector3 wrist,out Quaternion rotation)
+        {
+            float beat=Time.time*5.7f+OwnerId*.53f+(side<0?0:Mathf.PI);
+            float pull=Mathf.SmoothStep(0,1,.5f+.5f*Mathf.Sin(beat));
+            float effort=(.65f+.35f*brace)*pull;
+            wrist=new Vector3(side*(.174f+.030f*effort),-.084f+.016f*Mathf.Cos(beat),
+                .174f+.043f*effort);
+            rotation=Quaternion.Euler(-22f-12f*effort,-side*(30f+9f*effort),-side*(64f-11f*effort));
         }
 
         internal static void RaidStruggleTorso(float brace,float kick,out Vector3 offset,out Quaternion pose)

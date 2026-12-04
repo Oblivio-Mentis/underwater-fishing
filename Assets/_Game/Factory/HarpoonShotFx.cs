@@ -144,7 +144,10 @@ namespace Raid
             inFlightContact=tool.LastShotContact;
             struck=tool.LastShotSurface;impactNormal=tool.LastShotNormal;wakeStep=0;
             AcceptedShotCount++;ServerShotEndpoint=endpoint;shotAt=phaseAt=Time.unscaledTime;
-            flightStart=loadedBolt.gameObject.activeInHierarchy?loadedBolt.TransformPoint(BoltTipLocal):MuzzlePoint();
+            // When the acceptance arrives after contact, replay the projectile from
+            // its server origin. The now-stowed weapon and the gloves stay still.
+            flightStart=tool.Motor.HandsInRaidGrip?origin:
+                loadedBolt.gameObject.activeInHierarchy?loadedBolt.TransformPoint(BoltTipLocal):MuzzlePoint();
             if(Vector3.Distance(flightStart,origin)>2)flightStart=origin;
             var serverDirection=endpoint-origin;
             if(serverDirection.sqrMagnitude>.0001f&&Vector3.Dot(flightStart-origin,serverDirection.normalized)>=serverDirection.magnitude-.05f)

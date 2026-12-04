@@ -130,6 +130,7 @@ namespace Raid
                 _ownsTuning = true;
             }
             _state.UpdateSettings(new SyncTypeSettings(Mathf.Max(0.02f, tuning.sendInterval)));
+            raidGripView.OnChange+=RaidGripChanged;
         }
 
         readonly SyncVar<ulong> voiceIdentity = new();
@@ -179,12 +180,23 @@ namespace Raid
             ClientCrew.Add(this);
             seenRaidBreak=raidBreakSequence.Value;
             raidBreakAt=-10;
+            if(!IsServerInitialized)
+            {
+                handFrom=0;
+                handChangedAt=Time.unscaledTime;
+                raisingHands=RaidGripVisual!=0;
+            }
+            RaidHandBlend=0;
+            FaceGripPose=false;
             if (!IsServerInitialized)
             {
                 transform.SetPositionAndRotation(_state.Value.Position, Quaternion.Euler(0f, _state.Value.Yaw, 0f));
             }
             if (!IsOwner) return;
             _yaw = _state.Value.Yaw;
+            _pitch = _state.Value.Pitch;
+            SetCameraGrip(0);
+            eyeFollowing=false;
             _localJumpQueued=false;
             var view = new GameObject("Diver Camera", typeof(Camera));
             view.transform.SetParent(transform, false);
@@ -211,6 +223,8 @@ namespace Raid
         {
             ClientCrew.Remove(this);
             Spectating=null;
+            mouthSubject=null;
+            mouthView=null;
             if(deathShade!=null)Destroy(deathShade.transform.parent.gameObject);
             _localJumpQueued=false;
             if (_camera == null) return;
@@ -537,6 +551,7 @@ namespace Raid
         private void LateUpdate()
         {
             if (!IsClientInitialized) return;
+            UpdateRaidHands();
             if (!IsServerInitialized)
             {
                 float blend = 1f - Mathf.Exp(-Time.deltaTime / Mathf.Max(0.02f, tuning.sendInterval));

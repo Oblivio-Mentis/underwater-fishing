@@ -76,7 +76,7 @@ namespace Raid
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         internal void DefenseFixtureSelect(int slot) => SelectSlotServer(slot);
-        internal void DefenseFixtureFire() => FireServer();
+        internal void DefenseFixtureFire() => FireServer(Motor.LastRaidCaptureAt);
         float defenseFixtureWindUntil;
         bool DefenseFixtureWinding => Time.unscaledTime<defenseFixtureWindUntil;
         internal void DefenseFixtureWind(bool held)

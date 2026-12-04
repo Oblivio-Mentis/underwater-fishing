@@ -132,7 +132,7 @@ namespace Raid
             if(viewed!=null && viewed.IsOwner && viewed.LampOn!=lampOn)viewed.SetLamp(lampOn);
 
             diveLamp.enabled=lampOn && viewed!=null && !viewed.IsDead && wetBlend>.04f;
-            equipmentFill.enabled=viewed && !viewed.IsDead && !viewed.RemoraOnFace && wetBlend>.04f;
+            equipmentFill.enabled=viewed && !viewed.IsDead && wetBlend>.04f;
             equipmentFill.intensity=.18f*wetBlend;
             var lamp=diveLamp.transform;
             var pos=lamp.position;

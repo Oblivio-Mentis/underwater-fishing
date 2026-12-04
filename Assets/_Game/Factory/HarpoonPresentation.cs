@@ -95,7 +95,7 @@ namespace Raid
             var actor=owner.IsDead?owner.Spectating:owner;
             var uiRoot=UI.UiRoot.Instance;
             bool panelPress=actor!=null&&uiRoot!=null&&uiRoot.Page==UI.UiPage.Terminal&&hands.HasPanelPress(actor);
-            bool visible=(!UI.UiInputGate.Modal||panelPress)&&actor!=null&&!actor.IsDead&&!actor.RemoraOnFace;
+            bool visible=(!UI.UiInputGate.Modal||panelPress)&&actor!=null&&!actor.IsDead;
             if(actor!=viewed)
             {
                 viewed=actor;viewedTool=actor==null?null:actor.GetComponent<HarpoonTool>();
@@ -115,7 +115,8 @@ namespace Raid
             sway=Vector3.Lerp(sway,desiredSway,1-Mathf.Exp(-12*dt));
             bool hasFight=viewedTool.TryFishingFight(out var fight);
             bool hasLine=hasFight||viewedTool.HasDefenseLine||viewedTool.OwnsFriendTether||viewedTool.HasBallLine;
-            if(actor!=owner&&observedShot!=viewedTool.ShotSequence)recoilVelocity+=1.05f;
+            if(actor.HandsInRaidGrip)recoil=recoilVelocity=0;
+            else if(actor!=owner&&observedShot!=viewedTool.ShotSequence)recoilVelocity+=1.05f;
             observedShot=viewedTool.ShotSequence;
             // A confirmed tug yanks the forearms a few centimetres and rolls the receiver; it never changes aim.
             if(!fight.SameTarget(lastFight))
@@ -330,7 +331,10 @@ namespace Raid
             return group;
         }
 
-        void OnAcceptedShot(Vector3 origin,Vector3 endpoint){recoilVelocity+=1.05f;}
+        void OnAcceptedShot(Vector3 origin,Vector3 endpoint)
+        {
+            if(owner && !owner.HandsInRaidGrip)recoilVelocity+=1.05f;
+        }
 
         Transform Box(string name,Vector3 position,Vector3 size,float bevel,Material material,Quaternion? rotation=null)
         {return Part(name,BeveledBox(size,bevel),position,rotation??Quaternion.identity,material);}

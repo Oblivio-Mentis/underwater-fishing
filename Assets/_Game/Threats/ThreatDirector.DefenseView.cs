@@ -36,6 +36,11 @@ namespace Raid
             public SkinnedMeshRenderer squidSkin;
             public TripoSwimRig squidRig;
             public bool captiveCamera;
+            public int faceVictim=-1;
+            public Vector3 faceEntrySnout;
+            public Quaternion faceEntryRotation;
+            public float faceEntryAt;
+            public float faceClearance;
             public Renderer[] remoraSkin;
             public MaterialPropertyBlock remoraMaterial;
             public RemoraStretch remora;
@@ -47,10 +52,12 @@ namespace Raid
 
         readonly Dictionary<int,VisibleAttacker> visibleAttackers=new();
 
-        internal bool TryCaptiveViewTarget(int id,out Vector3 point)
+        internal bool TryCaptiveViewTarget(int id,out Vector3 point,out DefenseSpecies species)
         {
             point=default;
+            species=default;
             if(!TryDefenseFight(id,out var actor))return false;
+            species=actor.kind;
             var head=actor.kind==DefenseSpecies.Abductor ? .40f*SquidBeak : .46f*ShieldSnout(actor.kind);
             if(visibleAttackers.TryGetValue(id,out var view) && view.root)
                 point=view.root.TransformPoint(head);
@@ -356,6 +363,7 @@ namespace Raid
             float hullScale=snapshot.scale*(snapshot.kind==DefenseSpecies.Abductor?1.30f:1f);
             bool attached=snapshot.shieldAttached && !Defense.breached;
             bool faceLatch=snapshot.ocean && snapshot.kind==DefenseSpecies.Remora && snapshot.victim>=0;
+            if(!faceLatch)view.faceVictim=-1;
             if(!snapshot.ocean && !attached && snapshot.hookCount==0 && snapshot.pose is (AttackerPose.Approach or AttackerPose.Retreat))
                 next=CruisePosition(snapshot,view);
             else view.swimReceived=-1;
@@ -374,7 +382,7 @@ namespace Raid
                 attachedRotation=Quaternion.LookRotation(snapshot.forward,Vector3.down)*Quaternion.Euler(-14*coil,0,0);
                 next=snapshot.position-Vector3.up*(.11f*coil);
             }
-            else if(faceLatch && ViewFaceLatch(snapshot,root.forward,blend,out var faceAt,out var faceRotation))
+            else if(faceLatch && ViewFaceLatch(snapshot,view,blend,out var faceAt,out var faceRotation))
             {
                 facePinned=true;
                 next=faceAt;
@@ -515,7 +523,7 @@ namespace Raid
             }
         }
 
-        static bool ViewFaceLatch(AttackerSnapshot snapshot,Vector3 current,float blend,out Vector3 root,out Quaternion rotation)
+        static bool ViewFaceLatch(AttackerSnapshot snapshot,VisibleAttacker view,float blend,out Vector3 root,out Quaternion rotation)
         {
             var crew=UI.UiRoot.Instance?.Context?.Players;
             if(crew!=null)
@@ -523,9 +531,22 @@ namespace Raid
                 foreach(var diver in crew)
                 {
                     if(!diver || diver.OwnerId!=snapshot.victim || diver.IsDead)continue;
-                    var aim=Quaternion.Euler(diver.ViewPitch,diver.transform.eulerAngles.y,0)*Vector3.forward;
-                    rotation=Quaternion.LookRotation(Vector3.Slerp(current,snapshot.forward,blend));
-                    root=CaptiveChest(diver)+aim*.18f-rotation*(ShieldSnout(DefenseSpecies.Remora)*snapshot.scale);
+                    var aim=diver.ViewHeading*Vector3.forward;
+                    var eye=CaptiveChest(diver);
+                    var snout=ShieldSnout(DefenseSpecies.Remora)*snapshot.scale;
+                    if(view.faceVictim!=snapshot.victim)
+                    {
+                        view.faceVictim=snapshot.victim;
+                        view.faceEntryAt=Time.unscaledTime;
+                        view.faceEntryRotation=view.root.rotation;
+                        view.faceEntrySnout=view.root.position+view.root.rotation*snout-eye;
+                    }
+                    float seat=Mathf.SmoothStep(0,1,(Time.unscaledTime-view.faceEntryAt)/
+                        Mathf.Max(.05f,diver.tuning.remoraEnterSeconds*.82f));
+                    var follow=Quaternion.Slerp(view.root.rotation,Quaternion.LookRotation(snapshot.forward),blend);
+                    rotation=Quaternion.Slerp(view.faceEntryRotation,follow,seat);
+                    // Track the snout around the helmet even when contact came from behind.
+                    root=eye+Vector3.Slerp(view.faceEntrySnout,aim*.18f,seat)-rotation*snout;
                     return true;
                 }
             }
@@ -605,6 +626,10 @@ namespace Raid
                     break;
                 }
             var stretch=RemoraStretch.Between(jaw,grip,pull);
+            var cameraOwner=UI.UiRoot.Instance?.Context?.Player;
+            var subject=cameraOwner && cameraOwner.IsDead?cameraOwner.Spectating:cameraOwner;
+            bool nearEye=subject && actor.ocean && actor.victim==subject.OwnerId && subject.RemoraOnFace;
+            view.faceClearance=Mathf.MoveTowards(view.faceClearance,nearEye?.50f:0,Time.unscaledDeltaTime*1.25f);
             bool attached=actor.shieldAttached || actor.ocean && actor.victim>=0;
             view.peelGlow=Mathf.Lerp(view.peelGlow,attached?actor.remoraPeel:0,blend);
             Vector3 point=stretch.Point(grip);
@@ -614,6 +639,7 @@ namespace Raid
                 if(!part)continue;
                 part.GetPropertyBlock(view.remoraMaterial);
                 stretch.Apply(view.remoraMaterial);
+                view.remoraMaterial.SetFloat(EncounterClearance,view.faceClearance);
                 // Keep the emitting patch in the skin's frame before its vertices are stretched.
                 view.remoraMaterial.SetVector(PeelAnchor,part.transform.InverseTransformPoint(grip));
                 view.remoraMaterial.SetVector(PeelGrip,spot);

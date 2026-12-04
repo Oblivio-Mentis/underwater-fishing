@@ -22,6 +22,7 @@ namespace Raid
         public bool CanBeRescued => !IsConsumed && (IsHelpless || !RemoraOnFace && !ThiefHolding && (IsHypoxic || IsTrapped));
         public bool IsSprinting => _state.Value.Sprinting;
         public float ViewPitch => IsOwner && !IsDead ? _pitch : _state.Value.Pitch;
+        internal Quaternion ViewHeading=>Quaternion.Euler(ViewPitch,IsOwner && !IsDead?_yaw:transform.eulerAngles.y,0);
         public int InteractionSequence => interactionSequence.Value;
         public DiverMotor Spectating { get; private set; }
 
@@ -220,13 +221,13 @@ namespace Raid
 
         void UpdateOwnerView()
         {
-            PresentRemoraMouth();
             if(IsDead)
             {
                 SetCameraGrip(0);
                 eyeFollowing=false;
                 if(Spectating!=null && (!Spectating.IsClientInitialized || Spectating.IsHelpless))CycleSpectator();
                 var subject=Spectating;
+                PresentRemoraMouth(subject);
                 if(subject!=null)
                     _camera.transform.SetPositionAndRotation(subject.transform.position+Vector3.up*.6f,Quaternion.Euler(subject._state.Value.Pitch,subject.transform.eulerAngles.y,0));
                 else
@@ -258,6 +259,7 @@ namespace Raid
                 viewingDeath=false;
             }
             bool knocked=RaidWorld.Instance?.GoshaKnocked(this)??false;
+            PresentRemoraMouth(this);
             goshaFall=Mathf.MoveTowards(goshaFall,knocked?1:0,Time.deltaTime*5.5f);
             Vector3 eye=transform.position+Vector3.up*(.6f-.66f*goshaFall);
             float dt=Time.unscaledDeltaTime;

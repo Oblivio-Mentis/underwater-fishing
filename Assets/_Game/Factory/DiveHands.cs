@@ -96,18 +96,17 @@ namespace Raid
                 lastLaunch=RaidWorld.Instance!=null?RaidWorld.Instance.Gosha.BallLaunch:0;
                 stride.Reset();
             }
-            if(actor.RaidStrugglePose(out float brace,out float breakKick))
-            {
-                AnimateRaidGrip(brace,breakKick,dt);
-                return false;
-            }
+            actor.RaidStrugglePose(out float brace,out float breakKick);
+            float struggle=actor.RaidHandBlend;
+            bool captured=actor.HandsInRaidGrip;
             if(targetSlot!=equipment.ActiveSlot||targetHeavy!=equipment.HandsFull)
             {
                 targetSlot=equipment.ActiveSlot;targetHeavy=equipment.HandsFull;switchTime=GoshaBallGrip.SwapDuration;
             }
             bool keyPress=Nereid.NereidDispatchButton.TryPalm(actor,out var contact,out float keyReach);
             if(sequence!=actor.InteractionSequence){sequence=actor.InteractionSequence;press=keyPress?0:.46f;}
-            if(shotSequence!=equipment.ShotSequence){shotSequence=equipment.ShotSequence;shot=.16f;}
+            if(shotSequence!=equipment.ShotSequence){shotSequence=equipment.ShotSequence;shot=captured?0:.16f;}
+            if(captured)shot=press=releaseStroke=0;
             shot=Mathf.Max(0,shot-dt);
             switchTime=Mathf.Max(0,switchTime-dt);press=Mathf.Max(0,press-dt);
             if(switchTime<GoshaBallGrip.SwapDuration*.5f){displaySlot=targetSlot;displayedHeavy=targetHeavy;}
@@ -122,18 +121,20 @@ namespace Raid
             releaseStroke=Mathf.Max(0,releaseStroke-dt);
             releaseStroke=Mathf.Max(releaseStroke,equipment.ChargeFollowThroughUntil-Time.unscaledTime);
             bool cuddling=world?.IsHoldingGosha(actor)==true;
-            bool ball=BallVisible=!cuddling && !displayedHeavy && world?.HasGoshaBall(actor)==true && equipment.HasBallInSlot(displaySlot);
+            bool showHeld=struggle<.78f && !actor.IsHelpless;
+            bool ball=BallVisible=showHeld && !cuddling && !displayedHeavy && world?.HasGoshaBall(actor)==true && equipment.HasBallInSlot(displaySlot);
             float wind=shownWind=ball ? selectedBall?GoshaBallGrip.Charge(actor):shownWind : 0;
             Vector3 stowOffset=GoshaBallGrip.Lower(stow);
+            var captureStow=new Vector3(.055f,-.58f,-.07f)*struggle;
             float cast=world!=null && selectedBall?GoshaBallGrip.Stroke(world,world.Gosha):0;
-            BallCenter=GoshaBallGrip.CameraCenter(avatar,wind,cast)+stowOffset;
+            BallCenter=GoshaBallGrip.CameraCenter(avatar,wind,cast)+stowOffset+captureStow;
             bool ranged=equipment.OwnsHarpoon && !ball && !cuddling && releaseStroke==0 && displaySlot==0 && !displayedHeavy && !grip;
-            var salvage=displayedHeavy?equipment.CarriedSalvage:null;
+            var salvage=showHeld && displayedHeavy?equipment.CarriedSalvage:null;
             var inventionStack=equipment.InventionInSlot(displaySlot);
-            string heldKind=ball||cuddling||displayedHeavy||grip||panelPress||releaseStroke>0||inventionStack.count<=0
+            string heldKind=!showHeld||ball||cuddling||displayedHeavy||grip||panelPress||releaseStroke>0||inventionStack.count<=0
                 ?null:inventionStack.kind;
             var caught=displayedHeavy ? (equipment.HoldingHeavyCatch ? equipment.CarriedFish : null) : equipment.FishInSlot(displaySlot);
-            if(ball || cuddling || salvage!=null || heldKind!=null) caught=null;
+            if(!showHeld || ball || cuddling || salvage!=null || heldKind!=null) caught=null;
             long nextId=caught==null?0:displayedHeavy?equipment.HeldCargoId:equipment.CatchIdInSlot(displaySlot);
             UpdateFish(caught?displayedHeavy?caught.SpeciesId:equipment.CatchSpeciesInSlot(displaySlot):null,nextId,equipment.CatchIsDead(displaySlot,displayedHeavy));
             stride.Advance(actor,Time.deltaTime);
@@ -143,7 +144,7 @@ namespace Raid
             float chargeWind=heldKind=="charge"?equipment.ChargeWind:0f;
             var inventionRest=heldKind=="charge"?new Vector3(.075f,-.227f,.432f):new Vector3(.155f,-.245f,.465f);
             var inventionPos=Vector3.Lerp(inventionRest,avatar.ballWind,chargeWind)
-                +lower+stride.Offset*.37f;
+                +lower+stride.Offset*.37f+captureStow;
             var inventionGrip=Quaternion.Euler(Vector3.Lerp(new Vector3(-8,heldKind=="charge"?-37:-14,-6),
                 avatar.ballWindRoll,chargeWind));
             invention.Present(heldKind,inventionPos,inventionGrip);
@@ -159,18 +160,20 @@ namespace Raid
                     arms[0].UpperLength+arms[0].ForearmLength+avatar.shoulderTravel-.002f,rightShoulder,
                     arms[1].UpperLength+arms[1].ForearmLength+avatar.shoulderTravel-.002f,push<=0 && keyReach<=0);
             }
-            Vector3 fishPos=new Vector3(displayedHeavy?0:.11f,displayedHeavy?-.245f:-.207f,displayedHeavy?.47f:.39f)+stride.Offset*.55f+lower;
+            gun.localPosition+=captureStow;
+            gun.localRotation*=Quaternion.Euler(37*struggle,0,-12*struggle);
+            Vector3 fishPos=new Vector3(displayedHeavy?0:.11f,displayedHeavy?-.245f:-.207f,displayedHeavy?.47f:.39f)+stride.Offset*.55f+lower+captureStow;
             fishAnchor.localPosition=fishPos;
             fishAnchor.localRotation=Quaternion.Euler(-8,displayedHeavy?77:57,displayedHeavy?-8:-19);
             fishAnchor.localScale=Vector3.one*(displayedHeavy?.63f:.29f);
-            Vector3 salvagePos=salvage==null?Vector3.zero:LootActor.CameraCenter+lower+stride.Offset*.35f;
+            Vector3 salvagePos=salvage==null?Vector3.zero:LootActor.CameraCenter+lower+stride.Offset*.35f+captureStow;
             float salvageScale=avatar.salvageScale;
             UpdateSalvage(salvage,salvagePos,salvageScale);
             avatar.BeginPose();
             for(int i=0;i<2;i++)
             {
                 int s=i==0?-1:1;var arm=arms[i];
-                bool visible=!panelPress||s<0;
+                bool visible=struggle>0||!panelPress||s<0;
                 (i==0?avatar.leftSleeve:avatar.rightSleeve).enabled=visible;
                 if(!visible)continue;
                 Vector3 wrist,angles;
@@ -254,8 +257,11 @@ namespace Raid
                 bool support=ranged && s<0;
                 // Keep the support elbow tucked even between steps and while sighting.
                 float carry=support ? supportCarry : 0f;
-                BendArm(arm,s,wrist,support,carry);
-                arm.Wrist.localRotation=Quaternion.Euler(angles);
+                var orientation=Quaternion.Euler(angles);
+                if(struggle>0)
+                    AnimateRaidGrip(actor,s,brace,breakKick,struggle,ref wrist,ref orientation);
+                BendArm(arm,s,wrist,support && struggle<.5f,carry*(1-struggle));
+                arm.Wrist.localRotation=orientation;
                 avatar.Arm(i).Drive(arm.Upper,arm.Sleeve,arm.Wrist,Quaternion.identity);
             }
             var motion=keyPress||push>0||panelPress?Action.PressPanel:releaseStroke>0?Action.Throw:switchTime>0?Action.SwapEquipment:
@@ -265,29 +271,26 @@ namespace Raid
                 shot>0?Action.Shoot:grip?Action.CarrySalvage:ranged && equipment.WindingLine?Action.Reel:ranged?(aim>.1f?Action.Aim:Action.Harpoon):
                 !actor.IsWalking?Action.Swim:stride.Running>.15f?Action.Sprint:
                 stride.Moving?Action.Walk:Action.Idle;
+            if(struggle>.28f)motion=actor.FaceGripPose?Action.CarryFish:Action.Swim;
             avatar.FinishPose(motion,dt);
-            return ranged&&!panelPress;
+            return ranged && !panelPress && !actor.IsHelpless && struggle<.90f;
         }
 
-        void AnimateRaidGrip(float brace,float kick,float dt)
+        static void AnimateRaidGrip(DiverMotor actor,int side,float brace,float kick,float blend,
+            ref Vector3 wrist,ref Quaternion orientation)
         {
-            BallVisible=false;
-            invention.Present(null,Vector3.zero,Quaternion.identity);
-            UpdateFish(null,0);
-            UpdateSalvage(null,Vector3.zero,1);
-            avatar.BeginPose();
-            for(int i=0;i<2;i++)
+            Vector3 socket;
+            Quaternion grip;
+            if(actor.FaceGripPose)actor.FaceGripWrist(side,brace,out socket,out grip);
+            else
             {
-                int side=i==0?-1:1;
-                float strain=Mathf.Sin(Time.time*10.5f+i*1.7f);
-                var wrist=new Vector3(side*(.20f+.065f*kick),-.20f+.071f*brace+.08f*kick+strain*.023f,
+                float strain=Mathf.Sin(Time.time*10.5f+side*.85f);
+                socket=new Vector3(side*(.20f+.065f*kick),-.20f+.071f*brace+.08f*kick+strain*.023f,
                     .33f+.18f*brace+.22f*kick+strain*.065f*(.38f+.62f*brace));
-                (i==0?avatar.leftSleeve:avatar.rightSleeve).enabled=true;
-                BendArm(arms[i],side,wrist,false,0);
-                arms[i].Wrist.localRotation=Quaternion.Euler(-35-23*kick,side*(21-15*kick),-side*(32+23*kick));
-                avatar.Arm(i).Drive(arms[i].Upper,arms[i].Sleeve,arms[i].Wrist,Quaternion.identity);
+                grip=Quaternion.Euler(-35-23*kick,side*(21-15*kick),-side*(32+23*kick));
             }
-            avatar.FinishPose(Action.Swim,dt);
+            wrist=Vector3.Lerp(wrist,socket,blend);
+            orientation=Quaternion.Slerp(orientation,grip,blend);
         }
 
         void BendArm(Arm arm,int side,Vector3 target,bool support,float carry)

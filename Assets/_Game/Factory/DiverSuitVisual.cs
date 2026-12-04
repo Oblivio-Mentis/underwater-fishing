@@ -90,7 +90,8 @@ namespace Raid
             if(body.gameObject.activeSelf!=visible)body.gameObject.SetActive(visible);
             float dt=Mathf.Clamp(Time.deltaTime,0,.06f);
             gait.Advance(diver,Time.deltaTime);
-            if(tool.ShotSequence!=shotSequence){kick=1;shotSequence=tool.ShotSequence;}
+            if(tool.ShotSequence!=shotSequence){kick=diver.HandsInRaidGrip?0:1;shotSequence=tool.ShotSequence;}
+            if(diver.HandsInRaidGrip)kick=0;
             if(diver.InteractionSequence!=useSequence){reach=1;useSequence=diver.InteractionSequence;}
             if(!visible)
             {
@@ -102,6 +103,8 @@ namespace Raid
             }
             if (avatar.helmetLens) avatar.helmetLens.enabled = diver.LampOn && !diver.IsDead;
             bool captive=diver.RaidGripVisual!=0 && !diver.IsDead;
+            float struggle=diver.RaidHandBlend;
+            bool showHeld=!diver.HandsInRaidGrip && struggle<.5f && !diver.IsDead;
             if(captive && !raidSignal)raidSignal=DefenseSignal.Attach(avatar.transform);
             if(raidSignal)raidSignal.Present(captive,true);
             if(tool.ActiveSlot!=targetSlot){draw=GoshaBallGrip.SwapDuration;targetSlot=tool.ActiveSlot;}
@@ -123,12 +126,12 @@ namespace Raid
             float beat=Mathf.Sin(phase);
             float idle=Mathf.Sin(Time.time*1.85f+diver.OwnerId*.7f);
             bool held=tool.HandsFull,helper=tool.AssistTarget!=null;
-            var salvage=tool.CarriedSalvage;
+            var salvage=showHeld?tool.CarriedSalvage:null;
             var world=RaidWorld.Instance;
             bool cuddling=world?.IsHoldingGosha(diver)==true;
-            bool ball=BallVisible=!diver.IsDead && !held && !cuddling && world?.HasGoshaBall(diver)==true && tool.HasBallInSlot(displaySlot);
+            bool ball=BallVisible=showHeld && !held && !cuddling && world?.HasGoshaBall(diver)==true && tool.HasBallInSlot(displaySlot);
             float wind=shownWind=ball ? displaySlot==tool.ActiveSlot?GoshaBallGrip.Charge(diver):shownWind : 0;
-            var look=Quaternion.Euler(diver.ViewPitch,diver.transform.eulerAngles.y,0);
+            var look=diver.ViewHeading;
             float cast=world!=null && ball?GoshaBallGrip.Stroke(world,world.Gosha):0f;
             BallCenter=transform.InverseTransformPoint(GoshaBallGrip.WorldCenter(diver,look*Vector3.forward,wind,cast))+
                 GoshaBallGrip.Lower(GoshaBallGrip.Stow(draw));
@@ -136,15 +139,15 @@ namespace Raid
             if(world)lastBallLaunch=world.Gosha.BallLaunch;
             throwFollow=Mathf.Max(0,throwFollow-dt);
             var stack=tool.InventionInSlot(displaySlot);
-            string heldKind=!diver.IsHelpless && !ball && !cuddling && !held && !helper && stack.count>0?stack.kind:null;
+            string heldKind=showHeld && !diver.IsHelpless && !ball && !cuddling && !held && !helper && stack.count>0?stack.kind:null;
             var inventionCenter=new Vector3(.04f,.08f,.48f)+GoshaBallGrip.Lower(GoshaBallGrip.Stow(draw));
             var inventionGrip=Quaternion.Euler(-8,heldKind=="charge"?-37:-14,-6);
             invention.Present(heldKind,inventionCenter,inventionGrip);
             var pocket=!ball&&!cuddling&&!held?tool.FishInSlot(displaySlot):null;
-            gun.gameObject.SetActive(!diver.IsDead && !cuddling && !held && !helper && throwFollow<=0 && tool.OwnsHarpoon && displaySlot==0);
+            gun.gameObject.SetActive(!diver.IsHelpless && struggle<.90f && !cuddling && !held && !helper && throwFollow<=0 && tool.OwnsHarpoon && displaySlot==0);
             var shownFish=tool.HoldingHeavyCatch?tool.LiftedHeavy:pocket;
             long shownId=tool.HoldingHeavyCatch?tool.HeldCargoId:tool.CatchIdInSlot(displaySlot);
-            UpdateFish(!diver.IsDead && shownFish?tool.HoldingHeavyCatch?shownFish.SpeciesId:tool.CatchSpeciesInSlot(displaySlot):null,shownFish!=null?shownId:0,tool.CatchIsDead(displaySlot,tool.HoldingHeavyCatch));
+            UpdateFish(showHeld && shownFish?tool.HoldingHeavyCatch?shownFish.SpeciesId:tool.CatchSpeciesInSlot(displaySlot):null,showHeld && shownFish?shownId:0,tool.CatchIsDead(displaySlot,tool.HoldingHeavyCatch));
             avatar.BeginPose();
             arms[0].Upper.localPosition=leftShoulderRest;
             if(diver.IsDead)
@@ -153,25 +156,6 @@ namespace Raid
                 head.localRotation=Quaternion.Euler(13,4,-9);
                 for(int i=0;i<2;i++){int s=i==0?-1:1;Pose(arms[i],-11,0,s*(22+idle*2),-17,0,81);Pose(legs[i],s*7,0,s*6,9,0,-6);}
                 ApplyAppearance(Action.Dead,dt);return;
-            }
-            if(diver.RaidStrugglePose(out float brace,out float escape))
-            {
-                gun.gameObject.SetActive(false);BallVisible=false;
-                invention.Present(null,Vector3.zero,Quaternion.identity);
-                UpdateFish(null,0);
-                float strain=Mathf.Sin(Time.time*10.9f);
-                DiverMotor.RaidStruggleTorso(brace,escape,out var offset,out var torso);
-                body.localPosition=offset;
-                body.localRotation=torso;
-                head.localRotation=Quaternion.Euler(-8+12*escape,0,-6*strain);
-                for(int i=0;i<2;i++)
-                {
-                    int side=i==0?-1:1;
-                    Pose(arms[i],-58-19*brace-21*escape+side*strain*12,-side*(18-7*escape),
-                        side*22,-72+44*brace+28*escape,0,58);
-                    Pose(legs[i],side*strain*19-37*escape,0,side*8,36-side*strain*21-19*escape,0,-10);
-                }
-                ApplyAppearance(Action.Swim,dt);return;
             }
             // Replicated line load drives the diver bracing against the same surge seen on the catch.
             var quarry = tool.HookedFish;
@@ -247,13 +231,55 @@ namespace Raid
                 ReachGrip(arms[1],diver.transform.position+Vector3.up*.6f+look*grip,look*Quaternion.Euler(rig.ballThrowAngles),
                     transform.TransformDirection(new Vector3(.55f,-1,-.22f)));
             }
-            else if(gun.gameObject.activeSelf && weaponBuilt)HoldHarpoon(beat,idle);
+            else if(gun.gameObject.activeSelf && weaponBuilt)
+            {
+                HoldHarpoon(beat,idle);
+                gun.localPosition+=V(.08f,-.46f,-.12f)*struggle;
+                gun.localRotation*=Quaternion.Euler(45*struggle,0,-12*struggle);
+            }
             var motion=fall>.1f?Action.Knockdown:throwFollow>0?Action.Throw:reach>.01f?Action.PressPanel:draw>0?Action.SwapEquipment:
                 cuddling?Action.PetGosha:ball?(wind>.01f?Action.WindThrow:Action.HoldBall):
                 salvage!=null?Action.CarrySalvage:shownFish!=null||heldKind!=null?Action.CarryFish:kick>.01f?Action.Shoot:
                 helper?Action.CarrySalvage:gun.gameObject.activeSelf && tool.WindingLine?Action.Reel:gun.gameObject.activeSelf?Action.Harpoon:
                 !diver.IsWalking?Action.Swim:run>.15f?Action.Sprint:speed>.1f?Action.Walk:Action.Idle;
+            if(struggle>0)
+            {
+                diver.RaidStrugglePose(out float brace,out float escape);
+                BlendRaidGrip(look,brace,escape,struggle);
+                if(struggle>.28f)motion=diver.FaceGripPose?Action.CarryFish:Action.Swim;
+            }
             ApplyAppearance(motion,dt);
+        }
+
+        void BlendRaidGrip(Quaternion look,float brace,float escape,float amount)
+        {
+            float strain=Mathf.Sin(Time.time*10.9f);
+            DiverMotor.RaidStruggleTorso(brace,escape,out var offset,out var torso);
+            body.localPosition=Vector3.Lerp(body.localPosition,offset,amount);
+            body.localRotation=Quaternion.Slerp(body.localRotation,torso,amount);
+            var headPose=diver.FaceGripPose?look:body.rotation*Quaternion.Euler(-8+12*escape,0,-6*strain);
+            head.rotation=Quaternion.Slerp(head.rotation,headPose,amount);
+            for(int i=0;i<2;i++)
+            {
+                int side=i==0?-1:1;
+                if(diver.FaceGripPose)
+                {
+                    diver.FaceGripWrist(side,brace,out var wrist,out var rotation);
+                    Vector3 grip=diver.transform.position+Vector3.up*.62f+look*wrist;
+                    ReachGrip(arms[i],Vector3.Lerp(arms[i].End.position,grip,amount),
+                        Quaternion.Slerp(arms[i].End.rotation,look*rotation,amount),look*V(side*.8f,-.8f,-.32f),true);
+                }
+                else BlendPose(arms[i],-58-19*brace-21*escape+side*strain*12,-side*(18-7*escape),
+                    side*22,-72+44*brace+28*escape,58,amount);
+                BlendPose(legs[i],side*strain*19-37*escape,0,side*8,36-side*strain*21-19*escape,-10,amount);
+            }
+        }
+
+        static void BlendPose(Limb limb,float pitch,float yaw,float roll,float hinge,float wrist,float amount)
+        {
+            limb.Upper.localRotation=Quaternion.Slerp(limb.Upper.localRotation,Quaternion.Euler(pitch,yaw,roll),amount);
+            limb.Lower.localRotation=Quaternion.Slerp(limb.Lower.localRotation,Quaternion.Euler(hinge,0,0),amount);
+            limb.End.localRotation=Quaternion.Slerp(limb.End.localRotation,Quaternion.Euler(wrist,0,0),amount);
         }
 
         void ApplyAppearance(Action motion,float dt)

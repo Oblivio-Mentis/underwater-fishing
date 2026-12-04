@@ -67,7 +67,9 @@ namespace Raid.Nereid
             }
             else
             {
-                IsAiming=held&&!releaseRequired;
+                bool ready=player.CanDrawAfterRaidGrip;
+                if(!ready)releaseRequired|=held;
+                IsAiming=ready && held && !releaseRequired;
                 float duration=IsAiming?enterSeconds:exitSeconds;
                 progress=Mathf.MoveTowards(progress,IsAiming?1:0,Mathf.Min(Time.unscaledDeltaTime,.05f)/Mathf.Max(.01f,duration));
                 amount=progress*progress*(3-2*progress);

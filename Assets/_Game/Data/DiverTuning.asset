@@ -17,6 +17,12 @@ MonoBehaviour:
   sprintMultiplier: 1.6
   verticalSpeed: 2
   lookSensitivity: 0.12
+  gripLookYaw: 18
+  gripLookPitch: 12
+  remoraEnterSeconds: 0.58
+  remoraExitSeconds: 0.3
+  squidTurnSpeed: 320
+  squidTurnAcceleration: 1250
   oxygenCapacity: 240
   oxygenRecovery: 20
   safeDepth: 35

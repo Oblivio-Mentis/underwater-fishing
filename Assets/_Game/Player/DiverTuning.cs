@@ -14,6 +14,12 @@ namespace Raid
         [Header("Captured view")]
         [Range(1,35)] public float gripLookYaw = 18f;
         [Range(1,25)] public float gripLookPitch = 12f;
+        [Tooltip("Seconds for the jaws to cover the visor or withdraw after release.")]
+        [Min(.05f)] public float remoraEnterSeconds = .58f, remoraExitSeconds = .30f;
+        [Tooltip("Maximum forced squid turn in degrees per second, excluding voluntary free look.")]
+        [Min(1)] public float squidTurnSpeed = 320f;
+        [Tooltip("Acceleration and braking of the squid turn in degrees per second squared.")]
+        [Min(1)] public float squidTurnAcceleration = 1250f;
         public float oxygenCapacity = 240f;
         public float oxygenRecovery = 20f;
         [Tooltip("Maximum seconds of air retained while the pressure lock floods on departure.")]

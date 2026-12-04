@@ -10,6 +10,7 @@ namespace Raid.VisualSlice
         public LineRenderer hoistCable;
         public Transform[] tankFish;
         private Camera diverCamera;
+        private DiverMotor gunOwner;
         private LineRenderer harpoonRope;
         private Transform gun;
         private float searchAt;
@@ -30,8 +31,9 @@ namespace Raid.VisualSlice
             }
             if(gun!=null)
             {
-                gun.gameObject.SetActive(!UI.UiInputGate.Active || !UI.UiInputGate.Modal);
-                gun.localPosition=new Vector3(.29f,-.29f,.52f)+Vector3.up*Mathf.Sin(Time.time*1.5f)*.002f;
+                float stow=gunOwner?gunOwner.RaidHandBlend:0;
+                gun.gameObject.SetActive((!UI.UiInputGate.Active || !UI.UiInputGate.Modal) && gunOwner && !gunOwner.IsHelpless && stow<.9f);
+                gun.localPosition=new Vector3(.29f,-.29f-.6f*stow,.52f)+Vector3.up*Mathf.Sin(Time.time*1.5f)*.002f;
             }
             if(harpoonRope!=null && harpoonRope.enabled && harpoonRope.positionCount>0)
                 harpoonRope.SetPosition(0,diverCamera.transform.TransformPoint(new Vector3(.29f,-.22f,.85f)));
@@ -50,7 +52,8 @@ namespace Raid.VisualSlice
         }
         void MakeGun()
         {
-            var tool=diverCamera.GetComponentInParent<DiverMotor>().GetComponentInChildren<HarpoonTool>();
+            gunOwner=diverCamera.GetComponentInParent<DiverMotor>();
+            var tool=gunOwner.GetComponentInChildren<HarpoonTool>();
             if(tool!=null)harpoonRope=tool.GetComponentInChildren<LineRenderer>();
             gun=new GameObject("Harpoon / presentation only").transform;gun.SetParent(diverCamera.transform,false);
             Add("Receiver",PrimitiveType.Cube,new Vector3(0,0,0),new Vector3(.12f,.13f,.32f),steel,Quaternion.identity);

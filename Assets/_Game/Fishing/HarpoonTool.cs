@@ -66,6 +66,7 @@ namespace Raid
         private float _friendObstructed, _friendLastPull, _friendRefuseUntil, _friendExpiresAt;
         private bool _ownsFriendTuning;
         private bool _primaryConsumedUntilRelease;
+        bool fireNeedsRelease;
         float raidRescueWinding;
 
         public struct LineReadout { public float length, tension; }
@@ -106,6 +107,8 @@ namespace Raid
         internal bool EmptySlotSelected => ActiveSlot == 0 ? !OwnsHarpoon : !PocketOccupied(ActiveSlot);
         internal bool CanAssistFromSlot => ActiveSlot == 0 || EmptySlotSelected;
         public bool HarpoonInHands => OwnsHarpoon && !(RaidWorld.Instance?.IsHoldingGosha(Motor)??false) && ActiveSlot == 0 && !HandsFull && _assistTarget.Value == null;
+        bool CanStartHarpoonShot => Motor && !Motor.IsHelpless && Motor.CanDrawAfterRaidGrip && HarpoonInHands &&
+            !HasBallLine && !HasDefenseLine && !TetherActive && !_fish && !(RaidWorld.Instance?.GoshaKnocked(Motor)??false);
         public int ShotSequence => _shotSequence.Value;
         public DiverMotor AssistTarget => MotorOf(_assistTarget.Value);
         public DiverMotor AssistingDiver => MotorOf(_assistant.Value);
@@ -294,6 +297,7 @@ namespace Raid
         public override void OnStopClient()
         {
             chargeSlot=-1;
+            fireNeedsRelease=false;
             _actions?.Dispose();
             _actions = null;
             if (_line != null) { _line.gameObject.SetActive(false); Destroy(_line.gameObject); _line = null; }
@@ -316,7 +320,8 @@ namespace Raid
             }
             bool rackPointer = !UI.UiInputGate.Active && RaidWorld.Instance && RaidWorld.Instance.RackFocused(Motor,true);
             bool controlling = gameplay && Cursor.lockState == CursorLockMode.Locked && !UI.UiInputGate.PointerReserved && !rackPointer;
-            if(!_fire.IsPressed())_primaryConsumedUntilRelease=false;
+            if(!_fire.IsPressed())_primaryConsumedUntilRelease=fireNeedsRelease=false;
+            else if(!Motor.CanDrawAfterRaidGrip || Motor.IsHelpless)fireNeedsRelease=true;
             bool primaryPressed=controlling && _fire.WasPressedThisFrame();
             bool itemConsumed=!UI.UiInputGate.Active && controlling &&
                 HandleInventionPointer(primaryPressed,_fire.WasReleasedThisFrame());
@@ -332,7 +337,8 @@ namespace Raid
                 float wheel = cheatPointer ? 0 : _wheel.ReadValue<float>();
                 if (Mathf.Abs(wheel) > .01f) SelectSlot((ActiveSlot + (wheel > 0 ? SlotCount-1 : 1)) % SlotCount);
             }
-            if (primaryPressed && !itemConsumed && ActiveSlot == 0 && AssistTarget == null && _fish == null && !HasBallLine && !HasDefenseLine && !TetherActive) FireServer();
+            if(primaryPressed && !itemConsumed && !fireNeedsRelease && CanStartHarpoonShot)
+                FireServer(Motor.LastRaidCaptureAt);
             bool keyboardControls = controlling || (gameplay && cheatPointer);
             if (Application.isFocused && _release.WasPressedThisFrame())
             {
@@ -356,10 +362,10 @@ namespace Raid
         }
 
         [ServerRpc(RequireOwnership = true)]
-        private void FireServer()
+        private void FireServer(double lastKnownCapture)
         {
-            if (HasBallLine || HasDefenseLine || (RaidWorld.Instance?.IsHoldingGosha(Motor)??false) || (RaidWorld.Instance?.GoshaKnocked(Motor)??false))return;
-            if (!OwnsHarpoon || HandsFull || tuning == null || ActiveSlot != 0 || AssistTarget != null || _fish != null || TetherActive || Motor.IsHelpless || Motor.RemoraOnFace || Time.unscaledTime < _nextFire) return;
+            // A pre-contact button edge can arrive after a short capture and release.
+            if(!CanStartHarpoonShot || lastKnownCapture!=Motor.LastRaidCaptureAt || tuning==null || Time.unscaledTime<_nextFire)return;
             if(FishLoadTarget(out _,out _) && CargoDispatch.ServerSeesOpening(RaidWorld.Instance,Motor,Motor.AimDirection))return;
             _nextFire = Time.unscaledTime + Mathf.Max(0.1f, tuning.fireCooldown);
             Vector3 eye = transform.position + Vector3.up * 0.6f;
@@ -503,9 +509,9 @@ namespace Raid
             bool inputBlocked = backgroundCapture
                 ? UI.UiInputGate.Active && (UI.UiInputGate.Modal || Time.unscaledTime < UI.UiInputGate.ResumeAt)
                 : QaMenuBlocked;
-            if (!IsClientInitialized || !IsOwner || tuning == null || Motor == null
-                || HasBallLine || !OwnsHarpoon || HandsFull || inputBlocked || UI.UiInputGate.PointerReserved || ActiveSlot != 0 || Motor.IsHelpless || AssistTarget != null || _fish != null || TetherActive) return false;
-            FireServer(); return true;
+            if(!IsClientInitialized || !IsOwner || tuning==null || inputBlocked || UI.UiInputGate.PointerReserved ||
+                fireNeedsRelease || !CanStartHarpoonShot)return false;
+            FireServer(Motor.LastRaidCaptureAt); return true;
         }
 
         internal bool QaReleaseOwned()

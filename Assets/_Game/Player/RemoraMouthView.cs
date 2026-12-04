@@ -12,13 +12,18 @@ namespace Raid
             new(28,9,17,255), new(41,15,24,255), new(83,33,42,255),
             new(45,16,29,255), new(16,6,16,255), new(3,2,5,255)
         };
-        float latchedAt, nextFrame, opening;
+        float progress, closure, opening, nextBreathFrame;
+        internal float Closure=>closure;
 
-        internal static RemoraMouthView Attach(Transform eye)
+        internal static RemoraMouthView Attach(Camera eye)
         {
             var canvas = new GameObject("Remora mask", typeof(Canvas)).GetComponent<Canvas>();
-            canvas.transform.SetParent(eye, false);
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.transform.SetParent(eye.transform, false);
+            // Screen Space - Camera depth-tests against the actual gloves. The wrists
+            // work in front of this plane while the outside water falls behind it.
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = eye;
+            canvas.planeDistance = .30f;
             canvas.sortingOrder = -40;
             var graphic = new GameObject("Jaw and teeth", typeof(RectTransform)).AddComponent<RemoraMouthView>();
             var rect = graphic.rectTransform;
@@ -29,21 +34,24 @@ namespace Raid
             return graphic;
         }
 
-        protected override void OnEnable()
+        internal void ClearView()
         {
-            base.OnEnable();
-            latchedAt = Time.unscaledTime;
-            nextFrame = 0;
-            opening = 1.19f;
+            progress=closure=0;
+            gameObject.SetActive(false);
         }
 
-        void Update()
+        internal void Present(bool latched,float dt,DiverTuning tuning)
         {
-            float now = Time.unscaledTime;
-            if(now < nextFrame)return;
-            nextFrame = now + 1f / 24;
-            float age = now - latchedAt;
-            opening = 1 + .19f * Mathf.Exp(-age * 13) + Mathf.Sin(age * 7) * .017f;
+            if(!latched && progress<=0)return;
+            bool settled=latched && progress>=1;
+            if(settled && Time.unscaledTime<nextBreathFrame)return;
+            float duration=latched?tuning.remoraEnterSeconds:tuning.remoraExitSeconds;
+            progress=Mathf.MoveTowards(progress,latched?1:0,Mathf.Min(dt,.1f)/Mathf.Max(.05f,duration));
+            if(progress<=0){ClearView();return;}
+            if(!gameObject.activeSelf)gameObject.SetActive(true);
+            closure=Mathf.SmoothStep(0,1,progress);
+            opening=1f+closure*.017f*Mathf.Sin(Time.unscaledTime*7);
+            nextBreathFrame=Time.unscaledTime+1f/24;
             SetVerticesDirty();
         }
 
@@ -51,9 +59,10 @@ namespace Raid
         {
             mesh.Clear();
             var rect = rectTransform.rect;
-            var centre = rect.center + new Vector2(0, rect.height * .018f);
-            var reach = new Vector2(rect.width * .499f, rect.height * .535f * opening);
-            Color32 black = new(2, 1, 3, 255);
+            if(closure<=0)return;
+            var centre = rect.center + new Vector2(rect.width*.065f*(1-closure),rect.height*Mathf.Lerp(-.09f,.018f,closure));
+            var reach = new Vector2(rect.width*.499f,rect.height*.535f*opening);
+            Color32 black = new(2, 1, 3, (byte)(245*closure*closure*closure));
             Add(mesh, new Vector2(rect.xMin, rect.yMin), black);
             Add(mesh, new Vector2(rect.xMax, rect.yMin), black);
             Add(mesh, new Vector2(rect.xMax, rect.yMax), black);
@@ -101,7 +110,7 @@ namespace Raid
             }
         }
 
-        static void AddTooth(VertexHelper mesh, Vector2 centre, Vector2 reach, float angle,
+        void AddTooth(VertexHelper mesh, Vector2 centre, Vector2 reach, float angle,
             float root, float length, float width, float curl, bool foreground)
         {
             int start = mesh.currentVertCount;
@@ -124,15 +133,16 @@ namespace Raid
             mesh.AddTriangle(start + 3, start + 5, start + 4);
         }
 
-        static Vector2 Point(Vector2 centre, Vector2 reach, float angle, float radius)
+        Vector2 Point(Vector2 centre, Vector2 reach, float angle, float radius)
         {
             float contour = 1 + .043f * Mathf.Cos(3 * angle + .3f) + .031f * Mathf.Sin(7 * angle);
-            return centre + new Vector2(Mathf.Cos(angle) * reach.x, Mathf.Sin(angle) * reach.y) * (radius * contour);
+            float aperture=1.62f*(1-closure);
+            return centre + new Vector2(Mathf.Cos(angle) * reach.x, Mathf.Sin(angle) * reach.y) * ((radius+aperture)*contour);
         }
 
-        static Color32 Shade(Color32 color, float light) =>
+        Color32 Shade(Color32 color, float light) =>
             new((byte)Mathf.Clamp(color.r * light, 0, 255), (byte)Mathf.Clamp(color.g * light, 0, 255),
-                (byte)Mathf.Clamp(color.b * light, 0, 255), 255);
+                (byte)Mathf.Clamp(color.b * light, 0, 255), (byte)(255*closure));
 
         static void Add(VertexHelper mesh, Vector2 point, Color32 color) =>
             mesh.AddVert(point, color, Vector2.zero);
