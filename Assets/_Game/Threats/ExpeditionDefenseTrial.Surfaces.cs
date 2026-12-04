@@ -60,6 +60,9 @@ namespace Raid
 
         static async Awaitable SurfaceShots(Report report,string folder)
         {
+            await Wait(() => !UI.UiInputGate.WorldLoading && UI.UiRoot.Instance.Page == UI.UiPage.None
+                && UI.UiRoot.Instance.Context.Player.LocalViewReady && RaidWorld.Instance.View != null,
+                "playable underwater world and uncovered camera", 90);
             var world=RaidWorld.Instance;
             var host=UI.UiRoot.Instance.Context.Player;
             var tool=host.GetComponent<HarpoonTool>();
@@ -89,7 +92,7 @@ namespace Raid
                 {
                     if (director.TryDefenseSurface(id, out var animal))
                     {
-                        Vector3 eye = animal.position + animal.forward * 3.2f;
+                        Vector3 eye = animal.position + animal.forward * 5.2f;
                         host.Teleport(eye - Vector3.up * .6f);
                         host.LookAtConsole(animal.position);
                         Physics.SyncTransforms();

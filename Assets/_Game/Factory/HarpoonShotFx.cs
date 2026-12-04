@@ -76,7 +76,7 @@ namespace Raid
         float recoilDistance;
         Vector3 shotDirection, bounceNormal, bounceTangent;
         Quaternion impactRotation;
-        float bounceTravel;
+        float shotDistance, bounceTravel, bounceLift;
         int wakeStep;
         Nereid.DefenseFieldView membrane;
         Vector3 membranePoint,membraneNormal;
@@ -157,6 +157,7 @@ namespace Raid
             if(Vector3.Distance(flightStart,origin)>2)flightStart=origin;
             var serverDirection=endpoint-origin;
             shotDirection = serverDirection.normalized;
+            shotDistance = serverDirection.magnitude;
             if(serverDirection.sqrMagnitude>.0001f&&Vector3.Dot(flightStart-origin,serverDirection.normalized)>=serverDirection.magnitude-.05f)
                 flightStart=Vector3.Lerp(origin,endpoint,.2f); // Close contact lies before the long camera viewmodel's muzzle.
             tip=flightStart;
@@ -479,7 +480,10 @@ namespace Raid
                 tangent += side * (Vector3.Dot(side, tangent) < 0 ? -.35f : .35f);
             }
             bounceTangent = tangent.normalized;
-            bounceTravel = Mathf.Min(1.15f, Vector3.Distance(flightStart, ServerShotEndpoint) * .40f);
+            // Even at point-blank range the shaft can skid along the surface. Limit
+            // only its outward travel near the shooter, using the shared server ray.
+            bounceTravel = Mathf.Clamp(shotDistance * .40f, .65f, 1.15f);
+            bounceLift = Mathf.Min(bounceTravel * .54f, shotDistance * .28f);
             sprayCursor = ServerShotEndpoint;
             cableSnapAt = now;
             cableSnapSize = Mathf.Min(.095f, bounceTravel * .12f);
@@ -490,8 +494,8 @@ namespace Raid
             // The point skips across the plate and loses speed in the water. Keep
             // the bolt broadside until the line takes its weight at the far end.
             float drift = 1 - (1 - t) * (1 - t);
-            float lift = drift * (.54f + .38f * (1 - drift));
-            tip = ServerShotEndpoint + bounceTravel * (bounceTangent * drift + bounceNormal * lift);
+            float lift = bounceLift * drift * (1 + .70f * (1 - drift));
+            tip = ServerShotEndpoint + bounceTangent * (bounceTravel * drift) + bounceNormal * lift;
             Vector3 broadside = (bounceTangent - bounceNormal * .18f).normalized;
             Quaternion turned = Quaternion.FromToRotation(impactRotation * Vector3.forward, broadside) * impactRotation;
             float pivot = Mathf.SmoothStep(0, 1, Mathf.Min(1, t * 1.65f));
