@@ -101,7 +101,7 @@ namespace Raid
             PresentWorld("local-client", () => { if (!manager.ClientManager.StartConnection()) Disconnect(); });
         }
 
-        internal void StartSteamHost(CampaignSave campaign, bool startNew)
+        internal void StartSteamHost(CampaignSave campaign, bool startNew, int slot)
         {
             CampaignLaunch attempt = null;
             if (campaign != null)
@@ -110,7 +110,7 @@ namespace Raid
                 try
                 {
                     if (!world || RaidWorld.UsesSeparateCliCampaign ||
-                        Path.GetFullPath(RaidWorld.ActiveCampaignPath()) != campaign.Path)
+                        Path.GetFullPath(CampaignSave.PathForSlot(RaidWorld.ActiveCampaignPath(), slot)) != campaign.Path)
                         throw new CampaignSaveChangedException();
                     attempt = new CampaignLaunch(campaign, startNew, world.progression);
                 }

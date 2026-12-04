@@ -22,8 +22,10 @@ namespace Raid.UI
         public const string CampaignInvalid = "Сохранение повреждено или несовместимо.";
         public const string CampaignReadFailed = "Не удалось прочитать сохранение.";
         public const string CampaignCliUnavailable = "Выбор кампании недоступен при отдельном тестовом запуске.";
-        public const string CampaignConfirm = "Начать новую игру?";
-        public const string CampaignConfirmBody = "Текущая кампания будет заменена.\nПредыдущее сохранение останется в архиве.";
+        public const string CampaignConfirm = "Начать заново?", CampaignConfirmYes = "Начать";
+        public const string CampaignSlotSaved = "Есть сохранение", CampaignSlotEmpty = "Пусто", CampaignSlotUnavailable = "Недоступно";
+        public static string CampaignSlot(int slot) => "Слот " + slot;
+        public static string CampaignConfirmBody(int slot) => $"Слот {slot} будет перезаписан.\nПрежняя кампания останется в архиве.";
         public const string CampaignChanged = "Сохранение изменилось. Выберите кампанию заново.";
         public const string CampaignWriteFailed = "Не удалось безопасно открыть кампанию. Попробуйте снова.";
         public const string CampaignStartFailed = "Не удалось подготовить игровой мир.";

@@ -168,16 +168,16 @@ namespace Raid
             } else request.Set(call);
         }
 
-        public bool EnterPrepared() => EnterPrepared(null, false);
+        public bool EnterPrepared() => EnterPrepared(null, false, 1);
 
-        internal bool EnterPrepared(CampaignSave campaign, bool startNew)
+        internal bool EnterPrepared(CampaignSave campaign, bool startNew, int slot)
         {
             if (State != Phase.Prepared) return false;
             if (!CanEnter) { Fail(UI.UiText.SessionUnavailable); return false; }
             State = Phase.Starting;
             holdCampaignGuests = campaign != null;
             session.RestartConnectionTimeout();
-            session.StartSteamHost(campaign, startNew);
+            session.StartSteamHost(campaign, startNew, slot);
             return State == Phase.Starting || State == Phase.InGame;
         }
 

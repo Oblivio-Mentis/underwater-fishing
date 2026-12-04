@@ -288,7 +288,7 @@ namespace Raid.UI
             ConfigureSurface(value);
             if(toastPanel!=null)UiKit.Place(toastPanel.rectTransform,new Vector2(.5f,1),new Vector2(.5f,1),
                 new Vector2(0,value==UiPage.None?-270:0),new Vector2(value==UiPage.None?760:1080,38));
-            bool menuPage=value==UiPage.Main||value==UiPage.CampaignSelection||value==UiPage.CreateSession||value==UiPage.JoinSession||value==UiPage.Connection||value==UiPage.Crew||value==UiPage.Settings;
+            bool menuPage=value==UiPage.Main||value==UiPage.CampaignSlots||value==UiPage.CampaignSelection||value==UiPage.CreateSession||value==UiPage.JoinSession||value==UiPage.Connection||value==UiPage.Crew||value==UiPage.Settings;
             menu.Root.gameObject.SetActive(menuPage);if(menuPage)menu.Open(value);
             terminal.Root.gameObject.SetActive(value==UiPage.Terminal);cargo.Root.gameObject.SetActive(value==UiPage.Cargo);skills.Root.gameObject.SetActive(value==UiPage.SkillTree);
             bool inGameMenu = Context.Connected && (value == UiPage.Pause || value == UiPage.Settings && settingsBack == UiPage.Pause);
@@ -298,7 +298,7 @@ namespace Raid.UI
             if(!computerSurface && !(wasMonitor && value==UiPage.None))UiInputGate.ResumeAt=Time.unscaledTime+.15f;
             SetCursor();
             if (value == UiPage.Main && menu.presentation && Context.Session) menu.presentation.RestoreFocus();
-            else if (value == UiPage.CampaignSelection) menu.campaignSelection.Focus();
+            else if (value is UiPage.CampaignSlots or UiPage.CampaignSelection) menu.campaignSelection.Focus();
             else if(value==UiPage.Pause)pause.Focus();
             else if (value == UiPage.CreateSession) menu.creation.Focus();
             else if (value == UiPage.JoinSession) menu.joining.Focus();
@@ -340,6 +340,7 @@ namespace Raid.UI
             if(confirmation.gameObject.activeSelf){CancelConfirmation();return;}
             if(Page==UiPage.Settings){menu.settings.Back();return;}
             if(Page==UiPage.CreateSession){ShowPage(UiPage.CampaignSelection);return;}
+            if(Page==UiPage.CampaignSelection){ShowPage(UiPage.CampaignSlots);return;}
             if(Page==UiPage.JoinSession){ShowPage(UiPage.Main);return;}
             if(computerSurface)dismissedMonitor=Context.SelectedConsole;
             if(Page==UiPage.SkillTree)ClearSkillStation();

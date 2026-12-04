@@ -26,7 +26,8 @@ namespace Raid.UI
         {
             page = next;
             target = next switch {
-                UiPage.Main => main, UiPage.CampaignSelection => campaignSelection.group, UiPage.CreateSession => creation.group,
+                UiPage.Main => main, UiPage.CampaignSlots => campaignSelection.slotGroup,
+                UiPage.CampaignSelection => campaignSelection.group, UiPage.CreateSession => creation.group,
                 UiPage.JoinSession => joining.group, UiPage.Settings=>settings.group, _ => panel
             };
             bool sharedTitle = target != panel;
@@ -34,8 +35,7 @@ namespace Raid.UI
             bool fade = initialized && composition.gameObject.activeSelf && ocean && !Reduced && isActiveAndEnabled;
             initialized = true;
             composition.gameObject.SetActive(ocean);
-            groups ??= campaignSelection ? new[] { main, campaignSelection.group, creation.group, joining.group, settings.group, panel } :
-                new[] { main, creation.group, joining.group, settings.group, panel };
+            groups ??= new[] { main, campaignSelection.slotGroup, campaignSelection.group, creation.group, joining.group, settings.group, panel };
             foreach (var group in groups) {
                 bool active = group == target;
                 group.interactable = active;

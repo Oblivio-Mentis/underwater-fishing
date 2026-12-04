@@ -19,6 +19,7 @@ namespace Raid.UI
         float reveal, copied;
         CampaignSave campaign;
         bool startNew;
+        int slot;
         SteamLobby Lobby => app.Context.Session?.lobby;
 
         public void Bind(UiRoot root)
@@ -40,10 +41,11 @@ namespace Raid.UI
             StartCoroutine(Prepare());
         }
 
-        internal void SelectCampaign(CampaignSave selected, bool newGame)
+        internal void SelectCampaign(CampaignSave selected, bool newGame, int selectedSlot)
         {
             campaign = selected;
             startNew = newGame;
+            slot = selectedSlot;
         }
 
         internal void Close()
@@ -52,6 +54,7 @@ namespace Raid.UI
             pending = false;
             campaign = null;
             startNew = false;
+            slot = 0;
         }
 
         IEnumerator Prepare()
@@ -66,7 +69,7 @@ namespace Raid.UI
         void Enter()
         {
             if (app.Page != UiPage.CreateSession || !enter.button.IsInteractable()) return;
-            Lobby?.EnterPrepared(campaign, startNew);
+            Lobby?.EnterPrepared(campaign, startNew, slot);
             Refresh();
         }
 

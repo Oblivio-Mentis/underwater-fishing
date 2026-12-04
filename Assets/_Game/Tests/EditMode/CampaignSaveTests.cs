@@ -25,6 +25,27 @@ namespace Raid.Tests
         static TeamProgress Progress(int seed) => new() { worldSeed = seed };
 
         [Test]
+        public void ThreeSlotsUseIndependentFilesAndKeepTheLegacyFirstPath()
+        {
+            Assert.That(CampaignSave.PathForSlot(active, 1), Is.EqualTo(active));
+            string second = CampaignSave.PathForSlot(active, 2);
+            string third = CampaignSave.PathForSlot(active, 3);
+            Assert.That(Path.GetFileName(second), Is.EqualTo("team-slot-2.json"));
+            Assert.That(Path.GetFileName(third), Is.EqualTo("team-slot-3.json"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => CampaignSave.PathForSlot(active, 4));
+            TeamSave.Save(active, Progress(21));
+            TeamSave.Save(second, Progress(22));
+            TeamSave.Save(third, Progress(23));
+            var firstSnapshot = CampaignSave.Inspect(active);
+            var thirdSnapshot = CampaignSave.Inspect(third);
+
+            CampaignSave.Inspect(second).PrepareNew().Commit(Progress(42));
+            Assert.That(firstSnapshot.Matches(CampaignSave.Inspect(active)), Is.True);
+            Assert.That(thirdSnapshot.Matches(CampaignSave.Inspect(third)), Is.True);
+            Assert.That(TeamSave.Load(second).worldSeed, Is.EqualTo(42));
+        }
+
+        [Test]
         public void MissingProfileDoesNotCreateAnythingUntilCommit()
         {
             var observed = CampaignSave.Inspect(active);

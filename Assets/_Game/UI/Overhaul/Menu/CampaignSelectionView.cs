@@ -8,11 +8,16 @@ namespace Raid.UI
     public sealed class CampaignSelectionView : MonoBehaviour
     {
         public CanvasGroup group;
+        public CanvasGroup slotGroup;
         public MainMenuChoice newGame, continueGame, back;
-        public TMP_Text status;
+        public MainMenuChoice[] slots;
+        public MainMenuChoice slotsBack;
+        public TMP_Text status, slotTitle;
+        public TMP_Text[] slotStatuses;
         UiRoot app;
         CreateSessionView creation;
         CampaignSave observed;
+        int slot = 1;
 
         internal void Bind(UiRoot root, CreateSessionView createSession)
         {
@@ -21,15 +26,49 @@ namespace Raid.UI
             newGame.button.onClick.AddListener(SelectNew);
             continueGame.button.onClick.AddListener(SelectContinue);
             back.button.onClick.AddListener(app.ClosePanel);
+            slotsBack.button.onClick.AddListener(app.ClosePanel);
+            for (int i = 0; i < slots.Length; i++)
+            {
+                int index = i;
+                slots[i].button.onClick.AddListener(() => SelectSlot(index));
+                SetNavigation(slots[i].button, i == 0 ? slotsBack.button : slots[i - 1].button,
+                    i == slots.Length - 1 ? slotsBack.button : slots[i + 1].button);
+            }
+            SetNavigation(slotsBack.button, slots[slots.Length - 1].button, slots[0].button);
+        }
+
+        internal void OpenSlots()
+        {
+            bool separateCli = RaidWorld.UsesSeparateCliCampaign;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                slots[i].button.interactable = !separateCli;
+                slotStatuses[i].text = separateCli ? "" : Inspect(i + 1).State switch
+                {
+                    CampaignSaveState.Valid => UiText.CampaignSlotSaved,
+                    CampaignSaveState.Missing => UiText.CampaignSlotEmpty,
+                    _ => UiText.CampaignSlotUnavailable
+                };
+            }
+            if (separateCli) slotStatuses[0].text = UiText.CampaignCliUnavailable;
+        }
+
+        void SelectSlot(int index)
+        {
+            if (app.Page != UiPage.CampaignSlots || slotGroup.alpha <= .01f || !slots[index].button.IsInteractable()) return;
+            slot = index + 1;
+            app.ShowPage(UiPage.CampaignSelection);
         }
 
         internal void Open()
         {
-            observed = RaidWorld.UsesSeparateCliCampaign ? null : Inspect();
+            slotTitle.text = UiText.CampaignSlot(slot);
+            observed = Inspect(slot);
             Refresh();
         }
 
-        CampaignSave Inspect() => CampaignSave.Inspect(RaidWorld.ActiveCampaignPath(), app.Context.World?.progression);
+        CampaignSave Inspect(int selectedSlot)
+            => CampaignSave.Inspect(CampaignSave.PathForSlot(RaidWorld.ActiveCampaignPath(), selectedSlot), app.Context.World?.progression);
 
         internal void Refresh()
         {
@@ -66,8 +105,9 @@ namespace Raid.UI
 
         internal void Focus()
         {
-            var first = newGame.button.IsInteractable() ? newGame.button :
-                continueGame.button.IsInteractable() ? continueGame.button : back.button;
+            var first = app.Page == UiPage.CampaignSlots ?
+                (slots[slot - 1].button.IsInteractable() ? slots[slot - 1].button : slotsBack.button) :
+                newGame.button.IsInteractable() ? newGame.button : continueGame.button.IsInteractable() ? continueGame.button : back.button;
             if (first.IsInteractable()) EventSystem.current?.SetSelectedGameObject(first.gameObject);
         }
 
@@ -77,10 +117,10 @@ namespace Raid.UI
         void SelectNew()
         {
             if (!CanSelect(newGame.button)) return;
-            var selected = observed = Inspect();
+            var selected = observed = Inspect(slot);
             Refresh();
             if (!selected.CanStartNew) { Focus(); return; }
-            if (selected.HasArtifacts) app.menu.exitDialog.OpenCampaign(newGame, () => Select(selected, true));
+            if (selected.HasArtifacts) app.menu.exitDialog.OpenCampaign(newGame, slot, () => Select(selected, true));
             else Select(selected, true);
         }
 
@@ -92,7 +132,7 @@ namespace Raid.UI
         void Select(CampaignSave selected, bool startNew)
         {
             if (app.Page != UiPage.CampaignSelection || app.Context.Session?.CanStartConnection != true) return;
-            observed = Inspect();
+            observed = Inspect(slot);
             if (!selected.Matches(observed))
             {
                 Refresh();
@@ -100,7 +140,7 @@ namespace Raid.UI
                 app.Toast(UiText.CampaignChanged, true);
                 return;
             }
-            creation.SelectCampaign(selected, startNew);
+            creation.SelectCampaign(selected, startNew, slot);
             app.ShowPage(UiPage.CreateSession);
         }
 
@@ -109,6 +149,8 @@ namespace Raid.UI
             newGame.Paint(newGame == active, blend);
             continueGame.Paint(continueGame == active, blend);
             back.Paint(back == active, blend);
+            foreach (var choice in slots) choice.Paint(choice == active, blend);
+            slotsBack.Paint(slotsBack == active, blend);
         }
     }
 }

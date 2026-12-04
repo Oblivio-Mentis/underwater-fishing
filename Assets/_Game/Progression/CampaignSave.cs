@@ -13,6 +13,7 @@ namespace Raid
     // A read-only observation. The menu holds fingerprints, never a mutable TeamProgress.
     public sealed class CampaignSave
     {
+        public const int SlotCount = 3;
         const string BackupSuffix = ".bak";
         const string SwitchSuffix = ".campaign-switch";
         const string ArchiveDirectory = "campaign-archives";
@@ -33,6 +34,14 @@ namespace Raid
 
         public static CampaignSave Inspect(string path, ProgressionTuning tuning = null)
             => Read(path, tuning, out _, out _);
+
+        public static string PathForSlot(string firstSlotPath, int slot)
+        {
+            if (slot < 1 || slot > SlotCount) throw new ArgumentOutOfRangeException(nameof(slot));
+            if (slot == 1) return firstSlotPath;
+            string extension = System.IO.Path.GetExtension(firstSlotPath);
+            return firstSlotPath.Substring(0, firstSlotPath.Length - extension.Length) + "-slot-" + slot + extension;
+        }
 
         static CampaignSave Read(string path, ProgressionTuning tuning, out TeamProgress progress,
             out Dictionary<string, byte[]> files)

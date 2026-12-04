@@ -68,16 +68,16 @@ namespace Raid.UI
         public void Open()
         {
             if(app.Page!=UiPage.Main)return;
-            OpenPrompt(app.menu.mainQuit.GetComponent<MainMenuChoice>(),null);
+            OpenPrompt(app.menu.mainQuit.GetComponent<MainMenuChoice>(),0,null);
         }
 
-        internal void OpenCampaign(MainMenuChoice choice,Action confirmed)
+        internal void OpenCampaign(MainMenuChoice choice,int slot,Action confirmed)
         {
             if(app.Page!=UiPage.CampaignSelection)return;
-            OpenPrompt(choice,confirmed);
+            OpenPrompt(choice,slot,confirmed);
         }
 
-        void OpenPrompt(MainMenuChoice choice,Action confirmed)
+        void OpenPrompt(MainMenuChoice choice,int slot,Action confirmed)
         {
             if(Visible || quitRequested || app.HasDialog || app.Context.Connected)return;
             cameraSource=app.Context.Session?.menuCamera;
@@ -87,10 +87,10 @@ namespace Raid.UI
             bool campaign=confirmed!=null;
             question.text=campaign ? UiText.CampaignConfirm : UiText.MenuQuitTitle;
             question.rectTransform.anchoredPosition=questionPosition+Vector2.up*(campaign ? 90 : 0);
-            detail.text=UiText.CampaignConfirmBody;
+            detail.text=campaign ? UiText.CampaignConfirmBody(slot) : "";
             detail.gameObject.SetActive(campaign);
-            ConfigureRow(stay,campaign ? UiText.Cancel : UiText.StayInGame,campaign);
-            ConfigureRow(quit,campaign ? UiText.CampaignNew : UiText.ConfirmMainExit,campaign);
+            stay.caption.text=stay.halo.text=campaign ? UiText.Cancel : UiText.StayInGame;
+            quit.caption.text=quit.halo.text=campaign ? UiText.CampaignConfirmYes : UiText.ConfirmMainExit;
             if(!blur)blur=new Material(blurShader){hideFlags=HideFlags.DontSave};
             previousMask=cameraSource.cullingMask;previousFar=cameraSource.farClipPlane;
             previousPlane=source.planeDistance;
@@ -113,19 +113,6 @@ namespace Raid.UI
             stay.caption.color=Color.white;quit.caption.color=new Color(1,1,1,.71f);
             marker.anchoredPosition=new Vector2(-151,0);
             stay.button.Select();
-        }
-
-        static void ConfigureRow(MainMenuChoice row,string text,bool campaign)
-        {
-            var rect=(RectTransform)row.transform;
-            float width=campaign ? 600 : 334;
-            var size=rect.sizeDelta;
-            // Widen the hit area to the right while keeping the selection marker aligned.
-            rect.anchoredPosition+=Vector2.right*((width-size.x)/2);
-            rect.sizeDelta=new Vector2(width,size.y);
-            row.caption.text=row.halo.text=text;
-            foreach(var label in new[]{row.caption,row.halo})
-                label.rectTransform.sizeDelta=new Vector2(width,label.rectTransform.sizeDelta.y);
         }
 
         void FitAndAllocate()

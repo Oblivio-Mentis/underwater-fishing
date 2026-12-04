@@ -34,7 +34,7 @@ namespace Raid.UI
         {
             base.Bind(app);
             Listen(solo, () => StartConnection(session => session.HostLocal()));
-            Listen(createSession, () => App.ShowPage(UiPage.CampaignSelection));
+            Listen(createSession, () => App.ShowPage(UiPage.CampaignSlots));
             Listen(joinSession, () => App.ShowPage(UiPage.JoinSession));
             Listen(mainSettings, () => App.ShowPage(UiPage.Settings));
             exitDialog.Bind(app, QuitApplication);
@@ -45,7 +45,7 @@ namespace Raid.UI
             Listen(steamTab, () => { localTest = false; RenderConnectionTabs(); });
             Listen(localTab, () => { localTest = true; RenderConnectionTabs(); });
             Listen(steamEnable, () => { App.Context.Session?.lobby?.Enable(); Refresh(); });
-            Listen(steamCreate, () => App.ShowPage(UiPage.CampaignSelection));
+            Listen(steamCreate, () => App.ShowPage(UiPage.CampaignSlots));
             if (campaignSelection) campaignSelection.Bind(app, creation);
             if (creation) creation.Bind(app);
             if (joining) joining.Bind(app);
@@ -77,6 +77,7 @@ namespace Raid.UI
         {
             bool begin = value == UiPage.CreateSession && page != value;
             bool selectCampaign = value == UiPage.CampaignSelection && page != value;
+            bool openSlots = value == UiPage.CampaignSlots && page != value;
             bool openJoin = value == UiPage.JoinSession && page != value;
             page = value;
             for (int i = 0; i < pages.Length; i++)
@@ -86,6 +87,7 @@ namespace Raid.UI
             }
             if (presentation) presentation.Open(value, App.Context.Connected);
             if (selectCampaign) campaignSelection.Open();
+            if (openSlots) campaignSelection.OpenSlots();
             if (begin) creation.Begin();
             if (openJoin) joining.Open();
             Active(back, value != UiPage.Main);
