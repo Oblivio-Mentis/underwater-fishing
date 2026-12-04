@@ -42,6 +42,20 @@ namespace Raid.Tests
             Assert.That(ids.Count, Is.EqualTo(Enum.GetValues(idType).Length));
         }
 
+        [TestCase(1f, .90f, 7800f)]
+        [TestCase(5f, .90f, 7800f)]
+        [TestCase(20f, .765f, 5550f)]
+        [TestCase(35f, .63f, 3300f)]
+        public void SpeechBarrierInterpolatesOnlyBeyondCloseRange(float distance, float gain, float cutoff)
+        {
+            var bank = AssetDatabase.LoadAssetAtPath<ScriptableObject>(Path);
+            var method = bank.GetType().GetMethod("VoiceBarrier", BindingFlags.Instance | BindingFlags.NonPublic);
+            object[] values = { distance, 35f, 0f, 0f };
+            method.Invoke(bank, values);
+            Assert.That((float)values[2], Is.EqualTo(gain).Within(.0001f));
+            Assert.That((float)values[3], Is.EqualTo(cutoff).Within(.1f));
+        }
+
         [Test]
         public void NewClientPoolHasTwelveSilentEmittersAndNoListener()
         {

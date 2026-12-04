@@ -15,7 +15,7 @@
 | PredatorWash | Сталкер, движение | Threats/ReefEncounterAudio.Present | 3D Loop | 16 | 96 | READY | bodyWash |
 | PredatorRush | Сталкер, преследование | ReefEncounterAudio, переход Pursuit | 3D OneShot | 29 | 60 | READY | rushingWater |
 | PredatorBite | Сталкер, укус | ReefEncounterAudio, BiteSequence | 3D OneShot | 29 | 46 | READY | jawImpact |
-| PredatorCall | Сталкер, дальний зов | ReefEncounterAudio, таймер патруля | 3D OneShot | 29 | 110 | READY | farCall |
+| PredatorCall | Сталкер, дальний зов | ReefEncounterAudio, таймер патруля; ThreatDirector.OceanTactics.OceanGrowlObservers, предупреждение в позиции атакующего | 3D OneShot | 29 | 110 | READY | farCall |
 | Winch | Лебёдка, подмотка | Fishing/HarpoonTool, флаг активной подмотки | 3D Loop | 17 | 118 | NEED CLIP | — |
 | GoshaSwim | Гоша, плавание | Nereid/GoshaView, видимая модель в воде | 3D Loop | 10 | 170 | READY | bodyWash |
 | GearWake | Снасти, вытеснение воды | Systems/RaidWorld.Inventions.Active.AnnounceRigPulse, cue 2 | 3D OneShot | 15 | 145 | READY | rushingWater |
@@ -85,6 +85,8 @@
 | HullPropulsion | Nereid/NereidCreatureMotion | Движение и нагрузка судна отдельно от интерьерного фона | 3D Loop | — / — | NEED IMPLEMENTATION |
 | LocalBubbles, ReefCurrent, KelpRustle | Nereid/NereidWaterLife и World/ProceduralReef | Ближайшие пространственные эмиттеры окружения | 3D Loop / OneShot | — / — | NEED IMPLEMENTATION |
 | Music.Night, Music.Danger | UiAudioController | Переход музыкального состояния по фазе и угрозе | 2D Loop | — / — | NEED IMPLEMENTATION |
+
+**DEMO-02.** Все трёхмерные строки используют Steam Audio HRTF на стереовыходе Windows x64. Пул назначает режим при выдаче слота. 2D остаются WaterBed, SuitBreath и DryCabinBed. Для VendorDispatch при недоступном пуле отдельный источник раздатчика получает ту же настройку при воспроизведении. Музыка и UI идут через UiAudioController, голос лобби и матча через VoicePlayback и его три дочерних PCM-слота. Численные результаты и протокол приведены в [DEMO-02](DEMO-02.md).
 
 **Источники**. Именованные клипы мировых событий — существующие WAV из `Threats/ReefAudio`. Музыка и UI-тон — файлы проекта из `UI/Overhaul/Audio`; их создание описано в [MM-04](MM-04/Acceptance.md). Стенд синтезирует сигнал в памяти. В AUDIO-01-R1 внешние файлы не добавлялись.
 

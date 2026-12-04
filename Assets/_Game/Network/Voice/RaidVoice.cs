@@ -197,10 +197,11 @@ namespace Raid
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
             if(metrics && channel!=null && now>=reportAt){
                 reportAt=now+5;
+                var ear=app.Audio.HearingPoint;
                 Debug.Log($"Voice totals peers={Peers.Count} sentBytes={channel.SentBytes} receivedBytes={channel.ReceivedBytes} drops={channel.Dropped}");
                 for(int i=0;i<Peers.Count;i++){
                     var p=Peers[i]; var playback=p.Playback;
-                    Debug.Log($"Voice slot {i} sentBytes={p.Sent} receivedBytes={p.Received} sendDrops={p.Drops} queued={playback?.Queued??0} late={playback?.Late??0} duplicates={playback?.Duplicates??0} underruns={playback?.Underruns??0}");
+                    Debug.Log($"Voice slot {i} sentBytes={p.Sent} receivedBytes={p.Received} sendDrops={p.Drops} queued={playback?.Queued??0} late={playback?.Late??0} duplicates={playback?.Duplicates??0} underruns={playback?.Underruns??0} muted={p.Muted} {playback?.OutputMetrics(ear)}");
                 }
             }
 #endif

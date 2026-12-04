@@ -23,6 +23,20 @@ namespace Raid
         float[] samples;
         int rate;
         double nextDsp, lastRead;
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        long scheduledFrames;
+        internal string OutputMetrics()
+        {
+            int playing = 0, virtualized = 0, spatialized = 0;
+            foreach (var slot in slots) {
+                if (slot.source.spatialize) spatialized++;
+                if (!slot.source.isPlaying) continue;
+                playing++;
+                if (slot.source.isVirtual) virtualized++;
+            }
+            return $"scheduledFrames={scheduledFrames} playingSlots={playing} virtualSlots={virtualized} hrtfSlots={spatialized}";
+        }
+#endif
         internal int BlockFrames => samples?.Length ?? 0;
 
         internal void Bind(VoicePcm buffer, int outputRate)
@@ -88,6 +102,9 @@ namespace Raid
                 if (!slot.clip.SetData(samples, 0)) { StopSlots(); pcm.Clear(); return; }
                 double start = Math.Max(clock, nextDsp);
                 slot.source.PlayScheduled(start);
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+                scheduledFrames += frames;
+#endif
                 nextDsp = start + (double)frames / rate;
                 slot.until = start + seconds;
             }

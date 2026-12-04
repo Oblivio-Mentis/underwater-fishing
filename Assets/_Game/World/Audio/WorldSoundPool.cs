@@ -28,7 +28,7 @@ namespace Raid
 #endif
         WorldSoundBank bank;
         int cursor;
-        Camera eye;
+        Transform eye;
         float listenerWet, sampleListenerAt;
         internal int ActiveCount { get; private set; }
 
@@ -85,11 +85,12 @@ namespace Raid
 
         void Request(WorldSound id, Vector3 position, Transform anchor, float weight, AudioClip clip, bool loop)
         {
+            if (!eye) eye = UI.UiRoot.Instance?.Audio?.HearingPoint;
             if (!bank || UI.UiInputGate.WorldLoading || !eye || weight <= 0f) return;
             var cue = bank.Find(id);
             if (cue == null || cue.loop != loop) return;
             if (cue.clip) clip = cue.clip;
-            if (!clip || (cue.spatialBlend > .99f && (eye.transform.position-position).sqrMagnitude >= cue.far*cue.far)) return;
+            if (!clip || (cue.spatialBlend > .99f && (eye.position-position).sqrMagnitude >= cue.far*cue.far)) return;
             bool danger = cue.priority <= DangerPriority;
             Slot free = null, victim = null, oldestSame = null;
             int count = 0;
@@ -136,7 +137,7 @@ namespace Raid
             source.transform.position = position;
             source.clip = clip;
             source.loop = loop;
-            source.spatialBlend = cue.spatialBlend;
+            GameSpatialAudio.Apply(source, cue.spatialBlend);
             source.minDistance = Mathf.Max(.05f, cue.near);
             source.maxDistance = Mathf.Max(source.minDistance + .01f, cue.far);
             float variation = .5f + .5f * Mathf.Sin(Time.unscaledTime * 143.719f);
@@ -154,7 +155,7 @@ namespace Raid
         void LateUpdate()
         {
             if (!bank) return;
-            if (!eye || !eye.isActiveAndEnabled) eye = Camera.main;
+            eye = UI.UiRoot.Instance?.Audio?.HearingPoint;
             var diver = UI.UiRoot.Instance?.Context.Player;
             if (!eye || !diver || UI.UiInputGate.WorldLoading)
             {
@@ -162,14 +163,14 @@ namespace Raid
                 return;
             }
 
-            var listener = eye.transform.position;
+            var listener = eye.position;
             if (Time.unscaledTime >= sampleListenerAt)
             {
                 listenerWet = WorldAcoustics.Wetness(listener);
                 sampleListenerAt = Time.unscaledTime + .08f;
             }
-            Loop(WorldSound.WaterBed, eye.transform, listenerWet);
-            Loop(WorldSound.DryCabinBed, eye.transform, 1f - listenerWet);
+            Loop(WorldSound.WaterBed, eye, listenerWet);
+            Loop(WorldSound.DryCabinBed, eye, 1f - listenerWet);
             var crew = DiverMotor.VisibleCrew;
             for (int i = 0; i < crew.Count; i++)
             {
@@ -185,6 +186,7 @@ namespace Raid
             {
                 var cue = slot.cue;
                 if (cue == null) continue;
+                GameSpatialAudio.Apply(slot.source, cue.spatialBlend);
                 if (slot.anchor) slot.source.transform.position = slot.anchor.position;
                 bool sustain = !cue.loop || slot.anchor && Time.frameCount - slot.renewed <= 1;
                 slot.envelope = Mathf.MoveTowards(slot.envelope, sustain ? 1f : 0f, Time.unscaledDeltaTime * 5);
