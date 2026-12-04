@@ -9,7 +9,7 @@ namespace Raid
     [DisallowMultipleComponent,DefaultExecutionOrder(300)]
     public sealed class HarpoonShotFx : MonoBehaviour
     {
-        public enum CablePhase { Idle, Flying, AwaitingAttachment, Attached, Retracting }
+        public enum CablePhase { Idle, Flying, AwaitingAttachment, Attached, Retracting, Ricocheting }
         [Min(.02f)] public float minimumFlightSeconds=.08f;
         [Min(.03f)] public float maximumFlightSeconds=.16f;
         [Min(.02f)] public float attachmentWaitSeconds=.18f;
@@ -49,6 +49,7 @@ namespace Raid
 #endif
 
         const int Segments=25;
+        const float ArmorBounceSeconds = .34f;
         Vector3 BoltTipLocal=new Vector3(0,.025f,.48f);
         Vector3 BoltNockLocal=new Vector3(0,.025f,.19f);
         readonly Vector3[] points=new Vector3[Segments];
@@ -73,6 +74,9 @@ namespace Raid
         HarpoonSurface struck;
         Vector3 impactNormal,recoilAxis;
         float recoilDistance;
+        Vector3 shotDirection, bounceNormal, bounceTangent;
+        Quaternion impactRotation;
+        float bounceTravel;
         int wakeStep;
         Nereid.DefenseFieldView membrane;
         Vector3 membranePoint,membraneNormal;
@@ -152,6 +156,7 @@ namespace Raid
                 loadedBolt.gameObject.activeInHierarchy?loadedBolt.TransformPoint(BoltTipLocal):MuzzlePoint();
             if(Vector3.Distance(flightStart,origin)>2)flightStart=origin;
             var serverDirection=endpoint-origin;
+            shotDirection = serverDirection.normalized;
             if(serverDirection.sqrMagnitude>.0001f&&Vector3.Dot(flightStart-origin,serverDirection.normalized)>=serverDirection.magnitude-.05f)
                 flightStart=Vector3.Lerp(origin,endpoint,.2f); // Close contact lies before the long camera viewmodel's muzzle.
             tip=flightStart;
@@ -209,6 +214,12 @@ namespace Raid
         void LateUpdate()
         {
             if(!CanDraw()){if(Phase!=CablePhase.Idle)Clear();return;}
+            if ((Phase == CablePhase.Ricocheting || Phase == CablePhase.Retracting)
+                && (!tool.OwnsHarpoon || tool.ActiveSlot != 0 || tool.Motor.HandsInRaidGrip))
+            {
+                Clear();
+                return;
+            }
             if(legacy!=null)legacy.enabled=false;
             float now=Time.unscaledTime,dt=Mathf.Min(Time.unscaledDeltaTime,.05f);
             var hit=tool.AttachedContact;
@@ -453,6 +464,46 @@ namespace Raid
             }
         }
 
+        void BeginArmorBounce(float now)
+        {
+            Phase = CablePhase.Ricocheting;
+            phaseAt = now;
+            impactRotation = flightRotation;
+            Vector3 incoming = shotDirection.sqrMagnitude > .5f ? shotDirection : flightRotation * Vector3.forward;
+            bounceNormal = impactNormal.sqrMagnitude > .0001f ? impactNormal.normalized : -incoming;
+            if (Vector3.Dot(bounceNormal, incoming) > 0) bounceNormal = -bounceNormal;
+            // A glancing impact keeps its sideways direction. A square hit tips to one
+            // side of the plate, so the bolt and its wake stay visible beside the target.
+            Vector3 tangent = Vector3.ProjectOnPlane(incoming, bounceNormal);
+            if (tangent.sqrMagnitude < .04f)
+            {
+                var up = Mathf.Abs(bounceNormal.y) < .9f ? Vector3.up : Vector3.forward;
+                var side = Vector3.Cross(up, bounceNormal).normalized;
+                tangent += side * (Vector3.Dot(side, tangent) < 0 ? -.35f : .35f);
+            }
+            bounceTangent = tangent.normalized;
+            bounceTravel = Mathf.Min(1.15f, Vector3.Distance(flightStart, ServerShotEndpoint) * .40f);
+            sprayCursor = ServerShotEndpoint;
+            cableSnapAt = now;
+            cableSnapSize = Mathf.Min(.095f, bounceTravel * .12f);
+        }
+
+        void PresentArmorBounce(float t)
+        {
+            // The point skips across the plate and loses speed in the water. Keep
+            // the bolt broadside until the line takes its weight at the far end.
+            float drift = 1 - (1 - t) * (1 - t);
+            float lift = drift * (.54f + .38f * (1 - drift));
+            tip = ServerShotEndpoint + bounceTravel * (bounceTangent * drift + bounceNormal * lift);
+            Vector3 broadside = (bounceTangent - bounceNormal * .18f).normalized;
+            Quaternion turned = Quaternion.FromToRotation(impactRotation * Vector3.forward, broadside) * impactRotation;
+            float pivot = Mathf.SmoothStep(0, 1, Mathf.Min(1, t * 1.65f));
+            float roll = 24 * Mathf.Sin(Mathf.PI * t) * (1 - t);
+            flightRotation = Quaternion.Slerp(impactRotation, turned, pivot) * Quaternion.AngleAxis(roll, Vector3.forward);
+            SetBolt(tip, flightRotation);
+            if (wetShot) SprayFromTip();
+        }
+
         void Retract(float now,bool released=false)
         {
             retractNock=LineKnot;retractRotation=flightBolt.rotation;retractScale=flightBolt.localScale;
@@ -489,6 +540,7 @@ namespace Raid
             // For a shallow parabolic bow, excess length is approximately 8*sag^2/(3*span).
             float bow = Mathf.Sqrt(.375f * length * slack);
             float desiredSag = fighting ? Mathf.Min(.78f, bow) + .026f * (1 - shownLoad)
+                : Phase == CablePhase.Ricocheting ? Mathf.Min(.30f, bounceTravel * .28f)
                 : Phase == CablePhase.Retracting ? .09f : Phase == CablePhase.Flying ? .02f : .07f;
             shownSag = Mathf.Lerp(shownSag, desiredSag, 1 - Mathf.Exp(-dt * (desiredSag < shownSag ? 15 : 7)));
             float sag = Mathf.Min(shownSag, length * .16f);

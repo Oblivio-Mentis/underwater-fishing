@@ -12,6 +12,10 @@ namespace Raid
         static async Awaitable RecordArmorRecovery(HarpoonShotFx bolt, Camera eye, HarpoonTool tool, string folder, Report report)
         {
             bool sawReturn = false;
+            int bounceFrames = 0;
+            float bounceStart = -1, bounceEnd = -1, sideTravel = 0, clearance = 0, knotError = 0;
+            Vector3 impact = bolt.ServerShotEndpoint;
+            Vector3 normal = tool.LastShotNormal.normalized;
             using (var trace = new StreamWriter(Path.Combine(folder, "armor.csv")))
             {
                 trace.WriteLine("time,phase,tipX,tipY,tipZ,nockX,nockY,nockZ,screenX,screenY,knotError");
@@ -21,10 +25,24 @@ namespace Raid
                     Vector3 tip = bolt.BoltPoint, knot = bolt.LineKnot;
                     Vector3 view = eye.WorldToViewportPoint(tip);
                     trace.WriteLine(FormattableString.Invariant($"{Time.realtimeSinceStartupAsDouble:F6},{bolt.Phase},{tip.x:F4},{tip.y:F4},{tip.z:F4},{knot.x:F4},{knot.y:F4},{knot.z:F4},{view.x:F5},{view.y:F5},{Vector3.Distance(knot, bolt.CableEnd):F6}"));
+                    if (bolt.Phase == HarpoonShotFx.CablePhase.Ricocheting)
+                    {
+                        if (bounceFrames == 0) bounceStart = Time.unscaledTime;
+                        bounceEnd = Time.unscaledTime;
+                        bounceFrames++;
+                        Vector3 skip = tip - impact;
+                        sideTravel = Mathf.Max(sideTravel, Vector3.ProjectOnPlane(skip, normal).magnitude);
+                        clearance = Mathf.Max(clearance, Vector3.Dot(skip, normal));
+                        knotError = Mathf.Max(knotError, Vector3.Distance(knot, bolt.CableEnd));
+                    }
                     sawReturn |= bolt.Phase == HarpoonShotFx.CablePhase.Retracting;
                     await Awaitable.NextFrameAsync();
                 }
             }
+            report.Check(bounceFrames >= 3 && bounceEnd - bounceStart >= .20f && sideTravel > .40f
+                && clearance > .16f && knotError < .001f,
+                $"Armor skip before reeling: {bounceFrames} frames, {bounceEnd - bounceStart:F3} s, " +
+                $"across plate {sideTravel:F3} m, outward {clearance:F3} m, knot error {knotError:F6} m.");
             report.Check(sawReturn && bolt.Phase == HarpoonShotFx.CablePhase.Idle && !tool.HasDefenseLine,
                 "The deflected shot returned to the loaded weapon without a new line.");
             int arg = Array.IndexOf(Environment.GetCommandLineArgs(), "-raid-review-record");
