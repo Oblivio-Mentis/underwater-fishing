@@ -280,6 +280,7 @@ namespace Raid
             else if(Phase==CablePhase.Attached&&attached!=null)
             {
                 tip = targetPoint - targetNormal * .008f;
+                float shaftFraction = 1;
                 if (IsBiological(hit))
                 {
                     // A grazing hook bites into the flank; never slide the shaft along the skin.
@@ -293,12 +294,11 @@ namespace Raid
                         // even on thin caudal surfaces, without driving a full shaft through them.
                         depth = Mathf.Min(depth, fish.BodyRadius * (hit.tail ? .23f : .47f));
                         float exposed = Mathf.Clamp(fish.BodyRadius * .31f, .055f, .13f);
-                        float fraction = Mathf.Clamp01((depth + exposed) / Mathf.Max(.001f, shaftLength));
-                        flightBolt.localScale = new Vector3(fullBoltScale.x, fullBoltScale.y, fullBoltScale.z * fraction);
+                        shaftFraction = Mathf.Clamp01((depth + exposed) / Mathf.Max(.001f, shaftLength));
                     }
-                    else flightBolt.localScale = fullBoltScale;
                     tip = targetPoint + targetDirection * depth;
                 }
+                flightBolt.localScale = new Vector3(fullBoltScale.x, fullBoltScale.y, fullBoltScale.z * shaftFraction);
                 flightRotation = Quaternion.LookRotation(targetDirection);
                 SetBolt(tip, flightRotation);
                 if(wetShot && IsBiological(hit))PresentWound(targetPoint,targetNormal,now);

@@ -33,12 +33,12 @@ namespace Raid.UI
             var app = UiRoot.Instance;
             var context = app ? app.Context : null;
             if (context == null || !context.Connected || app.Page != UiPage.None || UiInputGate.Modal
-                || context.Player.IsDead || !context.Player.IsOwner)
+                || UiInputGate.WorldLoading || context.Player.IsDead || !context.Player.IsOwner)
             {
                 ClearPull();
                 return;
             }
-            int currentDepth = context.View?.expeditionDepth ?? 0;
+            int currentDepth = context.World ? context.World.CurrentDepth : 0;
             if (viewer != context.Player || world != context.World || depth != currentDepth)
             {
                 ClearPull();
