@@ -18,7 +18,7 @@ namespace Raid
         {
             var diver = UI.UiRoot.Instance?.Context?.Player;
             if (!diver || diver.IsDead || diver.IsInside || (diver.transform.position-point).sqrMagnitude > 24*24) return;
-            if (P && P.farCall) AudioSource.PlayClipAtPoint(P.farCall, point, P.reefVolume);
+            if (P && P.farCall) RaidWorld.Instance?.Sounds?.Shot(WorldSound.PredatorCall, point, P.reefVolume, P.farCall);
             float radius = species == DefenseSpecies.Rammer ? 15 : 13;
             WaterPressureFx.Growl(point, radius);
             diver.CameraImpulse?.FieldImpact(point, .75f, false, 0);

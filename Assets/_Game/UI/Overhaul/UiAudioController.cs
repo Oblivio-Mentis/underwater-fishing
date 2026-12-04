@@ -3,6 +3,7 @@ using UnityEngine.Audio;
 
 namespace Raid.UI
 {
+    [DefaultExecutionOrder(1100)] // Follow late camera impulses before the mix is rendered.
     public sealed class UiAudioController : MonoBehaviour
     {
         public AudioMixer mixer;
@@ -16,7 +17,15 @@ namespace Raid.UI
         float currentVoice=1, targetVoice=1;
         public AudioClip score;
         AudioSource musicSource;
-        AudioListener menuListener;
+        AudioListener listener, menuListener;
+
+        // A menu listener follows the rendered view. A listener authored on a camera already moves with it.
+        internal Transform HearingPoint {
+            get {
+                if (menuListener && Camera.main is Camera eye) return eye.transform;
+                return listener && listener.isActiveAndEnabled ? listener.transform : null;
+            }
+        }
         SettingsMixTransition mixTransition;
         float launchVolume, muteAt;
         Vector4 current, target=Vector4.one;
@@ -25,14 +34,7 @@ namespace Raid.UI
         void Start()
         {
             launchVolume=SilentPlayerLaunch.Requested ? 0f : AudioListener.volume;
-            var listener=FindAnyObjectByType<AudioListener>();
-            if(!listener){
-                var location=new GameObject("Menu listener");
-                location.transform.SetParent(transform,false);
-                listener=menuListener=location.AddComponent<AudioListener>();
-            }
-            if(!listener.TryGetComponent<AudioSource>(out _))
-                mixTransition=listener.gameObject.AddComponent<SettingsMixTransition>();
+            BindListener();
             if(mixer){
                 var voices=mixer.FindMatchingGroups("VoiceChat");
                 if(voices.Length>0)VoiceGroup=voices[0];
@@ -44,8 +46,20 @@ namespace Raid.UI
                 musicSource.clip=score;musicSource.loop=true;musicSource.Play();
             }
         }
+        void BindListener()
+        {
+            listener=FindAnyObjectByType<AudioListener>();
+            if(!listener){
+                var location=new GameObject("Menu listener");
+                location.transform.SetParent(transform,false);
+                listener=menuListener=location.AddComponent<AudioListener>();
+            }
+            if (!listener.TryGetComponent<AudioSource>(out _) && !listener.TryGetComponent(out mixTransition))
+                mixTransition=listener.gameObject.AddComponent<SettingsMixTransition>();
+        }
         void LateUpdate()
         {
+            if (!listener) BindListener();
             if(menuListener && Camera.main is Camera eye)menuListener.transform.SetPositionAndRotation(eye.transform.position,eye.transform.rotation);
             if(started && current.x==0 && Time.unscaledTime>=muteAt)AudioListener.volume=0;
             if(!started||(current==target && currentVoice==targetVoice))return;

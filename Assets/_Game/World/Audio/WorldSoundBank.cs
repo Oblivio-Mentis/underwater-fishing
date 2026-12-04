@@ -39,7 +39,19 @@ namespace Raid
         [Range(0, .2f)] public float interiorReflection = .075f;
         [Range(12, 60)] public float reflectionDelayMs = 29;
         public LayerMask obstructionLayers = 1;
+        [Header("Crew voice behind a barrier")]
+        [Min(0)] public float closeVoiceDistance = 5f;
+        [Range(0, 1)] public float closeVoiceGain = .90f, farVoiceGain = .63f;
+        [Range(1000, 20000)] public float closeVoiceCutoff = 7800f, farVoiceCutoff = 3300f;
+        [Min(.05f)] public float voiceTransitionSeconds = .22f;
         public Cue[] cues;
+
+        internal void VoiceBarrier(float distance, float far, out float gain, out float cutoff)
+        {
+            float t = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(closeVoiceDistance, far, distance));
+            gain = Mathf.Lerp(closeVoiceGain, farVoiceGain, t);
+            cutoff = Mathf.Lerp(closeVoiceCutoff, farVoiceCutoff, t);
+        }
         Cue[] lookup;
 
         void OnEnable() => Reindex();

@@ -150,7 +150,10 @@ namespace Raid
             if (RaidWorld.Instance?.Sounds is WorldSoundPool sounds)
                 sounds.Shot(WorldSound.VendorDispatch, audioCue ? audioCue.transform.position : transform.position, 1f, sound);
             else if (audioCue && sound)
+            {
+                GameSpatialAudio.Apply(audioCue, 1f);
                 audioCue.PlayOneShot(sound, .55f);
+            }
         }
         void Update()
         {

@@ -42,7 +42,8 @@ namespace Raid
             var driver = new GameObject("Offline audio film").AddComponent<WorldAudioFilm>();
             driver.folder = output;
             driver.sceneFilm = Array.IndexOf(args, "-raid-acoustics-film") >= 0;
-            driver.Record();
+            if (Array.IndexOf(args, "-raid-spatial-trial") >= 0) driver.MeasureSpatial();
+            else driver.Record();
         }
 
         static bool LocalOnly(UiRoot ui)

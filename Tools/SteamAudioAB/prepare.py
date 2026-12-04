@@ -65,7 +65,7 @@ for source, dest in [
 ]:
     shutil.copyfile(source, lab / dest)
 audio = (repo / "ProjectSettings/AudioManager.asset").read_text()
-audio = audio.replace("m_SpatializerPlugin: ", "m_SpatializerPlugin: Steam Audio Spatializer")
+audio = "\n".join("  m_SpatializerPlugin: Steam Audio Spatializer" if line.lstrip().startswith("m_SpatializerPlugin:") else line for line in audio.split("\n"))
 audio = audio.replace("m_AmbisonicDecoderPlugin: ", "m_AmbisonicDecoderPlugin: Steam Audio Ambisonic Decoder")
 (lab / "ProjectSettings/AudioManager.asset").write_text(audio)
 modules = ("audio", "physics", "imgui", "terrain", "xr", "jsonserialize")

@@ -20,6 +20,12 @@ MonoBehaviour:
   obstructionLayers:
     serializedVersion: 2
     m_Bits: 1
+  closeVoiceDistance: 5
+  closeVoiceGain: 0.9
+  farVoiceGain: 0.63
+  closeVoiceCutoff: 7800
+  farVoiceCutoff: 3300
+  voiceTransitionSeconds: 0.22
   cues:
   - id: 0
     clip: {fileID: 8300000, guid: fccb7f96f1d444cab1d00d194c29f684, type: 3}

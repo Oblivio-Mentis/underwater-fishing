@@ -13,6 +13,7 @@ namespace Raid
         readonly GameObject emitter;
         readonly AudioSource source;
         readonly AudioLowPassFilter filter;
+        readonly WorldSoundBank acoustics;
         float signalUntil, barrierGain=1;
         double nextProbe;
         bool obstructed;
@@ -34,7 +35,9 @@ namespace Raid
             pcm=new VoicePcm(outputRate,decodeRate);
             filter=emitter.AddComponent<AudioLowPassFilter>();filter.lowpassResonanceQ=1;
             source.outputAudioMixerGroup=group;
-            source.spatialBlend=spatial ? 1 : 0;source.dopplerLevel=0;source.spread=0;
+            acoustics=Resources.Load<WorldSoundBank>("WorldSoundBank");
+            GameSpatialAudio.Apply(source, spatial ? 1f : 0f);
+            source.dopplerLevel=0;source.spread=0;
             source.minDistance=near;source.maxDistance=far;source.priority=40;
             source.rolloffMode=AudioRolloffMode.Linear;
             dsp.Bind(pcm,outputRate);
@@ -47,25 +50,33 @@ namespace Raid
 
             for(int i=0;i<6 && jitter.Pop(now,out var data,out int length);i++)
                 if(codec.Decode(data,length,decodeRate,out var samples,out int bytes))pcm.Write(samples,bytes);
-            bool spatial=source.spatialBlend>0 && listener;
-            var pos=spatial ? listener.transform.position+Vector3.up*.6f : Vector3.zero;
+            GameSpatialAudio.Apply(source, source.spatialBlend);
+            var hearingPoint = listener ? UI.UiRoot.Instance?.Audio?.HearingPoint : null;
+            bool spatial = source.spatialBlend > 0 && hearingPoint;
+            var pos = spatial ? hearingPoint.position : Vector3.zero;
             float distance=spatial ? Vector3.Distance(pos,emitter.transform.position) : 0;
             float cutoff=20000;
             if(spatial)
             {
                 if(now>=nextProbe){
                     nextProbe=now+.22;
-                    obstructed=WorldAcoustics.Obstructed(pos,emitter.transform.position,hits);
+                    obstructed=WorldAcoustics.Obstructed(pos,emitter.transform.position,hits,acoustics.obstructionLayers);
                 }
                 float wet=WorldAcoustics.Wetness(pos), other=WorldAcoustics.Wetness(emitter.transform.position);
                 float waterCutoff=Mathf.Lerp(9600,5100,Mathf.Clamp01(distance/source.maxDistance));
                 cutoff=Mathf.Lerp(17000,waterCutoff,Mathf.Max(wet,other));
                 cutoff=Mathf.Lerp(cutoff,3900,Mathf.Abs(wet-other));
             }
-            if(obstructed)cutoff=Mathf.Min(cutoff,3300);
-            barrierGain=Mathf.Lerp(barrierGain,obstructed ? .63f : 1,1-Mathf.Exp(-Time.unscaledDeltaTime*8));
+            float wallGain = 1f;
+            if (spatial && obstructed) {
+                acoustics.VoiceBarrier(distance, source.maxDistance, out wallGain, out float wallCutoff);
+                cutoff = Mathf.Min(cutoff, wallCutoff);
+            }
+            // Reach 95% of the target in the configured time.
+            float blend = 1f - Mathf.Exp(-3f * Time.unscaledDeltaTime / acoustics.voiceTransitionSeconds);
+            barrierGain = Mathf.Lerp(barrierGain, wallGain, blend);
             source.volume=gain*barrierGain;
-            filter.cutoffFrequency=Mathf.Lerp(filter.cutoffFrequency,cutoff,1-Mathf.Exp(-Time.unscaledDeltaTime*8));
+            filter.cutoffFrequency=Mathf.Lerp(filter.cutoffFrequency,cutoff,blend);
             if(pcm.TakeSignal())signalUntil=(float)now+.22f;
             Speaking=now<signalUntil && gain*mixGain>0 && distance<source.maxDistance;
         }

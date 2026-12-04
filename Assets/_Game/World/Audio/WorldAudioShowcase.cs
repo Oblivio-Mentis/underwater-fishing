@@ -65,7 +65,7 @@ namespace Raid
             if (orbit) heading = Mathf.Repeat(heading + Time.unscaledDeltaTime * 28, 360);
             var offset = Quaternion.Euler(-elevation, azimuth + heading, 0) * Vector3.forward;
             signal.transform.position = viewer.transform.TransformPoint(radius * offset);
-            signal.spatialBlend = spatial ? 1f : 0f;
+            GameSpatialAudio.Apply(signal, spatial ? 1f : 0f);
             filter.enabled = spatial;
             filter.cutoffFrequency = WorldAcoustics.Cutoff(submerged ? 1 : 0, submerged ? 1 : 0,
                 Mathf.InverseLerp(signal.minDistance, signal.maxDistance, radius), occluded);
