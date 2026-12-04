@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import tarfile
 import tempfile
@@ -65,8 +66,8 @@ for source, dest in [
 ]:
     shutil.copyfile(source, lab / dest)
 audio = (repo / "ProjectSettings/AudioManager.asset").read_text()
-audio = "\n".join("  m_SpatializerPlugin: Steam Audio Spatializer" if line.lstrip().startswith("m_SpatializerPlugin:") else line for line in audio.split("\n"))
-audio = audio.replace("m_AmbisonicDecoderPlugin: ", "m_AmbisonicDecoderPlugin: Steam Audio Ambisonic Decoder")
+audio = re.sub(r"(?m)^  m_SpatializerPlugin:.*$", "  m_SpatializerPlugin: Steam Audio Spatializer", audio)
+audio = re.sub(r"(?m)^  m_AmbisonicDecoderPlugin:.*$", "  m_AmbisonicDecoderPlugin: Steam Audio Ambisonic Decoder", audio)
 (lab / "ProjectSettings/AudioManager.asset").write_text(audio)
 modules = ("audio", "physics", "imgui", "terrain", "xr", "jsonserialize")
 (lab / "Packages/manifest.json").write_text(json.dumps({
