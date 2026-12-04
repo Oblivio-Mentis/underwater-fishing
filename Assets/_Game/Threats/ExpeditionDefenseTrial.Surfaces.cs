@@ -80,7 +80,7 @@ namespace Raid
                 report.Check(director.DefenseFixtureBegin(.7f, 6000), "Started isolated rammer encounter.");
                 director.DefenseFixtureForceAssault();
                 director.DefenseFixturePauseGroups();
-                report.Check(director.DefenseFixtureOpenWaterDuel(DefenseSpecies.Rammer, host, 8, out int id),
+                report.Check(director.DefenseFixtureOpenWaterDuel(DefenseSpecies.Rammer, host, 8, out int id, standOff: 30f),
                     "Staged the plated predator in open water.");
                 var camera = host.GetComponentInChildren<Camera>();
                 await Wait(() => camera.GetComponentInChildren<HarpoonShotFx>() != null, "owned weapon presentation", 3);
@@ -98,7 +98,10 @@ namespace Raid
                         Physics.SyncTransforms();
                         if (HarpoonTool.AimCast(tool.tuning, tool.FishingAnchor, host.AimDirection, out var hit)
                             && hit.collider.name == "Defense target" && hit.collider.transform.InverseTransformPoint(hit.point).z > .49f
-                            && Vector3.Dot(hit.normal, hit.collider.transform.forward) > .3f)
+                            && Vector3.Dot(hit.normal, hit.collider.transform.forward) > .3f
+                            && Physics.Raycast(camera.transform.position, hit.point - camera.transform.position,
+                                out var visible, tool.FishingRange, tool.tuning.hitMask, QueryTriggerInteraction.Ignore)
+                            && visible.collider == hit.collider)
                             tool.DefenseFixtureFire();
                     }
                     await Awaitable.NextFrameAsync();
