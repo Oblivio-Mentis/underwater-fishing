@@ -9,6 +9,34 @@ namespace Raid
 {
     static partial class ExpeditionDefenseTrial
     {
+        static async Awaitable RecordArmorRecovery(HarpoonShotFx bolt, Camera eye, HarpoonTool tool, string folder, Report report)
+        {
+            bool sawReturn = false;
+            using (var trace = new StreamWriter(Path.Combine(folder, "armor.csv")))
+            {
+                trace.WriteLine("time,phase,tipX,tipY,tipZ,nockX,nockY,nockZ,screenX,screenY,knotError");
+                float deadline = Time.unscaledTime + 2f;
+                while (Time.unscaledTime < deadline && bolt.Phase != HarpoonShotFx.CablePhase.Idle)
+                {
+                    Vector3 tip = bolt.BoltPoint, knot = bolt.LineKnot;
+                    Vector3 view = eye.WorldToViewportPoint(tip);
+                    trace.WriteLine(FormattableString.Invariant($"{Time.realtimeSinceStartupAsDouble:F6},{bolt.Phase},{tip.x:F4},{tip.y:F4},{tip.z:F4},{knot.x:F4},{knot.y:F4},{knot.z:F4},{view.x:F5},{view.y:F5},{Vector3.Distance(knot, bolt.CableEnd):F6}"));
+                    sawReturn |= bolt.Phase == HarpoonShotFx.CablePhase.Retracting;
+                    await Awaitable.NextFrameAsync();
+                }
+            }
+            report.Check(sawReturn && bolt.Phase == HarpoonShotFx.CablePhase.Idle && !tool.HasDefenseLine,
+                "The deflected shot returned to the loaded weapon without a new line.");
+            int arg = Array.IndexOf(Environment.GetCommandLineArgs(), "-raid-review-record");
+            if (arg >= 0)
+            {
+                var recording = Environment.GetCommandLineArgs()[arg + 1];
+                await Awaitable.WaitForSecondsAsync(.55f);
+                File.WriteAllText(Path.Combine(recording, "finish.request"), "stop");
+                await Wait(() => File.Exists(Path.Combine(recording, "capture-end.tsv")), "recorded armor recovery", 20);
+            }
+        }
+
         static async Awaitable SurfaceShots(Report report,string folder)
         {
             var world=RaidWorld.Instance;
@@ -54,8 +82,7 @@ namespace Raid
                 await Wait(() => bolt.AcceptedShotCount > accepted, "observed forehead shot", 2);
                 report.Check(tool.ShotSequence == before + 1 && tool.LastShotSurface == HarpoonSurface.Armor && !tool.HasDefenseLine,
                     $"Forehead hit, shot {before} to {tool.ShotSequence}, surface {tool.LastShotSurface}, attached {tool.HasDefenseLine}.");
-                await Wait(() => bolt && bolt.Phase == HarpoonShotFx.CablePhase.Retracting, "armor rebound", 2);
-                await Wait(() => bolt.Phase == HarpoonShotFx.CablePhase.Idle, "recovered armor deflection", 2);
+                await RecordArmorRecovery(bolt, camera, tool, folder, report);
                 report.phase = "done";
                 return;
             }
