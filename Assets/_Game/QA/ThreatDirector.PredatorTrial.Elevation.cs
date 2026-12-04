@@ -14,10 +14,20 @@ namespace Raid
             if (!viewer.IsOwner) throw new ArgumentException("Elevation reads the host camera. Use -raid-trial-target 0.");
             foreach (var member in crew)
                 member.Teleport(Nereid.NereidDeckNavigation.CrewSpawn(member.OwnerId, DefenseCenter));
-            viewer.Teleport(TrialSite(DefenseSpecies.Remora, 1));
-            viewer.LookAtConsole(CaptiveChest(viewer) + Vector3.forward * 40);
-            Physics.SyncTransforms();
             var camera = viewer.GetComponentInChildren<Camera>();
+            float scale = OceanScale(defenseTuning.For(DefenseSpecies.Remora));
+            var feet = FindElevationLane(scale);
+            viewer.Teleport(feet);
+            Physics.SyncTransforms();
+            await PredatorTrial.Wait(() => (camera.transform.position - (viewer.transform.position + Vector3.up * .6f)).sqrMagnitude < .04f,
+                "owned camera settled at the elevation station", 5);
+            // Both sides use this same world-space lane, with a 180 degree camera turn.
+            // Anchor it once to the real eye so currents cannot push later plateaus into untested scenery.
+            var anchor = camera.transform.position;
+            if (!ElevationLaneFits(anchor, scale))
+                throw new InvalidOperationException($"Real eye {anchor:F2} no longer clears the complete elevation lane at {feet:F2}.");
+            trial.Event($"checked elevation lane eye={anchor:F2} feet={feet:F2} lateral={ElevationRadius:F2} amplitude={ElevationHeight:F2} predatorScale={scale:F2}");
+            viewer.LookAtConsole(anchor + Vector3.forward * 40);
             var hud = FindAnyObjectByType<HudWarnings>(FindObjectsInactive.Include);
             if (!hud || !hud.edges) throw new InvalidOperationException("No warning edge graphic on the owned HUD.");
             var edges = hud.edges;
@@ -28,7 +38,7 @@ namespace Raid
             DefenseAttacker actor = null;
             try
             {
-                var origin = CaptiveChest(viewer) + Vector3.right * 2.85f;
+                var origin = anchor + Vector3.right * 2.85f;
                 viewer.LookAtConsole(CaptiveChest(viewer) + Vector3.forward * 40);
                 actor = SpawnOceanPredator(defenseTuning.For(DefenseSpecies.Remora), origin);
                 await PredatorTrial.Wait(() => actor.target == viewer && actor.data.pose == AttackerPose.Windup,
@@ -45,7 +55,7 @@ namespace Raid
                     for (int step = 0; step < 3; step++)
                     {
                         string name = (side > 0 ? "right-" : "left-") + levels[step];
-                        var end = CaptiveChest(viewer) + Vector3.right * 3.8f + Vector3.up * ((step - 1) * 2.8f);
+                        var end = anchor + Vector3.right * ElevationRadius + Vector3.up * ((step - 1) * ElevationHeight);
                         float travel = 0, largestJump = 0;
                         var path = new List<float>(100);
                         float finalSourceX = 0, finalSourceY = 0, finalPeak = 0, finalSide = 0;
@@ -58,9 +68,13 @@ namespace Raid
                             // Turning the same camera around makes the same world-space
                             // source appear on the left without crossing the player.
                             viewer.LookAtConsole(CaptiveChest(viewer) + Vector3.forward * (side * 40));
-                            if (actor.target != viewer || actor.data.pose != AttackerPose.Windup ||
-                                !SetAttackerPosition(actor, position, (CaptiveChest(viewer) - position).normalized))
-                                throw new InvalidOperationException("Lost the staged attack or open positioning lane at " + name);
+                            if (actor.target != viewer)
+                                throw new InvalidOperationException($"{name}: target changed from owner {viewer.OwnerId} to {(actor.target ? actor.target.OwnerId : -1)} at {actor.data.position:F3}.");
+                            if (actor.data.pose != AttackerPose.Windup)
+                                throw new InvalidOperationException($"{name}: real attack entered {actor.data.pose} at clock {DefenseClock:F3}, windup deadline {actor.until:F3}.");
+                            Vector3 facing = (CaptiveChest(viewer) - position).normalized;
+                            if (!SetAttackerPosition(actor, position, facing))
+                                throw new InvalidOperationException($"{name}: remora body sweep rejected from {actor.data.position:F3} to {position:F3}, eye={camera.transform.position:F3}, scale={actor.data.scale:F2}, inBounds={MarineSpawn.WithinExpedition(position, actor.data.scale)}.");
                             await Awaitable.EndOfFrameAsync();
                             if (hud.edges != edges) throw new InvalidOperationException("HUD edge graphic was replaced.");
                             bool threat = TryGetPredatorThreat(viewer, actor.data.id, out int sourceId, out var source, out _);
@@ -123,6 +137,53 @@ namespace Raid
             }
             if (errors.Count > 0) throw new InvalidOperationException(string.Join(" / ", errors));
             trial.Event("P04 elevation PASS: six positions on one HUD; both lateral warning peaks moved through intermediate heights.");
+        }
+
+        const float ElevationRadius = 3.6f;
+        const float ElevationHeight = 2.25f;
+
+        Vector3 FindElevationLane(float scale)
+        {
+            for (int i = 0; i < 144; i++)
+            {
+                var radial = Quaternion.AngleAxis(i * 137.5f, Vector3.up) * Vector3.forward;
+                var point = DefenseCenter + radial * Mathf.Min(52 + i % 23, MarineSpawn.ExpeditionRadius - 16);
+                if (!MarineSpawn.Floor(depthTier, point, out var bed)) continue;
+                // Prefer clear water above low rock and the swim corridor over the seabed.
+                for (int height = 11; height <= 17; height += 3)
+                {
+                    point.y = bed.point.y + height;
+                    if (MarineSpawn.InOpenWater(depthTier, point, 1.5f) &&
+                        ElevationLaneFits(point + Vector3.up * .6f, scale)) return point;
+                }
+            }
+            throw new InvalidOperationException("No wet observer station with a clear line of sight and a swept remora lane at all six heights.");
+        }
+
+        bool ElevationLaneFits(Vector3 eye, float scale)
+        {
+            Vector3 entry = eye + Vector3.right * 2.85f;
+            Vector3 level = eye + Vector3.right * ElevationRadius;
+            Vector3 low = level - Vector3.up * ElevationHeight, high = level + Vector3.up * ElevationHeight;
+            float clearance = 1.45f * scale + .45f;
+            if (!SquidScenery.ClearTube(entry, low, clearance) || !SquidScenery.ClearTube(low, high, clearance))
+                return false;
+            return SegmentFits(entry, low) && SegmentFits(low, high) && SegmentFits(high, low);
+            bool SegmentFits(Vector3 from, Vector3 to)
+            {
+                int steps = Mathf.CeilToInt(Vector3.Distance(from, to) / .25f);
+                Vector3 previous = from;
+                for (int i = 0; i <= steps; i++)
+                {
+                    Vector3 at = Vector3.Lerp(from, to, (float)i / steps);
+                    Vector3 facing = (eye - at).normalized;
+                    if (!MarineSpawn.WithinExpedition(at, clearance) || !OutsideAttackEntry(DefenseSpecies.Remora, at, facing, scale) ||
+                        !SquidScenery.PredatorFits(DefenseSpecies.Remora, at, Quaternion.LookRotation(facing), scale, at - previous) ||
+                        !SquidScenery.ClearTube(eye, at, .4f)) return false;
+                    previous = at;
+                }
+                return true;
+            }
         }
 
         // Use the actually submitted geometry. The strongest vertices can tie after
