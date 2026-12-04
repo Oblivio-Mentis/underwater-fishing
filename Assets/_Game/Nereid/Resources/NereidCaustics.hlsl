@@ -14,24 +14,41 @@ float2 NereidCausticHash(float2 cell)
     return frac(sin(q) * 43758.5453);
 }
 
-// Bright filaments along the borders of drifting cells: the lens network a
-// wavy surface throws on the floor. Width grows with depth, so deep light is soft.
+void NereidVisitCausticCell(float2 cell, float2 f, float2 g, float time, inout float first, inout float second)
+{
+    float2 h = NereidCausticHash(cell + g);
+    float2 o = .5 + .40 * sin(time * (.55 + .45 * h) + 6.2831 * h.yx);
+    float2 r = g + o - f;
+    float d = dot(r,r);
+    second = min(second,max(first,d));
+    first = min(first,d);
+}
+
+void NereidVisitOuterCell(float2 cell, float2 f, float2 g, float time, inout float first, inout float second)
+{
+    // A lens centre stays within .4 of its cell centre. A more distant box
+    // cannot supply either of the two edges, even at the crest of the swell.
+    float2 nearBox = max(abs(g + .5 - f) - .4001, 0.);
+    UNITY_BRANCH if (dot(nearBox,nearBox) < second)
+        NereidVisitCausticCell(cell,f,g,time,first,second);
+}
+
+// Bright filaments along the borders of drifting cells, broadening with depth.
 half NereidCausticNet(float2 uv, float time, float blur)
 {
-    float2 cell = floor(uv);
-    float2 f = frac(uv);
+    float2 cell = floor(uv), f = frac(uv);
+    float2 side = step(.5,f)*2.-1.;
+    float2 dx = float2(side.x,0), dy = float2(0,side.y);
     float f1 = 8., f2 = 8.;
-    [unroll] for (int y = -1; y <= 1; y++)
-    [unroll] for (int x = -1; x <= 1; x++)
-    {
-        float2 g = float2(x, y);
-        float2 h = NereidCausticHash(cell + g);
-        float2 o = .5 + .40 * sin(time * (.55 + .45 * h) + 6.2831 * h.yx);
-        float2 r = g + o - f;
-        float d = dot(r, r);
-        if (d < f1) { f2 = f1; f1 = d; }
-        else if (d < f2) f2 = d;
-    }
+    NereidVisitCausticCell(cell,f,0.,time,f1,f2);
+    NereidVisitCausticCell(cell,f,dx,time,f1,f2);
+    NereidVisitCausticCell(cell,f,dy,time,f1,f2);
+    NereidVisitCausticCell(cell,f,side,time,f1,f2);
+    NereidVisitOuterCell(cell,f,-dx,time,f1,f2);
+    NereidVisitOuterCell(cell,f,-dy,time,f1,f2);
+    NereidVisitOuterCell(cell,f,dx-dy,time,f1,f2);
+    NereidVisitOuterCell(cell,f,dy-dx,time,f1,f2);
+    NereidVisitOuterCell(cell,f,-side,time,f1,f2);
     float edge = sqrt(f2) - sqrt(f1);
     float width = .05 + blur + max(fwidth(uv.x), fwidth(uv.y)) * 1.2;
     return 1. - smoothstep(0., width, edge);
@@ -58,6 +75,17 @@ half NereidCaustics(float3 positionWS, half3 normalWS, float time)
     half facing = saturate(dot(normalWS, up) * 1.3 - .05);
     half deepFade = exp2(-max(0., depth - 18.) * .045);
     return net * facing * deepFade;
+}
+
+// Both coatings reflect the same incident light; the surface supplies its own pigment.
+half NereidCausticSun(half3 sunColor, half shadow)
+{
+    return smoothstep(.10,.55,NereidLuminance(sunColor)) * saturate(shadow);
+}
+
+half3 NereidCausticLight(float3 positionWS, half3 normalWS, float seconds, half sun)
+{
+    return half3(1.04,.99,.88) * NereidCaustics(positionWS,normalWS,seconds) * sun * 1.05;
 }
 
 #endif

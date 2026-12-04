@@ -11,6 +11,7 @@ namespace Raid.Nereid
         readonly List<int> indices=new();
         List<Vector4> practicals;
         List<Vector2> bladeFlex;
+        List<Vector2> sandCover;
         float longestFlex;
         List<int> distantIndices;
         int nextNearIndex;
@@ -48,6 +49,45 @@ namespace Raid.Nereid
         {
             points.Add(point);colours.Add(colour);return points.Count-1;
         }
+        // Most chunks use one mesh for drawing and contact. A sand-covered station keeps
+        // the original contact triangles where its render surface follows exposed room lids.
+        List<int> contactIndices;
+        int nextContactIndex;
+        void CopyContactIndices()
+        {
+            contactIndices ??= new List<int>();
+            for (; nextContactIndex < indices.Count; nextContactIndex++) contactIndices.Add(indices[nextContactIndex]);
+        }
+
+        internal void ContactQuad(int a, int b, int c, int d)
+        {
+            CopyContactIndices();
+            contactIndices.Add(a); contactIndices.Add(b); contactIndices.Add(c);
+            contactIndices.Add(a); contactIndices.Add(c); contactIndices.Add(d);
+        }
+
+        internal void BeginVisualSurface() => CopyContactIndices();
+        internal void EndVisualSurface() => nextContactIndex = indices.Count;
+
+        internal Mesh ContactMesh(Mesh drawn)
+        {
+            if (contactIndices == null) return drawn;
+            CopyContactIndices();
+            var mesh = new Mesh { name = drawn.name + " contact", indexFormat = drawn.indexFormat };
+            mesh.SetVertices(points);
+            mesh.SetTriangles(contactIndices, 0);
+            return mesh;
+        }
+
+        // A station shares its solid chunk with exposed limestone. Tag only the connected sand cap.
+        internal int AddStationSand(Vector3 point, Color pigment)
+        {
+            sandCover ??= new List<Vector2>();
+            while (sandCover.Count < points.Count) sandCover.Add(Vector2.zero);
+            sandCover.Add(Vector2.right);
+            return Add(point, pigment);
+        }
+
         internal int AddGrassLeaf(Vector3 point, Color colour, float flex, float phase)
         {
             bladeFlex ??= new List<Vector2>();
@@ -122,6 +162,11 @@ namespace Raid.Nereid
             {
                 while (practicals.Count < points.Count) practicals.Add(Vector4.zero);
                 result.SetUVs(1, practicals);
+            }
+            if (sandCover != null)
+            {
+                while (sandCover.Count < points.Count) sandCover.Add(Vector2.zero);
+                result.SetUVs(2, sandCover);
             }
             result.SetColors(colours);
             result.SetTriangles(indices,0);

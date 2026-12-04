@@ -111,7 +111,7 @@ namespace Raid.UI
                     QualitySettings.vSyncCount==(original.vsync?0:1) && Mathf.Approximately(ui.Settings.sensitivity,page.rows[8].slider.value/100f) &&
                     Mathf.Approximately(ui.Settings.cameraShake,page.rows[7].slider.value/100f) && ui.Settings.fov==fov.value && UiSettings.Load().Same(ui.Settings));
                 page.scroll.verticalNormalizedPosition=0;await Delay(.2f);await Shot("additional");
-                Check("fifteen bound rows and supplemental ranges",page.rows.Length==15 && page.rows[11].slider.minValue==90 && page.rows[11].slider.maxValue==120 && page.reset.IsInteractable());
+                Check("sixteen bound rows and supplemental ranges",page.rows.Length==16 && page.rows[11].slider.minValue==90 && page.rows[11].slider.maxValue==120 && page.reset.IsInteractable());
                 page.scroll.verticalNormalizedPosition=1;
                 await VerifyVideoRollback(page);
                 ui.HandleEscape();await Delay(.25f);await Shot("back");

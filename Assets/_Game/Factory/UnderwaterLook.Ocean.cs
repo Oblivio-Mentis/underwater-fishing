@@ -187,7 +187,8 @@ namespace Raid
             float concealment=threats?threats.DefenseConcealment:0;
             Shader.SetGlobalFloat("_NereidCoastHorizon",onCoast ? 1f-Mathf.Clamp01(concealment) : 0f);
             bool abyss=RaidWorld.Instance!=null && RaidWorld.Instance.CurrentDepth>=2;
-            Shader.SetGlobalVector(WaterLightShader,new Vector4(abyss?1:-1,blackout,blackout*(1-grading.defenseReefDaylight),0));
+            bool night = RaidWorld.Instance && RaidWorld.Instance.IsNight;
+            Shader.SetGlobalVector(WaterLightShader,new Vector4(abyss?1:-1,blackout,blackout*(1-grading.defenseReefDaylight),night ? 1f : 0f));
             float dryHaze=(1-wetBlend)*concealment;
             Shader.SetGlobalFloat("_RaidDryHaze",dryHaze);
             UpdateDiveLamp(wet);

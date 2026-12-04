@@ -5,6 +5,7 @@ namespace Raid.UI
     public static partial class UiText
     {
         public static readonly string[] WindowModes={"Полный экран","Без рамки","Окно с рамкой"};
+        public const string ShadowQualityLabel="Качество теней", ShadowsFromPreset="По пресету";
         public static readonly string[] QualityNames={"Низкое","Среднее","Высокое"};
         public static readonly string[] SettingLabels={"Режим окна","Разрешение","Качество изображения","VSync","Общая громкость","Музыка","Звуковые эффекты","Тряска экрана","Чувствительность мыши","Угол обзора","Громкость интерфейса","Масштаб интерфейса","Динамический FOV при рыбалке","Импульс при попадании","Уменьшение анимаций"};
         public const string SettingsHeading="НАСТРОЙКИ", PictureGroup="ИЗОБРАЖЕНИЕ", SoundGroup="ЗВУК", CameraGroup="КАМЕРА", ExtraGroup="ДОПОЛНИТЕЛЬНО";

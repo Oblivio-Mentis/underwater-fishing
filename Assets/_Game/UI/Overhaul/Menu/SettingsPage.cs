@@ -53,6 +53,20 @@ namespace Raid.UI
         public void Bind(UiRoot root)
         {
             app=root;
+            // Keep the existing binding indices used by pause, voice and tutorial controls.
+            // Insert the new row visually after graphics quality in both presentations.
+            var graphics = (RectTransform)rows[2].transform;
+            var sync = (RectTransform)rows[3].transform;
+            float spacing = graphics.anchoredPosition.y - sync.anchoredPosition.y;
+            foreach (RectTransform child in scroll.content)
+                if (child.anchoredPosition.y < graphics.anchoredPosition.y)
+                    child.anchoredPosition += Vector2.down * spacing;
+            scroll.content.sizeDelta += Vector2.up * spacing;
+            var shadows = Instantiate(rows[2], scroll.content);
+            shadows.name = shadows.caption.text = UiText.ShadowQualityLabel;
+            ((RectTransform)shadows.transform).anchoredPosition = graphics.anchoredPosition + Vector2.down * spacing;
+            Array.Resize(ref rows, rows.Length + 1);
+            rows[^1] = shadows;
             bindings=new[] {
                 Range(0,2,()=>draft.displayMode,v=>{draft.displayMode=v;SettingsDisplay.Validate(draft,sizes);},i=>UiText.WindowModes[i]),
                 new SettingBinding{Read=()=>Mathf.Max(0,sizes.IndexOf(new Vector2Int(draft.resolutionWidth,draft.resolutionHeight))),Maximum=()=>sizes.Count-1,
@@ -64,7 +78,8 @@ namespace Raid.UI
                 Percent(40,200,()=>draft.sensitivity,v=>draft.sensitivity=v),Range(65,100,()=>Mathf.RoundToInt(draft.fov),v=>draft.fov=v,v=>v+"°"),
                 Percent(0,100,()=>draft.uiVolume,v=>draft.uiVolume=v),Percent(90,120,()=>draft.scale,v=>draft.scale=v),
                 Percent(0,100,()=>draft.fishingCamera,v=>draft.fishingCamera=v),Percent(0,100,()=>draft.hitImpulse,v=>draft.hitImpulse=v),
-                Range(0,1,()=>draft.reduceInterfaceMotion?1:0,v=>draft.reduceInterfaceMotion=v!=0,Switch)
+                Range(0,1,()=>draft.reduceInterfaceMotion?1:0,v=>draft.reduceInterfaceMotion=v!=0,Switch),
+                Range(0,3,()=>draft.shadowQuality,v=>draft.shadowQuality=v,i=>i==0 ? UiText.ShadowsFromPreset : UiText.QualityNames[i-1])
             };
             BindVoice();
             BindTutorial();
@@ -77,7 +92,8 @@ namespace Raid.UI
                 } else {
                     row.previous.onClick.AddListener(()=>Change(index,binding.Read()-1));
                     row.next.onClick.AddListener(()=>Change(index,binding.Read()+1));
-                    navigation.Add(row.previous);navigation.Add(row.next);
+                    int at = row == shadows ? navigation.IndexOf(rows[3].previous) : navigation.Count;
+                    navigation.Insert(at,row.previous);navigation.Insert(at+1,row.next);
                 }
             }
             foreach(var item in navigation)item.gameObject.AddComponent<SettingsControlFeedback>();

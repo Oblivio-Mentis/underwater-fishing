@@ -97,19 +97,19 @@ namespace Raid.UI
             Frame(page.form,"Panel outline",panel,24);
             Text(page.heading,24,1,Width-48,74,55,TextAlignmentOptions.Midline);
             Place(page.scroll.viewport,46,80,720,639);
-            Place(page.scroll.content,0,0,720,1018);
+            Place(page.scroll.content,0,0,720,1068);
 
             string[] groups={UiText.PictureGroup,UiText.SoundGroup,UiText.CameraGroup,UiText.ExtraGroup};
-            float[] groupY={0,254,446,658};
+            float[] groupY={0,304,496,708};
             for(int i=0;i<groups.Length;i++)
                 Section(page.scroll.content.Find(groups[i]).GetComponent<TMP_Text>(),groupY[i]);
 
-            float[] rowY={42,92,142,192,293,340,387,487,534,581,702,750,798,846,894};
+            float[] rowY={42,92,142,242,343,390,437,537,584,631,752,800,848,896,944,192};
             for(int i=0;i<page.rows.Length;i++)
                 Row(page.rows[i],rowY[i],i==12?20:23);
             page.StyleVoice(this);
 
-            Text(page.reset.GetComponent<TMP_Text>(),25,957,670,44,23);
+            Text(page.reset.GetComponent<TMP_Text>(),25,1007,670,44,23);
             backFrame=Action(page.back,72,314,action);
             applyFrame=Action(page.apply,427,314,action);
             foreach(var go in decoration)go.SetActive(false);
