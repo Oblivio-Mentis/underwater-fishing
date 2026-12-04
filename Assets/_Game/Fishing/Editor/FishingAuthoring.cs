@@ -45,17 +45,7 @@ namespace Raid.Editor
                 result.Presentation = ScriptableObject.CreateInstance<FsmPresentationProfile>();
                 result.Presentation.definition = result.Definition;
                 AssetDatabase.CreateAsset(result.Presentation, presentationPath);
-                var bindings = new List<PresentationBinding>();
-                Color[] colors = { Color.cyan, Color.yellow, new Color(1f, 0.35f, 0.1f), new Color(0.6f, 1f, 0.4f), Color.green, Color.gray, new Color(0.3f, 0.5f, 0.65f) };
-                for (int i = 1; i <= 7; i++)
-                {
-                    var cue = ScriptableObject.CreateInstance<FishTintCue>();
-                    cue.name = ((FishMode)i) + " Tint";
-                    cue.color = colors[i - 1];
-                    AssetDatabase.AddObjectToAsset(cue, result.Presentation);
-                    bindings.Add(new PresentationBinding { trigger = PresentationEvent.StateEnter, layerId = 0, stateId = i, actions = new PresentationCue[] { cue } });
-                }
-                result.Presentation.bindings = bindings.ToArray();
+                result.Presentation.bindings = Array.Empty<PresentationBinding>();
                 EditorUtility.SetDirty(result.Presentation);
             }
             string ropePath = folder + "/Rope.mat";

@@ -13,7 +13,7 @@ namespace Raid
         [Min(.02f)] public float minimumFlightSeconds=.08f;
         [Min(.03f)] public float maximumFlightSeconds=.16f;
         [Min(.02f)] public float attachmentWaitSeconds=.18f;
-        [Min(.02f)] public float retrievalSeconds=.24f;
+        [Min(.02f)] public float retrievalSeconds=.43f;
         [Min(.001f)] public float cableWidth=.014f;
         public CablePhase Phase {get;private set;}
         public int AcceptedShotCount {get;private set;}
@@ -55,7 +55,9 @@ namespace Raid
         HarpoonTool tool;
         bool worldView;
         Transform muzzle,loadedBolt,reel,flightBolt,attached;
-        Vector3 flightStart,tip,retractStart;
+        Vector3 flightStart, tip, retractNock;
+        Vector3 fullBoltScale, retractScale;
+        Quaternion retractRotation;
         Vector3 sprayCursor,lastWound;
         HarpoonContact inFlightContact;
         bool wetShot,woundShown;
@@ -86,7 +88,7 @@ namespace Raid
             var rig=template.GetComponentInParent<HarpoonVisualRig>(true);
             if (rig) { BoltTipLocal=rig.boltTipLocal; BoltNockLocal=rig.boltNockLocal; }
             flightRotation=muzzle.rotation;
-            flightBolt=Instantiate(template,transform,false);flightBolt.name="Accepted-shot flying bolt";flightBolt.gameObject.SetActive(false);
+            flightBolt=Instantiate(template,transform,true);fullBoltScale=flightBolt.localScale;flightBolt.name="Accepted-shot flying bolt";flightBolt.gameObject.SetActive(false);
             var go=new GameObject("Braided harpoon cable");go.transform.SetParent(transform,false);cable=go.AddComponent<LineRenderer>();
             cable.useWorldSpace=true;cable.positionCount=Segments;cable.startWidth=cable.endWidth=cableWidth;cable.numCornerVertices=2;cable.numCapVertices=2;
             cable.textureMode=LineTextureMode.Tile;cable.shadowCastingMode=ShadowCastingMode.Off;cable.receiveShadows=false;
@@ -160,7 +162,11 @@ namespace Raid
             flightSeconds=Mathf.Lerp(minimumFlightSeconds,maximumFlightSeconds,Mathf.Clamp01(direction.magnitude/Mathf.Max(1,tool.tuning.maxRange)));
             membraneFraction=FieldTransit(flightStart,endpoint);
             WaterFx.Emit(WaterFxKind.BubbleBurst,flightStart,flightRotation*Vector3.forward,.57f,scale:.74f);
-            attached=null;Phase=CablePhase.Flying;loadedBolt.gameObject.SetActive(false);flightBolt.gameObject.SetActive(true);
+            attached=null;Phase=CablePhase.Flying;loadedBolt.gameObject.SetActive(false);
+            flightBolt.localScale=fullBoltScale;
+            shownSag=twangKick=thrum=shownLoad=0;
+            lastLength=0;lastFight=default;cableSnapAt=-10f;
+            SetBolt(tip,flightRotation);
         }
 
         // The reservoir envelope is intentionally permeable to harpoons. A transit disturbs
@@ -278,10 +284,19 @@ namespace Raid
                 {
                     // A grazing hook bites into the flank; never slide the shaft along the skin.
                     targetDirection = Vector3.RotateTowards(-targetNormal, targetDirection, 55f * Mathf.Deg2Rad, 0f);
-                    float shaftLength = flightBolt.TransformVector(BoltTipLocal - BoltNockLocal).magnitude;
+                    float shaftLength = loadedBolt.TransformVector(BoltTipLocal - BoltNockLocal).magnitude;
                     float depth = Mathf.Min(tool.tuning.barbPenetration, shaftLength * .42f);
-                    if (tool.HookedFish)
-                        depth = Mathf.Min(depth, tool.HookedFish.BodyRadius * (hit.tail ? .40f : .76f));
+                    var fish = tool.HookedFish;
+                    if (fish && hit.defenseId == 0)
+                    {
+                        // Only the embedded spear is foreshortened. Leave the line eye outside
+                        // even on thin caudal surfaces, without driving a full shaft through them.
+                        depth = Mathf.Min(depth, fish.BodyRadius * (hit.tail ? .23f : .47f));
+                        float exposed = Mathf.Clamp(fish.BodyRadius * .31f, .055f, .13f);
+                        float fraction = Mathf.Clamp01((depth + exposed) / Mathf.Max(.001f, shaftLength));
+                        flightBolt.localScale = new Vector3(fullBoltScale.x, fullBoltScale.y, fullBoltScale.z * fraction);
+                    }
+                    else flightBolt.localScale = fullBoltScale;
                     tip = targetPoint + targetDirection * depth;
                 }
                 flightRotation = Quaternion.LookRotation(targetDirection);
@@ -290,12 +305,27 @@ namespace Raid
             }
             else if(Phase==CablePhase.Retracting)
             {
+                if (!tool.OwnsHarpoon || tool.ActiveSlot != 0 || tool.Motor.HandsInRaidGrip)
+                {
+                    Clear();
+                    return;
+                }
                 float t=Mathf.Clamp01((now-phaseAt)/Mathf.Max(.01f,retrievalSeconds));
-                tip=Vector3.Lerp(retractStart,MuzzlePoint(),t*t*(3-2*t));
-                tip+=recoilAxis*(recoilDistance*Mathf.Sin(t*Mathf.PI*(struck==HarpoonSurface.Armor?1:2))*Mathf.Exp(-t*4));
-                var direction=MuzzlePoint()-tip;
-                if(struck==HarpoonSurface.Armor)direction=Vector3.Slerp(recoilAxis,direction.normalized,t);
-                SetBolt(tip,direction.sqrMagnitude>.001f?Quaternion.LookRotation(direction):flightRotation);
+                float travel = Mathf.SmoothStep(0, 1, t);
+                Vector3 socket = loadedBolt.TransformPoint(BoltNockLocal);
+                Vector3 offset = retractNock - socket;
+                Vector3 forward = loadedBolt.forward;
+                // Bend the final approach onto the live rail as the weapon turns or moves.
+                float dock = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.48f, 1f, t));
+                Vector3 outward = offset.sqrMagnitude > .000001f
+                    ? Vector3.Slerp(offset.normalized, forward, dock) : forward;
+                Vector3 nock = socket + outward * (offset.magnitude * (1 - travel));
+                nock += recoilAxis * (recoilDistance * Mathf.Sin(t * Mathf.PI) * Mathf.Exp(-4 * t));
+                Quaternion aligned = Quaternion.FromToRotation(forward, outward) * loadedBolt.rotation;
+                flightBolt.rotation = Quaternion.Slerp(retractRotation, aligned, Mathf.SmoothStep(0, 1, t * 3f));
+                flightBolt.localScale = Vector3.Lerp(retractScale, fullBoltScale, travel);
+                flightBolt.position = nock - flightBolt.TransformVector(BoltNockLocal);
+                tip = BoltPoint;
                 if(t>=1)Clear();
             }
 
@@ -307,7 +337,8 @@ namespace Raid
                 bool ownerInput=tool.IsOwner&&Application.isFocused&&!UI.UiInputGate.Blocked&&!UI.UiInputGate.PointerReserved&&Mouse.current!=null&&Mouse.current.leftButton.isPressed;
                 bool reeling=confirmed && (tool.Reeling || ownerInput);
                 float tension=tool.HookedFish!=null || tool.HasDefenseLine?tool.LineTension:(reeling?1:0);
-                DrawCable(MuzzlePoint(),LineKnot,now,tension,reeling);
+                DrawCable(MuzzlePoint(),LineKnot,now,tension,reeling,
+                    confirmed ? Vector3.Distance(tool.FishingAnchor,targetPoint) : length);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
                 if(settled)
                     VerifyAnchor(targetPoint,targetNormal,tip);
@@ -424,46 +455,46 @@ namespace Raid
 
         void Retract(float now,bool released=false)
         {
-            retractStart=tip;phaseAt=now;Phase=CablePhase.Retracting;
+            retractNock=LineKnot;retractRotation=flightBolt.rotation;retractScale=flightBolt.localScale;
+            phaseAt=now;Phase=CablePhase.Retracting;
             recoilDistance=released?Mathf.Min(lastLength*.085f,.36f)*(.35f+shownLoad*.65f):0;
             var inward=(MuzzlePoint()-tip).normalized;
             recoilAxis=Vector3.ProjectOnPlane(Vector3.up+muzzle.right*.47f,inward).normalized;
             if(released && shownLoad>.35f)WaterFx.Emit(WaterFxKind.TailWash,tip,inward,.52f,scale:.68f);
         }
 
-        float shownLoad, thrum, twangKick;
+        float shownLoad, shownSag, thrum, twangKick;
         int cableTug;
         float cableSnapAt = -10f, cableSnapSize;
         FishingFightView lastFight;
-        // The cable tells the fight: slack line hangs in a lazy catenary and drifts; a loaded line
-        // snaps straight, thins, and thrums with a high-frequency standing wave that grows with pull.
-        void DrawCable(Vector3 from,Vector3 to,float now,float tension,bool reeling)
+        void DrawCable(Vector3 from,Vector3 to,float now,float tension,bool reeling,float anchorDistance)
         {
-            Vector3 delta=to-from;
-            float length=delta.magnitude;
-            Vector3 dir=length>.001f?delta/length:Vector3.forward;
-            Vector3 normal=Vector3.Cross(dir,Vector3.up);if(normal.sqrMagnitude<.1f)normal=Vector3.right;normal.Normalize();
-            Vector3 binormal=Vector3.Cross(dir,normal);
-            bool flying=Phase==CablePhase.Flying;
-            var fight=default(FishingFightView);
-            bool fighting=Phase==CablePhase.Attached && tool.TryFishingFight(out fight);
-            // Load = how taut the physical line is. The server spool pays out to the body anchor:
-            // when paid-out length is within the slack allowance of the real anchor distance the
-            // line is a straight wire; only genuine slack hangs.
-            float anchorDistance=fighting && tool.AttachedContact.Resolve(out _,out var contactPoint,out _,out _)
-                ? Vector3.Distance(tool.FishingAnchor,contactPoint) : length;
-            float slack=fighting?Mathf.Max(0,tool.LineLength-anchorDistance):0;
-            float allowance=tool.tuning!=null?tool.tuning.slackAllowance:.18f;
-            bool taut=fighting?slack<=allowance+.04f:reeling;
-            bool pulling=fighting && (fight.Surging || fight.Warning || tool.Reeling);
-            float load=fighting?(taut||pulling?1f:Mathf.Clamp01(1-slack/.9f)*.5f+tension*.3f):(reeling?1:0);
-            shownLoad=Mathf.Lerp(shownLoad,load,1-Mathf.Exp(-Time.unscaledDeltaTime*(load>shownLoad?22:8)));
-            float sag=Mathf.Lerp(Mathf.Min(.8f,.05f+length*.045f),0f,shownLoad)+Mathf.Min(.7f,slack*.4f)*(1-shownLoad);
-            if(Phase==CablePhase.Retracting)sag=.2f;
-            if(flying)sag=.02f;
-            // Thrum: a fast standing wave while loaded, stronger during a tug, invisible when slack.
-            float pull=fighting?Mathf.Clamp01(fight.tug):0;
-            if(fighting && taut) sag=Mathf.Min(sag,.004f);
+            Vector3 delta = to - from;
+            float length = delta.magnitude;
+            Vector3 dir = length > .001f ? delta / length : Vector3.forward;
+            Vector3 side = Vector3.Cross(dir, Vector3.up);
+            Vector3 normal = side.sqrMagnitude > .0001f ? side.normalized : Vector3.ProjectOnPlane(muzzle.right, dir).normalized;
+            Vector3 binormal = Vector3.Cross(dir, normal);
+            var fight = default(FishingFightView);
+            bool fighting = Phase == CablePhase.Attached && tool.TryFishingFight(out fight);
+            float slack = fighting ? Mathf.Max(0, tool.LineLength - anchorDistance) : 0;
+            float allowance = Mathf.Max(.01f, tool.tuning.slackAllowance);
+            float free = slack / (slack + allowance);
+            float pull = fighting ? Mathf.Clamp01(fight.tug) : 0;
+            float effort = Mathf.Clamp01(tension + pull + (reeling ? .35f : 0));
+            float load = fighting ? (1 - free) * Mathf.Lerp(.65f, 1, effort) : reeling ? 1 : 0;
+            float dt = Time.unscaledDeltaTime;
+            shownLoad = Mathf.Lerp(shownLoad, load, 1 - Mathf.Exp(-dt * (load > shownLoad ? 16 : 8)));
+
+            // For a shallow parabolic bow, excess length is approximately 8*sag^2/(3*span).
+            float bow = Mathf.Sqrt(.375f * length * slack);
+            float desiredSag = fighting ? Mathf.Min(.78f, bow) + .026f * (1 - shownLoad)
+                : Phase == CablePhase.Retracting ? .09f : Phase == CablePhase.Flying ? .02f : .07f;
+            shownSag = Mathf.Lerp(shownSag, desiredSag, 1 - Mathf.Exp(-dt * (desiredSag < shownSag ? 15 : 7)));
+            float sag = Mathf.Min(shownSag, length * .16f);
+            // Water carries a vertical loop sideways where gravity alone would leave it invisible.
+            Vector3 bend = Vector3.ProjectOnPlane(Vector3.down, dir)
+                + Vector3.ProjectOnPlane(muzzle.right, dir) * (.58f * dir.y * dir.y);
             // A taut wire is still. A tug plucks it once: a short twang that dies within a third of a second.
             if(!fight.SameTarget(lastFight)){cableTug=fight.tugSequence;twangKick=0;}
             lastFight=fight;
@@ -482,10 +513,9 @@ namespace Raid
             float waveFront = 1f - waveAge / Mathf.Clamp(length / 15f, .16f, .38f);
             float waveSize = waveAge >= 0f && waveFront > -.2f ? cableSnapSize * Mathf.Clamp01(length / 2f) : 0f;
             twangKick=Mathf.Lerp(twangKick,0,1-Mathf.Exp(-Time.unscaledDeltaTime*9));
-            float stress=fighting && taut?Mathf.SmoothStep(0,1,Mathf.InverseLerp(.72f,.98f,tension)):0;
-            float wantThrum=twangKick+(.008f*stress+.003f*(taut?0:shownLoad))*Mathf.Clamp01(length/3f);
+            float wantThrum = twangKick * shownLoad;
             thrum=Mathf.Lerp(thrum,wantThrum,1-Mathf.Exp(-Time.unscaledDeltaTime*18));
-            float drift=flying?.06f:Phase==CablePhase.Retracting?.035f:.012f*(1-shownLoad);
+            float drift = Mathf.Min(.023f, sag * .13f) * (1 - shownLoad);
             float twang=Mathf.Sin(now*62f)*thrum+Mathf.Sin(now*41f+1.3f)*thrum*.5f;
             // The muzzle and nock are physical attachment points; only the cable between them vibrates.
             points[0]=from;
@@ -501,13 +531,13 @@ namespace Raid
                         standing += waveSize * Mathf.Sin(band * Mathf.PI) * (1f - band * band);
                 }
                 points[i]=Vector3.Lerp(from,to,t)
-                    +Vector3.down*(envelope*sag)
-                    +normal*(Mathf.Sin(t*24-now*36)*envelope*drift+standing)
-                    +binormal*(Mathf.Cos(t*19+now*31)*envelope*drift*.6f+standing*.4f);
+                    + envelope * (bend * sag
+                        + normal * (Mathf.Sin(t * 5 - now * 2) * drift + standing)
+                        + binormal * (Mathf.Cos(t * 4 + now * 1.7f) * drift * .6f + standing * .4f));
             }
             cable.SetPositions(points);
             // A loaded line reads bright and hard; slack hangs dull and a little thicker.
-            float width=cableWidth*Mathf.Lerp(1.3f,1f,shownLoad)*(fighting ? .59f : 1f);
+            float width=cableWidth*Mathf.Lerp(1.12f,.93f,shownLoad);
             cable.startWidth=cable.endWidth=width;
             float loadColor=Mathf.Clamp01(shownLoad*.7f+pull*.3f);
             var artCable=fighting ? FishingArt.CableMaterial : null;
@@ -522,7 +552,8 @@ namespace Raid
         void Clear()
         {
             Phase=CablePhase.Idle;attached=null;inFlightContact=default;lastLength=0;
-            lastFight=default;cableTug=0;twangKick=thrum=shownLoad=0;recoilDistance=0;
+            lastFight=default;cableTug=0;twangKick=thrum=shownLoad=shownSag=0;recoilDistance=0;
+            if(flightBolt)flightBolt.localScale=fullBoltScale;
             cableSnapAt=-10f;cableSnapSize=0;
             if(cable!=null)cable.enabled=false;if(flightBolt!=null)flightBolt.gameObject.SetActive(false);if(loadedBolt!=null)loadedBolt.gameObject.SetActive(true);
         }
