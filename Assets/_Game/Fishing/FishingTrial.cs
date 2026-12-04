@@ -470,10 +470,10 @@ namespace Raid
             yield return Wait(()=>heavy.InHabitat && heavy.Mode==FishMode.Roam,100,"Heavy shoal did not return.");
             yield return Hook(heavy);
             yield return HookPeer(heavy);
-            yield return VerifyCrewRecovery(heavy, departingKey, balance, retainedIds);
+            yield return VerifyCrewRecovery(heavy, departingKey, balance, retainedIds, caughtIds);
         }
 
-        private IEnumerator VerifyCrewRecovery(FishActor heavy, string departingKey, MaterialCost balanceBeforeReconnect, long[] retainedCatchIds)
+        private IEnumerator VerifyCrewRecovery(FishActor heavy, string departingKey, MaterialCost balanceBeforeReconnect, long[] retainedCatchIds, long[] caughtIds)
         {
             // Exercise the normal death transition without forcing a diver to suffocate for minutes.
             helper.Motor.SendMessage("BeginDeath",false,SendMessageOptions.RequireReceiver);

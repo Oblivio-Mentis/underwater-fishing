@@ -435,7 +435,7 @@ namespace Raid
                 yield return Wait(() => fish.HookCount == 2 && ReadClient()?.activeBoltOwners?.Distinct().Count() == 2,
                     6, "Second camera did not see both active harpoons.");
                 yield return VerifyCrewRecovery(fish, world.ProgressKey(helper.Motor), world.Team.Treasury,
-                    world.Team.tank.Select(item => item.id).OrderBy(id => id).ToArray());
+                    world.Team.tank.Select(item => item.id).OrderBy(id => id).ToArray(), world.Team.deliveredIds.ToArray());
                 yield break;
             }
             if(scenario=="Coop")
