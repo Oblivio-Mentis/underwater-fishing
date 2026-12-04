@@ -75,15 +75,16 @@ namespace Raid.Nereid
                 .18f + .82f * Mathf.Pow(.5f + .5f * Mathf.Cos(progress * Mathf.PI * 12f), 2);
             if (!Application.isPlaying || power != lastPower)
             {
-                Lens(floodGlass, new Color(1.18f, 1.42f, 1.57f), power);
-                Lens(portGlass, new Color(1.56f, 1.17f, .63f), power);
-                Lens(starboardGlass, new Color(1.56f, 1.17f, .63f), power);
+                var workLens = NereidPracticalBeam.WorkLightColour * 1.5f;
+                Lens(floodGlass, workLens, power);
+                Lens(portGlass, workLens, power);
+                Lens(starboardGlass, workLens, power);
                 lastPower = power;
             }
             float flash = pulse * power;
             if (!Application.isPlaying || Mathf.Abs(flash - lastFlash) > .001f || (flash == 0 && lastFlash != 0))
             {
-                Lens(warningLens, new Color(2.35f, .76f, .09f), flash);
+                Lens(warningLens, new Color(2.35f, .16f, .27f), flash);
                 lastFlash = flash;
             }
         }

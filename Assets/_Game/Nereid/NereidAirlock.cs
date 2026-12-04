@@ -344,7 +344,7 @@ namespace Raid.Nereid
             {
                 int percent=Mathf.RoundToInt(water*100);
                 display.SetText("{0:0} %",percent);
-                display.color=running?new Color(1,.72f,.26f):new Color(.48f,.94f,.84f);
+                display.color=running?NereidPracticalBeam.WorkLightColour:new Color(.48f,.94f,.84f);
             }
         }
         public void ApplyDoors(AirlockSnapshot state)

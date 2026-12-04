@@ -201,7 +201,7 @@ namespace Raid.Nereid.Editor
             ochre=Make("Rescue ochre",new(.42f,.473f,.492f),.075f,.32f,coat:true);
             warm=Make("Amber work light",new(.88f,.925f,.96f),0.02f,0.44f,1.56f);
             cyan=Make("Reservoir teal light",new(.74f,.80f,.83f),0.015f,0.42f,1.18f);
-            alarm=Make("Containment signal",new(0.78f,0.24f,0.13f),0.08f,0.33f,1.46f);
+            alarm=Make("Containment signal",new(0.78f,0.15f,0.20f),0.08f,0.33f,1.46f);
             rubber=Make("Reinforced hose rubber",new(.040f,.063f,.068f),.04f,.27f);
             glass=Make("Laminated observation glass",new(.22f,.58f,.64f,.13f),.06f,.82f,transparent:true);
             galleryGlass=AssetDatabase.LoadAssetAtPath<Material>(Root+"/Materials/Observation transom glass.mat");
