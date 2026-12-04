@@ -155,6 +155,7 @@ namespace Raid
                 await Awaitable.NextFrameAsync();
             }
 
+            if (selection == "elevation") await TrialElevation(trial, crew, victim);
             if (selection is "species" or "near")
                 await Run("P02-near-remora-back", DefenseSpecies.Remora, 180, false, entryDistance:3.3f);
             if (selection == "species")

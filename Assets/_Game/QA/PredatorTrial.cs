@@ -109,7 +109,7 @@ namespace Raid
                 int crew = Mathf.Clamp(int.Parse(Arg(args, "-raid-trial-crew", "1")), 1, 4);
                 int seat = Mathf.Clamp(int.Parse(Arg(args, "-raid-trial-target", "0")), 0, 3);
                 string selection = Arg(args, "-raid-trial-case", "all");
-                if (!(selection is "remora" or "squid" or "directions" or "species" or "near" or "all")) throw new ArgumentException("Unknown trial case");
+                if (!(selection is "remora" or "squid" or "directions" or "species" or "near" or "elevation" or "all")) throw new ArgumentException("Unknown trial case");
                 await Wait(() => UiRoot.Instance && UiRoot.Instance.Context?.Player && UiRoot.Instance.Context.Player.LocalViewReady &&
                     !UiInputGate.WorldLoading && ThreatDirector.Instance && ThreatDirector.Instance.IsClientInitialized, "owned camera and director", 180);
                 // Saved display settings are applied during loading. Override only this QA Player,
