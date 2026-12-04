@@ -56,7 +56,7 @@ namespace Raid
                 case "Soak": yield return VfxSoak(); break;
                 case "Budget": yield return VfxBudget(); break;
                 case "LateJoin": yield return VfxFight(scenario);break;
-                case "LastEscape":case "Coop":case "Rescue":case "Break":case "Bottom":case "Needlefish":case "Lanternfish":case "Bristlefish":case "Sailray":
+                case "Recovery":case "LastEscape":case "Coop":case "Rescue":case "Break":case "Bottom":case "Needlefish":case "Lanternfish":case "Bristlefish":case "Sailray":
                     yield return VfxFight(scenario);break;
                 default:throw new ArgumentException(scenario);
             }
@@ -304,6 +304,8 @@ namespace Raid
                 Require(host.QaFireOwned(), "Ordinary miss was refused.");
                 yield return Wait(() => fx.Phase == HarpoonShotFx.CablePhase.Retracting, 2, "No return after miss.");
                 float started = Time.unscaledTime;
+                Vector3 startPosition = host.Motor.transform.position;
+                if (turn) host.Motor.QaMoveOwned(Vector2.right, .43f);
                 float minAngle = 180, maxAngle = 0;
                 int frames = 0;
                 while (fx.Phase == HarpoonShotFx.CablePhase.Retracting)
@@ -321,8 +323,10 @@ namespace Raid
                     yield return null;
                 }
                 Require(frames > 1 && fx.AcceptedShotCount == shots + 1 && !host.HookedFish, "Expected one empty return.");
+                float travel = Vector3.Distance(startPosition, host.Motor.transform.position);
+                if (turn) Require(travel > .08f, "Diver did not move during the turning return.");
                 Require(minAngle > 90, "Returning spear led with its point.");
-                Check($"Turn {turn}, outward tip vs cable to muzzle {minAngle:F1}..{maxAngle:F1} degrees over {frames} frames, return {Time.unscaledTime-started:F3} s.");
+                Check($"Turn {turn}, outward tip vs cable to muzzle {minAngle:F1}..{maxAngle:F1} degrees over {frames} frames, return {Time.unscaledTime-started:F3} s, diver travel {travel:F3} m.");
                 yield return Pause(.5f);
             }
         }
@@ -423,6 +427,15 @@ namespace Raid
             if(scenario=="Rescue")
             {
                 yield return VerifyGripAndFriendTether(fish);
+                yield break;
+            }
+            if (scenario == "Recovery")
+            {
+                yield return HookPeer(fish);
+                yield return Wait(() => fish.HookCount == 2 && ReadClient()?.activeBoltOwners?.Distinct().Count() == 2,
+                    6, "Second camera did not see both active harpoons.");
+                yield return VerifyCrewRecovery(fish, world.ProgressKey(helper.Motor), world.Team.Treasury,
+                    world.Team.tank.Select(item => item.id).OrderBy(id => id).ToArray());
                 yield break;
             }
             if(scenario=="Coop")

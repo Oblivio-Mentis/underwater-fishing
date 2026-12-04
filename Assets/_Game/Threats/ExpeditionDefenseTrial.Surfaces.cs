@@ -17,7 +17,6 @@ namespace Raid
             var field=UnityEngine.Object.FindAnyObjectByType<DefenseFieldView>();
             tool.DefenseFixtureSelect(0);
             await Wait(()=>tool.ActiveSlot==0,"equipped harpoon");
-            var bolt = host.GetComponentInChildren<Camera>().GetComponentInChildren<HarpoonShotFx>();
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-raid-harpoon-deflections") >= 0)
             {
                 var deckEye = NereidDeckNavigation.CrewSpawn(host.OwnerId, world.transform.position) + Vector3.up * .60f;
@@ -31,6 +30,10 @@ namespace Raid
                 director.DefenseFixturePauseGroups();
                 report.Check(director.DefenseFixtureOpenWaterDuel(DefenseSpecies.Rammer, host, 8, out int id),
                     "Staged the plated predator in open water.");
+                var camera = host.GetComponentInChildren<Camera>();
+                await Wait(() => camera.GetComponentInChildren<HarpoonShotFx>() != null, "owned weapon presentation", 3);
+                var bolt = camera.GetComponentInChildren<HarpoonShotFx>();
+                int accepted = bolt.AcceptedShotCount;
                 int before = tool.ShotSequence;
                 float deadline = Time.unscaledTime + 6f;
                 while (Time.unscaledTime < deadline && tool.ShotSequence == before)
@@ -48,6 +51,7 @@ namespace Raid
                     }
                     await Awaitable.NextFrameAsync();
                 }
+                await Wait(() => bolt.AcceptedShotCount > accepted, "observed forehead shot", 2);
                 report.Check(tool.ShotSequence == before + 1 && tool.LastShotSurface == HarpoonSurface.Armor && !tool.HasDefenseLine,
                     $"Forehead hit, shot {before} to {tool.ShotSequence}, surface {tool.LastShotSurface}, attached {tool.HasDefenseLine}.");
                 await Wait(() => bolt && bolt.Phase == HarpoonShotFx.CablePhase.Retracting, "armor rebound", 2);
@@ -100,19 +104,26 @@ namespace Raid
             async Awaitable Shoot(Vector3 eye,Vector3 aim,string name)
             {
                 host.Teleport(eye-Vector3.up*.60f);
-                float start=Time.unscaledTime,ready=start+1f;
+                float ready=Time.unscaledTime+1f;
                 while(Time.unscaledTime<ready)
                 {
-                    host.Teleport(eye - Vector3.up * .60f);
                     host.LookAtConsole(aim);
                     await Awaitable.NextFrameAsync();
                 }
                 host.LookAtConsole(aim);Physics.SyncTransforms();
                 int prior=tool.ShotSequence;
-                tool.DefenseFixtureFire();
-                await Wait(()=>tool.ShotSequence>prior,"server accepted "+name,2);
+                bool observed = false;
+                Vector3 endpoint = default;
+                void Observe(Vector3 from, Vector3 to) { endpoint = to; observed = true; }
+                tool.ShotVisual += Observe;
+                try
+                {
+                    tool.DefenseFixtureFire();
+                    await Wait(() => tool.ShotSequence > prior && observed, "server accepted " + name, 2);
+                }
+                finally { tool.ShotVisual -= Observe; }
                 await Awaitable.WaitForSecondsAsync(.16f);
-                report.Check(bolt != null, $"Observed {name} via {tool.LastShotSurface}, endpoint {bolt?.ServerShotEndpoint}, target {aim}.");
+                report.checks.Add($"Observed {name} via {tool.LastShotSurface}, endpoint {endpoint}, target {aim}.");
                 UI.UiQaProbe.CapturePeerCamera(Path.Combine(folder,name+".png"));
                 await Awaitable.WaitForSecondsAsync(1);
             }
