@@ -7,7 +7,7 @@ namespace Raid.Tests
 {
     public sealed class CampaignSaveTests
     {
-        string directory, active, backup, archives;
+        string directory, active, backup, rollbackDirectory;
 
         [SetUp]
         public void SetUp()
@@ -16,7 +16,7 @@ namespace Raid.Tests
             Directory.CreateDirectory(directory);
             active = Path.Combine(directory, "team.json");
             backup = active + ".bak";
-            archives = Path.Combine(directory, "campaign-archives");
+            rollbackDirectory = Path.Combine(directory, ".campaign-rollback");
         }
 
         [TearDown]
@@ -144,22 +144,18 @@ namespace Raid.Tests
         }
 
         [Test]
-        public void ConsecutiveNewGamesKeepBothPreviousGenerations()
+        public void ConsecutiveNewGamesRemoveThePreviousGenerations()
         {
             TeamSave.Save(active, Progress(21));
             TeamSave.Save(active, Progress(22));
-            byte[] previous = File.ReadAllBytes(active), previousBackup = File.ReadAllBytes(backup);
             CampaignSave.Inspect(active).PrepareNew().Commit(Progress(41));
-            string first = Directory.GetDirectories(archives)[0];
-            Assert.That(File.ReadAllBytes(Path.Combine(first, "team.json")), Is.EqualTo(previous));
-            Assert.That(File.ReadAllBytes(Path.Combine(first, "team.json.bak")), Is.EqualTo(previousBackup));
+            Assert.That(Directory.GetFileSystemEntries(rollbackDirectory), Is.Empty);
             Assert.That(File.Exists(backup), Is.False);
 
             TeamSave.Save(active, Progress(42));
             Assert.That(TeamSave.Load(backup).worldSeed, Is.EqualTo(41));
             CampaignSave.Inspect(active).PrepareNew().Commit(Progress(81));
-            Assert.That(Directory.GetDirectories(archives), Has.Length.EqualTo(2));
-            Assert.That(File.ReadAllBytes(Path.Combine(first, "team.json")), Is.EqualTo(previous));
+            Assert.That(Directory.GetFileSystemEntries(rollbackDirectory), Is.Empty);
             Assert.That(File.Exists(backup), Is.False);
             Assert.That(TeamSave.Load(active).worldSeed, Is.EqualTo(81));
         }
@@ -171,20 +167,18 @@ namespace Raid.Tests
             byte[] broken = { 0x7b, 0x80, 0x7d };
             if (hasActive) File.WriteAllBytes(active, broken);
             TeamSave.Save(backup, Progress(15));
-            byte[] backupBytes = File.ReadAllBytes(backup);
             var observed = CampaignSave.Inspect(active);
             Assert.That(observed.State, Is.EqualTo(hasActive ? CampaignSaveState.Invalid : CampaignSaveState.Missing));
             Assert.That(observed.HasArtifacts, Is.True);
             Assert.Throws<CampaignSaveChangedException>(() => observed.LoadConfirmed());
             observed.PrepareNew().Commit(Progress(78));
-            string archive = Directory.GetDirectories(archives)[0];
-            if (hasActive) Assert.That(File.ReadAllBytes(Path.Combine(archive, "team.json")), Is.EqualTo(broken));
-            Assert.That(File.ReadAllBytes(Path.Combine(archive, "team.json.bak")), Is.EqualTo(backupBytes));
+            Assert.That(File.Exists(backup), Is.False);
+            Assert.That(Directory.GetFileSystemEntries(rollbackDirectory), Is.Empty);
             Assert.That(TeamSave.Load(active).worldSeed, Is.EqualTo(78));
         }
 
         [Test]
-        public void SaveTempIsAnArtifactAndIsArchived()
+        public void SaveTempRequiresConfirmationAndIsRemovedAfterReplacement()
         {
             string temp = active + "." + Guid.NewGuid().ToString("N") + ".tmp";
             File.WriteAllText(temp, "partial previous write");
@@ -192,18 +186,19 @@ namespace Raid.Tests
             Assert.That(observed.State, Is.EqualTo(CampaignSaveState.Missing));
             Assert.That(observed.HasArtifacts, Is.True);
             observed.PrepareNew().Commit(Progress(78));
-            string archive = Directory.GetDirectories(archives)[0];
-            Assert.That(File.ReadAllBytes(Path.Combine(archive, Path.GetFileName(temp))), Is.EqualTo(File.ReadAllBytes(temp)));
+            Assert.That(File.Exists(temp), Is.False);
+            Assert.That(Directory.GetFileSystemEntries(rollbackDirectory), Is.Empty);
         }
 
         [Test]
-        public void ArchiveFailureLeavesActiveAndBackupUnchanged()
+        public void RollbackDirectoryFailureLeavesActiveAndBackupUnchanged()
         {
             TeamSave.Save(active, Progress(21));
             TeamSave.Save(active, Progress(22));
-            File.WriteAllText(archives, "obstruct archive directory");
+            File.WriteAllText(rollbackDirectory, "obstruct rollback directory");
             var observed = CampaignSave.Inspect(active);
-            Assert.That(() => observed.PrepareNew(), Throws.InstanceOf<IOException>());
+            var prepared = observed.PrepareNew();
+            Assert.That(() => prepared.Commit(Progress(33)), Throws.InstanceOf<IOException>());
             Assert.That(observed.Matches(CampaignSave.Inspect(active)), Is.True);
         }
 
@@ -243,17 +238,16 @@ namespace Raid.Tests
             TeamSave.Save(active, Progress(21));
             TeamSave.Save(active, Progress(22));
             var id = Guid.NewGuid().ToString("N");
-            var archive = Directory.CreateDirectory(Path.Combine(archives, id)).FullName;
-            File.Copy(active, Path.Combine(archive, "team.json"));
-            File.Move(backup, Path.Combine(archive, "team.json.bak"));
+            var rollback = Directory.CreateDirectory(Path.Combine(rollbackDirectory, id)).FullName;
+            File.Move(backup, Path.Combine(rollback, "team.json.bak"));
             File.WriteAllText(active + ".campaign-switch", id);
 
             var observed = CampaignSave.Inspect(active);
             Assert.That(observed.State, Is.EqualTo(CampaignSaveState.Interrupted));
-            Assert.That(observed.RecoveryArchive, Is.EqualTo("campaign-archives/" + id));
+            Assert.That(observed.RecoveryLocation, Is.EqualTo(".campaign-rollback/" + id));
             Assert.That(() => TeamSave.Save(active, Progress(33)), Throws.InstanceOf<IOException>());
             Assert.That(TeamSave.Load(active).worldSeed, Is.EqualTo(22));
-            Assert.That(TeamSave.Load(Path.Combine(archive, "team.json.bak")).worldSeed, Is.EqualTo(21));
+            Assert.That(TeamSave.Load(Path.Combine(rollback, "team.json.bak")).worldSeed, Is.EqualTo(21));
         }
     }
 }

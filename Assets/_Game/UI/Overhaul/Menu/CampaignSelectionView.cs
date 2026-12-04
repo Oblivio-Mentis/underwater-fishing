@@ -94,7 +94,7 @@ namespace Raid.UI
                 CampaignSaveState.Valid => "",
                 CampaignSaveState.Missing => UiText.CampaignMissing,
                 CampaignSaveState.Invalid => UiText.CampaignInvalid,
-                CampaignSaveState.Interrupted => UiText.CampaignRecovery(observed.RecoveryArchive),
+                CampaignSaveState.Interrupted => UiText.CampaignRecovery(observed.RecoveryLocation),
                 CampaignSaveState.IoError => UiText.CampaignReadFailed,
                 _ => UiText.CampaignCliUnavailable
             };

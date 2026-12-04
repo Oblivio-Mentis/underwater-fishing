@@ -24,8 +24,6 @@ namespace Raid.UI
         Action onQuit;
         Action onCampaignConfirmed;
         MainMenuChoice origin;
-        TMP_Text detail;
-        Vector2 questionPosition;
         Camera cameraSource;
         Canvas source;
         CanvasGroup menuGroup;
@@ -53,13 +51,6 @@ namespace Raid.UI
                 frontRaycaster.enabled=false;
             }
             input=EventSystem.current.GetComponent<InputSystemUIInputModule>();
-            questionPosition=question.rectTransform.anchoredPosition;
-            detail=Instantiate(question,layout);
-            detail.name="Campaign archive notice";
-            detail.fontSize=38;
-            detail.rectTransform.anchoredPosition=new Vector2(0,104);
-            detail.rectTransform.sizeDelta=new Vector2(1350,104);
-            detail.gameObject.SetActive(false);
             stay.exitOwner=quit.exitOwner=this;
             stay.button.onClick.AddListener(()=>{if(armed)Cancel();});
             quit.button.onClick.AddListener(Confirm);
@@ -85,10 +76,7 @@ namespace Raid.UI
             origin=choice;
             onCampaignConfirmed=confirmed;
             bool campaign=confirmed!=null;
-            question.text=campaign ? UiText.CampaignConfirm : UiText.MenuQuitTitle;
-            question.rectTransform.anchoredPosition=questionPosition+Vector2.up*(campaign ? 90 : 0);
-            detail.text=campaign ? UiText.CampaignConfirmBody(slot) : "";
-            detail.gameObject.SetActive(campaign);
+            question.text=campaign ? UiText.CampaignConfirm(slot) : UiText.MenuQuitTitle;
             stay.caption.text=stay.halo.text=campaign ? UiText.Cancel : UiText.StayInGame;
             quit.caption.text=quit.halo.text=campaign ? UiText.CampaignConfirmYes : UiText.ConfirmMainExit;
             if(!blur)blur=new Material(blurShader){hideFlags=HideFlags.DontSave};

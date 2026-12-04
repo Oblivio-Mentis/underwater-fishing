@@ -165,7 +165,7 @@ namespace Raid
         void FailCampaign(string path, Exception error)
         {
             var current = CampaignSave.Inspect(path);
-            string message = current.State == CampaignSaveState.Interrupted ? UI.UiText.CampaignRecovery(current.RecoveryArchive) :
+            string message = current.State == CampaignSaveState.Interrupted ? UI.UiText.CampaignRecovery(current.RecoveryLocation) :
                 error is CampaignSaveChangedException ? UI.UiText.CampaignChanged : UI.UiText.CampaignWriteFailed;
             lobby.Fail(message);
         }

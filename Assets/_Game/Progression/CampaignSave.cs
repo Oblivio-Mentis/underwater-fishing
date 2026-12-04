@@ -16,29 +16,29 @@ namespace Raid
         public const int SlotCount = 3;
         const string BackupSuffix = ".bak";
         const string SwitchSuffix = ".campaign-switch";
-        const string ArchiveDirectory = "campaign-archives";
+        const string RollbackDirectory = ".campaign-rollback";
         readonly Dictionary<string, string> fingerprints;
         public string Path { get; }
         public CampaignSaveState State { get; }
         public int Depth { get; }
         public DateTime LastSavedUtc { get; }
-        public string RecoveryArchive { get; }
+        public string RecoveryLocation { get; }
         public bool HasArtifacts => fingerprints.Count > 0;
         public bool CanStartNew => State is CampaignSaveState.Valid or CampaignSaveState.Missing or CampaignSaveState.Invalid;
 
         CampaignSave(string path, CampaignSaveState state, Dictionary<string, string> fingerprints = null,
-            string recoveryArchive = null, int depth = 0, DateTime lastSavedUtc = default)
+            string recoveryLocation = null, int depth = 0, DateTime lastSavedUtc = default)
         {
             Path = path;
             State = state;
             this.fingerprints = fingerprints ?? new Dictionary<string, string>(StringComparer.Ordinal);
-            RecoveryArchive = recoveryArchive;
+            RecoveryLocation = recoveryLocation;
             Depth = depth;
             LastSavedUtc = lastSavedUtc;
         }
 
         public static CampaignSave Inspect(string path, ProgressionTuning tuning = null)
-            => Read(path, tuning, out _, out _);
+            => Read(path, tuning, out _);
 
         public static string PathForSlot(string firstSlotPath, int slot)
         {
@@ -48,32 +48,30 @@ namespace Raid
             return firstSlotPath.Substring(0, firstSlotPath.Length - extension.Length) + "-slot-" + slot + extension;
         }
 
-        static CampaignSave Read(string path, ProgressionTuning tuning, out TeamProgress progress,
-            out Dictionary<string, byte[]> files)
+        static CampaignSave Read(string path, ProgressionTuning tuning, out TeamProgress progress)
         {
             progress = null;
-            files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
             try
             {
                 path = System.IO.Path.GetFullPath(path);
                 var journal = ReadFile(path + SwitchSuffix);
                 if (journal != null)
                 {
-                    string archiveId = Encoding.ASCII.GetString(journal).Split('\n')[0];
+                    string attemptId = Encoding.ASCII.GetString(journal).Split('\n')[0];
                     return new CampaignSave(path, CampaignSaveState.Interrupted,
-                        recoveryArchive: Guid.TryParseExact(archiveId, "N", out _) ? ArchiveDirectory + "/" + archiveId : ArchiveDirectory);
+                        recoveryLocation: Guid.TryParseExact(attemptId, "N", out _) ? RollbackDirectory + "/" + attemptId : RollbackDirectory);
                 }
 
                 string directory = System.IO.Path.GetDirectoryName(path);
                 string activeName = System.IO.Path.GetFileName(path);
-                var filesToCapture = files;
+                var hashes = new Dictionary<string, string>(StringComparer.Ordinal);
                 void Capture(string name)
                 {
                     byte[] bytes = ReadFile(System.IO.Path.Combine(directory, name));
-                    if (bytes != null) filesToCapture.Add(name, bytes);
+                    if (bytes != null) hashes.Add(name, Fingerprint(bytes));
                 }
                 var document = ReadFile(path, out var savedAt);
-                if (document != null) files.Add(activeName, document);
+                if (document != null) hashes.Add(activeName, Fingerprint(document));
                 Capture(activeName + BackupSuffix);
                 string prefix = activeName + ".";
                 foreach (string temp in SaveTemps(directory, prefix))
@@ -84,8 +82,6 @@ namespace Raid
                         Capture(name);
                 }
 
-                var hashes = new Dictionary<string, string>(StringComparer.Ordinal);
-                foreach (var entry in files) hashes.Add(entry.Key, Fingerprint(entry.Value));
                 if (document == null)
                     return new CampaignSave(path, CampaignSaveState.Missing, hashes);
                 try
@@ -151,36 +147,18 @@ namespace Raid
             return progress;
         }
 
-        Dictionary<string, byte[]> ReadConfirmed(ProgressionTuning tuning, out TeamProgress progress)
+        void ReadConfirmed(ProgressionTuning tuning, out TeamProgress progress)
         {
-            var current = Read(Path, tuning, out progress, out var files);
+            var current = Read(Path, tuning, out progress);
             if (!Matches(current)) throw new CampaignSaveChangedException();
-            return files;
         }
 
         public Replacement PrepareNew(ProgressionTuning tuning = null)
         {
             if (!CanStartNew) throw new CampaignSaveChangedException();
             using var lease = TeamSave.LockPath(Path);
-            var files = ReadConfirmed(tuning, out _);
-            var directory = System.IO.Path.GetDirectoryName(Path);
-            Directory.CreateDirectory(directory);
-            var prepared = new Replacement(this, tuning);
-            if (files.Count == 0) return prepared;
-
-            var archive = prepared.ArchivePath;
-            Directory.CreateDirectory(archive);
-            string backupName = System.IO.Path.GetFileName(Path) + BackupSuffix;
-            foreach (var entry in files)
-            {
-                // The backup itself moves into this archive immediately before replacement.
-                if (entry.Key == backupName) continue;
-                string copy = System.IO.Path.Combine(archive, entry.Key);
-                WriteNewFile(copy, entry.Value);
-                if (Fingerprint(File.ReadAllBytes(copy)) != fingerprints[entry.Key])
-                    throw new IOException("Campaign archive verification failed.");
-            }
-            return prepared;
+            ReadConfirmed(tuning, out _);
+            return new Replacement(this, tuning);
         }
 
         static void WriteNewFile(string path, byte[] bytes)
@@ -203,51 +181,43 @@ namespace Raid
                 this.tuning = tuning;
             }
 
-            internal string ArchivePath => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(expected.Path), ArchiveDirectory, id);
-
             public void Commit(TeamProgress progress)
             {
                 if (committed) throw new InvalidOperationException("The campaign has already been replaced.");
                 string active = expected.Path;
-                string backup = active + BackupSuffix;
                 string staging = active + ".campaign-stage-" + id;
                 string journal = active + SwitchSuffix;
+                string directory = System.IO.Path.GetDirectoryName(active);
                 string activeName = System.IO.Path.GetFileName(active);
-                string backupName = activeName + BackupSuffix;
-                string archivedBackup = System.IO.Path.Combine(ArchivePath, backupName);
-                string displaced = System.IO.Path.Combine(ArchivePath, activeName + ".displaced");
+                string rollback = System.IO.Path.Combine(directory, RollbackDirectory, id);
+                string displaced = System.IO.Path.Combine(rollback, activeName);
 
                 using var lease = TeamSave.LockPath(active);
-                var files = expected.ReadConfirmed(tuning, out _);
-                bool hasActive = files.ContainsKey(activeName);
-                bool hasBackup = files.ContainsKey(backupName);
+                expected.ReadConfirmed(tuning, out _);
+                bool hasActive = expected.fingerprints.TryGetValue(activeName, out string oldHash);
                 bool journalWritten = false;
-                bool detached = false;
+                var detached = new List<string>();
                 string stagedHash = null;
                 try
                 {
                     TeamSave.Save(staging, progress);
                     TeamSave.Load(staging, tuning);
                     stagedHash = Fingerprint(File.ReadAllBytes(staging));
-                    foreach (var entry in expected.fingerprints)
-                    {
-                        if (entry.Key == backupName) continue;
-                        var copy = File.ReadAllBytes(System.IO.Path.Combine(ArchivePath, entry.Key));
-                        if (Fingerprint(copy) != entry.Value) throw new IOException("Campaign archive verification failed.");
-                    }
                     expected.ReadConfirmed(tuning, out _);
-                    if (hasActive || hasBackup)
+                    if (expected.HasArtifacts)
                     {
-                        expected.fingerprints.TryGetValue(activeName, out string oldHash);
+                        Directory.CreateDirectory(rollback);
                         WriteNewFile(journal, Encoding.ASCII.GetBytes(id + "\n" + oldHash + "\n" + stagedHash));
                         journalWritten = true;
-                    }
-                    if (hasBackup)
-                    {
-                        File.Move(backup, archivedBackup);
-                        detached = true;
-                        if (Fingerprint(File.ReadAllBytes(archivedBackup)) != expected.fingerprints[backupName])
-                            throw new IOException("Campaign backup verification failed.");
+                        foreach (var entry in expected.fingerprints)
+                        {
+                            if (entry.Key == activeName) continue;
+                            string held = System.IO.Path.Combine(rollback, entry.Key);
+                            File.Move(System.IO.Path.Combine(directory, entry.Key), held);
+                            detached.Add(entry.Key);
+                            if (Fingerprint(File.ReadAllBytes(held)) != entry.Value)
+                                throw new CampaignSaveChangedException();
+                        }
                     }
 
                     try
@@ -262,7 +232,7 @@ namespace Raid
                         var actual = ReadFile(active);
                         if (actual == null || Fingerprint(actual) != stagedHash) throw;
                     }
-                    if (hasActive && Fingerprint(File.ReadAllBytes(displaced)) != expected.fingerprints[activeName])
+                    if (hasActive && Fingerprint(File.ReadAllBytes(displaced)) != oldHash)
                         throw new CampaignSaveChangedException();
                     committed = true;
                 }
@@ -281,8 +251,17 @@ namespace Raid
                                 else throw new IOException("Campaign replacement requires recovery.");
                             }
                         }
-                        if (detached && !committed) File.Move(archivedBackup, backup);
-                        if (journalWritten) File.Delete(journal);
+                        foreach (string name in detached)
+                        {
+                            string held = System.IO.Path.Combine(rollback, name);
+                            if (committed) File.Delete(held);
+                            else File.Move(held, System.IO.Path.Combine(directory, name));
+                        }
+                        if (journalWritten)
+                        {
+                            Directory.Delete(rollback);
+                            File.Delete(journal);
+                        }
                     }
                     finally
                     {
