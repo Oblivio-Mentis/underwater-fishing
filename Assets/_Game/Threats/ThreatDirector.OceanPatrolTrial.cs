@@ -89,6 +89,17 @@ namespace Raid
         static async Awaitable RemoraChaseTrial(RaidWorld world,ThreatDirector d,List<string> result)
         {
             await WaitForPatrolTrial(()=>d && d.Reef.Active && d.oceanRandom!=null && world.TravelRemaining<=0,30);
+            // travelDisplay starts at zero while the first depth transition is pending.
+            // CompleteTravel teleports the divers and retires every pre-placement ocean actor.
+            string Placement()=> $"t={Time.realtimeSinceStartupAsDouble:F3} frame={Time.frameCount} " +
+                $"depth={world.CurrentDepth} published={world.PublishedDepth} seed={world.WorldSeed} " +
+                $"built={Nereid.ProceduralReef.Active?.CompletedSeed} loading={UI.UiInputGate.WorldLoading}";
+            result.Add("Initial ocean tick: "+Placement());
+            await WaitForPatrolTrial(()=>world.WorldSeed!=0 && world.PublishedDepth==world.CurrentDepth &&
+                Nereid.ProceduralReef.Active && Nereid.ProceduralReef.Active.CompletedSeed==world.WorldSeed &&
+                Nereid.ProceduralReef.Active.TryGetComponent<Nereid.NereidReef>(out var reef) && reef.CollisionReady(world.CurrentDepth) &&
+                !UI.UiInputGate.WorldLoading && d.Reef.Active && d.oceanRandom!=null,90,Placement);
+            result.Add("Playable coast: "+Placement());
             if(world.IsNight || d.DefenseActive)throw new InvalidOperationException("The trial requires a quiet daytime reef.");
             var diver=DiverMotor.ServerDivers.First();
             var card=d.defenseTuning.For(DefenseSpecies.Remora);
@@ -119,6 +130,20 @@ namespace Raid
                 diver.Teleport(to-Vector3.up*.55f);
                 Physics.SyncTransforms();
                 double since=d.DefenseClock;
+                string Trace()
+                {
+                    Vector3 pos=a.data.position, chest=CaptiveChest(diver), path=a.waypoint-pos;
+                    bool live=d.attackers.Contains(a);
+                    var block=path.sqrMagnitude>.0001f &&
+                        d.DefenseObstacle(pos,path.normalized,Mathf.Min(.65f,path.magnitude),diver,out var obstacle)
+                        ?obstacle.collider.name:"none";
+                    return $"sim={d.DefenseClock-since:F3}s actor={a.data.id} live={live} age={a.life:F2} pose={a.data.pose} " +
+                        $"owner={a.target?.OwnerId} victim={a.data.victim} inTerritory={d.OceanQuarryInReach(a,diver)} " +
+                        $"los={d.ClearDefenseLine(pos,chest,diver)} inside={diver.IsInside} diverGrip={diver.RaidCaptive} " +
+                        $"distance={Vector3.Distance(pos,chest):F2} speed={a.data.velocity.magnitude:F2} " +
+                        $"actorPos={pos:F2} chest={chest:F2} waypoint={a.waypoint:F2} pathGoal={a.pathGoal:F2} nextObstacle={block}";
+                }
+                result.Add("Spawn behind cover: "+Trace());
                 while(d.DefenseClock-since<.85)
                 {
                     diver.LookAtConsole(a.data.position);
@@ -133,14 +158,22 @@ namespace Raid
                 if(initial<=12 || !d.ClearDefenseLine(a.data.position,CaptiveChest(diver),diver))
                     throw new InvalidOperationException($"Obstruction did not open a distant sight line ({initial:F2} m).");
                 await WaitForPatrolTrial(()=>a.target==diver && d.TryDefenseFight(a.data.id,out var replica) &&
-                    replica.huntedOwnerPlusOne==diver.OwnerId+1,2.4f,()=>$"No pursuit at {initial:F1} m.");
+                    replica.huntedOwnerPlusOne==diver.OwnerId+1,2.4f,()=>"No confirmed pursuit: "+Trace());
                 var start=a.data.position;
                 var axis=(CaptiveChest(diver)-start).normalized;
                 float closest=initial,lateral=0,peakSpeed=0;
                 int aimed=0;
                 double mark=d.DefenseClock;
+                double nextSample=mark;
                 while(d.DefenseClock-mark<5 && closest>6)
                 {
+                    if(d.DefenseClock>=nextSample)
+                    {
+                        nextSample=d.DefenseClock+.5;
+                        result.Add("Pursuit: "+Trace());
+                        if(!d.attackers.Contains(a))
+                            throw new InvalidOperationException("The selected actor was retired during pursuit. "+Placement());
+                    }
                     diver.LookAtConsole(a.data.position);
                     var gap=a.data.position-CaptiveChest(diver);
                     closest=Mathf.Min(closest,gap.magnitude);
@@ -149,6 +182,7 @@ namespace Raid
                     if(Vector3.Dot(diver.AimDirection,gap.normalized)>.89f)aimed++;
                     await Awaitable.NextFrameAsync();
                 }
+                result.Add("Last pursuit sample: "+Trace());
                 result.Add($"Sight restored at {initial:F2} m; distance reached {closest:F2} m, lateral deviation {lateral:F2} m, peak {peakSpeed:F2} m/s, {aimed} aimed frames.");
                 if(closest>initial-6 || lateral<.65f || aimed<3 || peakSpeed<5)
                     throw new InvalidOperationException("Remora did not close quickly on a curved course under sustained aim.");
