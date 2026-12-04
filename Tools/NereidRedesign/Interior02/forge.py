@@ -8,7 +8,7 @@ SURFACES = {
     'BilgeSteel': ('26363c', .72, .37), 'EnamelAtlantic': ('45606b', .32, .39),
     'CastEdge': ('80908f', .68, .32), 'LampBone': ('c3c1a4', .21, .45),
     'BootRubber': ('373633', .04, .63), 'HandleOchre': ('bb8841', .43, .39),
-    'GaugeGlaze': ('214855', .28, .17), 'SignalAmber': ('ffd18b', .05, .34),
+    'GaugeGlaze': ('214855', .28, .17), 'SignalAmber': ('edf4fa', .05, .34),
     'SignalIce': ('addeeb', .04, .30), 'IndicatorVermilion': ('ad5546', .21, .50),
     'MarkingIvory': ('d8d3b7', .18, .47), 'ShadowBore': ('19262c', .30, .52)
 }
