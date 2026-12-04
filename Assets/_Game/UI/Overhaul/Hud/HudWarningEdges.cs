@@ -76,8 +76,8 @@ namespace Raid.UI
         static float Lobe(Vector2 direction, Vector2 normal)
         {
             if (direction == Vector2.zero) return .52f; // Known hit without a usable azimuth.
-            float alignment = Mathf.Clamp01((Vector2.Dot(direction, normal) - .16f) / .84f);
-            return alignment * alignment * (3f - 2f * alignment);
+            float alignment = Mathf.Clamp01((Vector2.Dot(direction, normal) - .30f) / .70f);
+            return alignment * alignment;
         }
     }
 }
