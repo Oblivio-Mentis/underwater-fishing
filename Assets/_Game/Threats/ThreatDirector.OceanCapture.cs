@@ -48,7 +48,13 @@ namespace Raid
             if(a.data.kind==DefenseSpecies.Remora)
             {
                 SetFaceLatch(a,victim,dt);
+                float before=victim.Health;
                 victim.DamageFromFaceLatch(defenseTuning.oceanRemoraDamagePerSecond*dt);
+                if(a.faceDamageSource.HasValue && victim.Health<before)
+                {
+                    SendPredatorImpact(victim,a.faceDamageSource.Value);
+                    a.faceDamageSource=null;
+                }
                 return;
             }
             if(a.data.kind==DefenseSpecies.Stalker){TickHunterLabCarry(a,victim,dt);return;}

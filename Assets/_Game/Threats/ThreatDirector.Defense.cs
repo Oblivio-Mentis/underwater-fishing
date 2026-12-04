@@ -28,6 +28,8 @@ namespace Raid
         public struct AttackerSnapshot
         {
             public int id, victim, group, slot, remoraPullOwner, contactSerial, huntedOwnerPlusOne;
+            public int huntedObjectId;
+            public double huntObservedAt;
             public DefenseSpecies kind;
             public AttackerPose pose;
             public FishBehaviour fightPhase;
@@ -803,9 +805,10 @@ namespace Raid
                 if(data.ocean!=(ocean==1))continue;
                 data.shieldAttached=actor.attached;
                 data.hookCount=(byte)actor.hooks.Count;
-                bool oceanHunt=data.ocean && actor.hooks.Count==0 && OceanQuarryInReach(actor,actor.target) &&
-                    data.pose is (AttackerPose.Approach or AttackerPose.Windup or AttackerPose.Strike or AttackerPose.Tongue);
-                data.huntedOwnerPlusOne=oceanHunt || IsPursuingExposedDiver(actor)?actor.target.OwnerId+1:0;
+                var quarry=VisibleQuarry(actor);
+                data.huntedOwnerPlusOne=quarry?quarry.OwnerId+1:0;
+                data.huntedObjectId=quarry?quarry.ObjectId:-1;
+                data.huntObservedAt=quarry?DefenseClock:0;
                 data.fightRemaining=1-Mathf.Clamp01(actor.progress/FightWork(actor));
                 data.urgency=actor.data.victim>=0?DefenseUrgency.Rescue:
                     data.ocean?DefenseUrgency.None:

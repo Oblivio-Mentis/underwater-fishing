@@ -307,7 +307,7 @@ namespace Raid
                 }
                 if (a.target)
                 {
-                    SetPose(a, AttackerPose.Windup, .83f);
+                    SetPose(a, AttackerPose.Windup, a.card.DiverWindup);
                     a.labShiftAt = DefenseClock + 10;
                     return true;
                 }

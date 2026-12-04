@@ -23,11 +23,20 @@ namespace Raid
                 DefenseSpecies.Stalker=>1.12f,_=>.58f};
             float taper=1+compression*.58f, length=1-compression;
             float crawl=Mathf.Lerp(.34f,1,pace);
+            float loaded=actor.pose switch {
+                AttackerPose.Windup=>Mathf.SmoothStep(0,1,age/.55f),
+                AttackerPose.Strike or AttackerPose.Tongue=>Mathf.Exp(-age*13),
+                _=>0
+            };
+            float side=(actor.id&1)==0?1:-1;
+            float brace=0;
             if(actor.kind==DefenseSpecies.Abductor)
             {
                 float power=Mathf.Lerp(.30f,1,pace);
                 taper=1+Mathf.Lerp(.29f,-.19f,view.jet)*power;
                 length=1+Mathf.Lerp(-.115f,.25f,view.jet)*power;
+                taper=Mathf.Lerp(taper,1.18f,loaded);
+                length=Mathf.Lerp(length,.84f,loaded);
                 wave*=.28f;tip*=.24f;
                 fin=Mathf.Lerp(.85f,-.58f,view.jet)*power;
             }
@@ -38,11 +47,26 @@ namespace Raid
                 if(actor.pose==AttackerPose.Strike)squeeze=Mathf.Lerp(.95f,.48f,Mathf.Clamp01(age/.55f));
                 length=1+Mathf.Lerp(-.24f,.34f,squeeze)*crawl;
                 taper=1+Mathf.Lerp(.24f,-.17f,squeeze)*crawl;
+                length=Mathf.Lerp(length,.75f,loaded);
+                taper=Mathf.Lerp(taper,1.22f,loaded);
+                wave=Mathf.Lerp(wave,.82f*side,loaded);
+                tip=Mathf.Lerp(tip,-.63f*side,loaded);
                 if(pinned)
                 {
                     length=taper=1;
                     wave*=.15f;tip*=.13f;fin*=.18f;
                 }
+            }
+            else
+            {
+                // Rammer braces its pectorals square. The flank hunters gather the
+                // tail to one side and release it as they drive their open jaw forward.
+                bool ram=actor.kind==DefenseSpecies.Rammer;
+                float bend=ram?.21f:actor.kind==DefenseSpecies.Thief?.91f:.67f;
+                wave=Mathf.Lerp(wave,side*bend,loaded);
+                tip=Mathf.Lerp(tip,-side*bend*.66f,loaded);
+                fin*=1-loaded;
+                brace=loaded*(ram?29:14);
             }
             float turn=pinned?0:view.turn;
             if(view.body)
@@ -63,8 +87,8 @@ namespace Raid
                 view.tip.localRotation=view.tipRest*Quaternion.Euler(7*fin,tip*46*lateral-wave*11,0);
             }
             float flap=actor.kind==DefenseSpecies.Abductor?24:45;
-            if(view.left)view.left.localRotation=view.leftRest*Quaternion.Euler(11*fin,turn*.23f,-fin*flap);
-            if(view.right)view.right.localRotation=view.rightRest*Quaternion.Euler(11*fin,-turn*.23f,fin*flap);
+            if(view.left)view.left.localRotation=view.leftRest*Quaternion.Euler(11*fin,turn*.23f,-fin*flap-brace);
+            if(view.right)view.right.localRotation=view.rightRest*Quaternion.Euler(11*fin,-turn*.23f,fin*flap+brace);
         }
 
         static void PresentPredatorJaw(AttackerSnapshot actor,VisibleAttacker view,float age,float bite,bool carrying)

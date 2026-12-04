@@ -96,6 +96,7 @@ MonoBehaviour:
     shieldDamage: 10
     diverDamage: 28
     windup: 1.2
+    diverWindup: 1.2
     cooldown: 5.8
     fightSeconds: 5.5
     counterChance: 0.48
@@ -111,6 +112,7 @@ MonoBehaviour:
     shieldDamage: 1.5
     diverDamage: 9
     windup: 0.42
+    diverWindup: 1.35
     cooldown: 4.5
     fightSeconds: 5.1
     counterChance: 0.15
@@ -126,6 +128,7 @@ MonoBehaviour:
     shieldDamage: 1.5
     diverDamage: 6
     windup: 0.42
+    diverWindup: 0.95
     cooldown: 6.4
     fightSeconds: 3.1
     counterChance: 0.08
@@ -141,6 +144,7 @@ MonoBehaviour:
     shieldDamage: 2.5
     diverDamage: 19
     windup: 1.1
+    diverWindup: 1.1
     cooldown: 6.7
     fightSeconds: 6.2
     counterChance: 0.5
@@ -156,6 +160,7 @@ MonoBehaviour:
     shieldDamage: 4
     diverDamage: 23
     windup: 0.7
+    diverWindup: 0.9
     cooldown: 6
     fightSeconds: 4.6
     counterChance: 0.42

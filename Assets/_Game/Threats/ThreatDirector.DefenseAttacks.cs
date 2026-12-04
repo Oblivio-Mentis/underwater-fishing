@@ -73,6 +73,8 @@ namespace Raid
             public bool patrolRecovering;
             public DiverMotor hookCounterTarget;
             public bool hookCounter;
+            public bool flankingDiver;
+            public Vector3? faceDamageSource;
             public long baitId;
             public DroppedItem oceanCatch;
             public HashSet<DiverMotor> ramVictims;
@@ -184,6 +186,7 @@ namespace Raid
                 }
             }
             a.data.pose=pose;
+            a.flankingDiver=false;
             a.data.poseAt=DefenseClock;
             if(pose==AttackerPose.Strike){a.ramHit=false;a.ramVictims?.Clear();}
             if(pose==AttackerPose.Approach)a.data.tongueAim=default;
@@ -1019,7 +1022,7 @@ namespace Raid
             if(desired.sqrMagnitude<.01f)desired=a.data.forward;
             var facing=Vector3.RotateTowards(a.data.forward,desired,dt*7.2f,0).normalized;
             float age=(float)(DefenseClock-a.data.poseAt);
-            float progress=Mathf.Clamp01(age/a.card.windup);
+            float progress=Mathf.Clamp01(age/Mathf.Max(.01f,(float)(a.until-a.data.poseAt)));
             float windPull=a.data.kind==DefenseSpecies.Rammer?.88f:.23f;
             var brake=-facing*(windPull*Mathf.Sin(progress*Mathf.PI));
             var glide=Vector3.MoveTowards(a.data.velocity,brake,dt*25f);
@@ -1100,7 +1103,7 @@ namespace Raid
                 a.goal=destination;
                 if(!a.target)a.data.shieldContact=contact;
                 a.windAim=a.data.kind==DefenseSpecies.Rammer?1:.62f;
-                SetPose(a,AttackerPose.Windup,a.card.windup);
+                SetPose(a,AttackerPose.Windup,a.target?a.card.DiverWindup:a.card.windup);
                 return;
             }
             if(a.data.kind==DefenseSpecies.Abductor && (a.data.pose==AttackerPose.Tongue ||
@@ -1147,7 +1150,7 @@ namespace Raid
                         float contactRadius=.52f*a.data.scale+.52f;
                         if((nose+sweep*along-chest).sqrMagnitude>contactRadius*contactRadius)continue;
                         a.ramHit=true;
-                        LandRam(a,diver);
+                        LandRam(a,diver,prior);
                         break;
                     }
             }
@@ -1161,11 +1164,11 @@ namespace Raid
                 float reach=.64f*a.data.scale+.62f;
                 if(EligibleVictim(a.target) && (chest-nearest).sqrMagnitude<reach*reach && ClearDefenseLine(a.data.position,chest,a.target))
                 {
-                    if(a.data.kind==DefenseSpecies.Rammer)LandRam(a,a.target);
+                    if(a.data.kind==DefenseSpecies.Rammer)LandRam(a,a.target,prior);
                     else
                     {
                         MarkPredatorContact(a,CaptiveChest(a.target));
-                        a.target.TakePredatorImpact(DiverImpactDamage(a),a.data.forward*2.7f);
+                        HitDiver(a,a.target,a.data.forward*2.7f,prior);
                     }
                 }
             }
@@ -1222,6 +1225,7 @@ namespace Raid
             a.goal=a.data.position+step;
             a.nextFlank=DefenseClock+7f;
             SetPose(a,AttackerPose.Retreat,1.12f);
+            a.flankingDiver=true;
             return true;
         }
 
@@ -1237,6 +1241,7 @@ namespace Raid
             byte oceanGrip=a.data.ocean?(byte)((int)a.data.kind+1):(byte)0;
             if(held>=Mathf.Clamp(able/2,1,2) || !victim.BeginRaidCarry(a.data.id,soloEscape,now,oceanGrip))return false;
             a.data.victim=victim.OwnerId;
+            if(a.data.ocean && a.data.kind==DefenseSpecies.Remora)a.faceDamageSource=a.data.position;
             a.target=victim;
             a.captiveController=victim.GetComponent<CharacterController>();
             SetCaptiveCollisions(a,true);

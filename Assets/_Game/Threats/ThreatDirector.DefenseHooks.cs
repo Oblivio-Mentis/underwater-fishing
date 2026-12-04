@@ -325,7 +325,7 @@ namespace Raid
                     a.hookCounter=true;
                     a.hookCounterTarget=diver;
                     a.goal=chest;
-                    SetPose(a,AttackerPose.Windup,a.data.ocean?Mathf.Max(.75f,a.card.windup):brain.Profile.windup.max);
+                    SetPose(a,AttackerPose.Windup,a.data.ocean?a.card.DiverWindup:brain.Profile.windup.max);
                     break;
                 }
                 if(!a.hookCounter)return false;
@@ -362,7 +362,7 @@ namespace Raid
                     var tool=a.hooks[i].tool;
                     var diver=tool.Motor;
                     if(!EligibleVictim(diver,a.data.ocean) || a.ramVictims.Contains(diver) || !RamTouches(a,diver,previous,span))continue;
-                    LandRam(a,diver);
+                    LandRam(a,diver,previous);
                     tool.ClearDefenseLine();
                     a.hooks.RemoveAt(i);
                 }

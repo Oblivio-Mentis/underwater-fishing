@@ -61,7 +61,7 @@ namespace Raid
             }
             a.data.tongueAim=chest;
             a.data.tongueReleasedAt=0;
-            SetPose(a,AttackerPose.Windup,a.card.windup);
+            SetPose(a,AttackerPose.Windup,a.card.DiverWindup);
         }
 
         void TickTongue(DefenseAttacker a,float dt)

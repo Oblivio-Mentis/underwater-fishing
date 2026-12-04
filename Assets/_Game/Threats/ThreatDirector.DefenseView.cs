@@ -402,11 +402,12 @@ namespace Raid
                 AttackerPose.Strike=>1f,
                 AttackerPose.Snatch=>Mathf.Lerp(.24f,1,bite),
                 AttackerPose.Carry when carrying=>1,
+                AttackerPose.Approach when snapshot.huntedOwnerPlusOne!=0=>Mathf.Lerp(.54f,.94f,pace),
                 AttackerPose.Fight=>fightingStroke,
                 _=>Mathf.Lerp(.20f,.84f,pace)
             };
             if(snapshot.ceilingPerched && snapshot.hookCount==0)strength=snapshot.pose==AttackerPose.Windup?.36f:.055f;
-            bool freeSwim=!snapshot.ocean && !attached && !facePinned && snapshot.hookCount==0 &&
+            bool freeSwim=!snapshot.ocean && snapshot.huntedOwnerPlusOne==0 && !attached && !facePinned && snapshot.hookCount==0 &&
                 snapshot.pose is (AttackerPose.Approach or AttackerPose.Retreat);
             float drive=1;
             if(freeSwim)
@@ -763,6 +764,7 @@ namespace Raid
 
         void StopDefensePresentation()
         {
+            lastImpactVictim=null;
             foreach(var v in visibleAttackers.Values)if(v.root)Destroy(v.root.gameObject);
             visibleAttackers.Clear();
             if(fieldView)fieldView.Apply(1,1,0,default,100);

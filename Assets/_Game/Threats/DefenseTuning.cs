@@ -20,6 +20,9 @@ namespace Raid
             [Min(1)] public int simultaneous;
             [Min(1)] public float health, speed, burstSpeed, shieldDamage, diverDamage;
             [Min(.1f)] public float windup, cooldown, fightSeconds;
+            [Tooltip("Preparation before striking a diver, including open-water and ceiling ambushes. Zero uses the regular windup.")]
+            [Min(0)] public float diverWindup;
+            public float DiverWindup => diverWindup > 0 ? diverWindup : windup;
             [Range(0,1)] public float counterChance;
             [Range(.5f,2)] public float silhouetteScale=1;
             [Tooltip("Angle across the harpoon line during a run. Zero runs straight away.")]
@@ -93,11 +96,11 @@ namespace Raid
         [Range(0,1)] public float titanChance=.085f;
         [Min(0)] public int salvageBiomass=1, salvageOffering=1;
         public Species[] species={
-            new(){kind=DefenseSpecies.Rammer,runAngle=27,runElevation=-6,cost=3,simultaneous=3,health=85,speed=5.8f,burstSpeed=16.2f,shieldDamage=10,diverDamage=28,windup=1.2f,cooldown=5.8f,fightSeconds=5.5f,counterChance=.48f},
-            new(){kind=DefenseSpecies.Remora,runAngle=67,runElevation=-24,cost=2,simultaneous=4,health=53,speed=4.6f,burstSpeed=6.2f,shieldDamage=1.5f,diverDamage=9,windup=.42f,cooldown=4.5f,fightSeconds=5.1f,counterChance=.15f,silhouetteScale=.92f},
-            new(){kind=DefenseSpecies.Thief,runAngle=74,runElevation=9,cost=1,simultaneous=4,health=36,speed=7.7f,burstSpeed=10.2f,shieldDamage=1.5f,diverDamage=6,windup=.42f,cooldown=6.4f,fightSeconds=3.1f,counterChance=.08f,silhouetteScale=.75f},
-            new(){kind=DefenseSpecies.Abductor,runAngle=36,runElevation=34,cost=3,simultaneous=2,health=91,speed=4.9f,burstSpeed=8.3f,shieldDamage=2.5f,diverDamage=19,windup=1.1f,cooldown=6.7f,fightSeconds=6.2f,counterChance=.5f,silhouetteScale=1.13f},
-            new(){kind=DefenseSpecies.Stalker,runAngle=56,runElevation=-14,cost=2,simultaneous=3,health=64,speed=6.3f,burstSpeed=11,shieldDamage=4,diverDamage=23,windup=.7f,cooldown=6,fightSeconds=4.6f,counterChance=.42f}
+            new(){kind=DefenseSpecies.Rammer,runAngle=27,runElevation=-6,cost=3,simultaneous=3,health=85,speed=5.8f,burstSpeed=16.2f,shieldDamage=10,diverDamage=28,windup=1.2f,diverWindup=1.2f,cooldown=5.8f,fightSeconds=5.5f,counterChance=.48f},
+            new(){kind=DefenseSpecies.Remora,runAngle=67,runElevation=-24,cost=2,simultaneous=4,health=53,speed=4.6f,burstSpeed=6.2f,shieldDamage=1.5f,diverDamage=9,windup=.42f,diverWindup=1.35f,cooldown=4.5f,fightSeconds=5.1f,counterChance=.15f,silhouetteScale=.92f},
+            new(){kind=DefenseSpecies.Thief,runAngle=74,runElevation=9,cost=1,simultaneous=4,health=36,speed=7.7f,burstSpeed=10.2f,shieldDamage=1.5f,diverDamage=6,windup=.42f,diverWindup=.95f,cooldown=6.4f,fightSeconds=3.1f,counterChance=.08f,silhouetteScale=.75f},
+            new(){kind=DefenseSpecies.Abductor,runAngle=36,runElevation=34,cost=3,simultaneous=2,health=91,speed=4.9f,burstSpeed=8.3f,shieldDamage=2.5f,diverDamage=19,windup=1.1f,diverWindup=1.1f,cooldown=6.7f,fightSeconds=6.2f,counterChance=.5f,silhouetteScale=1.13f},
+            new(){kind=DefenseSpecies.Stalker,runAngle=56,runElevation=-14,cost=2,simultaneous=3,health=64,speed=6.3f,burstSpeed=11,shieldDamage=4,diverDamage=23,windup=.7f,diverWindup=.90f,cooldown=6,fightSeconds=4.6f,counterChance=.42f}
         };
 
         public int Budget(float deficit,int required,int initial,int crew,float mitigation)
