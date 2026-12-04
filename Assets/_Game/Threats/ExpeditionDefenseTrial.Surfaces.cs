@@ -57,6 +57,42 @@ namespace Raid
             try{await Shoot(stand,contact,"02-rock-contact");}finally{WaterFx.Emitted-=Impact;}
             report.Check(tool.LastShotSurface==HarpoonSurface.Reef && rockFlecks>0,
                 $"Server recognized a reef face; {rockFlecks} local impact particles at the hit.");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-raid-harpoon-deflections") >= 0)
+            {
+                var deckEye = NereidDeckNavigation.CrewSpawn(host.OwnerId, world.transform.position) + Vector3.up * .60f;
+                await Shoot(deckEye, deckEye + Vector3.up * 3f, "03-metal");
+                report.Check(tool.LastShotSurface == HarpoonSurface.Metal && !tool.HasDefenseLine,
+                    "Server confirmed an unhooked hull contact.");
+
+                var director = world.threats;
+                report.Check(director.DefenseFixtureBegin(.7f, 6000), "Started isolated rammer encounter.");
+                director.DefenseFixtureForceAssault();
+                director.DefenseFixturePauseGroups();
+                report.Check(director.DefenseFixtureOpenWaterDuel(DefenseSpecies.Rammer, host, 8, out int id),
+                    "Staged the plated predator in open water.");
+                int before = tool.ShotSequence;
+                float deadline = Time.unscaledTime + 6f;
+                while (Time.unscaledTime < deadline && tool.ShotSequence == before)
+                {
+                    if (director.TryDefenseSurface(id, out var animal))
+                    {
+                        Vector3 eye = animal.position + animal.forward * 3.2f;
+                        host.Teleport(eye - Vector3.up * .6f);
+                        host.LookAtConsole(animal.position);
+                        Physics.SyncTransforms();
+                        if (HarpoonTool.AimCast(tool.tuning, host.FishingAnchor, host.Motor.AimDirection, out var hit)
+                            && hit.collider.name == "Defense target" && hit.collider.transform.InverseTransformPoint(hit.point).z > .49f
+                            && Vector3.Dot(hit.normal, hit.collider.transform.forward) > .3f)
+                            tool.DefenseFixtureFire();
+                    }
+                    await Awaitable.NextFrameAsync();
+                }
+                report.Check(tool.ShotSequence == before + 1 && tool.LastShotSurface == HarpoonSurface.Armor && !tool.HasDefenseLine,
+                    "One accepted forehead hit deflected and left the rammer free.");
+                var bolt = host.GetComponentInChildren<Camera>().GetComponentInChildren<HarpoonShotFx>();
+                await Wait(() => bolt && bolt.Phase == HarpoonShotFx.CablePhase.Retracting, "armor rebound", 2);
+                await Wait(() => bolt.Phase == HarpoonShotFx.CablePhase.Idle, "recovered armor deflection", 2);
+            }
             report.phase="done";
 
             async Awaitable Shoot(Vector3 eye,Vector3 aim,string name)
