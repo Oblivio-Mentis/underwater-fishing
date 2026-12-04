@@ -65,6 +65,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
+  reach: 0.093
 --- !u!1 &73718445582075861
 GameObject:
   m_ObjectHideFlags: 0
@@ -15705,6 +15706,13 @@ MonoBehaviour:
   escapeFill: {fileID: 2300529432583952684}
   title: {fileID: 8554269958899054860}
   detail: {fileID: 330705662752703132}
+  pursuitOpacity: 0.43
+  windupOpacity: 0.61
+  impactOpacity: 0.92
+  fadeIn: 0.18
+  fadeOut: 0.32
+  impactDuration: 0.58
+  bearingSmoothing: 0.065
 --- !u!1 &5835069689652301532
 GameObject:
   m_ObjectHideFlags: 0

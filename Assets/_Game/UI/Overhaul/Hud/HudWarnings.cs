@@ -1,7 +1,6 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using Mark = Raid.UI.DiveInstruments.Mark;
 
 namespace Raid.UI
 {
@@ -16,8 +15,22 @@ namespace Raid.UI
         Signal signal;
         DiverMotor observed;
         RaidWorld observedWorld;
-        int bite, airBand;
-        float lastHealth, lastAir, hurtUntil, hurtSide, opened, pulseStarted;
+        [Header("Predator warning")]
+        [SerializeField, Range(.05f, .85f)] float pursuitOpacity = .43f;
+        [SerializeField, Range(.1f, 1f)] float windupOpacity = .61f;
+        [SerializeField, Range(.2f, 1f)] float impactOpacity = .92f;
+        [SerializeField, Min(.02f)] float fadeIn = .18f, fadeOut = .32f;
+        [SerializeField, Min(.1f)] float impactDuration = .58f;
+        [SerializeField, Min(.01f)] float bearingSmoothing = .065f;
+
+        int impactSequence, airBand, threatId = -1;
+        float lastHealth, hurtUntil, opened, pulseStarted;
+        float threatGoal, threatAlpha, hitAlpha, hitAt = float.NegativeInfinity;
+        float threatAngle, threatVelocity;
+        bool trackingAngle;
+        Vector3 threatOrigin, hitOrigin;
+        Camera eye;
+        ThreatDirector observedThreats;
         Color tint;
         bool critical;
 
@@ -26,35 +39,50 @@ namespace Raid.UI
             var now = Time.unscaledTime;
             var player = context.Player;
             var threats = context.Threats;
-            if (observed != player || observedWorld != context.World)
+            if (observed != player || observedWorld != context.World || observedThreats != threats)
             {
                 observed = player;
                 observedWorld = context.World;
-                bite = threats ? threats.BiteSequence : 0;
+                observedThreats = threats;
+                eye = null;
+                ClearPredatorEdges();
+                impactSequence = 0;
+                if (threats) threats.TryGetPredatorImpact(player, out impactSequence, out _);
                 lastHealth = player.Health;
-                lastAir = player.Oxygen;
                 hurtUntil = 0;
                 airBand = 0;
                 signal = Signal.None;
                 System.Array.Clear(nextPulse, 0, nextPulse.Length);
             }
-            if (threats && bite != threats.BiteSequence)
+            if (!eye) eye = player.GetComponentInChildren<Camera>();
+            threatGoal = 0;
+            bool available = !player.IsDead && !player.IsInside && !UiInputGate.Modal;
+            if (available && threats &&
+                threats.TryGetPredatorThreat(player, threatId, out int source, out var origin, out bool committed))
             {
-                bite = threats.BiteSequence;
-                if (threats.BiteVictim == player.OwnerId) { hurtUntil = now + 1.9f; hurtSide = -Vector3.Dot(player.transform.right, threats.BiteDirection.normalized); }
+                threatId = source;
+                threatOrigin = origin;
+                threatGoal = committed ? windupOpacity : pursuitOpacity;
             }
-            if (player.Health < lastHealth - 1 && !player.IsHypoxic && !player.IsTrapped && !player.IsDead && hurtUntil < now)
-            { hurtUntil = now + 1.7f; hurtSide = 0; }
-            if (threats && !player.IsInside && lastAir - player.Oxygen >= 3 && !player.IsTrapped && !player.IsDead && hurtUntil < now)
+            else threatId = -1;
+
+            bool directedHit = false;
+            if (threats && threats.TryGetPredatorImpact(player, out int sequence, out var impactPosition) &&
+                sequence != impactSequence)
             {
-                var reef = threats.Reef;
-                float facing = 0;
-                bool eel = reef.Deep && reef.EelPhase >= 2 && (reef.Eel - player.transform.position).sqrMagnitude < 16;
-                if (eel) facing = Vector3.Dot(player.transform.right, (reef.Eel - player.transform.position).normalized);
-                if (eel) { hurtUntil = now + 1.7f; hurtSide = facing; }
+                impactSequence = sequence;
+                if (available)
+                {
+                    hitOrigin = impactPosition;
+                    hitAt = now;
+                    hurtUntil = 0;
+                    directedHit = true;
+                }
             }
+            if (!directedHit && now - hitAt >= impactDuration && player.Health < lastHealth - 1 &&
+                !player.IsHypoxic && !player.IsTrapped && !player.IsDead)
+                hurtUntil = now + 1.7f;
             lastHealth = player.Health;
-            lastAir = player.Oxygen;
             if (player.IsInside) airBand = 0;
             else if (air <= .10f) airBand = 2;
             else if (air <= .20f || airBand > 0 && air < .24f) airBand = airBand == 2 && air < .13f ? 2 : 1;
@@ -64,7 +92,6 @@ namespace Raid.UI
             {
                 signal = next;
                 Active(card, false);
-                edges.enabled = false;
                 return;
             }
             UiText.Warning(next, context, air, out var name, out var advice, out var mark, out critical);
@@ -103,8 +130,7 @@ namespace Raid.UI
                 escapeFill.rectTransform.anchorMax = new Vector2(progress, 1);
                 escapeFill.rectTransform.offsetMin = escapeFill.rectTransform.offsetMax = Vector2.zero;
             }
-            edges.enabled = next != Signal.Dead;
-            Animate();
+
         }
 
         Signal Choose(UiContext context, float now)
@@ -115,7 +141,6 @@ namespace Raid.UI
             if (now < hurtUntil) return Signal.Impact;
             if (player.AirReserveRemaining > 0) return Signal.Reserve;
             if (airBand == 2) return Signal.CriticalAir;
-            if (!player.IsInside && AttackNearby(context)) return Signal.Attack;
             if (DiverMotor.PressureEnabled && !player.IsInside && player.PressureStress >= player.tuning.stressDanger) return Signal.CriticalPressure;
             if (context.DefendingReservoir && (!context.Threats.DefenseActive || context.Threats.DefenseAlarm)) return Signal.Wave;
             if (airBand == 1) return Signal.Oxygen;
@@ -126,23 +151,64 @@ namespace Raid.UI
         internal static bool AttackNearby(UiContext context)
         {
             var threats = context.Threats;
-            if (!threats) return false;
-            if (threats.RaidHunterTargets(context.Player.OwnerId)) return true;
-            if (!threats.Reef.Active) return false;
-            Vector3 here = context.Player.transform.position;
-            if (ReefHabitats.InShelter(here)) return false;
-            var reef = threats.Reef;
-            return threats.OceanAttackNear(here, context.Player.OwnerId) || (threats.AnglerStage == ThreatDirector.HuntStage.Pursuit && (threats.AnglerPosition - here).sqrMagnitude < 169) || reef.Deep && reef.EelPhase == 2 && (reef.Eel - here).sqrMagnitude < 49;
+            return threats && context.Player && !context.Player.IsInside && !context.Player.IsDead &&
+                threats.TryGetPredatorThreat(context.Player, -1, out _, out _, out _);
         }
 
         internal void Animate()
         {
-            if (!edges.enabled || !card.gameObject.activeInHierarchy) return;
-            float elapsed = Time.unscaledTime - pulseStarted;
-            float envelope = Mathf.Clamp01(1 - elapsed / .95f);
-            float impact = UiRoot.Instance != null ? Mathf.Clamp01(UiRoot.Instance.Settings.hitImpulse) : 1f;
-            float steady = critical ? .11f : .045f;
-            edges.Set(tint, steady + impact * envelope * envelope * (critical ? .55f : .28f), signal == Signal.Impact ? hurtSide : 0);
+            var app = UiRoot.Instance;
+            if (!observed || !eye || !app || !app.Context.Connected || observed.IsDead ||
+                app.Page != UiPage.None || UiInputGate.WorldLoading || !gameObject.activeInHierarchy)
+            {
+                ClearPredatorEdges();
+                return;
+            }
+
+            float dt = Time.unscaledDeltaTime;
+            threatAlpha = Mathf.MoveTowards(threatAlpha, threatGoal, dt / Mathf.Max(.02f, threatGoal > threatAlpha ? fadeIn : fadeOut));
+            Vector2 direction = threatAlpha > .001f ? Bearing(eye.transform, threatOrigin) : Vector2.zero;
+            if (threatAlpha > .001f && direction != Vector2.zero)
+            {
+                float target = Mathf.Atan2(direction.x, direction.y) * Mathf.Rad2Deg;
+                if (trackingAngle)
+                    threatAngle = Mathf.SmoothDampAngle(threatAngle, target, ref threatVelocity, bearingSmoothing, Mathf.Infinity, dt);
+                else { threatAngle = target; threatVelocity = 0; trackingAngle = true; }
+                float rad = threatAngle * Mathf.Deg2Rad;
+                direction = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad));
+            }
+            else trackingAngle = false;
+
+            float age = Mathf.Clamp01((Time.unscaledTime - hitAt) / Mathf.Max(.1f, impactDuration));
+            float impulse = Mathf.Clamp01(app.Settings.hitImpulse);
+            float hitGoal = impactOpacity * Mathf.Lerp(.55f, 1f, impulse) * (1f - age * age);
+            hitAlpha = Mathf.MoveTowards(hitAlpha, hitGoal, dt * (hitGoal > hitAlpha ? 18f : 7f));
+            float flash = Mathf.Clamp01(1f - (Time.unscaledTime - pulseStarted) / .95f);
+            float vital = signal is Signal.None or Signal.Dead ? 0f :
+                (critical ? .11f : .045f) + impulse * flash * flash * (critical ? .55f : .28f);
+            Vector2 hitDirection = hitAlpha > .001f ? Bearing(eye.transform, hitOrigin) : Vector2.zero;
+            edges.Present(direction, threatAlpha, hitDirection, hitAlpha, tint, vital);
+        }
+
+        // Horizontal azimuth stays meaningful even when the diver looks straight up or down.
+        internal static Vector2 Bearing(Transform view, Vector3 source)
+        {
+            Vector3 offset = Vector3.ProjectOnPlane(source - view.position, Vector3.up);
+            if (offset.sqrMagnitude < .0001f) return Vector2.zero;
+            Vector3 forward = Vector3.ProjectOnPlane(view.forward, Vector3.up);
+            if (forward.sqrMagnitude < .0025f) forward = Vector3.Cross(view.right, Vector3.up);
+            forward.Normalize();
+            offset.Normalize();
+            return new Vector2(Vector3.Dot(Vector3.Cross(Vector3.up, forward), offset), Vector3.Dot(forward, offset));
+        }
+
+        void ClearPredatorEdges()
+        {
+            threatId = -1;
+            threatGoal = threatAlpha = hitAlpha = 0;
+            hitAt = float.NegativeInfinity;
+            trackingAngle = false;
+            edges.enabled = false;
         }
     }
 }
