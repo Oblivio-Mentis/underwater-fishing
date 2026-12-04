@@ -74,9 +74,7 @@ namespace Raid
             float phase = a.life*1.65f + a.data.id*2.39f;
             float side = (a.data.id&1)==0 ? 1f : -1f;
             float lead = Mathf.Min(radius*.52f,7f);
-            // At range keep closing the gap even when the diver tracks the dodge.
-            float evade = Mathf.Lerp(.55f, .34f, Mathf.InverseLerp(6f, 15f, radius));
-            float width = lead*(.50f + aim*evade);
+            float width = lead*(.50f + aim*.55f);
             Vector3 goal = a.data.position-outward*lead +
                 lateral*(side*width*(.72f+.28f*Mathf.Cos(phase))) +
                 vertical*(width*.52f*Mathf.Sin(phase));
