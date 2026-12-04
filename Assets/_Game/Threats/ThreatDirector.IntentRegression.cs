@@ -33,8 +33,12 @@ namespace Raid
                         Path.Combine(folder,"campaign.json"),StringComparison.OrdinalIgnoreCase) || File.Exists(Path.Combine(folder,report)))
                         throw new InvalidOperationException("Use a fresh trial directory with its own campaign.json.");
                 }
-                await IntentWait(()=>Instance && Instance.IsClientInitialized && UI.UiRoot.Instance?.Context?.Player &&
-                    UI.UiRoot.Instance.Context.Player.LocalViewReady && !UI.UiInputGate.WorldLoading,"local camera",180);
+                // FishNet's IsClientInitialized reads its cached NetworkObject. The scene
+                // director already exists during the menu, before FishNet assigns that cache.
+                await IntentWait(()=>UI.UiRoot.Instance && UI.UiRoot.Instance.Context?.Player &&
+                    UI.UiRoot.Instance.Context.Player.NetworkObject && UI.UiRoot.Instance.Context.Player.LocalViewReady &&
+                    !UI.UiInputGate.WorldLoading && Instance && Instance.NetworkObject && Instance.IsClientInitialized,
+                    "owned camera and spawned director",180);
                 var viewer=UI.UiRoot.Instance.Context.Player;
                 if(host)
                 {
@@ -48,7 +52,7 @@ namespace Raid
                 {
                     report=$"intent-peer-{viewer.OwnerId}.txt";
                     await Instance.ObserveIntentDamage(folder,viewer,log);
-                    await IntentWait(()=>File.Exists(Path.Combine(folder,"intent-host.txt")),"host completed",90);
+                    await IntentWait(()=>File.Exists(Path.Combine(folder,"intent-host.txt")),"host completed",210);
                 }
                 passed=true;
             }
@@ -116,10 +120,14 @@ namespace Raid
                 catch(Exception e){errors.Add(name);log.Add("FAIL "+name+" "+e);}
                 finally{ClearIntentTrialActors();}
             }
+            UI.UiRoot.Instance.ShowPage(UI.UiPage.None);
             await CheckGroup("P05 two selected predators, re-priority, wall, target loss and cabin",Priority);
             await CheckGroup("P05/P10 neutral damage and directed hit",Damage);
             await CheckGroup("P09/P12 existing line and release during entry",()=>Capture(false));
             await CheckGroup("P10/P12 ordinary death and respawn during entry",()=>Capture(true));
+            if(crew.Length>1)await CheckGroup("P10 teammate F rescue of a squid captive",Rescue);
+            else log.Add("NOT TESTED teammate rescue and switching spectated diver (solo).");
+            await CheckGroup("P12 pause, resume, depth change and return with one warning HUD",Lifecycle);
             if(errors.Count!=0)throw new InvalidOperationException(string.Join(", ",errors));
 
             async Awaitable Priority()
@@ -235,9 +243,16 @@ namespace Raid
                     float deathEntry=ReadMask();
                     viewer.TakeRigImpact(viewer.Health+10);
                     await IntentWait(()=>viewer.IsDead && ReadMask()==0 && viewer.RaidGripVisual==0,"death clears mouth and grip");
+                    if(crew.Length>1)
+                    {
+                        viewer.CycleSpectator();
+                        IntentCheck(viewer.Spectating && viewer.Spectating!=viewer && ReadMask()==0 &&
+                            !TryGetPredatorThreat(viewer,0,out _,out _,out _),"dead spectator inherited a predator warning");
+                        log.Add($"P12 switched from owner {viewer.OwnerId} to spectated diver {viewer.Spectating.OwnerId}.");
+                    }
                     await IntentWait(()=>viewer.CanRespawn,"ordinary respawn available");
                     viewer.RequestRespawn();
-                    await IntentWait(()=>!viewer.IsDead && viewer.IsInside,"owner respawn in cabin");
+                    await IntentWait(()=>!viewer.IsDead && viewer.IsInside && !viewer.Spectating,"owner respawn in cabin");
                     IntentCheck(viewer.RaidGripVisual==0 && ReadMask()==0 && !gun.HasDefenseLine && gun.OwnsHarpoon &&
                         !TryGetPredatorThreat(viewer,0,out _,out _,out _) &&
                         viewer.GetComponentsInChildren<RemoraMouthView>(true).Length==1,"respawn retained capture state or duplicate overlay");
@@ -272,6 +287,64 @@ namespace Raid
                 await IntentWait(()=>viewer.RaidGripVisual==0 && ReadMask()==0,"partial mask withdrew");
                 IntentCheck(gun.HarpoonInHands && gun.ActiveSlot==0,"equipped weapon restored");
                 log.Add($"P09 pre-existing line {fish.data.id} released, preserved shot {gun.ShotSequence} and inventory. Release at mouth fraction {enter:F3}.");
+            }
+
+            async Awaitable Rescue()
+            {
+                var captive=crew.First(p=>p!=viewer);
+                captive.Teleport(site);
+                viewer.Teleport(site+Vector3.right*1.1f+Vector3.forward*.95f);
+                Physics.SyncTransforms();
+                var squid=SpawnOceanPredator(defenseTuning.For(DefenseSpecies.Abductor),CaptiveChest(captive)+Vector3.forward*3.4f);
+                IntentCheck(SetAttackerPosition(squid,squid.data.position,Vector3.back) &&
+                    TonguePathClear(SquidMouth(squid.data),CaptiveChest(captive),captive) &&
+                    TryCapture(squid,captive),"Could not stage a clear squid grip for the rescuer.");
+                var helper=viewer.GetComponent<RescueTool>();
+                UI.UiRoot.Instance.ShowPage(UI.UiPage.None);
+                // Arm the existing QA hold timer on the owning client, also in a windowed
+                // background LAN player. RescueTool sends the usual F RPC and selects the target.
+                var timer=typeof(RescueTool).GetField("qaKeyUntil",BindingFlags.Instance|BindingFlags.NonPublic);
+                IntentCheck(timer!=null,"Missing RescueTool QA input timer.");
+                timer.SetValue(helper,Time.unscaledTime+viewer.tuning.rescueSeconds+1.25f);
+                await IntentWait(()=>helper.DisplayTargetOwnerId==captive.OwnerId && helper.DisplayProgress>.05f,
+                    "helper selected captured teammate");
+                await IntentWait(()=>captive.RaidCaptive==0 && !captive.IsDead && squid.data.pose==AttackerPose.Retreat,
+                    "completed F hold released teammate",viewer.tuning.rescueSeconds+2);
+                log.Add($"Helper {viewer.OwnerId} freed diver {captive.OwnerId} through the F rescue timer ({viewer.tuning.rescueSeconds:F2}s).");
+            }
+
+            async Awaitable Lifecycle()
+            {
+                viewer.Teleport(site);
+                var ui=UI.UiRoot.Instance;
+                ui.ShowPage(UI.UiPage.None);
+                var hud=FindObjectsByType<UI.HudWarnings>(FindObjectsInactive.Include).Single();
+                var alpha=typeof(UI.HudWarnings).GetField("threatAlpha",BindingFlags.Instance|BindingFlags.NonPublic);
+                IntentCheck(alpha!=null && hud.edges,"Missing warning HUD state.");
+                float Warning()=>(float)alpha.GetValue(hud);
+                var hunter=SpawnOceanPredator(defenseTuning.For(DefenseSpecies.Stalker),CaptiveChest(viewer)+Vector3.forward*6);
+                hunter.target=viewer;
+                hunter.goal=CaptiveChest(viewer);
+                SetPose(hunter,AttackerPose.Windup,30);
+                PublishAttackers();
+                await IntentWait(()=>Warning()>.1f && hud.edges.isActiveAndEnabled,"pre-pause directional HUD");
+                ui.ShowPage(UI.UiPage.Pause);
+                await IntentWait(()=>ui.Page==UI.UiPage.Pause && (!hud.edges.isActiveAndEnabled || Warning()==0),"pause hides warning");
+                ui.ShowPage(UI.UiPage.None);
+                await IntentWait(()=>ui.Page==UI.UiPage.None && Warning()>.1f && hud.edges.isActiveAndEnabled,"resume restores live warning");
+                for(int step=0;step<2;step++)
+                {
+                    int depth=step==0?2:1;
+                    IntentCheck(world.StageDefenseFilmDepth(depth),"travel request");
+                    await IntentWait(()=>world.CurrentDepth==depth && viewer.IsInside && !UI.UiInputGate.WorldLoading &&
+                        !TryDefenseFight(hunter.data.id,out _) && !TryGetPredatorThreat(viewer,0,out _,out _,out _) &&
+                        Warning()<.002f,"old predator and HUD cleared at depth "+depth,45);
+                    var warnings=FindObjectsByType<UI.HudWarnings>(FindObjectsInactive.Include);
+                    var edges=FindObjectsByType<UI.HudWarningEdges>(FindObjectsInactive.Include);
+                    IntentCheck(warnings.Length==1 && edges.Length==1 && warnings[0].edges==edges[0] &&
+                        viewer.RaidGripVisual==0,"Duplicate warnings or capture state after travel.");
+                    log.Add($"P12 depth {depth}, warning {Warning():F3}, retired actor {hunter.data.id}, one warning HUD.");
+                }
             }
         }
 
