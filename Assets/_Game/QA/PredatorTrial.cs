@@ -111,6 +111,14 @@ namespace Raid
                 if (!(selection is "remora" or "squid" or "directions" or "all")) throw new ArgumentException("Unknown trial case");
                 await Wait(() => UiRoot.Instance && UiRoot.Instance.Context?.Player && UiRoot.Instance.Context.Player.LocalViewReady &&
                     !UiInputGate.WorldLoading && ThreatDirector.Instance && ThreatDirector.Instance.IsClientInitialized, "owned camera and director", 180);
+                // Saved display settings are applied during loading. Override only this QA Player,
+                // after the normal menu handoff, so matching runs use the requested resolution.
+                int width = int.Parse(Arg(args, "-screen-width", Screen.width.ToString()));
+                int height = int.Parse(Arg(args, "-screen-height", Screen.height.ToString()));
+                Screen.SetResolution(width, height, FullScreenMode.Windowed);
+                QualitySettings.vSyncCount = 0;
+                Application.targetFrameRate = fps;
+                await Wait(() => Screen.width == width && Screen.height == height, "fixture resolution", 8);
                 player = UiRoot.Instance.Context.Player;
                 director = ThreatDirector.Instance;
                 eye = player.GetComponentInChildren<Camera>();
