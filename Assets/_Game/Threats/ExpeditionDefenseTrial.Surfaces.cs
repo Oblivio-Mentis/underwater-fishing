@@ -80,7 +80,7 @@ namespace Raid
                         host.Teleport(eye - Vector3.up * .6f);
                         host.LookAtConsole(animal.position);
                         Physics.SyncTransforms();
-                        if (HarpoonTool.AimCast(tool.tuning, host.FishingAnchor, host.Motor.AimDirection, out var hit)
+                        if (HarpoonTool.AimCast(tool.tuning, tool.FishingAnchor, host.AimDirection, out var hit)
                             && hit.collider.name == "Defense target" && hit.collider.transform.InverseTransformPoint(hit.point).z > .49f
                             && Vector3.Dot(hit.normal, hit.collider.transform.forward) > .3f)
                             tool.DefenseFixtureFire();
