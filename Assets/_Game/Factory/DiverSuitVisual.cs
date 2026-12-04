@@ -264,7 +264,7 @@ namespace Raid
                 int side=i==0?-1:1;
                 if(diver.FaceGripPose)
                 {
-                    diver.FaceGripWrist(side,brace,out var wrist,out var rotation);
+                    diver.FaceGripWrist(avatar,side,brace,null,out var wrist,out var rotation);
                     Vector3 grip=diver.transform.position+Vector3.up*.62f+look*wrist;
                     ReachGrip(arms[i],Vector3.Lerp(arms[i].End.position,grip,amount),
                         Quaternion.Slerp(arms[i].End.rotation,look*rotation,amount),look*V(side*.8f,-.8f,-.32f),true);

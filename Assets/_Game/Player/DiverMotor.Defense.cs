@@ -242,16 +242,21 @@ namespace Raid
             if(!held && RaidHandBlend<=0)FaceGripPose=false;
         }
 
-        // Wrist sockets in eye space. One palm seats on a jaw hinge as the other
-        // peels outward, then they exchange load. Both rigs use the same contacts.
-        internal void FaceGripWrist(int side,float brace,out Vector3 wrist,out Quaternion rotation)
+        // Use the glove's palm pad as the contact, with fingers pointing out along
+        // the gum. The rigs have different wrist bind frames and different hand sizes.
+        internal void FaceGripWrist(DiverAvatarRig rig,int side,float brace,Camera eye,out Vector3 wrist,out Quaternion rotation)
         {
             float beat=Time.time*5.7f+OwnerId*.53f+(side<0?0:Mathf.PI);
             float pull=Mathf.SmoothStep(0,1,.5f+.5f*Mathf.Sin(beat));
             float effort=(.65f+.35f*brace)*pull;
-            wrist=new Vector3(side*(.174f+.030f*effort),-.084f+.016f*Mathf.Cos(beat),
-                .174f+.043f*effort);
-            rotation=Quaternion.Euler(-22f-12f*effort,-side*(30f+9f*effort),-side*(64f-11f*effort));
+            float depth=.238f-.025f*effort;
+            float halfHeight=depth*(eye?Mathf.Tan(eye.fieldOfView*.5f*Mathf.Deg2Rad):.8391f);
+            float halfWidth=halfHeight*(eye?eye.aspect:16f/9f);
+            var contact=new Vector3(side*halfWidth*(.64f+.079f*effort),
+                -halfHeight*(.31f+.056f*Mathf.Cos(beat)),depth);
+            var normal=new Vector3(side*(.20f+.26f*effort),-.12f,1);
+            var fingers=new Vector3(side,.38f+.25f*effort,0);
+            rig.Arm(side<0?0:1).PlacePalm(contact,Quaternion.LookRotation(normal,fingers),out wrist,out rotation);
         }
 
         internal static void RaidStruggleTorso(float brace,float kick,out Vector3 offset,out Quaternion pose)

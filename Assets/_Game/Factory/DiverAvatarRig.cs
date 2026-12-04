@@ -30,6 +30,34 @@ namespace Raid
             public Transform upper, lower, end;
             [Tooltip("Bone rotations relative to the shoulder/elbow/wrist or hip/knee/ankle target frames.")]
             public Quaternion upperBind = Quaternion.identity, lowerBind = Quaternion.identity, endBind = Quaternion.identity;
+            Quaternion palmFrame=Quaternion.identity;
+            Vector3 palmOffset;
+
+            internal void CalibratePalm(int side)
+            {
+                palmOffset=new Vector3(side*.02f,.03f,.09f);
+                if(!end)return;
+                Transform index=null,pinky=null,middle=null;
+                foreach(Transform joint in end)
+                {
+                    if(joint.name.EndsWith("Index1",StringComparison.Ordinal))index=joint;
+                    if(joint.name.EndsWith("Pinky1",StringComparison.Ordinal))pinky=joint;
+                    if(joint.name.EndsWith("Middle1",StringComparison.Ordinal))middle=joint;
+                }
+                if(!index || !pinky || !middle)return;
+                var toWrist=endBind*Quaternion.Inverse(end.rotation);
+                var distal=toWrist*(middle.position-end.position);
+                var across=toWrist*(index.position-pinky.position);
+                var normal=-side*Vector3.Cross(across,distal).normalized;
+                palmFrame=Quaternion.LookRotation(normal,distal);
+                palmOffset=distal*.68f+normal*.021f;
+            }
+
+            internal void PlacePalm(Vector3 contact,Quaternion facing,out Vector3 wrist,out Quaternion rotation)
+            {
+                rotation=facing*Quaternion.Inverse(palmFrame);
+                wrist=contact-rotation*palmOffset;
+            }
 
             internal void Drive(Transform a, Transform b, Transform c, Quaternion segmentFrame)
             {
@@ -135,6 +163,8 @@ namespace Raid
 
         internal void Prepare()
         {
+            leftArm?.CalibratePalm(-1);
+            rightArm?.CalibratePalm(1);
             if (motions.Length == 0 || !model) return;
             // Standalone Unity requires an Animator on the sampling root for native .anim clips.
             if (!model.TryGetComponent<Animator>(out _))

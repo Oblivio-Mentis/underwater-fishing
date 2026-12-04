@@ -9,7 +9,7 @@ namespace Raid
         static readonly float[] Radii = { .05f, .31f, .49f, .66f, .81f, .94f, 1.04f, 1.22f, 1.65f };
         static readonly Color32[] Tissue = {
             new(2,1,3,255), new(4,2,5,255), new(10,4,9,255),
-            new(28,9,17,255), new(41,15,24,255), new(83,33,42,255),
+            new(37,14,24,255), new(61,23,36,255), new(83,33,42,255),
             new(45,16,29,255), new(16,6,16,255), new(3,2,5,255)
         };
         float progress, closure, opening, nextBreathFrame;
