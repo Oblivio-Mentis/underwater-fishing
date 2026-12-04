@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -86,7 +86,7 @@ namespace Raid
                             trial.Event($"server pose={last} poseAt={staged.data.poseAt:F3} range={Vector3.Distance(staged.data.position, CaptiveChest(victim)):F2}");
                         }
                         if (last == AttackerPose.Windup && windup < 0) windup = DefenseClock;
-                        if (direction && windup >= 0 && DefenseClock - windup >= .18) break;
+                        if (direction && windup >= 0 && DefenseClock - windup >= (sweep ? .85 : .22)) break;
                         if (staged.data.victim == victim.OwnerId && victim.RaidCaptive == staged.data.id) break;
                         await Awaitable.NextFrameAsync();
                     }
@@ -131,7 +131,10 @@ namespace Raid
             }
 
             if (selection is "all" or "remora")
+            {
                 await Run("P02-P06-P08-remora-back", DefenseSpecies.Remora, 180, false);
+                await Run("P02-turn-to-remora", DefenseSpecies.Remora, 180, false);
+            }
             if (selection is "all" or "squid")
             {
                 await Run("P07-P08-squid-right", DefenseSpecies.Abductor, 90, false);
@@ -140,6 +143,7 @@ namespace Raid
             if (selection is "all" or "directions")
             {
                 string[] labels = { "front", "front-right", "right", "rear-right", "rear", "rear-left", "left", "front-left" };
+                await Run("P04-camera-sweep", DefenseSpecies.Remora, 90, true, true);
                 for (int i = 0; i < labels.Length; i++)
                     await Run("P04-" + labels[i], DefenseSpecies.Remora, i * 45, true);
             }

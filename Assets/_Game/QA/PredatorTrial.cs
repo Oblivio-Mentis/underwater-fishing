@@ -1,9 +1,9 @@
-﻿#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System;
 using System.Collections.Generic;
-using System.Globalization;
+using System.Reflection;
 using System.IO;
-using System.Linq;
+
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -26,8 +26,21 @@ namespace Raid
         HarpoonShotFx fx;
         HudWarnings hud;
         Mouse mouse;
+        RemoraMouthView mouth;
+        static readonly BindingFlags Fields = BindingFlags.Instance | BindingFlags.NonPublic;
+        static readonly FieldInfo WarningAlpha = typeof(HudWarningEdges).GetField("danger", Fields);
+        static readonly FieldInfo WarningBearing = typeof(HudWarningEdges).GetField("bearing", Fields);
+        static readonly FieldInfo ImpactAlpha = typeof(HudWarningEdges).GetField("hit", Fields);
+        static readonly FieldInfo ImpactBearing = typeof(HudWarningEdges).GetField("hitBearing", Fields);
+        static readonly FieldInfo LegacySide = typeof(HudWarningEdges).GetField("direction", Fields);
+        static readonly PropertyInfo HandBlend = typeof(DiverMotor).GetProperty("RaidHandBlend", Fields);
+        static readonly PropertyInfo HandsBusy = typeof(DiverMotor).GetProperty("HandsInRaidGrip", Fields);
+        static readonly PropertyInfo MouthClosure = typeof(DiverMotor).GetProperty("RemoraMouthClosure", Fields);
+        float noticeAt = -1;
+        bool turnOnWarning, sweepOnWarning;
+
         ProfilerRecorder gc;
-        List<Sample> samples = new(10000);
+        readonly List<Sample> samples = new(10000);
         readonly List<string> events = new();
         string stage, frames;
         int target, actor, captureRate, frame;
@@ -38,7 +51,10 @@ namespace Raid
         struct Sample
         {
             public double clock, real;
-            public float delta, hp;
+            public float delta, hp, warnAlpha, hitAlpha, side, mouthAlpha, closure, handsBlend;
+            public int handsBusy;
+            public Vector2 bearing, hitBearing;
+            public bool attack, mouthVisible;
             public long alloc;
             public int image, id, victim, hunted, grip, shots, fxShots, slot, contact;
             public AttackerPose pose;
@@ -146,6 +162,9 @@ namespace Raid
                 if (held || freshDown && !freshUp) Pointer(false);
                 gripAt = releasedAt = -1;
                 wasGripped = held = freshDown = freshUp = false;
+                noticeAt = -1;
+                turnOnWarning = label == "P02-turn-to-remora";
+                sweepOnWarning = label == "P04-camera-sweep";
                 frame = 0;
                 nextShot = 0;
                 stage = label;
@@ -177,11 +196,25 @@ namespace Raid
             if (frames == null || !player || !director) return;
             bool replica = director.TryDefenseFight(actor, out var a);
             bool mine = target == player.OwnerId;
+            bool attack = actor != 0 && (captureRate > 0 || turnOnWarning || sweepOnWarning) && HudWarnings.AttackNearby(UiRoot.Instance.Context);
             bool gripped = mine && actor != 0 && player.RaidGripVisual == actor;
             float now = Time.unscaledTime;
             if (actor == 0)
                 player.LookAtConsole(mine ? site + heading * 100 : site);
-            if (moving && mine && actor != 0 && !gripped && !wasGripped && replica && a.pose == AttackerPose.Windup)
+            if (mine && !gripped && !wasGripped && replica && attack && (turnOnWarning || sweepOnWarning))
+            {
+                if (noticeAt < 0) noticeAt = now;
+                if (now - noticeAt >= .16f)
+                {
+                    Vector3 toward = turnOnWarning ? a.position - eye.transform.position : Quaternion.AngleAxis(150, Vector3.up) * heading;
+                    if (toward.sqrMagnitude > .0001f)
+                    {
+                        Vector3 steer = Vector3.RotateTowards(eye.transform.forward, toward.normalized, 230f * Mathf.Deg2Rad * Time.unscaledDeltaTime, 0);
+                        player.LookAtConsole(eye.transform.position + steer * 30f);
+                    }
+                }
+            }
+            if (moving && !sweepOnWarning && mine && actor != 0 && !gripped && !wasGripped && replica && a.pose == AttackerPose.Windup)
                 player.QaMoveOwned(new Vector2(.35f, 0), .13f);
             if (!mine && replica && a.victim >= 0)
                 player.LookAtConsole(a.position);
@@ -219,11 +252,18 @@ namespace Raid
             int shot = -1;
             if (captureRate > 0 && now >= nextShot)
             {
-                nextShot = now + 1f / captureRate;
+                nextShot = Mathf.Max(nextShot + 1f / captureRate, now + .001f);
                 shot = frame++;
                 ScreenCapture.CaptureScreenshot(Path.Combine(frames, $"{shot:D5}.png"));
             }
             if (!fx && actor == 0) fx = eye.GetComponentInChildren<HarpoonShotFx>(true);
+            if (!mouth && player.RemoraOnFace) mouth = eye.GetComponentInChildren<RemoraMouthView>(true);
+            // The baseline and candidate have different HUD fields. Read instrumentation
+            // only on exported images, keeping reflection boxing out of clean CPU/GC runs.
+            var edges = hud ? hud.edges : null;
+            bool inspect = shot >= 0 && edges;
+            Vector2 Value2(FieldInfo field) => inspect && field != null ? (Vector2)field.GetValue(edges) : default;
+            float Value1(FieldInfo field) => inspect && field != null ? (float)field.GetValue(edges) : -1;
             samples.Add(new Sample
             {
                 clock = director.DefenseClock, real = Time.realtimeSinceStartupAsDouble, delta = Time.unscaledDeltaTime,
@@ -235,19 +275,25 @@ namespace Raid
                 focused = Application.isFocused, locked = Cursor.lockState == CursorLockMode.Locked, blocked = UiInputGate.Blocked,
                 pin = mouse.leftButton.isPressed, input = tool.FireBinding?.IsPressed() == true,
                 hud = hud && hud.card && hud.card.gameObject.activeInHierarchy ? hud.title.text : "",
-                edge = hud && hud.edges && hud.edges.isActiveAndEnabled
+                edge = edges && edges.isActiveAndEnabled, attack = attack, warnAlpha = Value1(WarningAlpha),
+                bearing = Value2(WarningBearing), hitAlpha = Value1(ImpactAlpha), hitBearing = Value2(ImpactBearing),
+                side = Value1(LegacySide), mouthVisible = mouth && mouth.isActiveAndEnabled,
+                mouthAlpha = mouth && mouth.isActiveAndEnabled ? mouth.canvasRenderer.GetAlpha() : 0,
+                closure = shot >= 0 && MouthClosure != null ? (float)MouthClosure.GetValue(player) : -1,
+                handsBlend = shot >= 0 && HandBlend != null ? (float)HandBlend.GetValue(player) : -1,
+                handsBusy = shot >= 0 && HandsBusy != null ? (bool)HandsBusy.GetValue(player) ? 1 : 0 : -1
             });
         }
 
         void WriteTelemetry(string role)
         {
             using var file = new StreamWriter(Path.Combine(Folder, role + "-frames.csv"));
-            file.WriteLine("case,clock,real,frame_ms,gc_bytes,image,actor,hunted_owner,victim,pose,contact_seq,grip,hp,shots,fpv_shots,slot,owns_harpoon,focus,locked,blocked,mouse_held,binding_held,edge,hud,eye_x,eye_y,eye_z,look_x,look_y,look_z,actor_x,actor_y,actor_z,feet_x,feet_y,feet_z");
+            file.WriteLine("case,clock,real,frame_ms,gc_bytes,image,actor,hunted_owner,victim,pose,contact_seq,grip,hp,shots,fpv_shots,slot,owns_harpoon,focus,locked,blocked,mouse_held,binding_held,edge,hud,eye_x,eye_y,eye_z,look_x,look_y,look_z,actor_x,actor_y,actor_z,feet_x,feet_y,feet_z,attack_query,warning_alpha,bearing_x,bearing_y,impact_alpha,impact_x,impact_y,legacy_side,mouth_active,mouth_renderer_alpha,mouth_closure,hand_blend,hands_busy");
             static string V(Vector3 v) => FormattableString.Invariant($"{v.x:F3},{v.y:F3},{v.z:F3}");
             foreach (var s in samples)
             {
                 var title = (s.hud ?? "").Replace('"', '\'').Replace(',', ' ').Replace('\n', ' ').Replace('\r', ' ');
-                file.WriteLine(FormattableString.Invariant($"{s.stage},{s.clock:F4},{s.real:F4},{s.delta * 1000:F3},{s.alloc},{s.image},{s.id},{s.hunted},{s.victim},{s.pose},{s.contact},{s.grip},{s.hp:F3},{s.shots},{s.fxShots},{s.slot},{s.weapon},{s.focused},{s.locked},{s.blocked},{s.pin},{s.input},{s.edge},{title},{V(s.camera)},{V(s.forward)},{V(s.threat)},{V(s.feet)}"));
+                file.WriteLine(FormattableString.Invariant($"{s.stage},{s.clock:F4},{s.real:F4},{s.delta * 1000:F3},{s.alloc},{s.image},{s.id},{s.hunted},{s.victim},{s.pose},{s.contact},{s.grip},{s.hp:F3},{s.shots},{s.fxShots},{s.slot},{s.weapon},{s.focused},{s.locked},{s.blocked},{s.pin},{s.input},{s.edge},{title},{V(s.camera)},{V(s.forward)},{V(s.threat)},{V(s.feet)},{s.attack},{s.warnAlpha:F3},{s.bearing.x:F3},{s.bearing.y:F3},{s.hitAlpha:F3},{s.hitBearing.x:F3},{s.hitBearing.y:F3},{s.side:F3},{s.mouthVisible},{s.mouthAlpha:F3},{s.closure:F3},{s.handsBlend:F3},{s.handsBusy}"));
             }
         }
     }
