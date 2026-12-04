@@ -127,7 +127,7 @@ namespace Raid.UI
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
             {
                 Trace("cancel.escape");
-                if (!preview) session.Disconnect();
+                if (!preview) session.CancelWorldStartup(UiText.CampaignCancelled);
                 Hide();
                 return true;
             }
@@ -135,8 +135,8 @@ namespace Raid.UI
             if (Time.realtimeSinceStartupAsDouble - lastProgress > 90)
             {
                 Trace("failed.no-progress");
-                session.Disconnect();
-                session.SetStatus("Не удалось подготовить игровой мир.");
+                session.CancelWorldStartup(UiText.CampaignStartFailed);
+                session.SetStatus(UiText.CampaignStartFailed);
                 return true;
             }
             if (Time.unscaledTime < refreshAt && fadeAt < 0) return true;
@@ -161,6 +161,7 @@ namespace Raid.UI
             }
             if (fadeAt < 0)
             {
+                if (!session.FinishCampaignStart(world)) return true;
                 if (root.Page != UiPage.None) root.ShowPage(UiPage.None);
                 fadeAt = Time.unscaledTime;
                 Trace("fade.begin", "seed="+world.WorldSeed+" depth="+world.CurrentDepth);

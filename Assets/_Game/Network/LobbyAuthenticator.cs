@@ -10,7 +10,7 @@ namespace Raid
         public override event Action<NetworkConnection,bool> OnAuthenticationResult;
         public override void OnRemoteConnection(NetworkConnection connection)
         {
-            bool allowed=session!=null && (!session.SteamMode || (lobby!=null && lobby.ContainsMember(connection.GetAddress())));
+            bool allowed=session!=null && (!session.SteamMode || (lobby!=null && lobby.AllowsConnection(connection.GetAddress())));
             OnAuthenticationResult?.Invoke(connection,allowed);
         }
     }

@@ -21,6 +21,12 @@ namespace Raid
         private CSteamID originalHost;
         private bool initialized;
         private bool createdHere;
+        private bool holdCampaignGuests, publishCampaign;
+        internal bool CanFinalizeCampaign => holdCampaignGuests && State == Phase.Starting && OwnsLobby();
+        // Multipass rewrites client IDs. Use the Steam handshake identity, which
+        // FishySteamworks supplies for both native guests and the local host socket.
+        internal bool AllowsConnection(string address) => ulong.TryParse(address, out ulong id) &&
+            (!holdCampaignGuests || id == originalHost.m_SteamID) && ContainsMember(id);
         public bool IsInitialized => initialized;
         public bool IsOnline => initialized && SteamUser.BLoggedOn();
         public bool CanRequest => session.CanStartConnection;
@@ -101,11 +107,12 @@ namespace Raid
         {
             if (!initialized) return;
             SteamAPI.RunCallbacks();
-            if (!AwaitingPlayer || Time.unscaledTime < nextMembershipCheck) return;
+            if ((!AwaitingPlayer && !holdCampaignGuests) || Time.unscaledTime < nextMembershipCheck) return;
             nextMembershipCheck = Time.unscaledTime + 1;
             if (!SteamUser.BLoggedOn() || SteamMatchmaking.GetLobbyOwner(currentLobby) != originalHost ||
                 !ContainsMember(SteamUser.GetSteamID().m_SteamID.ToString(CultureInfo.InvariantCulture)))
                 Fail(UI.UiText.LobbyConnectionLost);
+            else if (publishCampaign) TryPublishCampaign();
             else CheckHostReadiness();
         }
 
@@ -161,13 +168,16 @@ namespace Raid
             } else request.Set(call);
         }
 
-        public bool EnterPrepared()
+        public bool EnterPrepared() => EnterPrepared(null, false);
+
+        internal bool EnterPrepared(CampaignSave campaign, bool startNew)
         {
             if (State != Phase.Prepared) return false;
             if (!CanEnter) { Fail(UI.UiText.SessionUnavailable); return false; }
             State = Phase.Starting;
+            holdCampaignGuests = campaign != null;
             session.RestartConnectionTimeout();
-            session.StartSteamHost();
+            session.StartSteamHost(campaign, startNew);
             return State == Phase.Starting || State == Phase.InGame;
         }
 
@@ -268,6 +278,28 @@ namespace Raid
             session.StartSteamClient(originalHost.m_SteamID.ToString());
         }
 
+        internal void ConnectCampaignHost()
+        {
+            if (!CanFinalizeCampaign) { Fail(UI.UiText.SessionUnavailable); return; }
+            session.StartSteamClient(originalHost.m_SteamID.ToString(CultureInfo.InvariantCulture));
+        }
+
+        internal void PublishCampaignHost()
+        {
+            // The local player can enter after the disk commit. Retry Steam publication
+            // independently, with remote authentication closed until it succeeds.
+            ClientStarted();
+            publishCampaign = true;
+            if (!TryPublishCampaign()) UI.UiRoot.Instance?.Toast(UI.UiText.CampaignPublishing);
+        }
+
+        bool TryPublishCampaign()
+        {
+            if (!OwnsLobby() || !SetData("raid_ready", "1")) return false;
+            publishCampaign = holdCampaignGuests = false;
+            return true;
+        }
+
         void CheckHostReadiness()
         {
             if (State != Phase.WaitingForHost) return;
@@ -311,6 +343,7 @@ namespace Raid
             }
             currentLobby = default;
             createdHere = false;
+            holdCampaignGuests = publishCampaign = false;
             requestedLobby = default;
             originalHost = default;
             State = Phase.Idle;

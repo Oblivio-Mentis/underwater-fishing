@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using FishNet.Managing;
 using FishNet.Transporting;
 using FishNet.Transporting.Tugboat;
@@ -28,6 +29,8 @@ namespace Raid
         public string Address { get => address; set => address=string.IsNullOrWhiteSpace(value)?"127.0.0.1":value.Trim(); }
         private string lobbyId = "";
         private float startedAt;
+        internal CampaignLaunch StartingCampaign { get; private set; }
+        CampaignLaunch interruptedCampaign;
 
         public RaidVoice Voice { get; private set; }
         void Awake() => Voice = gameObject.AddComponent<RaidVoice>();
@@ -51,6 +54,12 @@ namespace Raid
         private void Update()
         {
             if (menuCamera != null) menuCamera.gameObject.SetActive(!Connected);
+            if (interruptedCampaign != null)
+            {
+                var interrupted = interruptedCampaign;
+                interruptedCampaign = null;
+                if (StartingCampaign == interrupted) lobby.Fail(UI.UiText.CampaignStartFailed);
+            }
             if (Busy && !(SteamMode && lobby.AwaitingPlayer) && Time.realtimeSinceStartup - startedAt > 25f)
             {
                 if (SteamMode) lobby.Fail(UI.UiText.ConnectionTimeout);
@@ -92,15 +101,79 @@ namespace Raid
             PresentWorld("local-client", () => { if (!manager.ClientManager.StartConnection()) Disconnect(); });
         }
 
-        public void StartSteamHost()
+        internal void StartSteamHost(CampaignSave campaign, bool startNew)
         {
+            CampaignLaunch attempt = null;
+            if (campaign != null)
+            {
+                var world = RaidWorld.Instance;
+                try
+                {
+                    if (!world || RaidWorld.UsesSeparateCliCampaign ||
+                        Path.GetFullPath(RaidWorld.ActiveCampaignPath()) != campaign.Path)
+                        throw new CampaignSaveChangedException();
+                    attempt = new CampaignLaunch(campaign, startNew, world.progression);
+                }
+                catch (Exception error) when (IsCampaignFileError(error))
+                {
+                    FailCampaign(campaign.Path, error);
+                    return;
+                }
+            }
+            StartingCampaign = attempt;
             SetStatus("Запускается Steam-хост…");
             PresentWorld("steam-host", () =>
             {
+                if (!Busy || lobby.State != SteamLobby.Phase.Starting || StartingCampaign != attempt) return;
                 if (multipass.StartConnection(true, 1)) return;
+                if (attempt != null) { lobby.Fail(UI.UiText.CampaignStartFailed); return; }
                 UI.UiRoot.Instance?.CancelWorldPresentation();
                 if (!lobby.RestorePrepared()) Disconnect();
             });
+        }
+
+        internal bool FinishCampaignStart(RaidWorld world)
+        {
+            var attempt = StartingCampaign;
+            if (attempt == null) return true;
+            if (!lobby.CanFinalizeCampaign)
+            {
+                lobby.Fail(UI.UiText.SessionUnavailable);
+                return false;
+            }
+            try
+            {
+                if (!world.TryCommitCampaign(attempt))
+                {
+                    lobby.Fail(UI.UiText.CampaignStartFailed);
+                    return false;
+                }
+            }
+            catch (Exception error) when (IsCampaignFileError(error))
+            {
+                FailCampaign(attempt.Path, error);
+                return false;
+            }
+            StartingCampaign = null;
+            lobby.PublishCampaignHost();
+            return true;
+        }
+
+        static bool IsCampaignFileError(Exception error)
+            => error is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or NotSupportedException;
+
+        void FailCampaign(string path, Exception error)
+        {
+            var current = CampaignSave.Inspect(path);
+            string message = current.State == CampaignSaveState.Interrupted ? UI.UiText.CampaignRecovery(current.RecoveryArchive) :
+                error is CampaignSaveChangedException ? UI.UiText.CampaignChanged : UI.UiText.CampaignWriteFailed;
+            lobby.Fail(message);
+        }
+
+        internal void CancelWorldStartup(string message)
+        {
+            if (StartingCampaign != null) lobby.Fail(message);
+            else Disconnect();
         }
 
         public void StartSteamClient(string owner)
@@ -127,11 +200,15 @@ namespace Raid
         {
             if (args.ConnectionState == LocalConnectionState.Started)
             {
-                if (SteamMode) lobby.PublishHost();
+                if (SteamMode && StartingCampaign != null) lobby.ConnectCampaignHost();
+                else if (SteamMode) lobby.PublishHost();
                 else manager.ClientManager.StartConnection();
             }
-            else if (args.ConnectionState == LocalConnectionState.Stopped && Busy)
-                Disconnect();
+            else if (args.ConnectionState == LocalConnectionState.Stopped)
+            {
+                if (StartingCampaign != null) interruptedCampaign = StartingCampaign;
+                else if (Busy) Disconnect();
+            }
         }
 
         private void OnClientState(ClientConnectionStateArgs args)
@@ -144,23 +221,28 @@ namespace Raid
                     return;
                 }
                 Busy = false;
-                if (SteamMode) lobby.ClientStarted();
+                if (SteamMode && StartingCampaign == null) lobby.ClientStarted();
                 SetStatus("В сессии. Esc — курсор и меню");
             }
             else if (args.ConnectionState == LocalConnectionState.Stopped)
             {
+                // FishNet may still be iterating its pending disconnects.
+                if (StartingCampaign != null) { interruptedCampaign = StartingCampaign; return; }
                 Busy = false;
-                if (SteamMode) lobby.Leave();
+                bool showError = SteamMode && lobby.State == SteamLobby.Phase.Error;
+                if (SteamMode && !showError) lobby.Leave();
                 manager.ServerManager.StopConnection(true);
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
-                SetStatus("");
+                if (!showError) SetStatus("");
             }
         }
 
         public void Disconnect()
         {
             UI.UiRoot.Instance?.CancelWorldPresentation();
+            StartingCampaign = null;
+            interruptedCampaign = null;
             Busy = false;
             if (lobby != null) lobby.Leave();
             manager.ClientManager.StopConnection();

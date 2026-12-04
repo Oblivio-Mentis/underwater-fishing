@@ -207,6 +207,15 @@ namespace Raid.UI
         }
         void Execute(Request r)
         {
+            if (r.action == "menu_layout")
+            {
+                var root = UiRoot.Instance;
+                if (root.Context.Connected || r.number < 640 || r.number2 < 480)
+                    throw new InvalidOperationException("Menu layout requires an offline menu and a valid window size.");
+                Screen.SetResolution((int)r.number, (int)r.number2, FullScreenMode.Windowed);
+                root.QaMenuLayout(r.point.x, r.point.y > 0);
+                return;
+            }
             if(r.action=="view" || r.action=="spectate" || r.action=="return_to_ship")
             {
                 var diver=UiRoot.Instance.Context.Player;

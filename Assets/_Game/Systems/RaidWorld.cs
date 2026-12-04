@@ -53,6 +53,10 @@ namespace Raid
         private readonly System.Collections.Generic.Dictionary<int,float> commandTimes=new();
         private string savePath;
         private bool saveFailed;
+        IDisposable saveLease;
+        CampaignLaunch startupCampaign;
+        bool CanSave => !saveFailed && team != null && !string.IsNullOrEmpty(savePath) &&
+            (startupCampaign == null || startupCampaign.Committed);
         public TeamProgress Team=>team;
         public int CurrentDepth=>depth.Value;
         public TeamProgress View=>view;
@@ -66,6 +70,30 @@ namespace Raid
             Cursor.lockState=showTerminal?CursorLockMode.None:CursorLockMode.Locked; Cursor.visible=showTerminal;
         }
         private void Awake() { Instance=this; }
+
+        internal static bool UsesSeparateCliCampaign => Array.IndexOf(Environment.GetCommandLineArgs(), "-raid-new-campaign") >= 0;
+
+        internal static string ActiveCampaignPath()
+        {
+            string path = Path.Combine(Application.persistentDataPath, "raid019-team-progress.json");
+            string[] args = Environment.GetCommandLineArgs();
+            int saveArg = Array.IndexOf(args, "-raid-save");
+            if (saveArg >= 0 && saveArg + 1 < args.Length) path = args[saveArg + 1];
+#if UNITY_EDITOR
+            if (!string.IsNullOrEmpty(EditorReviewSavePath)) path = EditorReviewSavePath;
+#endif
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (FeedingCycleTrial.Active) path = FeedingCycleTrial.SavePath;
+#endif
+            return path;
+        }
+
+        internal bool TryCommitCampaign(CampaignLaunch attempt)
+        {
+            if (!IsServerInitialized || saveFailed || !ReferenceEquals(startupCampaign, attempt) || publishedDepth.Value == 0) return false;
+            attempt.Commit(progression);
+            return true;
+        }
 
         public override void OnStartServer()
         {
@@ -86,48 +114,19 @@ namespace Raid
             // Activate the fishing ground on the first tick after all network actors have started.
             depth.Value=1; pendingDepth=1; transitionRemaining=Time.fixedDeltaTime;
             waveLossBudget=0; commandTimes.Clear();
-            savePath=Path.Combine(Application.persistentDataPath,"raid019-team-progress.json");
-            string[] args=Environment.GetCommandLineArgs();
-            int saveArg=Array.IndexOf(args,"-raid-save");
-            if(saveArg>=0 && saveArg+1<args.Length) savePath=args[saveArg+1];
-#if UNITY_EDITOR
-            if (!string.IsNullOrEmpty(EditorReviewSavePath)) savePath=EditorReviewSavePath;
-#endif
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if(FeedingCycleTrial.Active)savePath=FeedingCycleTrial.SavePath;
-#endif
-            if(Array.IndexOf(args,"-raid-new-campaign")>=0)
+            startupCampaign = ServerManager.GetComponent<RaidSession>()?.StartingCampaign;
+            savePath = startupCampaign?.Path ?? ActiveCampaignPath();
+            if (startupCampaign == null && UsesSeparateCliCampaign)
+                savePath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(savePath)), "raid019-" + Guid.NewGuid().ToString("N") + ".json");
+            try { saveLease = TeamSave.ReserveForSession(savePath); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
             {
-                var absolute=Path.GetFullPath(savePath);
-                savePath=Path.Combine(Path.GetDirectoryName(absolute),"raid019-"+Guid.NewGuid().ToString("N")+".json");
+                saveFailed = true;
+                message.Value = "Сохранение недоступно. Запись прогресса отключена.";
             }
-            string rejected=null;
-            bool restarted=false;
-            try { team=File.Exists(savePath)?TeamSave.Load(savePath,progression):new TeamProgress(progression); }
-            catch(Exception e)
-            {
-                // An unreadable or pre-V6 expedition cannot be carried forward: keep the
-                // rejected file under its own name and start a fresh campaign, so the
-                // session can save again and the old expedition stays on disk for review.
-                Debug.LogError("[RAID Save] "+e.Message);
-                if(File.Exists(savePath))
-                {
-                    try
-                    {
-                        var absolute=Path.GetFullPath(savePath);
-                        rejected=Path.Combine(Path.GetDirectoryName(absolute),
-                            Path.GetFileNameWithoutExtension(absolute)+".rejected-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".json");
-                        File.Copy(absolute,rejected,false);
-                    }
-                    catch(Exception copy) { rejected=null; Debug.LogError("[RAID Save] backup copy failed: "+copy.Message); }
-                }
-                team=new TeamProgress(progression);
-                saveFailed=false;
-                restarted=true;
-                message.Value=rejected==null
-                    ? "Сохранение несовместимо или повреждено. Начата новая кампания."
-                    : "Сохранение несовместимо или повреждено. Начата новая кампания; прежний файл сохранён как "+Path.GetFileName(rejected)+".";
-            }
+            bool restarted = false;
+            if (startupCampaign != null) team = startupCampaign.Progress;
+            else team = LoadImplicitCampaign(out restarted);
             bool seeded=StartWorld();
             pendingDepth=team.expeditionDepth;
             feedingRandom=MarineSpawn.NewStream(271828);
@@ -143,6 +142,37 @@ namespace Raid
             publishedFood = team.offeringPoints;
             publishedFish = team.tank.Count;
             Publish();
+        }
+
+        TeamProgress LoadImplicitCampaign(out bool restarted)
+        {
+            restarted = false;
+            try { return File.Exists(savePath) ? TeamSave.Load(savePath, progression) : new TeamProgress(progression); }
+            catch(Exception e)
+            {
+                // An unreadable or pre-V6 expedition cannot be carried forward: keep the
+                // rejected file under its own name and start a fresh campaign, so the
+                // session can save again and the old expedition stays on disk for review.
+                Debug.LogError("[RAID Save] "+e.Message);
+                string rejected = null;
+                if(!saveFailed && File.Exists(savePath))
+                {
+                    try
+                    {
+                        var absolute=Path.GetFullPath(savePath);
+                        rejected=Path.Combine(Path.GetDirectoryName(absolute),
+                            Path.GetFileNameWithoutExtension(absolute)+".rejected-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".json");
+                        File.Copy(absolute,rejected,false);
+                    }
+                    catch(Exception copy) { rejected=null; Debug.LogError("[RAID Save] backup copy failed: "+copy.Message); }
+                }
+                saveFailed |= rejected == null;
+                restarted=true;
+                message.Value=rejected==null
+                    ? "Сохранение недоступно. Запись прогресса отключена."
+                    : "Сохранение несовместимо или повреждено. Начата новая кампания; прежний файл сохранён как "+Path.GetFileName(rejected)+".";
+                return new TeamProgress(progression);
+            }
         }
         public override void OnStartClient()
         {
@@ -161,6 +191,11 @@ namespace Raid
             ServerManager.OnRemoteConnectionState-=UnbindProfile;
             StopGosha();
             Save(); if(threats!=null) threats.StockAttacked-=OnStockAttacked;
+            saveLease?.Dispose();
+            saveLease = null;
+            startupCampaign = null;
+            savePath = null;
+            team = null;
         }
         public override void OnStopClient()
         {
@@ -523,11 +558,16 @@ namespace Raid
 
         private void Save()
         {
-            if(saveFailed || team==null || string.IsNullOrEmpty(savePath)) return;
+            if(!CanSave) return;
             try { TeamSave.Save(savePath,team); }
-            catch(Exception e) { message.Value="SAVE ERROR: "+e.Message; Debug.LogError("[RAID Save] "+e.Message); }
+            catch(Exception e) { message.Value="Не удалось записать сохранение."; Debug.LogError("[RAID Save] "+e.Message); }
         }
-        private void OnDestroy() { interact?.Dispose(); if(Instance==this) Instance=null; }
+        private void OnDestroy()
+        {
+            saveLease?.Dispose();
+            interact?.Dispose();
+            if (Instance == this) Instance = null;
+        }
         private void OnGUI()
         {
             if(UI.UiInputGate.Active) return;

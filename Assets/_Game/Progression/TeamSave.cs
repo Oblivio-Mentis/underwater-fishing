@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 using UnityEngine;
 
 namespace Raid
@@ -23,6 +24,9 @@ namespace Raid
             if (progress == null) throw new ArgumentNullException(nameof(progress));
             progress.Validate();
             string absolute = Path.GetFullPath(path);
+            using var lease = LockPath(absolute);
+            if (CampaignSave.HasInterruptedSwitch(absolute))
+                throw new IOException("An interrupted campaign replacement needs recovery.");
             Directory.CreateDirectory(Path.GetDirectoryName(absolute));
             string payload = JsonUtility.ToJson(progress);
             string document = JsonUtility.ToJson(new Envelope { format = "RAID.TeamProgress", payload = payload, sha256 = Hash(payload) });
@@ -40,8 +44,10 @@ namespace Raid
 
         /// <summary>Missing/corrupt/unsupported saves throw; callers must explicitly choose recovery or a new team.</summary>
         public static TeamProgress Load(string path, ProgressionTuning tuning=null)
+            => LoadDocument(File.ReadAllText(path, Encoding.UTF8), path, tuning);
+
+        internal static TeamProgress LoadDocument(string document, string path, ProgressionTuning tuning)
         {
-            string document = File.ReadAllText(path, Encoding.UTF8);
             try
             {
                 Envelope envelope = JsonUtility.FromJson<Envelope>(document);
@@ -74,6 +80,7 @@ namespace Raid
                     if ((progress.techPurchases?.Count ?? 0) > 0 || (progress.teamSkills?.Count ?? 0) > 0 ||
                         (progress.players != null && progress.players.Exists(player => player?.skills?.Count > 0)))
                         throw new InvalidDataException("This expedition has purchases from the old skill tree. Its original save needs an explicit V6 migration.");
+                    if (progress.players == null) throw new InvalidDataException("Missing crew in schema 9.");
                     foreach (var player in progress.players)
                     {
                         if (player?.pocketStacks?.Length == 7) Array.Resize(ref player.pocketStacks, Schema10PocketCount);
@@ -103,6 +110,58 @@ namespace Raid
             }
             catch (Exception error) when (error is ArgumentException || error is InvalidOperationException || error is InvalidDataException || error is OverflowException)
             { throw new InvalidDataException("Team save is corrupt or unsupported; original preserved: " + path, error); }
+        }
+
+        internal static IDisposable LockPath(string path)
+        {
+            string key = Path.DirectorySeparatorChar == '\\' ? path.ToUpperInvariant() : path;
+            string name = Hash(key).Replace('/', '_').Replace('+', '-');
+            return new SaveLease(new Mutex(false, "Raid.TeamSave." + name));
+        }
+
+        // A server owns its save for the entire session. Regular saves take the
+        // same reentrant lock so another process cannot overwrite that campaign.
+        public static IDisposable ReserveForSession(string path)
+        {
+            string absolute = Path.GetFullPath(path);
+            var lease = LockPath(absolute);
+            try
+            {
+                if (CampaignSave.HasInterruptedSwitch(absolute))
+                    throw new IOException("An interrupted campaign replacement needs recovery.");
+                return lease;
+            }
+            catch
+            {
+                lease.Dispose();
+                throw;
+            }
+        }
+
+        sealed class SaveLease : IDisposable
+        {
+            readonly Mutex mutex;
+
+            internal SaveLease(Mutex mutex)
+            {
+                this.mutex = mutex;
+                try
+                {
+                    if (!mutex.WaitOne(0)) throw new IOException("The campaign save is in use.");
+                }
+                catch (AbandonedMutexException) { } // The OS assigned the abandoned lock to this caller.
+                catch
+                {
+                    mutex.Dispose();
+                    throw;
+                }
+            }
+
+            public void Dispose()
+            {
+                mutex.ReleaseMutex();
+                mutex.Dispose();
+            }
         }
 
         static void MigrateV6Pockets(TeamProgress progress,string payload)

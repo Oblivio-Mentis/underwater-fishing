@@ -208,6 +208,11 @@ namespace Raid.UI
             if(CommandPending)return;
             OpenConfirmation(title,description,confirmed);
         }
+        internal void ConfirmNewCampaign(Action confirmed)
+        {
+            OpenConfirmation(UiText.CampaignConfirm, UiText.CampaignConfirmBody, confirmed);
+            confirmationView.accept.GetComponentInChildren<TMP_Text>(true).text = UiText.CampaignNew;
+        }
         void OpenConfirmation(string title,string description,Action confirmed)
         {
             confirmAction=confirmed;
@@ -238,6 +243,7 @@ namespace Raid.UI
             if(Page==UiPage.None)Context.SelectedConsole=null;
             UiInputGate.ResumeAt=Time.unscaledTime+.15f;SetCursor();
             if(Page==UiPage.Main)menu.presentation?.RestoreFocus();
+            if(Page==UiPage.CampaignSelection)menu.campaignSelection.Focus();
             cancelled?.Invoke();
             if(Page==UiPage.Pause)pause.Focus();
         }
@@ -274,6 +280,7 @@ namespace Raid.UI
             if (Page == UiPage.CreateSession && value != Page) {
                 if (value != UiPage.None && menu.CreationStarting) return;
                 if (value != UiPage.None) menu.CancelCreation();
+                else menu.creation.Close();
             }
             if(value == UiPage.Pause && (!Context.Connected || UiInputGate.WorldLoading)) return;
             if(Context.Connected && Context.Player.IsDead && (value == UiPage.Pause || value == UiPage.Settings)) return;
@@ -287,7 +294,7 @@ namespace Raid.UI
             ConfigureSurface(value);
             if(toastPanel!=null)UiKit.Place(toastPanel.rectTransform,new Vector2(.5f,1),new Vector2(.5f,1),
                 new Vector2(0,value==UiPage.None?-270:0),new Vector2(value==UiPage.None?760:1080,38));
-            bool menuPage=value==UiPage.Main||value==UiPage.CreateSession||value==UiPage.JoinSession||value==UiPage.Connection||value==UiPage.Crew||value==UiPage.Settings;
+            bool menuPage=value==UiPage.Main||value==UiPage.CampaignSelection||value==UiPage.CreateSession||value==UiPage.JoinSession||value==UiPage.Connection||value==UiPage.Crew||value==UiPage.Settings;
             menu.Root.gameObject.SetActive(menuPage);if(menuPage)menu.Open(value);
             terminal.Root.gameObject.SetActive(value==UiPage.Terminal);cargo.Root.gameObject.SetActive(value==UiPage.Cargo);skills.Root.gameObject.SetActive(value==UiPage.SkillTree);
             bool inGameMenu = Context.Connected && (value == UiPage.Pause || value == UiPage.Settings && settingsBack == UiPage.Pause);
@@ -297,6 +304,7 @@ namespace Raid.UI
             if(!computerSurface && !(wasMonitor && value==UiPage.None))UiInputGate.ResumeAt=Time.unscaledTime+.15f;
             SetCursor();
             if (value == UiPage.Main && menu.presentation && Context.Session) menu.presentation.RestoreFocus();
+            else if (value == UiPage.CampaignSelection) menu.campaignSelection.Focus();
             else if(value==UiPage.Pause)pause.Focus();
             else if (value == UiPage.CreateSession) menu.creation.Focus();
             else if (value == UiPage.JoinSession) menu.joining.Focus();
@@ -337,6 +345,7 @@ namespace Raid.UI
             if(menu.exitDialog.Visible){menu.exitDialog.Cancel();return;}
             if(confirmation.gameObject.activeSelf){CancelConfirmation();return;}
             if(Page==UiPage.Settings){menu.settings.Back();return;}
+            if(Page==UiPage.CreateSession){ShowPage(UiPage.CampaignSelection);return;}
             if(Page==UiPage.JoinSession){ShowPage(UiPage.Main);return;}
             if(computerSurface)dismissedMonitor=Context.SelectedConsole;
             if(Page==UiPage.SkillTree)ClearSkillStation();
@@ -906,6 +915,14 @@ namespace Raid.UI
             graphicsSettings.Apply(Settings);
             ApplyCameraSettings();
         }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal void QaMenuLayout(float scale, bool reducedMotion)
+        {
+            Settings.scale = Mathf.Clamp(scale, .9f, 1.2f);
+            Settings.reduceInterfaceMotion = reducedMotion;
+            scaler.referenceResolution = overlayReferenceSize / Settings.scale;
+        }
+#endif
         internal void CommitSettings(UiSettings value)
         {
             Settings=value.Copy();
