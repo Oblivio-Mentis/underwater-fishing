@@ -23,8 +23,14 @@ namespace Raid.UI
         public const string CampaignReadFailed = "Не удалось прочитать сохранение.";
         public const string CampaignCliUnavailable = "Выбор кампании недоступен при отдельном тестовом запуске.";
         public const string CampaignConfirm = "Начать заново?", CampaignConfirmYes = "Начать";
-        public const string CampaignSlotSaved = "Есть сохранение", CampaignSlotEmpty = "Пусто", CampaignSlotUnavailable = "Недоступно";
+        public const string CampaignSlotEmpty = "Пусто", CampaignSlotUnavailable = "Недоступно";
         public static string CampaignSlot(int slot) => "Слот " + slot;
+        public static string CampaignSlotDetails(CampaignSave saved, WorldTuning tuning)
+        {
+            string location = saved.Depth == 2 ? NavigationTunnels : NavigationBluebody;
+            string depth = tuning ? tuning.DepthMetres(saved.Depth).ToString("0.#") + " м" : "Глубина " + saved.Depth;
+            return $"{location} · {depth} · {saved.LastSavedUtc.ToLocalTime():dd.MM.yyyy HH:mm}";
+        }
         public static string CampaignConfirmBody(int slot) => $"Слот {slot} будет перезаписан.\nПрежняя кампания останется в архиве.";
         public const string CampaignChanged = "Сохранение изменилось. Выберите кампанию заново.";
         public const string CampaignWriteFailed = "Не удалось безопасно открыть кампанию. Попробуйте снова.";

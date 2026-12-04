@@ -222,7 +222,7 @@ namespace Raid
         {
             if(localDiver==null || view==null) return;
             localDiver.OxygenMultiplier=1+SkillTreeDefinition.Value(LocalProgress?.skills,SkillLine.Oxygen)*.01f;
-            localDiver.DepthOffset=depth.Value==2?tuning.deepDepth:tuning.shallowDepth;
+            localDiver.DepthOffset=tuning.DepthMetres(depth.Value);
         }
         private void Update()
         {
@@ -290,7 +290,7 @@ namespace Raid
                 diver.OxygenMultiplier=1+SkillFactor(diver,SkillLine.Oxygen);
                 PullPersonalMagnet(diver,Time.fixedDeltaTime);
                 diver.SafeDepthBonus=team.TeamValue(SkillLine.Hull)+SkillValue(diver,SkillLine.Pressure);
-                diver.DepthOffset=depth.Value==2?tuning.deepDepth:tuning.shallowDepth;
+                diver.DepthOffset=tuning.DepthMetres(depth.Value);
                 var tool=diver.GetComponent<HarpoonTool>();
                 if(tool!=null) { tool.ReelMultiplier=1+SkillFactor(diver,SkillLine.Reel); tool.SetPocketCapacity(TechSlot.BasePocketCount+SkillValue(diver,SkillLine.Pockets)); if(diver.IsHelpless) tool.DropCargo(); }
             }

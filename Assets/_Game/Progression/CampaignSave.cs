@@ -20,16 +20,21 @@ namespace Raid
         readonly Dictionary<string, string> fingerprints;
         public string Path { get; }
         public CampaignSaveState State { get; }
+        public int Depth { get; }
+        public DateTime LastSavedUtc { get; }
         public string RecoveryArchive { get; }
         public bool HasArtifacts => fingerprints.Count > 0;
         public bool CanStartNew => State is CampaignSaveState.Valid or CampaignSaveState.Missing or CampaignSaveState.Invalid;
 
-        CampaignSave(string path, CampaignSaveState state, Dictionary<string, string> fingerprints = null, string recoveryArchive = null)
+        CampaignSave(string path, CampaignSaveState state, Dictionary<string, string> fingerprints = null,
+            string recoveryArchive = null, int depth = 0, DateTime lastSavedUtc = default)
         {
             Path = path;
             State = state;
             this.fingerprints = fingerprints ?? new Dictionary<string, string>(StringComparer.Ordinal);
             RecoveryArchive = recoveryArchive;
+            Depth = depth;
+            LastSavedUtc = lastSavedUtc;
         }
 
         public static CampaignSave Inspect(string path, ProgressionTuning tuning = null)
@@ -67,7 +72,8 @@ namespace Raid
                     byte[] bytes = ReadFile(System.IO.Path.Combine(directory, name));
                     if (bytes != null) filesToCapture.Add(name, bytes);
                 }
-                Capture(activeName);
+                var document = ReadFile(path, out var savedAt);
+                if (document != null) files.Add(activeName, document);
                 Capture(activeName + BackupSuffix);
                 string prefix = activeName + ".";
                 foreach (string temp in SaveTemps(directory, prefix))
@@ -80,13 +86,13 @@ namespace Raid
 
                 var hashes = new Dictionary<string, string>(StringComparer.Ordinal);
                 foreach (var entry in files) hashes.Add(entry.Key, Fingerprint(entry.Value));
-                if (!files.TryGetValue(activeName, out var document))
+                if (document == null)
                     return new CampaignSave(path, CampaignSaveState.Missing, hashes);
                 try
                 {
                     using var reader = new StreamReader(new MemoryStream(document), Encoding.UTF8, true);
                     progress = TeamSave.LoadDocument(reader.ReadToEnd(), path, tuning);
-                    return new CampaignSave(path, CampaignSaveState.Valid, hashes);
+                    return new CampaignSave(path, CampaignSaveState.Valid, hashes, depth: progress.expeditionDepth, lastSavedUtc: savedAt);
                 }
                 catch (InvalidDataException)
                 {
@@ -105,9 +111,19 @@ namespace Raid
             catch (DirectoryNotFoundException) { return Array.Empty<string>(); }
         }
 
-        static byte[] ReadFile(string path)
+        static byte[] ReadFile(string path) => ReadFile(path, out _);
+
+        static byte[] ReadFile(string path, out DateTime lastSavedUtc)
         {
-            try { return File.ReadAllBytes(path); }
+            lastSavedUtc = default;
+            try
+            {
+                using var file = File.OpenRead(path);
+                using var bytes = new MemoryStream();
+                file.CopyTo(bytes);
+                lastSavedUtc = File.GetLastWriteTimeUtc(path);
+                return bytes.ToArray();
+            }
             catch (FileNotFoundException) { return null; }
             catch (DirectoryNotFoundException) { return null; }
         }

@@ -43,9 +43,11 @@ namespace Raid.UI
             for (int i = 0; i < slots.Length; i++)
             {
                 slots[i].button.interactable = !separateCli;
-                slotStatuses[i].text = separateCli ? "" : Inspect(i + 1).State switch
+                if (separateCli) { slotStatuses[i].text = ""; continue; }
+                var saved = Inspect(i + 1);
+                slotStatuses[i].text = saved.State switch
                 {
-                    CampaignSaveState.Valid => UiText.CampaignSlotSaved,
+                    CampaignSaveState.Valid => UiText.CampaignSlotDetails(saved, app.Context.World?.tuning),
                     CampaignSaveState.Missing => UiText.CampaignSlotEmpty,
                     _ => UiText.CampaignSlotUnavailable
                 };

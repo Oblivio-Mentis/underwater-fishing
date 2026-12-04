@@ -73,6 +73,8 @@ namespace Raid.Tests
             var observed = CampaignSave.Inspect(active);
             Assert.That(observed.State, Is.EqualTo(CampaignSaveState.Valid));
             Assert.That(observed.HasArtifacts, Is.True);
+            Assert.That(observed.Depth, Is.EqualTo(1));
+            Assert.That(observed.LastSavedUtc, Is.EqualTo(activeWrite));
             var loaded = observed.LoadConfirmed();
             Assert.That((loaded.worldSeed, loaded.biomass, loaded.chitin), Is.EqualTo((32, 42, 37)));
             Assert.That(File.ReadAllBytes(active), Is.EqualTo(activeBytes));
