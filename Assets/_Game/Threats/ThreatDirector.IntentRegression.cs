@@ -122,7 +122,9 @@ namespace Raid
             }
             UI.UiRoot.Instance.ShowPage(UI.UiPage.None);
             await CheckGroup("P05 two selected predators, re-priority, wall, target loss and cabin",Priority);
+            await CheckGroup("P05 low oxygen card alongside directed predator warning",Oxygen);
             await CheckGroup("P05/P10 neutral damage and directed hit",Damage);
+            await CheckGroup("P09 selected Gosha ball survives squid rescue",PocketRelease);
             await CheckGroup("P09/P12 existing line and release during entry",()=>Capture(false));
             await CheckGroup("P10/P12 ordinary death and respawn during entry",()=>Capture(true));
             if(crew.Length>1)await CheckGroup("P10 teammate F rescue of a squid captive",Rescue);
@@ -172,6 +174,39 @@ namespace Raid
                 await Awaitable.NextFrameAsync();
             }
 
+            async Awaitable Oxygen()
+            {
+                var hud=FindObjectsByType<UI.HudWarnings>(FindObjectsInactive.Include).Single();
+                const BindingFlags fields=BindingFlags.Instance|BindingFlags.NonPublic;
+                var signal=typeof(UI.HudWarnings).GetField("signal",fields);
+                var danger=typeof(UI.HudWarningEdges).GetField("danger",fields);
+                var bearing=typeof(UI.HudWarningEdges).GetField("bearing",fields);
+                IntentCheck(signal!=null && danger!=null && bearing!=null,"Missing warning presentation fields.");
+                float health=viewer.Health;
+                viewer.Teleport(site);
+                try
+                {
+                    var hunter=SpawnOceanPredator(defenseTuning.For(DefenseSpecies.Stalker),CaptiveChest(viewer)+Vector3.forward*6);
+                    hunter.target=ChooseDefenseVictim(hunter,14);
+                    IntentCheck(hunter.target==viewer,"Stalker failed to select the oxygen trial owner.");
+                    hunter.goal=CaptiveChest(viewer);
+                    SetPose(hunter,AttackerPose.Windup,30);
+                    PublishAttackers();
+                    viewer.DamageOxygen(viewer.Oxygen-viewer.AirCapacity*.16f);
+                    await IntentWait(()=>viewer.Oxygen>0 && viewer.Oxygen<=viewer.AirCapacity*.2f &&
+                        TryGetPredatorThreat(viewer,0,out int id,out _,out _) && id==hunter.data.id &&
+                        (UI.HudWarnings.Signal)signal.GetValue(hud)==UI.HudWarnings.Signal.Oxygen && hud.card.gameObject.activeInHierarchy &&
+                        hud.edges.isActiveAndEnabled && (float)danger.GetValue(hud.edges)>.10f &&
+                        ((Vector2)bearing.GetValue(hud.edges)).sqrMagnitude>.8f,"live oxygen card and directional edge in the same frame");
+                    log.Add($"O2 {viewer.Oxygen:F1}/{viewer.AirCapacity:F1}, card '{hud.title.text}', actor {hunter.data.id}, bearing {bearing.GetValue(hud.edges)}.");
+                }
+                finally{viewer.Teleport(cabin);}
+                await IntentWait(()=>viewer.IsInside && viewer.Oxygen>=viewer.AirCapacity-.05f && !viewer.IsDead &&
+                    !hud.card.gameObject.activeInHierarchy && !hud.edges.isActiveAndEnabled,"full onboard oxygen recovery and HUD clearance",20);
+                IntentCheck(viewer.Health>=health,"Oxygen trial harmed its owner before recovery.");
+                log.Add($"Cabin restored O2 to {viewer.Oxygen:F1}/{viewer.AirCapacity:F1}, HP {viewer.Health:F1}.");
+            }
+
             async Awaitable Damage()
             {
                 var victim=crew.FirstOrDefault(p=>p!=viewer)??viewer;
@@ -210,6 +245,43 @@ namespace Raid
                 }
                 victim.Teleport(Nereid.NereidDeckNavigation.CrewSpawn(victim.OwnerId,DefenseCenter));
                 log.Add($"Actual victim {victim.OwnerId}, neutral HP {neutral:F2}->{neutral-2:F2}, predator HP {before:F2}->{victim.Health:F2}, source {from:F2}.");
+            }
+
+            async Awaitable PocketRelease()
+            {
+                viewer.Teleport(site);
+                Physics.SyncTransforms();
+                var gun=viewer.GetComponent<HarpoonTool>();
+                var body=FindObjectsByType<Nereid.GoshaBallBody>().Single();
+                int BallCount()=>Enumerable.Range(TechSlot.FirstPocket,gun.PocketCapacity).Count(gun.HasBallInSlot);
+                world.StageBallTrial(viewer.transform.position+Vector3.up*.25f+Vector3.forward*.85f);
+                try
+                {
+                    world.RequestGosha(GoshaAction.PickUp);
+                    await IntentWait(()=>world.GoshaBallInHands(viewer) && BallCount()==1,"single ball in selected owner pocket");
+                    int slot=gun.ActiveSlot;
+                    void CheckBall(string when)
+                    {
+                        IntentCheck(gun.ActiveSlot==slot && gun.HasBallInSlot(slot) && BallCount()==1 &&
+                            world.HasGoshaBall(viewer) && FindObjectsByType<Nereid.GoshaBallBody>().Single()==body,
+                            $"Lost or duplicated ball {when}. Expected owner {viewer.OwnerId}, pocket {slot}, count 1.");
+                    }
+                    CheckBall("before grip");
+                    await IntentWait(()=>viewer.CanBeRaidCaptive,"ordinary post-release immunity",14);
+                    var squid=SpawnOceanPredator(defenseTuning.For(DefenseSpecies.Abductor),CaptiveChest(viewer)+Vector3.forward*3.4f);
+                    IntentCheck(SetAttackerPosition(squid,squid.data.position,Vector3.back) &&
+                        TonguePathClear(SquidMouth(squid.data),CaptiveChest(viewer),viewer) && TryCapture(squid,viewer),"Squid grip refused.");
+                    PublishAttackers();
+                    await IntentWait(()=>viewer.RaidGripVisual==squid.data.id && viewer.RaidHandBlend>.05f,"occupied pocket during visible grip");
+                    CheckBall("during grip");
+                    viewer.Rescue();
+                    await IntentWait(()=>squid.data.pose==AttackerPose.Retreat && viewer.RaidCaptive==0 &&
+                        viewer.CanDrawAfterRaidGrip,"ordinary squid release and hands restored");
+                    CheckBall("after release");
+                    IntentCheck(world.GoshaBallInHands(viewer),"Selected ball did not return to hands.");
+                    log.Add($"Gosha ball {body.GetEntityId()}, owner {viewer.OwnerId}, selected pocket {slot}, count 1 before, during and after rescue.");
+                }
+                finally{world.StageBallTrial(cabin+Vector3.up*.25f+Vector3.forward*.85f);}
             }
 
             async Awaitable Capture(bool death)
@@ -277,6 +349,7 @@ namespace Raid
                 int catches=gun.CatchCount;
                 gun.DefenseFixtureFire();
                 await IntentWait(()=>gun.ShotSequence==shots+1 && gun.HasDefenseLine && fish.hooks.Count==1,"accepted shot created one line");
+                double oldStamp=viewer.LastRaidCaptureAt;
                 var remora=await PartialGrip();
                 float enter=ReadMask();
                 gun.DefenseFixtureFire();
@@ -287,6 +360,21 @@ namespace Raid
                 await IntentWait(()=>viewer.RaidGripVisual==0 && ReadMask()==0,"partial mask withdrew");
                 IntentCheck(gun.HarpoonInHands && gun.ActiveSlot==0,"equipped weapon restored");
                 log.Add($"P09 pre-existing line {fish.data.id} released, preserved shot {gun.ShotSequence} and inventory. Release at mouth fraction {enter:F3}.");
+                int beforeLate=gun.ShotSequence;
+                double freshStamp=viewer.LastRaidCaptureAt;
+                IntentCheck(freshStamp!=oldStamp,"Capture did not advance the authoritative shot stamp.");
+                await IntentWait(()=>gun.IntentShotReady,"normal server shot gates and cooldown clear");
+                gun.IntentFireWithStamp(oldStamp);
+                // Both owner RPCs use FishNet's default reliable ordered channel. The slot
+                // change acknowledges that the server has already processed the delayed request.
+                gun.DefenseFixtureSelect(1);
+                await IntentWait(()=>gun.ActiveSlot==1,"server processed the following slot change");
+                IntentCheck(gun.ShotSequence==beforeLate,"Server accepted the delayed pre-capture shot.");
+                gun.DefenseFixtureSelect(0);
+                await IntentWait(()=>gun.IntentShotReady,"harpoon reselected after RPC acknowledgement");
+                gun.DefenseFixtureFire();
+                await IntentWait(()=>gun.ShotSequence==beforeLate+1,"one fresh post-release shot accepted");
+                log.Add($"P09 delayed stamp {oldStamp:F3} left shot {beforeLate} unchanged; fresh stamp {freshStamp:F3} produced shot {gun.ShotSequence}.");
             }
 
             async Awaitable Rescue()
@@ -377,6 +465,12 @@ namespace Raid
             log.Add($"P05 owner {player.OwnerId}, recipient {owner}, neutral sequence {baseline}, source {source:F2}.");
             File.WriteAllText(Path.Combine(folder,$"hit-{player.OwnerId}"),"PASS");
         }
+    }
+
+    public sealed partial class HarpoonTool
+    {
+        internal bool IntentShotReady=>CanStartHarpoonShot && tuning && Time.unscaledTime>=_nextFire;
+        internal void IntentFireWithStamp(double stamp)=>FireServer(stamp);
     }
 }
 #endif
