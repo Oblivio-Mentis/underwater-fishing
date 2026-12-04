@@ -9,6 +9,15 @@ namespace Raid
     {
         readonly VoiceJitter jitter=new VoiceJitter();
         readonly VoicePcm pcm;
+        readonly VoicePcmSource dsp;
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        long decodedBytes;
+        internal string OutputMetrics(Transform ear)
+        {
+            Vector3 offset = ear && source.spatialBlend > 0 ? ear.InverseTransformDirection(emitter.transform.position - ear.position) : Vector3.zero;
+            return FormattableString.Invariant($"decodedBytes={decodedBytes} earOffset={offset:F2} blocked={obstructed} gain={source.volume:F3} cutoffHz={filter.cutoffFrequency:F0} {dsp.OutputMetrics()}");
+        }
+#endif
         readonly int decodeRate;
         readonly GameObject emitter;
         readonly AudioSource source;
@@ -29,7 +38,7 @@ namespace Raid
             emitter.transform.SetParent(anchor,false);
             if(spatial)emitter.transform.localPosition=Vector3.up*.6f;
             source=emitter.AddComponent<AudioSource>();source.playOnAwake=false;
-            var dsp=emitter.AddComponent<VoicePcmSource>();
+            dsp=emitter.AddComponent<VoicePcmSource>();
             int outputRate=Mathf.Max(8000,AudioSettings.outputSampleRate);
             decodeRate=Mathf.Clamp(outputRate,11025,48000);
             pcm=new VoicePcm(outputRate,decodeRate);
@@ -49,7 +58,12 @@ namespace Raid
             if(!source)return;
 
             for(int i=0;i<6 && jitter.Pop(now,out var data,out int length);i++)
-                if(codec.Decode(data,length,decodeRate,out var samples,out int bytes))pcm.Write(samples,bytes);
+                if(codec.Decode(data,length,decodeRate,out var samples,out int bytes)) {
+                    pcm.Write(samples,bytes);
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+                    decodedBytes += bytes;
+#endif
+                }
             GameSpatialAudio.Apply(source, source.spatialBlend);
             var hearingPoint = listener ? UI.UiRoot.Instance?.Audio?.HearingPoint : null;
             bool spatial = source.spatialBlend > 0 && hearingPoint;

@@ -113,24 +113,25 @@ namespace Raid
                 using var log = File.CreateText(Path.Combine(folder, "windows.csv"));
                 log.WriteLine("medium,path,pose,frame,start,frames,distance,angle,wall,listenerWet,sourceWet,gain,cutoff,spatial,virtual,underruns,renderUs,frameMs,listenerError,listenerAngle,activePool");
                 var output = new byte[16384];
-                for (int phase = 0; phase < 13; phase++) {
+                for (int phase = 0; phase < 14; phase++) {
                     bool vertical = phase >= 6 && phase <= 9;
                     bool lobby = phase == 10;
-                    bool gameClip = phase >= 11;
+                    bool gameClip = phase == 11 || phase == 12;
+                    bool onset = phase == 13;
                     var eventId = phase == 11 ? WorldSound.PredatorCall : WorldSound.HarpoonWake;
                     var referenceClip = gameClip ? Resources.Load<WorldSoundBank>("WorldSoundBank").Find(eventId).clip : worldMarker;
                     bool wet = phase == 1 || phase == 3 || phase == 5 || phase == 7 || phase == 9 || phase == 12;
                     bool sfx = phase == 2 || phase == 3 || phase == 8 || phase == 9 || gameClip;
                     bool wall = phase == 4, load = phase == 5;
                     var origin = ReferenceEye(wet, wall, out var axis);
-                    if (lobby) {
+                    if (lobby || onset) {
                         voices[0].Dispose();
-                        voices[0] = new VoicePlayback(anchors[0].transform, false, ui.audio.VoiceGroup, 3, 35);
+                        voices[0] = new VoicePlayback(anchors[0].transform, onset, ui.audio.VoiceGroup, 3, 35);
                         pcmSlots = anchors[0].GetComponentsInChildren<AudioSource>();
                         // Index 0 is the settings source; the remaining three play the scheduled clips.
                     }
                     ui.audio.mixer.SetFloat("EffectsVolume", sfx || load ? 0 : -80);
-                    int poses = lobby || vertical || gameClip ? 2 : wall || load ? 1 : 13;
+                    int poses = lobby || vertical || gameClip ? 2 : wall || load || onset ? 1 : 13;
                     for (int pose = 0; pose < poses; pose++) {
                         if (vertical) {
                             axis = pose == 0 ? Vector3.up : Vector3.down;
@@ -139,6 +140,8 @@ namespace Raid
                         var point = origin + axis * 3;
                         if (gameClip) pool.Silence();
                         int captureFrames = gameClip ? 30 : measure;
+                        int sinceInjection = 0, firstSignal = -1;
+                        float quietPeak = 0;
                         for (int frame = 0; frame < settle + captureFrames; frame++) {
                             if (!rendering || !LocalOnly(ui)) throw new InvalidOperationException("Lost local render scope");
                             player.Teleport(origin - Vector3.up * .6f);
@@ -157,7 +160,9 @@ namespace Raid
                             int speakers = load ? 3 : sfx ? 0 : 1;
                             for (int i = 0; i < speakers; i++) {
                                 anchors[i].transform.position = origin + Quaternion.AngleAxis(i * 90, Vector3.up) * axis * 3 - Vector3.up * .6f;
-                                if (vertical || lobby) {
+                                if (onset) {
+                                    if (frame >= settle && (frame - settle) % 2 == 0) voices[i].WriteQaPcm(fullPacket);
+                                } else if (vertical || lobby) {
                                     if (frame == 0) voices[i].WriteQaPcm(fullPacket);
                                     if (frame % 2 == 0) voices[i].WriteQaPcm(fullPacket);
                                 } else voices[i].WriteQaPcm(pcm);
@@ -176,6 +181,14 @@ namespace Raid
                             long t = Stopwatch.GetTimestamp();
                             if (!AudioRenderer.Render(block)) throw new IOException("Failed stereo render");
                             double us = (Stopwatch.GetTimestamp() - t) * 1e6 / Stopwatch.Frequency;
+                            if (onset) {
+                                for (int j = 0; j < block.Length; j++) {
+                                    float amplitude = Mathf.Abs(block[j]);
+                                    if (frame >= 6 && frame < settle) quietPeak = Mathf.Max(quietPeak, amplitude);
+                                    if (frame >= settle && firstSignal < 0 && amplitude > .0001f) firstSignal = sinceInjection + j / 2;
+                                }
+                                if (frame >= settle) sinceInjection += n;
+                            }
                             if (frame >= settle && n > 0) {
                                 long offset = raw.BaseStream.Position / 4;
                                 for (int j = 0; j < block.Length; j++) {
@@ -186,9 +199,14 @@ namespace Raid
                                 var src = sfx ? active : pcmSlots[1];
                                 float gain = src.volume, cutoff = src.GetComponent<AudioLowPassFilter>().cutoffFrequency;
                                 log.WriteLine(FormattableString.Invariant(
-                                    $"{(wet ? "water" : wall ? "dry-wall" : "dry")},{(gameClip ? eventId.ToString() : lobby ? "lobby2d" : load ? "load" : sfx ? "sfx" : "pcm")},{(vertical ? 13 + pose : pose)},{frame-settle},{offset},{n},{Vector3.Distance(listener.position,point):F3},{Vector3.Angle(listener.forward,point-listener.position):F2},{WorldAcoustics.Obstructed(listener.position,point,spatialHits)},{WorldAcoustics.Wetness(listener.position):F2},{WorldAcoustics.Wetness(point):F2},{gain:F4},{cutoff:F0},{src.spatialize},{src.isVirtual},{voices[0].Underruns},{us:F2},{Time.unscaledDeltaTime*1000:F3},{Vector3.Distance(eye.position,listener.position):F3},{Quaternion.Angle(eye.rotation,listener.rotation):F3},{pool.ActiveCount}"));
+                                    $"{(wet ? "water" : wall ? "dry-wall" : "dry")},{(onset ? "onset" : gameClip ? eventId.ToString() : lobby ? "lobby2d" : load ? "load" : sfx ? "sfx" : "pcm")},{(vertical ? 13 + pose : pose)},{frame-settle},{offset},{n},{Vector3.Distance(listener.position,point):F3},{Vector3.Angle(listener.forward,point-listener.position):F2},{WorldAcoustics.Obstructed(listener.position,point,spatialHits)},{WorldAcoustics.Wetness(listener.position):F2},{WorldAcoustics.Wetness(point):F2},{gain:F4},{cutoff:F0},{src.spatialize},{src.isVirtual},{voices[0].Underruns},{us:F2},{Time.unscaledDeltaTime*1000:F3},{Vector3.Distance(eye.position,listener.position):F3},{Quaternion.Angle(eye.rotation,listener.rotation):F3},{pool.ActiveCount}"));
                             }
                             await Awaitable.NextFrameAsync();
+                        }
+                        if (onset) {
+                            if (quietPeak > .0001f || firstSignal < 0) throw new InvalidOperationException("No isolated PCM onset");
+                            File.WriteAllText(Path.Combine(folder,"onset.txt"), FormattableString.Invariant($"rate={sampleRate} frames={firstSignal} quietPeak={quietPeak:R}"));
+                            UnityEngine.Debug.Log("Spatial trial " + voices[0].OutputMetrics(listener));
                         }
                     }
                 }
