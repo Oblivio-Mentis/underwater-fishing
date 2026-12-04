@@ -116,6 +116,14 @@ namespace Raid
                 eye = player.GetComponentInChildren<Camera>();
                 tool = player.GetComponent<HarpoonTool>();
                 role = "owner-" + player.OwnerId;
+                int latencyMs = Mathf.Clamp(int.Parse(Arg(args, "-raid-trial-latency", "0")), 0, 400);
+                if (latencyMs > 0)
+                {
+                    var simulator = director.NetworkManager.TransportManager.LatencySimulator;
+                    simulator.SetLatency(latencyMs);
+                    simulator.SetEnabled(true);
+                    Event($"outgoing simulated latency {simulator.GetLatency()} ms");
+                }
                 hud = FindAnyObjectByType<HudWarnings>(FindObjectsInactive.Include);
                 if (UiRoot.Instance.Page == UiPage.Pause) UiRoot.Instance.ShowPage(UiPage.None);
                 mouse = InputSystem.AddDevice<Mouse>("PredatorTrialMouse");
