@@ -52,6 +52,7 @@ Shader "RAID/Nereid Reef"
             #pragma fragment frag
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Assets/_Game/Materials/FacetNormal.hlsl"
             #include "Assets/_Game/Threats/Resources/RemoraStretch.hlsl"
@@ -106,8 +107,8 @@ Shader "RAID/Nereid Reef"
                 // Keep the clean direct highlights in the centre of each beam.
                 return max(total,floorReturn*sediment);
             }
-            struct Input {float3 pos:POSITION;float3 norm:NORMAL;half4 color:COLOR;float2 bladeFlex:TEXCOORD3;};
-            struct Vary {float4 clip:SV_POSITION;float3 pos:TEXCOORD0;half4 norm:TEXCOORD1;half4 color:COLOR;float3 local:TEXCOORD2;};
+            struct Input {float3 pos:POSITION;float3 norm:NORMAL;half4 color:COLOR;float2 sandCover:TEXCOORD2;float2 bladeFlex:TEXCOORD3;};
+            struct Vary {float4 clip:SV_POSITION;float3 pos:TEXCOORD0;half4 norm:TEXCOORD1;half4 color:COLOR;float4 local:TEXCOORD2;};
             Vary vert(Input v)
             {
                 Vary o;o.pos=StretchRemora(TransformObjectToWorld(v.pos),_RemoraJaw,_RemoraForward.xyz,_RemoraPull.xyz);
@@ -126,7 +127,7 @@ Shader "RAID/Nereid Reef"
                 // Bright violet is confined to terminal buds. Fittings and other pigments stay dark.
                 o.color.a=smoothstep(.35,.443,v.color.b)*smoothstep(.03,.074,v.color.b-v.color.r)
                     *smoothstep(.08,.15,v.color.b-v.color.g);
-                o.local=v.pos;return o;
+                o.local=float4(v.pos,v.sandCover.x);return o;
             }
             float2 jitter(float2 v)
             {
@@ -139,18 +140,6 @@ Shader "RAID/Nereid Reef"
                 f=f*f*(3-2*f);
                 return lerp(lerp(jitter(i).x,jitter(i+float2(1,0)).x,f.x),lerp(jitter(i+float2(0,1)).x,jitter(i+1).x,f.x),f.y);
             }
-            half caustic(float2 p,float time)
-            {
-                // Crossing swells intermittently focus short ripples inside a broader pool of light.
-                // Subpixel waves disappear rather than leaving a high-contrast traced network.
-                float2 q=p+.32*sin(p.yx*.81+float2(time*.29,-time*.23));
-                float phase=dot(q,float2(2.28,1.45))+.51*sin(q.y*1.42)+time*.62;
-                float crossPhase=dot(q,float2(-1.06,2.52))+.62*sin(q.x*1.27)-time*.41;
-                float focus=smoothstep(-.20,.86,sin(crossPhase));
-                float fold=smoothstep(.22,.96,cos(phase));
-                float resolved=1.-smoothstep(.38,1.8,fwidth(phase));
-                return (.25+.75*fold)*focus*resolved;
-            }
             half4 frag(Vary i):SV_Target
             {
                 float time=_Time.y*.36;
@@ -161,7 +150,7 @@ Shader "RAID/Nereid Reef"
                 half3 smoothN = SafeNormalize(i.norm.xyz);
                 // Only loose sediment gets soft shading. Exposed steep faces retain the
                 // limestone planes; small foliage uses the curves of its authored mesh.
-                half terraceSand = _GeneratedShelf * (1.-_Rift) * i.norm.w;
+                half terraceSand = _GeneratedShelf * (1.-_Rift) * max(i.norm.w, i.local.w);
                 half looseSand = _Sand * max(smoothstep(.44h, .83h, smoothN.y), terraceSand);
                 half organic = max(_Hide * .76h, 1.0h - saturate(abs(_CoastRangeGroup - 1.0h)));
                 half3 n = SafeNormalize(lerp(facet, smoothN, max(looseSand, organic)));
@@ -271,15 +260,6 @@ Shader "RAID/Nereid Reef"
                     // It only reaches the shelf while the sun is strong, so dusk, night
                     // and the raid's blackout leave the sand without a moving light net.
                     half sunPower=smoothstep(.10,.55,NereidLuminance(key.color))*daylight;
-                    if (_SandLightWaves > 0)
-                    {
-                        half shelf = smoothstep(-78.,-26.,i.pos.y) * smoothstep(.60,.91,n.y);
-                        half skylight = smoothstep(.025,.16,NereidLuminance(key.color))
-                            * saturate(1.-_NereidWaterLight.y) * key.shadowAttenuation;
-                        half waves = caustic(projected*float2(.87,1.21),time);
-                        rgb += base * half3(.40,.43,.38) * waves * shelf * skylight
-                            * smoothstep(.20,.80,max(litPool,field)) * _SandLightWaves * (1.-smoothstep(25.,57.,d));
-                    }
                     if (patch*_NereidGardenSunlight>.006 && (_GeneratedShelf<.5 || _Sand<.5))
                         rgb+=base*half3(.94,1.14,.86)*NereidSunFolds(sunFoot,_Time.y)*patch*shaft*sunPower*_NereidGardenSunlight;
                     half reach=lerp(smoothstep(-30.,-12.,i.pos.y),smoothstep(-52.,-17.,i.pos.y),_GeneratedShelf)*sunPower*(1-smoothstep(38.,70.,d));
@@ -287,7 +267,18 @@ Shader "RAID/Nereid Reef"
                     // the old surface pools now only vary its strength across the shelf.
                     half receiver=lerp(lerp(.55,1.,saturate(_Sand+_StoneArch+_BasaltLayers)),.45,saturate(_Hide));
                     half pool=lerp(.55,1.,saturate(litPool+patch));
-                    if(reach*shaft>.004 && (_GeneratedShelf<.5 || _Sand<.5))
+                    if (_GeneratedShelf>.5 && _Sand>.5)
+                    {
+                        // Loose sediment shares the hull's world-space wave front. The UV2 mask
+                        // admits only the roof when the receiver is a mixed limestone chunk.
+                        half sandReceiver = _CoastRangeGroup < .5 ? 1 : i.local.w;
+                        half direct = NereidCausticSun(key.color,key.shadowAttenuation);
+                        half gain = sandReceiver * _SandLightWaves * (1.-rift) * (1.-_NereidWaterLight.w)
+                            * (1.-_NereidWaterLight.y) * (1.-smoothstep(34.,68.,d));
+                        UNITY_BRANCH if (direct * gain > .001 && dot(n,NereidSunUp()) > .05/1.3)
+                            rgb += base * NereidCausticLight(i.pos,n,_Time.y,direct) * gain;
+                    }
+                    else if(reach*shaft>.004)
                         rgb+=base*half3(2.9,2.8,2.15)*NereidCaustics(i.pos,n,_Time.y)*shaft*reach*receiver*pool*saturate(1-.58*NereidBeam(i.pos));
                 }
                 else

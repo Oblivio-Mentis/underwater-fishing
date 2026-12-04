@@ -45,8 +45,8 @@ namespace Raid.Nereid
                 fixtures.gameObject.AddComponent<NereidWorkLightBank>().sources = new[] { beams[0], beams[1], beams[2] };
             BuildWaterBeams();
             var cargo=beams[0];
-            cargo.shadows=LightShadows.Hard;cargo.shadowNearPlane=.23f;cargo.shadowNormalBias=.18f;
-            cargo.GetUniversalAdditionalLightData().additionalLightsShadowResolutionTier=UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierLow;
+            cargo.shadows=LightShadows.Soft;cargo.shadowNearPlane=.23f;cargo.shadowNormalBias=.18f;
+            cargo.GetUniversalAdditionalLightData().additionalLightsShadowResolutionTier=UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierMedium;
             BuildHullGuides();
             beams[3]=Fixture("Outer hatch wall wash",new Vector3(11.54f,2.02f,-15.49f),transform.TransformPoint(new Vector3(10.30f,.55f,-13.71f)),
                 NereidPracticalBeam.WorkLightColour,workGlass,225,11.5f,52,88);

@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Raid.UI
 {
@@ -45,12 +47,51 @@ namespace Raid.UI
             }else Screen.SetResolution(value.resolutionWidth,value.resolutionHeight,mode);
 #endif
         }
-        public static void Quality(UiSettings value)
+    }
+
+    // Only the active quality slot is overridden. Retain the authored asset so "По пресету",
+    // preset changes and leaving Play Mode can restore it without modifying project assets.
+    internal sealed class SettingsGraphics
+    {
+        RenderPipelineAsset original;
+        UniversalRenderPipelineAsset custom;
+        int detail, slot;
+
+        internal void Apply(UiSettings value)
         {
             string target=value.quality switch { 0=>"PC Low", 1=>"PC Medium", _=>"PC" };
             int index=System.Array.IndexOf(QualitySettings.names,target);
+            if (custom && (detail != value.shadowQuality || slot != index || QualitySettings.renderPipeline != custom))
+                Restore();
             if(index>=0 && index!=QualitySettings.GetQualityLevel()) QualitySettings.SetQualityLevel(index,true);
             QualitySettings.vSyncCount=value.vsync ? 1 : 0;
+            if (custom || value.shadowQuality == 0 ||
+                GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset profile) return;
+            slot = QualitySettings.GetQualityLevel();
+            detail = value.shadowQuality;
+            original = QualitySettings.renderPipeline;
+            custom = Object.Instantiate(profile);
+            custom.name = profile.name + " (shadow override)";
+            custom.hideFlags = HideFlags.DontSave;
+            (int atlas, int cascades, float distance) = detail switch {
+                1 => (1024, 1, 24f), 2 => (2048, 2, 36f), _ => (4096, 4, 50f)
+            };
+            custom.mainLightShadowmapResolution = atlas;
+            custom.additionalLightsShadowmapResolution = atlas;
+            custom.shadowCascadeCount = cascades;
+            custom.shadowDistance = distance;
+            QualitySettings.renderPipeline = custom;
+        }
+
+        internal void Restore()
+        {
+            if (!custom) return;
+            if (QualitySettings.renderPipeline == custom) QualitySettings.renderPipeline = original;
+            else if (QualitySettings.GetRenderPipelineAssetAt(slot) == custom)
+                QualitySettings.ForEach((index, _) => { if (index == slot) QualitySettings.renderPipeline = original; });
+            Object.Destroy(custom);
+            custom = null;
+            original = null;
         }
     }
 }
