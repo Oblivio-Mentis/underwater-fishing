@@ -262,7 +262,12 @@ namespace Raid
         {
             Vector3 socket;
             Quaternion grip;
-            if(actor.FaceGripPose)actor.FaceGripWrist(avatar,side,brace,eye,out socket,out grip);
+            if(actor.FaceGripPose)
+            {
+                var arm=arms[side<0?0:1];
+                float reach=arm.UpperLength+arm.ForearmLength+avatar.shoulderTravel-.002f;
+                actor.FaceGripWrist(avatar,side,brace,eye,out socket,out grip,reach);
+            }
             else
             {
                 float strain=Mathf.Sin(Time.time*10.5f+side*.85f);

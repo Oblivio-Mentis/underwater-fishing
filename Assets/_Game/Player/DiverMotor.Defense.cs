@@ -244,19 +244,35 @@ namespace Raid
 
         // Use the glove's palm pad as the contact, with fingers pointing out along
         // the gum. The rigs have different wrist bind frames and different hand sizes.
-        internal void FaceGripWrist(DiverAvatarRig rig,int side,float brace,Camera eye,out Vector3 wrist,out Quaternion rotation)
+        internal void FaceGripWrist(DiverAvatarRig rig,int side,float brace,Camera eye,out Vector3 wrist,out Quaternion rotation,
+            float armReach=0)
         {
             float beat=Time.time*5.7f+OwnerId*.53f+(side<0?0:Mathf.PI);
             float pull=Mathf.SmoothStep(0,1,.5f+.5f*Mathf.Sin(beat));
             float effort=(.65f+.35f*brace)*pull;
-            float depth=.238f-.025f*effort;
+            // The camera rig is larger than the crew rig. Place its palm farther
+            // along the same sight line so the whole cuff fits under the cheek.
+            float depth=eye?.408f-.022f*effort:.238f-.025f*effort;
             float halfHeight=depth*(eye?Mathf.Tan(eye.fieldOfView*.5f*Mathf.Deg2Rad):.8391f);
             float halfWidth=halfHeight*(eye?eye.aspect:16f/9f);
-            var contact=new Vector3(side*halfWidth*(.64f+.079f*effort),
-                -halfHeight*(.31f+.056f*Mathf.Cos(beat)),depth);
+            var contact=new Vector3(side*halfWidth*((eye?.605f:.64f)+.079f*effort),
+                -halfHeight*((eye?.39f:.31f)+.056f*Mathf.Cos(beat)),depth);
             var normal=new Vector3(side*(.20f+.26f*effort),-.12f,1);
             var fingers=new Vector3(side,.38f+.25f*effort,0);
             rig.Arm(side<0?0:1).PlacePalm(contact,Quaternion.LookRotation(normal,fingers),out wrist,out rotation);
+            if(!eye)return;
+            // At wide aspect ratios, bring the pad in along its screen ray until the
+            // wrist enters the arm's reach sphere. Its contact on the gum stays put.
+            var shoulder=rig.shoulderOrigin;
+            shoulder.x*=side;
+            var delta=wrist-shoulder;
+            float excess=delta.sqrMagnitude-armReach*armReach;
+            if(excess>0)
+            {
+                var ray=contact.normalized;
+                float along=Vector3.Dot(delta,ray);
+                wrist-=ray*Mathf.Max(0,along-Mathf.Sqrt(Mathf.Max(0,along*along-excess)));
+            }
         }
 
         internal static void RaidStruggleTorso(float brace,float kick,out Vector3 offset,out Quaternion pose)

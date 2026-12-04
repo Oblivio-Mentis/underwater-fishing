@@ -629,7 +629,7 @@ namespace Raid
             var cameraOwner=UI.UiRoot.Instance?.Context?.Player;
             var subject=cameraOwner && cameraOwner.IsDead?cameraOwner.Spectating:cameraOwner;
             bool nearEye=subject && actor.ocean && actor.victim==subject.OwnerId && subject.RemoraOnFace;
-            view.faceClearance=Mathf.MoveTowards(view.faceClearance,nearEye?.50f:0,Time.unscaledDeltaTime*1.25f);
+            view.faceClearance=Mathf.MoveTowards(view.faceClearance,nearEye?1.28f:0,Time.unscaledDeltaTime*3.2f);
             bool attached=actor.shieldAttached || actor.ocean && actor.victim>=0;
             view.peelGlow=Mathf.Lerp(view.peelGlow,attached?actor.remoraPeel:0,blend);
             Vector3 point=stretch.Point(grip);

@@ -23,7 +23,7 @@ namespace Raid
             // work in front of this plane while the outside water falls behind it.
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = eye;
-            canvas.planeDistance = .30f;
+            canvas.planeDistance = .65f;
             canvas.sortingOrder = -40;
             var graphic = new GameObject("Jaw and teeth", typeof(RectTransform)).AddComponent<RemoraMouthView>();
             var rect = graphic.rectTransform;
