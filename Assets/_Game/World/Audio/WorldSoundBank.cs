@@ -31,6 +31,8 @@ namespace Raid
             [Range(0, 255)] public int priority = 128;
             [Range(1, 12)] public int instances = 2;
             public bool loop, occlusion = true;
+            [Tooltip("Apply the same directional hearing cues as crew speech to this vocalization.")]
+            public bool directionalVoice;
         }
 
         public AudioMixerGroup effects;
@@ -44,6 +46,10 @@ namespace Raid
         [Range(0, 1)] public float closeVoiceGain = .90f, farVoiceGain = .63f;
         [Range(1000, 20000)] public float closeVoiceCutoff = 7800f, farVoiceCutoff = 3300f;
         [Min(.05f)] public float voiceTransitionSeconds = .22f;
+        [Header("Crew and creature voice localization")]
+        [Range(0f, 6f)] public float voiceEarContrastDb = 3.5f;
+        [Range(0f, 6f)] public float voiceRearPresenceDb = 3.5f;
+        [Range(0f, 6f)] public float voiceElevationColourDb = 3f;
         public Cue[] cues;
 
         internal void VoiceBarrier(float distance, float far, out float gain, out float cutoff)

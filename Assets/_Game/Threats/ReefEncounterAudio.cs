@@ -31,7 +31,7 @@ namespace Raid
                 else if (hasSnapshot && !active && Time.time >= callAt &&
                     (diver.transform.position - position).sqrMagnitude > 36)
                 {
-                    sounds.Shot(WorldSound.PredatorCall, position, profile.reefVolume, profile.farCall);
+                    sounds.Shot(WorldSound.PredatorCall, position, profile.reefVolume, profile.farCall, body);
                     callAt = Time.time + 19 + Mathf.Repeat(position.z, 13);
                 }
             }

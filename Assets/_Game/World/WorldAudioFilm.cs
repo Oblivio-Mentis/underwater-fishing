@@ -48,6 +48,7 @@ namespace Raid
             driver.folder = output;
             driver.sceneFilm = Array.IndexOf(args, "-raid-acoustics-film") >= 0;
             driver.peerMedium = peerTrial ? medium : null;
+            driver.peerSpeech = peerTrial && Array.IndexOf(args, "-raid-spatial-talker") >= 0;
             if (peerTrial && host) driver.HoldPeerPosition();
             else if (Array.IndexOf(args, "-raid-spatial-trial") >= 0) driver.MeasureSpatial();
             else driver.Record();

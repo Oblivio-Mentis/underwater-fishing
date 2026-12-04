@@ -13,12 +13,14 @@ namespace Raid
             internal AudioSource source;
             internal AudioClip clip;
             internal AudioLowPassFilter filter;
+            internal VoiceDirectionFilter direction;
             internal double until;
         }
 
         readonly Slot[] slots = new Slot[3];
         AudioSource settings;
         AudioLowPassFilter lowpass;
+        WorldSoundBank acoustics;
         VoicePcm pcm;
         float[] samples;
         int rate;
@@ -39,12 +41,13 @@ namespace Raid
 #endif
         internal int BlockFrames => samples?.Length ?? 0;
 
-        internal void Bind(VoicePcm buffer, int outputRate)
+        internal void Bind(VoicePcm buffer, int outputRate, WorldSoundBank spatialAcoustics = null)
         {
             settings = GetComponent<AudioSource>();
             settings.playOnAwake = false;
             lowpass = GetComponent<AudioLowPassFilter>();
             rate = outputRate;
+            acoustics = spatialAcoustics;
             pcm = buffer;
             samples = new float[Math.Max(1, rate / 25)];
             for (int i = 0; i < slots.Length; i++)
@@ -65,7 +68,8 @@ namespace Raid
                 source.clip = clip;
                 slots[i] = new Slot {
                     source = source, clip = clip,
-                    filter = lowpass ? child.AddComponent<AudioLowPassFilter>() : null
+                    filter = lowpass ? child.AddComponent<AudioLowPassFilter>() : null,
+                    direction = acoustics ? child.AddComponent<VoiceDirectionFilter>() : null
                 };
             }
         }
@@ -76,12 +80,22 @@ namespace Raid
             if (!settings || !settings.isActiveAndEnabled) { StopSlots(); pcm.Clear(); return; }
             double clock = AudioSettings.dspTime;
             double seconds = (double)samples.Length / rate;
+            var response = acoustics
+                ? VoiceDirectionFilter.Response(UI.UiRoot.Instance?.Audio?.HearingPoint, transform.position, acoustics)
+                : default;
             foreach (var slot in slots)
             {
                 var target = slot.source;
-                if (target.spatialize != settings.spatialize) target.spatialize = settings.spatialize;
-                if (target.spatializePostEffects != settings.spatializePostEffects)
-                    target.spatializePostEffects = settings.spatializePostEffects;
+                if (target.spatialize != settings.spatialize)
+                    target.spatialize = settings.spatialize;
+                // The voice filter works on the left and right output of the spatializer.
+                bool postEffects = !slot.direction && settings.spatializePostEffects;
+                if (target.spatializePostEffects != postEffects) target.spatializePostEffects = postEffects;
+                if (slot.direction)
+                {
+                    slot.direction.SetResponse(response, rate);
+                    slot.direction.UpdateInterpolation(target);
+                }
                 target.volume = settings.volume;
                 target.mute = settings.mute;
                 target.spatialBlend = settings.spatialBlend;

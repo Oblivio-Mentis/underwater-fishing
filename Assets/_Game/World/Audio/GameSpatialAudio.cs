@@ -25,11 +25,12 @@ namespace Raid
 #endif
         }
 
-        internal static void Apply(AudioSource source, float spatialBlend)
+        internal static void Apply(AudioSource source, float spatialBlend, bool beforeFilters = false)
         {
             bool hrtf = Available && spatialBlend > 0;
             if (source.spatialBlend != spatialBlend) source.spatialBlend = spatialBlend;
-            if (source.spatializePostEffects != hrtf) source.spatializePostEffects = hrtf;
+            bool afterFilters = hrtf && !beforeFilters;
+            if (source.spatializePostEffects != afterFilters) source.spatializePostEffects = afterFilters;
             if (source.spatialize != hrtf) source.spatialize = hrtf;
         }
 

@@ -49,7 +49,7 @@ namespace Raid
             source.dopplerLevel=0;source.spread=0;
             source.minDistance=near;source.maxDistance=far;source.priority=40;
             source.rolloffMode=AudioRolloffMode.Linear;
-            dsp.Bind(pcm,outputRate);
+            dsp.Bind(pcm,outputRate, spatial ? acoustics : null);
         }
         internal void Push(uint seq,byte[] buffer,int length,double now) =>
             jitter.Push(seq,buffer,VoicePacket.Header,length,now);

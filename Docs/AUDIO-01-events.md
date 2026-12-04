@@ -15,7 +15,7 @@
 | PredatorWash | Сталкер, движение | Threats/ReefEncounterAudio.Present | 3D Loop | 16 | 96 | READY | bodyWash |
 | PredatorRush | Сталкер, преследование | ReefEncounterAudio, переход Pursuit | 3D OneShot | 29 | 60 | READY | rushingWater |
 | PredatorBite | Сталкер, укус | ReefEncounterAudio, BiteSequence | 3D OneShot | 29 | 46 | READY | jawImpact |
-| PredatorCall | Сталкер, дальний зов | ReefEncounterAudio, таймер патруля; ThreatDirector.OceanTactics.OceanGrowlObservers, предупреждение в позиции атакующего | 3D OneShot | 29 | 110 | READY | farCall |
+| PredatorCall | Зов и предупредительный рык хищника | ReefEncounterAudio и ThreatDirector.OceanTactics.OceanGrowlObservers. Рык следует за хищником. Одновременно слышны до трёх источников | 3D OneShot | 29 | 80 | READY | farCall |
 | Winch | Лебёдка, подмотка | Fishing/HarpoonTool, флаг активной подмотки | 3D Loop | 17 | 118 | NEED CLIP | — |
 | GoshaSwim | Гоша, плавание | Nereid/GoshaView, видимая модель в воде | 3D Loop | 10 | 170 | READY | bodyWash |
 | GearWake | Снасти, вытеснение воды | Systems/RaidWorld.Inventions.Active.AnnounceRigPulse, cue 2 | 3D OneShot | 15 | 145 | READY | rushingWater |

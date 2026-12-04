@@ -98,6 +98,13 @@ namespace Raid
                 ui.audio.mixer.SetFloat("UiVolume", -80);
                 var samples = new float[sampleRate / SpatialFps];
                 var pcm = new byte[samples.Length * 2];
+                byte[] speech = null;
+                if (peerSpeech)
+                {
+                    speech = File.ReadAllBytes(Path.Combine(folder, "speech.s16le"));
+                    if (speech.Length < pcm.Length || speech.Length % pcm.Length != 0)
+                        throw new InvalidDataException("Expected 48 kHz mono PCM16 in whole 20 ms frames.");
+                }
                 uint seed = 41;
                 for (int i = 0; i < samples.Length; i++) {
                     seed = unchecked(seed * 1664525u + 1013904223u);
@@ -112,6 +119,14 @@ namespace Raid
                 var parents = new AudioSource[3];
                 for (int i = 0; i < 3; i++) {
                     anchors[i] = new GameObject("PCM reference " + i);
+                    if (peerSpeech && i == 0)
+                    {
+                        DiverMotor speaker = null;
+                        foreach (var member in DiverMotor.VisibleCrew)
+                            if (member && !member.IsOwner) speaker = member;
+                        if (!speaker) throw new InvalidOperationException("Replicated speaker missing");
+                        anchors[i].transform.SetParent(speaker.transform, false);
+                    }
                     voices[i] = new VoicePlayback(anchors[i].transform, true, ui.audio.VoiceGroup, 3, 35);
                     parents[i] = anchors[i].GetComponentInChildren<AudioSource>();
                 }
@@ -126,6 +141,7 @@ namespace Raid
                 log.WriteLine("medium,path,pose,frame,start,frames,distance,angle,wall,listenerWet,sourceWet,gain,cutoff,spatial,virtual,underruns,renderUs,frameMs,listenerError,listenerAngle,activePool");
                 var output = new byte[16384];
                 for (int phase = 0; phase < 14; phase++) {
+                    if (peerSpeech && phase != (peerMedium == "water" ? 1 : 0)) continue;
                     // On the independent client only the server moves the listener. Sweep a fixed
                     // source, then present both real game clips in front and behind that listener.
                     if (peerMedium != null && phase != 11 && phase != 12 &&
@@ -149,15 +165,18 @@ namespace Raid
                         // Index 0 is the settings source; the remaining three play the scheduled clips.
                     }
                     ui.audio.mixer.SetFloat("EffectsVolume", sfx || load ? 0 : -80);
-                    int poses = lobby || vertical || gameClip ? 2 : wall || load || onset ? 1 : 13;
+                    int poses = phase == 11 ? 11 : lobby || vertical || gameClip ? 2 : wall || load || onset ? 1 : 13;
                     for (int pose = 0; pose < poses; pose++) {
                         if (vertical) {
                             axis = pose == 0 ? Vector3.up : Vector3.down;
                             origin = VerticalEye(wet, axis);
                         }
                         var point = origin + axis * 3;
+                        bool movingCall = phase == 11 && pose == 10;
+                        bool verticalCall = phase == 11 && (pose == 8 || pose == 9);
+                        if (verticalCall) point = origin + (pose == 8 ? Vector3.up : Vector3.down) * 3;
                         if (gameClip) pool.Silence();
-                        int captureFrames = gameClip ? 30 : measure;
+                        int captureFrames = phase == 11 ? 105 : gameClip ? 30 : measure;
                         int sinceInjection = 0, firstSignal = -1;
                         float quietPeak = 0;
                         for (int frame = 0; frame < settle + captureFrames; frame++) {
@@ -168,16 +187,31 @@ namespace Raid
                             Vector3 look = pose == 8 ? -Vector3.up : pose == 9 ? Vector3.up : Quaternion.AngleAxis(yaw, Vector3.up) * axis;
                             if (pose == 12) look = Quaternion.AngleAxis(-(frame-settle) * 360f / measure, Vector3.up) * axis;
                             if (vertical) look = NereidVessel.Active.transform.forward;
-                            if (lobby || gameClip) look = pose == 0 ? axis : -axis;
+                            if (lobby || phase == 12) look = pose == 0 ? axis : -axis;
+                            if (verticalCall) look = axis;
+                            if (movingCall) {
+                                float progress = Mathf.Clamp01((frame - settle) / (float)(captureFrames - 1));
+                                point = origin + Quaternion.AngleAxis(Mathf.Lerp(-90f, 90f, progress), Vector3.up) * axis * 3;
+                                look = axis;
+                            }
                             player.LookAtConsole(origin + look * 5);
                             marker.transform.position = point;
                             if (gameClip) {
-                                if (frame == 0) pool.Shot(eventId, point);
+                                if (frame == 0) pool.Shot(eventId, point, follow: movingCall ? marker.transform : null);
                             } else if (sfx || load) pool.Loop(WorldSound.Winch, marker.transform, 1, worldMarker);
                             if (load && frame % 20 == 0) pool.Shot(WorldSound.PredatorBite, point);
                             int speakers = load ? 3 : sfx ? 0 : 1;
                             for (int i = 0; i < speakers; i++) {
-                                anchors[i].transform.position = origin + Quaternion.AngleAxis(i * 90, Vector3.up) * axis * 3 - Vector3.up * .6f;
+                                if (peerSpeech && i == 0)
+                                {
+                                    if (Vector3.Distance(anchors[i].transform.position + Vector3.up * .6f, point) > .3f)
+                                        throw new InvalidOperationException("Replicated speaker moved off the reference position");
+                                    int segments = speech.Length / pcm.Length;
+                                    int segment = (frame - settle) % segments;
+                                    if (segment < 0) segment += segments;
+                                    Buffer.BlockCopy(speech, segment * pcm.Length, pcm, 0, pcm.Length);
+                                }
+                                else anchors[i].transform.position = origin + Quaternion.AngleAxis(i * 90, Vector3.up) * axis * 3 - Vector3.up * .6f;
                                 if (onset) {
                                     if (frame >= settle && (frame - settle) % 2 == 0) voices[i].WriteQaPcm(fullPacket);
                                 } else if (vertical || lobby) {
@@ -194,6 +228,8 @@ namespace Raid
                                 src.mute = !load && src.clip != referenceClip;
                             }
                             if (sfx && !active) throw new InvalidOperationException("Pool reference missing");
+                            if (movingCall && Vector3.Distance(active.transform.position, point) > .02f)
+                                throw new InvalidOperationException("Predator voice did not follow its moving source");
                             int n = AudioRenderer.GetSampleCountForCaptureFrame();
                             using var block = new NativeArray<float>(2 * n, Allocator.Temp);
                             long t = Stopwatch.GetTimestamp();

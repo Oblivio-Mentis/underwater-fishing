@@ -26,6 +26,9 @@ MonoBehaviour:
   closeVoiceCutoff: 7800
   farVoiceCutoff: 3300
   voiceTransitionSeconds: 0.22
+  voiceEarContrastDb: 3.5
+  voiceRearPresenceDb: 3.5
+  voiceElevationColourDb: 3
   cues:
   - id: 0
     clip: {fileID: 8300000, guid: fccb7f96f1d444cab1d00d194c29f684, type: 3}
@@ -127,14 +130,15 @@ MonoBehaviour:
     loop: 0
     occlusion: 1
   - id: 9
+    directionalVoice: 1
     clip: {fileID: 8300000, guid: a8debc3a03784c729890cef318b976aa, type: 3}
     gain: 0.63
     spatialBlend: 1
     pitch: {x: 1, y: 1}
     near: 2
     far: 29
-    priority: 110
-    instances: 1
+    priority: 80
+    instances: 3
     loop: 0
     occlusion: 1
   - id: 10
@@ -402,6 +406,7 @@ MonoBehaviour:
     loop: 1
     occlusion: 1
   - id: 34
+    directionalVoice: 1
     clip: {fileID: 0}
     gain: 0.35
     spatialBlend: 1
@@ -413,6 +418,7 @@ MonoBehaviour:
     loop: 0
     occlusion: 1
   - id: 35
+    directionalVoice: 1
     clip: {fileID: 0}
     gain: 0.35
     spatialBlend: 1

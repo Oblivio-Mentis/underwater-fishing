@@ -13,6 +13,7 @@ namespace Raid
             public AudioSource source;
             public AudioLowPassFilter filter;
             public AudioEchoFilter reflection;
+            public VoiceDirectionFilter direction;
             public Transform anchor;
             public WorldSoundBank.Cue cue;
             public float weight, envelope, barrierGain, cutoff, wetMix, nextProbe;
@@ -69,12 +70,12 @@ namespace Raid
             return pool;
         }
 
-        internal void Shot(WorldSound id, Vector3 position, float weight = 1f, AudioClip clip = null)
+        internal void Shot(WorldSound id, Vector3 position, float weight = 1f, AudioClip clip = null, Transform follow = null)
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             ShotRequests[(int)id]++;
 #endif
-            Request(id, position, null, weight, clip, false);
+            Request(id, follow ? follow.position : position, follow, weight, clip, false);
         }
 
         internal void Loop(WorldSound id, Transform anchor, float weight, AudioClip clip = null)
@@ -137,7 +138,10 @@ namespace Raid
             source.transform.position = position;
             source.clip = clip;
             source.loop = loop;
-            GameSpatialAudio.Apply(source, cue.spatialBlend);
+            if (cue.directionalVoice && !slot.direction)
+                slot.direction = source.gameObject.AddComponent<VoiceDirectionFilter>();
+            if (slot.direction) slot.direction.enabled = cue.directionalVoice;
+            UpdateDirection(slot);
             source.minDistance = Mathf.Max(.05f, cue.near);
             source.maxDistance = Mathf.Max(source.minDistance + .01f, cue.far);
             float variation = .5f + .5f * Mathf.Sin(Time.unscaledTime * 143.719f);
@@ -186,8 +190,8 @@ namespace Raid
             {
                 var cue = slot.cue;
                 if (cue == null) continue;
-                GameSpatialAudio.Apply(slot.source, cue.spatialBlend);
                 if (slot.anchor) slot.source.transform.position = slot.anchor.position;
+                UpdateDirection(slot);
                 bool sustain = !cue.loop || slot.anchor && Time.frameCount - slot.renewed <= 1;
                 slot.envelope = Mathf.MoveTowards(slot.envelope, sustain ? 1f : 0f, Time.unscaledDeltaTime * 5);
                 if ((!sustain && slot.envelope <= 0) || !slot.source.isPlaying)
@@ -233,10 +237,20 @@ namespace Raid
             }
         }
 
+        void UpdateDirection(Slot slot)
+        {
+            GameSpatialAudio.Apply(slot.source, slot.cue.spatialBlend, slot.cue.directionalVoice);
+            if (!slot.cue.directionalVoice) return;
+            slot.direction.SetResponse(VoiceDirectionFilter.Response(eye, slot.source.transform.position, bank),
+                AudioSettings.outputSampleRate);
+            slot.direction.UpdateInterpolation(slot.source);
+        }
+
         static void Stop(Slot slot)
         {
             slot.source.Stop();
             slot.source.clip = null;
+            if (slot.direction) slot.direction.enabled = false;
             slot.anchor = null;
             slot.cue = null;
         }

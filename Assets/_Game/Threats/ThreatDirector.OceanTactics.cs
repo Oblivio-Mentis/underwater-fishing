@@ -10,15 +10,19 @@ namespace Raid
             if (DefenseClock < a.nextGrowl) return;
             a.nextGrowl = DefenseClock + 10;
             a.warnedUntil = DefenseClock + .72f;
-            OceanGrowlObservers(a.data.position, a.data.kind);
+            OceanGrowlObservers(a.data.id, a.data.position, a.data.kind);
         }
 
         [ObserversRpc]
-        void OceanGrowlObservers(Vector3 point, DefenseSpecies species)
+        void OceanGrowlObservers(int actorId, Vector3 point, DefenseSpecies species)
         {
             var diver = UI.UiRoot.Instance?.Context?.Player;
-            if (!diver || diver.IsDead || diver.IsInside || (diver.transform.position-point).sqrMagnitude > 24*24) return;
-            if (P && P.farCall) RaidWorld.Instance?.Sounds?.Shot(WorldSound.PredatorCall, point, P.reefVolume, P.farCall);
+            if (!diver || diver.IsDead) return;
+            visibleAttackers.TryGetValue(actorId, out var view);
+            var emitter = view?.mouth;
+            if (!emitter) emitter = view?.root;
+            if (P) RaidWorld.Instance?.Sounds?.Shot(WorldSound.PredatorCall, point, P.reefVolume, P.farCall, emitter);
+            if (diver.IsInside || (diver.transform.position-point).sqrMagnitude > 24*24) return;
             float radius = species == DefenseSpecies.Rammer ? 15 : 13;
             WaterPressureFx.Growl(point, radius);
             diver.CameraImpulse?.FieldImpact(point, .75f, false, 0);

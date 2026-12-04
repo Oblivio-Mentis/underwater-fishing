@@ -9,6 +9,7 @@ namespace Raid
     internal sealed partial class WorldAudioFilm
     {
         string peerMedium;
+        bool peerSpeech;
         string PeerPoseFile => Path.Combine(Directory.GetParent(folder).FullName, "spatial-peer-pose.json");
 
         bool SpatialScope(UiRoot ui)
@@ -43,6 +44,8 @@ namespace Raid
                                 placed = true;
                             }
                             peer.Teleport(target - Vector3.up * .6f);
+                            if (peerSpeech)
+                                ui.Context.Player.Teleport(target + Nereid.NereidVessel.Active.transform.forward * 3f - Vector3.up * .6f);
                         } else if (placed) { Application.Quit(0); return; }
                     }
                     await Awaitable.NextFrameAsync();
