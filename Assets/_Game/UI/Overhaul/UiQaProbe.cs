@@ -354,9 +354,13 @@ namespace Raid.UI
         static System.Collections.IEnumerator RejoinLocal(RaidSession session)
         {
             session.Disconnect();
-            float until=Time.unscaledTime+8;
-            while(!session.manager.IsOffline && Time.unscaledTime<until)yield return null;
-            if(session.manager.IsOffline)session.JoinLocal();
+            // The client leaves Started before Tugboat has finished stopping.
+            yield return null;
+            float until = Time.realtimeSinceStartup + 8f;
+            while (session && !session.CanStartConnection && Time.realtimeSinceStartup < until)
+                yield return null;
+            if (session && session.CanStartConnection) session.JoinLocal();
+            else Debug.LogWarning("[RAID QA] Local transport did not become ready to rejoin");
         }
 
         // Batch players have no presented swap-chain image. Render the owned diver's actual camera stack on the GPU.

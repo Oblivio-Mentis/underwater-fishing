@@ -527,10 +527,12 @@ namespace Raid
             if(cable!=null)cable.enabled=false;if(flightBolt!=null)flightBolt.gameObject.SetActive(false);if(loadedBolt!=null)loadedBolt.gameObject.SetActive(true);
         }
 
-        public void Release()
+        public void Release() => ReleaseBindings(true);
+
+        void ReleaseBindings(bool restoreLine)
         {
             if(tool!=null)tool.ShotVisual-=OnShot;
-            Clear();if(legacy!=null)legacy.enabled=tool!=null&&tool.NetworkObject!=null&&tool.IsClientInitialized&&(tool.OwnsFriendTether||tool.HasBallLine||tool.HookedFish!=null&&tool.HookedFish.Mode>=FishMode.Hooked&&tool.HookedFish.Mode<=FishMode.Tired);
+            if(restoreLine && legacy!=null)legacy.enabled=tool!=null&&tool.NetworkObject!=null&&tool.IsClientInitialized&&(tool.OwnsFriendTether||tool.HasBallLine||tool.HookedFish!=null&&tool.HookedFish.Mode>=FishMode.Hooked&&tool.HookedFish.Mode<=FishMode.Tired);
             if(usesBraid)
             {
                 usesBraid=false;
@@ -538,7 +540,17 @@ namespace Raid
             }
             tool=null;legacy=null;
         }
-        void OnDisable(){if(Phase!=CablePhase.Idle)Clear();}
-        void OnDestroy(){Release();}
+        void OnDisable()
+        {
+            if (Phase != CablePhase.Idle && gameObject.activeInHierarchy) Clear();
+        }
+
+        void OnEnable()
+        {
+            if (Phase != CablePhase.Idle) Clear();
+        }
+
+        // The bolt and cable views are being destroyed with their presentation.
+        void OnDestroy() => ReleaseBindings(false);
     }
 }
