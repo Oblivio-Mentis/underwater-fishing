@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -13,6 +14,7 @@ namespace Raid.UI
         public CanvasGroup fade;
         public RawImage background;
         public RectTransform layout, marker;
+        public TMP_Text question;
         public MainMenuChoice stay, quit;
         public Shader blurShader;
 
@@ -20,6 +22,10 @@ namespace Raid.UI
         State state;
         UiRoot app;
         Action onQuit;
+        Action onCampaignConfirmed;
+        MainMenuChoice origin;
+        TMP_Text detail;
+        Vector2 questionPosition;
         Camera cameraSource;
         Canvas source;
         CanvasGroup menuGroup;
@@ -47,16 +53,44 @@ namespace Raid.UI
                 frontRaycaster.enabled=false;
             }
             input=EventSystem.current.GetComponent<InputSystemUIInputModule>();
+            questionPosition=question.rectTransform.anchoredPosition;
+            detail=Instantiate(question,layout);
+            detail.name="Campaign archive notice";
+            detail.fontSize=38;
+            detail.rectTransform.anchoredPosition=new Vector2(0,104);
+            detail.rectTransform.sizeDelta=new Vector2(1350,104);
+            detail.gameObject.SetActive(false);
             stay.exitOwner=quit.exitOwner=this;
             stay.button.onClick.AddListener(()=>{if(armed)Cancel();});
-            quit.button.onClick.AddListener(ConfirmExit);
+            quit.button.onClick.AddListener(Confirm);
         }
 
         public void Open()
         {
-            if(Visible || quitRequested || app.Page!=UiPage.Main || app.HasDialog || app.Context.Connected)return;
-            cameraSource=app.Context.Session.menuCamera;
+            if(app.Page!=UiPage.Main)return;
+            OpenPrompt(app.menu.mainQuit.GetComponent<MainMenuChoice>(),null);
+        }
+
+        internal void OpenCampaign(MainMenuChoice choice,Action confirmed)
+        {
+            if(app.Page!=UiPage.CampaignSelection)return;
+            OpenPrompt(choice,confirmed);
+        }
+
+        void OpenPrompt(MainMenuChoice choice,Action confirmed)
+        {
+            if(Visible || quitRequested || app.HasDialog || app.Context.Connected)return;
+            cameraSource=app.Context.Session?.menuCamera;
             if(!cameraSource)return;
+            origin=choice;
+            onCampaignConfirmed=confirmed;
+            bool campaign=confirmed!=null;
+            question.text=campaign ? UiText.CampaignConfirm : UiText.MenuQuitTitle;
+            question.rectTransform.anchoredPosition=questionPosition+Vector2.up*(campaign ? 90 : 0);
+            detail.text=UiText.CampaignConfirmBody;
+            detail.gameObject.SetActive(campaign);
+            ConfigureRow(stay,campaign ? UiText.Cancel : UiText.StayInGame,campaign);
+            ConfigureRow(quit,campaign ? UiText.CampaignNew : UiText.ConfirmMainExit,campaign);
             if(!blur)blur=new Material(blurShader){hideFlags=HideFlags.DontSave};
             previousMask=cameraSource.cullingMask;previousFar=cameraSource.farClipPlane;
             previousPlane=source.planeDistance;
@@ -68,7 +102,7 @@ namespace Raid.UI
             source.planeDistance=near+.1f;
             previousInteraction=menuGroup.interactable;previousRaycasts=menuGroup.blocksRaycasts;
             previousFrontInput=frontRaycaster.enabled;frontRaycaster.enabled=true;
-            app.menu.presentation.heldChoice=app.menu.mainQuit.GetComponent<MainMenuChoice>();
+            app.menu.presentation.heldChoice=origin;
             menuGroup.interactable=false;menuGroup.blocksRaycasts=false;
             state=State.Open;armed=false;openedAt=Time.unscaledTime;
             movedPointer=false;openingPointer=Mouse.current?.position.ReadValue()??Vector2.zero;
@@ -79,6 +113,19 @@ namespace Raid.UI
             stay.caption.color=Color.white;quit.caption.color=new Color(1,1,1,.71f);
             marker.anchoredPosition=new Vector2(-151,0);
             stay.button.Select();
+        }
+
+        static void ConfigureRow(MainMenuChoice row,string text,bool campaign)
+        {
+            var rect=(RectTransform)row.transform;
+            float width=campaign ? 600 : 334;
+            var size=rect.sizeDelta;
+            // Widen the hit area to the right while keeping the selection marker aligned.
+            rect.anchoredPosition+=Vector2.right*((width-size.x)/2);
+            rect.sizeDelta=new Vector2(width,size.y);
+            row.caption.text=row.halo.text=text;
+            foreach(var label in new[]{row.caption,row.halo})
+                label.rectTransform.sizeDelta=new Vector2(width,label.rectTransform.sizeDelta.y);
         }
 
         void FitAndAllocate()
@@ -149,9 +196,16 @@ namespace Raid.UI
             if((position-openingPointer).sqrMagnitude>1)movedPointer=true;
             return movedPointer && state==State.Open;
         }
-        void ConfirmExit()
+        void Confirm()
         {
             if(state!=State.Open || !armed || !Application.isFocused)return;
+            if(onCampaignConfirmed!=null)
+            {
+                var confirmed=onCampaignConfirmed;
+                Finish(true);
+                confirmed();
+                return;
+            }
             quitRequested=true;state=State.Quitting;armed=false;fade.interactable=false;
             onQuit();
         }
@@ -160,6 +214,9 @@ namespace Raid.UI
 
         void Finish(bool restoreFocus)
         {
+            var choice=origin;
+            origin=null;
+            onCampaignConfirmed=null;
             state=State.Closed;
             CameraCaptureBridge.RemoveCaptureAction(cameraSource,Capture);
             source.renderMode=RenderMode.ScreenSpaceOverlay;source.worldCamera=null;source.planeDistance=previousPlane;
@@ -170,7 +227,7 @@ namespace Raid.UI
             fade.interactable=true;
             gameObject.SetActive(false);
             ReleaseTargets();
-            if(restoreFocus && app.Page==UiPage.Main)app.menu.mainQuit.Select();
+            if(restoreFocus && choice && choice.button.IsInteractable())choice.button.Select();
         }
         void ReleaseTargets()
         {

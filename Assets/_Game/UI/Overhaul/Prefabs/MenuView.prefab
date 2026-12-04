@@ -18489,6 +18489,7 @@ MonoBehaviour:
   background: {fileID: 2914293698818790804}
   layout: {fileID: 6243226864689604340}
   marker: {fileID: 1999128920281058229}
+  question: {fileID: 4884803667225893268}
   stay: {fileID: 4994232765232028083}
   quit: {fileID: 2539933251508062013}
   blurShader: {fileID: 4800000, guid: 236825e5a28913440bb7aa1ed51d2458, type: 3}

@@ -71,7 +71,7 @@ namespace Raid.UI
             if (first.IsInteractable()) EventSystem.current?.SetSelectedGameObject(first.gameObject);
         }
 
-        bool CanSelect(Button button) => app.Page == UiPage.CampaignSelection && !app.HasDialog &&
+        bool CanSelect(Button button) => app.Page == UiPage.CampaignSelection && !app.HasDialog && !app.menu.exitDialog.Visible &&
             group.alpha > .01f && button.IsInteractable() && app.Context.Session?.CanStartConnection == true;
 
         void SelectNew()
@@ -80,7 +80,7 @@ namespace Raid.UI
             var selected = observed = Inspect();
             Refresh();
             if (!selected.CanStartNew) { Focus(); return; }
-            if (selected.HasArtifacts) app.ConfirmNewCampaign(() => Select(selected, true));
+            if (selected.HasArtifacts) app.menu.exitDialog.OpenCampaign(newGame, () => Select(selected, true));
             else Select(selected, true);
         }
 

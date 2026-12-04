@@ -208,11 +208,6 @@ namespace Raid.UI
             if(CommandPending)return;
             OpenConfirmation(title,description,confirmed);
         }
-        internal void ConfirmNewCampaign(Action confirmed)
-        {
-            OpenConfirmation(UiText.CampaignConfirm, UiText.CampaignConfirmBody, confirmed);
-            confirmationView.accept.GetComponentInChildren<TMP_Text>(true).text = UiText.CampaignNew;
-        }
         void OpenConfirmation(string title,string description,Action confirmed)
         {
             confirmAction=confirmed;
@@ -243,7 +238,6 @@ namespace Raid.UI
             if(Page==UiPage.None)Context.SelectedConsole=null;
             UiInputGate.ResumeAt=Time.unscaledTime+.15f;SetCursor();
             if(Page==UiPage.Main)menu.presentation?.RestoreFocus();
-            if(Page==UiPage.CampaignSelection)menu.campaignSelection.Focus();
             cancelled?.Invoke();
             if(Page==UiPage.Pause)pause.Focus();
         }
