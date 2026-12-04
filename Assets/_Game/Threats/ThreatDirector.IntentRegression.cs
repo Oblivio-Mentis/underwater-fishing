@@ -375,30 +375,75 @@ namespace Raid
                 gun.DefenseFixtureFire();
                 await IntentWait(()=>gun.ShotSequence==beforeLate+1,"one fresh post-release shot accepted");
                 log.Add($"P09 delayed stamp {oldStamp:F3} left shot {beforeLate} unchanged; fresh stamp {freshStamp:F3} produced shot {gun.ShotSequence}.");
+                bool attached=gun.IntentHasLine;
+                if(attached)gun.IntentReleaseLine();
+                await IntentWait(()=>!gun.IntentHasLine,"fresh shot cleared before the next capture");
+                log.Add($"P09 fresh shot attached={attached}, remaining line={gun.IntentHasLine}.");
             }
 
             async Awaitable Rescue()
             {
                 var captive=crew.First(p=>p!=viewer);
-                captive.Teleport(site);
-                viewer.Teleport(site+Vector3.right*1.1f+Vector3.forward*.95f);
+                var helper=viewer.GetComponent<RescueTool>();
+                var helperGun=viewer.GetComponent<HarpoonTool>();
+                var captiveGun=captive.GetComponent<HarpoonTool>();
+                IntentCheck(!helperGun.IntentHasLine && !captiveGun.IntentHasLine,"Crew entered rescue with an active harpoon line.");
+                // Use the entire clear lane. Keep the helper to one side of the tongue,
+                // within the server's 2.5 m interaction radius as the squid reels the victim.
+                Vector3 alongside=Vector3.right*1.35f;
+                captive.Teleport(site-Vector3.forward*7.5f);
+                viewer.Teleport(captive.transform.position+alongside);
                 Physics.SyncTransforms();
-                var squid=SpawnOceanPredator(defenseTuning.For(DefenseSpecies.Abductor),CaptiveChest(captive)+Vector3.forward*3.4f);
+                var squid=SpawnOceanPredator(defenseTuning.For(DefenseSpecies.Abductor),CaptiveChest(captive)+Vector3.forward*11);
                 IntentCheck(SetAttackerPosition(squid,squid.data.position,Vector3.back) &&
                     TonguePathClear(SquidMouth(squid.data),CaptiveChest(captive),captive) &&
                     TryCapture(squid,captive),"Could not stage a clear squid grip for the rescuer.");
-                var helper=viewer.GetComponent<RescueTool>();
+                float startRange=squid.captureDistance;
+                IntentCheck(startRange>6 && startRange<defenseTuning.squidTongueRange,$"Invalid rescue distance to beak {startRange:F2} m.");
                 UI.UiRoot.Instance.ShowPage(UI.UiPage.None);
                 // Arm the existing QA hold timer on the owning client, also in a windowed
                 // background LAN player. RescueTool sends the usual F RPC and selects the target.
                 var timer=typeof(RescueTool).GetField("qaKeyUntil",BindingFlags.Instance|BindingFlags.NonPublic);
-                IntentCheck(timer!=null,"Missing RescueTool QA input timer.");
-                timer.SetValue(helper,Time.unscaledTime+viewer.tuning.rescueSeconds+1.25f);
-                await IntentWait(()=>helper.DisplayTargetOwnerId==captive.OwnerId && helper.DisplayProgress>.05f,
-                    "helper selected captured teammate");
-                await IntentWait(()=>captive.RaidCaptive==0 && !captive.IsDead && squid.data.pose==AttackerPose.Retreat,
-                    "completed F hold released teammate",viewer.tuning.rescueSeconds+2);
-                log.Add($"Helper {viewer.OwnerId} freed diver {captive.OwnerId} through the F rescue timer ({viewer.tuning.rescueSeconds:F2}s).");
+                IntentCheck(timer!=null && world.Sounds,"Missing F input timer or rescue feedback counter.");
+                int RescueReceipts()=>world.Sounds.ShotRequests[(int)WorldSound.DiverRescue];
+                int baseline=RescueReceipts();
+                double started=Time.realtimeSinceStartupAsDouble;
+                float duration=viewer.tuning.rescueSeconds;
+                float maxDistance=0,peakProgress=0,maxObstruction=0;
+                bool retreated=false;
+                string Status()=>
+                    $"t={Time.realtimeSinceStartupAsDouble-started:F2}s, helper={viewer.OwnerId}, victim={captive.OwnerId}, "+
+                    $"target={helper.DisplayTargetOwnerId}, progress={helper.DisplayProgress:F2}, peak={peakProgress:F2}, "+
+                    $"crew distance={Vector3.Distance(viewer.transform.position,captive.transform.position):F2} m (max {maxDistance:F2}), "+
+                    $"beak={startRange:F2}->{Vector3.Distance(SquidMouth(squid.data),CaptiveChest(captive)):F2} m, obstruction={maxObstruction:F2}s, "+
+                    $"grip={captive.RaidCaptive}, squid={squid.data.id}/{squid.data.pose}, HP={captive.Health:F1}, dead={captive.IsDead}, "+
+                    $"lines={helperGun.IntentHasLine}/{captiveGun.IntentHasLine}, rescue receipts={RescueReceipts()-baseline}";
+                timer.SetValue(helper,Time.unscaledTime+duration+3);
+                try
+                {
+                    while(Time.realtimeSinceStartupAsDouble-started<duration+3)
+                    {
+                        maxDistance=Mathf.Max(maxDistance,Vector3.Distance(viewer.transform.position,captive.transform.position));
+                        maxObstruction=Mathf.Max(maxObstruction,squid.gripObstruction);
+                        if(helper.DisplayTargetOwnerId==captive.OwnerId)peakProgress=Mathf.Max(peakProgress,helper.DisplayProgress);
+                        if(captive.RaidCaptive==squid.data.id)
+                        {
+                            Vector3 move=captive.transform.position+alongside-viewer.transform.position;
+                            viewer.ApplyExternalMotion(Vector3.ClampMagnitude(move,viewer.tuning.swimSpeed*Time.deltaTime));
+                        }
+                        else if(squid.data.pose==AttackerPose.Retreat)retreated=true;
+                        // Only RescueTool.RescueShown issues this feedback. The dev counter
+                        // records the observer RPC even under -noaudio.
+                        if(retreated && peakProgress>.05f && RescueReceipts()==baseline+1 && captive.RaidCaptive==0 && !captive.IsDead)
+                        {
+                            log.Add("P10 F hold completed: "+Status());
+                            return;
+                        }
+                        await Awaitable.NextFrameAsync();
+                    }
+                    throw new TimeoutException("F rescue did not complete: "+Status());
+                }
+                finally{timer.SetValue(helper,0f);}
             }
 
             async Awaitable Lifecycle()
@@ -471,6 +516,8 @@ namespace Raid
     {
         internal bool IntentShotReady=>CanStartHarpoonShot && tuning && Time.unscaledTime>=_nextFire;
         internal void IntentFireWithStamp(double stamp)=>FireServer(stamp);
+        internal bool IntentHasLine=>TetherActive || HasDefenseLine || HasBallLine || HookedFish || AssistTarget;
+        internal void IntentReleaseLine()=>ReleaseServer();
     }
 }
 #endif
