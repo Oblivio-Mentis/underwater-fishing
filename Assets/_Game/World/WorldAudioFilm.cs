@@ -33,16 +33,23 @@ namespace Raid
             var args = Environment.GetCommandLineArgs();
             int film = Array.IndexOf(args, "-raid-audio-film"), save = Array.IndexOf(args, "-raid-save");
             int profile = Array.IndexOf(args, "-raid-profile");
+            int pair = Array.IndexOf(args, "-raid-spatial-pair");
+            string medium = pair >= 0 && pair+1 < args.Length ? args[pair+1] : null;
+            bool peerTrial = (medium == "dry" || medium == "water") && Array.IndexOf(args, "-raid-spatial-trial") >= 0;
+            bool host = Array.IndexOf(args, "-raid-host") >= 0;
             if (film < 0 || film + 1 >= args.Length || save < 0 || save + 1 >= args.Length ||
                 profile < 0 || profile + 1 >= args.Length || !Guid.TryParse(args[profile+1], out _) ||
-                !SilentPlayerLaunch.Requested || Array.IndexOf(args, "-raid-host") < 0 ||
+                !SilentPlayerLaunch.Requested || (!host && !(peerTrial && Array.IndexOf(args, "-raid-client") >= 0)) ||
                 Array.IndexOf(args, "-raid-audio-showcase") < 0 || Array.IndexOf(args, "+connect_lobby") >= 0) return;
             string output = Path.GetFullPath(args[film+1]);
             if (!string.Equals(output, Path.GetDirectoryName(Path.GetFullPath(args[save+1])), StringComparison.OrdinalIgnoreCase)) return;
+            if (peerTrial && Path.GetFileName(output) != (host ? "host" : "client")) return;
             var driver = new GameObject("Offline audio film").AddComponent<WorldAudioFilm>();
             driver.folder = output;
             driver.sceneFilm = Array.IndexOf(args, "-raid-acoustics-film") >= 0;
-            if (Array.IndexOf(args, "-raid-spatial-trial") >= 0) driver.MeasureSpatial();
+            driver.peerMedium = peerTrial ? medium : null;
+            if (peerTrial && host) driver.HoldPeerPosition();
+            else if (Array.IndexOf(args, "-raid-spatial-trial") >= 0) driver.MeasureSpatial();
             else driver.Record();
         }
 

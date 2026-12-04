@@ -60,7 +60,7 @@ namespace Raid
             {
                 Directory.CreateDirectory(folder);
                 double timeout = Time.realtimeSinceStartupAsDouble + 100;
-                while (!LocalOnly(UiRoot.Instance) || !(showcase = FindAnyObjectByType<WorldAudioShowcase>())) {
+                while (!SpatialScope(UiRoot.Instance) || !(showcase = FindAnyObjectByType<WorldAudioShowcase>())) {
                     if (Time.realtimeSinceStartupAsDouble > timeout) throw new TimeoutException("Local world");
                     await Awaitable.NextFrameAsync();
                 }
@@ -68,6 +68,18 @@ namespace Raid
                 ui.ShowPage(UiPage.None);
                 var player = ui.Context.Player;
                 var eye = player.GetComponentInChildren<Camera>().transform;
+                Vector3 peerOrigin = default;
+                if (peerMedium != null) {
+                    bool settled = false;
+                    while (!settled) {
+                        if (Time.realtimeSinceStartupAsDouble > timeout || !SpatialScope(ui)) throw new TimeoutException("Replicated test pose");
+                        if (File.Exists(PeerPoseFile)) {
+                            peerOrigin = JsonUtility.FromJson<Vector3>(File.ReadAllText(PeerPoseFile));
+                            settled = Vector3.Distance(eye.position, peerOrigin) < .05f;
+                        }
+                        await Awaitable.NextFrameAsync();
+                    }
+                }
                 var listeners = FindObjectsByType<AudioListener>();
                 if (listeners.Length != 1) throw new InvalidOperationException("Listener count " + listeners.Length);
                 var listener = listeners[0].transform;
@@ -114,6 +126,10 @@ namespace Raid
                 log.WriteLine("medium,path,pose,frame,start,frames,distance,angle,wall,listenerWet,sourceWet,gain,cutoff,spatial,virtual,underruns,renderUs,frameMs,listenerError,listenerAngle,activePool");
                 var output = new byte[16384];
                 for (int phase = 0; phase < 14; phase++) {
+                    // On the independent client only the server moves the listener. Sweep a fixed
+                    // source, then present both real game clips in front and behind that listener.
+                    if (peerMedium != null && phase != 11 && phase != 12 &&
+                        phase != (peerMedium == "water" ? 1 : 0) && phase != (peerMedium == "water" ? 3 : 2)) continue;
                     bool vertical = phase >= 6 && phase <= 9;
                     bool lobby = phase == 10;
                     bool gameClip = phase == 11 || phase == 12;
@@ -121,9 +137,11 @@ namespace Raid
                     var eventId = phase == 11 ? WorldSound.PredatorCall : WorldSound.HarpoonWake;
                     var referenceClip = gameClip ? Resources.Load<WorldSoundBank>("WorldSoundBank").Find(eventId).clip : worldMarker;
                     bool wet = phase == 1 || phase == 3 || phase == 5 || phase == 7 || phase == 9 || phase == 12;
+                    if (peerMedium != null) wet = peerMedium == "water";
                     bool sfx = phase == 2 || phase == 3 || phase == 8 || phase == 9 || gameClip;
                     bool wall = phase == 4, load = phase == 5;
-                    var origin = ReferenceEye(wet, wall, out var axis);
+                    var axis = NereidVessel.Active.transform.forward;
+                    var origin = peerMedium == null ? ReferenceEye(wet, wall, out axis) : peerOrigin;
                     if (lobby || onset) {
                         voices[0].Dispose();
                         voices[0] = new VoicePlayback(anchors[0].transform, onset, ui.audio.VoiceGroup, 3, 35);
@@ -143,8 +161,8 @@ namespace Raid
                         int sinceInjection = 0, firstSignal = -1;
                         float quietPeak = 0;
                         for (int frame = 0; frame < settle + captureFrames; frame++) {
-                            if (!rendering || !LocalOnly(ui)) throw new InvalidOperationException("Lost local render scope");
-                            player.Teleport(origin - Vector3.up * .6f);
+                            if (!rendering || !SpatialScope(ui)) throw new InvalidOperationException("Lost local render scope");
+                            if (peerMedium == null) player.Teleport(origin - Vector3.up * .6f);
                             float yaw = pose < 8 ? pose * 45 : pose == 10 ? (frame - settle) * 360f / measure :
                                 pose == 11 && frame >= settle + measure / 2 ? 180 : 0;
                             Vector3 look = pose == 8 ? -Vector3.up : pose == 9 ? Vector3.up : Quaternion.AngleAxis(yaw, Vector3.up) * axis;
@@ -169,7 +187,7 @@ namespace Raid
                                 voices[i].Tick(null, player, 1, 1, Time.unscaledTimeAsDouble);
                             }
                             await Awaitable.EndOfFrameAsync();
-                            if (!rendering || !LocalOnly(ui)) throw new InvalidOperationException("Lost local render scope");
+                            if (!rendering || !SpatialScope(ui)) throw new InvalidOperationException("Lost local render scope");
                             AudioSource active = null;
                             foreach (var src in pooled) {
                                 if (src.clip == referenceClip) active = src;
