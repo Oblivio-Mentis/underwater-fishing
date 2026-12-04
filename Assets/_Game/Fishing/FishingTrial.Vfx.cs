@@ -326,13 +326,22 @@ namespace Raid
                 var fx = vfxEye.GetComponentInChildren<HarpoonShotFx>();
                 Require(fx && host.AttachedContact.Resolve(out _, out _, out _, out _), "Missing owned hook.");
                 var line = fx.GetComponentInChildren<LineRenderer>();
-                var skin = fish.GetComponentInChildren<SkinnedMeshRenderer>();
+                Renderer skin = fish.GetComponentInChildren<SkinnedMeshRenderer>();
+                if (!skin) skin = fish.ImpactSurface(false).GetComponent<Renderer>();
+                Require(skin, "No rendered fish surface.");
+                Check($"Inspecting {skin.GetType().Name} for {fish.SpeciesId}.");
                 var block = new MaterialPropertyBlock();
                 var edges = UiRoot.Instance.hud.pullEdges;
+                byte EdgeAlpha()
+                {
+                    var mesh = edges.canvasRenderer.GetMesh();
+                    return mesh && mesh.vertexCount > 0 ? mesh.colors32.Max(c => c.a) : (byte)0;
+                }
                 using var trace = new StreamWriter(Path.Combine(vfxFolder, "hook.csv"));
                 trace.WriteLine("time,lineLength,slack,tension,bow,knotError,maxEdgeAlpha,skinTint");
-                float until = Time.unscaledTime + 4f;
-                while (Time.unscaledTime < until && host.HookedFish == fish)
+                float hookAt = Time.unscaledTime;
+                bool checkedMenu = false;
+                while (Time.unscaledTime - hookAt < 7f && host.HookedFish == fish)
                 {
                     host.Motor.LookAtConsole(fish.transform.position + Vector3.up * .4f + Vector3.forward * .9f);
                     if (host.AttachedContact.Resolve(out _, out var contact, out _, out _))
@@ -342,20 +351,43 @@ namespace Raid
                         for (int i = 1; i < line.positionCount - 1; i++)
                             bow = Mathf.Max(bow, Vector3.ProjectOnPlane(line.GetPosition(i) - from, chord).magnitude);
                         float slack = Mathf.Max(0, host.LineLength - Vector3.Distance(host.FishingAnchor, contact));
-                        var mesh = edges.canvasRenderer.GetMesh();
-                        byte alpha = mesh && mesh.vertexCount > 0 ? mesh.colors32.Max(c => c.a) : (byte)0;
-                        if (skin) skin.GetPropertyBlock(block);
+                        byte alpha = EdgeAlpha();
+                        skin.GetPropertyBlock(block);
                         float tint = block.GetColor("_StripeTint").a;
                         trace.WriteLine(FormattableString.Invariant($"{Time.unscaledTime:F4},{host.LineLength:F4},{slack:F4},{host.LineTension:F4},{bow:F4},{Vector3.Distance(fx.CableEnd, fx.LineKnot):F6},{alpha},{tint:F4}"));
                         Require(tint == 0, "Fish has a lifecycle tint in its renderer property block.");
+                        if (alpha >= 16 && Time.unscaledTime - hookAt > 1f)
+                        {
+                            if (scenario == "Dorsal" || checkedMenu) break;
+                            UiRoot.Instance.ShowPage(UiPage.Pause);
+                            yield return Pause(.1f);
+                            Require(EdgeAlpha() == 0, "Fishing light survived opening the pause menu.");
+                            UiRoot.Instance.ShowPage(UiPage.None);
+                            yield return Pause(.25f);
+                            checkedMenu = true;
+                        }
                     }
                     yield return null;
                 }
                 Check($"Verified {fx.VerifiedFrames} frames, depth {fx.MinSkinDepth:F4}, exposure {fx.MinExposedShaft:F4}, tip error {fx.MaxTipError:F6}, knot error {fx.MaxKnotError:F6} m.");
                 Require(fx.VerifiedFrames >= 6 && fx.MinSkinDepth > .012f && fx.MinExposedShaft > .01f
                     && fx.MaxKnotError < .001f && fx.MaxTipError < .001f, "Barb lost its moving surface.");
+                if (scenario == "Grazing") Require(checkedMenu, "No visible pull reached the pause test.");
+                int releaseAlpha = EdgeAlpha();
                 Require(host.QaReleaseOwned(), "Owner could not release line.");
-                yield return Watch(1.2f);
+                yield return Wait(() => !host.HookedFish, 2, "Line did not release.");
+                float released = Time.unscaledTime;
+                int fadeFrames = 0;
+                while (Time.unscaledTime - released < 1.2f)
+                {
+                    int alpha = EdgeAlpha();
+                    if (alpha > 0 && alpha < releaseAlpha) fadeFrames++;
+                    skin.GetPropertyBlock(block);
+                    trace.WriteLine(FormattableString.Invariant($"{Time.unscaledTime:F4},{host.LineLength:F4},,{host.LineTension:F4},,,{alpha},{block.GetColor("_StripeTint").a:F4}"));
+                    yield return null;
+                }
+                Require(EdgeAlpha() == 0 && (releaseAlpha < 4 || fadeFrames > 1), "Release skipped the fade or left a visible edge.");
+                Check($"Release alpha {releaseAlpha}/255, {fadeFrames} intermediate frames, final alpha {EdgeAlpha()}/255; pause checked {checkedMenu}.");
                 yield break;
             }
             if(scenario=="LateJoin"){yield return VfxLateJoin(fish);yield break;}
@@ -560,7 +592,7 @@ namespace Raid
         void VfxFightPlate(FishActor fish)
         {
             if(!vfxFilm || fish!=vfxSubject)return;
-            if(host.HookedFish==fish && vfxScenario is not ("Break" or "Rescue"))
+            if(host.HookedFish==fish && vfxScenario is not ("Break" or "Rescue" or "Dorsal" or "Grazing"))
                 host.Motor.LookAtConsole(fish.transform.position);
             bool struggling=fish.Mode==FishMode.Struggling &&
                 fish.Behaviour is FishBehaviour.Lateral or FishBehaviour.Surge or FishBehaviour.Flee or FishBehaviour.LastEscape;
