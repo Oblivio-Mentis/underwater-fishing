@@ -28,7 +28,7 @@ PAINT={"blue":("Petrol marine enamel",(.12,.30,.34)),"iron":("Atlantic blue pres
        "ochre":("Faded safety ochre",(.82,.48,.135)),"alloy":("Machined titanium",(.47,.56,.58)),
        "ivory":("Ivory ceramic panels",(.68,.70,.62)),"cyan":("Process key cyan",(.12,.68,.76)),
        "warm":("Amber work light",(1,.63,.27)),"rust":("Rooted graft tissue",(.40,.13,.085)),
-       "cloth":("Salt linen",(.62,.52,.37)),"canvas":("Berth canvas",(.37,.205,.12))}
+       "cloth":("Salt linen",(.54,.58,.60)),"canvas":("Berth canvas",(.26,.31,.34))}
 def materials():
     paint={}
     for key,(name,swatch) in PAINT.items():
