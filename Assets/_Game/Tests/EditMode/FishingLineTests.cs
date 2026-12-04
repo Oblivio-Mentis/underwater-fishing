@@ -42,6 +42,32 @@ namespace Raid.Tests
                 && graph.states.Any(s=>s.id==e.to_state_id && (s.id==captured || s.mirror_of_id==captured)))),Is.True);
         }
 
+        [Test] public void HookContactStaysOnTheRenderedSwimmingSurface()
+        {
+            var geometry = Type.GetType("Raid.HarpoonSurfaceTrial, Assembly-CSharp", true).GetMethod("Geometry");
+            string result = (string)geometry.Invoke(null, null);
+            TestContext.WriteLine(result);
+            Assert.That(result, Does.StartWith("PASS"));
+        }
+
+        [TestCase(30)]
+        [TestCase(60)]
+        [TestCase(120)]
+        public void PullEdgesRiseAndReleaseInRealTime(int fps)
+        {
+            var type = Type.GetType("Raid.UI.FishingPullEdges, Assembly-CSharp", true);
+            var step = (Func<float,float,float,float>)type.GetMethod("Follow",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
+                .CreateDelegate(typeof(Func<float,float,float,float>));
+            float shown = 0;
+            int rise = 0, release = 0;
+            for (; rise < fps && shown < .9f; rise++) shown = step(shown, 1, 1f / fps);
+            Assert.That((float)rise / fps, Is.InRange(.15f,.30f));
+            float start = shown;
+            for (; release < fps && shown > start * .1f; release++) shown = step(shown, 0, 1f / fps);
+            Assert.That((float)release / fps, Is.InRange(.30f,.50f));
+        }
+
         [Test] public void SwimmingToTheHookCannotWindOrLandIt()
         {
             var line = new FishingLine(5);

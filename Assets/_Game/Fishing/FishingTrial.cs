@@ -464,14 +464,19 @@ namespace Raid
             var ownerCamera=host.Motor.GetComponentInChildren<Camera>();
             host.Motor.LookAtConsole(ownerCamera.transform.position+fishingAim*10);
             yield return Wait(()=>Vector3.Dot(host.Motor.AimDirection,fishingAim)>.999f,4,"Fishing aim did not restore after the monitor.");
-            var departingKey=world.ProgressKey(helper.Motor);
-            var balanceBeforeReconnect=world.Team.Treasury;
-            var retainedCatchIds=world.Team.tank.Select(item=>item.id).OrderBy(id=>id).ToArray();
+            var departingKey = world.ProgressKey(helper.Motor);
+            var balance = world.Team.Treasury;
+            var retainedIds = world.Team.tank.Select(item => item.id).OrderBy(id => id).ToArray();
             yield return Wait(()=>heavy.InHabitat && heavy.Mode==FishMode.Roam,100,"Heavy shoal did not return.");
             yield return Hook(heavy);
             yield return HookPeer(heavy);
+            yield return VerifyCrewRecovery(heavy, departingKey, balance, retainedIds, caughtIds);
+        }
+
+        private IEnumerator VerifyCrewRecovery(FishActor heavy, string departingKey, MaterialCost balanceBeforeReconnect, long[] retainedCatchIds, long[] caughtIds)
+        {
             // Exercise the normal death transition without forcing a diver to suffocate for minutes.
-            helper.Motor.SendMessage("BeginDeath",false,SendMessageOptions.RequireReceiver);
+            helper.Motor.DamageFromFaceLatch(1000f);
             yield return Wait(()=>helper.Motor.IsDead && helper.HookedFish==null && host.HookedFish==heavy && heavy.HookCount==1,
                 3,"Death left stale line ownership.");
             helper.Motor.Rescue();
@@ -491,7 +496,7 @@ namespace Raid
             Require(world.Team.Treasury.Equals(balanceBeforeReconnect),"The shared balance changed on reconnect.");
             host.QaReleaseOwned();
             yield return Wait(()=>heavy.HookCount==0 && host.HookedFish==null,3,"Last hook failed to release.");
-            Check("Partner death and connection teardown each removed only its own harpoon. Rejoined owner had free hands, and all four delivered IDs remained unique. The same campaign profile returned and the shared wallet was unchanged.");
+            Check("Partner death and connection teardown each removed only its own harpoon. Rejoined owner had free hands, and tracked delivered IDs remained unique. The same campaign profile returned and the shared wallet was unchanged.");
         }
 
         private IEnumerator RefillOnDeck()

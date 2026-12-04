@@ -106,7 +106,7 @@ namespace Raid
             return false;
         }
 
-        internal bool DefenseFixtureOpenWaterDuel(DefenseSpecies kind,DiverMotor player,int group,out int id,bool large=false)
+        internal bool DefenseFixtureOpenWaterDuel(DefenseSpecies kind,DiverMotor player,int group,out int id,bool large=false, float standOff=17f)
         {
             id=0;
             if(!IsServerInitialized || Defense.phase!=DefensePhase.Assault || !player)return false;
@@ -118,7 +118,7 @@ namespace Raid
             for(int sector=0;sector<18;sector++)
             {
                 var outward=Quaternion.AngleAxis(sector*20f,Vector3.up)*ship.transform.right;
-                var predator=center+outward*(17f+ring*3)+Vector3.up*(1.8f+ring*.78f);
+                var predator=center+outward*(standOff+ring*3)+Vector3.up*(1.8f+ring*.78f);
                 float distance=kind==DefenseSpecies.Abductor?defenseTuning.squidTongueRange*.91f:5.45f;
                 var captain=predator+outward*distance-Vector3.up*.60f;
                 if(!MarineSpawn.InOpenWater(depthTier,predator,.7f) || !MarineSpawn.InOpenWater(depthTier,captain,.66f) ||

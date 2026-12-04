@@ -1,20 +1,23 @@
 param(
     [Parameter(Mandatory)][string]$Player,
     [Parameter(Mandatory)][string]$Output,
-    [ValidateSet('Cruise','Fauna','School','Needlefish','Lanternfish','Bristlefish','Sailray','Bottom','Coop','Rescue','Break','Reservoir','Blast','Defense','LateJoin','Soak','Budget','LastEscape')][string]$Scenario,
+    [ValidateSet('Return','Recovery','Dorsal','Grazing','Caudal','Cruise','Fauna','School','Needlefish','Lanternfish','Bristlefish','Sailray','Bottom','Coop','Rescue','Break','Reservoir','Blast','Defense','LateJoin','Soak','Budget','LastEscape')][string]$Scenario,
     [ValidateSet('capture','profile')][string]$Mode='capture',
     [ValidateSet('d3d11','d3d12')][string]$Graphics='d3d11',
     [int]$Port=25131,[int]$Width=1920,[int]$Height=1080,[int]$TargetFps=-1,
     [switch]$Film,[switch]$PeerFilm,[switch]$Clean,[switch]$CrossingCrew,
+    [int]$WorldSeed,[switch]$FourthObserver,
     [string]$ContinuousEncoder,[ValidateRange(1.25,6.0)][float]$ViewDistance,[ValidateSet("off","on")][string]$Refraction,[ValidateSet("contact","surge","stroke")][string]$StudyWake,[ValidateSet("A","B","C")][string]$Art
 )
 $ErrorActionPreference='Stop'
 $exe=(Resolve-Path -LiteralPath $Player).Path
 if (Test-Path -LiteralPath $Output){throw "Select a fresh output directory: $Output"}
 if ($Mode -eq 'profile' -and ($Film -or $PeerFilm -or $Clean)){throw 'Frame measurements require an ordinary game window with effects enabled and recording disabled.'}
+if($FourthObserver -and $Scenario -ne 'LateJoin'){throw 'The fourth observer belongs to the LateJoin scenario.'}
 foreach($leaf in 'host','peer','results'){[void][IO.Directory]::CreateDirectory((Join-Path $Output $leaf))}
 $run=(Resolve-Path -LiteralPath $Output).Path
 $common=@('-noaudio',"-force-$Graphics",'-screen-fullscreen','0','-screen-width',"$Width",'-screen-height',"$Height",'-raid-local-port',"$Port",'-job-worker-count','3')
+if($WorldSeed){$common+=@('-raid-world-seed',"$WorldSeed")}
 if($ContinuousEncoder){$ContinuousEncoder=(Resolve-Path -LiteralPath $ContinuousEncoder).Path;$common+=@('-raid-review-encoder',$ContinuousEncoder)}
 if($Refraction){$common+=@('-raid-fishing-refraction',$Refraction)}
 if($Art){$common+=@('-raid-fishing-art',$Art)}
@@ -29,6 +32,9 @@ function Snapshot([string]$path){try{Get-Content -LiteralPath $path -Raw -Encodi
 $hostGame=$null
 $guest=$null
 $late=$null
+$fourth=$null
+$fourthConfirmed=$false
+$fourthDeadline=$null
 try{
     $flags=@('-raid-host','-raid-ui-probe',"$run/host",'-raid-save',"$run/host/team.json",'-logFile',"$run/host/player.log",'-raid-profile','137923b3-3adf-4f24-8c1c-43dc48ee1198',
         '-raid-fishing-peer',"$run/peer",'-raid-fishing-report',"$run/results/fishing.json",'-raid-vfx-case',$Scenario,'-raid-vfx-mode',$Mode,'-raid-vfx-fps',"$TargetFps")
@@ -61,6 +67,22 @@ try{
             $late=Launch @('-batchmode','-raid-client','-raid-ui-probe',"$run/late",'-raid-vfx-trace',"$run/late/events.tsv",
                 '-raid-save',"$run/late/team.json",'-logFile',"$run/late/player.log",'-raid-profile','7eb60ae6-244f-41b9-884b-d83fe29a3f99')
         }
+        if($FourthObserver -and $late -and !$fourth){
+            [void][IO.Directory]::CreateDirectory("$run/fourth")
+            $fourth=Launch @('-batchmode','-raid-client','-raid-ui-probe',"$run/fourth",'-logFile',"$run/fourth/player.log",
+                '-raid-save',"$run/fourth/team.json",'-raid-profile','3c94e8c8-3703-43c6-a744-c624cff986a7')
+        }
+        if($fourth -and !$fourthConfirmed){
+            $snapshot=Snapshot "$run/fourth/state.json"
+            if($snapshot -and $snapshot.players -eq 4 -and $snapshot.activeBoltOwners -contains $state.host -and $snapshot.activeBoltOwners -contains $state.client){
+                $fourthConfirmed=$true
+                $snapshot | ConvertTo-Json -Depth 10 | Set-Content -Encoding utf8 -LiteralPath "$run/fourth-confirmed.json"
+            }elseif($state.status -eq 'passed'){
+                if(!$fourthDeadline){$fourthDeadline=(Get-Date).AddSeconds(8)}
+                if($fourth.HasExited -or (Get-Date) -gt $fourthDeadline){throw "Fourth owner never observed both hooks: $run"}
+                continue
+            }
+        }
         if($ContinuousEncoder -and $state -and $state.status -in 'passed','failed'){
             $recorders=@("$run/host/continuous")
             if($PeerFilm){$recorders+="$run/peer/continuous"}
@@ -79,5 +101,5 @@ try{
         if($guest.HasExited -or $hostGame.HasExited -or (Get-Date) -gt $limit){throw "Trial stopped at $($state.phase). $run"}
     }while($true)
 }finally{
-    foreach($g in $late,$guest,$hostGame){if($g -and !$g.HasExited){$g.Kill();$g.WaitForExit()}}
+    foreach($g in $fourth,$late,$guest,$hostGame){if($g -and !$g.HasExited){$g.Kill();$g.WaitForExit()}}
 }
