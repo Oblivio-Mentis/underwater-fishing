@@ -34,7 +34,7 @@ namespace Raid.UI
             long landed = tool.LastLandedCatch;
             if (landed <= 0 || seenLanding == landed) return;
             seenLanding = RememberedCatch = inventoryCatch = landed;
-            if (!Done("07")) inventoryNoticeUntil = Time.unscaledTime + 5f;
+            if (!Done("07")) inventoryNoticeUntil = Time.unscaledTime + 10f;
         }
 
         TutorialHint PracticeFightHint()
@@ -52,7 +52,7 @@ namespace Raid.UI
                 FishLessonStage.GreenIntro or FishLessonStage.EnterYellow => ("intro", "Удерживайте {primary}"),
                 FishLessonStage.YellowWarning => ("yellow", "Отпустите {primary}, иначе рыба сорвётся"),
                 FishLessonStage.ReturnGreen or FishLessonStage.GreenResume => ("resume", "Продолжайте удерживать {primary}, чтобы поймать рыбу"),
-                FishLessonStage.StaminaFocus => ("stamina", "Удерживайте {primary}, чтобы опустить стамину рыбы"),
+                FishLessonStage.StaminaFocus => ("stamina", "Удерживайте {primary}, чтобы снизить стамину рыбы"),
                 FishLessonStage.Reeling => ("reel", "Удерживайте {primary}, чтобы притянуть рыбу"),
                 _ => ("red", string.Empty)
             };
@@ -74,6 +74,7 @@ namespace Raid.UI
             if (!tool || !World || !Player || Ctx.View == null || !tool.tuning ||
                 ui.Page != UiPage.None || Player.IsHelpless || Player.IsTrapped) return default;
             if (tool.HookedFish && !tool.HoldingHeavyCatch || Time.unscaledTime < tool.FishingLessonLostUntil) return PracticeFightHint();
+            if (Ctx.View.r2Tutorial) return R2FishingHint(tool);
             if (Time.unscaledTime < inventoryNoticeUntil && inventoryCatch > 0)
             {
                 var slots = ui.hud.instruments.slots;
@@ -115,6 +116,46 @@ namespace Raid.UI
 
         static string AirlockAction(bool flood) => flood ? "Нажмите {airlockAction}, чтобы затопить шлюз." : "Нажмите {airlockAction}, чтобы осушить шлюз.";
 
+        TutorialHint R2FishingHint(HarpoonTool tool)
+        {
+            var view = Ctx.View;
+            bool aboard = Player.IsInside && !InLock;
+            if (view.firstFeedingClockStarted)
+            {
+                if (view.tutorialFed || !Done("practice.secondExit") || aboard) return default;
+                if (!view.SecondDiveFoodReady(World.progression))
+                    return Note("second.haul", "Поймайте и отправьте на подлодку достаточно рыбы для Кракена.");
+                var lockRoom = NereidAirlock.Active;
+                const string enough = "Улова достаточно для кормления. Возвращайтесь на подлодку.";
+                return lockRoom ? Point("second.return", enough, lockRoom.PassagePoint(!InLock, InLock)) : Note("second.return", enough);
+            }
+            if (Done("practice.return") || Done("practice.joinStock")) return default;
+            if (Done("practice.delivery2")) return aboard ? default : LockHint(true, "first.return", "Возвращайтесь на подлодку.");
+            if (Player.IsInside || InLock) return LockHint(false);
+            if (!Done("practice.exit") || seaEnteredAt < 0f || ReadyAge - seaEnteredAt < SwimDelay) return default;
+
+            bool second = Done("practice.catch1");
+            if (!Done("practice.catch2"))
+                return FindFishHint(tool, false, second);
+            var ids = World.LocalProgress?.firstDiveCatchIds;
+            bool carried = ids?.Exists(id => tool.FindCatchSlot(id) >= 0 || tool.HoldingHeavyCatch && tool.HeldCargoId == id) == true;
+            bool aboardCage = ids != null && view.cargo.Exists(item => ids.Contains(item.id));
+            if (view.hoistPhase != HoistPhase.Loading && (aboardCage || carried))
+                return Note("first.waitCage", "Дождитесь доставки улова и возвращения клети.");
+            if (carried)
+            {
+                var load = LoadHint("first.cage", "Подплывите к клети, чтобы выгрузить рыбу.", tool);
+                if (load.Id != null) return load;
+            }
+            if ((carried || aboardCage) && view.hoistPhase == HoistPhase.Loading && view.HoistFishCount(World.progression) > 0)
+            {
+                var basket = Basket();
+                return basket && basket.Dispatch ? Aim("first.dispatch", "Отправьте улов на подлодку. Нажмите {cargoDispatch}.", basket.Dispatch.transform) : default;
+            }
+            if (aboardCage || carried) return Note("first.full", "Для доставки освободите место в резервуаре.");
+            return FindFishHint(tool, true);
+        }
+
         TutorialHint LockHint(bool returning, string contextId = null, string contextText = null)
         {
             var room = NereidAirlock.Active;
@@ -139,7 +180,7 @@ namespace Raid.UI
 
 
 
-        TutorialHint FindFishHint(HarpoonTool tool, bool refill)
+        TutorialHint FindFishHint(HarpoonTool tool, bool refill, bool second = false)
         {
             if (World.IsNight || !tool.OwnsHarpoon || tool.HandsFull || tool.HookedFish || tool.AssistTarget ||
                 tool.HasDefenseLine || tool.HasBallLine || tool.TetherActive || Player.RemoraOnFace ||
@@ -157,12 +198,14 @@ namespace Raid.UI
                 if (!firstFish || !ClearToFish(tool, eye, firstFish))
                     firstFish = NearestFish(tool, eye, nearby) ?? NearestFish(tool, eye, float.PositiveInfinity);
             }
+            if (second && !firstFish) return Note("first.another", "Поймайте ещё одну рыбу.");
             if (!firstFish)
                 return tool.HasFullCreel && tool.CatchCount > 0 ? LoadHint("pockets", "Освободите место для улова в клетке.", tool) : default;
             if (tool.ActiveSlot != 0)
             {
                 return FishActionHint("equip-harpoon", "Выберите гарпун клавишей {slot}.");
             }
+            if (second) return Aim("first.another", "Поймайте ещё одну рыбу.", firstFish.transform);
             if (refill) return Aim("new-catch", "Поймайте рыбу для клетки.", firstFish.transform);
             if ((firstFish.transform.position - eye).sqrMagnitude > range * range)
                 return Aim("03", "Подплывите к рыбе.", firstFish.transform);
@@ -176,7 +219,8 @@ namespace Raid.UI
             if (HarpoonTool.AimCast(tool.tuning, eye, fishingEye.transform.forward, out var hit, range) &&
                 hit.collider.GetComponentInParent<FishActor>() == firstFish)
                 return FishActionHint("04", "Нажмите {primary}, чтобы выстрелить из гарпуна.");
-            return Aim("aim-harpoon", "Наведите гарпун на рыбу.", firstFish.transform);
+            return Ctx.View.r2Tutorial ? Aim("first.aim", "Прицельтесь в рыбу и выстрелите {primary}.", firstFish.transform) :
+                Aim("aim-harpoon", "Наведите гарпун на рыбу.", firstFish.transform);
         }
 
         bool SuitableFish(FishActor fish, HarpoonTool tool, Vector3 eye, float nearby) =>

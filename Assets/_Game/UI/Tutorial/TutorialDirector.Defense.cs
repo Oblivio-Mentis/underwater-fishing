@@ -50,7 +50,7 @@ namespace Raid.UI
             sawLiveRaid = false;
             resultLost = raid.lost;
             resultReturned = raid.interceptedFish;
-            resultExpires = Time.unscaledTime + 12;
+            resultExpires = Time.unscaledTime + 24;
         }
 
         TutorialHint DefenseHint()
