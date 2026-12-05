@@ -1,7 +1,6 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System.IO;
 using System.Linq;
-using Raid.Nereid;
 using UnityEngine;
 
 namespace Raid.UI
@@ -12,16 +11,7 @@ namespace Raid.UI
         {
             await Wait(() => world.TutorialProfileReceived, 15);
             Check(world.IsServerInitialized && world.TutorialLearner(diver, "fish.solo"), "fresh onboarded solo fishing profile");
-            if (!world.Team.firstFeedingClockStarted)
-            {
-                var chamber = NereidAirlock.Active;
-                await Wait(() => !world.Airlock.Busy, 20);
-                if (world.Airlock.Phase == AirlockPhase.InnerOpen) await CycleAirlock(chamber, true);
-                diver.Teleport(chamber.PassagePoint(true, true));
-                await Delay(.3f);
-                diver.Teleport(chamber.PassagePoint(true, false));
-                await Wait(() => world.Team.firstFeedingClockStarted, 5);
-            }
+            RequireRunningFishingDay();
             var tool = ui.Context.Harpoon;
             int initialCount = tool.CatchCount;
             var stages = new[] { FishLessonStage.GreenIntro, FishLessonStage.EnterYellow, FishLessonStage.YellowWarning,
@@ -47,7 +37,7 @@ namespace Raid.UI
                     if (stage == FishLessonStage.RedFailure)
                     {
                         float day = world.Team.dayElapsed, oxygen = diver.Oxygen;
-                        await Wait(() => world.Team.dayElapsed > day && diver.Oxygen < oxygen, .4f);
+                        await Wait(() => world.Team.dayElapsed > day && diver.Oxygen < oxygen, tool.tuning.lesson.redWarning * .65f);
                         Check(fish.LessonStage == stage && tool.HookedFish == fish,
                             $"F21 before red detach, day {day:F3}->{world.Team.dayElapsed:F3}, oxygen {oxygen:F3}->{diver.Oxygen:F3}");
                     }
@@ -135,7 +125,8 @@ namespace Raid.UI
                 "third validated hook joined the live stage without restarting the pair's clock");
             DuoSignal("resume");
             tool.QaHoldOwned(false, 15, true);
-            await Wait(() => fish.LessonStage == FishLessonStage.Reeling, 10);
+            await Wait(() => fish.LessonStage == FishLessonStage.Reeling, tool.tuning.lesson.secondHold + tool.tuning.lesson.exhaust + 4f);
+            tool.QaHoldOwned(false, 15, true);
             await Wait(() => !world.TutorialLearner(diver, "fish.crew") && !world.TutorialLearner(early, "fish.crew"), 16);
             Check(world.TutorialLearner(late, "fish.crew") && (fish.Mode == FishMode.Captured || fish.Mode == FishMode.Transported),
                 "F19 actual heavy catch credited both original owners and kept the late learner eligible");
@@ -181,6 +172,8 @@ namespace Raid.UI
                 DuoSignal("third-stage");
             }
             await DuoWait("resume");
+            tool.QaHoldOwned(false, 15, true);
+            await Wait(() => fish.LessonStage == FishLessonStage.StaminaFocus, tool.tuning.lesson.secondHold + 4f);
             tool.QaHoldOwned(false, 15, true);
             await DuoWait("trio-finish", 28);
             if (!late) await Wait(() => ui.Tutorial.Done("fish.crew"), 4);

@@ -1,7 +1,6 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System.IO;
 using System.Linq;
-using Raid.Nereid;
 using UnityEngine;
 
 namespace Raid.UI
@@ -60,17 +59,8 @@ namespace Raid.UI
             var peer = ui.Context.Players.First(p => p != diver);
             await Wait(() => File.Exists(ParallelFile("peer-ready")), 30);
             Check(world.TutorialLearner(diver, "fish.solo"), "fresh onboarded learner");
+            RequireRunningFishingDay();
             world.LearnTutorial(peer, "fish.solo");
-            if (!world.Team.firstFeedingClockStarted)
-            {
-                var chamber = NereidAirlock.Active;
-                await Wait(() => !world.Airlock.Busy, 20);
-                if (world.Airlock.Phase == AirlockPhase.InnerOpen) await CycleAirlock(chamber, true);
-                diver.Teleport(chamber.PassagePoint(true, true));
-                await Delay(.3f);
-                diver.Teleport(chamber.PassagePoint(true, false));
-                await Wait(() => world.Team.firstFeedingClockStarted, 5);
-            }
             await VerifyFishingMiss(tool);
             var learner = await HookPracticeFish(tool);
             var gear = peer.GetComponent<HarpoonTool>();
@@ -118,7 +108,9 @@ namespace Raid.UI
             await Wait(() => learner.LessonStage == FishLessonStage.YellowWarning, 10);
             tool.QaHoldOwned(false, 0, true);
             tool.QaHoldOwned(false, 15, true);
-            await Wait(() => learner.LessonStage == FishLessonStage.Reeling, 9);
+            await Wait(() => learner.LessonStage == FishLessonStage.Reeling,
+                tool.tuning.lesson.transition + tool.tuning.lesson.secondHold + tool.tuning.lesson.exhaust + 4f);
+            tool.QaHoldOwned(false, 15, true);
             long taughtId = learner.CargoId;
             await Wait(() => tool.FindCatchSlot(taughtId) >= 0 && ui.Tutorial.Done("fish.solo"), 16);
             tool.QaHoldOwned(false, 0, true);

@@ -107,7 +107,8 @@ namespace Raid.UI
             Photo("F15-mixed-host-yellow");
             await Wait(() => mixed.LessonStage == FishLessonStage.GreenResume, 5);
             tool.QaHoldOwned(false, 15, true);
-            await Wait(() => mixed.LessonStage == FishLessonStage.Reeling, 12);
+            await Wait(() => mixed.LessonStage == FishLessonStage.Reeling, tool.tuning.lesson.secondHold + tool.tuning.lesson.exhaust + 4f);
+            tool.QaHoldOwned(false, 15, true);
             await Wait(() => !world.TutorialLearner(peer, "fish.crew"), 15);
             Check(mixed.Mode == FishMode.Captured || mixed.Mode == FishMode.Transported,
                 "learner earned shared skill on an actual heavy landing");
@@ -170,6 +171,7 @@ namespace Raid.UI
             tool.QaHoldOwned(false, 15, true);
             await Wait(() => mixed.LessonStage == FishLessonStage.GreenResume, 5);
             Check(!ui.Tutorial.Done("fish.crew"), "release alone cannot teach the peer's shared skill");
+            tool.QaHoldOwned(false, 15, true);
             await Wait(() => ui.Tutorial.Done("fish.crew"), 24);
             Check(ui.Tutorial.Done("fish.solo"), "independent solo skill preserved on crew award");
             tool.QaHoldOwned(false, 0, true);
