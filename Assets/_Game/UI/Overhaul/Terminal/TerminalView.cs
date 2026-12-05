@@ -231,7 +231,7 @@ namespace Raid.UI
                 RefreshCard(false);
                 return;
             }
-            if (App.CommandPending || string.IsNullOrEmpty(selectedSpecies)) return;
+            if (App.CommandPending || !App.Context.World.TutorialProfileReceived || string.IsNullOrEmpty(selectedSpecies)) return;
             if (!App.TryPlanContact(out planContact)) return;
             settleAt = Time.unscaledTime + .22f;
             if (!editing)
@@ -286,7 +286,7 @@ namespace Raid.UI
             int max = demoCatalog ? ExampleStock : stock.Count;
             int assigned = demoCatalog ? DemoQuantity : stock.Count(item => App.Context.World.InLocalDraft(item));
             int selected = Mathf.Clamp(editing ? desired : assigned, 0, max);
-            quantitySlider.interactable = guidedExample ? DemoStep("tour.R10") : max > 0 && !App.CommandPending;
+            quantitySlider.interactable = guidedExample ? DemoStep("tour.R10") : max > 0 && !App.CommandPending && (demoCatalog || App.Context.World.TutorialProfileReceived);
             backButton.interactable = !guidedExample || DemoStep("tour.R11");
             decrement.interactable = selected > 0 && quantitySlider.interactable;
             increment.interactable = selected < max && quantitySlider.interactable;

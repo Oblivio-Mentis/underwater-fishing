@@ -62,6 +62,7 @@ namespace Raid
         }
         void ResetFishRoute()
         {
+            prunedStockRevision = prunedStockCount = -1;
             feedClock.Value = default; laneClocks.Clear();
             for (int i = 0; i < TeamProgress.ProcessorCount; i++) laneClocks.Add(default);
             nextRoutePublish = nextCreditRetry = nextFeedRetry = 0;
@@ -82,6 +83,22 @@ namespace Raid
         internal bool AvailableForPlanning(CatchItem item, HashSet<long> routing) => AvailableForPlanning(item);
         internal int RoutingCount => FeedingRoute.active ? FeedingRoute.total : 0;
         readonly HashSet<long> ownQueuedFish = new();
+        int prunedStockRevision = -1, prunedStockCount = -1;
+        void ReconcileReservoirDrafts()
+        {
+            if (prunedStockRevision == team.reservoirSelectionRevision && prunedStockCount == team.tank.Count) return;
+            prunedStockRevision=team.reservoirSelectionRevision;
+            prunedStockCount=team.tank.Count;
+            foreach (var player in team.players) Reconcile(player);
+            foreach (var guest in tutorialGuests.Values) Reconcile(guest);
+            void Reconcile(PlayerProgress player)
+            {
+                if (!team.PrunePlayerDraft(player)) return;
+                var owner = crewProfiles.Keys.FirstOrDefault(c => TutorialPlayer(c) == player);
+                if (owner != null) SendReservoirDraft(owner,player);
+            }
+        }
+
         internal bool LocalCanPlan(CatchItem fish) => fish != null && !fish.IsSalvage &&
             (!fish.dispatchCommitted || ownQueuedFish.Contains(fish.id) && View.processingQueue.Contains(fish.id));
         internal bool InLocalDraft(CatchItem fish) => fish != null && !fish.dispatchCommitted &&
@@ -106,9 +123,12 @@ namespace Raid
             ownQueuedFish.Clear();
             ownQueuedFish.UnionWith(queued);
         }
-        void SendReservoirDraft(NetworkConnection owner, PlayerProgress player) =>
+        void SendReservoirDraft(NetworkConnection owner, PlayerProgress player)
+        {
+            team.PrunePlayerDraft(player);
             ReceiveReservoirDraft(owner,player.reservoirDraft ??= new List<long>(),player.draftRevision,
                 team.tank.Where(f => f.processingOperator == player.key && team.processingQueue.Contains(f.id)).Select(f => f.id).ToArray());
+        }
 
         bool ChoosePlayerFish(NetworkConnection owner,long id,CatchDestination route)
         {

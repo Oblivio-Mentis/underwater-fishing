@@ -83,6 +83,25 @@ namespace Raid.Tests
             Assert.IsEmpty(b.reservoirDraft);
         }
 
+        [Test] public void ACommittedOrLostFishCannotReturnToSomeoneElsesOldDraft()
+        {
+            var team = new TeamProgress();
+            var observer = team.RegisterPlayer("observer");
+            var reserved = new CatchItem(11,2,0,3,1,1,species:"Needlefish");
+            var remaining = new CatchItem(12,2,0,3,1,1,species:"Needlefish");
+            team.tank.AddRange(new[] { reserved, remaining });
+            Assert.True(team.TryPlanForPlayer(observer,"Needlefish",0,2,0,()=>true,out _));
+            reserved.dispatchCommitted=true;
+            Assert.True(team.PrunePlayerDraft(observer));
+            reserved.dispatchCommitted=false;
+            Assert.False(team.PrunePlayerDraft(observer));
+            CollectionAssert.AreEqual(new[] {12L},observer.reservoirDraft);
+            team.tank.Clear();
+            Assert.True(team.PrunePlayerDraft(observer));
+            Assert.IsEmpty(observer.reservoirDraft);
+            Assert.AreEqual(3,observer.draftRevision);
+        }
+
         [Test] public void OldLaneAndSpeciesDraftsMergeButFishAlreadyInPipeKeepTheirRoute()
         {
             var team = new TeamProgress();

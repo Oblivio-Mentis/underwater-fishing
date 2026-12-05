@@ -55,6 +55,15 @@ namespace Raid
             return true;
         }
 
+        public bool PrunePlayerDraft(PlayerProgress player)
+        {
+            var ids = player?.reservoirDraft;
+            if (ids == null || ids.Count == 0) return false;
+            if (ids.RemoveAll(id => !tank.Exists(f => f.id == id && !f.IsSalvage && !f.dispatchCommitted)) == 0) return false;
+            player.draftRevision = player.draftRevision == int.MaxValue ? 0 : player.draftRevision + 1;
+            return true;
+        }
+
         public bool TryPlanForPlayer(PlayerProgress player, string species, int previous, int requested, int revision,
             Func<bool> persist, out string reason)
         {

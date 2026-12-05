@@ -116,16 +116,35 @@ namespace Raid.UI
             var tile=ui.terminal.TutorialFishTile();
             await ClickStationControl(tile.button);
             await ClickStationControl(ui.terminal.increment);
-            await Wait(()=>ui.Tutorial.Done("practice.reservoir"),10);
+            await Wait(()=>ui.Tutorial.Done("practice.reservoir") && !ui.CommandPending,10);
+            long hostQuote=world.SelectionQuote(CatchDestination.Process);
+            var stock=world.View.tank.Single(f=>f.id==catchId);
+            Check(hostQuote!=0 && world.InLocalDraft(stock) && !peerProfile.reservoirDraft.Contains(catchId) &&
+                !peerProfile.tutorialSteps.Contains("practice.reservoir"), "host selection is private and does not reserve shared stock");
+            var reservoir=ui.Context.SelectedConsole;
+            var face=reservoir.screenAnchor;
+            peer.Teleport(face.position-face.forward*1.65f-Vector3.up*.6f+face.right*.72f);
+            File.WriteAllText(Path.Combine(shared,"peer-plan"),"ready");
+            await Wait(()=>File.Exists(Path.Combine(shared,"peer-planned")),35);
+            Check(peerProfile.reservoirDraft.Contains(catchId) && peerProfile.tutorialSteps.Contains("practice.reservoir") &&
+                world.SelectionQuote(CatchDestination.Process)==hostQuote && !team.tank.Single(f=>f.id==catchId).dispatchCommitted,
+                "both owners selected the same available fish independently and neither launched it");
             var processor=ShipConsole.Stations.First(s=>s && s.kind==ShipConsoleKind.Process);
             peer.Teleport(processor.dispatchButton.palmContact.position-processor.screenAnchor.forward*1.52f-Vector3.up*.6f);
             File.WriteAllText(Path.Combine(shared,"peer-processor"),"ready");
             await Wait(()=>world.ProcessingRoute.active && peerProfile.tutorialSteps.Contains("practice.process"),15);
-            await Delay(.7f);
-            Check(!ui.Tutorial.Done("practice.process") && !ui.terminal.DemoCatalog &&
-                ui.Tutorial.VisibleId is not ("practice.send" or "practice.card" or "practice.quantity"),
-                "A27 peer launched the real selection while host viewed it; stale instruction gone and only peer credited");
+            await Wait(()=>!world.LocalProgress.reservoirDraft.Contains(catchId) &&
+                world.SelectionQuote(CatchDestination.Process)==0 && ui.terminal.quantitySlider.maxValue==0 &&
+                ui.terminal.quantitySlider.value==0 && ui.Tutorial.VisibleId is not ("practice.send" or "practice.card" or "practice.quantity"),8);
+            Check(!ui.Tutorial.Done("practice.process") && !ui.terminal.DemoCatalog && ui.terminal.cardPage.gameObject.activeInHierarchy &&
+                !ui.terminal.increment.IsInteractable(), "peer launched their own batch and host's open stock card cleared the lost selection");
             Photo("batch-taken-by-peer");
+            peer.Teleport(NereidDeckNavigation.CrewSpawn(peer.OwnerId, Vector3.up));
+            await ApproachStation(ShipConsoleKind.Process);
+            ui.Send(WorldAction.SendProcessingDraft,hostQuote);
+            await Wait(()=>!ui.CommandPending,8);
+            Check(!ui.LastCommandSucceeded && ui.LastCommandReason=="changed" && !ui.Tutorial.Done("practice.process"),
+                "host cannot launch the fish a second time with the stale quote");
             File.WriteAllText(Path.Combine(shared,"crew-done"),"ok");
         }
 
@@ -156,7 +175,28 @@ namespace Raid.UI
             }, 26);
             Photo("porter-dispatched");
             File.WriteAllText(Path.Combine(shared,"porter-receipt"),"ok");
-            await Wait(()=>File.Exists(Path.Combine(shared,"peer-processor")),65);
+            await Wait(()=>File.Exists(Path.Combine(shared,"peer-plan")),65);
+            var reservoir=ShipConsole.Stations.Single(s=>s && s.kind==ShipConsoleKind.Reservoir && s.gameObject.scene==diver.gameObject.scene);
+            await Wait(()=>
+            {
+                diver.LookAtConsole(reservoir.screenAnchor.position);
+                return ui.QaPointAtMonitor() && ui.Context.SelectedConsole==reservoir;
+            },10);
+            Check(!ui.terminal.DemoCatalog && !ui.Tutorial.Done("practice.reservoir") &&
+                world.SelectionQuote(CatchDestination.Process)==0, "peer starts with an empty private draft");
+            if (!ui.terminal.cardPage.gameObject.activeInHierarchy)
+            {
+                var tile=ui.terminal.TutorialFishTile();
+                Check(tile && tile.species=="Needlefish","peer can inspect the same delivered stock");
+                await ClickStationControl(tile.button);
+            }
+            await Wait(()=>ui.terminal.increment.IsInteractable() && ui.terminal.quantitySlider.maxValue==1,5);
+            Check(ui.terminal.quantitySlider.value==0,"peer's physical card opens with no host selection");
+            await ClickStationControl(ui.terminal.increment);
+            await Wait(()=>!ui.CommandPending && ui.Tutorial.Done("practice.reservoir") && world.SelectionQuote(CatchDestination.Process)!=0,8);
+            Photo("peer-own-draft");
+            File.WriteAllText(Path.Combine(shared,"peer-planned"),"ok");
+            await Wait(()=>File.Exists(Path.Combine(shared,"peer-processor")),25);
             var processor=ShipConsole.Stations.First(s=>s && s.kind==ShipConsoleKind.Process);
             await Wait(()=>
             {
@@ -168,7 +208,7 @@ namespace Raid.UI
                 }
                 return ui.Tutorial.Done("practice.process");
             },12);
-            await Wait(() => File.Exists(Path.Combine(shared,"crew-done")), 10);
+            await Wait(() => File.Exists(Path.Combine(shared,"crew-done")), 40);
         }
     }
 }

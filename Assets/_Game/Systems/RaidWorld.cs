@@ -541,6 +541,7 @@ namespace Raid
         private void Publish(int lostFish = 0)
         {
             if(team==null)return;
+            ReconcileReservoirDrafts();
             if(IsServerInitialized)RefreshVendorStock();
             var materials = team.Treasury;
             int food = team.offeringPoints;

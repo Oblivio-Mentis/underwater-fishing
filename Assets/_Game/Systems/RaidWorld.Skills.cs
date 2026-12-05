@@ -110,7 +110,7 @@ namespace Raid
         void BindProfile(string localKey, NetworkConnection sender=null)
         {
             if(team==null || sender?.FirstObject==null || !sender.IsAuthenticated)return;
-            if(crewProfiles.TryGetValue(sender,out var existing)){SendProfile(sender,team.Player(existing));return;}
+            if(crewProfiles.ContainsKey(sender)){SendProfile(sender,TutorialPlayer(sender));return;}
             string key;
             if(sender.TransportIndex==1)
             {
@@ -178,7 +178,7 @@ namespace Raid
         void PublishProfiles()
         {
             foreach(var pair in crewProfiles)
-                if(pair.Key.IsActive && pair.Key.FirstObject!=null)SendProfile(pair.Key,team.Player(pair.Value));
+                if(pair.Key.IsActive && pair.Key.FirstObject!=null)SendProfile(pair.Key,TutorialPlayer(pair.Key));
         }
 
         [ServerRpc(RequireOwnership=false)]
