@@ -24,6 +24,7 @@ namespace Raid
             public Vector3 Position;
             public Quaternion Rotation;
             public FishMode Mode;
+            public FishLessonStage Lesson;
             public FishBehaviour Behaviour;
             public float Tension, Stamina, TugStrength, VacuumDraw, CrewResistance;
             public bool Active, Stowed, Reserved, Startled, Coordinated, SurgeWarning, Surging, SoloTow;
@@ -266,6 +267,7 @@ namespace Raid
             state.Stowed = false;
             state.Holder = -1;
             state.Mode = FishMode.Roam;
+            state.Lesson = FishLessonStage.None;
             state.HookCount = 0;
             state.SoloTow = false; state.Coordinated = state.SurgeWarning = state.Surging = false; state.TugStrength = 0; state.Behaviour = FishBehaviour.None;
             state.Tension = state.Stamina = 0f;
@@ -285,6 +287,9 @@ namespace Raid
             {
                 // The collecting diver is chosen by the server when its own line reaches its hands.
                 _carrier = landingTool;
+                CreditLesson();
+                EndLesson();
+                state.Lesson = FishLessonStage.None;
                 if(_carrier!=null && RaidWorld.Instance!=null)
                 {
                     RaidWorld.Instance.RecordCatch(_cargoId,LandingOwners(_carrier));
@@ -315,6 +320,7 @@ namespace Raid
             if (mode == FishMode.Escaped)
             {
                 ClearFishing();
+                state.Lesson = FishLessonStage.None;
                 state.HookCount = 0;
                 state.SoloTow = false; state.Coordinated = state.SurgeWarning = state.Surging = false; state.TugStrength = 0; state.Behaviour = FishBehaviour.Flee;
             }
@@ -370,6 +376,7 @@ namespace Raid
                     {
                         // Show the line and its gauge the moment the harpoon lands, not after the shock.
                         SampleLines(dt);
+                        if (TickLesson(ref state, dt)) break;
                         state.HookCount = lines.Count;
                         foreach (var line in lines) line.Tool.UpdateFishingLine(line.Spool.PaidOut, line.Tension, line.Spool.Slack(line.Distance));
                         if (!LandWithinReach() && lines.Count > 0 && _elapsed >= tuning.hookSettleSeconds) DesiredState = FishMode.Struggling;

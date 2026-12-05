@@ -6,8 +6,8 @@ namespace Raid.UI
     [DisallowMultipleComponent, RequireComponent(typeof(CanvasRenderer))]
     public sealed class LineTensionArc : MaskableGraphic
     {
-        internal const float Caution = .60f;
-        internal const float Danger = .82f;
+        internal const float Caution = FishLesson.Caution;
+        internal const float Danger = FishLesson.Danger;
         public enum Mode { Tension, Stamina }
         public Mode mode;
         [Min(1)] public float radius = 88f;
@@ -25,6 +25,27 @@ namespace Raid.UI
         public Color marker = new(247f / 255f, 251f / 255f, 245f / 255f);
         float value, reveal = 1f, accent;
         bool crewResistance;
+        FishLessonStage lessonStage;
+        float phaseAge, lessonLight;
+
+        internal void ShowLesson(FishLessonStage phase, bool held, float dt, bool reduce)
+        {
+            if (lessonStage != phase) phaseAge = 0;
+            phaseAge += dt;
+            bool pulse = phase switch
+            {
+                FishLessonStage.GreenIntro or FishLessonStage.EnterYellow or FishLessonStage.GreenResume => mode == Mode.Tension && held,
+                FishLessonStage.YellowWarning or FishLessonStage.RedFailure => mode == Mode.Tension,
+                FishLessonStage.StaminaFocus => mode == Mode.Stamina && held,
+                _ => false
+            };
+            float period = phase == FishLessonStage.RedFailure ? .5f : .8f;
+            float target = !pulse ? 0 : reduce ? .35f : .62f * (.5f - .5f * Mathf.Cos(phaseAge * Mathf.PI * 2 / period));
+            float intensity = Mathf.MoveTowards(lessonLight, target, dt * 7f);
+            if (lessonStage != phase || !Mathf.Approximately(lessonLight, intensity)) SetVerticesDirty();
+            lessonStage = phase;
+            lessonLight = intensity;
+        }
 
         internal void SetCrewResistance(bool shared)
         {
@@ -62,6 +83,8 @@ namespace Raid.UI
             reveal = 1f;
             accent = 0f;
             Warning = false;
+            lessonStage = FishLessonStage.None;
+            phaseAge = lessonLight = 0;
             base.OnDisable();
         }
 
@@ -131,6 +154,14 @@ namespace Raid.UI
         Color InkAt(float fraction, Color ink, bool loadColors, float opacity)
         {
             Color pigment = loadColors ? LoadInk(fraction) : ink;
+            bool lit = mode == Mode.Stamina ? lessonStage == FishLessonStage.StaminaFocus && ink == stamina : loadColors && (lessonStage switch
+            {
+                FishLessonStage.GreenIntro or FishLessonStage.EnterYellow or FishLessonStage.GreenResume => fraction < caution,
+                FishLessonStage.YellowWarning => fraction >= caution && fraction < danger,
+                FishLessonStage.RedFailure => fraction >= danger,
+                _ => false
+            });
+            if (lit) pigment = Color.Lerp(pigment, Color.white, lessonLight);
             if (reveal < 1f)
             {
                 float crest = Mathf.Clamp01(1f - Mathf.Abs(fraction - reveal) * 7f) * Mathf.Sin(reveal * Mathf.PI);

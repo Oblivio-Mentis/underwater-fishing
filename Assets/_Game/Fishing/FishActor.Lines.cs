@@ -16,6 +16,8 @@ namespace Raid
             public Vector3 PreviousAnchor;
             public Vector3 PullDirection;
             public bool Working, Paired, SlackRecovered;
+            public bool Learner, ReleaseNeeded;
+            public int LessonActions;
         }
 
         sealed class CrewHooks : FishingHooks<HookLine>
@@ -77,6 +79,7 @@ namespace Raid
             else fight?.Shock();
             state.HookCount = lines.Count;
             state.HookSequence++;
+            BeginLesson(ref state);
             _snapshot.Value = state;
             return true;
         }
@@ -92,6 +95,7 @@ namespace Raid
 
         void ClearFishing()
         {
+            EndLesson();
             foreach (var line in lines) if (line.Tool != null) line.Tool.NotifyFishLost(this);
             lines.Clear();
             landingTool = null;
@@ -126,6 +130,7 @@ namespace Raid
         {
             var tool = lines.At(index).Tool;
             lines.RemoveAt(index);
+            if (lesson != null && lines.Count < (RequiresPartner ? 2 : 1)) EndLesson();
             if (tool != null) tool.NotifyFishLost(this);
             if (landingTool != null)
             {
@@ -209,6 +214,7 @@ namespace Raid
         void SimulateLine(ref FishSnapshot state, bool tired, float dt)
         {
             SampleLines(dt);
+            if (TickLesson(ref state, dt)) return;
             if (LandWithinReach()) return;
             for (int i = lines.Count - 1; i >= 0; i--)
                 if (lines.At(i).Tension >= 1) RemoveLine(i);

@@ -1,0 +1,84 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using UnityEngine;
+
+namespace Raid.UI
+{
+    internal sealed partial class TutorialAcceptance
+    {
+        async Awaitable<FishActor> HookPracticeFish(HarpoonTool tool)
+        {
+            tool.SelectSlot(0);
+            FishActor fish = null;
+            float until = Time.realtimeSinceStartup + 40;
+            while (!tool.HookedFish && Time.realtimeSinceStartup < until)
+            {
+                fish = AccessibleCandidate();
+                if (fish && TryCatchView(fish, 4.8f, out var eye))
+                {
+                    diver.Teleport(eye - Vector3.up * .6f);
+                    diver.LookAtConsole(fish.transform.position);
+                    await Delay(.18f);
+                    diver.LookAtConsole(fish.transform.position);
+                    tool.QaFireOwned(true);
+                }
+                await Delay(.24f);
+            }
+            Check(tool.HookedFish && tool.HookedFish.LessonStage == FishLessonStage.GreenIntro,
+                "real solo shot starts a fresh green lesson");
+            return tool.HookedFish;
+        }
+
+        async Awaitable GuidedCatchProof()
+        {
+            var tool = ui.Context.Harpoon;
+            var fish = await HookPracticeFish(tool);
+            try
+            {
+                int count = tool.CatchCount;
+                float at = Time.realtimeSinceStartup;
+                tool.QaHoldOwned(false, 15, true);
+                await Wait(() => fish.LessonStage == FishLessonStage.YellowWarning, 12);
+                Check(Time.realtimeSinceStartup - at >= 2.45f && tool.LineTension >= FishLesson.Caution,
+                    "2.5 seconds of winding and a real yellow zone");
+                Photo("F04-yellow");
+                await Wait(() => fish.LessonStage == FishLessonStage.RedFailure, 5);
+                Check(tool.HookedFish == fish && tool.LineTension >= FishLesson.Danger, "red warning precedes release");
+                Photo("F11-red");
+                await Wait(() => !tool.HookedFish, 3);
+                tool.QaHoldOwned(false, 0, true);
+                Check(tool.CatchCount == count && !ui.Tutorial.Done("fish.solo") && tool.FishingLessonLostUntil > Time.unscaledTime,
+                    "normal detach, owner notice and no reward");
+                await Delay(.20f);
+                Photo("F12-detached");
+
+                fish = await HookPracticeFish(tool);
+                Photo("F02-green");
+                tool.QaHoldOwned(false, 15, true);
+                await Wait(() => fish.LessonStage == FishLessonStage.YellowWarning, 12);
+                tool.QaHoldOwned(false, 0, true);
+                tool.QaHoldOwned(false, 15, true);
+                await Wait(() => fish.LessonStage == FishLessonStage.GreenResume, 4);
+                Check(tool.LineTension < FishLesson.Caution, "quick release and re-press returned to green");
+                Photo("F07-resume");
+                await Wait(() => fish.LessonStage == FishLessonStage.StaminaFocus, 5);
+                await Delay(.3f);
+                Photo("F08-stamina");
+                tool.QaHoldOwned(false, 0, true);
+                await Delay(.2f);
+                float paused = fish.Stamina;
+                await Delay(.3f);
+                Check(paused > 0 && Mathf.Approximately(paused, fish.Stamina), "stamina waits for actual input");
+                tool.QaHoldOwned(false, 15, true);
+                await Wait(() => fish.LessonStage == FishLessonStage.Reeling, 6);
+                Check(fish.Stamina == 0 && tool.CatchCount == count, "exhaustion has not granted a catch");
+                Photo("F09-reeling");
+                long id = fish.CargoId;
+                await Wait(() => tool.FindCatchSlot(id) >= 0, 15);
+                await Wait(() => ui.Tutorial.Done("fish.solo"), 4);
+                Check(tool.CatchCount == count + 1 && !ui.Tutorial.Done("fish.crew"), "actual landing awards solo only");
+            }
+            finally { tool.QaHoldOwned(false, 0, true); }
+        }
+    }
+}
+#endif

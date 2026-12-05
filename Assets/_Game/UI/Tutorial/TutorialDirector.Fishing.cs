@@ -5,27 +5,21 @@ namespace Raid.UI
 {
     public sealed partial class TutorialDirector : MonoBehaviour
     {
-        FishActor firstFish, teachingFight;
+        FishActor firstFish;
         CargoBasket recoveryBasket;
         Camera fishingEye;
-        long seenLanding, seenLoading, inventoryCatch, cargoCatch;
-        int teachingHook;
-        float seaEnteredAt = -1f, nextFishSurvey;
-        bool tensionShown, localLoadSeen;
+        long seenLanding, inventoryCatch;
+        float seaEnteredAt = -1f, nextFishSurvey, inventoryNoticeUntil;
 
         void ResetFishing()
         {
-            firstFish = teachingFight = null;
+            firstFish = null;
             recoveryBasket = null;
             fishingEye = null;
-            teachingHook = 0;
-            tensionShown = localLoadSeen = false;
             inventoryCatch = RememberedCatch;
-            cargoCatch = RememberedCargo;
             seenLanding = Ctx?.Harpoon ? Ctx.Harpoon.LastLandedCatch : 0;
-            seenLoading = Ctx?.Harpoon ? Ctx.Harpoon.LastLoadedCatch : 0;
             seaEnteredAt = -1f;
-            nextFishSurvey = 0;
+            nextFishSurvey = inventoryNoticeUntil = 0;
         }
 
         bool InLock => NereidAirlock.Active && NereidAirlock.Active.Contains(Player.transform.position);
@@ -33,143 +27,83 @@ namespace Raid.UI
         void ObserveFishing()
         {
             var tool = Ctx.Harpoon;
-            if (!Player || !tool || !World || Ctx.View == null || Done("07") && Done("10")) return;
-            bool chamber = InLock;
-            bool outside = !chamber && !Player.IsInside;
-            if (chamber || outside) Complete("01");
-            if (outside)
-            {
-                Complete("02");
-                if (seaEnteredAt < 0f) seaEnteredAt = ReadyAge;
-            }
-            else seaEnteredAt = -1f;
+            if (!Player || !tool || !World || Ctx.View == null) return;
+            if (Player.IsInside || InLock) seaEnteredAt = -1f;
+            else if (seaEnteredAt < 0f) seaEnteredAt = ReadyAge;
 
-            var hooked = tool.HookedFish;
-            if (hooked != teachingFight || (hooked && teachingHook != hooked.HookSequence))
-            {
-                teachingFight = hooked;
-                teachingHook = hooked ? hooked.HookSequence : 0;
-                tensionShown = false;
-            }
-            if (hooked && !hooked.RequiresPartner && hooked.Mode is >= FishMode.Hooked and <= FishMode.Tired)
-            {
-                Complete("03");
-                Complete("04");
-                if (VisibleSeconds("05") >= 3.5f) tensionShown = true;
-            }
-
-            if (seenLanding != tool.LastLandedCatch && tool.LastLandedCatch > 0)
-            {
-                seenLanding = tool.LastLandedCatch;
-                RememberedCatch = seenLanding;
-                if (!localLoadSeen && !Done("09") && !ManifestHas(Ctx.View, cargoCatch)) RememberedCargo = cargoCatch = 0;
-                if (tool.FindCatchSlot(inventoryCatch) < 0) inventoryCatch = seenLanding;
-                Complete("03");
-                Complete("04");
-                Complete("05");
-                Complete("06");
-            }
-
-            ObserveCatchDelivery(tool, Ctx.View);
-            if (Done("06") && Done("09") && Player.IsInside && !chamber && !Player.IsDead)
-                Complete("10");
+            long landed = tool.LastLandedCatch;
+            if (landed <= 0 || seenLanding == landed) return;
+            seenLanding = RememberedCatch = inventoryCatch = landed;
+            if (!Done("07")) inventoryNoticeUntil = Time.unscaledTime + 2.5f;
         }
 
-        void ObserveCatchDelivery(HarpoonTool tool, TeamProgress view)
+        TutorialHint PracticeFightHint()
         {
-            if (seenLoading != tool.LastLoadedCatch && tool.LastLoadedCatch > 0)
+            var tool = Ctx.Harpoon;
+            if (!tool || !Player || Player.IsHelpless || ui.Page != UiPage.None) return default;
+            var fish = tool.HookedFish;
+            if (!fish)
+                return Time.unscaledTime < tool.FishingLessonLostUntil
+                    ? Note("fish.lesson.lost", "Рыба сорвалась") : default;
+            var phase = fish.LessonStage;
+            if (phase == FishLessonStage.None) return default;
+            var (id, text) = phase switch
             {
-                seenLoading = tool.LastLoadedCatch;
-                if (!Done("09")) RememberedCargo = cargoCatch = seenLoading;
-                localLoadSeen = true;
-                Complete("08");
-            }
-            // A teammate can pick up this exact catch and place it in the basket.
-            long landed = RememberedCatch;
-            bool landedInBasket = ManifestHas(view, landed);
-            if (!Done("09") && landed > 0 && tool.FindCatchSlot(landed) < 0 && (landedInBasket || view.deliveredIds.Contains(landed)))
-            {
-                if (cargoCatch != landed && !localLoadSeen && !ManifestHas(view, cargoCatch) &&
-                    (landedInBasket || !view.deliveredIds.Contains(cargoCatch))) RememberedCargo = cargoCatch = landed;
-                Complete("08");
-            }
-            if (Done("08") && inventoryCatch > 0 && tool.FindCatchSlot(inventoryCatch) < 0 &&
-                (inventoryCatch == cargoCatch || ManifestHas(view, inventoryCatch) || view.deliveredIds.Contains(inventoryCatch)))
-                Complete("07");
-            if (Done("08") && !Done("09"))
-            {
-                bool sent = view.hoistPhase != HoistPhase.Loading && ManifestHas(view, cargoCatch);
-                bool delivered = cargoCatch > 0 && view.deliveredIds.Contains(cargoCatch);
-                bool freshInPocket = NeedsFreshLoad(tool, view);
-                if (!freshInPocket && (sent || delivered))
-                {
-                    Complete("09");
-                    RememberedCargo = 0;
-                }
-                else if (!freshInPocket && !localLoadSeen && !ManifestHas(view, cargoCatch) &&
-                    !delivered && view.HoistFishCount(World.progression) > 0)
-                {
-                    // Across campaigns an old ID can have no counterpart in this world.
-                    // Follow a real fish in the current shipment, including one a crewmate started.
-                    foreach (var item in view.cargo)
-                        if (!item.IsSalvage) { RememberedCargo = cargoCatch = item.id; break; }
-                }
-            }
+                FishLessonStage.GreenIntro or FishLessonStage.EnterYellow => ("intro", "Удерживайте {primary}"),
+                FishLessonStage.YellowWarning => ("yellow", "Отпустите {primary}, иначе рыба сорвётся"),
+                FishLessonStage.ReturnGreen or FishLessonStage.GreenResume => ("resume", "Продолжайте удерживать {primary}, чтобы поймать рыбу"),
+                FishLessonStage.StaminaFocus => ("stamina", "Удерживайте {primary}, чтобы опустить стамину рыбы"),
+                FishLessonStage.Reeling => ("reel", "Удерживайте {primary}, чтобы притянуть рыбу"),
+                _ => ("red", string.Empty)
+            };
+            string key = "fish.lesson." + id;
+            var reel = ui.hud.reel;
+            if (!reel || !reel.Visible || phase is FishLessonStage.Reeling or FishLessonStage.RedFailure)
+                return Note(key, text);
+            var arc = phase == FishLessonStage.StaminaFocus ? reel.staminaArc : reel.tensionArc;
+            if (!arc || !arc.isActiveAndEnabled) return Note(key, text);
+            float fraction = phase == FishLessonStage.StaminaFocus ? .6f : phase == FishLessonStage.YellowWarning
+                ? (arc.caution + arc.danger) / 2f : arc.caution / 2f;
+            float angle = Mathf.Lerp(arc.startAngle, arc.endAngle, fraction) * Mathf.Deg2Rad;
+            return UiAim(key, text, arc.rectTransform, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * arc.radius);
         }
-
-        static bool ManifestHas(TeamProgress view, long id)
-        {
-            if (id <= 0) return false;
-            foreach (var item in view.cargo)
-                if (item.id == id) return true;
-            return false;
-        }
-
-        bool NeedsFreshLoad(HarpoonTool tool, TeamProgress view) =>
-            !localLoadSeen && tool.FindCatchSlot(RememberedCatch) >= 0 && !ManifestHas(view, cargoCatch);
 
         TutorialHint FishingHint()
         {
             var tool = Ctx.Harpoon;
             if (!tool || !World || !Player || Ctx.View == null || !tool.tuning ||
                 ui.Page != UiPage.None || Player.IsHelpless || Player.IsTrapped) return default;
-
-            if (!Done("07") && inventoryCatch > 0)
+            if (tool.HookedFish || Time.unscaledTime < tool.FishingLessonLostUntil) return PracticeFightHint();
+            if (Time.unscaledTime < inventoryNoticeUntil && inventoryCatch > 0)
             {
                 var slots = ui.hud.instruments.slots;
                 int slot = tool.FindCatchSlot(inventoryCatch);
-                if (slots != null && slot >= 0 && slot < slots.Length && slots[slot] &&
-                    slots[slot].gameObject.activeInHierarchy && !(slot == tool.ActiveSlot && tool.HandsFull))
-                {
-                    var rect = (RectTransform)slots[slot].transform;
-                    return UiAim("07", "Пойманная рыба находится в вашем инвентаре.", rect, rect.rect.center, true, 2.5f);
-                }
+                if (slots != null && slot >= 0 && slot < slots.Length && slots[slot] && slots[slot].gameObject.activeInHierarchy)
+                    return Aim("07", "Пойманная рыба находится в вашем инвентаре.", slots[slot].transform, true, 2.3f);
             }
-            if (Done("06") && Done("09"))
-                return Done("10") ? default : LockHint(true);
-            if (Player.IsInside || InLock) return LockHint(false);
-            if (seaEnteredAt < 0f || ReadyAge - seaEnteredAt < SwimDelay) return default;
-
-            if (!Done("06"))
-            {
-                if (tool.HookedFish) return FightHint(tool);
-                return FindFishHint(tool, false);
-            }
-            if (!Done("08"))
-                return tool.CatchCount > 0 ? LoadHint("08", "Доставьте улов в клетку.", tool) : FindFishHint(tool, true);
 
             var view = Ctx.View;
-            if (view.hoistPhase != HoistPhase.Loading) return default;
-            if (NeedsFreshLoad(tool, view)) return LoadHint("08", "Доставьте улов в клетку.", tool);
-            if (view.HoistFishCount(World.progression) <= 0)
+            bool afloat = !Player.IsInside && !InLock;
+            bool shipment = view.hoistPhase != HoistPhase.Loading || view.deliveredIds.Count > 0 || view.tank.Count > 0;
+            // A shared shipment lets everyone return. Personal skill credit comes only from the accepted server command.
+            if (Player.IsInside && !InLock && (shipment || Done("practice.return"))) return default;
+            if (Player.IsInside || InLock) return LockHint(shipment && Done("practice.exit"));
+            if (!afloat || seaEnteredAt < 0f || ReadyAge - seaEnteredAt < SwimDelay) return default;
+            bool ownsCatch = tool.CatchCount > 0 || tool.HoldingHeavyCatch;
+            if (ownsCatch && (!Done("practice.cage") || !Done("practice.dispatch") && view.cargo.Count == 0) && view.hoistPhase == HoistPhase.Loading)
             {
-                // A fresh session can start with an empty cage after loading was learned elsewhere.
-                if (view.cargo.Count == 0)
-                    return tool.CatchCount > 0 ? LoadHint("08", "Доставьте улов в клетку.", tool) : FindFishHint(tool, true);
-                return default;
+                var load = LoadHint("cargo.approach", "Подплывите к клети, чтобы выгрузить рыбу.", tool);
+                if (load.Id != null) return load;
             }
-            var basket = Basket();
-            return basket && basket.Dispatch ? Aim("09", "Отправьте улов на подлодку.", basket.Dispatch.transform) : default;
+            if (!Done("practice.dispatch") && view.hoistPhase == HoistPhase.Loading && view.HoistFishCount(World.progression) > 0)
+            {
+                var basket = Basket();
+                return basket && basket.Dispatch ? Aim("cargo.dispatch", "Нажмите {cargoDispatch}, чтобы поднять клеть с уловом.", basket.Dispatch.transform) : default;
+            }
+            if (shipment && !Done("practice.return")) return LockHint(true);
+            if (!Done("fish.solo") || !shipment && !ownsCatch && !Done("practice.cage"))
+                return FindFishHint(tool, Done("fish.solo"));
+            return default;
         }
 
         TutorialHint LockHint(bool returning, string contextId = null, string contextText = null)
@@ -178,35 +112,24 @@ namespace Raid.UI
             if (!room) return default;
             bool chamber = InLock;
             bool seaDoor = returning ? !chamber : chamber;
-            string id = contextId ?? (returning ? "10" : chamber ? "02" : "01");
-            string text = contextText ?? (returning ? "Возвращайтесь на подлодку." : chamber ? "Выходите в море." : "Отправляйтесь на рыбалку.");
             Vector3 approach = room.PassagePoint(seaDoor, chamber);
-            if (returning && !chamber && (Player.transform.position - approach).sqrMagnitude > 64f)
-                return Point(id, text, approach);
-            if (World.Airlock.Busy) return default;
+            if (contextId != null && (Player.transform.position - approach).sqrMagnitude > 64f)
+                return Point(contextId, contextText, approach);
+            if ((Player.transform.position - approach).sqrMagnitude > 36f)
+                return Point("practice.lock.approach", returning ? "Возвращайтесь на подлодку." : "Подойдите к шлюзу.", approach);
+            if (World.Airlock.Busy) return Note("practice.lock.wait", "Дождитесь окончания цикла шлюза.");
             if (World.Airlock.CanRequest(seaDoor))
             {
                 var pad = room.GetPad(seaDoor ? (chamber ? 2 : 3) : (chamber ? 1 : 0));
-                return pad && pad.CanRequest ? Aim(id, text, pad.transform) : default;
+                if (!pad || !pad.CanRequest) return default;
+                string text = seaDoor ? "Нажмите {airlockAction}, чтобы затопить шлюз." : "Нажмите {airlockAction}, чтобы осушить шлюз.";
+                return Aim(contextId ?? (seaDoor ? "practice.lock.flood" : "practice.lock.drain"), contextText ?? text, pad.transform);
             }
-            return Point(id, text, room.PassagePoint(seaDoor, !chamber));
+            return Point(contextId ?? "practice.lock.walk", contextText ?? (returning ? "Возвращайтесь на подлодку." :
+                chamber ? "Выходите в море." : "Войдите в шлюз."), room.PassagePoint(seaDoor, !chamber));
         }
 
-        TutorialHint FightHint(HarpoonTool tool)
-        {
-            var fish = tool.HookedFish;
-            var reel = ui.hud.reel;
-            if (fish.RequiresPartner || fish.Mode is < FishMode.Hooked or > FishMode.Tired || !reel || !reel.Visible)
-                return default;
-            var arc = tensionShown ? reel.staminaArc : reel.tensionArc;
-            if (!arc || !arc.isActiveAndEnabled || arc.canvasRenderer.GetAlpha() < .1f) return default;
-            string key = HudKeyLabel.For(tool.FireBinding, "—");
-            string text = tensionShown ? $"Когда шкала выносливости опустеет, рыба ослабеет. Удерживайте {key}, чтобы подтянуть её." :
-                $"Удерживайте {key} для подмотки. Отпускайте, чтобы натяжение оставалось в зелёной или жёлтой зоне.";
-            float angle = Mathf.Lerp(arc.startAngle, arc.endAngle, tensionShown ? .75f : .28f) * Mathf.Deg2Rad;
-            var offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * arc.radius;
-            return UiAim(tensionShown ? "06" : "05", text, arc.rectTransform, offset);
-        }
+
 
         TutorialHint FindFishHint(HarpoonTool tool, bool refill)
         {
@@ -230,8 +153,7 @@ namespace Raid.UI
                 return tool.HasFullCreel && tool.CatchCount > 0 ? LoadHint("pockets", "Освободите место для улова в клетке.", tool) : default;
             if (tool.ActiveSlot != 0)
             {
-                string slotKey = HudKeyLabel.For(tool.FirstSlotBinding, "—");
-                return FishActionHint("equip-harpoon", $"Выберите гарпун клавишей {slotKey}.");
+                return FishActionHint("equip-harpoon", "Выберите гарпун клавишей {slot}.");
             }
             if (refill) return Aim("new-catch", "Поймайте рыбу для клетки.", firstFish.transform);
             if ((firstFish.transform.position - eye).sqrMagnitude > range * range)
@@ -245,7 +167,7 @@ namespace Raid.UI
             }
             if (HarpoonTool.AimCast(tool.tuning, eye, fishingEye.transform.forward, out var hit, range) &&
                 hit.collider.GetComponentInParent<FishActor>() == firstFish)
-                return FishActionHint("04", $"Нажмите {HudKeyLabel.For(tool.FireBinding, "—")}, чтобы выстрелить из гарпуна.");
+                return FishActionHint("04", "Нажмите {primary}, чтобы выстрелить из гарпуна.");
             return Aim("aim-harpoon", "Наведите гарпун на рыбу.", firstFish.transform);
         }
 
@@ -295,13 +217,17 @@ namespace Raid.UI
             if (!basket) return default;
             var frame = basket.transform;
             var relative = frame.InverseTransformPoint(Player.transform.position + Vector3.up * .6f);
+            if (CargoDispatch.CanLoad(World, Player))
+                return Aim("cargo.load", "Выгрузите рыбу, нажав {cargoLoad}.", frame);
             if (relative.sqrMagnitude > 64f) return Aim(id, text, frame);
             var interior = CargoDispatch.Interior;
             Vector3 point = interior.center;
             // The sliding loading shutter is on the +X face. Approach the opening before entering the basket.
             if (!interior.Contains(relative) && relative.x < interior.max.x)
                 point.x = CargoBasket.Width * .5f + 1.15f;
-            return Point(id, text, frame.TransformPoint(point));
+            var entry = Point("cargo.enter", "Заплывите внутрь клети.", frame.TransformPoint(point));
+            entry.WorldHighlight = frame;
+            return entry;
         }
     }
 }

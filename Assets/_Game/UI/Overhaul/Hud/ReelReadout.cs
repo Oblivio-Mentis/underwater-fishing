@@ -92,8 +92,8 @@ namespace Raid.UI
             if (!entering) return;
 
             eye = context.Player.GetComponentInChildren<Camera>();
-            tensionArc.SetCrewResistance(SharedCatch);
-            shownLoad = SharedCatch ? fish.CrewResistance : Mathf.Clamp01(tool.LineTension);
+            tensionArc.SetCrewResistance(ShowCrewResistance);
+            shownLoad = ShowCrewResistance ? fish.CrewResistance : Mathf.Clamp01(tool.LineTension);
             shownStamina = Mathf.Clamp01(defense ? predator.fightRemaining : FishStamina());
             dangerous = tool.LineTension >= LineTensionArc.Danger;
             reveal = ReduceMotion ? 1f : 0f;
@@ -137,6 +137,7 @@ namespace Raid.UI
 
         float FishStamina() => Mathf.Clamp01(lastFish.Stamina / Mathf.Max(.01f, lastFish.tuning.initialStamina * lastFish.power));
         bool SharedCatch => lastFish && lastFish.RequiresPartner;
+        bool ShowCrewResistance => SharedCatch && lastFish.LessonStage == FishLessonStage.None;
 
         static bool ReduceMotion => UiRoot.Instance && UiRoot.Instance.Settings.reduceInterfaceMotion;
 
@@ -192,8 +193,9 @@ namespace Raid.UI
                     PlaceAt(screen);
                     tension = Mathf.Clamp01(tension);
                     stamina = Mathf.Clamp01(stamina);
-                    float outerValue = SharedCatch ? lastFish.CrewResistance : tension;
-                    shownLoad = ResolveValue(shownLoad, outerValue, dt, reduce, !SharedCatch);
+                    tensionArc.SetCrewResistance(ShowCrewResistance);
+                    float outerValue = ShowCrewResistance ? lastFish.CrewResistance : tension;
+                    shownLoad = ResolveValue(shownLoad, outerValue, dt, reduce, !ShowCrewResistance);
                     shownStamina = ResolveValue(shownStamina, stamina, dt, reduce, false);
                     tensionArc.ShowLoad(shownLoad, tension >= LineTensionArc.Danger);
                     staminaArc.ShowStamina(shownStamina);
@@ -209,6 +211,10 @@ namespace Raid.UI
             dangerous = nowDangerous;
             reveal = reduce ? 1f : Mathf.MoveTowards(reveal, 1f, dt / RevealSeconds);
             dangerAccent = reduce ? 0f : Mathf.MoveTowards(dangerAccent, 0f, dt / DangerAccentSeconds);
+            var phase = tracking && lastFish ? lastFish.LessonStage : FishLessonStage.None;
+            bool held = tracking && lineOwner.WindingLine;
+            tensionArc.ShowLesson(phase, held, dt, reduce);
+            staminaArc.ShowLesson(phase, held, dt, reduce);
             tensionArc.ShowMotion(reveal, dangerAccent);
             staminaArc.ShowMotion(reveal, 0f);
 

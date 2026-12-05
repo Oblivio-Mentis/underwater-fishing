@@ -34,7 +34,14 @@ namespace Raid
         private InputAction _fire, _release, _assist;
         private LineRenderer _line;
         private float _nextHeartbeat, _nextFire, _lastControls;
-        private bool _reelHeld, _assistHeld;
+        private bool _reelHeld, _assistHeld, lastSentReel;
+        internal float FishingLessonLostUntil { get; private set; }
+
+        [TargetRpc]
+        internal void FishingLessonLost(FishNet.Connection.NetworkConnection recipient, float seconds)
+        {
+            FishingLessonLostUntil = Time.unscaledTime + seconds;
+        }
         private readonly SyncVar<NetworkObject> _assistTarget = new();
         private readonly SyncVar<NetworkObject> _assistant = new();
         private readonly SyncVar<bool> _reelingActive = new();
@@ -352,8 +359,6 @@ namespace Raid
                 if(carried!=null && gameplay)TryStowCarriedInvention(carried);
                 else if(keyboardControls || IsPulled)ReleaseServer();
             }
-            if (Time.unscaledTime < _nextHeartbeat) return;
-            _nextHeartbeat = Time.unscaledTime + Mathf.Max(0.02f, tuning.heartbeatInterval);
             bool reel = controlling && !_primaryConsumedUntilRelease && ActiveSlot == 0 && _fire.IsPressed();
             bool assist = keyboardControls && _assist.IsPressed() && (!UI.UiInputGate.Active || UI.UiInputGate.AllowAssist || AssistTarget != null)
                 || controlling && !_primaryConsumedUntilRelease && EmptySlotSelected && _fire.IsPressed();
@@ -366,7 +371,16 @@ namespace Raid
             if (_qaBackgroundReel && Time.unscaledTime < _qaReelUntil && !QaCaptureBlocked && !UI.UiInputGate.PointerReserved)
                 reel = true;
 #endif
-            SetControlsServer(reel, assist);
+            bool lessonInput = _fish && _fish.LessonStage != FishLessonStage.None;
+            bool releaseEdge = lessonInput && controlling && _fire.WasReleasedThisFrame();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            releaseEdge |= lessonInput && qaLessonReleaseEdge;
+            qaLessonReleaseEdge = false;
+#endif
+            if (Time.unscaledTime < _nextHeartbeat && !(lessonInput && (reel != lastSentReel || releaseEdge))) return;
+            _nextHeartbeat = Time.unscaledTime + Mathf.Max(0.02f, tuning.heartbeatInterval);
+            lastSentReel = reel;
+            SetControlsServer(reel, assist, releaseEdge);
         }
 
         [ServerRpc(RequireOwnership = true)]
@@ -432,8 +446,9 @@ namespace Raid
         }
 
         [ServerRpc(RequireOwnership = true)]
-        private void SetControlsServer(bool reel, bool assist)
+        private void SetControlsServer(bool reel, bool assist, bool releaseEdge = false)
         {
+            if (_reelHeld && releaseEdge && _fish && !Motor.IsHelpless && ActiveSlot == 0) _fish.LessonReleased(this);
             _reelHeld = reel && OwnsHarpoon && !HandsFull && !Motor.IsHelpless && ActiveSlot == 0;
             _assistHeld = assist && !Motor.IsHelpless && CanAssistFromSlot;
             _lastControls = Time.unscaledTime;
@@ -488,7 +503,7 @@ namespace Raid
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         private float _qaReelUntil, _qaGripUntil;
-        bool _qaBackgroundReel;
+        bool _qaBackgroundReel, qaLessonReleaseEdge;
         static bool QaCaptureBlocked => UI.UiInputGate.WorldLoading || UI.UiInputGate.Modal ||
             Time.unscaledTime < UI.UiInputGate.ResumeAt || UI.UiRoot.Instance?.HasDialog == true;
 
@@ -500,7 +515,12 @@ namespace Raid
             if (duration > 0 && (Motor.IsHelpless || (backgroundCapture ? QaCaptureBlocked : UI.UiInputGate.Blocked) || UI.UiInputGate.PointerReserved)) return false;
             float until = Time.unscaledTime + Mathf.Clamp(duration, 0, 15);
             if (grip) _qaGripUntil = until;
-            else { _qaReelUntil = until; _qaBackgroundReel = backgroundCapture; }
+            else
+            {
+                qaLessonReleaseEdge |= duration <= 0 && _qaReelUntil > Time.unscaledTime;
+                _qaReelUntil = until;
+                _qaBackgroundReel = backgroundCapture;
+            }
             return true;
         }
 
@@ -867,6 +887,7 @@ namespace Raid
 
         private void OnFishChanged(NetworkObject previous, NetworkObject next, bool asServer)
         {
+            if (next != null) FishingLessonLostUntil = 0;
             // The host also receives its own client callbacks, possibly after a close-range catch.
             if (asServer || !IsServerInitialized)
                 _fish = next == null ? null : next.GetComponent<FishActor>();

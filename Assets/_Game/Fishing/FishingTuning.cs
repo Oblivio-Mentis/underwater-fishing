@@ -5,6 +5,7 @@ namespace Raid
     [CreateAssetMenu(menuName = "RAID/Fishing tuning")]
     public sealed class FishingTuning : ScriptableObject
     {
+        public FishLessonTiming lesson = new();
         public float maxRange = 20f;
         [Tooltip("Maximum visible penetration of a confirmed fish hit, in metres.")]
         [Range(.04f, .28f)] public float barbPenetration = .19f;
