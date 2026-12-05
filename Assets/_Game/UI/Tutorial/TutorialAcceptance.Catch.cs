@@ -24,7 +24,8 @@ namespace Raid.UI
             {
                 if (!fish || (small && fish.cargoSize != 1) || fish.depthTier != world.CurrentDepth || !fish.AvailableForSoloCatch || !tool.CanStowCatch(fish)) continue;
                 float distance = (diver.transform.position - fish.transform.position).sqrMagnitude;
-                if (distance >= best || (tried != null && tried.Contains(fish.ObjectId)) || !AboveReviewFloor(fish.transform.position, .85f) ||
+                if (distance >= best || (tried != null && tried.Contains(fish.ObjectId)) ||
+                    !AboveReviewFloor(fish.transform.position, world.IsServerInitialized ? .85f : .08f) ||
                     !TryCatchView(fish, viewDistance, out _)) continue;
                 best = distance;
                 result = fish;

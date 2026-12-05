@@ -63,7 +63,17 @@ namespace Raid.UI
                     {
                         if (Time.realtimeSinceStartup >= nextReport)
                         {
-                            Log($"no new visible candidate depth={world.CurrentDepth} tried={tried.Count} pocketFull={tool.HasFullCreel}");
+                            int spawned = 0, eligible = 0, stowable = 0;
+                            foreach (var actor in world.ClientManager.Objects.Spawned.Values)
+                            {
+                                if (!actor.TryGetComponent<FishActor>(out var wild) || wild.depthTier != world.CurrentDepth) continue;
+                                spawned++;
+                                if (!wild.AvailableForSoloCatch || small && wild.cargoSize != 1) continue;
+                                eligible++;
+                                if (tool.CanStowCatch(wild)) stowable++;
+                            }
+                            Log($"fish survey depth={world.CurrentDepth} spawned={spawned} eligible={eligible} stowable={stowable} " +
+                                $"tried={tried.Count} pocketFull={tool.HasFullCreel}");
                             nextReport = Time.realtimeSinceStartup + 3;
                         }
                         tried.Clear();
@@ -93,7 +103,8 @@ namespace Raid.UI
                         await Delay(.12f);
                     }
                     Log($"fishing target={fish.ObjectId}/{fish.SpeciesId} pos={fish.transform.position:F2} viewer={tool.FishingAnchor:F2} " +
-                        $"snapshotGap={gap:F2} reticle={localRay} ownerFire={attempts} serverShots={accepted} hook={tool.HookedFish?.ObjectId}");
+                        $"snapshotGap={gap:F2} reticle={localRay} ownerFire={attempts} serverShots={accepted} hook={tool.HookedFish?.ObjectId} " +
+                        $"slot={tool.ActiveSlot} gear={tool.HarpoonInHands} pointer={UiInputGate.PointerReserved} modal={UiInputGate.Modal}");
                 }
                 Check(tool.HookedFish && tool.HookedFish.LessonStage == expected,
                     $"remote owner fired a real harpoon and entered {expected}, placements={placements} serverShots={accepted}");
