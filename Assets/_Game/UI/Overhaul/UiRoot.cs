@@ -862,9 +862,9 @@ namespace Raid.UI
         {
             var v=Context.View;if(v==null)return "";
             if (pendingAction == WorldAction.SelectFish)
-                return v.reservoirSelectionRevision.ToString();
+                return Context.World.LocalDraftRevision.ToString();
             if(pendingAction==WorldAction.Process||pendingAction==WorldAction.Feed||pendingAction==WorldAction.HoldFish)
-                return v.tank.Find(x=>x.id==pendingId)?.destination.ToString() ?? "gone";
+                return Context.World.LocalDraftRevision + "/" + (v.tank.Find(x=>x.id==pendingId)?.destination.ToString() ?? "gone");
             if(pendingAction==WorldAction.LoadCargo)return v.CargoUsed.ToString();if(pendingAction==WorldAction.Hoist)return v.hoistPhase.ToString();
             if(pendingAction==WorldAction.Collect)return Context.Loot.FindAll(x=>Context.Player!=null&&x.CarrierOwnerId==Context.Player.OwnerId).Count.ToString();
             if (pendingAction is WorldAction.ProcessAll or WorldAction.SendProcessingDraft or WorldAction.StopProcessing)

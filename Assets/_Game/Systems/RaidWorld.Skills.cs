@@ -131,14 +131,17 @@ namespace Raid
                     return;
                 }
             crewProfiles.Add(sender,key);
-            SendProfile(sender,team.RegisterPlayer(key));
+            var profile = team.RegisterPlayer(key);
+            if (team.players.Count == 1) team.MigratePlayerDrafts();
+            SendProfile(sender,profile);
         }
 
         // An unbound guest can still catch fish and carry the ball without borrowing another diver's saved equipment.
         void StartGuestPockets(NetworkConnection connection)
         {
             crewProfiles.Add(connection,null);
-            tutorialGuests[connection]=new PlayerProgress();
+            tutorialGuests[connection]=new PlayerProgress { key="guest:"+Guid.NewGuid().ToString("N") };
+            SendReservoirDraft(connection,tutorialGuests[connection]);
             SendTutorialProfile(connection,tutorialGuests[connection]);
             connection.FirstObject.GetComponent<HarpoonTool>()?.SyncInventionPockets(Array.Empty<TechSlot>());
         }
@@ -152,6 +155,7 @@ namespace Raid
                 tool.SyncInventionPockets(profile.pocketStacks);
                 tool.SetPocketCapacity(TechSlot.BasePocketCount+SkillTreeDefinition.Value(profile.skills,SkillLine.Pockets));
             }
+            SendReservoirDraft(connection,profile);
             ApplyProfile(connection,profile.skills,profile.revision);
             SendTutorialProfile(connection,profile);
         }

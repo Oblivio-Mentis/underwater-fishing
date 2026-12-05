@@ -617,11 +617,11 @@ namespace Raid
             report.Check(UiRoot.Instance.QaClickReticle(),"Opened the needlefish batch card.");
             await PointAtControl("Select stock");
             report.Check(UiRoot.Instance.QaClickReticle(),"Selected all sixteen catches.");
-            await WaitRackUi(()=>!UiRoot.Instance.CommandPending && stock.All(fish=>FishRouteQuote.IsDraft(fish)),
+            await WaitRackUi(()=>!UiRoot.Instance.CommandPending && stock.All(InLocalDraft),
                 "all catches marked without a destination");
             await PointAtControl("Decrease quantity");
             report.Check(UiRoot.Instance.QaClickReticle(),"Reduced the shared quantity.");
-            await WaitRackUi(()=>!UiRoot.Instance.CommandPending && stock.Count(fish=>FishRouteQuote.IsDraft(fish))==15,
+            await WaitRackUi(()=>!UiRoot.Instance.CommandPending && stock.Count(InLocalDraft)==15,
                 "the server accepted 15 of 16 fish");
             report.Check(stock.All(fish=>!fish.dispatchCommitted) && !FishRoute.active,
                 "Only a physical dispatch switch can start the pipe.");

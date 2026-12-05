@@ -53,7 +53,7 @@ namespace Raid.Nereid
                     ratio = (float)UI.ProcessingReadout.Occupied(world) / team.WorkingProcessorLanes;
                     break;
                 case ShipConsoleKind.Feed:
-                    int count = team.tank.FindAll(item => FishRouteQuote.IsDraft(item)).Count;
+                    int count = team.tank.FindAll(world.InLocalDraft).Count;
                     heading = "КОРМЛЕНИЕ";
                     value = route.active ? $"Поток   {route.completed} / {route.total}" : $"Выбрано   {count}";
                     detail = $"Рацион   {TeamProgress.FoodText(team.offeringPoints)} / {TeamProgress.FoodText(team.CurrentFoodRequirement(world.progression))}\n{UI.FeedingCycleText.Status(team)}";

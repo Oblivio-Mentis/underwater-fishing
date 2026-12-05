@@ -248,8 +248,15 @@ namespace Raid.UI
             }
         }
 
+        PlayerProgress preservedMonitorProfile;
         internal void Open()
         {
+            // Before the first dive the learned destination is still the technology hub,
+            // including when a diver returns to this monitor after leaving its range.
+            bool beforeDive = App.Tutorial && App.Tutorial.ExamplesOnBoard;
+            bool revisit = beforeDive && App.Tutorial.Done("tour.skills");
+            if (revisit && preservedMonitorProfile != null && preservedMonitorProfile == App.Context.World.LocalProgress) return;
+            preservedMonitorProfile = beforeDive ? App.Context.World.LocalProgress : null;
             pending = SkillId.None;
             pendingAccepted = false;
             response.text = "";
@@ -259,8 +266,13 @@ namespace Raid.UI
             branch = -1;
             scope = "";
             built = false;
-            ShowHub();
-            SyncTourPage();
+            if (revisit)
+            {
+                scope="team";
+                technologyMode=true;
+                ShowTechnologyCategories();
+            }
+            else { ShowHub(); SyncTourPage(); }
         }
 
         internal void Close() { SavePosition(); Subscribe(null); if(echo)echo.gameObject.SetActive(false); }

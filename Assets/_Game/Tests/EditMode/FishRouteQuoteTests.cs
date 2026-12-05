@@ -55,6 +55,34 @@ namespace Raid.Tests
             Assert.AreEqual(CatchDestination.Selected, team.PublicView().tank.Find(f => f.id == a.id).destination);
         }
 
+        [Test] public void DiversCanPlanTheSameStockWithoutReservingItOrOverwritingEachOther()
+        {
+            var team = new TeamProgress();
+            var a = team.RegisterPlayer("a");
+            var b = team.RegisterPlayer("b");
+            var shared = new CatchItem(11,2,0,3,1,1,species:"Needlefish");
+            var personal = new CatchItem(12,2,0,3,1,1,species:"Needlefish") { caughtBy = new[] { "a" } };
+            team.tank.AddRange(new[] { shared,personal });
+            Assert.True(team.TryPlanForPlayer(a,"Needlefish",0,1,0,()=>true,out _));
+            Assert.True(team.TryPlanForPlayer(b,"Needlefish",0,2,0,()=>true,out _));
+            CollectionAssert.AreEqual(new[] {12L},a.reservoirDraft);
+            CollectionAssert.AreEquivalent(new[] {11L,12L},b.reservoirDraft);
+            Assert.AreEqual(CatchDestination.Hold,personal.destination);
+            Assert.AreEqual(0,team.reservoirSelectionRevision);
+            Assert.IsEmpty(team.PublicView().players);
+            Assert.False(team.TryPlanForPlayer(b,"Needlefish",2,1,0,()=>true,out _));
+            Assert.False(team.TryPlanForPlayer(a,"Needlefish",1,2,1,()=>false,out var reason));
+            Assert.AreEqual("unavailable",reason);
+            CollectionAssert.AreEqual(new[] {12L},a.reservoirDraft);
+            long previous = FishRouteQuote.ComputeSelection(team.tank,CatchDestination.Process,b.draftRevision);
+            personal.dispatchCommitted=true;
+            personal.destination=CatchDestination.Process;
+            Assert.AreNotEqual(previous,FishRouteQuote.ComputeSelection(team.tank,CatchDestination.Process,b.draftRevision));
+            Assert.False(team.TryPlanForPlayer(b,"Needlefish",2,1,1,()=>true,out _));
+            Assert.True(team.TryPlanForPlayer(b,"Needlefish",1,0,1,()=>true,out _));
+            Assert.IsEmpty(b.reservoirDraft);
+        }
+
         [Test] public void OldLaneAndSpeciesDraftsMergeButFishAlreadyInPipeKeepTheirRoute()
         {
             var team = new TeamProgress();

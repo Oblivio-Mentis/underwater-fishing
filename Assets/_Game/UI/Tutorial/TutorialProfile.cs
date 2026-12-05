@@ -12,7 +12,8 @@ namespace Raid.UI
             public bool enabled = true;
             public string[] learned = Array.Empty<string>();
             public long lastCatch, lastCargo;
-            public int exampleQuantity = 5;
+            public int exampleQuantity = 5, lanternQuantity;
+            public string examplePage;
         }
         readonly string key, preferenceKey;
         readonly HashSet<string> learned = new(StringComparer.Ordinal);
@@ -20,6 +21,8 @@ namespace Raid.UI
         public bool Enabled { get; private set; }
         public long LastCatch { get; private set; }
         public int ExampleQuantity { get; private set; }
+        public int LanternQuantity { get; private set; }
+        public string ExamplePage { get; private set; }
         public long LastCargo { get; private set; }
         public TutorialProfile(string identity,string campaign=null)
         {
@@ -35,6 +38,8 @@ namespace Raid.UI
                 catch (ArgumentException) { }
             }
             ExampleQuantity = Mathf.Clamp(record?.exampleQuantity ?? 5,0,25);
+            LanternQuantity = Mathf.Clamp(record?.lanternQuantity ?? 0,0,15);
+            ExamplePage = record?.examplePage;
             LastCatch = record?.lastCatch ?? 0;
             LastCargo = record?.lastCargo ?? 0;
             if (record?.learned != null) learned.UnionWith(record.learned);
@@ -56,14 +61,16 @@ namespace Raid.UI
         public void RememberCatch(long id) { dirty |= LastCatch != id; LastCatch = id; }
         public void RememberCargo(long id) { dirty |= LastCargo != id; LastCargo = id; }
         public void RememberExample(int count) { dirty |= ExampleQuantity != count; ExampleQuantity=count; }
-        public void Clear() { learned.Clear(); ExampleQuantity=5; LastCatch = LastCargo = 0; dirty = true; Flush(); }
+        public void RememberLantern(int count) { dirty |= LanternQuantity != count; LanternQuantity=count; }
+        public void RememberPage(string species) { dirty |= ExamplePage != species; ExamplePage=species; }
+        public void Clear() { learned.Clear(); ExampleQuantity=5; LanternQuantity=0; ExamplePage=null; LastCatch = LastCargo = 0; dirty = true; Flush(); }
         public void Flush()
         {
             if (!dirty) return;
             var ids = new string[learned.Count];
             learned.CopyTo(ids);
             Array.Sort(ids, StringComparer.Ordinal);
-            PlayerPrefs.SetString(key, JsonUtility.ToJson(new Record { enabled = Enabled, learned = ids, lastCatch = LastCatch, lastCargo = LastCargo, exampleQuantity = ExampleQuantity }));
+            PlayerPrefs.SetString(key, JsonUtility.ToJson(new Record { enabled = Enabled, learned = ids, lastCatch = LastCatch, lastCargo = LastCargo, exampleQuantity = ExampleQuantity, lanternQuantity=LanternQuantity, examplePage=ExamplePage }));
             PlayerPrefs.Save();
             dirty = false;
         }

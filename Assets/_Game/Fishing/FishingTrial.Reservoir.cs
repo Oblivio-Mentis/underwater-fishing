@@ -36,9 +36,9 @@ namespace Raid
             {
                 if (ui.GetComponentsInChildren<UiReticleSlider>().Any()) yield return ClickReservoirControl("Back");
                 yield return ClickReservoirControl(species, tile: true);
-                int revision = world.Team.reservoirSelectionRevision;
+                int revision = world.LocalDraftRevision;
                 yield return ClickReservoirControl("Increase quantity");
-                yield return Wait(() => world.Team.reservoirSelectionRevision != revision && !ui.CommandPending,
+                yield return Wait(() => world.LocalDraftRevision != revision && !ui.CommandPending,
                     6, "The monitor did not save the selected quantity of " + species + ": " + ui.LastCommandReason);
             }
 
@@ -49,7 +49,7 @@ namespace Raid
             long obsolete = world.SelectionQuote(CatchDestination.Process);
             yield return AddOne(stock[0].species);
             yield return Shot("reservoir-selected.png");
-            var batch = world.Team.tank.Where(f => FishRouteQuote.IsDraft(f)).ToArray();
+            var batch = world.Team.tank.Where(world.InLocalDraft).ToArray();
             Require(batch.Length == 2 && !world.FishRoute.active && world.Team.Treasury.Equals(before),
                 "Moving the sliders must only mark fish.");
             var projection = world.Team.PublicView();
@@ -76,7 +76,7 @@ namespace Raid
             Require(retained.Length == 2, "Unselected catches left the tank.");
             yield return AddOne(retained[0].species);
             if (exerciseFeeder) yield return AddOne(retained[1].species);
-            var meal = world.Team.tank.Where(f => FishRouteQuote.IsDraft(f)).ToArray();
+            var meal = world.Team.tank.Where(world.InLocalDraft).ToArray();
             yield return ApproachReservoirFeedingWindow();
             int cycle = world.Team.feedingCycle;
             int food = world.Team.offeringPoints + meal.Sum(f => world.Team.FoodValue(f, world.progression));

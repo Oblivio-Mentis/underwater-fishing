@@ -13,7 +13,12 @@ namespace Raid.UI
         RectTransform[] navigationRow, speciesFields, singleMaterials, batchMaterials;
 
         internal bool StationsRead => Done("tour.stock") && Done("tour.process") && Done("tour.feed") &&
-            Done("tour.skills") && Done("tour.depths");
+            Done("tour.skills") && Done("tour.depths") && FloorRead;
+        bool FloorRead => Done("tour.floor") || Done("H02") || Done("tour.hud");
+        internal bool ExamplesOnBoard => World && Ctx.View != null && !Ctx.View.migratedOnboarding &&
+            !Done("practice.exit") && (MandatoryTour || Done("tour.stock"));
+        internal int LanternQuantity { get => profile.LanternQuantity; set => profile.RememberLantern(value); }
+        internal string ExamplePage { get => profile.ExamplePage; set => profile.RememberPage(value); }
 
         static string StationKey(ShipConsoleKind kind) => kind switch
         {
@@ -57,18 +62,18 @@ namespace Raid.UI
             var process = World.ProcessingRoute;
             var feed = World.FeedingRoute;
             if (inspectedStock == view && inspectedProcessSequence == process.sequence &&
-                inspectedFeedSequence == feed.sequence && inspectedSelectionRevision == view.reservoirSelectionRevision) return;
+                inspectedFeedSequence == feed.sequence && inspectedSelectionRevision == World.LocalDraftRevision) return;
             inspectedStock = view;
             inspectedProcessSequence = process.sequence;
             inspectedFeedSequence = feed.sequence;
-            inspectedSelectionRevision = view.reservoirSelectionRevision;
+            inspectedSelectionRevision = World.LocalDraftRevision;
             hasStock = hasDraft = false;
             canFeedDraft = canProcessDraft = true;
             foreach (var fish in view.tank)
             {
-                if (!World.AvailableForPlanning(fish)) continue;
+                if (!World.LocalCanPlan(fish)) continue;
                 hasStock = true;
-                if (!FishRouteQuote.IsDraft(fish)) continue;
+                if (!World.InLocalDraft(fish)) continue;
                 hasDraft = true;
                 canFeedDraft &= RaidWorld.CanRoute(fish, CatchDestination.Feed);
                 canProcessDraft &= RaidWorld.CanRoute(fish, CatchDestination.Process);
@@ -144,8 +149,21 @@ namespace Raid.UI
                     Ctx.SelectedConsole == station && ui.Page == (station.kind == ShipConsoleKind.SkillTree ? UiPage.SkillTree : UiPage.Terminal)))
                     examined = station;
             }
+            var floor = Done("tour.stock") && !FloorRead ? Nereid.NereidReservoirGlass.Surface : null;
+            if (floor) stationOutlines.Add(floor.transform);
             display.StationHighlights(stationOutlines);
             suggestedStation=nearest;
+            if (!examined && floor)
+            {
+                bool looking = ui.Page == UiPage.None && Nereid.NereidReservoirGlass.CanInspect(Player);
+                inspecting = looking;
+                string text = looking ? $"Под стеклянным полом главного зала находится резервуар. Он вмещает {Ctx.View.ReservoirCapacity(World.progression)} рыб. Кракену нужно {TeamProgress.FoodText(Ctx.View.CurrentFoodRequirement(World.progression))} ед. корма. Количество рыб для кормления зависит от их вида."
+                    : "Посмотрите на стеклянный пол в главном зале. Под ним находится резервуар с уловом.";
+                var hint = Point(looking ? "tour.floor" : "stock.glass", text, floor.bounds.center, looking, 5f);
+                hint.WorldHighlight = floor.transform;
+                hint.SpotlightWorld = looking;
+                return hint;
+            }
             if (!nearest) return default;
             if (!examined)
             {
@@ -154,7 +172,7 @@ namespace Raid.UI
                 return AtStation("tour.approach", "Осмотрите оборудование на подлодке.", nearest.kind);
             }
             inspecting = true;
-            return examined.kind switch
+            var lesson = examined.kind switch
             {
                 ShipConsoleKind.Reservoir => ReservoirTour(),
                 ShipConsoleKind.SkillTree => SkillTour(),
@@ -163,6 +181,8 @@ namespace Raid.UI
                 ShipConsoleKind.Process => Aim("tour.process", "Кнопка переработчика отправляет выбранную партию на материалы для улучшений.", StationFace(examined.kind), true, 3f),
                 _ => default
             };
+            if (examined.dispatchButton && examined.dispatchButton.cap) lesson.WorldHighlight = examined.dispatchButton.cap;
+            return lesson;
         }
 
         TutorialHint ReservoirTour()
@@ -247,15 +267,8 @@ namespace Raid.UI
                 var affordable = ui.skills.TutorialUpgrade(true);
                 if (affordable) return Aim("22.buy","Удерживайте {primary} на карточке выбранного улучшения до заполнения рамки.",affordable.button.transform);
             }
-            if (Done("practice.process"))
-            {
-                if (Done("AfterProcess.Swim") || ui.Page != UiPage.None) return default;
-                var hint = LockHint(false, "AfterProcess.Swim", "Ловите рыбу дальше, чтобы перерабатывать улов или кормить Кракена.");
-                hint.Timed = true;
-                hint.Duration = 4;
-                return hint;
-            }
-            if (!hasStock || World.ProcessingRoute.active || Ctx.View.gamePhase == GameCyclePhase.Feeding) return default;
+            if (Done("practice.process")) return default;
+            if (!hasStock || Ctx.View.gamePhase == GameCyclePhase.Feeding) return default;
             if (canProcessDraft && Done("practice.reservoir"))
             {
                 if (reservoir && ui.terminal.cardPage.gameObject.activeInHierarchy)

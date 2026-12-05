@@ -255,7 +255,7 @@ namespace Raid.UI
                 label = "Кормление доступно, когда Кракен голоден";
                 return null;
             }
-            if (team != null && team.tank.Exists(fish => FishRouteQuote.IsDraft(fish)))
+            if (team != null && team.tank.Exists(world.InLocalDraft))
             {
                 label = feed ? "Отправить на кормление" : world.ProcessingRoute.active
                     ? "Добавить в очередь" : "Начать переработку";

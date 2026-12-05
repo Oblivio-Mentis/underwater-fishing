@@ -88,7 +88,7 @@ namespace Raid
             var lanes = (ProcessorLaneState[])processorLanes.Clone();
             var route = feedingRoute;
             var stock = tank.ToArray();
-            var assignments = Array.ConvertAll(stock, f => (f.destination, f.dispatchCommitted));
+            var assignments = Array.ConvertAll(stock, f => (f.destination, f.dispatchCommitted, f.processingOperator));
             var treasury = Treasury;
             var remainder = processingRemainder;
             int sequence = processingSequence, revision = teamRevision, selection = reservoirSelectionRevision;
@@ -102,7 +102,7 @@ namespace Raid
                 processingQueue = queue; feedingFish = feed; processorLanes = lanes; feedingRoute = route;
                 tank.Clear(); tank.AddRange(stock);
                 for (int i = 0; i < stock.Length; i++)
-                    (stock[i].destination, stock[i].dispatchCommitted) = assignments[i];
+                    (stock[i].destination, stock[i].dispatchCommitted, stock[i].processingOperator) = assignments[i];
                 processingSequence = sequence; reservoirSelectionRevision = selection;
                 Treasury = treasury; processingRemainder = remainder; teamRevision = revision;
                 offeringPoints = offering; launchCooldown = cooldown; processingBlocked = blocked;

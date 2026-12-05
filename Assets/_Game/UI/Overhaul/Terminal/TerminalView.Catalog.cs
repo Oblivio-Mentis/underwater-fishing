@@ -59,18 +59,18 @@ namespace Raid.UI
             stockBySpecies.Clear();
             if (demoCatalog)
             {
-                stockBySpecies.Add(DemoSpecies, (25, 25, demoQuantity));
-                stockBySpecies.Add("Lanternfish", (15, 15, 0));
+                stockBySpecies.Add(DemoSpecies, (25, 25, App.Tutorial.ExampleQuantity));
+                stockBySpecies.Add("Lanternfish", (15, 15, App.Tutorial.LanternQuantity));
             }
             else foreach (var item in App.Context.View.tank)
             {
                 if (item == null || item.IsSalvage || string.IsNullOrEmpty(item.species) || world.IsInFishPipe(item.id)) continue;
                 stockBySpecies.TryGetValue(item.species, out var counts);
                 counts.physical++;
-                if (world.AvailableForPlanning(item))
+                if (world.LocalCanPlan(item))
                 {
                     counts.available++;
-                    if (FishRouteQuote.IsDraft(item)) counts.assigned++;
+                    if (world.InLocalDraft(item)) counts.assigned++;
                 }
                 stockBySpecies[item.species] = counts;
             }
@@ -122,7 +122,7 @@ namespace Raid.UI
                 var value = stockBySpecies[key];
                 var tile = catalogTiles[key];
                 tile.SetStock(value.physical, value.assigned);
-                tile.button.interactable = !demoCatalog || key == DemoSpecies && DemoStep("tour.R02");
+                tile.button.interactable = !guidedExample || key == DemoSpecies && DemoStep("tour.R02");
             }
             if (speciesOrder.Count == 0) catalogColumnsChosen = false;
             Active(emptyState, speciesOrder.Count == 0);

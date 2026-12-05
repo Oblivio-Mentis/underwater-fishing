@@ -15,6 +15,30 @@ namespace Raid
             tutorialSteps.Contains("practice.landing") && tutorialSteps.Contains("practice.processed");
         public List<SkillId> skills = new();
         public int revision;
+        // Exact identities allow two crew members to preview the same catch independently.
+        // Only a successful physical dispatch reserves it in the shared queue.
+        public List<long> reservoirDraft = new();
+        public int draftRevision;
+
+        public bool SaveDraft(List<long> next, Func<bool> persist, Action restoreStock = null)
+        {
+            var previous = reservoirDraft;
+            int revision = draftRevision;
+            reservoirDraft = next;
+            draftRevision = revision == int.MaxValue ? 0 : revision + 1;
+            bool saved = false;
+            try { return saved = persist(); }
+            finally
+            {
+                if (!saved)
+                {
+                    reservoirDraft = previous;
+                    draftRevision = revision;
+                    restoreStock?.Invoke();
+                }
+            }
+        }
+
         public TechSlot[] pocketStacks=new TechSlot[TechSlot.PocketCount];
         public int OccupiedPocketExtent
         {

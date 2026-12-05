@@ -31,9 +31,11 @@ namespace Raid
             id>0 && biomass>=0 && chitin>=0 && scrap>=0 && electronics>=0 && offering>=0 && cargoSize>0 && depthTier>0 &&
             (!dispatchCommitted || destination is CatchDestination.Process or CatchDestination.Feed) &&
             (!salvage || string.IsNullOrEmpty(species) && biomass==0 && chitin==0 && offering==0 && destination==CatchDestination.Hold);
+        public string processingOperator;
         public CatchItem Copy()
         {
             var copy=PublicCopy();
+            copy.processingOperator=processingOperator;
             copy.caughtBy=caughtBy==null?null:(string[])caughtBy.Clone();
             return copy;
         }

@@ -133,6 +133,7 @@ namespace Raid
             feedingRandom=MarineSpawn.NewStream(271828);
             feedingRoll=FeedingRoll;
             team.MigrateReservoirSelection();
+            team.MigratePlayerDrafts();
             team.EnsureFeedingCycle(progression,FeedingRoll);
             StartTech();
             ClearRackOrders();
@@ -384,7 +385,7 @@ namespace Raid
             {Respond(sender,requestId,false,"onboarding");return;}
             if(HasFishDispatch && action is (WorldAction.DiveOne or WorldAction.DiveTwo))
             {Respond(sender,requestId,false,"route_busy");return;}
-            if(dispatch && (!factory || id==0 || !dispatchDestination.HasValue || id!=SelectionQuote(dispatchDestination.Value)))
+            if(dispatch && (!factory || id==0 || !dispatchDestination.HasValue || id!=PersonalQuote(dispatchDestination.Value,TutorialPlayer(sender),team)))
             {Respond(sender,requestId,false,"changed");return;}
             if((action==WorldAction.ProcessAll || action==WorldAction.FeedAll) && id!=FishRouteQuote.Compute(team.tank,Mathf.Max(1,progression.foodRequired+(team.highestDepth-1)*progression.foodPerDepth)))
             {Respond(sender,requestId,false,"changed");return;}
@@ -401,16 +402,16 @@ namespace Raid
                     int chosen=action==WorldAction.DiveOne?1:2;
                     if(chosen==CurrentDepth || !team.CanVisitDepth(chosen) || !AllInside() || team.hoistPhase!=HoistPhase.Loading || team.cargo.Count>0) break;
                     publishedDepth.Value=0; pendingDepth=chosen; transitionRemaining=tuning.transitionSeconds; message.Value="Changing depth…"; success=true; break;
-                case WorldAction.Process: success=factory?ChooseFishRoute(id,CatchDestination.Process):DispatchSingleFish(id,CatchDestination.Process); break;
+                case WorldAction.Process: success=factory?ChoosePlayerFish(sender,id,CatchDestination.Process):DispatchSingleFish(id,CatchDestination.Process); break;
                 case WorldAction.Feed:
-                    if(factory)success=ChooseFishRoute(id,CatchDestination.Feed);
+                    if(factory)success=ChoosePlayerFish(sender,id,CatchDestination.Feed);
                     else success=DispatchSingleFish(id,CatchDestination.Feed);
                     break;
-                case WorldAction.HoldFish: success=ChooseFishRoute(id,CatchDestination.Hold);break;
+                case WorldAction.HoldFish: success=ChoosePlayerFish(sender,id,CatchDestination.Hold);break;
                 case WorldAction.SendFish:
                 case WorldAction.SendProcessingDraft:
                 case WorldAction.SendFeedingDraft:
-                    success=CommitFishDispatch(dispatchDestination);break;
+                    success=DispatchPlayerDraft(dispatchDestination.Value,sender);break;
                 case WorldAction.ProcessAll: success=BeginFishRoute(false); break;
                 case WorldAction.FeedAll: success=BeginFishRoute(true); break;
                 case WorldAction.StopProcessing: success=StopFishRoute(false,id); break;

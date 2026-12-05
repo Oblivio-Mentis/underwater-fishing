@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using FishNet.Connection;
+using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
 namespace Raid
@@ -79,10 +81,63 @@ namespace Raid
 
         internal bool AvailableForPlanning(CatchItem item, HashSet<long> routing) => AvailableForPlanning(item);
         internal int RoutingCount => FeedingRoute.active ? FeedingRoute.total : 0;
-        internal List<CatchItem> AvailableSpecies(string species) =>
-            DispatchTeam?.PlanningStock(species, AvailableForPlanning) ?? new List<CatchItem>();
+        readonly HashSet<long> ownQueuedFish = new();
+        internal bool LocalCanPlan(CatchItem fish) => fish != null && !fish.IsSalvage &&
+            (!fish.dispatchCommitted || ownQueuedFish.Contains(fish.id) && View.processingQueue.Contains(fish.id));
+        internal bool InLocalDraft(CatchItem fish) => fish != null && !fish.dispatchCommitted &&
+            LocalProgress?.reservoirDraft?.Contains(fish.id) == true;
+        internal int LocalDraftRevision => LocalProgress?.draftRevision ?? 0;
+        internal List<CatchItem> AvailableSpecies(string species) => View?.tank
+            .Where(item => LocalCanPlan(item) && item.species == species)
+            .OrderByDescending(InLocalDraft).ThenBy(item => item.dispatchCommitted).ThenBy(item => item.id).ToList() ?? new List<CatchItem>();
         List<CatchItem> PlannedFish() => DispatchTeam?.tank.FindAll(item => FishRouteQuote.IsDraft(item)) ?? new List<CatchItem>();
-        public long SelectionQuote(CatchDestination destination) => FishRouteQuote.ComputeSelection(PlannedFish(), destination, DispatchTeam?.reservoirSelectionRevision ?? 0);
+        static List<CatchItem> PersonalBatch(PlayerProgress player, TeamProgress stock) => stock?.tank.FindAll(f =>
+            !f.IsSalvage && !f.dispatchCommitted && player?.reservoirDraft?.Contains(f.id) == true) ?? new List<CatchItem>();
+        static long PersonalQuote(CatchDestination route, PlayerProgress player, TeamProgress stock) =>
+            FishRouteQuote.ComputeSelection(PersonalBatch(player,stock),route,player?.draftRevision ?? 0);
+        public long SelectionQuote(CatchDestination route) => PersonalQuote(route,LocalProgress,View);
+
+        [TargetRpc]
+        void ReceiveReservoirDraft(NetworkConnection target,List<long> ids,int revision,long[] queued)
+        {
+            LocalProgress ??= new PlayerProgress { pocketStacks=null };
+            LocalProgress.reservoirDraft = new List<long>(ids);
+            LocalProgress.draftRevision = revision;
+            ownQueuedFish.Clear();
+            ownQueuedFish.UnionWith(queued);
+        }
+        void SendReservoirDraft(NetworkConnection owner, PlayerProgress player) =>
+            ReceiveReservoirDraft(owner,player.reservoirDraft ??= new List<long>(),player.draftRevision,
+                team.tank.Where(f => f.processingOperator == player.key && team.processingQueue.Contains(f.id)).Select(f => f.id).ToArray());
+
+        bool ChoosePlayerFish(NetworkConnection owner,long id,CatchDestination route)
+        {
+            var player=TutorialPlayer(owner);
+            var fish=team.tank.Find(f => f.id == id);
+            if (player == null || fish == null || fish.IsSalvage || !CanRoute(fish,route) || fish.dispatchCommitted &&
+                !(fish.processingOperator == player.key && team.processingQueue.Contains(id))) return false;
+            var prior=player.reservoirDraft ?? new List<long>();
+            bool removing=route==CatchDestination.Hold;
+            if (prior.Contains(id) == !removing && !fish.dispatchCommitted) return false;
+            var plan=new List<long>(prior);
+            if (removing) plan.Remove(id);
+            else if (!plan.Contains(id)) plan.Add(id);
+            var restoreQueue=fish.dispatchCommitted ? team.DispatchRollback() : null;
+            if (fish.dispatchCommitted) team.RemoveWaitingAssignment(fish);
+            bool saved = player.SaveDraft(plan,SaveTransaction,restoreQueue);
+            if (saved) SendReservoirDraft(owner,player);
+            return saved;
+        }
+
+        bool DispatchPlayerDraft(CatchDestination route, NetworkConnection owner)
+        {
+            var player = TutorialPlayer(owner);
+            if (player == null) return false;
+            var batch = PersonalBatch(player,team);
+            bool committed = player.SaveDraft(new List<long>(), () => CommitFishDispatch(route,batch,player.key));
+            if (committed) SendReservoirDraft(owner,player);
+            return committed;
+        }
 
         bool DispatchSingleFish(long id, CatchDestination destination)
         {
@@ -99,7 +154,7 @@ namespace Raid
         bool CommitFishDispatch(CatchDestination? destination) =>
             destination.HasValue && CommitFishDispatch(destination.Value, PlannedFish());
 
-        bool CommitFishDispatch(CatchDestination destination, List<CatchItem> batch)
+        bool CommitFishDispatch(CatchDestination destination, List<CatchItem> batch,string operatorKey=null)
         {
             bool feeding = destination == CatchDestination.Feed;
             if (batch.Count == 0 || feeding && (!CanBeginFeeding || team.feedingRoute.active) ||
@@ -109,6 +164,7 @@ namespace Raid
             foreach (var item in batch)
             {
                 item.destination = destination; item.dispatchCommitted = true;
+                item.processingOperator = feeding ? null : operatorKey;
                 (feeding ? team.feedingFish : team.processingQueue).Add(item.id);
             }
             if (feeding) team.feedingRoute = new FishRouteState { active = true, feeding = true,
@@ -161,11 +217,29 @@ namespace Raid
                 var lane = team.processorLanes[i];
                 if (lane.stage != ProcessorStage.Ready || !retry) continue;
                 var before = team.Treasury;
-                if (team.SettleProcessor(i, progression, SaveTransaction, out var earned))
+                var processed = team.tank.Find(f => f.id == lane.fishId);
+                var key = processed?.processingOperator;
+                var recipient = key == null ? null : crewProfiles.Keys.FirstOrDefault(c => TutorialPlayer(c)?.key == key);
+                var operatorProfile = team.Player(key) ?? TutorialPlayer(recipient);
+                // Save the learning receipt and the payment together, even if the operator
+                // disconnected after pressing the button or the payment has to be retried.
+                bool ownerCatch = processed?.caughtBy == null || processed.caughtBy.Length == 0 || System.Array.IndexOf(processed.caughtBy,key) >= 0;
+                bool first = operatorProfile != null && ownerCatch && !operatorProfile.tutorialSteps.Contains("practice.processed");
+                if (first) operatorProfile.tutorialSteps.Add("practice.processed");
+                bool paid = false;
+                MaterialCost earned;
+                try { paid = team.SettleProcessor(i, progression, SaveTransaction, out earned); }
+                finally { if (!paid && first) operatorProfile.tutorialSteps.Remove("practice.processed"); }
+                if (paid)
                 {
                     needsCheckpoint = false;
                     catchOwners.Remove(lane.fishId);
-                    SendProcessingReceipt(earned,before,team.Treasury);
+                    if (recipient != null)
+                    {
+                        if (first) SendTutorialProfile(recipient,operatorProfile);
+                        PersonalProcessingReceipt(recipient,earned,before,team.Treasury);
+                    }
+                    else if (key == null) SendProcessingReceipt(earned,before,team.Treasury);
                     changed = true;
                 }
                 else blocked = true;
@@ -229,7 +303,7 @@ namespace Raid
         {
             var fish = team.tank.Find(item => item.id == id);
             if (fish == null) return;
-            fish.destination = CatchDestination.Hold; fish.dispatchCommitted = false;
+            fish.destination = CatchDestination.Hold; fish.dispatchCommitted = false; fish.processingOperator = null;
         }
 
         [FishNet.Object.ServerRpc(RequireOwnership=false)]
@@ -245,11 +319,11 @@ namespace Raid
             if(commandTimes.TryGetValue(sender.ClientId,out float last) && Time.unscaledTime-last<.15f)
             {Respond(sender,requestId,false,"cooldown");return;}
             commandTimes[sender.ClientId]=Time.unscaledTime;
-            if (team.reservoirSelectionRevision != expectedRevision)
-            { Respond(sender, requestId, false, "changed"); return; }
-            if (!team.TrySetFishQuantity(species, previous, requested, AvailableForPlanning, SaveTransaction, out string reason))
+            var player = TutorialPlayer(sender);
+            if (!team.TryPlanForPlayer(player,species,previous,requested,expectedRevision,SaveTransaction,out string reason))
             { Respond(sender, requestId, false, reason); return; }
-            if (previous != requested) LearnTutorial(diver, "practice.reservoir");
+            SendReservoirDraft(sender,player);
+            LearnTutorial(diver, "practice.reservoir");
             diver.ConfirmInteraction();
             Publish();
             Respond(sender,requestId,true,"ok");
@@ -274,6 +348,10 @@ namespace Raid
             CatchDestination.Process=>!item.IsSalvage && (item.biomass>0 || item.chitin>0 || item.scrap>0 || item.electronics>0),
             _=>true
         };
+
+        [TargetRpc]
+        void PersonalProcessingReceipt(NetworkConnection target, MaterialCost total, MaterialCost before, MaterialCost after) =>
+            ProcessingFinished?.Invoke(total,before,after,false);
 
         [FishNet.Object.ObserversRpc]
         void SendProcessingReceipt(MaterialCost total,MaterialCost before,MaterialCost after,bool fromSalvage=false)
