@@ -63,7 +63,7 @@ namespace Raid
                         Enter(intro ? FishLessonStage.EnterYellow : FishLessonStage.StaminaFocus);
                     break;
                 case FishLessonStage.EnterYellow:
-                    Load = Mathf.MoveTowards(Load, held ? Caution : green * .5f, dt * (Caution - green) / transition);
+                    Load = Mathf.MoveTowards(Load, held ? Caution : 0f, dt * (Caution - green) / transition);
                     if (held && Load >= Caution) Enter(FishLessonStage.YellowWarning);
                     break;
                 case FishLessonStage.YellowWarning:

@@ -119,8 +119,8 @@ namespace Raid
             state.Lesson = next;
             foreach (var line in lines)
             {
-                if (yellowEntry) line.ReleaseNeeded = line.Learner && line.Tool.Reeling && line.BlockedTime == 0;
                 bool loaded = line.Tool.Reeling && line.BlockedTime == 0 && line.Spool.Loaded(line.Distance, tuning.slackAllowance);
+                if (yellowEntry) line.ReleaseNeeded = line.Learner && loaded;
                 if (loaded || next == FishLessonStage.RedFailure && line.ReleaseNeeded && (line.LessonActions & 2) == 0)
                     line.Tension = lesson.Load;
                 else line.Tension = Mathf.MoveTowards(line.Tension, 0, dt * tuning.tensionRelease);

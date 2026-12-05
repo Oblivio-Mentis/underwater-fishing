@@ -546,9 +546,10 @@ namespace Raid
             FireServer(Motor.LastRaidCaptureAt); return true;
         }
 
-        internal bool QaReleaseOwned()
+        internal bool QaReleaseOwned(bool backgroundCapture = false)
         {
-            if (!IsClientInitialized || !IsOwner || (QaMenuBlocked && !IsPulled)
+            bool blocked = backgroundCapture ? QaCaptureBlocked : QaMenuBlocked;
+            if (!IsClientInitialized || !IsOwner || (blocked && !IsPulled)
                 || (_fish == null && FishInSlot(ActiveSlot) == null && AssistTarget == null && !HasBallLine && !HasDefenseLine && !TetherActive)) return false;
             ReleaseServer(); return true;
         }
