@@ -51,7 +51,7 @@ namespace Raid.UI
             // RAID-018: replicated fight/predator readouts seen by this independent client.
             public string fishBehaviour, anglerStage;
             public int fishHookSequence, fishTugSequence, biteSequence, biteVictim;
-            public float fishTugStrength, anglerDistance;
+            public float fishTugStrength, anglerDistance, peakFishingSlack, peakCableBow;
             public bool soloTow,coordinated;
             public bool tetherActive,isPulled;
             public int tetherOwner=-1,tetherTarget=-1;
@@ -556,6 +556,7 @@ namespace Raid.UI
                 .Select(fx=>fx.VerifiedOwner).Distinct().ToArray();
             if(measured!=null)
             {
+                snapshot.peakFishingSlack=measured.PeakFishingSlack; snapshot.peakCableBow=measured.PeakCableBow;
                 snapshot.anchorOwner=measured.VerifiedOwner;snapshot.anchorShot=measured.VerifiedShot;
                 snapshot.anchorFrames=measured.VerifiedFrames;snapshot.anchorTravel=measured.AnchorTravel;
                 snapshot.anchorTipError=measured.MaxTipError;snapshot.anchorKnotError=measured.MaxKnotError;

@@ -28,6 +28,8 @@ namespace Raid
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public int VerifiedFrames { get; private set; }
+        public float PeakFishingSlack { get; private set; }
+        public float PeakCableBow { get; private set; }
         public float AnchorTravel { get; private set; }
         public float MaxTipError { get; private set; }
         public float MaxKnotError { get; private set; }
@@ -39,6 +41,11 @@ namespace Raid
         void VerifyAnchor(Vector3 contact,Vector3 normal,Vector3 expectedTip)
         {
             if(VerifiedFrames==0)firstAnchor=contact;
+            if (tool.HookedFish)
+            {
+                PeakFishingSlack = Mathf.Max(PeakFishingSlack, tool.FishingSlack);
+                PeakCableBow = Mathf.Max(PeakCableBow, Vector3.Distance(points[Segments/2], (points[0]+points[^1])*.5f));
+            }
             VerifiedOwner=tool.OwnerId;VerifiedShot=tool.ShotSequence;VerifiedFrames++;
             AnchorTravel=Mathf.Max(AnchorTravel,Vector3.Distance(contact,firstAnchor));
             MaxTipError=Mathf.Max(MaxTipError,Vector3.Distance(BoltPoint,expectedTip));
@@ -145,7 +152,7 @@ namespace Raid
             if(!CanDraw())return;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             MinSkinDepth=MinExposedShaft=float.PositiveInfinity;
-            VerifiedFrames=0;AnchorTravel=MaxTipError=MaxKnotError=0;
+            VerifiedFrames=0;PeakCableBow=PeakFishingSlack=0;AnchorTravel=MaxTipError=MaxKnotError=0;
 #endif
             inFlightContact=tool.LastShotContact;
             struck=tool.LastShotSurface;impactNormal=tool.LastShotNormal;wakeStep=0;

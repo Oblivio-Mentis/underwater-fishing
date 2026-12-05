@@ -282,6 +282,8 @@ namespace Raid
             yield return RefillOnDeck();
             var heavy = Fish("Bristlefish");
             yield return Wait(()=>heavy.InHabitat && heavy.Mode==FishMode.Roam,65,"Heavy school did not arrive.");
+            // This sequence needs a clear tow lane for both swimmers and their rescue tether.
+            heavy.StageFishingReplay(heavy.CargoId,HandoffWater + Vector3.forward * 3);
             yield return Hook(heavy);
             yield return Wait(() => heavy.Mode == FishMode.Struggling, 4, "Heavy fish did not enter its struggle.");
             var ui=UiRoot.Instance;
@@ -589,20 +591,59 @@ namespace Raid
             Require(host.CatchCount==0 && fish.HookCount==0,"Free fish collected on approach.");
             yield return Hook(fish,false,6f);
             Require(host.LineTension==0 && host.FishingSlack<.02f,"Impact did not start taut with zero load.");
+            helper.Motor.Teleport(host.transform.position + host.transform.right * 2f);
             yield return Shot("taut.png");
-            host.Motor.QaSwimToward(fish.transform.position,1);
-            yield return Wait(()=>host.FishingSlack>.2f,3,"Swimming did not slacken the released cable.");
+            int sequence=fish.TugSequence;
+            float peakSlack = 0;
+            float deadline = Time.unscaledTime + 4f;
+            while (host.FishingSlack < .12f || fish.Mode != FishMode.Struggling)
+            {
+                var toward = (fish.transform.position - host.FishingAnchor).normalized;
+                host.Motor.QaSwimToward(host.transform.position + toward * 12f,.4f);
+                peakSlack = Mathf.Max(peakSlack,host.FishingSlack);
+                Require(Time.unscaledTime < deadline && host.HookedFish == fish,
+                    $"Released approach: peak slack {peakSlack:F3}, line {host.LineLength:F2}, mode {fish.Mode}, reel {host.Reeling}.");
+                yield return null;
+            }
+            yield return Wait(()=>host.FishingSlack>=host.tuning.slackAllowance,1,"Slack was not taken up by a running fish.");
             host.Motor.QaSwimToward(default,0);
             yield return Shot("slack.png");
-            var sequence=fish.TugSequence;
+
             yield return Wait(()=>fish.TugSequence>sequence && fish.Surging && host.FishingSlack<.05f,4,
                 "Fish did not surge when slack ran out.");
             yield return Wait(()=>host.LineTension>0 && fish.TugStrength>0,1,"Recovery surge did not load the cable.");
+            yield return Wait(()=> ReadClient() is { } view && view.anchorOwner==host.OwnerId &&
+                view.peakFishingSlack>.04f && view.peakCableBow>.03f,5,"Remote did not display the bowed cable.");
+            Check($"Remote measured {ReadClient().peakFishingSlack:F2} m of slack and {ReadClient().peakCableBow:F2} m of cable bow.");
             Check("Released line went slack, straightened and transmitted a loaded surge.");
             host.Motor.Teleport(fish.transform.position - Vector3.up*.6f);
             yield return Wait(()=>host.CatchCount==1 && host.HookedFish==null,3,"Approach did not land the fish.");
             Require(host.CarriedFish==fish && fish.Stamina>0,"Live hooked fish was not stowed.");
             Check("Free fish remained free; hooked fish landed at positive stamina without reel input.");
+
+            Phase("Reel load while swimming toward the hook");
+            host.SelectSlot(0);
+            yield return Wait(()=>host.ActiveSlot==0,3,"Harpoon was not equipped after landing.");
+            var next = Fish("Lanternfish");
+            next.StageFishingReplay(2401032,mark);
+            yield return Hook(next,false,10);
+            yield return Wait(()=>next.Mode==FishMode.Struggling,3,"Second fish did not start fighting.");
+            Require(host.QaHoldOwned(false,3),"Reel input rejected.");
+            yield return Wait(()=>host.LineTension>.01f && host.Reeling,2,"Stationary reel did not load the cable.");
+            float baseline=host.LineTension, start=Time.fixedTime;
+            yield return Wait(()=>Time.fixedTime-start>=.22f,1,"Stationary sample timed out.");
+            float stillRate=(host.LineTension-baseline)/(Time.fixedTime-start);
+            var towardHook=(next.transform.position-host.FishingAnchor).normalized;
+            host.Motor.QaSwimToward(host.transform.position+towardHook*15,1);
+            yield return Wait(()=>Vector3.Dot(host.Motor.SwimmingVelocity,towardHook)>1.5f,1,"No forward swimming velocity.");
+            baseline=host.LineTension; start=Time.fixedTime;
+            yield return Wait(()=>Time.fixedTime-start>=.22f,1,"Approach sample timed out.");
+            float movingRate=(host.LineTension-baseline)/(Time.fixedTime-start);
+            Require(movingRate>stillRate && host.FishingSlack<.06f,
+                $"Reeling approach: {stillRate:F3} stationary and {movingRate:F3} swimming, slack {host.FishingSlack:F3}.");
+            Check($"Measured reel load per second {stillRate:F3} stationary, {movingRate:F3} swimming toward fish.");
+            host.Motor.QaSwimToward(default,0);
+            host.QaReleaseOwned();
         }
 
         private IEnumerator VerifySoloTow(FishActor fish)

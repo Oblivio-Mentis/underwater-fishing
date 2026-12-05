@@ -103,6 +103,17 @@ namespace Raid.Tests
             Assert.False(line.ObserveSlack(5, .18f, 0, true));
         }
 
+        [Test] public void ReelingTakesInBothTheSwimmersApproachAndTheWinchStroke()
+        {
+            var line = new FishingLine(5);
+            line.TakeUpApproach(4.5f,.5f);
+            line.Wind(4.5f,.18f,2,.1f);
+            Assert.AreEqual(4.3f,line.PaidOut,.001f);
+            Assert.AreEqual(0,line.Slack(4.5f));
+            line.TakeUpApproach(4.5f,-.2f);
+            Assert.AreEqual(4.3f,line.PaidOut,.001f);
+        }
+
         [Test] public void OnlyPositiveRadialSwimmingAddsLoad()
         {
             Assert.AreEqual(1, FishingLine.ApproachLoad(-2, 2));

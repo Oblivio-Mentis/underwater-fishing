@@ -15,7 +15,7 @@ namespace Raid
             public float TowSeparation, ReturnTugTime;
             public Vector3 PreviousAnchor;
             public Vector3 PullDirection;
-            public bool Working, Paired;
+            public bool Working, Paired, SlackRecovered;
         }
 
         sealed class CrewHooks : FishingHooks<HookLine>
@@ -161,6 +161,8 @@ namespace Raid
                 line.BlockedTime = blocked ? line.BlockedTime + dt : 0;
                 if (line.Distance > line.Tool.FishingRange || line.BlockedTime > tuning.obstructionGrace)
                 { RemoveLine(i); continue; }
+                line.SlackRecovered |= line.Spool.ObserveSlack(line.Distance, tuning.slackAllowance,
+                    Vector3.Dot(tool.Motor.SwimmingVelocity, -line.PullDirection), !tool.Reeling && !blocked);
                 line.Working = !blocked && tool.Reeling && line.Spool.Loaded(line.Distance, tuning.slackAllowance);
                 line.Paired = false;
             }
@@ -276,10 +278,9 @@ namespace Raid
             bool returnTug = false;
             foreach (var line in lines)
             {
-                float approach = Vector3.Dot(line.Tool.Motor.SwimmingVelocity, -line.PullDirection);
-                if (line.Spool.ObserveSlack(line.Distance, tuning.slackAllowance, approach,
-                    !line.Tool.Reeling && line.BlockedTime == 0))
+                if (line.SlackRecovered)
                 {
+                    line.SlackRecovered = false;
                     line.ReturnTugTime = .42f;
                     state.TugSequence++;
                     ThreatDirector.ReportStruggle(transform.position);
@@ -291,6 +292,7 @@ namespace Raid
             if (returnTug)
             {
                 state.Surging = true;
+                state.SurgeWarning = false;
                 state.TugStrength = Mathf.Max(state.TugStrength, .85f);
                 state.Behaviour = FishBehaviour.Surge;
             }
@@ -338,7 +340,7 @@ namespace Raid
                     : bolting ? Mathf.Min(tuning.maxTugSpeed, tuning.tugSpeed * power * state.TugStrength) : 0;
                 if (soloTow && !returnTug)
                 {
-                    if (!wasSoloTow)
+                    if (!wasSoloTow || line.TowSeparation <= 0)
                         line.TowSeparation = Vector3.Distance(transform.position, line.Tool.FishingAnchor);
                     // Settle at the line length with the outward swimmer's radial speed.
                     // A stretched line catches up smoothly and a slack line unloads progressively.
@@ -362,7 +364,7 @@ namespace Raid
                 }
                 if(line.Tool.IsPulled)tug*=Mathf.Clamp(line.Tool.friendTetherTuning.towedFishingDragMultiplier,.1f,1f);
                 float acceleration = soloTow ? tuning.soloHeavyTugAcceleration : tuning.tugAcceleration;
-                line.TugSpeed = soloTow || taut ? Mathf.MoveTowards(line.TugSpeed, tug, acceleration * dt) : 0;
+                line.TugSpeed = taut ? Mathf.MoveTowards(line.TugSpeed, tug, acceleration * dt) : 0;
                 if (line.TugSpeed > 0 && line.Distance > tuning.captureRange)
                 {
                     var towardFish = -line.PullDirection;
