@@ -12,7 +12,8 @@ namespace Raid
             public HarpoonContact Contact;
             public FishingLine Spool;
             public float Distance, Tension, BlockedTime, TugSpeed, TurnLoad;
-            public float TowSeparation;
+            public float TowSeparation, ReturnTugTime;
+            public Vector3 PreviousAnchor;
             public Vector3 PullDirection;
             public bool Working, Paired;
         }
@@ -54,8 +55,8 @@ namespace Raid
             if (!first && (!RequiresPartner || DesiredState < FishMode.Hooked || DesiredState > FishMode.Tired)) return false;
             float length = Vector3.Distance(tool.FishingAnchor, point);
             if (!lines.Attach(new HookLine { OwnerId = tool.OwnerId, Tool = tool, Contact = contact,
-                Spool = new FishingLine(length), Tension = .1f })) return false;
-            tool.UpdateFishingLine(length, .1f);
+                PreviousAnchor = tool.FishingAnchor, Spool = new FishingLine(length) })) return false;
+            tool.UpdateFishingLine(length, 0);
             var state = _snapshot.Value;
             if (first)
             {
@@ -68,7 +69,7 @@ namespace Raid
                 else fight.Reset(fightSeed);
                 fightHeading = transform.forward;
                 state.Stamina = Mathf.Max(1, tuning.initialStamina * power);
-                state.Tension = .1f;
+                state.Tension = 0;
                 state.Behaviour = FishBehaviour.HookShock;
                 state.TugStrength = 0;
             }
@@ -79,17 +80,13 @@ namespace Raid
             return true;
         }
 
-        IEnumerable<string> LandingOwners(HarpoonTool winner, bool tired)
+        IEnumerable<string> LandingOwners(HarpoonTool winner)
         {
-            var world=RaidWorld.Instance;
-            yield return world.ProgressKey(winner.Motor);
-            if(!RequiresPartner)yield break;
-            HookLine primary=null;
-            foreach(var line in lines)if(line.Tool==winner){primary=line;break;}
-            if(primary==null)yield break;
-            foreach(var line in lines)
-                if(line!=primary && ReadyForLanding(line,primary,tired))
-                    yield return world.ProgressKey(line.Tool.Motor);
+            yield return RaidWorld.Instance.ProgressKey(winner.Motor);
+            if (RequiresPartner)
+                foreach (var line in lines)
+                    if (line.Tool != winner && line.BlockedTime == 0)
+                        yield return RaidWorld.Instance.ProgressKey(line.Tool.Motor);
         }
 
         void ClearFishing()
@@ -156,9 +153,13 @@ namespace Raid
                 line.TurnLoad=line.PullDirection.sqrMagnitude>.01f && direction.sqrMagnitude>.01f
                     ? Mathf.Clamp01(Vector3.Angle(line.PullDirection,direction)/Mathf.Max(.01f,120*dt)) : 0;
                 line.PullDirection=direction;
+                if (tool.Reeling)
+                    line.Spool.TakeUpApproach(line.Distance, Vector3.Dot(anchor - line.PreviousAnchor,
+                        (contact - anchor).normalized));
+                line.PreviousAnchor = anchor;
                 bool blocked = SolidAhead(anchor, contact);
                 line.BlockedTime = blocked ? line.BlockedTime + dt : 0;
-                if (line.Distance > line.Tool.FishingRange || line.BlockedTime > tuning.obstructionGrace || line.Tension >= 1)
+                if (line.Distance > line.Tool.FishingRange || line.BlockedTime > tuning.obstructionGrace)
                 { RemoveLine(i); continue; }
                 line.Working = !blocked && tool.Reeling && line.Spool.Loaded(line.Distance, tuning.slackAllowance);
                 line.Paired = false;
@@ -172,28 +173,19 @@ namespace Raid
             }
         }
 
-        bool ReadyForLanding(HookLine line, HookLine leader, bool tired)
+        bool LandWithinReach()
         {
-            if (!line.Tool.Reeling || line.BlockedTime > 0 || line.Tension >= 1 ||
-                line.Spool.WindingTime < tuning.minimumWindingSeconds) return false;
-            // A partner fish held by two harpoons is a crew landing even when the anglers stand
-            // on opposite sides and pull along different directions.
-            if (RequiresPartner && lines.Count >= 2) return true;
-            return line.Paired && (tired || Vector3.Dot(line.PullDirection, leader.PullDirection) >= tuning.pullDirectionDot);
-        }
-
-        bool GripTiredFish()
-        {
-            foreach (var candidate in lines)
+            int clearLines = 0;
+            foreach (var line in lines)
+                if (line.BlockedTime == 0) clearLines++;
+            if (RequiresPartner && clearLines < 2) return false;
+            foreach (var line in lines)
             {
-                if (!ReadyForLanding(candidate, candidate, true) || !WithinHandReach(candidate.Tool.FishingAnchor)) continue;
-                foreach (var support in lines)
-                {
-                    if (support == candidate || !ReadyForLanding(support, candidate, true)) continue;
-                    landingTool = candidate.Tool;
-                    DesiredState = FishMode.Captured;
-                    return true;
-                }
+                if (line.BlockedTime > 0 || (!RequiresPartner && !line.Tool.CanStowCatch(this))) continue;
+                if (line.Distance > tuning.captureRange && !WithinHandReach(line.Tool.FishingAnchor)) continue;
+                landingTool = line.Tool;
+                DesiredState = FishMode.Captured;
+                return true;
             }
             return false;
         }
@@ -201,7 +193,7 @@ namespace Raid
         bool WithinHandReach(Vector3 hand)
         {
             Vector3 toFish = transform.position - hand;
-            if (toFish.sqrMagnitude <= .25f * tuning.captureRange * tuning.captureRange)
+            if (toFish.sqrMagnitude <= tuning.captureRange * tuning.captureRange)
                 return !SolidAhead(hand, transform.position);
             // A mesh ray can grab a near flank when the harpoon itself is on the far side.
             var approach = new Ray(hand, toFish.normalized);
@@ -214,6 +206,9 @@ namespace Raid
         void SimulateLine(ref FishSnapshot state, bool tired, float dt)
         {
             SampleLines(dt);
+            if (LandWithinReach()) return;
+            for (int i = lines.Count - 1; i >= 0; i--)
+                if (lines.At(i).Tension >= 1) RemoveLine(i);
             state.HookCount = lines.Count;
             state.Coordinated = false;
             bool wasSoloTow = state.SoloTow;
@@ -248,9 +243,6 @@ namespace Raid
                 state.CrewResistance = Mathf.Clamp01(state.CrewResistance + dt * rate /
                     Mathf.Max(.25f, tuning.crewResistanceSeconds));
             }
-            // At hand, each owner still needs an operated, wound and unobstructed line.
-            // Anglers on opposite flanks or with a little slack can hold the same exhausted fish.
-            if (tired && crewPull && state.CrewResistance >= 1 && GripTiredFish()) return;
             fightInput.Dt = dt;
             fightInput.Stamina01 = Mathf.Clamp01(state.Stamina / maxStamina);
             fightInput.Distance01 = Mathf.Clamp01(nearest / Mathf.Max(1, tuning.maxRange));
@@ -280,8 +272,30 @@ namespace Raid
                 state.Surging = false;
                 state.TugStrength = tuning.soloHeavyFeedback;
             }
+            HookLine fleeing = null;
+            bool returnTug = false;
+            foreach (var line in lines)
+            {
+                float approach = Vector3.Dot(line.Tool.Motor.SwimmingVelocity, -line.PullDirection);
+                if (line.Spool.ObserveSlack(line.Distance, tuning.slackAllowance, approach,
+                    !line.Tool.Reeling && line.BlockedTime == 0))
+                {
+                    line.ReturnTugTime = .42f;
+                    state.TugSequence++;
+                    ThreatDirector.ReportStruggle(transform.position);
+                }
+                else line.ReturnTugTime = Mathf.Max(0, line.ReturnTugTime - dt);
+                if (line.Spool.EscapingSlack && fleeing == null) fleeing = line;
+                returnTug |= line.ReturnTugTime > 0;
+            }
+            if (returnTug)
+            {
+                state.Surging = true;
+                state.TugStrength = Mathf.Max(state.TugStrength, .85f);
+                state.Behaviour = FishBehaviour.Surge;
+            }
             bool weakened = !soloTow && fight.Weakened;
-            bool bolting = !soloTow && state.Surging && !tired;
+            bool bolting = returnTug || (!soloTow && state.Surging && !tired);
 
             HookLine leader = null;
             state.Tension = 0;
@@ -302,14 +316,16 @@ namespace Raid
                     state.Coordinated |= line.Paired || crewPull;
                     if (leader == null) leader = line;
                 }
-                else if (teamHook && line.Tool.Reeling && line.BlockedTime == 0)
+                else if (!soloTow && line.Tool.Reeling && line.BlockedTime == 0)
                     line.Spool.TakeUpSlack(line.Distance, tuning.reelSpeed * reel, dt);
                 else if (!line.Working || !line.Tool.Reeling) line.Spool.Slip(line.Distance);
                 bool taut = line.BlockedTime == 0 && line.Tension < 1 && line.Spool.Loaded(line.Distance, tuning.slackAllowance);
-                bool strained = soloTow ? taut : line.Working || (state.SurgeWarning && line.Spool.Loaded(line.Distance, tuning.slackAllowance));
+                bool strained = taut && (soloTow || line.Working || state.SurgeWarning || state.Surging);
                 // A freely paying line cushions a solo tow. Holding the reel against the
                 // same fish puts the normal load on the line even without a partner.
                 float tensionScale = soloTow && !line.Tool.Reeling ? tuning.soloHeavyTensionMultiplier : 1f;
+                if (working)
+                    resistance *= FishingLine.ApproachLoad(Vector3.Dot(motor.SwimmingVelocity, -line.PullDirection), tuning.reelSpeed);
                 if (strained)
                     line.Tension += tuning.tensionRise * resistance * power * dt * tensionScale * (1+.20f*line.TurnLoad) * (1-brake) * (1-counter) /
                         (lineStrength*(line.Paired || crewPull ? 1 + tuning.assistBonus : 1));
@@ -317,10 +333,10 @@ namespace Raid
                 if(!soloTow && state.Surging && line.Tension>=1 && line.Tool.TryStabilizeDeepLine(out float reset))line.Tension=reset;
                 line.Tension = Mathf.Clamp01(line.Tension);
                 state.Tension = Mathf.Max(state.Tension, line.Tension);
-                line.Tool.UpdateFishingLine(line.Spool.PaidOut, line.Tension);
+                line.Tool.UpdateFishingLine(line.Spool.PaidOut, line.Tension, line.Spool.Slack(line.Distance));
                 float tug = soloTow ? Mathf.Min(tuning.maxTugSpeed, tuning.soloHeavyTugSpeed * power)
                     : bolting ? Mathf.Min(tuning.maxTugSpeed, tuning.tugSpeed * power * state.TugStrength) : 0;
-                if (soloTow)
+                if (soloTow && !returnTug)
                 {
                     if (!wasSoloTow)
                         line.TowSeparation = Vector3.Distance(transform.position, line.Tool.FishingAnchor);
@@ -362,7 +378,7 @@ namespace Raid
                 }
             }
 
-            var lead = leader ?? lines.At(0);
+            var lead = leader ?? fleeing ?? lines.At(0);
             Vector3 away = -lead.PullDirection;
             if (away.sqrMagnitude < .01f) away = transform.forward;
             Vector3 side = Vector3.Cross(Vector3.up, away);
@@ -386,24 +402,15 @@ namespace Raid
                 float fatigue=1+(world?.SkillFactor(leader.Tool.Motor,SkillLine.Tip)??0);
                 if (teamHook) fatigue *= Mathf.Lerp(.65f, 1.65f, state.CrewResistance);
                 state.Stamina = Mathf.Max(0, state.Stamina - tuning.exhaustionRate * dt * assistance * fatigue);
-                bool partnerReady = !RequiresPartner;
-                foreach (var other in lines)
-                    if (other != leader && ReadyForLanding(other, leader, false))
-                        partnerReady = true;
-                if (leader.Tension < 1 && partnerReady && (!RequiresPartner || crewPull && state.CrewResistance >= 1) &&
-                    (RequiresPartner || leader.Tool.CanStowCatch(this))
-                    && leader.Spool.AtHand(leader.Distance, tuning.captureRange, tuning.minimumWindingSeconds))
-                {
-                    landingTool = leader.Tool;
-                    DesiredState = FishMode.Captured;
-                }
-                else if (state.Stamina <= 0 && !tired) DesiredState = FishMode.Tired;
+                if (state.Stamina <= 0 && !tired) DesiredState = FishMode.Tired;
             }
             else
             {
                 float escape = tuning.escapeSpeed * power * (soloTow ? tuning.soloHeavyEscapeSpeedMultiplier : tired ? .10f
                     : state.Surging ? Mathf.Lerp(1, profile.surgeSpeedMultiplier, state.TugStrength)
                     : weakened ? profile.weakenedSpeedMultiplier : 1);
+                if (fleeing != null)
+                    escape = Mathf.Max(escape, tuning.reelSpeed * 1.5f);
                 Vector3 desired = away;
                 if (soloTow)
                     desired = (away + side * (tuning.soloTowArc * Mathf.Sin(_clock * .64f + fightSeed % 19))).normalized;
@@ -413,7 +420,7 @@ namespace Raid
                 if (dir != desired && Vector3.Dot(dir, side * Mathf.Sign(fight.Lateral)) < 0) DeflectOnce();
                 if (state.Behaviour == FishBehaviour.Lateral) escape *= 1.6f;
                 // A surge starts in the escape direction. Normal swimming retains the species' turn inertia.
-                fightHeading = bolting || fightHeading.sqrMagnitude < .01f ? dir :
+                fightHeading = fleeing != null || bolting || fightHeading.sqrMagnitude < .01f ? dir :
                     Vector3.RotateTowards(fightHeading, dir, profile.turnRate * dt, 0);
                 Vector3 move = fightHeading * (escape * dt);
                 if ((!bolting || Vector3.Dot(fightHeading, away) > 0f) &&

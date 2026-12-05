@@ -184,6 +184,11 @@ namespace Raid
             yield return Wait(() => host.ActiveSlot == 0, 3, "Host harpoon could not be equipped.");
 
             var arguments = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(arguments, "-raid-fish-line") >= 0)
+            {
+                yield return VerifySlackRecovery();
+                yield break;
+            }
             var vfxScenario=VfxArg("-raid-vfx-case");
             if(vfxScenario!=null){yield return VfxReview(vfxScenario);yield break;}
             int replay = Array.IndexOf(arguments, "-raid-heavy-replay");
@@ -224,26 +229,18 @@ namespace Raid
                 // This first catch specifically demonstrates landing before exhaustion on a short spool.
                 // The distance to a swimming fish's origin varies with its body and orientation.
                 yield return Hook(fish,closeShot,occupied==0?host.tuning.captureRange*2.25f:0);
-                if(closeShot)
+                if (closeShot)
                 {
-                    Require(host.LineLength<=host.tuning.captureRange,$"Close-shot setup measured {host.LineLength:F3} m, landing radius {host.tuning.captureRange:F3} m.");
-                    yield return Pause(host.tuning.hookSettleSeconds+host.tuning.minimumWindingSeconds);
-                    Require(host.HookedFish==fish && host.CatchCount==occupied,
-                        "Close shot auto-collected without any reel input.");
-                    Check("Inside the hand radius a confirmed shot alone did not collect the fish.");
+                    var phases = new List<FishBehaviour>();
+                    yield return Wait(() =>
+                    {
+                        if (phases.Count == 0 || phases[^1] != fish.Behaviour) phases.Add(fish.Behaviour);
+                        return host.CatchCount > occupied;
+                    },3,"Close shot did not land without winding.");
+                    fightSequences.Add(string.Join(">", phases));
+                    Check("Close-range hit landed on contact without winding.");
                 }
-                if(host.CatchCount==0)
-                {
-                    var stand=host.transform.position;
-                    float length=host.LineLength;
-                    host.Motor.Teleport(fish.transform.position-host.Motor.AimDirection*.5f-Vector3.up*.6f);
-                    yield return Pause(.65f);
-                    Require(host.CatchCount==0 && host.HookedFish==fish && host.LineLength>=length-.01f,
-                        "Swimming to the impact wound the spool or delivered cargo.");
-                    host.Motor.Teleport(stand);
-                    Check("Approach with a slack line and no reel did not wind or collect the fish.");
-                }
-                yield return Reel(fish);
+                else yield return Reel(fish);
                 Require(!host.HandsFull && host.HookedFish == null && host.CarriedFish != null,
                     "Small catch was not transferred independently of the harpoon.");
                 if(host.CatchCount==1)
@@ -540,8 +537,9 @@ namespace Raid
             yield return Pause(host.tuning.fireCooldown+.12f);
             Require(fish.Mode == FishMode.Roam && !host.Motor.IsHelpless, "Fish unavailable or host incapacitated.");
             yield return SightWildCatch(fish, closeShot,surfaceDistance);
+            int previousCount = host.CatchCount;
             Require(host.QaFireOwned(), "Host owned fire request rejected.");
-            yield return Wait(() => host.HookedFish == fish, 3, "Normal harpoon RPC missed " + fish.SpeciesId + ".");
+            yield return Wait(() => host.HookedFish == fish || (closeShot && host.CatchCount > previousCount), 3, "Normal harpoon RPC missed " + fish.SpeciesId + ".");
         }
 
         // A fresh population can put the same fish on either side of an outcrop.
@@ -577,6 +575,34 @@ namespace Raid
                 if (ClearSight(eye, direction, out _)) yield break;
             }
             throw new InvalidOperationException("No visible firing position around " + fish.SpeciesId + " in " + fish.HabitatName);
+        }
+
+        private IEnumerator VerifySlackRecovery()
+        {
+            Phase("Released cable and automatic landing");
+            yield return RefillOnDeck();
+            var fish = Fish("Needlefish");
+            var mark = HandoffWater + Vector3.forward * 3;
+            fish.StageFishingReplay(2401031,mark);
+            host.Motor.Teleport(mark - Vector3.up*.6f);
+            yield return Pause(.12f);
+            Require(host.CatchCount==0 && fish.HookCount==0,"Free fish collected on approach.");
+            yield return Hook(fish,false,6f);
+            Require(host.LineTension==0 && host.FishingSlack<.02f,"Impact did not start taut with zero load.");
+            yield return Shot("taut.png");
+            host.Motor.QaSwimToward(fish.transform.position,1);
+            yield return Wait(()=>host.FishingSlack>.2f,3,"Swimming did not slacken the released cable.");
+            host.Motor.QaSwimToward(default,0);
+            yield return Shot("slack.png");
+            var sequence=fish.TugSequence;
+            yield return Wait(()=>fish.TugSequence>sequence && fish.Surging && host.FishingSlack<.05f,4,
+                "Fish did not surge when slack ran out.");
+            yield return Wait(()=>host.LineTension>0 && fish.TugStrength>0,1,"Recovery surge did not load the cable.");
+            Check("Released line went slack, straightened and transmitted a loaded surge.");
+            host.Motor.Teleport(fish.transform.position - Vector3.up*.6f);
+            yield return Wait(()=>host.CatchCount==1 && host.HookedFish==null,3,"Approach did not land the fish.");
+            Require(host.CarriedFish==fish && fish.Stamina>0,"Live hooked fish was not stowed.");
+            Check("Free fish remained free; hooked fish landed at positive stamina without reel input.");
         }
 
         private IEnumerator VerifySoloTow(FishActor fish)

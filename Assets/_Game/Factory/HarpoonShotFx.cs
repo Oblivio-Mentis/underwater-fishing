@@ -529,7 +529,7 @@ namespace Raid
             Vector3 binormal = Vector3.Cross(dir, normal);
             var fight = default(FishingFightView);
             bool fighting = Phase == CablePhase.Attached && tool.TryFishingFight(out fight);
-            float slack = fighting ? Mathf.Max(0, tool.LineLength - anchorDistance) : 0;
+            float slack = fighting && tool.HookedFish ? tool.FishingSlack : fighting ? Mathf.Max(0, tool.LineLength - anchorDistance) : 0;
             float allowance = Mathf.Max(.01f, tool.tuning.slackAllowance);
             float free = slack / (slack + allowance);
             float pull = fighting ? Mathf.Clamp01(fight.tug) : 0;
@@ -540,7 +540,7 @@ namespace Raid
 
             // For a shallow parabolic bow, excess length is approximately 8*sag^2/(3*span).
             float bow = Mathf.Sqrt(.375f * length * slack);
-            float desiredSag = fighting ? Mathf.Min(.78f, bow) + .026f * (1 - shownLoad)
+            float desiredSag = fighting ? Mathf.Min(.78f, bow) + (tool.HookedFish ? 0 : .026f * (1 - shownLoad))
                 : Phase == CablePhase.Ricocheting ? Mathf.Min(.30f, bounceTravel * .28f)
                 : Phase == CablePhase.Retracting ? .09f : Phase == CablePhase.Flying ? .02f : .07f;
             shownSag = Mathf.Lerp(shownSag, desiredSag, 1 - Mathf.Exp(-dt * (desiredSag < shownSag ? 15 : 7)));

@@ -84,26 +84,14 @@ namespace Raid
             yield return Wait(()=>!helper.Reeling,3,"Support reel did not pause.");
             Require(heavy.StageOppositeFlanksForReplay(host,helper),"No reachable flank for the exhausted-fish test.");
             yield return Wait(()=>heavy.Mode==FishMode.Tired,2,"Exhausted fish did not reach its gameplay Tired state.");
-            yield return Pause(.20f);
-            Require(heavy.Mode==FishMode.Tired && heavy.HookCount==2 && !host.HandsFull,
-                "The carrier landed the heavy catch while the second owner was not reeling.");
-            float dot=Vector3.Dot((host.FishingAnchor-heavy.transform.position).normalized,(helper.FishingAnchor-heavy.transform.position).normalized);
-            Require(dot<-.5f,"The two anglers did not remain on opposite sides.");
-            var sample=Send("snapshot",0);
-            yield return Wait(()=>ReadClient() is {} peer && peer.request==sample &&
-                Mathf.Abs(peer.crewResistance-heavy.CrewResistance)<.04f && Mathf.Abs(peer.stamina-heavy.Stamina)<.05f,
-                3,"The resting crew gauges on the peer did not match the host fish.");
-            Check($"Both clients share resistance {heavy.CrewResistance:P0} and remaining stamina {heavy.Stamina:F2} while the second reel rests.");
-            Send("fish_reel",8);
             yield return Wait(()=>heavy.Mode==FishMode.Captured && host.CarriedFish==heavy,7,
-                "Both reels operated from opposite sides with an exhausted flank within hand reach, but no catch was delivered.");
+                "Two attached anglers did not land the fish within reach with the support reel released.");
             Require(host.HandsFull && heavy.CargoId==cargo && host.CatchCount+helper.CatchCount==1 && heavy.HookCount==0 &&
                 host.LineLength==0 && helper.LineLength==0,"Exhausted landing did not deliver the original fish and clear both lines.");
             string request=Send("snapshot",0);
             yield return Wait(()=>ReadClient() is { } peer && peer.request==request && string.IsNullOrEmpty(peer.hookedFish) &&
                 !peer.harpoonAttached,5,"The second client's harpoon stayed attached after landing.");
-            Check($"Exhausted grip used two independently wound reels on opposite flanks (dot {dot:F2}); the support release blocked collection, "+
-                $"resuming its reel delivered cargo {cargo} once to owner {host.OwnerId} and cleared both lines.");
+            Check($"Two attached anglers landed cargo {cargo} once, with the support reel released; both lines cleared.");
         }
     }
 

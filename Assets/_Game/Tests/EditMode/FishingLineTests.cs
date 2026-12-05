@@ -27,6 +27,7 @@ namespace Raid.Tests
             Assert.That(lines.Attach(new LineOwner {Id=41}),Is.True);
         }
 
+        [TestCase("Hooked")]
         [TestCase("Struggling")]
         [TestCase("Tired")]
         public void ShippedGraphCanLandFromEitherFightState(string mode)
@@ -68,7 +69,7 @@ namespace Raid.Tests
             Assert.That((float)release / fps, Is.InRange(.30f,.50f));
         }
 
-        [Test] public void SwimmingToTheHookCannotWindOrLandIt()
+        [Test] public void MovingCloserLeavesUnwoundCableOnTheSpool()
         {
             var line = new FishingLine(5);
             for (int i = 0; i < 100; i++) line.Wind(.3f, .12f, 3, .02f);
@@ -76,7 +77,7 @@ namespace Raid.Tests
             Assert.That(line.AtHand(.3f, .7f, .35f), Is.False);
         }
 
-        [Test] public void EvenAtContactLandingRequiresTimeUnderLoad()
+        [Test] public void DefenseHaulingStillRequiresTimeUnderLoad()
         {
             var line = new FishingLine(.18f);
             Assert.That(line.AtHand(.18f, .7f, .35f), Is.False);
@@ -86,6 +87,27 @@ namespace Raid.Tests
             Assert.That(line.AtHand(.18f, .7f, .35f), Is.True);
             line.Slip(2);
             Assert.That(line.AtHand(.18f, .7f, .35f), Is.False);
+        }
+
+        [Test] public void ReleasedLineYanksOnceAfterSlackIsSpent()
+        {
+            var line = new FishingLine(5);
+            Assert.AreEqual(0, line.Slack(5));
+            Assert.False(line.ObserveSlack(4, .18f, 2, true));
+            Assert.True(line.EscapingSlack);
+            Assert.False(line.ObserveSlack(4.96f, .18f, 0, true));
+            Assert.True(line.ObserveSlack(5, .18f, 0, true));
+            Assert.False(line.ObserveSlack(5.1f, .18f, 0, true));
+            line.ObserveSlack(4, .18f, 1, true);
+            Assert.False(line.ObserveSlack(4, .18f, 0, false));
+            Assert.False(line.ObserveSlack(5, .18f, 0, true));
+        }
+
+        [Test] public void OnlyPositiveRadialSwimmingAddsLoad()
+        {
+            Assert.AreEqual(1, FishingLine.ApproachLoad(-2, 2));
+            Assert.AreEqual(1, FishingLine.ApproachLoad(0, 2));
+            Assert.Greater(FishingLine.ApproachLoad(2, 2), FishingLine.ApproachLoad(1, 2));
         }
 
         [Test] public void HeavyTowContinuesUntilACoordinatedPairExists()

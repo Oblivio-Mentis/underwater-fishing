@@ -6,6 +6,7 @@ namespace Raid
     public sealed partial class DiverMotor
     {
         Vector3 swimVelocity;
+        internal Vector3 SwimmingVelocity => swimVelocity;
         bool resolvingSwimContacts;
 
         internal Vector3 AmbientCurrentAt(Vector3 position, bool abyss)

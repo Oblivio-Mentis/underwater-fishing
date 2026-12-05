@@ -28,6 +28,31 @@ namespace Raid
         public bool Loaded(float distance, float slack) => distance + slack >= PaidOut;
         public void Slip(float distance) => PaidOut = Mathf.Max(PaidOut, distance);
 
+        public float Slack(float distance) => Mathf.Max(0, PaidOut - distance);
+        public bool EscapingSlack { get; private set; }
+
+        // Separate thresholds prevent animated contacts from retriggering a tug on a taut line.
+        public bool ObserveSlack(float distance, float allowance, float approachSpeed, bool released)
+        {
+            float slack = Slack(distance);
+            if (!released) EscapingSlack = false;
+            else if (!EscapingSlack && approachSpeed > .02f && slack >= allowance) EscapingSlack = true;
+            else if (EscapingSlack && slack <= .015f)
+            {
+                EscapingSlack = false;
+                return true;
+            }
+            return false;
+        }
+
+        public static float ApproachLoad(float inwardSpeed, float reelSpeed) =>
+            1f + Mathf.Clamp(inwardSpeed / Mathf.Max(.1f, reelSpeed), 0, 2);
+
+        public void TakeUpApproach(float distance, float inwardTravel)
+        {
+            PaidOut -= Mathf.Min(Slack(distance), Mathf.Max(0, inwardTravel));
+        }
+
         public void TakeUpSlack(float distance, float speed, float dt)
         {
             if(distance<PaidOut && dt>0 && speed>0)

@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('Fishing', 'HeavyReplay', 'Tug', 'Gosha', 'Water', 'Skills', 'Sleep')][string] $Case,
+    [Parameter(Mandatory)][ValidateSet('Fishing', 'FishLine', 'HeavyReplay', 'Tug', 'Gosha', 'Water', 'Skills', 'Sleep')][string] $Case,
     [Parameter(Mandatory)][string] $Player,
     [Parameter(Mandatory)][string] $OutputDirectory,
     [int] $Port = 18149,
@@ -34,6 +34,10 @@ switch ($Case) {
     'Fishing' {
         $report = "$results/fishing.json"
         $hostArgs += @('-batchmode', '-raid-fishing-peer', $peerDir, '-raid-fishing-report', $report)
+    }
+    'FishLine' {
+        $report = "$results/fishing.json"
+        $hostArgs += @('-batchmode', '-raid-fish-line', '-raid-fishing-peer', $peerDir, '-raid-fishing-report', $report)
     }
     'HeavyReplay' {
         if (!$HeavyCase) { throw 'HeavyReplay requires -HeavyCase' }

@@ -280,7 +280,6 @@ namespace Raid
             _elapsed = 0f;
             DesiredState = mode;
             var state = _snapshot.Value;
-            bool exhausted=state.Mode==FishMode.Tired;
             state.Mode = mode;
             if (mode == FishMode.Captured)
             {
@@ -288,7 +287,7 @@ namespace Raid
                 _carrier = landingTool;
                 if(_carrier!=null && RaidWorld.Instance!=null)
                 {
-                    RaidWorld.Instance.RecordCatch(_cargoId,LandingOwners(_carrier,exhausted));
+                    RaidWorld.Instance.RecordCatch(_cargoId,LandingOwners(_carrier));
                     float bonus = RaidWorld.Instance.SkillFactor(_carrier.Motor, SkillLine.SecondWind);
                     if (bonus > 0) _carrier.Motor.TakeStationAir(_carrier.Motor.AirCapacity * bonus);
                 }
@@ -372,8 +371,8 @@ namespace Raid
                         // Show the line and its gauge the moment the harpoon lands, not after the shock.
                         SampleLines(dt);
                         state.HookCount = lines.Count;
-                        foreach (var line in lines) line.Tool.UpdateFishingLine(line.Spool.PaidOut, line.Tension);
-                        if (_elapsed >= tuning.hookSettleSeconds) DesiredState = FishMode.Struggling;
+                        foreach (var line in lines) line.Tool.UpdateFishingLine(line.Spool.PaidOut, line.Tension, line.Spool.Slack(line.Distance));
+                        if (!LandWithinReach() && lines.Count > 0 && _elapsed >= tuning.hookSettleSeconds) DesiredState = FishMode.Struggling;
                     }
                     break;
                 case FishMode.Struggling:

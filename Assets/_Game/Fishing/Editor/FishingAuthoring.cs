@@ -104,7 +104,7 @@ namespace Raid.Editor
             Route(2, 3, 3, new Vector2(960f, 0f), conditions, edges);
             Route(3, 5, 106, new Vector2(1600f, -216f), conditions, edges);
             Route(3, 4, 4, new Vector2(1600f, 0f), conditions, edges);
-            Route(3, 5, 5, new Vector2(1920f, -216f), conditions, edges);
+            Route(2, 5, 106, new Vector2(960f, -216f), conditions, edges);
             Route(4, 5, 5, new Vector2(2240f, 0f), conditions, edges);
             Route(5, 6, 6, new Vector2(2880f, 0f), conditions, edges);
             Route(6, 1, 105, new Vector2(3520f, 0f), conditions, edges);

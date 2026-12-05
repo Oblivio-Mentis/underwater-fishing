@@ -69,7 +69,7 @@ namespace Raid
         bool fireNeedsRelease;
         float raidRescueWinding;
 
-        public struct LineReadout { public float length, tension; }
+        public struct LineReadout { public float length, tension, slack; }
         readonly SyncVar<LineReadout> _lineReadout = new();
         readonly SyncVar<int> _stabilizerCooldown = new();
         float stabilizerReadyAt;
@@ -78,9 +78,10 @@ namespace Raid
         public int StabilizerCooldown => _stabilizerCooldown.Value;
         internal Vector3 FishingAnchor => transform.position + Vector3.up * .6f;
         internal Vector3 HandAnchor => FishingAnchor + transform.right * .16f + Motor.AimDirection * .32f;
-        internal void UpdateFishingLine(float length, float load)
+        internal float FishingSlack => _lineReadout.Value.slack;
+        internal void UpdateFishingLine(float length, float load, float slack = 0)
         {
-            _lineReadout.Value = new LineReadout { length = length, tension = load };
+            _lineReadout.Value = new LineReadout { length = length, tension = load, slack = slack };
             _stabilizerCooldown.Value=Mathf.CeilToInt(Mathf.Max(0,stabilizerReadyAt-Time.time));
         }
         internal bool TryStabilizeDeepLine(out float resetTension)
