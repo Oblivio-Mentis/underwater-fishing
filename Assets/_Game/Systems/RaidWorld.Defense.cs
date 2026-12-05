@@ -30,7 +30,7 @@ namespace Raid
         internal List<CatchItem> TakeDefenseCatch(int requested)
         {
             var raid=team?.ongoingDefense;
-            if(!IsServerInitialized || raid==null)return null;
+            if(!IsServerInitialized || raid==null || !raid.breached)return null;
             int count=Mathf.Min(requested,raid.UnclaimedFish);
             if(count<=0)return null;
             var haul=new List<CatchItem>(count);

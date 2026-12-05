@@ -107,6 +107,7 @@ namespace Raid.Tests
             team.scrap = 0;
             int revision = team.teamRevision;
             Assert.False(team.SettleProcessor(0,null,()=>false,out _));
+            Assert.Throws<IOException>(() => team.SettleProcessor(0,null,()=>throw new IOException(),out _));
             Assert.AreEqual(revision, team.teamRevision);
             Assert.AreEqual(1, team.tank.Count(f => f.id == 1));
             Assert.AreEqual(ProcessorStage.Ready, team.processorLanes[0].stage);

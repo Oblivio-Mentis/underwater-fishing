@@ -43,9 +43,11 @@ namespace Raid
             }
             int revision = reservoirSelectionRevision;
             reservoirSelectionRevision = revision == int.MaxValue ? 0 : revision + 1;
-            if (!persist())
+            bool saved = false;
+            try { saved = persist(); }
+            finally { if (!saved) rollback(); }
+            if (!saved)
             {
-                rollback();
                 reason = "unavailable";
                 return false;
             }

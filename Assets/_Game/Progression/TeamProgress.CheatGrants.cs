@@ -61,7 +61,7 @@ namespace Raid
             int accepted=Math.Min(amount,ReservoirRoom(tuning));
             if(accepted==0){reason="В резервуаре нет свободных мест.";return false;}
 
-            int previousTank=tank.Count, previousLedger=deliveredIds.Count;
+            int previousTank=tank.Count, previousLedger=deliveredIds.Count, selection=reservoirSelectionRevision;
             long sequence=techCatchSequence, lifetime=lifetimeCatch;
             bool saved=false;
             try
@@ -81,6 +81,7 @@ namespace Raid
                     tank.RemoveRange(previousTank,tank.Count-previousTank);
                     deliveredIds.RemoveRange(previousLedger,deliveredIds.Count-previousLedger);
                     lifetimeCatch=lifetime;
+                    reservoirSelectionRevision=selection;
                     techCatchSequence=sequence;
                     // Save validates the ledger and rebuilds the legacy-ID reservation cache.
                     // Restore those reservations for the original sequence after a failed write.

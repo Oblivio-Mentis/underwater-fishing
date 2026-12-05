@@ -154,16 +154,18 @@ namespace Raid
             var lane = processorLanes[index];
             if (lane.stage != ProcessorStage.Ready) return false;
             var rollback = DispatchRollback();
+            bool committed = false;
             try
             {
                 if (CreditProcessedCatch(lane.fishId, tuning, out earned))
                 {
                     processorLanes[index] = default;
-                    if (persist()) return true;
+                    committed = persist();
+                    if (committed) return true;
                 }
             }
             catch (OverflowException) { }
-            rollback();
+            finally { if (!committed) rollback(); }
             earned = default;
             return false;
         }
@@ -172,6 +174,8 @@ namespace Raid
         {
             processingQueue = new(); processorLanes = new ProcessorLaneState[ProcessorCount];
             feedingFish = new(); feedingRoute = default;
+            if (tank == null || tank.Exists(fish => fish == null))
+                throw new InvalidOperationException("Missing legacy reservoir stock.");
             foreach (var fish in tank)
             {
                 if (!fish.dispatchCommitted) continue;
