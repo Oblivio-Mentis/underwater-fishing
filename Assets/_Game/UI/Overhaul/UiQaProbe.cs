@@ -42,7 +42,9 @@ namespace Raid.UI
             public DropReadout[] droppedItems;
             public bool handsFull;
             public int activeSlot, helperOwner=-1, assistedOwner=-1, cageSwimmers;
-            public FishRouteState fishRoute;
+            public FishRouteState fishRoute, processingRoute, feedingRoute;
+            public ProcessorLaneState[] processorLanes;
+            public int processingQueueCount;
             public int observedBurps;
             public long observedSwallows;
             public float tension,stamina,crewResistance;
@@ -522,7 +524,13 @@ namespace Raid.UI
                     var item=world.DroppedAt(i);
                     return new DropReadout {instance=item.id.ToString(),kind=item.kind.ToString(),species=item.Fish?.SpeciesId,position=item.position};
                 }).ToArray();
-                snapshot.fishRoute=world.FishRoute;snapshot.gosha=world.Gosha;
+                snapshot.processingRoute=world.ProcessingRoute;
+                snapshot.feedingRoute=world.FeedingRoute;
+                snapshot.fishRoute=world.FeedingRoute.active ? world.FeedingRoute : world.ProcessingRoute;
+                snapshot.processorLanes=new ProcessorLaneState[4];
+                for(int i=0;i<snapshot.processorLanes.Length;i++) snapshot.processorLanes[i]=world.ProcessorLane(i);
+                snapshot.processingQueueCount=world.ProcessingQueueCount;
+                snapshot.gosha=world.Gosha;
                 snapshot.goshaModelVisible=world.QaGoshaVisible;
                 var chamber=world.Airlock;snapshot.airlockPhase=chamber.Phase.ToString();snapshot.airlockWater=chamber.Water;snapshot.innerDoor=chamber.Inner;snapshot.outerDoor=chamber.Outer;
                 var doors=Nereid.NereidAirlock.Active?.GetComponent<Nereid.NereidPressureDoors>();

@@ -105,7 +105,7 @@ namespace Raid.UI
             if (text != null && text.Contains("{rescue}"))
                 text = text.Replace("{rescue}", HudKeyLabel.For(Ctx.Rescue?.RescueBinding, "—"));
             if (text != null && text.Contains("{seconds}"))
-                text = text.Replace("{seconds}", FishFlow.DeliverySeconds.ToString("0"));
+                text = text.Replace("{seconds}", Ctx.View.ProcessingSeconds.ToString("0"));
             return new TutorialHint { Id = id, Text = text, Timed = timed,
                 Duration = seconds > 0 ? seconds : config.informationSeconds };
         }

@@ -37,15 +37,9 @@ namespace Raid.UI
             await ApproachStation(ShipConsoleKind.SkillTree);
             await ObserveStationHint("21.personal", 12);
             await OpenDeferredHarpoon();
-            await ObserveStationHint("22.night", 13);
-            Check(!world.View.CanBuyUpgrades && !ui.skills.TutorialUpgrade(true), "daytime exposes no purchasable card");
-            // Fixture the next shopping phase without an unrelated hungry-raid test.
-            team.gamePhase = GameCyclePhase.Night;
-            team.nightRemaining = world.progression.feeding.nightSeconds;
-            await Wait(() => world.View.CanBuyUpgrades, 6);
             await ObserveStationHint("22.materials", 8);
             Check(!ui.skills.TutorialUpgrade(true) && team.Treasury.IsEmpty && !ui.Tutorial.Done("22"),
-                "an empty wallet defers the first purchase during the open night shop");
+                "an empty wallet defers the first purchase in daylight");
 
             await LeaveDeferredMonitor();
             await ObserveStationHint("23.monitor", 7);
@@ -68,8 +62,8 @@ namespace Raid.UI
             await SelectOneTestFish();
             await ApproachStation(ShipConsoleKind.Process);
             Check(ui.QaClickReticle(), "activated the physical processor for the new catch");
-            await Wait(() => world.FishRoute.active && !world.FishRoute.feeding, 5);
-            await Wait(() => world.View.tank.Count == 0 && world.View.Treasury.biomass == 80, 15);
+            await Wait(() => world.ProcessingRoute.active, 5);
+            await Wait(() => world.View.tank.Count == 0 && world.View.Treasury.biomass == 80, FishFlow.DeliverySeconds + team.ProcessingSeconds + 8);
             await ObserveStationHint("22.return", 10);
             Check(ui.Tutorial.Done("18") && !ui.Tutorial.Done("22") && team.Treasury.biomass == 80,
                 "confirmed earnings restore the deferred invitation after the route has ended");

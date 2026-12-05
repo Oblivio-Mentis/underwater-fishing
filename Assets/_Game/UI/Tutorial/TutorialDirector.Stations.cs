@@ -8,9 +8,8 @@ namespace Raid.UI
         Raid.Factory.FactoryVisuals stationFactory;
         int creditedMaterial = -1;
         bool hasStock, hasDraft, canFeedDraft, canProcessDraft;
-        readonly System.Collections.Generic.HashSet<long> routing = new();
         TeamProgress inspectedStock;
-        int inspectedSequence, inspectedRouteCount;
+        int inspectedProcessSequence, inspectedFeedSequence, inspectedSelectionRevision;
         int affordabilityTeamRevision = -1, affordabilityPersonalRevision = -1;
         MaterialCost affordabilityWallet;
         bool affordableUpgrade;
@@ -66,7 +65,7 @@ namespace Raid.UI
             InspectStock(view);
 
             // A shared plan may already have been launched or cleared by a crew mate.
-            if (!Done("16") && (hasDraft || view.reservoirSelectionRevision > 0 || World.FishRoute.sequence > 0)) Complete("16");
+            if (!Done("16") && (hasDraft || view.reservoirSelectionRevision > 0 || World.ProcessingRoute.sequence > 0 || World.FeedingRoute.sequence > 0)) Complete("16");
             if (!Done("22") && World.LocalProgress?.skills?.Count > 0) Complete("22");
             if (!Done("17") && (Done("17.full") || Done("17.short"))) Complete("17");
             if (ui.Page == UiPage.SkillTree && !Done("19")) Complete("19");
@@ -77,18 +76,19 @@ namespace Raid.UI
 
         void InspectStock(TeamProgress view)
         {
-            int count = World.RoutingCount, sequence = World.FishRoute.sequence;
-            if (inspectedStock == view && inspectedSequence == sequence && inspectedRouteCount == count) return;
+            var process = World.ProcessingRoute;
+            var feed = World.FeedingRoute;
+            if (inspectedStock == view && inspectedProcessSequence == process.sequence &&
+                inspectedFeedSequence == feed.sequence && inspectedSelectionRevision == view.reservoirSelectionRevision) return;
             inspectedStock = view;
-            inspectedSequence = sequence;
-            inspectedRouteCount = count;
-            routing.Clear();
-            for (int i = 0; i < count; ++i) routing.Add(World.ActiveRouteId(i));
+            inspectedProcessSequence = process.sequence;
+            inspectedFeedSequence = feed.sequence;
+            inspectedSelectionRevision = view.reservoirSelectionRevision;
             hasStock = hasDraft = false;
             canFeedDraft = canProcessDraft = true;
             foreach (var fish in view.tank)
             {
-                if (!World.AvailableForPlanning(fish, routing)) continue;
+                if (!World.AvailableForPlanning(fish)) continue;
                 hasStock = true;
                 if (!FishRouteQuote.IsDraft(fish)) continue;
                 hasDraft = true;
@@ -157,10 +157,9 @@ namespace Raid.UI
 
             if (Done("11") && !Done("13") && ui.hud.instruments.normalFeeding.gameObject.activeInHierarchy)
                 return FeedingClockHint();
-            var route = World.FishRoute;
-            if (route.active && !route.feeding && !Done("18.flow"))
+            if (World.ProcessingRoute.active && !Done("18.flow"))
             {
-                const string text = "Следите за рыбой на конвейере. Ресурсы начисляются по мере завершения разделки.";
+                const string text = "Следите за рыбой на дорожке. Материалы поступят в казну, когда закончится разделка.";
                 return stationFactory && stationFactory.processorGrinder
                     ? Aim("18.flow", text, stationFactory.processorGrinder, true) : Note("18.flow", text, true);
             }
@@ -171,7 +170,7 @@ namespace Raid.UI
                     return AtStation("11.monitor", "Здесь можно распределить пойманную рыбу.", ShipConsoleKind.Reservoir);
                 if (hasDraft && Done("16") && !Done("15.feed.key"))
                     return AtStation("15.feed.key", "Кнопка кормления отправляет выбранную партию Кракену, когда он голоден.", ShipConsoleKind.Feed, true);
-                if (hasDraft && canProcessDraft && !World.HasFishDispatch && !Done("18.switch"))
+                if (hasDraft && canProcessDraft && !Done("18.switch"))
                     return AtStation("18.switch", "Кнопка переработчика отправляет выбранную партию на материалы для улучшений.", ShipConsoleKind.Process, true);
                 if (!Done("19"))
                     return AtStation("19.monitor", "Здесь можно улучшать снаряжение и возможности команды.", ShipConsoleKind.SkillTree);
@@ -179,7 +178,7 @@ namespace Raid.UI
                     return AtStation("23.monitor", "Используйте навигационный монитор для исследования новых глубин.", ShipConsoleKind.Depths);
             }
             if (Done("25") && Done("19") && !Done("22") && !Done("22.return") && AffordableUpgradeExists())
-                return AtStation("22.return", "Ночью доступна покупка улучшения. В казне уже есть нужные ресурсы.", ShipConsoleKind.SkillTree, true);
+                return AtStation("22.return", "В казне достаточно ресурсов. Вернитесь к монитору, чтобы купить улучшение.", ShipConsoleKind.SkillTree, true);
             return default;
         }
 
@@ -205,7 +204,7 @@ namespace Raid.UI
             }
             if (!view.feedingStarted && view.feedingStartRemaining > 0)
             {
-                if (ui.Page == UiPage.None && Player.IsInside && !World.HasFishDispatch)
+                if (ui.Page == UiPage.None && Player.IsInside && !World.FeedingRoute.active)
                 {
                     if (canFeedDraft && !Done("17.switch"))
                         return AtStation("17.switch", "Кракен голоден. Отправьте выбранную рыбу кнопкой кормления.", ShipConsoleKind.Feed);
@@ -298,8 +297,6 @@ namespace Raid.UI
                 return Aim("21.rank", "Сверху указаны купленный и максимальный ранги.", card.rankLabel.transform, true);
             if (!Done("21"))
                 return Aim("21", "Для покупки удерживайте {primary} на карточке. Полные ранги открывают следующие улучшения по линиям дерева.", card.caption.transform, true);
-            if (!Ctx.View.CanBuyUpgrades)
-                return Done("22.night") ? default : Aim("22.night", "Покупка улучшений доступна ночью, после кормления.", card.rankLabel.transform, true);
             var affordable = tree.TutorialUpgrade(true);
             if (affordable)
                 return Aim("22.buy", "Удерживайте {primary} на карточке выбранного улучшения до заполнения рамки.", affordable.button.transform);
@@ -312,7 +309,7 @@ namespace Raid.UI
         {
             var profile = World.LocalProgress;
             var team = Ctx.View;
-            if (!team.CanBuyUpgrades || profile == null) return false;
+            if (profile == null) return false;
             if (affordabilityTeamRevision == team.teamRevision && affordabilityPersonalRevision == profile.revision &&
                 affordabilityWallet.Equals(team.Treasury)) return affordableUpgrade;
             affordabilityTeamRevision = team.teamRevision;

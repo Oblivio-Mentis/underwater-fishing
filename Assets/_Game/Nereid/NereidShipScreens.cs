@@ -30,11 +30,10 @@ namespace Raid.Nereid
                     status="НАВИГАЦИЯ NEREID\n\nГЛУБИНА "+w.CurrentDepth+"\n\nПЕРВАЯ ГЛУБИНА · ДОСТУПНА\nВТОРАЯ ГЛУБИНА · "+(team.CanVisitDepth(2)?"ДОСТУПНА":"НУЖЕН КОРПУС")+"\n\n"+(w.TravelRemaining>0?"ПЕРЕХОД · "+Mathf.CeilToInt(w.TravelRemaining)+" С":"НАВЕДИТЕ ПРИЦЕЛ · КУРС");
                 else
                 {
-                    string route=w.FishRoute.active
-                        ? (w.FishRoute.feeding?"КОРМЛЕНИЕ ":"ПЕРЕРАБОТКА ")+w.FishRoute.completed+" / "+w.FishRoute.total
-                        : "ЛИНИИ СВОБОДНЫ";
-                    status="РЕЗЕРВУАР\n\nРЫБА  "+team.tank.Count+"\nНАСЫЩЕНИЕ  "+TeamProgress.FoodText(team.offeringPoints)+
-                        "\n\n"+route+"\n\nНАВЕДИТЕ ПРИЦЕЛ · УЛОВ";
+                    var feed = w.FeedingRoute;
+                    status = $"РЕЗЕРВУАР\n\nРЫБА  {team.ReservoirCount}\nНАСЫЩЕНИЕ  {TeamProgress.FoodText(team.offeringPoints)}\n\n" +
+                        UI.ProcessingReadout.Summary(w);
+                    if (feed.active) status += $"\nКормление   {feed.completed} / {feed.total}";
                 }
                 if(text.text!=status)text.SetText(status);
             }

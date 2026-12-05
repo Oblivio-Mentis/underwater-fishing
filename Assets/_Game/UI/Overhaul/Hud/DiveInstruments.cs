@@ -226,14 +226,13 @@ namespace Raid.UI
             }
             cycleStyle = style;
 
-            int currentStock = 0;
+            int currentStock = view.ReservoirCount;
             long baseNutrition = 0;
             foreach (var item in view.tank)
             {
                 if (item == null || item.IsSalvage) continue;
-                currentStock++;
-                if (!item.dispatchCommitted || item.destination != CatchDestination.Process)
-                    baseNutrition += item.offering;
+                if (item.destination == CatchDestination.Process && context.World.IsInFishPipe(item.id)) continue;
+                baseNutrition += item.offering;
             }
             int capacity=view.ReservoirCapacity(context.Tuning);
             bool resizeCounts = currentStock != previousStock || capacity != previousCapacity;

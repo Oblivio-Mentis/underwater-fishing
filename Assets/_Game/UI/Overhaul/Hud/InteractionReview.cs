@@ -166,7 +166,7 @@ namespace Raid
             ui.QaClickReticle();
             await Delay(.75f);
             Check("physical process cap receives one press",Station(ShipConsoleKind.Process).dispatchButton.PressCount==presses+1);
-            Check("processing starts in world",world.FishRoute.active);
+            Check("processing starts in world",world.ProcessingRoute.active);
             await ShotOf("process-running");
             await FaceStation(ShipConsoleKind.Feed);
             await ShotOf("feed-locked");
@@ -248,7 +248,7 @@ namespace Raid
             await FaceStation(ShipConsoleKind.Feed);
             await ShotOf("feed-ready");
             ui.QaClickReticle();await Delay(.8f);
-            Check("feeding switch starts a feeding route",world.FishRoute.active && world.FishRoute.feeding);
+            Check("feeding switch starts a feeding route",world.FeedingRoute.active);
             await ShotOf("feed-running");
             await FaceStation(ShipConsoleKind.SkillTree);
             ui.QaPointAtMonitor();await Delay(.4f);await ShotOf("skills-monitor");

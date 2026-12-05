@@ -139,7 +139,7 @@ namespace Raid.UI
             int revision = world.Team.reservoirSelectionRevision;
             await ClickStationControl(ui.terminal.increment);
             await Wait(() => world.View.reservoirSelectionRevision != revision && !ui.CommandPending, 8);
-            Check(world.Team.tank.Count(item => FishRouteQuote.IsDraft(item)) == 1 && !world.FishRoute.active,
+            Check(world.Team.tank.Count(item => FishRouteQuote.IsDraft(item)) == 1 && !world.FeedingRoute.active && !world.ProcessingRoute.active,
                 "adjustment saved one fish without dispatch");
         }
 
@@ -150,9 +150,9 @@ namespace Raid.UI
             int pushes = hardware.PressCount;
             await ObserveStationHint(kind == ShipConsoleKind.Feed ? "17.switch" : "18.switch", 13);
             Check(ui.QaClickReticle(), "physical click " + kind);
-            await Wait(() => hardware.PressCount > pushes && world.FishRoute.active &&
-                world.FishRoute.feeding == (kind == ShipConsoleKind.Feed), 6);
-            Check(world.FishRoute.total == 1, "only the selected fish entered " + kind);
+            FishRouteState Route() => kind == ShipConsoleKind.Feed ? world.FeedingRoute : world.ProcessingRoute;
+            await Wait(() => hardware.PressCount > pushes && Route().active, 6);
+            Check(Route().total == 1, "only the selected fish entered " + kind);
         }
 
         async Awaitable StationsProof()
@@ -188,7 +188,7 @@ namespace Raid.UI
 
             await PressDispatch(ShipConsoleKind.Process);
             await ObserveStationHint("18.flow", 6);
-            await ObserveStationHint("18", 13);
+            await ObserveStationHint("18", FishFlow.DeliverySeconds + team.ProcessingSeconds + 8);
             Check(world.View.tank.Count == 1 && world.View.Treasury.biomass > initial.biomass, "processing credited the crew wallet");
             await Wait(() => ui.Tutorial.Done("18"), 7);
 
@@ -201,7 +201,7 @@ namespace Raid.UI
             await PressDispatch(ShipConsoleKind.Feed);
             await ObserveStationHint("17.full", 17);
             Check(team.feedingHistory.Last().actualFed >= team.cycleRequiredFood && world.View.tank.Count == 0 &&
-                world.View.gamePhase == GameCyclePhase.Night, "server accepted the meal and opened the night shop");
+                world.View.gamePhase == GameCyclePhase.Night, "server accepted the meal and started the night");
             await Wait(() => ui.Tutorial.Done("17"), 7);
 
             await ApproachStation(ShipConsoleKind.SkillTree);

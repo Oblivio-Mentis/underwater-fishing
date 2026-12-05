@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -28,14 +29,40 @@ namespace Raid.UI
             return nearest;
         }
 
+        TMP_Text laneReadout;
+
+        void PrepareLaneReadout()
+        {
+            if (laneReadout) return;
+            var scroll = (RectTransform)catalogScroll.transform;
+            // Keep the material strip and the fish cards in their existing world-space canvas.
+            const float headerHeight = 102f;
+            float top = scroll.anchoredPosition.y + scroll.rect.height * .5f;
+            laneReadout = Instantiate(emptyState, catalogPage);
+            laneReadout.name = "Processing lanes";
+            laneReadout.alignment = TextAlignmentOptions.MidlineLeft;
+            laneReadout.enableAutoSizing = false;
+            laneReadout.fontSize = 23;
+            laneReadout.raycastTarget = false;
+            laneReadout.rectTransform.sizeDelta = new Vector2(scroll.rect.width - 16, headerHeight - 4);
+            laneReadout.rectTransform.anchoredPosition = new Vector2(scroll.anchoredPosition.x, top - headerHeight * .5f);
+            laneReadout.gameObject.SetActive(true);
+            scroll.sizeDelta -= new Vector2(0, headerHeight);
+            scroll.anchoredPosition -= new Vector2(0, headerHeight * .5f);
+        }
+
         void RefreshCatalog()
         {
+            PrepareLaneReadout();
+            var world = App.Context.World;
+            Set(laneReadout, ProcessingReadout.Summary(world) + "\n" + ProcessingReadout.Lanes(world, true));
             stockBySpecies.Clear();
             foreach (var item in App.Context.View.tank)
             {
-                if (item == null || item.IsSalvage || string.IsNullOrEmpty(item.species)) continue;
+                if (item == null || item.IsSalvage || string.IsNullOrEmpty(item.species) || world.IsInFishPipe(item.id)) continue;
                 stockBySpecies.TryGetValue(item.species, out var counts);
-                if (App.Context.World.AvailableForPlanning(item))
+                counts.physical++;
+                if (world.AvailableForPlanning(item))
                 {
                     counts.available++;
                     if (FishRouteQuote.IsDraft(item)) counts.assigned++;
@@ -88,7 +115,7 @@ namespace Raid.UI
             foreach (string key in speciesOrder)
             {
                 var value = stockBySpecies[key];
-                catalogTiles[key].SetStock(value.available, value.assigned);
+                catalogTiles[key].SetStock(value.physical, value.assigned);
             }
             if (speciesOrder.Count == 0) catalogColumnsChosen = false;
             Active(emptyState, speciesOrder.Count == 0);
