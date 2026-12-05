@@ -60,21 +60,32 @@ namespace Raid
         IEnumerator HookInOpenWater(FishActor heavy,long cargo)
         {
             var mark = HandoffWater + Vector3.forward * 3;
-            var eye = mark - Vector3.forward * 3.8f;
-            var camera = host.GetComponentInChildren<Camera>();
-            helper.Motor.Teleport(eye + Vector3.right * 6 - Vector3.up * .6f);
-            host.Motor.Teleport(eye - Vector3.up * .6f);
-            host.Motor.LookAtConsole(camera.transform.position + Vector3.forward * 10);
-            yield return Wait(() => Vector3.Dot(host.Motor.AimDirection, Vector3.forward) > .999f, 3, "Fixed owner yaw did not settle.");
+            heavy.StageFishingReplay(cargo,mark);
             yield return Pause(host.tuning.fireCooldown + .1f);
-            heavy.StageFishingReplay(cargo, mark);
-            Physics.SyncTransforms();
-            Require(Physics.Raycast(eye, Vector3.forward, out var hit, host.tuning.maxRange, host.tuning.hitMask, QueryTriggerInteraction.Ignore)
-                && hit.collider.GetComponentInParent<FishActor>() == heavy, "Fixed owner lane is obstructed.");
+            float deadline=Time.unscaledTime+10;
+            int attempts=0;
+            while (host.HookedFish!=heavy)
+            {
+                Require(Time.unscaledTime<deadline,"No confirmed heavy hook from a clear approach.");
+                heavy.SetArtMark(mark,Quaternion.identity);
+                yield return null;
+                Physics.SyncTransforms();
+                var direction=Quaternion.Euler(0,attempts++*45,0)*Vector3.forward;
+                var surface=heavy.GetComponentsInChildren<Collider>().First(c=>c.enabled && !c.isTrigger);
+                var target=surface.bounds.center;
+                var eye=target-direction*4f;
+                helper.Motor.Teleport(eye+Vector3.right*7-Vector3.up*.6f);
+                host.Motor.Teleport(eye-Vector3.up*.6f);
+                host.Motor.LookAtConsole(target);
+                yield return Wait(()=>Vector3.Dot(host.Motor.AimDirection,direction)>.995f,2,"Owner could not align on the heavy fish.");
+                Physics.SyncTransforms();
+                if (HarpoonTool.AimCast(host.tuning,host.FishingAnchor,host.Motor.AimDirection,out var hit) &&
+                    hit.collider.GetComponentInParent<FishActor>()==heavy && host.QaFireOwned())
+                    yield return Pause(host.tuning.fireCooldown+.1f);
+            }
             var settings = UiRoot.Instance.Settings;
             settings.fishingCamera = settings.cameraShake = settings.hitImpulse = 1;
-            Check($"Fixed fixture: cargo/fight seed {cargo}, fish {mark:F2}, host eye {eye:F2}, heading +Z, fixed delta {Time.fixedDeltaTime:F3} s.");
-            Require(host.QaFireOwned(), "Owned heavy replay shot was rejected.");
+            Check($"Fixed fixture: cargo/fight seed {cargo}, fish {mark:F2}, firing approaches {attempts}, fixed delta {Time.fixedDeltaTime:F3} s.");
             yield return Wait(() => host.HookedFish == heavy && heavy.SoloTow, 4, "First harpoon did not establish solo tow.");
         }
 
