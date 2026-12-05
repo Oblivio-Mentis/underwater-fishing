@@ -5,6 +5,7 @@ namespace Raid.UI
     public sealed partial class TutorialDirector : MonoBehaviour
     {
         RaidWorld stationWorld;
+        ShipConsole suggestedStation;
         bool hasStock, hasDraft, canFeedDraft, canProcessDraft;
         TeamProgress inspectedStock;
         int inspectedProcessSequence, inspectedFeedSequence, inspectedSelectionRevision;
@@ -31,6 +32,7 @@ namespace Raid.UI
         {
             if (stationWorld) stationWorld.LocalUpgradePurchased -= OnLocalUpgradePurchased;
             stationWorld = null;
+            suggestedStation = null;
             inspectedStock = null;
             navigationRow = speciesFields = singleMaterials = batchMaterials = null;
             if (ui && ui.terminal) ui.terminal.ResetExample();
@@ -96,6 +98,31 @@ namespace Raid.UI
             return hint;
         }
 
+        // The navigation marks are authored with the vessel, so the suggested route follows
+        // its staircase when the closest monitor is on the other deck.
+        float StationRoute(ShipConsole station,Vector3 face,out Vector3? waypoint)
+        {
+            waypoint=null;
+            var from=Player.transform.position;
+            var deck=Nereid.NereidDeckNavigation.Active;
+            var vessel=Nereid.NereidVessel.Active;
+            if (!deck || !vessel || deck.bridgeStairFoot==deck.bridgeStairLanding) return Vector3.Distance(from,face);
+            var hull=vessel.transform;
+            var floor=hull.InverseTransformPoint(from).y;
+            bool upper=station.kind==ShipConsoleKind.Depths;
+            var low=deck.bridgeStairFoot;
+            var high=deck.bridgeStairLanding;
+            if (upper ? floor>=high.y-.25f : floor<=low.y+1.6f) return Vector3.Distance(from,face);
+            var entry=hull.TransformPoint(upper ? low : high)+hull.up*.8f;
+            var exit=hull.TransformPoint(upper ? high : low)+hull.up*.8f;
+            var travel=exit-entry;
+            float fraction=Vector3.Dot(from-entry,travel)/travel.sqrMagnitude;
+            bool onFlight=fraction>=-.13f && fraction<=1.1f &&
+                Vector3.Distance(from,entry+Mathf.Clamp01(fraction)*travel)<1.9f;
+            waypoint=onFlight ? exit : entry;
+            return (onFlight ? Vector3.Distance(from,exit) : Vector3.Distance(from,entry)+travel.magnitude)+Vector3.Distance(exit,face);
+        }
+
         TutorialHint StationTour(out bool inspecting)
         {
             inspecting = false;
@@ -103,23 +130,27 @@ namespace Raid.UI
             ShipConsole nearest = null, examined = null;
             float distance = float.PositiveInfinity;
             stationOutlines.Clear();
+            Vector3? marker=null;
             foreach (var station in ShipConsole.Stations)
             {
                 if (!station || station.gameObject.scene != Player.gameObject.scene || !Touring(station.kind)) continue;
                 stationOutlines.Add(station.transform);
                 Transform face = station.dispatchButton && station.dispatchButton.palmContact ? station.dispatchButton.palmContact :
                     station.screenAnchor ? station.screenAnchor : station.transform;
-                float squared = (face.position - Player.transform.position).sqrMagnitude;
-                if (squared < distance) { nearest = station; distance = squared; }
+                float route=StationRoute(station,face.position,out var via);
+                if (station==suggestedStation) route-=.7f;
+                if (route<distance) { nearest=station; distance=route; marker=via; }
                 if (ui.PhysicalStation == station && station.InRange(Player) && (!station.IsMonitor ||
                     Ctx.SelectedConsole == station && ui.Page == (station.kind == ShipConsoleKind.SkillTree ? UiPage.SkillTree : UiPage.Terminal)))
                     examined = station;
             }
             display.StationHighlights(stationOutlines);
+            suggestedStation=nearest;
             if (!nearest) return default;
             if (!examined)
             {
                 if (ui.Page != UiPage.None) return default;
+                if (marker.HasValue) return Point("tour.stairs","Осмотрите оборудование на подлодке.",marker.Value);
                 return AtStation("tour.approach", "Осмотрите оборудование на подлодке.", nearest.kind);
             }
             inspecting = true;
