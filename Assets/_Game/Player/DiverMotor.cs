@@ -54,7 +54,13 @@ namespace Raid
 
         public float Oxygen => _state.Value.Oxygen;
         public float AirCapacity => _state.Value.AirCapacity > 0 ? _state.Value.AirCapacity : Mathf.Max(1f,tuning.oxygenCapacity*OxygenMultiplier);
-        internal bool TutorialControlsLook { get; set; }
+        int tutorialLookThroughFrame=-1;
+        // A paused or disabled local tutorial can't leave mouse input captured.
+        internal bool TutorialControlsLook
+        {
+            get => Time.frameCount<=tutorialLookThroughFrame;
+            set => tutorialLookThroughFrame=value ? Time.frameCount+1 : -1;
+        }
         public float LocalLookMultiplier {get;set;} = 1f;
         internal Nereid.NereidFeedingCameraImpulse CameraImpulse {get;private set;}
         public void LookAtConsole(Vector3 point)

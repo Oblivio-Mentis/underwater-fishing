@@ -39,6 +39,7 @@ namespace Raid.UI
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         internal RectTransform ReviewArrow => arrow;
         internal RectTransform ReviewCaption => caption.rectTransform;
+        internal TutorialFocus ReviewFocus => focus;
         internal bool ReviewKey(string name) => inline.ShowsKey(name);
 #endif
 
@@ -128,7 +129,7 @@ namespace Raid.UI
         }
 
         static bool Urgent(string id) => id is "fish.lesson.yellow" or "fish.lesson.red" or "fish.lesson.lost"
-            or "Oxygen.Gauge" or "Oxygen.Return" or "Pressure" or "Rescue.Self" or "Rescue.Predator" or "D05";
+            or "Oxygen.Gauge" or "Oxygen.Return" or "Pressure" or "Rescue.Self" or "Rescue.Crew" or "Rescue.Predator" or "D05";
 
         internal void Draw(TutorialHint desired, Camera eye, bool reducedMotion)
         {
@@ -157,10 +158,13 @@ namespace Raid.UI
             Vector2 max = ScreenToCanvas(area, safe.max);
             Vector2 centre = (min + max) * .5f;
             Vector2 half = (max - min) * .5f;
-            float inset = Mathf.Min(config.edgeInset, Mathf.Min(half.x, half.y) * .28f);
+            float glowRadius=config.arrowSize*.72f*(1+config.arrowScalePulse);
+            float inset=Mathf.Min(Mathf.Max(config.edgeInset,glowRadius),Mathf.Min(half.x,half.y)*.45f);
             Vector2 bounds = Vector2.Max(Vector2.one * 8, half - Vector2.one * inset);
             var textRect = caption.rectTransform;
             float width=Mathf.Min(800,half.x*1.20f);
+            var instruments=UiRoot.Instance ? UiRoot.Instance.hud.instruments : null;
+            if (instruments) width=instruments.CaptionWidth(area,centre.x,width);
             bool resized=lastWidth!=width;
             if (resized || textChanged)
             {

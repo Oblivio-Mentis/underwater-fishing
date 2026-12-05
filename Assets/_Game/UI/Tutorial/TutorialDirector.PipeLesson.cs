@@ -61,9 +61,19 @@ namespace Raid.UI
             return false;
         }
 
+        bool NearLessonRoute(NereidPipeRoute route)
+        {
+            for (int i=0;i<=12;i++)
+                if ((route.WorldPoint(i/12f)-eye.transform.position).sqrMagnitude<36f) return true;
+            return false;
+        }
+
+        bool PipeAlert => Ctx.Threats && Ctx.Threats.DefenseActive ||
+            World.View.gamePhase==GameCyclePhase.Feeding && !World.View.feedingStarted;
+
         TutorialHint ProcessingLesson()
         {
-            if (!ReceivedHud || !World.View.r2Tutorial || !ClearCabin || !eye) return default;
+            if (!ReceivedHud || !World.View.r2Tutorial || !ClearCabin || PipeAlert || !eye) return default;
             bool process=Done("practice.process") && !Done("tour.pipe");
             bool feed=!process && World.View.tutorialFed && !Done("tour.feedpipe");
             if (!process && !feed) return default;
@@ -73,12 +83,13 @@ namespace Raid.UI
             // A reconnect may lack the TargetRpc timestamp. The durable receipt still
             // leads back to the equipment. A teammate's transaction never turns an
             // unoccupied diver elsewhere in the vessel or at sea.
-            if (!station || !station.InRange(Player))
-                return AtStation(process?"pipe.process.approach":"pipe.feed.approach",
-                    process?"Подойдите к переработчику, чтобы осмотреть трубу.":"Подойдите к кнопке кормления, чтобы осмотреть трубу Кракена.",kind);
             if (!factory) factory=FindFirstObjectByType<Factory.FactoryVisuals>();
             var route=factory ? process ? factory.processRoute : factory.feedRoute : null;
             if (!route || !route.IsConnected || route.gameObject.scene!=Player.gameObject.scene) return default;
+            bool following=lessonRoute==route && pipePage!=PipePage.Receipt && NearLessonRoute(route);
+            if (!following && (!station || !station.InRange(Player)))
+                return AtStation(process?"pipe.process.approach":"pipe.feed.approach",
+                    process?"Подойдите к переработчику, чтобы осмотреть трубу.":"Подойдите к кнопке кормления, чтобы осмотреть трубу Кракена.",kind);
             if (lessonRoute!=route)
             {
                 ResetPipeCamera();
@@ -91,7 +102,7 @@ namespace Raid.UI
                 float sentAt=process?World.FirstProcessingSentAt:World.FirstFeedingSentAt;
                 bool ownFeed=World.FirstFeedingSentAt>0 || Done("practice.feed");
                 // All participants get readable context, including a returning player.
-                float seconds=sentAt>0 && Time.unscaledTime-sentAt<5 ? 1.25f : 1.65f;
+                float seconds=sentAt>0 && Time.unscaledTime-sentAt<5 ? 2.5f : 3.3f;
                 if (VisibleSeconds(ack)<seconds)
                     return Note(ack,process?"Рыба отправлена на переработку.":
                         ownFeed?"Рыба отправлена Кракену.":"Экипаж отправил рыбу Кракену.");
@@ -102,7 +113,7 @@ namespace Raid.UI
                 if (!FindPipePoint(route,out var point))
                     return Point(process?"pipe.process.find":"pipe.feed.find","Осмотрите трубу со стороны прохода.",point);
                 string text=process?"Переработка одной рыбы занимает {seconds} с.":"По этой трубе рыба поступает к Кракену.";
-                if (visiblePipeSeconds<config.pipeHoldSeconds || VisibleSeconds(view)<2.1f)
+                if (visiblePipeSeconds<config.pipeHoldSeconds || VisibleSeconds(view)<4.2f)
                     return Point(view,text,point);
                 if (feed)
                 {
@@ -121,7 +132,7 @@ namespace Raid.UI
             // until the player looks away, so it cannot reopen during the turn.
             if (ReceivedHud && World.View.r2Tutorial && ui.Page==UiPage.Terminal &&
                 Ctx.SelectedConsole && Ctx.SelectedConsole.kind==ShipConsoleKind.Reservoir &&
-                !InterruptedHudTour && !ui.HasDialog && !ui.CheatsOpen)
+                !InterruptedHudTour && !PipeAlert && !ui.HasDialog && !ui.CheatsOpen)
             {
                 float receipt=Mathf.Max(World.FirstProcessingSentAt,World.FirstFeedingSentAt);
                 if (receipt>dismissedReceiptAt && Time.unscaledTime-receipt<2f)
@@ -132,7 +143,7 @@ namespace Raid.UI
                 }
             }
             if (hint.Id is not ("pipe.process.view" or "pipe.feed.view") || !hint.HasPosition ||
-                !eye || !lessonRoute || !lessonRoute.isActiveAndEnabled || !ClearCabin || !Player.IsOwner)
+                !eye || !lessonRoute || !lessonRoute.isActiveAndEnabled || !ClearCabin || PipeAlert || !Player.IsOwner)
             {
                 ReleasePipeLook();
                 return;
@@ -153,6 +164,7 @@ namespace Raid.UI
             float turnSeconds=config.pipeTurnSeconds*(ui.Settings.reduceInterfaceMotion ? 1.25f : 1f);
             if (!manualLook)
             {
+                Player.TutorialControlsLook=true;
                 float f=Mathf.SmoothStep(0,1,Mathf.Clamp01(turnAge/turnSeconds));
                 var facing=Quaternion.Slerp(startHeading,Quaternion.LookRotation(direction),f);
                 Player.LookAtConsole(eye.transform.position+facing*Vector3.forward);

@@ -11,12 +11,15 @@ namespace Raid.UI
             (DiverMotor.PressureEnabled && !Player.IsInside && Player.PressureStress >= Player.tuning.stressWarning) ||
             (ui.hud.warnings && ui.hud.warnings.HasUrgentSignal);
         bool ClearCabin => Player && Player.IsInside && !InterruptedHudTour && ui.Page == UiPage.None && !Ctx.DefendingReservoir;
-        internal bool ConcealInstruments => !ReceivedHud || World.View.r2Tutorial && !HudRead;
-        internal bool ShowTourVitals => ReceivedHud && (!World.View.r2Tutorial || HudRead || Done("H01") ||
+        bool OrdinaryHud => !World.View.r2Tutorial || World.View.firstFeedingClockStarted;
+        bool StockBriefAvailable => Done("practice.return") || Done("practice.joinStock");
+        bool KrakenBriefAvailable => Done("tour.pipe") || Done("practice.joinBrief");
+        internal bool ConcealInstruments => !ReceivedHud || !OrdinaryHud && !HudRead;
+        internal bool ShowTourVitals => ReceivedHud && (OrdinaryHud || HudRead || Done("H01") ||
             World.View.shipOnboardingReleased && StationsRead && ClearCabin && RaidWorld.NearTutorialAirlock(Player));
-        internal bool ShowTourStock => ReceivedHud && (!World.View.r2Tutorial || Done("practice.return"));
-        internal bool ShowTourFeeding => ReceivedHud && (!World.View.r2Tutorial || Done("H.Kraken") || Done("H.Window") ||
-            World.View.tutorialProcessingReleased && Done("tour.pipe") && ClearCabin);
+        internal bool ShowTourStock => ReceivedHud && (OrdinaryHud || StockBriefAvailable);
+        internal bool ShowTourFeeding => ReceivedHud && (OrdinaryHud || Done("H.Kraken") || Done("H.Window") ||
+            World.View.tutorialProcessingReleased && KrakenBriefAvailable && ClearCabin);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         internal bool ReviewKey(string name) => display != null && display.ReviewKey(name);
@@ -43,7 +46,7 @@ namespace Raid.UI
 
         TutorialHint StockLesson()
         {
-            if (!ReceivedHud || !World.View.r2Tutorial || !ShowTourStock || !ClearCabin || Done("H.Stock")) return default;
+            if (!ReceivedHud || !World.View.r2Tutorial || !StockBriefAvailable || !ClearCabin || Done("H.Stock")) return default;
             var hud=ui.hud.instruments;
             int n=World.View.ReservoirCount;
             string text=$"В резервуаре {n} {NumberForm(n,"рыба","рыбы","рыб")}. Вместимость — {World.View.ReservoirCapacity(Ctx.Tuning)}.";
@@ -55,7 +58,7 @@ namespace Raid.UI
         TutorialHint FeedingClockLesson()
         {
             if (!ReceivedHud || !World.View.r2Tutorial || !World.View.tutorialProcessingReleased ||
-                !Done("tour.pipe") || !ClearCabin || Done("H.Window") || World.View.gamePhase!=GameCyclePhase.Day) return default;
+                !KrakenBriefAvailable || !ClearCabin || Done("H.Window") || World.View.gamePhase!=GameCyclePhase.Day) return default;
             var hud=ui.hud.instruments;
             if (!Done("H.Kraken"))
             {

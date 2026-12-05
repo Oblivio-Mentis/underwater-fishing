@@ -11,6 +11,22 @@ namespace Raid.UI
         CanvasGroup vitalOpacity;
         bool limited, tourVitals, tourStock, tourFeeding, receivedHudState;
 
+        internal float CaptionWidth(RectTransform overlay,float centre,float width)
+        {
+            if (cycle && cycleOpacity && cycleOpacity.alpha>.01f && cycle.gameObject.activeInHierarchy)
+            {
+                float left=overlay.InverseTransformPoint(cycle.TransformPoint(new Vector3(cycle.rect.xMin,cycle.rect.yMax,0))).x;
+                width=Mathf.Min(width,2*(left-centre-16));
+            }
+            if (crewGroup && crewGroup.alpha>.01f && crewGroup.gameObject.activeInHierarchy)
+            {
+                var crew=(RectTransform)crewGroup.transform;
+                float right=overlay.InverseTransformPoint(crew.TransformPoint(new Vector3(crew.rect.xMax,crew.rect.yMax,0))).x;
+                width=Mathf.Min(width,2*(centre-right-16));
+            }
+            return Mathf.Max(88,width);
+        }
+
         void TutorialVisibility(UiContext context)
         {
             var tutorial = UiRoot.Instance.Tutorial;
