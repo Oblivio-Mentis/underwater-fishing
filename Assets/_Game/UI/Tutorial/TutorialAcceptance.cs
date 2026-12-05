@@ -54,6 +54,8 @@ namespace Raid.UI
                 else if (mode=="tut02-stairs") await StairsProof();
                 else if (mode=="tut02-restored") await RestoredCatchProof();
                 else if (mode=="tut02-duo") await GuidedDuoProof();
+                else if (mode=="tut02-trio") await LateCrewProof();
+                else if (mode=="tut02-interrupt") await FishingInterruptProof();
                 else if (mode=="tut02-checkpoints") await PersonalCheckpointProof();
                 else if (mode is "tut02-rejoin-host" or "tut02-rejoin-peer") await PersonalReconnectProof();
                 else if (mode=="tut02-observer") await ShipObserverProof();
