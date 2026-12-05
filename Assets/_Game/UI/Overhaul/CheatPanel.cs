@@ -297,7 +297,7 @@ namespace Raid.UI
                 {
                     int count=0;
                     foreach(var catchItem in view.tank)
-                        if(catchItem.species==fish[i].id)count++;
+                        if(catchItem.species==fish[i].id && !world.IsInFishPipe(catchItem.id))count++;
                     SetRow(fish[i],i==fishIndex,count.ToString());
                 }
             }

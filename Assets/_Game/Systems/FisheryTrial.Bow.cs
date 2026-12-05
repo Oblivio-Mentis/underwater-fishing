@@ -91,7 +91,8 @@ namespace Raid
                 yield return Wait("the grinder contacts multiple fish",()=>factory.Elapsed>7.83f,7);
                 BowFrame(camera,factory.processorIntake.position+Vector3.up*.82f+right*.58f+forward*1.64f,
                     factory.processorIntake.position+Vector3.down*.12f,"grinder-fragments.png");
-                yield return Wait("processing batch finishes",()=>!world.FishRoute.active,7);
+                yield return Wait("processing batch finishes",()=>!world.ProcessingRoute.active,
+                    (world.ProcessingQueueCount + 4) * (world.Team.ProcessingSeconds + FishFlow.DeliverySeconds + 1));
                 int cycle=world.Team.feedingCycle;
                 host.Teleport(origin+forward*4+right*1.1f-Vector3.up*.4f);
                 host.LookAtConsole(origin);

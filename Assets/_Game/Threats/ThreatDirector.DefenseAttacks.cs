@@ -1466,18 +1466,26 @@ namespace Raid
                 return;
             }
             var world=RaidWorld.Instance;
-            ReleaseVictim(a);
-            ClearHooks(a,false);
+            int carriersBefore = activeRaid.remainingCarriers;
+            int spentBefore = activeRaid.spent;
             if(activeRaid.breached && (a.data.kind is DefenseSpecies.Thief or DefenseSpecies.Stalker or DefenseSpecies.Abductor))
                 activeRaid.remainingCarriers=Mathf.Max(0,activeRaid.remainingCarriers-1);
             activeRaid.spent=Mathf.Min(activeRaid.budget,activeRaid.spent+a.cost);
+            bool saved=a.haul!=null?world.ResolveDefenseCatch(a.haul,fled):world.ArchiveDefense();
+            if (!saved)
+            {
+                activeRaid.remainingCarriers = carriersBefore;
+                activeRaid.spent = spentBefore;
+                return;
+            }
+            ReleaseVictim(a);
+            ClearHooks(a,false);
             var stateCopy=Defense;stateCopy.spent=activeRaid.spent;
             if(stateCopy.waveTelemetryValid && stateCopy.wave==a.data.group)
                 stateCopy.waveRemaining=Mathf.Max(0,stateCopy.waveRemaining-1);
             defenseState.Value=stateCopy;
             if(a.collider)Destroy(a.collider.gameObject);
             attackers.RemoveAt(index);
-            bool saved=a.haul!=null?world.ResolveDefenseCatch(a.haul,fled):world.ArchiveDefense();
             if(a.haul!=null)
             {
                 var result=Defense;

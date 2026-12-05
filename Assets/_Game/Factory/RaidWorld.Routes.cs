@@ -6,181 +6,234 @@ namespace Raid
 {
     public sealed partial class RaidWorld
     {
-        readonly SyncVar<FishRouteState> fishRoute=new();
-        readonly SyncList<long> routeIds=new();
-        public long ActiveRouteId(int index) => index>=0 && index<routeIds.Count?routeIds[index]:0;
+
+        readonly SyncVar<FishRouteState> feedClock = new();
+        readonly SyncList<ProcessorLaneState> laneClocks = new();
+        float nextRoutePublish, nextCreditRetry, nextFeedRetry;
+        TeamProgress DispatchTeam => IsServerInitialized ? team : View;
+        public FishRouteState FeedingRoute => IsServerInitialized && team != null ? team.feedingRoute : feedClock.Value;
+        public ProcessorLaneState ProcessorLane(int lane)
+        {
+            if (lane < 0 || lane >= TeamProgress.ProcessorCount) return default;
+            if (IsServerInitialized && team != null) return team.processorLanes[lane];
+            return lane < laneClocks.Count ? laneClocks[lane] : default;
+        }
+        public long ActiveRouteId(int index)
+        {
+            var ids = DispatchTeam?.feedingFish;
+            return ids != null && index >= 0 && index < ids.Count ? ids[index] : 0;
+        }
+        public int ProcessingQueueCount => DispatchTeam?.processingQueue.Count ?? 0;
+        public FishRouteState ProcessingRoute
+        {
+            get
+            {
+                var model = DispatchTeam;
+                if (model == null) return default;
+                int count = model.processingQueue.Count;
+                for (int i = 0; i < TeamProgress.ProcessorCount; i++) if (ProcessorLane(i).fishId != 0) count++;
+                return new FishRouteState { active = count > 0, total = count, sequence = model.processingSequence,
+                    failed = model.processingBlocked };
+            }
+        }
+        // Older presentation trials read whichever switch is currently running.
+        public FishRouteState FishRoute => FeedingRoute.active ? FeedingRoute : ProcessingRoute;
         public event System.Action<MaterialCost,MaterialCost,MaterialCost,bool> ProcessingFinished;
-        float nextRoutePublish;
-        public FishRouteState FishRoute => fishRoute.Value;
-        bool IsRouting(long id) => fishRoute.Value.active && routeIds.Contains(id);
-        bool HasCommittedDispatch => team.tank.Exists(item=>item.dispatchCommitted);
         public bool IsInFishPipe(long id)
         {
-            var route=FishRoute;
-            if(!route.active)return false;
-            int entered=FishFlow.EnteredPipe(route.elapsed,routeIds.Count);
-            for(int index=route.completed;index<entered;index++)
-                if(routeIds[index]==id)return true;
+            if (id <= 0) return false;
+            for (int i = 0; i < TeamProgress.ProcessorCount; i++) if (ProcessorLane(i).fishId == id) return true;
+            var route = FeedingRoute;
+            int entered = FishFlow.EnteredPipe(route.elapsed, route.total);
+            for (int i = route.completed; route.active && i < entered; i++) if (ActiveRouteId(i) == id) return true;
             return false;
         }
-        public bool HasFishDispatch => FishRoute.active || View!=null && View.tank.Exists(item=>item.dispatchCommitted);
-        void ResetFishRoute() { routeIds.Clear();fishRoute.Value=default;nextRoutePublish=0;routeElapsed=0; }
-
-        internal bool AvailableForPlanning(CatchItem item) => AvailableForPlanning(item, null);
-
-        internal bool AvailableForPlanning(CatchItem item, HashSet<long> routing) =>
-            item != null && !item.IsSalvage && !item.dispatchCommitted &&
-            !(routing == null ? IsRouting(item.id) : routing.Contains(item.id));
-
-        internal int RoutingCount => fishRoute.Value.active ? routeIds.Count : 0;
-
-        internal List<CatchItem> AvailableSpecies(string species)
+        public bool HasFishDispatch
         {
-            var source = IsServerInitialized ? team : View;
-            if (source == null) return new List<CatchItem>();
-            return source.PlanningStock(species, AvailableForPlanning);
-        }
-
-        List<CatchItem> PlannedFish()
-        {
-            var source = IsServerInitialized ? team : View;
-            return source?.tank.FindAll(item => AvailableForPlanning(item) && FishRouteQuote.IsDraft(item)) ?? new List<CatchItem>();
-        }
-
-        public long SelectionQuote(CatchDestination destination) =>
-            FishRouteQuote.ComputeSelection(PlannedFish(), destination);
-
-        bool BeginFishRoute(bool feeding,bool committedOnly=false)
-        {
-            if(fishRoute.Value.active)return false;
-            bool queuedFeeding=feeding && committedOnly && team.feedingStarted;
-            if(feeding && !CanBeginFeeding && !queuedFeeding)return false;
-            routeIds.Clear();
-            var destination=feeding?CatchDestination.Feed:CatchDestination.Process;
-            foreach(var item in team.tank)
+            get
             {
-                if(committedOnly && (!item.dispatchCommitted || item.destination!=destination))continue;
-                if(CanRoute(item,destination))routeIds.Add(item.id);
+                if (FeedingRoute.active) return true;
+                for (int i = 0; i < TeamProgress.ProcessorCount; i++)
+                    if (ProcessorLane(i).stage == ProcessorStage.Transport) return true;
+                return false;
             }
-            if(routeIds.Count==0)return false;
-            if(feeding && !queuedFeeding && !team.TryStartFeeding(CountAvailableFood(),progression))return false;
-            routeElapsed=0;
-            fishRoute.Value=new FishRouteState{sequence=fishRoute.Value.sequence+1,total=routeIds.Count,feeding=feeding,active=true};
-            message.Value=feeding?"Рыба направлена к чудовищу":"Рыба направлена на переработку";
-            return true;
         }
-        bool LaunchCommittedFish()
+        void ResetFishRoute()
         {
-            var selected=team.tank.Find(item=>item.dispatchCommitted);
-            return selected!=null && BeginFishRoute(selected.destination==CatchDestination.Feed,true);
+            feedClock.Value = default; laneClocks.Clear();
+            for (int i = 0; i < TeamProgress.ProcessorCount; i++) laneClocks.Add(default);
+            nextRoutePublish = nextCreditRetry = nextFeedRetry = 0;
+        }
+        void PublishDispatch()
+        {
+            feedClock.Value = team.feedingRoute;
+            for (int i = 0; i < TeamProgress.ProcessorCount; i++)
+            {
+                var lane = team.processorLanes[i];
+                if (!lane.Equals(laneClocks[i])) laneClocks[i] = lane;
+            }
         }
 
-        bool CommitFishDispatch(CatchDestination? destination)
+        internal bool AvailableForPlanning(CatchItem item) => item != null && !item.IsSalvage &&
+            (!item.dispatchCommitted || DispatchTeam.processingQueue.Contains(item.id));
+
+        internal bool AvailableForPlanning(CatchItem item, HashSet<long> routing) => AvailableForPlanning(item);
+        internal int RoutingCount => FeedingRoute.active ? FeedingRoute.total : 0;
+        internal List<CatchItem> AvailableSpecies(string species) =>
+            DispatchTeam?.PlanningStock(species, AvailableForPlanning) ?? new List<CatchItem>();
+        List<CatchItem> PlannedFish() => DispatchTeam?.tank.FindAll(item => FishRouteQuote.IsDraft(item)) ?? new List<CatchItem>();
+        public long SelectionQuote(CatchDestination destination) => FishRouteQuote.ComputeSelection(PlannedFish(), destination, DispatchTeam?.reservoirSelectionRevision ?? 0);
+
+        bool DispatchSingleFish(long id, CatchDestination destination)
         {
-            if(!destination.HasValue||fishRoute.Value.active||HasCommittedDispatch)return false;
-            return CommitFishDispatch(destination.Value, PlannedFish());
+            var item = team.tank.Find(f => f.id == id);
+            return item != null && CommitFishDispatch(destination, new List<CatchItem> { item });
         }
+
+        bool BeginFishRoute(bool feeding)
+        {
+            var destination = feeding ? CatchDestination.Feed : CatchDestination.Process;
+            return CommitFishDispatch(destination, team.tank.FindAll(item => !item.dispatchCommitted && CanRoute(item, destination)));
+        }
+
+        bool CommitFishDispatch(CatchDestination? destination) =>
+            destination.HasValue && CommitFishDispatch(destination.Value, PlannedFish());
 
         bool CommitFishDispatch(CatchDestination destination, List<CatchItem> batch)
         {
-            if (FishRoute.active || HasCommittedDispatch) return false;
-            if(batch.Count==0)return false;
-            bool includesFood = destination == CatchDestination.Feed;
-            if(includesFood&&!CanBeginFeeding)return false;
-            if(batch.Exists(item=>!CanRoute(item,destination)))return false;
-            if(includesFood&&!team.TryStartFeeding(CountAvailableFood(),progression))return false;
-            foreach(var item in batch)
+            bool feeding = destination == CatchDestination.Feed;
+            if (batch.Count == 0 || feeding && (!CanBeginFeeding || team.feedingRoute.active) ||
+                batch.Exists(item => item.dispatchCommitted || !CanRoute(item,destination))) return false;
+            var rollback = team.DispatchRollback();
+            if (feeding && !team.TryStartFeeding(CountAvailableFood(), progression)) return false;
+            foreach (var item in batch)
             {
-                item.destination=destination;
-                item.dispatchCommitted=true;
+                item.destination = destination; item.dispatchCommitted = true;
+                (feeding ? team.feedingFish : team.processingQueue).Add(item.id);
             }
-            return LaunchCommittedFish();
-        }
-
-        bool StopFishRoute(bool feeding,long sequence)
-        {
-            var state=fishRoute.Value;
-            if(!state.active||state.stopping||state.feeding!=feeding||state.sequence!=sequence)return false;
-            state.elapsed=Mathf.Max(state.elapsed,routeElapsed);
-            int entered=Mathf.Max(state.completed,FishFlow.EnteredPipe(state.elapsed,routeIds.Count));
-            for(int i=routeIds.Count-1;i>=entered;i--)
-            {
-                var item=team.tank.Find(fish=>fish.id==routeIds[i]);
-                if(item!=null)
-                {
-                    item.destination=CatchDestination.Hold;
-                    item.dispatchCommitted=false;
-                }
-                routeIds.RemoveAt(i);
-            }
-            state.total=entered;state.stopping=true;
-            if(state.completed>=entered){state.active=false;routeIds.Clear();}
-            fishRoute.Value=state;
-            message.Value=state.active?"Подача остановлена. Рыба в трубе завершает путь":"Подача остановлена. Оставшаяся рыба в резервуаре";
+            if (feeding) team.feedingRoute = new FishRouteState { active = true, feeding = true,
+                sequence = team.feedingRoute.sequence + 1, total = batch.Count };
+            else team.processingSequence++;
+            team.InvalidateSelection();
+            if (!SaveTransaction()) { rollback(); return false; }
+            message.Value = feeding ? "Началась подача корма" : "Рыба добавлена в очередь";
+            PublishDispatch();
             return true;
         }
-        float routeElapsed;
+
+        bool StopFishRoute(bool feeding, long sequence)
+        {
+            var route = feeding ? FeedingRoute : ProcessingRoute;
+            if (!route.active || route.stopping || route.sequence != sequence ||
+                !feeding && team.processingQueue.Count == 0) return false;
+            var rollback = team.DispatchRollback();
+            if (feeding)
+            {
+                int entered = Mathf.Max(route.completed,FishFlow.EnteredPipe(route.elapsed,route.total));
+                for (int i = entered; i < route.total; i++) ReleaseFishDispatch(team.feedingFish[i]);
+                team.feedingFish.RemoveRange(entered, route.total-entered);
+                route.total = entered; route.stopping = true; route.active = route.completed < entered;
+                if (!route.active) team.feedingFish.Clear();
+                team.feedingRoute = route;
+            }
+            else
+            {
+                foreach (long id in team.processingQueue) ReleaseFishDispatch(id);
+                team.processingQueue.Clear(); team.processingSequence++;
+            }
+            team.InvalidateSelection();
+            if (!SaveTransaction()) { rollback(); return false; }
+            PublishDispatch();
+            return true;
+        }
+
         void TickRouteClock()
         {
-            var state=fishRoute.Value;
-            if(!state.active)
+            if (transitionRemaining > 0) return;
+            float dt = Time.fixedDeltaTime;
+            bool changed = TickFeedPipe(dt, out bool needsCheckpoint);
+            team.launchCooldown = Mathf.Max(0, team.launchCooldown - dt);
+            bool retry = Time.unscaledTime >= nextCreditRetry;
+            bool blocked = team.processingBlocked && !retry;
+            for (int i = 0; i < team.WorkingProcessorLanes; i++)
             {
-                routeElapsed=0;
-                if(transitionRemaining>0)return;
-                LaunchCommittedFish();
-                return;
-            }
-            if(routeElapsed>state.elapsed)state.elapsed=routeElapsed;
-            state.elapsed+=Time.fixedDeltaTime;
-            routeElapsed=state.elapsed;
-            bool changed=false;
-            while(state.completed<routeIds.Count && state.elapsed>=FishFlow.DeliverySeconds+FishFlow.LaunchAt(state.completed))
-            {
-                long id=routeIds[state.completed];
-                try
+                if (team.AdvanceProcessor(i, dt, team.ProcessingSeconds)) changed = needsCheckpoint = true;
+                var lane = team.processorLanes[i];
+                if (lane.stage != ProcessorStage.Ready || !retry) continue;
+                var before = team.Treasury;
+                if (team.SettleProcessor(i, progression, SaveTransaction, out var earned))
                 {
-                    bool delivered=state.feeding?team.Feed(id,progression):ProcessDeliveredFish(id);
-                    if(!delivered && team.tank.Exists(item=>item.id==id && CanRoute(item,state.feeding?CatchDestination.Feed:CatchDestination.Process)))
-                    {
-                        StopFullResourceRoute(ref state);
-                        changed=true;
-                        break;
-                    }
-                    if(!delivered) ReleaseFishDispatch(id);
-                    else if(state.feeding) catchOwners.Remove(id);
-                    state.completed++;
-                    changed=true;
+                    needsCheckpoint = false;
+                    catchOwners.Remove(lane.fishId);
+                    SendProcessingReceipt(earned,before,team.Treasury);
+                    changed = true;
                 }
-                catch(System.OverflowException)
+                else blocked = true;
+            }
+            if (blocked != team.processingBlocked) changed = needsCheckpoint = true;
+            team.processingBlocked = blocked;
+            if (blocked && retry) nextCreditRetry = Time.unscaledTime + 1f;
+            if (!blocked && retry && team.launchCooldown <= 0 && team.processingQueue.Count > 0)
+            {
+                for (int i = 0; i < team.WorkingProcessorLanes; i++)
                 {
-                    StopFullResourceRoute(ref state);
-                    changed=true;
+                    if (team.processorLanes[i].fishId != 0) continue;
+                    var rollback = team.DispatchRollback();
+                    if (team.LaunchProcessor(i, progression))
+                    {
+                        if (SaveTransaction()) { changed = true; needsCheckpoint = false; }
+                        else { rollback(); nextCreditRetry = Time.unscaledTime + 1f; }
+                    }
                     break;
                 }
             }
-            if(state.active && state.completed>=routeIds.Count){state.active=false;routeIds.Clear();message.Value=state.feeding?"Корм доставлен чудовищу":"Переработка завершена";changed=true;}
-            if(changed){Publish();Save();}
-            if(changed || Time.unscaledTime>=nextRoutePublish){nextRoutePublish=Time.unscaledTime+.1f;fishRoute.Value=state;}
+            if (needsCheckpoint) Save();
+            if (changed) Publish();
+            if (changed || Time.unscaledTime >= nextRoutePublish)
+            {
+                nextRoutePublish = Time.unscaledTime + .1f;
+                PublishDispatch();
+            }
         }
 
-        void StopFullResourceRoute(ref FishRouteState state)
+        bool TickFeedPipe(float dt, out bool needsCheckpoint)
         {
-            state.active=false;state.failed=true;
-            foreach(long queued in routeIds)ReleaseFishDispatch(queued);
-            routeIds.Clear();
-            message.Value="Подача остановлена. Запас ресурса заполнен, оставшаяся рыба сохранена.";
+            needsCheckpoint = false;
+            var route = team.feedingRoute;
+            if (!route.active || Time.unscaledTime < nextFeedRetry) return false;
+            int beforeEntry = FishFlow.EnteredPipe(route.elapsed, route.total);
+            route.elapsed += dt;
+            team.feedingRoute = route;
+            bool changed = needsCheckpoint = beforeEntry != FishFlow.EnteredPipe(route.elapsed, route.total);
+            while (route.completed < route.total &&
+                route.elapsed >= FishFlow.DeliverySeconds + FishFlow.LaunchAt(route.completed))
+            {
+                int index = route.completed;
+                long id = team.feedingFish[index];
+                var rollback = team.DispatchRollback();
+                bool delivered = id != 0 && team.Feed(id, progression);
+                if (!delivered && id != 0) ReleaseFishDispatch(id);
+                team.feedingFish[index] = 0;
+                route.completed++;
+                if (route.completed == route.total) { route.active = false; team.feedingFish.Clear(); }
+                team.feedingRoute = route;
+                if (!SaveTransaction()) { rollback(); nextFeedRetry = Time.unscaledTime + 1f; break; }
+                needsCheckpoint = false;
+                if (delivered) catchOwners.Remove(id);
+                changed = true;
+            }
+            return changed;
         }
 
         void ReleaseFishDispatch(long id)
         {
-            var fish=team.tank.Find(item=>item.id==id);
-            if(fish==null)return;
-            fish.destination=CatchDestination.Hold;
-            fish.dispatchCommitted=false;
+            var fish = team.tank.Find(item => item.id == id);
+            if (fish == null) return;
+            fish.destination = CatchDestination.Hold; fish.dispatchCommitted = false;
         }
 
         [FishNet.Object.ServerRpc(RequireOwnership=false)]
-        internal void SetFishQuantity(string species, int previous, int requested, Vector3 contact, int requestId,
+        internal void SetFishQuantity(string species, int previous, int requested, Vector3 contact, int requestId, int expectedRevision,
             FishNet.Connection.NetworkConnection sender=null)
         {
             if(sender?.FirstObject==null || team==null)return;
@@ -192,6 +245,8 @@ namespace Raid
             if(commandTimes.TryGetValue(sender.ClientId,out float last) && Time.unscaledTime-last<.15f)
             {Respond(sender,requestId,false,"cooldown");return;}
             commandTimes[sender.ClientId]=Time.unscaledTime;
+            if (team.reservoirSelectionRevision != expectedRevision)
+            { Respond(sender, requestId, false, "changed"); return; }
             if (!team.TrySetFishQuantity(species, previous, requested, AvailableForPlanning, SaveTransaction, out string reason))
             { Respond(sender, requestId, false, reason); return; }
             diver.ConfirmInteraction();
@@ -202,9 +257,14 @@ namespace Raid
         bool ChooseFishRoute(long id,CatchDestination destination)
         {
             var item=team.tank.Find(item=>item.id==id);
-            if(item==null || item.dispatchCommitted || IsRouting(id) || item.destination==destination || !CanRoute(item,destination))return false;
+            if(item==null || !AvailableForPlanning(item) || item.destination==destination || !CanRoute(item,destination))return false;
+            var rollback = team.DispatchRollback();
+            if (item.dispatchCommitted) team.RemoveWaitingAssignment(item);
+            else team.InvalidateSelection();
             item.destination=destination;
-            return true;
+            if (SaveTransaction()) return true;
+            rollback();
+            return false;
         }
 
         internal static bool CanRoute(CatchItem item,CatchDestination destination) => destination switch
@@ -213,15 +273,6 @@ namespace Raid
             CatchDestination.Process=>!item.IsSalvage && (item.biomass>0 || item.chitin>0 || item.scrap>0 || item.electronics>0),
             _=>true
         };
-
-        bool ProcessDeliveredFish(long id)
-        {
-            var before=team.Treasury;
-            if(!team.CreditProcessedCatch(id,progression,out var total))return false;
-            catchOwners.Remove(id);
-            SendProcessingReceipt(total,before,team.Treasury);
-            return true;
-        }
 
         [FishNet.Object.ObserversRpc]
         void SendProcessingReceipt(MaterialCost total,MaterialCost before,MaterialCost after,bool fromSalvage=false)

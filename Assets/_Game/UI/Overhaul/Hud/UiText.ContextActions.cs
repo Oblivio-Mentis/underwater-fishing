@@ -243,17 +243,39 @@ namespace Raid.UI
             if(console.IsMonitor)return new(Mark.Submarine,new(Key.Left,"Выбрать на экране"),note:console.Caption);
             bool feed=console.kind==ShipConsoleKind.Feed;
             if(!feed && console.kind!=ShipConsoleKind.Process)return new(Mark.Wrench,new(Key.Left,console.Caption));
-            var route=c.World.FishRoute;
-            var icon=feed?Mark.Jaw:Mark.Wrench;
-            if(feed && c.View?.gamePhase!=GameCyclePhase.Feeding && !route.active)
-                return new(icon,note:"Кормление доступно, когда Кракен голоден");
-            if(route.active)return route.feeding!=feed||route.stopping
-                ?new(icon,note:route.stopping?"Клапан закрывается":"Работает другая линия")
-                :new(icon,new(Key.Left,"Остановить подачу"));
-            if(c.View!=null)
-                foreach(var fish in c.View.tank)
-                    if(FishRouteQuote.IsDraft(fish))return new(icon,new(Key.Left,feed?"Отправить на кормление":"Начать переработку"));
-            return new(icon,note:"Выберите рыбу на мониторе резервуара");
+            var action = FishSwitchAction(c, feed, out string label);
+            var icon = feed ? Mark.Jaw : Mark.Wrench;
+            return action.HasValue ? new(icon, new(Key.Left, label)) : new(icon, note: label);
+        }
+
+        // The label and the physical press must refer to the same operation.
+        internal static WorldAction? FishSwitchAction(UiContext context, bool feed, out string label)
+        {
+            var world = context.World;
+            var team = context.View;
+            if (feed && world.FeedingRoute.active)
+            {
+                label = world.FeedingRoute.stopping ? "Клапан закрывается" : "Остановить кормовую подачу";
+                return world.FeedingRoute.stopping ? null : WorldAction.StopFeeding;
+            }
+            if (feed && (team?.gamePhase != GameCyclePhase.Feeding || team.feedingStarted || team.feedingStartRemaining <= 0))
+            {
+                label = "Кормление доступно, когда Кракен голоден";
+                return null;
+            }
+            if (team != null && team.tank.Exists(fish => FishRouteQuote.IsDraft(fish)))
+            {
+                label = feed ? "Отправить на кормление" : world.ProcessingRoute.active
+                    ? "Добавить в очередь" : "Начать переработку";
+                return feed ? WorldAction.SendFeedingDraft : WorldAction.SendProcessingDraft;
+            }
+            if (!feed && world.ProcessingQueueCount > 0)
+            {
+                label = "Остановить дальнейшую подачу";
+                return WorldAction.StopProcessing;
+            }
+            label = "Выберите рыбу на мониторе резервуара";
+            return null;
         }
         internal static void Warning(HudWarnings.Signal s,UiContext c,float air,out string name,out string advice,out Mark mark,out bool critical)
         {

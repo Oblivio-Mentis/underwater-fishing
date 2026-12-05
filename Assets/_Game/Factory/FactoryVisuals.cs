@@ -22,7 +22,6 @@ namespace Raid.Factory
         public Renderer[] processGlass,feedGlass,belts;
         public Transform[] rollers;
         public Nereid.CatchMillMotion workingDrive;
-        internal int BatchVisualSeed=>batchSeed;
         public Transform upperJaw,lowerJaw;
         public Renderer processorLamp,secondProcessorLamp,mouthLamp;
         public Material bubbleMaterial;
@@ -49,8 +48,9 @@ namespace Raid.Factory
         static readonly int MapId=Shader.PropertyToID("_BaseMap_ST");
         static readonly int FlowId=Shader.PropertyToID("_FlowActive");
 
-        public bool IsPlaying => batchActive;
-        public bool IsProcessing => batchActive && !batchFeeding;
+        public bool IsFeeding => batchActive && batchFeeding;
+        public bool IsPlaying => IsFeeding || IsProcessing;
+        public bool IsProcessing => busyLanes > 0;
         public float Elapsed => batchActive?Mathf.Max(0,Time.time-batchStarted):0;
         public float Duration => FishSeconds+FishFlow.LaunchAt(Mathf.Max(0,batchCount-1));
 
@@ -85,7 +85,6 @@ namespace Raid.Factory
         public void PlayBatch(bool feeding,int count,int visualSeed,float elapsed=0)
         {
             if(count<=0){StopBatch();return;}
-            if(!batchActive || batchSeed!=visualSeed)effectsSequence=-1;
             batchFeeding=feeding;batchCount=count;batchSeed=visualSeed;batchStarted=Time.time-Mathf.Max(0,elapsed);
             if(elapsed>=Duration){StopBatch();return;}
             batchActive=true;UpdateFish();
@@ -99,7 +98,7 @@ namespace Raid.Factory
 
         void Update()
         {
-            UpdateFish();UpdateStock();UpdateMachinery();UpdateBubbles();UpdateTransferEffects();
+            ReadProcessorLanes();UpdateFish();UpdateStock();UpdateMachinery();UpdateBubbles();UpdateTransferEffects();
         }
 
         void UpdateFish()
@@ -144,7 +143,7 @@ namespace Raid.Factory
                 int finished=FishFlow.Started(age-FishSeconds,batchCount);
                 inFlight=started-finished;
             }
-            int stationary=Mathf.Clamp(stockCount-inFlight,0,stock.Length);
+            int stationary=Mathf.Clamp(stockCount-inFlight-occupiedLanes,0,stock.Length);
             Vector3 center=tankCenter==null?new Vector3(0,1.35f,-3):transform.InverseTransformPoint(tankCenter.position);
             for(int i=0;i<stock.Length;i++)
             {
@@ -160,25 +159,18 @@ namespace Raid.Factory
         void UpdateMachinery()
         {
             float t=Time.time;
-            if(processRoute) processRoute.SetFlow(batchActive&&!batchFeeding?1:0);
-            if(feedRoute) feedRoute.SetFlow(batchActive&&batchFeeding?1:0);
+            if(processRoute) processRoute.SetFlow(transportLanes>0?1:0);
+            if(feedRoute) feedRoute.SetFlow(IsFeeding?1:0);
             if(workingDrive)workingDrive.Advance();
-            float shaft=workingDrive?workingDrive.ShaftSeconds:t;
-            bool turning=workingDrive?workingDrive.Speed>0:!processRoute || IsProcessing;
-            if(turning)
-            {
-                treadBlock.SetVector(MapId,new Vector4(1,6,0,-shaft*.6f));
-                if(belts!=null)foreach(var belt in belts)if(belt)belt.SetPropertyBlock(treadBlock);
-                if(rollers!=null)foreach(var roller in rollers)if(roller)roller.localRotation=Quaternion.Euler(shaft*140,0,0)*Quaternion.Euler(0,0,90);
-            }
-            float pulse=batchActive?.6f+.4f*Mathf.Sin(t*9):.08f;
+            AnimateLaneHardware();
+            float pulse=.6f+.4f*Mathf.Sin(t*9);
             if(workingDrive)
             {
                 ShowMillSignal(processorLamp,0);ShowMillSignal(secondProcessorLamp,1);
             }
-            else if(processorLamp!=null){block.Clear();block.SetColor(EmissionId,new Color(.20f,.61f,.66f)*(batchActive&&!batchFeeding?3+3*pulse:.7f));processorLamp.SetPropertyBlock(block);if(secondProcessorLamp)secondProcessorLamp.SetPropertyBlock(block);}
+            else if(processorLamp!=null){block.Clear();block.SetColor(EmissionId,new Color(.20f,.61f,.66f)*(IsProcessing?2:.4f));processorLamp.SetPropertyBlock(block);if(secondProcessorLamp)secondProcessorLamp.SetPropertyBlock(block);}
             if(mouthLamp!=null){block.Clear();block.SetColor(EmissionId,new Color(.58f,.64f,.70f)*(batchActive&&batchFeeding?2+3*pulse:.4f));mouthLamp.SetPropertyBlock(block);}
-            glassBlock.SetFloat(FlowId,batchActive&&!batchFeeding?1:0);if(processGlass!=null)foreach(var glass in processGlass)if(glass!=null)glass.SetPropertyBlock(glassBlock);
+            glassBlock.SetFloat(FlowId,transportLanes>0?1:0);if(processGlass!=null)foreach(var glass in processGlass)if(glass!=null)glass.SetPropertyBlock(glassBlock);
             glassBlock.SetFloat(FlowId,batchActive&&batchFeeding?1:0);if(feedGlass!=null)foreach(var glass in feedGlass)if(glass!=null)glass.SetPropertyBlock(glassBlock);
             float breath=1+Mathf.Sin(t*1.4f)*.016f;
             if(upperJaw!=null)upperJaw.localScale=Vector3.Scale(upperScale,new Vector3(breath,1/breath,1));
@@ -188,9 +180,9 @@ namespace Raid.Factory
         void ShowMillSignal(Renderer lamp,int bank)
         {
             if(!lamp)return;
-            float speed=workingDrive.Speed, load=workingDrive.BankLoad(bank);
-            Color off=new(.073f,.18f,.16f), run=new(.24f,1.38f,.86f), work=new(.48f,1.52f,1.65f);
-            var signal=IsProcessing?Color.Lerp(Color.Lerp(work,run,speed),work,load):Color.Lerp(off,work*.48f,speed);
+            float load=workingDrive.BankLoad(bank);
+            Color off=new(.045f,.055f,.065f);
+            var signal=BankBusy(bank)?Color.Lerp(new Color(.65f,.78f,.87f), Color.white * 1.15f, load):off;
             block.Clear();block.SetColor(EmissionId,signal);
             lamp.SetPropertyBlock(block);
             // The outage controller also uses an indexed block for illuminated panels.

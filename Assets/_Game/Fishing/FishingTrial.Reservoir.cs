@@ -65,7 +65,8 @@ namespace Raid
                 batch.All(f => f.dispatchCommitted && f.destination == CatchDestination.Process), 6,
                 "The processor did not commit the shared batch.");
             yield return Wait(() => ReadClient()?.processingPresses == processPresses + 1, 5, "Remote processor press missing.");
-            yield return Wait(() => !world.FishRoute.active && batch.All(f => world.Team.tank.All(x => x.id != f.id)), 30,
+            yield return Wait(() => !world.ProcessingRoute.active && batch.All(f => world.Team.tank.All(x => x.id != f.id)),
+                batch.Length * (world.Team.ProcessingSeconds + FishFlow.DeliverySeconds + 2),
                 "A marked fish failed to reach the processor.");
             Require(world.Team.Treasury.Equals(projection.Treasury), "The processor credited the wrong amount.");
             Check("Processor took the complete selected batch; a stale selection was rejected.");

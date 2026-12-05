@@ -421,9 +421,9 @@ namespace Raid.Editor
                 var destination=feeding?CatchDestination.Feed:CatchDestination.Process;
                 await Until(()=>w.Team.tank.Any(item=>item.id==id && item.destination==destination),"confirm "+action);
                 await Awaitable.WaitForSecondsAsync(.19f);
-                w.Command(WorldAction.SendFish,FishRouteQuote.ComputeDraft(w.Team.tank));
+                w.Command(feeding ? WorldAction.SendFeedingDraft : WorldAction.SendProcessingDraft, w.SelectionQuote(destination));
                 await Until(() => w.FishRoute.active, "start " + action);
-                await Until(() => !w.FishRoute.active, "complete " + action, 30);
+                await Until(() => !(feeding ? w.FeedingRoute : w.ProcessingRoute).active, "complete " + action, feeding ? 30 : w.Team.ProcessingSeconds + 15);
                 int added = (feeding ? w.Team.offering : w.Team.biomass) - before;
                 Check(!w.Team.tank.Exists(x => x.id == id) && added == (feeding ? 1 : 2),
                     action + " consumed one fish and added " + added);

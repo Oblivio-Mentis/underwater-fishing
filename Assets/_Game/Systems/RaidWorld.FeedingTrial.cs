@@ -39,6 +39,18 @@ namespace Raid
             if(!success)throw new InvalidOperationException(message);
             report.checks.Add(message);
         }
+        void BuyProcessorRank(RaidWorld world, int rank)
+        {
+            var team = world.Team;
+            var buyer = team.RegisterPlayer("feeding-trial");
+            var id = SkillTreeDefinition.Id(SkillLine.ProcessingSpeed, rank);
+            var cost = SkillTreeDefinition.Get(id).Cost;
+            var before = team.Treasury;
+            team.Treasury = before.Add(cost);
+            Check(team.TryPurchase(buyer, id, team.teamRevision, buyer.revision, world.progression, null, out _) &&
+                team.Treasury.Equals(before) && team.TeamRank(SkillLine.ProcessingSpeed) == rank,
+                $"Funded processor rank {rank} bought during {team.gamePhase}");
+        }
         void Write()=>File.WriteAllText(Path.Combine(Folder,"playmode.json"),JsonUtility.ToJson(report,true));
         IEnumerator Drive()
         {
@@ -67,7 +79,7 @@ namespace Raid
             world.PrepareAdaptiveFeedingTrial();
             yield return new WaitForSeconds(.4f);
             Check(world.View?.gamePhase==GameCyclePhase.Day,"FishNet snapshot confirms day");
-            Check(!world.Team.CanBuyUpgrades,"Upgrades disabled during day");
+            BuyProcessorRank(world, 1);
             ScreenCapture.CaptureScreenshot(Path.Combine(Folder,"day.png"));
             end=Time.realtimeSinceStartup+14;
             while(world.Team.gamePhase==GameCyclePhase.Day)
@@ -84,7 +96,7 @@ namespace Raid
             {if(Time.realtimeSinceStartup>end)throw new TimeoutException("Feeding pipe completion");yield return null;}
             Check(world.Team.feedingHistory.Count==1 && world.Team.feedingHistory[0].saturation>=1,"Delivered fish completes full feeding and history");
             Check(world.Team.nightRemaining>178 && world.Team.nightRemaining<=180,"Night begins at 180 seconds after the pipe drains");
-            Check(world.Team.CanBuyUpgrades,"Night enables upgrades");
+            BuyProcessorRank(world, 2);
             yield return new WaitForSeconds(2);
             Check(world.View.gamePhase==GameCyclePhase.Night && (world.View.feedingTimer==null || world.View.feedingTimer.hiddenFeedingTime==0),"Client receives night without hidden algorithm");
             Check(!FishActor.ServerSchool.Any(f=>f && f.IsFreeSwimming),"Night suppresses all free swimming fish");
@@ -116,7 +128,7 @@ namespace Raid
             sleep.onClick.Invoke();
             yield return new WaitForSeconds(2);
             Check(world.View.gamePhase==GameCyclePhase.Day,"New day synchronizes to the client");
-            Check(!world.Team.CanBuyUpgrades,"New day closes upgrade purchases");
+            BuyProcessorRank(world, 3);
             Check(!world.threats.Reef.HasEel && !world.threats.ExtraNightEelActive,"Dawn keeps both eel populations absent");
             ScreenCapture.CaptureScreenshot(Path.Combine(Folder,"new-day.png"));
         }

@@ -39,7 +39,7 @@ namespace Raid.UI
         readonly List<SkillId> displayedOwned = new();
         MaterialCost shownTreasury;
         bool canAct => App?.Context.Player && !App.Context.Player.IsHelpless && App.Context.NearTerminal &&
-            App.Context.World?.LocalProgress!=null && App.Context.View?.CanBuyUpgrades==true;
+            App.Context.World?.LocalProgress!=null && App.Context.View!=null;
         public CanvasGroup hubContent, branchContent;
         public SkillScreenSweep pageSweep;
         [Min(.1f)] public float learnedSeconds = .72f;
@@ -345,6 +345,11 @@ namespace Raid.UI
 
         Color Accent => technologyMode ? technologyAccent : branch >= 0 && SkillTreeDefinition.Branches[branch].Index >= 3 ? teamAccent : personalAccent;
 
+        static readonly Color ProcessorAccent = new Color32(94, 177, 255, 255);
+
+        Color PerkAccent(SkillLine line) => line is SkillLine.ProcessingSpeed or SkillLine.ProcessorRepair
+            ? ProcessorAccent : Accent;
+
         readonly Sprite[] categorySprites = new Sprite[SkillTreeDefinition.BranchCount + 1];
 
         Sprite CategorySprite(int index)
@@ -430,7 +435,7 @@ namespace Raid.UI
                 AddStructural("Объединение", sprite, positions[gate.key]);
                 foreach (string input in gate.requires)
                     if (Visible(byKey[input], owned))
-                        connections.Add(Connect(positions[input], positions[gate.key], false, true, IsFull(input)));
+                        connections.Add(Connect(positions[input], positions[gate.key], false, true, IsFull(input), Accent));
             }
 
             foreach (var definition in perks)
@@ -445,10 +450,10 @@ namespace Raid.UI
                     !Visible(definition, displayedOwned))
                     view.Reveal(App.Settings.reduceInterfaceMotion,.16f);
                 if (definition.Inputs.Count == 0 && !technologyMode)
-                    connections.Add(Connect(root, point, true, false, rank > 0));
+                    connections.Add(Connect(root, point, true, false, rank > 0, PerkAccent(definition.Line)));
                 foreach (string parent in Parents(definition))
                     if (gates.ContainsKey(parent) || Visible(byKey[parent], owned))
-                        connections.Add(Connect(positions[parent], point, gates.ContainsKey(parent), false, rank > 0));
+                        connections.Add(Connect(positions[parent], point, gates.ContainsKey(parent), false, rank > 0, PerkAccent(definition.Line)));
             }
             displayedOwned.Clear();
             displayedOwned.AddRange(owned);
@@ -457,7 +462,7 @@ namespace Raid.UI
             UpdateDetail();
         }
 
-        SkillWires.Link Connect(Vector2 start, Vector2 end, bool fromCircle, bool toCircle, bool owned)
+        SkillWires.Link Connect(Vector2 start, Vector2 end, bool fromCircle, bool toCircle, bool owned, Color tint)
         {
             float cardHeight = ((RectTransform)nodePrefab.transform).sizeDelta.y;
             float circleHeight = nodePrefab.structuralSize.y;
@@ -465,7 +470,7 @@ namespace Raid.UI
             float gap = Mathf.Abs(end.y - start.y);
             start.y += direction * Mathf.Min(gap * .46f, (fromCircle ? circleHeight : cardHeight) * .5f - 1);
             end.y -= direction * Mathf.Min(gap * .46f, (toCircle ? circleHeight : cardHeight) * .5f - 1);
-            return new SkillWires.Link(null, null, start, end, Accent, owned);
+            return new SkillWires.Link(null, null, start, end, tint, owned);
         }
 
         void AddStructural(string caption, Sprite icon, Vector2 position)
@@ -503,6 +508,12 @@ namespace Raid.UI
             bool metric = split > 0 && split <= 10 && description.Substring(0, split).Any(char.IsDigit);
             view.metric.text = metric ? description.Substring(0, split) : "";
             view.effect.text = metric ? description.Substring(split + 1) : description;
+            if (definition.Line is SkillLine.ProcessingSpeed or SkillLine.ProcessorRepair)
+            {
+                float current = rank == 0 ? definition.baseValue : definition.values[rank - 1];
+                view.metric.text = complete ? $"{current:0}" : $"{current:0} → {definition.values[rank]:0}";
+                metric = true;
+            }
             view.effect.rectTransform.anchoredPosition = new Vector2(metric ? 56 : 0, 0);
             view.effect.rectTransform.sizeDelta = new Vector2(metric ? 193 : 307, 52);
 
@@ -518,20 +529,21 @@ namespace Raid.UI
         void PresentNode(UiSkillNodeView view, bool owned, bool available, MaterialCost cost)
         {
             var money = App.Context.View.Treasury;
+            var def = SkillTreeDefinition.Get(view.skill).Definition;
+            Color accent = PerkAccent(def.Line);
             bool learned = view.rank > 0;
-            view.background.color = Color.Lerp(new Color(.105f,.205f,.23f), Accent, learned ? .29f : .045f);
-            view.icon.color = Color.Lerp(Accent, Color.white, learned ? .59f : .22f);
-            view.rankLabel.color = Color.Lerp(Accent, UiTheme.Text, learned ? .47f : .29f);
-            view.button.charge.color=Color.Lerp(Accent,Color.white,.22f);
+            view.background.color = Color.Lerp(new Color(.105f,.205f,.23f), accent, learned ? .29f : .045f);
+            view.icon.color = Color.Lerp(accent, Color.white, learned ? .59f : .22f);
+            view.rankLabel.color = Color.Lerp(accent, UiTheme.Text, learned ? .47f : .29f);
+            view.button.charge.color=Color.Lerp(accent,Color.white,.22f);
             view.effect.color = new Color(.82f,.90f,.89f);
-            view.outline.color = owned ? Color.Lerp(Accent, UiTheme.Text, .52f) : Color.Lerp(UiTheme.Panel,Accent,available && money.Covers(cost) && canAct ? .48f : .24f);
+            view.outline.color = owned ? Color.Lerp(accent, UiTheme.Text, .52f) : Color.Lerp(UiTheme.Panel,accent,available && money.Covers(cost) && canAct ? .48f : .24f);
             view.frame.color = view.outline.color;
             view.frame.fill = learned ? .16f : .025f;
-            var def=SkillTreeDefinition.Get(view.skill).Definition;
             string state=owned ? "МАКС." : !canAct ? "ПАУЗА" : !money.Covers(cost) ? "ДЕФИЦИТ" : learned ? "ИЗУЧЕНО" : "ДОСТУПНО";
             view.rankLabel.text = $"{state}   {view.rank} / {def.MaxRank}";
-            view.wash.color = new Color(Accent.r, Accent.g, Accent.b, learned ? .32f : .14f);
-            view.metric.color = learned ? Color.Lerp(Accent, Color.white, .76f) : UiTheme.Text;
+            view.wash.color = new Color(accent.r, accent.g, accent.b, learned ? .32f : .14f);
+            view.metric.color = learned ? Color.Lerp(accent, Color.white, .76f) : UiTheme.Text;
             view.frame.SetVerticesDirty();
             view.button.interactable = available && !owned && money.Covers(cost) && canAct;
             var colors = view.button.colors;
@@ -584,7 +596,7 @@ namespace Raid.UI
             var team = context.View;
             var node = SkillTreeDefinition.Get(id);
             if (pending != SkillId.None || profile == null || team == null || context.Player == null ||
-                context.Player.IsHelpless || !context.NearTerminal || node?.Branch != branch || !team.CanBuyUpgrades) return;
+                context.Player.IsHelpless || !context.NearTerminal || node?.Branch != branch) return;
             var owned = Owned(branch);
             if (owned.Contains(id) || !SkillTreeDefinition.IsAvailable(id, owned)) return;
             if (!team.Treasury.Covers(node.Cost)) { ShowResponse("Не хватает ресурсов для улучшения"); return; }
@@ -649,11 +661,6 @@ namespace Raid.UI
                 shownPlayer=player; shownTeam=team;
             }
             if (technologyMode && branch < 0) RefreshEquipment(App.Context.View);
-            if (branch >= 0 && responseUntil <= 0)
-            {
-                response.color = UiTheme.Muted;
-                Set(response, App.Context.View.CanBuyUpgrades ? "" : "Покупка улучшений — ночью");
-            }
             if (responseUntil > 0 && Time.unscaledTime > responseUntil) { responseUntil = 0; response.text = ""; }
         }
 

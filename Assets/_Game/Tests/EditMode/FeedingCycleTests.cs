@@ -127,20 +127,17 @@ namespace Raid.Tests
         }
 
         [Test]
-        public void DayDisablesUpgradesNightEnablesThemAndAnySleepStartsNextDay()
+        public void SleepStartsNextDayOnlyAtNight()
         {
-            Assert.That(team.CanBuyUpgrades,Is.False);
             Assert.That(team.TrySleep(tuning,Roll),Is.False);
             DemandFood();
             team.TickFeedingCycle(45,0,false,tuning,Roll);
             team.CompleteCycleFeeding(0,tuning);
-            Assert.That(team.CanBuyUpgrades,Is.True);
             Assert.That(team.FishInOpenWater,Is.False);
             Assert.That(team.TrySleep(tuning,Roll),Is.True);
             Assert.That(team.gamePhase,Is.EqualTo(GameCyclePhase.Day));
             Assert.That(team.TrySleep(tuning,Roll),Is.False);
             Assert.That(team.FishInOpenWater,Is.True);
-            Assert.That(team.CanBuyUpgrades,Is.False);
         }
 
         [Test]
@@ -174,23 +171,31 @@ namespace Raid.Tests
             Assert.That(received.feedingHistory==null || received.feedingHistory.Count==0,Is.True);
         }
 
-        [Test]
-        public void HostPurchaseRulesRejectDayWithoutSpendingAndAllowNight()
+        [TestCase(GameCyclePhase.Day, false, false)]
+        [TestCase(GameCyclePhase.Feeding, false, false)]
+        [TestCase(GameCyclePhase.Feeding, true, false)]
+        [TestCase(GameCyclePhase.Night, false, true)]
+        [TestCase(GameCyclePhase.Night, false, false)]
+        public void FundedPurchasesPersistInEveryPhase(GameCyclePhase phase, bool feeding, bool defense)
         {
-            team.Treasury=new MaterialCost(1000,1000,1000,1000);
-            var player=team.RegisterPlayer("feeding-test");
-            var skill=SkillTreeDefinition.Id(SkillLine.Cable,1);
-            int writes=0;
-            bool Persist(){writes++;return true;}
-            Assert.That(team.TryPurchase(player,skill,team.teamRevision,player.revision,tuning,Persist,out _),Is.False);
-            Assert.That(team.TryBuyTech("magnet","unlock",0,team.teamRevision,Persist,out _),Is.False);
-            Assert.That(writes,Is.Zero);
-            Assert.That(team.biomass,Is.EqualTo(1000));
-            DemandFood();
-            team.TickFeedingCycle(45,0,false,tuning,Roll);
-            team.CompleteCycleFeeding(0,tuning);
-            Assert.That(team.TryPurchase(player,skill,team.teamRevision,player.revision,tuning,Persist,out _),Is.True);
-            Assert.That(writes,Is.EqualTo(1));
+            team.gamePhase = phase;
+            team.feedingStarted = feeding;
+            if (defense) team.ongoingDefense = new DefenseRecord();
+            team.Treasury = new MaterialCost(1000, 1000, 1000, 1000);
+            var player = team.RegisterPlayer("feeding-test");
+            var ordinary = SkillTreeDefinition.Id(SkillLine.Cable, 1);
+            var speed = SkillTreeDefinition.Id(SkillLine.ProcessingSpeed, 1);
+            var tech = SkillTreeDefinition.Id(SkillLine.TechMagnetUnlock, 1);
+            var expected = team.Treasury.Subtract(SkillTreeDefinition.Get(ordinary).Cost)
+                .Subtract(SkillTreeDefinition.Get(speed).Cost).Subtract(SkillTreeDefinition.Get(tech).Cost);
+            int writes = 0;
+            bool Persist() { writes++; return true; }
+            Assert.That(team.TryPurchase(player, ordinary, team.teamRevision, player.revision, tuning, Persist, out _), Is.True);
+            Assert.That(team.TryPurchase(player, speed, team.teamRevision, player.revision, tuning, Persist, out _), Is.True);
+            Assert.That(team.TryBuyTech("magnet", "unlock", 0, team.teamRevision, Persist, out _), Is.True);
+            Assert.That(writes, Is.EqualTo(3));
+            Assert.That(team.Treasury, Is.EqualTo(expected));
+            Assert.That(team.ProcessingSeconds, Is.EqualTo(45));
         }
 
         [Test]

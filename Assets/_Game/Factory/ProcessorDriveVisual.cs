@@ -46,7 +46,7 @@ namespace Raid.Factory
             }
             if(factory && (factory.IsProcessing || (factory.workingDrive && factory.workingDrive.Speed>0)))
             {
-                float angle=(factory.workingDrive?factory.workingDrive.ShaftSeconds:factory.Elapsed)*158f;
+                float angle=(factory.workingDrive?factory.workingDrive.ShaftSeconds:Time.time)*158f;
                 firstShaft.localRotation=firstRest*Quaternion.AngleAxis(angle,Vector3.right);
                 secondShaft.localRotation=secondRest*Quaternion.AngleAxis(-angle,Vector3.right);
             }

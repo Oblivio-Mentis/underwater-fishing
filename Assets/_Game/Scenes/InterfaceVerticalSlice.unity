@@ -59389,7 +59389,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Raid.Nereid.CatchMillMotion
   factory: {fileID: 951072088}
   tracks:
-  - tensionDrum: {fileID: 479249773}
+  - cassette: {fileID: 479249772}
+    tensionDrum: {fileID: 479249773}
     cleats:
     - {fileID: 1437542155}
     - {fileID: 1099231067}
@@ -59400,7 +59401,8 @@ MonoBehaviour:
     - {fileID: 2027708654}
     - {fileID: 1440924762}
     - {fileID: 333490189}
-  - tensionDrum: {fileID: 243864665}
+  - cassette: {fileID: 243864664}
+    tensionDrum: {fileID: 243864665}
     cleats:
     - {fileID: 2109343014}
     - {fileID: 1666490900}
@@ -59411,7 +59413,8 @@ MonoBehaviour:
     - {fileID: 1359557614}
     - {fileID: 37032170}
     - {fileID: 1840763162}
-  - tensionDrum: {fileID: 235814678}
+  - cassette: {fileID: 235814677}
+    tensionDrum: {fileID: 235814678}
     cleats:
     - {fileID: 772779039}
     - {fileID: 1537640824}
@@ -59422,7 +59425,8 @@ MonoBehaviour:
     - {fileID: 1650400724}
     - {fileID: 660574897}
     - {fileID: 1303388037}
-  - tensionDrum: {fileID: 1172858732}
+  - cassette: {fileID: 1172858731}
+    tensionDrum: {fileID: 1172858732}
     cleats:
     - {fileID: 2058878535}
     - {fileID: 38603028}

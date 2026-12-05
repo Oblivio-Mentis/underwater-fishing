@@ -31,11 +31,11 @@ namespace Raid.UI
         public UiSoundFeedback sound;
         readonly List<UiFishTileView> tiles = new();
         string selectedSpecies;
-        readonly Dictionary<string, (int available, int assigned)> stockBySpecies = new();
+        readonly Dictionary<string, (int physical, int available, int assigned)> stockBySpecies = new();
         readonly List<string> speciesOrder = new();
         readonly long[] catalogPoints = new long[4], detailPoints = new long[4];
         bool dragging, editing;
-        int desired, editStartCount;
+        int desired, editStartCount, editStartRevision;
 
         public override void Bind(UiRoot app)
         {
@@ -145,8 +145,11 @@ namespace Raid.UI
             if (App.CommandPending || string.IsNullOrEmpty(selectedSpecies)) return;
             if (!App.TryPlanContact(out planContact)) return;
             settleAt = Time.unscaledTime + .22f;
-            if (!editing) editStartCount = App.Context.View.tank.Count(item =>
-                item.species == selectedSpecies && FishRouteQuote.IsDraft(item));
+            if (!editing)
+            {
+                editStartRevision = App.Context.View.reservoirSelectionRevision;
+                editStartCount = App.Context.View.tank.Count(item => item.species == selectedSpecies && FishRouteQuote.IsDraft(item));
+            }
             desired = Mathf.RoundToInt(value);
             editing = true;
             RefreshCard(false);
@@ -184,7 +187,7 @@ namespace Raid.UI
             if (!editing || string.IsNullOrEmpty(selectedSpecies)) return;
             editing = false;
             if (desired != editStartCount)
-                App.SetFishQuantity(selectedSpecies, editStartCount, desired, planContact);
+                App.SetFishQuantity(selectedSpecies, editStartCount, desired, planContact, editStartRevision);
         }
 
         void RefreshCard(bool synchronizeSlider = true)
@@ -211,9 +214,11 @@ namespace Raid.UI
             else cardIcon.sprite = DiveInstruments.Art(speciesMark);
             Set(cardName, ReelReadout.Species(selectedSpecies));
             SetAccented(selectedValue, UiNumber.Integer(selected));
+            int waiting = stock.Count(item => item.dispatchCommitted && item.destination == CatchDestination.Process);
             Set(availableValue, "из " + UiNumber.Integer(max));
-            Set(stockValue, UiNumber.Integer(max));
-            SetAccented(freeValue, UiNumber.Integer(max - selected));
+            int physical = view.tank.Count(item => !item.IsSalvage && item.species == selectedSpecies && !App.Context.World.IsInFishPipe(item.id));
+            Set(stockValue, UiNumber.Integer(physical));
+            SetAccented(freeValue, UiNumber.Integer(Mathf.Max(0, max - waiting - selected)));
             Set(selectedColumn, "За выбранную партию");
             var points = detailPoints;
             Forecast(stock.Take(selected), points, out long food);

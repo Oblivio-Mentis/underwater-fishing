@@ -38,7 +38,7 @@ namespace Raid.Tests
         [Test]
         public void CompleteCatalogHasValidGraphAndNineBlueprints()
         {
-            Assert.That(SkillTreeDefinition.Perks.Count, Is.EqualTo(97));
+            Assert.That(SkillTreeDefinition.Perks.Count, Is.EqualTo(99));
             Assert.That(SkillTreeDefinition.Sections.Count, Is.EqualTo(16));
             Assert.That(SkillTreeDefinition.Gates.Count, Is.EqualTo(17));
             Assert.That(TechCatalog.Items.Select(item => item.id),
@@ -87,6 +87,39 @@ namespace Raid.Tests
             Assert.That(team.TryPurchase(peer, offer.Id, revision, peer.revision, tuning, () => true, out _), Is.False);
             Assert.That(team.Treasury, Is.EqualTo(before.Subtract(offer.Cost)));
             Assert.That(team.TeamValue(SkillLine.ShipOxygen), Is.EqualTo(3));
+        }
+
+        [Test]
+        public void ProcessorLinesAreIndependentAndPersistAbsoluteTeamValues()
+        {
+            Assert.That(team.ProcessingSeconds, Is.EqualTo(60));
+            Assert.That(team.WorkingProcessorLanes, Is.EqualTo(1));
+            foreach (int duration in new[] { 45, 30, 15 })
+            {
+                Assert.That(Buy("process.speed"), Is.True);
+                Assert.That(team.ProcessingSeconds, Is.EqualTo(duration));
+                Assert.That(team.WorkingProcessorLanes, Is.EqualTo(1));
+            }
+            Assert.That(Offer("process.speed"), Is.Null);
+
+            for (int lanes = 2; lanes <= 4; lanes++)
+            {
+                var repair = Offer("process.repair");
+                int revision = team.teamRevision;
+                var balance = team.Treasury;
+                Assert.That(team.TryPurchase(buyer, repair.Id, revision, buyer.revision, tuning, () => false, out _), Is.False);
+                Assert.That(team.WorkingProcessorLanes, Is.EqualTo(lanes - 1));
+                Assert.That(team.teamRevision, Is.EqualTo(revision));
+                Assert.That(team.Treasury, Is.EqualTo(balance));
+                Assert.That(team.TryPurchase(peer, repair.Id, revision, peer.revision, tuning, () => true, out _), Is.True);
+                Assert.That(team.TryPurchase(buyer, repair.Id, revision, buyer.revision, tuning, () => true, out _), Is.False);
+                Assert.That(team.WorkingProcessorLanes, Is.EqualTo(lanes));
+                Assert.That(team.Treasury, Is.EqualTo(balance.Subtract(repair.Cost)));
+            }
+            Assert.That(Offer("process.repair"), Is.Null);
+            var copy = JsonUtility.FromJson<TeamProgress>(JsonUtility.ToJson(team));
+            Assert.That(copy.WorkingProcessorLanes, Is.EqualTo(4));
+            Assert.That(copy.ProcessingSeconds, Is.EqualTo(15));
         }
 
         [Test]

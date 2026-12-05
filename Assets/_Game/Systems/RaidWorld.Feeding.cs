@@ -17,7 +17,6 @@ namespace Raid
         string feedingDebug = "";
         public string FeedingDebug => feedingDebug;
         public bool IsNight => (NetworkObject && IsServerInitialized ? team : view)?.gamePhase == GameCyclePhase.Night;
-        public bool CanBuyUpgrades => (NetworkObject && IsServerInitialized ? team : view)?.CanBuyUpgrades == true;
 
         double FeedingRoll() => (feedingRandom ??= MarineSpawn.NewStream(271828)).NextDouble();
 
@@ -34,7 +33,7 @@ namespace Raid
             {
                 if(fish && id>0 && foodIds.Add(id))value+=team.FoodValue(fish.offering);
             }
-            foreach (var fish in team.tank) Add(fish);
+            foreach (var fish in team.tank) if (!team.InProcessor(fish.id)) Add(fish);
             foreach (var fish in team.cargo) Add(fish);
             foreach (var rig in team.rigs)
             {
@@ -67,8 +66,7 @@ namespace Raid
             if (transitionRemaining > 0) return;
             availableFood = CountAvailableFood();
             var previous = team.gamePhase;
-            bool inFlight = FishRoute.active && FishRoute.feeding ||
-                team.tank.Exists(item => item.dispatchCommitted && item.destination == CatchDestination.Feed);
+            bool inFlight = FeedingRoute.active;
             if (team.TickFeedingCycle(dt, availableFood, inFlight, progression, feedingRoll))
             {
                 var report = team.CompleteCycleFeeding(availableFood, progression);

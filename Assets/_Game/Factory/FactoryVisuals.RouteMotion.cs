@@ -29,9 +29,9 @@ namespace Raid.Factory
             }
         }
 
-        internal TransferPose SampleTransfer(int index,float age,Vector3 origin,bool feeding)
+        internal TransferPose SampleTransfer(int index,float age,Vector3 origin,bool feeding,int lane=0)
         {
-            float seed=TransferSeed(index);
+            float seed=TransferSeed(index,feeding);
             var line=feeding?feedRoute:processRoute;
             var fallback=feeding?feedTube:processTube;
             var inlet=PipePoint(line,fallback,0,origin);
@@ -62,7 +62,7 @@ namespace Raid.Factory
             }
             var outlet=PipePoint(line,fallback,1,origin);
             var exit=PipeRotation(line,fallback,1,origin);
-            return feeding?FeedPose(age,seed,outlet,exit):ProcessPose(index,age,seed,outlet,exit);
+            return feeding?FeedPose(age,seed,outlet,exit):ProcessPose(lane,age,seed,outlet,exit);
         }
 
         static Vector3 SuctionPoint(Vector3 origin,Vector3 inlet,Quaternion axis,float seed,float t)
@@ -170,27 +170,20 @@ namespace Raid.Factory
 
         static float BitePulse(float t,float peak,float width) => 1-Smooth(Mathf.Abs(t-peak)/width);
 
-        internal float CutterLoad(int bank,float elapsed)
+        internal float CutterLoad(int bank)
         {
-            float window=FishSeconds-FishFlow.GrindAt;
-            int first=FishFlow.Started(elapsed-FishSeconds,batchCount);
-            int end=FishFlow.Started(elapsed-FishFlow.GrindAt,batchCount);
-            float load=0;
-            for(int i=first;i<end;i++)
+            float load = 0;
+            for (int lane = bank * 2; lane < bank * 2 + 2; lane++)
             {
-                int lane=(int)((uint)(i+batchSeed)%4);
-                if(lane/2!=bank)continue;
-                float t=(elapsed-FishFlow.LaunchAt(i)-FishFlow.GrindAt)/window;
-                load=Mathf.Max(load,Mathf.Max(BitePulse(t,.22f,.20f)*.75f,BitePulse(t,.64f,.24f)));
+                if (laneStates[lane].stage != ProcessorStage.Processing) continue;
+                float cycle = Mathf.Repeat(laneSeconds[lane] * 1.35f, 1);
+                load = Mathf.Max(load, BitePulse(cycle, .64f, .24f));
             }
             return load;
         }
 
-        ProcessorLane ProcessingLane(int index)
-        {
-            int count = processingLanes?.Length ?? 0;
-            return count == 0 ? default : processingLanes[(int)((uint)(index + batchSeed) % (uint)count)];
-        }
+        ProcessorLane ProcessingLane(int lane) =>
+            processingLanes != null && lane >= 0 && lane < processingLanes.Length ? processingLanes[lane] : default;
 
         void GrinderLane(int index,out Vector3 drop,out Vector3 intake,out Vector3 grinder)
         {
@@ -203,7 +196,7 @@ namespace Raid.Factory
                 grinder = transform.InverseTransformPoint(hardware.cutter.position + side);
                 return;
             }
-            int lane=(int)((uint)(index+batchSeed)%4);
+            int lane=index;
             float x=beltX[lane]+Mathf.Sin(TransferSeed(index))*.18f;
             if(processorDrop && processorIntake && processorGrinder)
             {
@@ -218,7 +211,7 @@ namespace Raid.Factory
             grinder=ProcessorPoint(new Vector3(x,.65f,-6.94f));
         }
 
-        float TransferSeed(int index) => Mathf.Repeat(index*2.399963f+(batchSeed%23)*.84f,2*Mathf.PI);
+        float TransferSeed(int index,bool feeding=false) => Mathf.Repeat((index % 4093)*2.399963f+(feeding ? (batchSeed%23)*.84f : 0),2*Mathf.PI);
         Vector3 PipePoint(Nereid.NereidPipeRoute pipe,Vector3[] path,float phase,Vector3 origin) =>
             pipe && pipe.IsConnected?transform.InverseTransformPoint(pipe.WorldPoint(phase)):
                 path!=null && path.Length>=2?Along(path,phase):origin;

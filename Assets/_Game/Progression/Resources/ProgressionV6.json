@@ -3102,6 +3102,98 @@
       ]
     },
     {
+      "key": "process.speed",
+      "title": "Скорость переработки",
+      "effect": "Сокращает время разделки на всех исправных дорожках.",
+      "branch": 5,
+      "line": "ProcessingSpeed",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "secondsPerFish",
+      "baseValue": 60,
+      "values": [
+        45,
+        30,
+        15
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 8,
+          "chitin": 1,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 25,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 62,
+          "chitin": 8,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": true,
+      "rankDescriptions": [
+        "45 с/рыба на каждой исправной дорожке",
+        "30 с/рыба на каждой исправной дорожке",
+        "15 с/рыба на каждой исправной дорожке"
+      ]
+    },
+    {
+      "key": "process.repair",
+      "title": "Ремонт переработчиков",
+      "effect": "Восстанавливает ещё одну дорожку.",
+      "branch": 5,
+      "line": "ProcessorRepair",
+      "team": true,
+      "requires": [],
+      "gate": "",
+      "unit": "count",
+      "baseValue": 1,
+      "values": [
+        2,
+        3,
+        4
+      ],
+      "secondary": [],
+      "prices": [
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 42,
+          "chitin": 7,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 90,
+          "chitin": 13,
+          "scrap": 0,
+          "electronics": 0
+        }
+      ],
+      "item": "",
+      "upgrade": "",
+      "provisional": true,
+      "rankDescriptions": [
+        "Восстанавливает ещё одну дорожку. Одновременно перерабатывается до 2 рыб.",
+        "Восстанавливает ещё одну дорожку. Одновременно перерабатывается до 3 рыб.",
+        "Восстанавливает ещё одну дорожку. Одновременно перерабатывается до 4 рыб."
+      ]
+    },
+    {
       "key": "feed.prep1",
       "title": "Насыщение",
       "effect": "+3/6/12/24/48 % насыщения от рыбы",

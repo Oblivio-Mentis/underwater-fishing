@@ -15,7 +15,7 @@ namespace Raid
             int cargoStart=cargo.Count, tankStart=tank.Count, ledgerStart=deliveredIds.Count;
             var wallet=Treasury;
             long lifetime=lifetimeCatch;
-            int revision=teamRevision;
+            int revision=teamRevision, selection=reservoirSelectionRevision;
             string mode=source.mode, flight=source.flight;
             List<CatchItem> removed=null;
             bool removedRig=false,committed=false;
@@ -50,6 +50,7 @@ namespace Raid
                     tank.RemoveRange(tankStart,tank.Count-tankStart);
                     deliveredIds.RemoveRange(ledgerStart,deliveredIds.Count-ledgerStart);
                     Treasury=wallet;lifetimeCatch=lifetime;teamRevision=revision;
+                    reservoirSelectionRevision=selection;
                     source.mode=mode;source.flight=flight;
                 }
             }

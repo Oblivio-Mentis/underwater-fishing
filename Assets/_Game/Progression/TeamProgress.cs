@@ -54,7 +54,7 @@ namespace Raid
     [Serializable]
     public sealed partial class TeamProgress
     {
-        public const int CurrentSchema = 11;
+        public const int CurrentSchema = 12;
         public int schemaVersion = CurrentSchema;
         public int biomass, chitin, scrap, electronics;
         public long lifetimeCatch;
@@ -96,7 +96,7 @@ namespace Raid
         }
 
         public int StockLossLimit(ProgressionTuning tuning) => Math.Min(Math.Max(0,tuning.maximumStockLossCount),
-            (int)Math.Floor(tank.Count * Math.Max(0f,Math.Min(1f,tuning.maximumStockLossFraction))));
+            (int)Math.Floor(ReservoirCount * Math.Max(0f,Math.Min(1f,tuning.maximumStockLossFraction))));
 
         public bool LoadCargo(CatchItem item, ProgressionTuning tuning)
         {
@@ -117,10 +117,10 @@ namespace Raid
         }
 
         public bool FitsReservoir(ProgressionTuning tuning) =>
-            (long)tank.Count+HeldRaidStock+CargoFishCount<=ReservoirCapacity(tuning);
+            (long)ReservoirCount+HeldRaidStock+CargoFishCount<=ReservoirCapacity(tuning);
 
         public int HoistFishCount(ProgressionTuning tuning) =>
-            Math.Min(CargoFishCount,Math.Max(0,ReservoirCapacity(tuning)-tank.Count-HeldRaidStock));
+            Math.Min(CargoFishCount,Math.Max(0,ReservoirCapacity(tuning)-ReservoirCount-HeldRaidStock));
 
         public bool HasHoistSalvage => cargo.Exists(item=>item.IsSalvage);
 
@@ -233,7 +233,7 @@ namespace Raid
             foreach(var item in stock)
             {
                 deliveredIds.Add(item.id);
-                if(!item.IsSalvage)tank.Add(item.Copy());
+                if(!item.IsSalvage) { tank.Add(item.Copy()); InvalidateSelection(); }
             }
             lifetimeCatch=total;
             Treasury=balance;
@@ -247,7 +247,7 @@ namespace Raid
         public bool Feed(long id, ProgressionTuning tuning=null)
         {
             int index = tank.FindIndex(item => item.id == id);
-            if (index < 0 || tank[index].offering<=0) return false;
+            if (index < 0 || tank[index].offering<=0 || InProcessor(id) || processingQueue.Contains(id)) return false;
             int food=FoodValue(tank[index],tuning);
             if(food>int.MaxValue-offeringPoints)return false;
             int next=offeringPoints+food;
@@ -288,8 +288,14 @@ namespace Raid
         {
             if (float.IsNaN(severity) || float.IsInfinity(severity)) throw new ArgumentOutOfRangeException(nameof(severity));
             float fraction = Math.Max(0f, Math.Min(1f, tuning.maximumStockLossFraction)) * Math.Max(0f, Math.Min(1f, severity));
-            int count = Math.Min(Math.Max(0, tuning.maximumStockLossCount), (int)Math.Floor(tank.Count * fraction));
-            if (count > 0) tank.RemoveRange(tank.Count - count, count);
+            var exposed = tank.FindAll(fish => !InProcessor(fish.id) && !InFeedPipe(fish.id));
+            int count = Math.Min(Math.Max(0, tuning.maximumStockLossCount), (int)Math.Floor(exposed.Count * fraction));
+            for (int i = 0; i < count; i++)
+            {
+                var fish = exposed[exposed.Count - 1 - i];
+                RemoveWaitingAssignment(fish);
+                tank.Remove(fish);
+            }
             return count;
         }
 
@@ -317,6 +323,7 @@ namespace Raid
             foreach (CatchItem item in tank)
                 if (item == null || !item.IsValid || item.IsSalvage || !delivered.Contains(item.id) || !stock.Add(item.id))
                     throw new InvalidOperationException("Invalid tank contents.");
+            ValidateProcessing();
             ValidateDefense(stock,delivered);
             foreach (CatchItem item in cargo)
                 if (item == null || !item.IsValid || delivered.Contains(item.id) || !stock.Add(item.id))

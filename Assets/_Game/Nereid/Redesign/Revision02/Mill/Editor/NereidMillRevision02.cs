@@ -31,7 +31,9 @@ namespace Raid.Nereid.Editor
                 throw new InvalidOperationException("The NEREID vessel must be in a stopped scene.");
             if (vessel.Find(Installed) is Transform existing && existing)
             {
-                Finish(vessel,existing.GetComponent<CatchMillMotion>());
+                var existingMotion = existing.GetComponent<CatchMillMotion>();
+                BindInstalledCassettes(existingMotion);
+                Finish(vessel,existingMotion);
                 return;
             }
             var scene = vessel.gameObject.scene;
@@ -66,7 +68,7 @@ namespace Raid.Nereid.Editor
                         flights[j].name="Belt flight "+(j+1);
                         Mark(flights[j].gameObject);
                     }
-                    motion.tracks[i]=new CatchMillMotion.Track{tensionDrum=Named(bed,"Take-up drum"),cleats=flights};
+                    motion.tracks[i]=new CatchMillMotion.Track{cassette=bed,tensionDrum=Named(bed,"Take-up drum"),cleats=flights};
                     HideMesh(lane.landing.parent.Find("Belt underframe"));
                 }
                 foreach(var bank in banks)
@@ -139,6 +141,32 @@ namespace Raid.Nereid.Editor
                 Undo.CollapseUndoOperations(undo);
             }
             catch {Undo.RevertAllDownToGroup(undo); throw;}
+        }
+
+        static void BindInstalledCassettes(CatchMillMotion motion)
+        {
+            if (!motion || !motion.factory || motion.tracks.Length != TeamProgress.ProcessorCount ||
+                motion.factory.processingLanes.Length != motion.tracks.Length)
+                throw new InvalidOperationException("The installed catch works needs four authored tracks.");
+
+            bool changed = false;
+            for (int i = 0; i < motion.tracks.Length; i++)
+            {
+                var landing = motion.factory.processingLanes[i].landing;
+                var cassette = landing ? landing.Find("Catch conveyor cassette") : null;
+                if (!cassette || !motion.tracks[i].tensionDrum || !motion.tracks[i].tensionDrum.IsChildOf(cassette))
+                    throw new InvalidOperationException($"Cassette and take-up drum must share processing lane {i+1}.");
+                if (motion.tracks[i].cassette == cassette) continue;
+                if (!changed && !EditorSceneManager.IsPreviewScene(motion.gameObject.scene))
+                    Undo.RecordObject(motion,"Bind existing processor cassettes");
+                motion.tracks[i].cassette = cassette;
+                changed = true;
+            }
+            if (changed && !EditorSceneManager.IsPreviewScene(motion.gameObject.scene))
+            {
+                Mark(motion);
+                EditorSceneManager.MarkSceneDirty(motion.gameObject.scene);
+            }
         }
 
         static Transform Instance(string name,Transform parent)

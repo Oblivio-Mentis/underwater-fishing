@@ -41,6 +41,7 @@ namespace Raid
     {
         public string key, title, effect, line, unit, gate, item, upgrade, blocker;
         public int branch;
+        public float baseValue;
         public bool team, provisional;
         public float[] values, secondary;
         public MaterialCost[] prices;
@@ -147,8 +148,9 @@ namespace Raid
 
         public static float Amount(IReadOnlyList<SkillId> owned, SkillLine line)
         {
+            if (!Data.Lines.TryGetValue(line, out var definition)) return 0;
             int rank = Rank(owned, line);
-            return rank == 0 ? 0 : Data.Lines[line].values[rank - 1];
+            return rank == 0 ? definition.baseValue : definition.values[rank - 1];
         }
 
         public static int Value(IReadOnlyList<SkillId> owned, SkillLine line) => Mathf.RoundToInt(Amount(owned, line));
@@ -159,6 +161,7 @@ namespace Raid
             return node.unit switch
             {
                 "metres" => $"+{value} м", "seconds" => $"{value} с",
+                "secondsPerFish" => $"{value} с/рыба",
                 "reduction" => $"−{value}%", "bonus" => $"+{value}%",
                 "percent" => $"{value}%", "percentPerMinute" => $"{value}%/мин",
                 "count" => $"{value}", _ => "ранг " + Roman(value)
@@ -170,7 +173,7 @@ namespace Raid
             var asset = Resources.Load<TextAsset>("ProgressionV6");
             var document = asset ? JsonUtility.FromJson<Document>(asset.text) : null;
             if (document?.version != "V6" || document.sections.Length != 16 || document.gates.Length != 17 ||
-                document.nodes.Length != 97 || document.nodes.Count(node => node.IsUnlock) != 9)
+                document.nodes.Length != 99 || document.nodes.Count(node => node.IsUnlock) != 9)
                 throw new InvalidOperationException("The progression catalog must contain the complete V6 graph.");
 
             var catalog = new Catalog { Document = document };

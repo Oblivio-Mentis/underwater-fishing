@@ -813,27 +813,18 @@ namespace Raid.UI
         }
         void ToggleFishRoute(bool feeding)
         {
-            var view=Context.View;if(view==null)return;
-            var route=Context.World.FishRoute;
-            if(route.active)
+            if (Context.View == null) return;
+            var action = UiText.FishSwitchAction(Context, feeding, out string label);
+            if (!action.HasValue) { Toast(label); return; }
+            if (action == WorldAction.StopFeeding || action == WorldAction.StopProcessing)
             {
-                if(route.feeding!=feeding){Toast("Другая линия занята");return;}
-                if(route.stopping){Toast("Подача закрыта. Рыба в трубе завершает путь");return;}
-                Send(feeding?WorldAction.StopFeeding:WorldAction.StopProcessing,route.sequence);return;
-            }
-            if (feeding && (view.gamePhase != GameCyclePhase.Feeding || view.feedingStarted || view.feedingStartRemaining <= 0))
-            {
-                Toast("Кормление доступно, когда Кракен голоден");
+                var route = feeding ? Context.World.FeedingRoute : Context.World.ProcessingRoute;
+                Send(action.Value, route.sequence);
                 return;
             }
-            var destination=feeding?CatchDestination.Feed:CatchDestination.Process;
-            long quote=Context.World.SelectionQuote(destination);
-            if(quote==0)
-            {
-                Toast("Выберите рыбу на мониторе резервуара");
-                return;
-            }
-            Send(feeding?WorldAction.SendFeedingDraft:WorldAction.SendProcessingDraft,quote);
+            long quote = Context.World.SelectionQuote(feeding ? CatchDestination.Feed : CatchDestination.Process);
+            if (quote != 0) Send(action.Value, quote);
+            else Toast(UiText.QuoteChanged);
         }
         public void Send(WorldAction action,long id=0)
         {
@@ -851,11 +842,11 @@ namespace Raid.UI
             return true;
         }
 
-        internal void SetFishQuantity(string species, int previous, int requested, Vector3 point)
+        internal void SetFishQuantity(string species, int previous, int requested, Vector3 point, int revision)
         {
             if (CommandPending) return;
             if (BeginCommand(WorldAction.SelectFish, 0))
-                Context.World.SetFishQuantity(species, previous, requested, point, pendingRequestId);
+                Context.World.SetFishQuantity(species, previous, requested, point, pendingRequestId, revision);
         }
 
         bool BeginCommand(WorldAction action,long id)
@@ -875,8 +866,15 @@ namespace Raid.UI
                 return v.tank.Find(x=>x.id==pendingId)?.destination.ToString() ?? "gone";
             if(pendingAction==WorldAction.LoadCargo)return v.CargoUsed.ToString();if(pendingAction==WorldAction.Hoist)return v.hoistPhase.ToString();
             if(pendingAction==WorldAction.Collect)return Context.Loot.FindAll(x=>Context.Player!=null&&x.CarrierOwnerId==Context.Player.OwnerId).Count.ToString();
-            if(pendingAction is WorldAction.ProcessAll or WorldAction.FeedAll or WorldAction.SendFish or WorldAction.SendProcessingDraft or WorldAction.SendFeedingDraft)return Context.World.FishRoute.sequence.ToString();
-            if(pendingAction==WorldAction.StopProcessing||pendingAction==WorldAction.StopFeeding)return Context.World.FishRoute.sequence+"/"+Context.World.FishRoute.stopping+"/"+Context.World.FishRoute.active;
+            if (pendingAction is WorldAction.ProcessAll or WorldAction.SendProcessingDraft or WorldAction.StopProcessing)
+                return Context.World.ProcessingRoute.sequence + "/" + Context.World.ProcessingQueueCount + "/" + v.reservoirSelectionRevision;
+            if (pendingAction is WorldAction.FeedAll or WorldAction.SendFeedingDraft or WorldAction.StopFeeding)
+            {
+                var route = Context.World.FeedingRoute;
+                return route.sequence + "/" + route.stopping + "/" + route.active;
+            }
+            if (pendingAction == WorldAction.SendFish)
+                return Context.World.ProcessingRoute.sequence + "/" + Context.World.FeedingRoute.sequence;
             return Context.World.CurrentDepth+"/"+(Context.World.TravelRemaining>0);
         }
         void OnCommandReply(int requestId,bool success,string reason)
