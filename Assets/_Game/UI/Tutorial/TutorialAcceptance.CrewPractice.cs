@@ -112,6 +112,20 @@ namespace Raid.UI
             Check(peerProfile.tutorialSteps.Contains("practice.dispatch") && !ui.Tutorial.Done("practice.dispatch"),
                 "one accepted peer dispatch delivered the fish without awarding the host");
             Photo("shared-catch-delivered");
+            await ApproachStation(ShipConsoleKind.Reservoir);
+            var tile=ui.terminal.TutorialFishTile();
+            await ClickStationControl(tile.button);
+            await ClickStationControl(ui.terminal.increment);
+            await Wait(()=>ui.Tutorial.Done("practice.reservoir"),10);
+            var processor=ShipConsole.Stations.First(s=>s && s.kind==ShipConsoleKind.Process);
+            peer.Teleport(processor.dispatchButton.palmContact.position-processor.screenAnchor.forward*1.52f-Vector3.up*.6f);
+            File.WriteAllText(Path.Combine(shared,"peer-processor"),"ready");
+            await Wait(()=>world.ProcessingRoute.active && peerProfile.tutorialSteps.Contains("practice.process"),15);
+            await Delay(.7f);
+            Check(!ui.Tutorial.Done("practice.process") && !ui.terminal.DemoCatalog &&
+                ui.Tutorial.VisibleId is not ("practice.send" or "practice.card" or "practice.quantity"),
+                "A27 peer launched the real selection while host viewed it; stale instruction gone and only peer credited");
+            Photo("batch-taken-by-peer");
             File.WriteAllText(Path.Combine(shared,"crew-done"),"ok");
         }
 
@@ -142,7 +156,19 @@ namespace Raid.UI
             }, 26);
             Photo("porter-dispatched");
             File.WriteAllText(Path.Combine(shared,"porter-receipt"),"ok");
-            await Wait(() => File.Exists(Path.Combine(shared,"crew-done")), 60);
+            await Wait(()=>File.Exists(Path.Combine(shared,"peer-processor")),65);
+            var processor=ShipConsole.Stations.First(s=>s && s.kind==ShipConsoleKind.Process);
+            await Wait(()=>
+            {
+                diver.LookAtConsole(processor.dispatchButton.palmContact.position);
+                if(ui.PhysicalStation==processor && Time.unscaledTime>=retry)
+                {
+                    ui.QaClickReticle();
+                    retry=Time.unscaledTime+.5f;
+                }
+                return ui.Tutorial.Done("practice.process");
+            },12);
+            await Wait(() => File.Exists(Path.Combine(shared,"crew-done")), 10);
         }
     }
 }

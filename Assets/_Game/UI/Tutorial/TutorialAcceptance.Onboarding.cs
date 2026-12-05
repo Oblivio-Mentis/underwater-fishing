@@ -143,6 +143,27 @@ namespace Raid.UI
             Check(!world.Team.Treasury.IsEmpty,"A28 processor finished and credited materials");
         }
 
+        async Awaitable StairsProof()
+        {
+            await Wait(()=>world.TutorialProfileReceived,12);
+            // Isolate the last destination; the separate ship walk exercises real station completion.
+            foreach(var key in new[]{"tour.stock","tour.skills","tour.feed","tour.process"}) world.LearnTutorial(diver,key);
+            var deck=NereidDeckNavigation.Active;
+            var hull=NereidVessel.Active.transform;
+            var foot=hull.TransformPoint(deck.bridgeStairFoot);
+            var top=hull.TransformPoint(deck.bridgeStairLanding);
+            var along=(top-foot).normalized;
+            diver.Teleport(foot - Vector3.ProjectOnPlane(along,hull.up).normalized*2.7f + hull.up*.7f);
+            await Wait(()=>ui.Tutorial.VisibleId=="tour.stairs" && Vector3.Distance(ui.Tutorial.ReviewHint.Position,foot)<1.5f,10);
+            Photo("approach-stair-foot");
+            diver.Teleport(Vector3.Lerp(foot,top,.38f)+hull.up*.65f);
+            await Wait(()=>ui.Tutorial.VisibleId=="tour.stairs" && Vector3.Distance(ui.Tutorial.ReviewHint.Position,top)<1.5f,10);
+            Photo("stair-to-landing");
+            await ApproachStation(ShipConsoleKind.Depths);
+            await ObserveStationHint("tour.N01",10);
+            Check(true,"A06 physical staircase routes from lower deck up the flight to the navigation table");
+        }
+
         async Awaitable ShipObserverProof()
         {
             string shared=Arg("-tut-shared");
