@@ -6,24 +6,6 @@ using UnityEngine.UI;
 
 namespace Raid.UI
 {
-    public sealed partial class TutorialDirector
-    {
-        bool fastStationProof;
-        void ShortenStationProofInformation(ref TutorialHint hint)
-        {
-            if (!fastStationProof || !hint.Timed || hint.Id == null || hint.Id.Length < 2) return;
-            int stage = (hint.Id[0] - '0') * 10 + hint.Id[1] - '0';
-            if (stage >= 11 && stage <= 21) hint.Duration = .85f;
-        }
-
-        // Only the ten prerequisites are preloaded into the dedicated acceptance profile.
-        internal void StagePreviouslyLearnedFishing(bool fast)
-        {
-            fastStationProof = fast;
-            for (int i = 1; i <= 10; i++) Complete(i.ToString("00"));
-        }
-    }
-
     internal sealed partial class TutorialAcceptance
     {
         async Awaitable ObserveStationHint(string id, float timeout)
@@ -141,18 +123,6 @@ namespace Raid.UI
             await Wait(() => world.View.reservoirSelectionRevision != revision && !ui.CommandPending, 8);
             Check(world.Team.tank.Count(item => FishRouteQuote.IsDraft(item)) == 1 && !world.FeedingRoute.active && !world.ProcessingRoute.active,
                 "adjustment saved one fish without dispatch");
-        }
-
-        async Awaitable PressDispatch(ShipConsoleKind kind)
-        {
-            await ApproachStation(kind);
-            var hardware = ui.PhysicalStation.dispatchButton;
-            int pushes = hardware.PressCount;
-            await ObserveStationHint(kind == ShipConsoleKind.Feed ? "17.switch" : "18.switch", 13);
-            Check(ui.QaClickReticle(), "physical click " + kind);
-            FishRouteState Route() => kind == ShipConsoleKind.Feed ? world.FeedingRoute : world.ProcessingRoute;
-            await Wait(() => hardware.PressCount > pushes && Route().active, 6);
-            Check(Route().total == 1, "only the selected fish entered " + kind);
         }
 
         async Awaitable StationsProof() => await ShipStationWalk();
