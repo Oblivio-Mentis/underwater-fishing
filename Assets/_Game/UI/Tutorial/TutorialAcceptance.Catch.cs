@@ -1,5 +1,6 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using Raid.Nereid;
+using System.Linq;
 using UnityEngine;
 
 namespace Raid.UI
@@ -9,17 +10,18 @@ namespace Raid.UI
         static readonly float[] bearings = { 0, 45, -45, 90, -90, 135, -135, 180 };
         MeshCollider reviewBed;
 
-        public FishActor AccessibleCandidate()
+        public FishActor AccessibleCandidate(bool small = false)
         {
             var tool = ui.Context.Harpoon;
-            if (!tool || !world.IsServerInitialized) return null;
+            if (!tool || !world.IsClientInitialized) return null;
             var coast = ProceduralReef.Active;
             reviewBed = coast && coast.ShowingCoast ? coast.Bed : FindAnyObjectByType<NereidReef>()?.BedFor(world.CurrentDepth);
             float best = float.PositiveInfinity;
             FishActor result = null;
-            foreach (var fish in FishActor.ServerSchool)
+            var school = world.ClientManager.Objects.Spawned.Values.Select(obj => obj.GetComponent<FishActor>());
+            foreach (var fish in school)
             {
-                if (!fish || fish.depthTier != world.CurrentDepth || !fish.AvailableForSoloCatch || !tool.CanStowCatch(fish)) continue;
+                if (!fish || (small && fish.cargoSize != 1) || fish.depthTier != world.CurrentDepth || !fish.AvailableForSoloCatch || !tool.CanStowCatch(fish)) continue;
                 float distance = (diver.transform.position - fish.transform.position).sqrMagnitude;
                 if (distance >= best || !AboveReviewFloor(fish.transform.position, .85f) || !TryCatchView(fish, 9f, out _)) continue;
                 best = distance;

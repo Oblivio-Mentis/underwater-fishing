@@ -5,17 +5,17 @@ namespace Raid.UI
 {
     internal sealed partial class TutorialAcceptance
     {
-        async Awaitable<FishActor> HookPracticeFish(HarpoonTool tool, FishLessonStage expected = FishLessonStage.GreenIntro)
+        async Awaitable<FishActor> HookPracticeFish(HarpoonTool tool, FishLessonStage expected = FishLessonStage.GreenIntro, bool small = false)
         {
             tool.SelectSlot(0);
             FishActor fish = null;
             float until = Time.realtimeSinceStartup + 40;
             while (!tool.HookedFish && Time.realtimeSinceStartup < until)
             {
-                fish = AccessibleCandidate();
+                fish = AccessibleCandidate(small);
                 if (fish && TryCatchView(fish, 4.8f, out var eye))
                 {
-                    diver.Teleport(eye - Vector3.up * .6f);
+                    await StageFleetPosition(eye - Vector3.up * .6f);
                     diver.LookAtConsole(fish.transform.position);
                     await Delay(.18f);
                     diver.LookAtConsole(fish.transform.position);
