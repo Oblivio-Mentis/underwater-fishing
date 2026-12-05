@@ -6,11 +6,13 @@ namespace Raid.UI
     {
         float observedHealth, damageHintUntil;
         bool guidedLowAir;
+        int observedPredator;
         float petInteractionUntil;
 
         void ResetContext()
         {
             observedHealth = -1;
+            observedPredator = 0;
             damageHintUntil = resultExpires = 0;
             previousShieldDefenses = -1;
             observedRaid = previousInterceptions = 0;
@@ -95,8 +97,15 @@ namespace Raid.UI
         TutorialHint PredatorEncounterHint()
         {
             if (Ctx.View?.r2Tutorial != true || !Ctx.View.firstFeedingClockStarted || Player.IsInside || !Ctx.Threats ||
-                !Ctx.Threats.TryGetPredatorThreat(Player, 0, out int id, out _, out _) ||
-                !Ctx.Threats.TryDefenseFight(id, out var animal) || !animal.ocean) return default;
+                !Ctx.Threats.TryGetPredatorThreat(Player, observedPredator, out int id, out _, out _) ||
+                !Ctx.Threats.TryDefenseFight(id, out var animal) || !animal.ocean)
+            {
+                observedPredator = 0;
+                return default;
+            }
+            observedPredator = id;
+            string key = "encounter." + animal.kind;
+            if (Done(key)) return default;
             string message = animal.kind switch
             {
                 DefenseSpecies.Rammer => "Таранщик атакует с разгона. Уходите в сторону.",
@@ -106,7 +115,7 @@ namespace Raid.UI
                 DefenseSpecies.Stalker => "Охотник кусает вблизи. Разорвите дистанцию.",
                 _ => null
             };
-            return message == null ? default : AttackerHint("encounter." + animal.kind, message, animal);
+            return message == null ? default : AttackerHint(key, message, animal, true, 2f);
         }
 
         TutorialHint CooperativeFishingHint()
