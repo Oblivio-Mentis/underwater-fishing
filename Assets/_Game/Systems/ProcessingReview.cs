@@ -132,7 +132,14 @@ namespace Raid
             Destroy(gameObject);
         }
 
-        void Write() => File.WriteAllText(Result, JsonUtility.ToJson(report, true));
+        void Write()
+        {
+            // The other player polls this file while this process publishes its next phase.
+            string temporary = Result + ".tmp";
+            File.WriteAllText(temporary, JsonUtility.ToJson(report, true));
+            if (File.Exists(Result)) File.Replace(temporary, Result, null);
+            else File.Move(temporary, Result);
+        }
         void Check(string name, bool pass)
         {
             if (!pass) throw new InvalidOperationException(name);
@@ -272,7 +279,12 @@ namespace Raid
             string path = Path.Combine(folder, reportFile);
             if (!File.Exists(path)) return false;
             Evidence peer;
-            try { peer = JsonUtility.FromJson<Evidence>(File.ReadAllText(path)); }
+            try
+            {
+                using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var reader = new StreamReader(file);
+                peer = JsonUtility.FromJson<Evidence>(reader.ReadToEnd());
+            }
             catch (IOException) { return false; }
             catch (ArgumentException) { return false; }
             if (peer?.status == "failed") throw new InvalidOperationException(peer.error);
