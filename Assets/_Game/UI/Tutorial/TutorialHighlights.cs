@@ -34,7 +34,7 @@ namespace Raid.UI
                 foreach (var t in stations) if (t) wanted.Add(t);
             var target = hint.WorldHighlight ? hint.WorldHighlight : hint.Target;
             if (target && !(target is RectTransform) && (hint.WorldHighlight || target.GetComponent<FishActor>() ||
-                target.GetComponent<ShipConsole>() || target.GetComponent<CargoDispatch>())) wanted.Add(target);
+                target.GetComponent<ShipConsole>() || target.GetComponent<CargoDispatch>() || target.GetComponent<Nereid.CargoBasket>())) wanted.Add(target);
             stale.Clear();
             foreach (var pair in outlines)
                 if (!pair.Key || !wanted.Contains(pair.Key)) stale.Add(pair.Key);

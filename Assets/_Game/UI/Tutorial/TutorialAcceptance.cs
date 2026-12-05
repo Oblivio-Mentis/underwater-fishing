@@ -48,6 +48,9 @@ namespace Raid.UI
                 Log("ready owner=" + diver.OwnerId + " players=" + ui.Context.Players.Count);
                 File.WriteAllText(Path.Combine(directory,"ready"), "ok");
                 if (mode=="tut02-ship" || mode=="tut02-fleet") await ShipOnboardingProof();
+                else if (mode=="tut02-duo") await GuidedDuoProof();
+                else if (mode=="tut02-checkpoints") await PersonalCheckpointProof();
+                else if (mode is "tut02-rejoin-host" or "tut02-rejoin-peer") await PersonalReconnectProof();
                 else if (mode=="tut02-observer") await ShipObserverProof();
                 else if (mode == "solo" || mode == "crew-fish") await Solo();
                 else if (mode == "crew" || mode == "porter") await Crew();

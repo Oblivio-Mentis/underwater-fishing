@@ -36,6 +36,7 @@ namespace Raid.UI
         string installationId;
         Camera eye;
         float nextPoll;
+        FishLessonStage lastFishStage;
         bool usingSteam, profileSelectedForSession;
         static readonly Unity.Profiling.ProfilerMarker updateCost = new("RAID.Tutorial.Update");
         TutorialHint desired;
@@ -161,10 +162,11 @@ namespace Raid.UI
             var hint = CriticalHint();
             if (hint.Id != null || Player.IsHypoxic || Player.IsTrapped || Player.AirReserveRemaining > 0 ||
                 (DiverMotor.PressureEnabled && Player.PressureStress >= Player.tuning.stressDanger)) return hint;
+            var fight=PracticeFightHint();
+            if (fight.Id is "fish.lesson.yellow" or "fish.lesson.red" or "fish.lesson.lost") return fight;
             hint = DefenseHint();
             if (hint.Id != null || TutorialDefenseInProgress) return hint;
-            hint = PracticeFightHint();
-            if (hint.Id!=null) return hint;
+            if (fight.Id!=null) return fight;
             if (MandatoryTour)
             {
                 if (!World.TutorialProfileReceived) return default;
@@ -182,7 +184,11 @@ namespace Raid.UI
                 hint = StationHint();
                 return hint.Id == null ? SituationalHint() : hint;
             }
-            if (!Done("06") && seaEnteredAt >= 0 && ReadyAge - seaEnteredAt < SwimDelay) return default;
+            if (Player.IsInside && Ctx.View.tank.Count>0)
+            {
+                hint=StationHint();
+                if (hint.Id!=null) return hint;
+            }
             hint = FishingHint();
             if (hint.Id == null) hint = StationHint();
             return hint.Id == null ? SituationalHint() : hint;
@@ -243,6 +249,9 @@ namespace Raid.UI
             bool presenting = gamePage && !ui.HasDialog && !ui.CheatsOpen && !owner.IsDead &&
                 !(Ctx.Session.lobby && Ctx.Session.lobby.OverlayActive);
             if (presenting) ReadyAge += Time.unscaledDeltaTime;
+            var fish=Ctx.Harpoon ? Ctx.Harpoon.HookedFish : null;
+            var stage=fish ? fish.LessonStage : FishLessonStage.None;
+            if (stage!=lastFishStage) { nextPoll=0; lastFishStage=stage; }
             if (Time.unscaledTime >= nextPoll)
             {
                 nextPoll = Time.unscaledTime + .12f;

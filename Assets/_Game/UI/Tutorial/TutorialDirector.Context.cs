@@ -87,7 +87,6 @@ namespace Raid.UI
                 Ctx.Threats.TryDefenseFight(nearest.RaidGripVisual, out var animalTarget))
                 return AttackerHint("Rescue.Predator", "Зацепите хищника гарпуном и тяните, чтобы освободить напарника.", animalTarget);
             if (!nearest.CanBeRescued) return default;
-            // Up close the regular rescue prompt already supplies the live binding and hold progress.
             string message = Ctx.RescueTarget == nearest && Ctx.RescueVisible
                 ? "Удерживайте {rescue}, чтобы спасти напарника." : "Подплывите к напарнику, чтобы помочь ему.";
             return Aim("Rescue.Crew", message, nearest.transform);
@@ -97,6 +96,25 @@ namespace Raid.UI
         {
             var tool = Ctx.Harpoon;
             var fish = tool ? tool.HookedFish : null;
+            if (!tool || Done("fish.crew") || Player.IsInside || Player.IsHelpless) return default;
+            if (!fish && tool.OwnsHarpoon && !tool.HandsFull && !tool.HasDefenseLine && !tool.HasBallLine && !tool.TetherActive)
+            {
+                FishActor nearest=null;
+                float squared=tool.FishingRange*tool.FishingRange;
+                var origin=Player.transform.position + Vector3.up*.6f;
+                foreach(var mate in Ctx.Players)
+                {
+                    if (!mate || mate==Player || mate.IsHelpless) continue;
+                    var target=mate.GetComponent<HarpoonTool>()?.HookedFish;
+                    if (!target || !target.RequiresPartner || target.HookCount!=1 || target.Mode<FishMode.Hooked ||
+                        target.Mode>FishMode.Tired) continue;
+                    float distance=(target.transform.position-origin).sqrMagnitude;
+                    if(distance>=squared || !ClearToFish(tool,origin,target)) continue;
+                    nearest=target;
+                    squared=distance;
+                }
+                if(nearest) return Aim("CoopFish.Join","Попадите гарпуном в ту же рыбу, чтобы помочь напарнику.",nearest.transform);
+            }
             if (!fish || !fish.RequiresPartner || fish.Mode < FishMode.Hooked || fish.Mode > FishMode.Tired) return default;
             if (fish.HookCount >= 2)
             {
