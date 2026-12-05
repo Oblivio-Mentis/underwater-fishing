@@ -147,6 +147,72 @@ namespace Raid.Tests
             Assert.AreNotEqual(previous, FishRouteQuote.ComputeSelection(new[]{fish}, CatchDestination.Process, 3));
         }
 
+        // Fixed server steps for a stock of ten identical fish. Sample the physically
+        // exposed reservoir at five possible attack times, separately from funds/fed food.
+        [TestCase(0, 0, 0)] [TestCase(0, 0, 4)]
+        [TestCase(1, 1, 0)] [TestCase(1, 1, 4)]
+        [TestCase(3, 3, 0)] [TestCase(3, 3, 4)]
+        public void MeasureTenCatchAllocation(int speed, int repair, int feedCount)
+        {
+            Rank(SkillLine.ProcessingSpeed, speed); Rank(SkillLine.ProcessorRepair, repair);
+            var tuning = UnityEngine.ScriptableObject.CreateInstance<ProgressionTuning>();
+            try
+            {
+                team.EnsureFeedingCycle(tuning, () => .5);
+                team.TickFeedingCycle(team.dayMaxTime, team.ReservoirFood(tuning), false, tuning, () => .5);
+                if (feedCount > 0) Assert.True(team.TryStartFeeding(team.ReservoirFood(tuning), tuning));
+                for (int i = 0; i < feedCount; i++)
+                {
+                    var food = team.tank[9-i];
+                    team.RemoveWaitingAssignment(food);
+                    food.destination = CatchDestination.Feed;
+                    food.dispatchCommitted = true;
+                    team.feedingFish.Add(food.id);
+                }
+                team.feedingRoute = new FishRouteState { active = feedCount > 0, feeding = true, total = feedCount };
+                int[] seconds = { 1, 15, 30, 60, 120 };
+                var exposed = new int[seconds.Length];
+                int clearedAt = 0;
+                for (int tick = 1; tick <= 40000; tick++)
+                {
+                    const float dt = .02f;
+                    team.launchCooldown = Math.Max(0, team.launchCooldown-dt);
+                    for (int lane = 0; lane < team.WorkingProcessorLanes; lane++)
+                    {
+                        team.AdvanceProcessor(lane, dt, team.ProcessingSeconds);
+                        if (team.processorLanes[lane].stage == ProcessorStage.Ready)
+                            Assert.True(team.SettleProcessor(lane, tuning, () => true, out _));
+                        team.LaunchProcessor(lane, tuning);
+                    }
+                    if (team.feedingRoute.active)
+                    {
+                        team.feedingRoute.elapsed = tick * dt;
+                        int index = team.feedingRoute.completed;
+                        if (team.feedingRoute.elapsed >= FishFlow.DeliverySeconds + FishFlow.LaunchAt(index))
+                        {
+                            Assert.True(team.Feed(team.feedingFish[index], tuning));
+                            team.feedingFish[index] = 0;
+                            if (++team.feedingRoute.completed == feedCount)
+                            { team.feedingRoute.active = false; team.feedingFish.Clear(); }
+                        }
+                    }
+                    if (clearedAt == 0 && team.tank.Count == 0) clearedAt = tick;
+                    if (tick % 50 == 0)
+                    {
+                        int sample = Array.IndexOf(seconds, tick / 50);
+                        if (sample >= 0) exposed[sample] = team.ReservoirCount;
+                    }
+                    if (clearedAt > 0 && tick >= 6000) break;
+                }
+                Assert.Greater(clearedAt, 0);
+                Assert.AreEqual(10-feedCount, team.biomass);
+                var outcome = team.EvaluateHunger(tuning, false).outcome;
+                Assert.AreEqual(feedCount == 0 ? FeedingOutcome.None : FeedingOutcome.Enough, outcome);
+                TestContext.WriteLine($"speed={speed} repair={repair} fed={feedCount} clearedSeconds={clearedAt*.02f:F2} exposed={string.Join(",",exposed)} outcome={outcome}");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(tuning); }
+        }
+
         [Serializable]
         class LegacyEnvelope { public string format, payload, sha256; }
 
