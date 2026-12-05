@@ -12,6 +12,8 @@ namespace Raid.UI
         readonly RectTransform area, arrow;
         readonly TutorialChevron chevron;
         readonly TMP_Text caption;
+        readonly Image backing;
+        readonly Sprite shadeSprite;
         readonly Material captionMaterial;
         readonly TutorialConfig config;
         readonly TutorialHighlights highlights = new();
@@ -57,6 +59,21 @@ namespace Raid.UI
             UiKit.Place(arrow, Vector2.one * .5f, Vector2.one * .5f, Vector2.zero, Vector2.one * config.arrowSize);
             chevron = arrow.gameObject.AddComponent<TutorialChevron>();
             chevron.raycastTarget = false;
+            backing=UiKit.Panel(area,"Тень под текстом",Color.white);
+            var shade=Resources.Load<Sprite>("UiOverhaul/SoftShade");
+            if (shade)
+            {
+                // Stretch the dark central region while keeping the existing soft edges
+                // the same thickness for a short label or a long wrapped sentence.
+                Rect rect=shade.rect;
+                float border=Mathf.Min(rect.width,rect.height)*.46f;
+                shadeSprite=Sprite.Create(shade.texture,rect,Vector2.one*.5f,shade.pixelsPerUnit,
+                    0,SpriteMeshType.FullRect,Vector4.one*border);
+                backing.sprite=shadeSprite;
+                backing.type=Image.Type.Sliced;
+                backing.pixelsPerUnitMultiplier=4;
+            }
+            backing.enabled=false;
             caption = UiKit.Label(area, "Подсказка", "", config.textSize, Color.white);
             caption.alignment = TextAlignmentOptions.Center;
             caption.fontSizeMin = Mathf.Min(config.textSize, 17);
@@ -123,7 +140,7 @@ namespace Raid.UI
                 bool urgent = Urgent(desired.Id);
                 group.alpha = urgent ? 0 : Mathf.MoveTowards(group.alpha, 0, step);
                 highlights.Draw(desired,0);
-                focus.Present(null,null,reducedMotion);
+                focus.Present(default,eye,reducedMotion);
                 VisibleTime = 0;
                 if (group.alpha > 0) return;
                 positioned = false;
@@ -144,7 +161,7 @@ namespace Raid.UI
             float inset = Mathf.Min(config.edgeInset, Mathf.Min(half.x, half.y) * .28f);
             Vector2 bounds = Vector2.Max(Vector2.one * 8, half - Vector2.one * inset);
             var textRect = caption.rectTransform;
-            float width=Mathf.Min(740,half.x*1.78f);
+            float width=Mathf.Min(800,half.x*1.72f);
             bool resized=lastWidth!=width;
             if (resized || textChanged)
             {
@@ -152,14 +169,24 @@ namespace Raid.UI
                 lastWidth=width;
             }
             UiKit.Place(textRect, Vector2.one * .5f, new Vector2(.5f,1),
-                new Vector2(centre.x, centre.y + half.y * .4f), new Vector2(width,textHeight));
+                new Vector2(centre.x, centre.y + half.y * .75f), new Vector2(width,textHeight));
+            if (textChanged || resized)
+            {
+                backing.enabled=shadeSprite && !string.IsNullOrEmpty(shown.Text);
+                float naturalWidth=caption.GetPreferredValues(caption.text,width,Mathf.Infinity).x;
+                backing.rectTransform.sizeDelta=new Vector2(Mathf.Min(naturalWidth,width)+62,textHeight+43);
+                backing.rectTransform.anchorMin=backing.rectTransform.anchorMax=Vector2.one*.5f;
+            }
+            backing.rectTransform.anchoredPosition=textRect.anchoredPosition+Vector2.down*(textHeight*.5f);
             if (textChanged || resized || caption.havePropertiesChanged) inline.Place();
             float cycle = Mathf.Cos(Time.unscaledTime * 2 * Mathf.PI / Mathf.Max(.5f,config.pulseSeconds));
             float pulse = reducedMotion ? .3f : .5f - .5f*cycle;
             highlights.Draw(shown,pulse);
             bool hudStep = shown.Id.Length == 3 && shown.Id[0]=='H' && shown.Id[1]=='0' && shown.Id[2] is >= '1' and <= '5';
-            focus.Present(hudStep ? shown.Target as RectTransform : null,shown.FocusEnd,reducedMotion);
-            arrow.localScale = Vector3.one * (reducedMotion ? 1f : 1f + .16f*pulse);
+            bool tourControl=shown.Target is RectTransform && (hudStep || shown.Id.StartsWith("tour.",System.StringComparison.Ordinal));
+            bool physicalControl=shown.SpotlightWorld || shown.Id is "tour.feed" or "tour.process";
+            focus.Present(tourControl || physicalControl ? shown : default,eye,reducedMotion);
+            arrow.localScale = Vector3.one * (reducedMotion ? 1f : 1f + .32f*pulse);
             bool hasArrow = Project(shown, eye, out var pixel, out bool behind);
             if (arrow.gameObject.activeSelf != hasArrow) arrow.gameObject.SetActive(hasArrow);
             if (!hasArrow) return;
@@ -177,8 +204,9 @@ namespace Raid.UI
             else
             {
                 Vector2 target = centre + delta;
-                dest = target + Vector2.up * (config.arrowSize * 1.35f);
-                if (dest.y > centre.y + bounds.y) dest.y = target.y - config.arrowSize * 1.35f;
+                float gap=Mathf.Min(config.arrowSize*.96f,half.y*.24f);
+                dest = target + Vector2.up * gap;
+                if (dest.y > centre.y + bounds.y) dest.y = target.y - gap;
                 direction = target - dest;
             }
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90;
@@ -187,14 +215,13 @@ namespace Raid.UI
             if (positioned && !reducedMotion) angle = Mathf.SmoothDampAngle(arrow.localEulerAngles.z, angle, ref headingSpeed, .11f, Mathf.Infinity, dt);
             arrow.localRotation = Quaternion.Euler(0,0,angle);
             positioned = true;
-            var c = Color.white;
-            c.a = reducedMotion ? .96f : .89f + .1f * Mathf.Cos(Time.unscaledTime * 2 * Mathf.PI / Mathf.Max(.5f,config.pulseSeconds));
-            chevron.canvasRenderer.SetAlpha(c.a);
+            chevron.canvasRenderer.SetAlpha(reducedMotion ? 1f : Mathf.Lerp(.57f,1f,pulse));
         }
         internal void Dispose()
         {
             highlights.Dispose();
             Object.Destroy(captionMaterial);
+            if (shadeSprite) Object.Destroy(shadeSprite);
             if (area) Object.Destroy(area.gameObject);
         }
     }
@@ -209,7 +236,7 @@ namespace Raid.UI
             for (int band = 0; band < 4; band++)
             {
                 float w = s * (.21f - band * .046f);
-                var tint = new Color32(255,255,255, (byte)(band == 3 ? 250 : 12 + band * 11));
+                var tint = new Color32(255,255,255, (byte)(band == 3 ? 255 : 22 + band * 22));
                 int start = vh.currentVertCount;
                 for (int j = -1; j <= 1; j++)
                 {

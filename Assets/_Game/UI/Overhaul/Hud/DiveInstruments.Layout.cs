@@ -131,7 +131,12 @@ namespace Raid.UI
             Type(urgentValue,31,FontWeight.Bold,TextAlignmentOptions.MidlineRight,UiTheme.Amber);
             urgentCaption.overflowMode=urgentValue.overflowMode=TextOverflowModes.Overflow;
             At(urgentIcon.rectTransform,Vector2.one,Vector2.one,-123,-32,26,26);
-            cycle.Find("Shade").gameObject.SetActive(false);
+            var cycleShade=cycle.Find("Shade").GetComponent<Image>();
+            cycleShade.gameObject.SetActive(true);
+            cycleShade.raycastTarget=false;
+            cycleShade.color=Color.white;
+            At(cycleShade.rectTransform,Vector2.one,Center,7,-24,650,430);
+            cycleShade.transform.SetAsFirstSibling();
             // The wave presentation keeps its authored dimensions when its compact parent changes.
             InitializeDefenseReadout();
         }

@@ -56,9 +56,19 @@ namespace Raid.UI
                     var upper=RectTransformUtility.WorldToScreenPoint(null,(corners[1]+corners[2])*.5f);
                     var lower=RectTransformUtility.WorldToScreenPoint(null,(corners[0]+corners[3])*.5f);
                     var safe=Screen.safeArea;
-                    Check(Mathf.Abs((upper.y-safe.yMin)/safe.height-.70f)<.015f &&
-                        Mathf.Abs(upper.x-safe.center.x)<2 && lower.y>safe.center.y,"wrapped caption clears crosshair and starts at 30% of safe height");
-                    Check(display.PromptOffset>=rect.rect.height,"control block reserves the real caption height");
+                    Check(Mathf.Abs((upper.y-safe.yMin)/safe.height-.875f)<.015f &&
+                        Mathf.Abs(upper.x-safe.center.x)<2 && lower.y>safe.center.y,"caption begins one eighth of the way down the safe area");
+                    var controls=new HudHint(DiveInstruments.Mark.Spear,
+                        new(HudInputGlyph.Control.Left,"Выстрелить"),new(HudInputGlyph.Control.Right,"Прицелиться"),
+                        new(HudInputGlyph.Control.Q,"Выбросить"));
+                    ui.hud.prompts.Show(controls,true);
+                    Canvas.ForceUpdateCanvases();
+                    var slots=ui.hud.instruments.hotbar;
+                    var slotsTop=RectTransformUtility.WorldToScreenPoint(null,slots.TransformPoint(new Vector3(slots.rect.center.x,slots.rect.yMax,0)));
+                    ui.hud.prompts.Root.GetWorldCorners(corners);
+                    var controlsBase=RectTransformUtility.WorldToScreenPoint(null,(corners[0]+corners[3])*.5f);
+                    Check(Mathf.Abs(controlsBase.x-slotsTop.x)<2 && controlsBase.y>slotsTop.y &&
+                        controlsBase.y-slotsTop.y<safe.height*.035f,"ordinary controls centred immediately above inventory");
                     Photo($"layout-{size.x}x{size.y}");
                 }
                 var fire=ui.Context.Harpoon.FireBinding;

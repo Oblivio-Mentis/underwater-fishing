@@ -11,16 +11,16 @@ namespace Raid.UI
         CanvasGroup vitalOpacity;
         bool limited, tourVitals, tourFeeding, receivedHudState;
 
-        void TutorialVisibility()
+        void TutorialVisibility(UiContext context)
         {
             var tutorial = UiRoot.Instance.Tutorial;
             limited = tutorial && tutorial.ConcealInstruments;
-            tourVitals = !limited || tutorial.ShowTourVitals;
-            tourFeeding = !limited || tutorial.ShowTourFeeding;
+            tourVitals = context.View != null && (!tutorial || tutorial.ShowTourVitals);
+            tourFeeding = context.View?.firstFeedingClockStarted == true;
             if (!receivedHudState && !limited)
             {
-                vitalOpacity.alpha=1;
-                tutorialCycleOpacity=1;
+                vitalOpacity.alpha=tourVitals?1:0;
+                tutorialCycleOpacity=tourFeeding?1:0;
             }
             receivedHudState=true;
             if (!tourVitals) vitalOpacity.alpha = 0;

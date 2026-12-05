@@ -92,7 +92,7 @@ namespace Raid.UI
             var local = context.Player;
             var diver = local.Spectating != null ? local.Spectating : local;
             if (diver != local) air = Mathf.Clamp01(diver.Oxygen / diver.AirCapacity);
-            TutorialVisibility();
+            TutorialVisibility(context);
             RefreshCrew(context, local);
             RefreshVitals(diver, air);
             RefreshHotbar(context, local, diver);

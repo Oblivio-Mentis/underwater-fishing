@@ -24,9 +24,8 @@ namespace Raid.UI
         DiverMotor owner;
         Camera eye;
         HudHint current;
-        bool wanted, locked, dirtyBinding=true;
-        float phase, width, divider, halfHeight, tutorialOffset;
-        internal float OccupiedHeight => (2*halfHeight+7)*HudEdgePanel.ReadableScale(canvas);
+        bool wanted, locked, above, dirtyBinding=true;
+        float phase, width, divider, halfHeight;
         Key shownKey;
         InputAction shownAction;
         string shownTitle;
@@ -136,14 +135,13 @@ namespace Raid.UI
             if(same && hint.anchor)hint.point=current.point;
             current=hint;
             wanted=true;
-            var binding=control.action??hint.inputAction;
-            if(shownTitle!=label || shownKey!=control.key || locked!=unavailable || shownAction!=binding || dirtyBinding)
+            if(shownTitle!=label || shownKey!=control.key || locked!=unavailable || shownAction!=hint.inputAction || dirtyBinding)
             {
                 shownTitle=label;
                 shownKey=control.key;
-                shownAction=binding;
+                shownAction=hint.inputAction;
                 locked=unavailable;
-                Layout(label,KeyName(control.key,binding));
+                Layout(label,KeyName(control.key,hint.inputAction));
                 dirtyBinding=false;
             }
         }
@@ -216,22 +214,27 @@ namespace Raid.UI
             var area=safe.rect;
             float scale=HudEdgePanel.ReadableScale(canvas);
             panel.localScale=new Vector3(scale,scale,1);
-            float availableWidth = area.width - 2*style.safeMargin;
-            scale = Mathf.Min(scale, availableWidth/Mathf.Max(width,1));
-            panel.localScale=new Vector3(scale,scale,1);
-            float target=app.Tutorial ? app.Tutorial.PromptOffset : 0;
-            tutorialOffset=Mathf.Lerp(tutorialOffset,target,1-Mathf.Exp(-Time.unscaledDeltaTime*18));
-            float x=area.center.x - width*scale*.5f;
-            float y=area.yMin + area.height*.7f - tutorialOffset - halfHeight*scale;
-            panel.anchoredPosition=new Vector2(x,y)-area.center;
-            var min=new Vector2(-9,-halfHeight-9);
-            var max=new Vector2(width+9,halfHeight+9);
+            var centre=eye.pixelRect.center;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(safe,centre,eventCamera,out var reticle);
+            float x=Mathf.Clamp(reticle.x+style.offset.x*scale,area.xMin+style.safeMargin*scale,area.xMax-(width+style.safeMargin)*scale);
+            float baseY=reticle.y+style.offset.y*scale;
+            if(marker.x>x-12*scale && marker.x<x+(width+12)*scale)
+            {
+                float distance=Mathf.Abs(marker.y-baseY)/scale;
+                if(distance<halfHeight+9)above=true;
+                else if(distance>halfHeight+37)above=false;
+            }
+            else above=false;
+            float y=Mathf.Clamp(above?reticle.y-style.offset.y*scale:baseY,area.yMin+(halfHeight+10)*scale,area.yMax-(halfHeight+10)*scale);
+            var origin=new Vector2(x,y);
+            panel.anchoredPosition=origin-area.center;
+            var point=(marker-origin)/scale;
+            var min=Vector2.Min(point-Vector2.one*12,new Vector2(-36,-halfHeight-9));
+            var max=Vector2.Max(point+Vector2.one*12,new Vector2(width+9,halfHeight+9));
             var bounds=new Vector4(min.x,min.y,max.x,max.y);
-            // The context block shares the tutorial anchor. A leader stretching across
-            // the reticle would obscure the target and the tutorial chevron.
-            var anchor=Vector4.zero;
+            var anchor=new Vector4(point.x,point.y,0,(marker-reticle).sqrMagnitude>36*scale*scale?1:0);
             float hold=current.cargoProgress?app.CargoHoldProgress:current.progress;
-            var state=new Vector4(phase,locked?1:0,wanted?hold:0,1);
+            var state=new Vector4(phase,locked?1:0,wanted?hold:0,0);
             if(bounds!=previousBounds)
             {
                 Place(outline,min.x,min.y,max.x-min.x,max.y-min.y);

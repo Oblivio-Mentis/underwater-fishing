@@ -17,8 +17,7 @@ namespace Raid.UI
         public TMP_Text cargoCount, cargoPhase, scanMarker;
         public Image cargoBar, cageHold;
         InteractionPrompt spatial;
-        bool centeredCargoHold;
-        internal bool SpatialCargoHold => centeredCargoHold || (spatial && spatial.ShowsCargo);
+        internal bool SpatialCargoHold => spatial && spatial.ShowsCargo;
         internal bool ShowsActionOn(Transform target) => spatial && spatial.ShowsActionOn(target);
         int lastSlot = -1;
         bool lastInside;
@@ -76,36 +75,24 @@ namespace Raid.UI
         internal void RefreshPrompt(UiContext context, ShipConsole monitor)
         {
             var hint = context.Player.IsDead ? default : monitor ? UiText.MonitorActions(monitor) : UiText.ContextAction(context);
-            bool hadSpatial = hint.spatial;
-            if (App.Tutorial) App.Tutorial.FilterControlHints(ref hint);
-            float afterSpatial = 0;
-            centeredCargoHold=false;
-            bool hasRow = hint.first.label!=null || hint.second.label!=null || hint.third.label!=null;
-            if (hadSpatial && (hasRow || hint.note!=null))
+            // The object callout owns the first spatial action and its hold/lock state.
+            // Other controls belong above the inventory with the ordinary action list.
+            spatial.Present(hint);
+            if (hint.spatial)
             {
-                spatial.Present(hint);
-                if (spatial.gameObject.activeSelf)
+                if (!spatial.gameObject.activeSelf) hint=default;
+                else
                 {
-                    afterSpatial = spatial.OccupiedHeight;
-                    // The physical prompt presents the first available control or its lock reason.
                     if (hint.first.label!=null) hint.first=default;
                     else if (hint.second.label!=null) hint.second=default;
                     else if (hint.third.label!=null) hint.third=default;
                     else hint.note=null;
                     hint.progress=0;
+                    hint.inputAction=null;
                 }
             }
-            else
-            {
-                if (hadSpatial) spatial.Clear(); else spatial.Present(default);
-                if (hint.cargoProgress)
-                {
-                    hint.progress=App.CargoHoldProgress;
-                    centeredCargoHold=App.CanPresentInteraction;
-                }
-            }
-            prompts.Show(hint, !monitor && !UiInputGate.Modal && (!hint.idle || Time.unscaledTime < idleUntil) &&
-                (!hadSpatial || App.CanPresentInteraction) && (hadSpatial || !spatial.gameObject.activeSelf), afterSpatial);
+            if (App.Tutorial) App.Tutorial.FilterControlHints(ref hint);
+            prompts.Show(hint, !monitor && !UiInputGate.Modal && (!hint.idle || Time.unscaledTime < idleUntil));
             Active(reticle, !context.Player.IsDead && !UiInputGate.Modal);
             reticle.ContextColor = hint.caution ? UiTheme.Amber : context.AimedConsole != null || context.AimedFish != null ? UiTheme.Cyan : UiTheme.Text;
         }

@@ -17,7 +17,7 @@ MonoBehaviour:
   informationSeconds: 4
   fadeSeconds: 0.28
   pulseSeconds: 1.8
-  arrowSize: 46
+  arrowSize: 72
   textSize: 23
   edgeInset: 64
   hints:

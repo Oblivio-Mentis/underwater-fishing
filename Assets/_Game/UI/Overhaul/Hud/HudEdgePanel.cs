@@ -70,7 +70,6 @@ namespace Raid.UI
         public RectTransform[] rows;
         Canvas canvas;
 
-        float offset, goalOffset;
         readonly float[] keyWidths = new float[3];
 
         public void Initialize()
@@ -84,7 +83,7 @@ namespace Raid.UI
             note.alignment = TextAlignmentOptions.MidlineLeft;
         }
 
-        internal void Show(HudHint hint, bool visible, float afterSpatial = 0)
+        internal void Show(HudHint hint, bool visible)
         {
             visible &= !hint.Empty;
             Active(this, visible);
@@ -92,7 +91,7 @@ namespace Raid.UI
 
             float scale = ReadableScale(canvas);
             Root.localScale = Vector3.one * scale;
-            float width = Mathf.Clamp(safe.rect.width * .39f / scale, 202, 342);
+            float maxWidth=Mathf.Min(440,safe.rect.width*.88f/scale);
             float column = 0;
             for (int i = 0; i < rows.Length; i++)
             {
@@ -106,6 +105,11 @@ namespace Raid.UI
                 Set(labels[i], binding.label);
             }
 
+            float contentWidth=string.IsNullOrEmpty(hint.note) ? 0 : note.GetPreferredValues(hint.note).x;
+            for (int i=0;i<rows.Length;i++)
+                if (rows[i].gameObject.activeSelf)
+                    contentWidth=Mathf.Max(contentWidth,labels[i].GetPreferredValues(labels[i].text).x+(keyWidths[i]>0?column+9:0));
+            float width=Mathf.Min(maxWidth,Mathf.Max(132,Mathf.Ceil(contentWidth)+60));
             AtTop(symbol.rectTransform, 8, -9, 28, 28);
             symbol.sprite = DiveInstruments.Art(hint.symbol);
             symbol.color = hint.caution ? UiTheme.Amber : UiTheme.Cyan;
@@ -138,16 +142,11 @@ namespace Raid.UI
             }
 
             float heightTotal = Mathf.Max(30, top + 7);
-            goalOffset = afterSpatial;
-            UiKit.Place(Root,new Vector2(.5f,.7f),new Vector2(.5f,1),
-                new Vector2(0,-offset),new Vector2(width,heightTotal));
-        }
-
-        void LateUpdate()
-        {
-            float target = goalOffset + (App.Tutorial ? App.Tutorial.PromptOffset : 0f);
-            offset = Mathf.Lerp(offset,target,1 - Mathf.Exp(-Time.unscaledDeltaTime*18));
-            Root.anchoredPosition = new Vector2(0,-offset);
+            var hotbar=App.hud.instruments.hotbar;
+            var topEdge=hotbar.TransformPoint(new Vector3(hotbar.rect.center.x,hotbar.rect.yMax,0));
+            float aboveSlots=safe.InverseTransformPoint(topEdge).y-safe.rect.yMin+9;
+            var bottomCentre=new Vector2(.5f,0);
+            UiKit.Place(Root,bottomCentre,bottomCentre,new Vector2(0,aboveSlots),new Vector2(width,heightTotal));
         }
 
         static float FitText(TMP_Text text, float x, float y, float width, float minimumHeight)
