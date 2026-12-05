@@ -1,6 +1,7 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Linq;
 using FishNet.Connection;
 using FishNet.Object;
@@ -75,24 +76,45 @@ namespace Raid.UI
             diver.LookAtConsole(diver.transform.position+Vector3.up*3);
         }
 
-        async Awaitable R2FleetProof()
+        async Awaitable FleetCheckpoint(string label)
         {
-            fleetIndex = int.Parse(Arg("-tut-index"));
-            fleetSize = int.Parse(Arg("-tut-count"));
-            fleetShared = Arg("-tut-shared");
-            Check(fleetSize is >=2 and <=4 && fleetIndex>=0 && fleetIndex<fleetSize &&
-                (fleetIndex==0)==world.IsServerInitialized,"unique LAN host and valid participant slot");
-            Directory.CreateDirectory(fleetShared);
-            QualitySettings.vSyncCount=0;
-            Application.targetFrameRate=30;
-            await Wait(()=>world.TutorialProfileReceived && ui.Context.Players.Count==fleetSize,150);
-            var chamber=NereidAirlock.Active;
-            float initialElapsed=world.View.dayElapsed;
-            Check(world.View.r2Tutorial && !world.View.shipOnboardingReleased && !world.View.firstFeedingClockStarted,
-                "fresh crew sees locked first campaign and inactive hunger");
-            await FleetPark();
-            await FleetBarrier("present");
+            if (world.IsServerInitialized)
+            {
+                string target=Path.Combine(fleetShared,label+".json");
+                File.Copy(Arg("-raid-save"),target);
+                FleetSignal(label+"-saved");
+            }
+            await FleetWait(label+"-saved",0,15);
+        }
 
+        // Personal receipts survive reconnect. A fish still in the shared cage or
+        // pocket is reused. A missing physical catch must be replaced by real fishing.
+        async Awaitable<long[]> FleetRemainingCatches()
+        {
+            var profile=world.LocalProgress;
+            int missing=2-(profile.firstDiveDeliveredIds?.Count ?? 0);
+            if (missing<=0) return Array.Empty<long>();
+            if (!ui.Tutorial.Done("fish.solo")) return await R2CatchPairProof();
+            var tool=ui.Context.Harpoon;
+            var ids=new List<long>();
+            foreach (long id in profile.firstDiveCatchIds)
+            {
+                if (ids.Count==missing) break;
+                if (tool.FindCatchSlot(id)>=0 || world.View.cargo.Exists(f=>f.id==id)) ids.Add(id);
+            }
+            while (ids.Count<missing)
+            {
+                var fish=await HookPracticeFish(tool,FishLessonStage.None,true);
+                long id=fish.CargoId;
+                await FinishOrdinaryCatch(tool,fish);
+                await Wait(()=>profile.firstDiveCatchIds.Contains(id),8);
+                ids.Add(id);
+            }
+            return ids.ToArray();
+        }
+
+        async Awaitable FleetStartPanels(NereidAirlock chamber)
+        {
             if (fleetIndex==fleetSize-1) await FleetWait("start-last",0);
             await ShipStationWalk();
             await FleetPark();
@@ -112,71 +134,108 @@ namespace Raid.UI
             await Wait(()=>ui.Tutorial.Done("tour.hud"),40);
             Photo("r2-local-vitals");
             await FleetBarrier("vitals");
-            await StageFleetPosition(FleetPassage(chamber,true,true));
-            await FleetBarrier("in-chamber");
-            if (world.IsServerInitialized) await CycleAirlock(chamber,true);
-            await Wait(()=>world.Airlock.Phase==AirlockPhase.OuterOpen,45);
-            await StageFleetPosition(FleetPassage(chamber,true,true));
-            await Delay(.5f);
-            await StageFleetPosition(FleetPassage(chamber,true,false));
-            await Wait(()=>ui.Tutorial.Done("practice.exit"),12);
-            await FleetBarrier("first-sea");
+        }
 
-            // The first player can fish while the others independently remain at zero.
+        async Awaitable FleetShipFirstStock(NereidAirlock chamber,bool resume,float initialElapsed)
+        {
+            bool ashore=ui.Tutorial.Done("practice.return");
+            if (!ashore) FleetSignal("active-angler");
+            await FleetBarrier("first-crew");
+            int operatorSlot=Enumerable.Range(0,fleetSize).First(i=>File.Exists(FleetFile("active-angler",i)));
+            if (!ashore) await StageFleetPosition(FleetPassage(chamber,true,true));
+            await FleetBarrier("in-chamber");
+            if (fleetIndex==operatorSlot) await CycleAirlock(chamber,true);
+            await Wait(()=>world.Airlock.Phase==AirlockPhase.OuterOpen,45);
+            if (!ashore)
+            {
+                await StageFleetPosition(FleetPassage(chamber,true,true));
+                await Delay(.5f);
+                await StageFleetPosition(FleetPassage(chamber,true,false));
+                await Wait(()=>ui.Tutorial.Done("practice.exit"),12);
+            }
+            await FleetBarrier("first-sea");
+            if (!resume) await FleetCheckpoint("first-sea");
             await FleetTurn("caught");
-            Check(!ui.Tutorial.Done("practice.catch2"),"another angler did not credit this owner");
-            long[] catches = await R2CatchPairProof();
-            Check(catches.Length==2 && catches[0]!=catches[1],"B05 two genuinely landed IDs for this owner");
-            await StageFleetPosition(FleetPassage(chamber,true,false));
+            if (!resume) Check(!ui.Tutorial.Done("practice.catch2"),"another angler did not credit this owner");
+            long[] catches=resume ? await FleetRemainingCatches() : await R2CatchPairProof();
+            Check(catches.Distinct().Count()==catches.Length && ui.Tutorial.Done("practice.catch2"),
+                "B05 two genuinely landed IDs for this owner");
+            if (!ashore) await StageFleetPosition(FleetPassage(chamber,true,false));
             FleetSignal("caught");
             await FleetWait("caught",fleetSize-1);
             await FleetTurn("loaded");
             foreach (long id in catches) await R2LoadFishProof(id);
-            await StageFleetPosition(FleetPassage(chamber,true,false));
+            if (!ashore) await StageFleetPosition(FleetPassage(chamber,true,false));
             FleetSignal("loaded");
             await FleetBarrier("cargo-ready");
-            if (world.IsServerInitialized)
+            if (fleetIndex==operatorSlot)
             {
-                Check(world.Team.cargo.Count==2*fleetSize && world.Team.tank.Count==0,
+                if (!resume) Check(world.View.cargo.Count==2*fleetSize && world.View.tank.Count==0,
                     "B09 one genuinely mixed shared cage, no stock credited in advance");
-                await R2DispatchProof();
+                if (world.View.cargo.Count>0) await R2DispatchProof();
             }
             await R2WaitForFirstDelivery();
-            await Wait(()=>world.View.tank.Count==2*fleetSize,45);
+            await Wait(()=>world.View.tank.Count>=2*fleetSize,45);
             Check(world.View.dayElapsed==initialElapsed && !world.View.firstFeedingClockStarted,
                 "B11 entire first shared trip leaves hunger frozen");
-            await StageFleetPosition(FleetPassage(chamber,true,true));
+            if (!ashore) await StageFleetPosition(FleetPassage(chamber,true,true));
             await FleetBarrier("return-chamber");
-            if (world.IsServerInitialized) await CycleAirlock(chamber,false);
+            if (fleetIndex==operatorSlot) await CycleAirlock(chamber,false);
             await Wait(()=>world.Airlock.Phase==AirlockPhase.InnerOpen,45);
-            await StageFleetPosition(FleetPassage(chamber,false,false));
+            if (!ashore) await StageFleetPosition(FleetPassage(chamber,false,false));
             await Wait(()=>ui.Tutorial.Done("practice.return"),12);
             await FleetPark();
+        }
+
+        async Awaitable R2FleetProof()
+        {
+            fleetIndex = int.Parse(Arg("-tut-index"));
+            fleetSize = int.Parse(Arg("-tut-count"));
+            fleetShared = Arg("-tut-shared");
+            Check(fleetSize is >=2 and <=4 && fleetIndex>=0 && fleetIndex<fleetSize &&
+                (fleetIndex==0)==world.IsServerInitialized,"unique LAN host and valid participant slot");
+            Directory.CreateDirectory(fleetShared);
+            QualitySettings.vSyncCount=0;
+            Application.targetFrameRate=30;
+            await Wait(()=>world.TutorialProfileReceived && ui.Context.Players.Count==fleetSize,150);
+            var chamber=NereidAirlock.Active;
+            float initialElapsed=world.View.dayElapsed;
+            bool resume=Arg("-tut-resume")!=null;
+            Check(world.View.r2Tutorial && !world.View.firstFeedingClockStarted &&
+                (resume ? ui.Tutorial.Done("practice.exit") : !world.View.shipOnboardingReleased),
+                resume ? "restored the real personal first-exit receipt" : "fresh crew sees locked first campaign and inactive hunger");
+            await FleetPark();
+            await FleetBarrier("present");
+            if (!resume) await FleetStartPanels(chamber);
+            if (!world.View.tutorialStockReady) await FleetShipFirstStock(chamber,resume,initialElapsed);
             await Wait(()=>ui.Tutorial.Done("H.Stock"),30);
-            Check(world.View.ReservoirCount==2*fleetSize && world.View.ReservoirCapacity(world.progression)==24,
-                "C03 each real catch occupies a place in the shared starting reservoir");
+            Check((resume ? world.View.ReservoirCount>=fleetSize : world.View.ReservoirCount==2*fleetSize) &&
+                world.View.ReservoirCapacity(world.progression)==24,"C03 genuine shared starting reservoir stock");
             Photo("r2-stock-"+world.View.ReservoirCount);
             await FleetBarrier("stock-read");
-
+            await FleetCheckpoint("first-stock");
             await FleetTurn("planned");
-            long selected = await R2PlanOneProof();
+            long selected = ui.Tutorial.Done("practice.process") ? 0 : await R2PlanOneProof();
             await FleetPark();
             FleetSignal("planned");
             await FleetWait("planned",fleetSize-1);
             if (world.IsServerInitialized)
             {
-                var ids=DiverMotor.ServerDivers.Where(p=>p && p.gameObject.scene==diver.gameObject.scene)
-                    .Select(p=>world.Team.Player(world.ProgressKey(p)).reservoirDraft.Single()).ToArray();
-                Check(ids.Length==fleetSize && ids.Distinct().Count()==fleetSize && !world.ProcessingRoute.active,
-                    "C07–C08 each personal selection reserves a distinct real catch without starting the processor");
+                var operators=DiverMotor.ServerDivers.Where(p=>p && p.gameObject.scene==diver.gameObject.scene)
+                    .Select(p=>world.Team.Player(world.ProgressKey(p))).ToArray();
+                var current=operators.Where(p=>!p.tutorialSteps.Contains("practice.process")).ToArray();
+                var ids=current.Select(p=>p.reservoirDraft.Single()).ToArray();
+                Check(operators.Length==fleetSize && ids.Distinct().Count()==current.Length && (resume || !world.ProcessingRoute.active),
+                    "C07–C08 each outstanding personal selection reserves a distinct real catch");
                 FleetSignal("claims-checked");
             }
             await FleetWait("claims-checked",0);
             await FleetTurn("confirmed");
-            await R2DispatchOneProof(selected);
+            if (selected!=0) await R2DispatchOneProof(selected);
+            else if (!ui.Tutorial.Done("tour.pipe")) await ApproachStation(ShipConsoleKind.Process);
             await Wait(()=>ui.Tutorial.Done("tour.pipe"),85);
             Photo("r2-personal-processing");
-            if (fleetIndex<fleetSize-1)
+            if (!resume && fleetIndex<fleetSize-1)
                 Check(!world.View.tutorialProcessingReleased && !world.View.firstFeedingClockStarted,
                     "C13 own pipe lesson cannot release a teammate's processor barrier");
             await FleetPark();
