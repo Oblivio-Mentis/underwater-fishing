@@ -86,12 +86,10 @@ namespace Raid.UI
                 await StageFleetPosition(control.Frame.TransformPoint(offset));
                 diver.LookAtConsole(control.Frame.position);
                 await Delay(.45f);
-                if (!CargoDispatch.CanLoad(world, diver)) continue;
-                if (CargoDispatch.TryLoadAim(world, diver, out var direction))
-                {
-                    tool.RequestCargoBatch(direction);
-                    break;
-                }
+                if (!CargoDispatch.TryLoadAim(world,diver,out _) || !tool.FishLoadTarget(out _,out _)) continue;
+                ui.QaHoldCargo(1.25f);
+                await Delay(1.4f);
+                if (tool.FindCatchSlot(id) < 0 || world.View.cargo.Exists(item=>item.id==id)) break;
             }
             await Wait(() => world.View.cargo.Exists(item => item.id == id) && tool.FindCatchSlot(id) < 0, 8);
             Check(!world.View.deliveredIds.Contains(id), "actual basket contents are in transit only after a dispatch");
@@ -107,10 +105,10 @@ namespace Raid.UI
                 await StageFleetPosition(control.transform.position + control.Frame.TransformDirection(offset));
                 diver.LookAtConsole(control.transform.position);
                 await Delay(.45f);
-                if (!CargoDispatch.CanUse(diver)) continue;
+                ui.QaPointAtMonitor();
+                if (ui.CargoButton != control || CargoDispatch.Aimed(diver,diver.GetComponentInChildren<Camera>()) != control) continue;
                 Photo("R2-cage-button");
-                world.Command(WorldAction.Hoist, 0);
-                break;
+                if (ui.QaClickReticle()) break;
             }
             await Wait(() => world.View.hoistPhase != HoistPhase.Loading, 8);
         }

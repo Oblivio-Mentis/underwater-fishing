@@ -25,10 +25,10 @@ namespace Raid.UI
             await Wait(() =>
             {
                 diver.LookAtConsole(point);
-                bool monitor = ui.QaPointAtMonitor();
-                return ShipConsole.CanUseKind(diver, kind) && (station.IsMonitor
-                    ? monitor && ui.Context.SelectedConsole == station
-                    : ui.Page == UiPage.None && ui.PhysicalStation == station);
+                ui.QaPointAtMonitor();
+                return ui.PhysicalStation == station && (station.IsMonitor
+                    ? ui.Context.SelectedConsole == station && ui.Page == (kind == ShipConsoleKind.SkillTree ? UiPage.SkillTree : UiPage.Terminal)
+                    : ui.Page == UiPage.None);
             }, 10);
             await Delay(.3f);
         }
@@ -55,7 +55,7 @@ namespace Raid.UI
                     diver.LookAtConsole(target);
                     var screen = eye.WorldToScreenPoint(target);
                     bool centered = screen.z > 0 && Vector2.Distance((Vector2)screen, eye.pixelRect.center) <= 2;
-                    if (!centered || ui.ReticleControl != control.name || !ShipConsole.CanUseKind(diver, ShipConsoleKind.SkillTree))
+                    if (!centered || ui.ReticleControl != control.name || ui.PhysicalStation?.kind != ShipConsoleKind.SkillTree)
                         settledSince = -1;
                     else if (settledSince < 0) settledSince = Time.unscaledTime;
                     return settledSince >= 0 && Time.unscaledTime - settledSince >= .35f;
@@ -189,7 +189,8 @@ namespace Raid.UI
             await ApproachStation(ShipConsoleKind.Process);
             await ObserveStationHint("practice.send",8);
             Check(ui.QaClickReticle(),"C09 physical processing button accepted click");
-            await Wait(()=>ui.Tutorial.Done("practice.process") && world.ProcessingRoute.active,8);
+            await Wait(()=>ui.Tutorial.Done("practice.process") && world.ProcessingRoute.active &&
+                world.View.tank.Exists(f=>f.id==catchId && f.dispatchCommitted),10);
             Check(world.View.tank.Exists(f=>f.id==catchId && f.dispatchCommitted) &&
                 !world.View.firstFeedingClockStarted,"C10–C12 real one-fish batch; no payment or second dive required");
         }

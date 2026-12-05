@@ -275,13 +275,21 @@ namespace Raid.UI
             var station = toSea ? new Vector3(6.69f,1,-1.62f) : new Vector3(2.31f,1,1.60f);
             var target = pad.GetComponent<Collider>().bounds.center;
             await StageFleetPosition(chamber.transform.TransformPoint(station));
+            // Owner look comes from the live camera. The authoritative pitch/yaw
+            // against which the press is validated exists only on the server.
+            float retryAt = 0;
             await Wait(() =>
             {
+                if (world.Airlock.Busy) return true;
                 diver.LookAtConsole(target);
-                return AirlockPad.Aimed(diver, camera) == pad && chamber.ValidatePress(diver, pad.Id, camera.transform.forward, out _);
-            }, 6);
-            pad.Press(diver);
-            await Wait(() => world.Airlock.Busy, 4);
+                ui.QaPointAtMonitor();
+                if (ui.AimedPad == pad && AirlockPad.Aimed(diver,camera) == pad && Time.unscaledTime >= retryAt)
+                {
+                    ui.QaClickReticle();
+                    retryAt = Time.unscaledTime + .45f;
+                }
+                return world.Airlock.Busy;
+            }, 12);
             await Delay(.5f);
             Check(ui.Tutorial.VisibleId != (toSea ? "02" : "10"), "busy airlock does not request another button press");
             await Wait(() => world.Airlock.Phase == (toSea ? AirlockPhase.OuterOpen : AirlockPhase.InnerOpen), 28);
