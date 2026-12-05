@@ -160,32 +160,33 @@ namespace Raid.UI
             float inset = Mathf.Min(config.edgeInset, Mathf.Min(half.x, half.y) * .28f);
             Vector2 bounds = Vector2.Max(Vector2.one * 8, half - Vector2.one * inset);
             var textRect = caption.rectTransform;
-            float width=Mathf.Min(800,half.x*1.72f);
+            float width=Mathf.Min(800,half.x*1.20f);
             bool resized=lastWidth!=width;
             if (resized || textChanged)
             {
                 textHeight=Mathf.Max(30,Mathf.Ceil(caption.GetPreferredValues(caption.text,width,Mathf.Infinity).y)+7);
                 lastWidth=width;
             }
-            UiKit.Place(textRect, Vector2.one * .5f, new Vector2(.5f,1),
-                new Vector2(centre.x, centre.y + half.y * .75f), new Vector2(width,textHeight));
+            var topCentre=new Vector2(.5f,1);
+            float margin=Mathf.Clamp(half.y*.065f,14,30);
+            UiKit.Place(textRect,topCentre,topCentre,
+                new Vector2(centre.x-area.rect.center.x,max.y-area.rect.yMax-margin),new Vector2(width,textHeight));
             if (textChanged || resized)
             {
                 backing.enabled=shadeSprite && !string.IsNullOrEmpty(shown.Text);
                 float naturalWidth=caption.GetPreferredValues(caption.text,width,Mathf.Infinity).x;
                 backing.rectTransform.sizeDelta=new Vector2(Mathf.Min(naturalWidth,width)+62,textHeight+43);
-                backing.rectTransform.anchorMin=backing.rectTransform.anchorMax=Vector2.one*.5f;
+                backing.rectTransform.anchorMin=backing.rectTransform.anchorMax=topCentre;
             }
             backing.rectTransform.anchoredPosition=textRect.anchoredPosition+Vector2.down*(textHeight*.5f);
             if (textChanged || resized || caption.havePropertiesChanged) inline.Place();
             float cycle = Mathf.Cos(Time.unscaledTime * 2 * Mathf.PI / Mathf.Max(.5f,config.pulseSeconds));
             float pulse = reducedMotion ? .3f : .5f - .5f*cycle;
             highlights.Draw(shown,pulse);
-            bool hudStep = shown.Id.Length == 3 && shown.Id[0]=='H' && shown.Id[1]=='0' && shown.Id[2] is >= '1' and <= '5';
-            bool tourControl=shown.Target is RectTransform && (hudStep || shown.Id.StartsWith("tour.",System.StringComparison.Ordinal));
-            bool physicalControl=shown.SpotlightWorld || shown.Id is "tour.feed" or "tour.process";
-            focus.Present(tourControl || physicalControl ? shown : default,eye,reducedMotion);
-            arrow.localScale = Vector3.one * (reducedMotion ? 1f : 1f + .32f*pulse);
+            bool hudStep=shown.Id is "H01" or "H02" or "H.Stock" or "H.Kraken" or "H.Window";
+            focus.Present(hudStep ? shown : default,eye,reducedMotion);
+            arrow.localScale=Vector3.one*(reducedMotion ? 1f : 1f+config.arrowScalePulse*(2*pulse-1));
+            chevron.Glow(Mathf.Lerp(config.arrowGlowMinimum,config.arrowGlowMaximum,reducedMotion ? .6f : pulse));
             bool hasArrow = Project(shown, eye, out var pixel, out bool behind);
             if (arrow.gameObject.activeSelf != hasArrow) arrow.gameObject.SetActive(hasArrow);
             if (!hasArrow) return;
@@ -214,7 +215,7 @@ namespace Raid.UI
             if (positioned && !reducedMotion) angle = Mathf.SmoothDampAngle(arrow.localEulerAngles.z, angle, ref headingSpeed, .11f, Mathf.Infinity, dt);
             arrow.localRotation = Quaternion.Euler(0,0,angle);
             positioned = true;
-            chevron.canvasRenderer.SetAlpha(reducedMotion ? 1f : Mathf.Lerp(.57f,1f,pulse));
+
         }
         internal void Dispose()
         {
@@ -228,14 +229,25 @@ namespace Raid.UI
     // Concentric tapered chevrons give the small white marker a soft halo at any UI scale.
     internal sealed class TutorialChevron : MaskableGraphic
     {
+        float intensity;
+        internal void Glow(float value)
+        {
+            if (Mathf.Abs(value-intensity)<.012f) return;
+            intensity=value;
+            SetVerticesDirty();
+        }
         protected override void OnPopulateMesh(VertexHelper vh)
         {
             vh.Clear();
-            float s = rectTransform.rect.width;
-            for (int band = 0; band < 4; band++)
+            float s=rectTransform.rect.width;
+            for (int band=0;band<=8;band++)
             {
-                float w = s * (.21f - band * .046f);
-                var tint = new Color32(255,255,255, (byte)(band == 3 ? 255 : 22 + band * 22));
+                float spread=1-band/8f;
+                float w=s*(.066f+spread*intensity*.15f);
+                // Keep a dark edge to the core on bright windows. The surrounding
+                // white falloff broadens and brightens independently of the solid tip.
+                Color tint=band==8 ? Color.white : band==7 ? new Color(.035f,.055f,.06f,.55f) :
+                    new Color(1,1,1,Mathf.Clamp01((1.03f-spread)*intensity*.34f));
                 int start = vh.currentVertCount;
                 for (int j = -1; j <= 1; j++)
                 {

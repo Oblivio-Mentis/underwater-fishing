@@ -44,7 +44,7 @@ namespace Raid.UI
         int cycleStyle = -1;
         void OnDisable()
         {
-            receivedHudState=tourVitals=tourFeeding=false;
+            receivedHudState=tourVitals=tourStock=tourFeeding=false;
             tutorialCycleOpacity=0;
             if (vitalOpacity) vitalOpacity.alpha=0;
             if (crewGroup) crewGroup.alpha=0;
@@ -220,11 +220,11 @@ namespace Raid.UI
             bool warning = defending && !combat;
             bool urgent = hasView && !defending && view.gamePhase == GameCyclePhase.Feeding && !view.feedingStarted;
             bool ordinary = hasView && !defending && view.gamePhase == GameCyclePhase.Day;
-            Active(normalFeeding, ordinary);
-            Active(urgentFeeding, urgent || warning);
-            Active(defense, combat);
-            Active(stock, hasView && !combat);
-            Active(stockIcon, hasView && !combat);
+            Active(normalFeeding, ordinary && tourFeeding);
+            Active(urgentFeeding, tourFeeding && (urgent || warning));
+            Active(defense, combat && tourFeeding);
+            Active(stock, hasView && !combat && tourStock);
+            Active(stockIcon, hasView && !combat && tourStock);
             if (!hasView) { cycleStyle = -1; return; }
             int style = combat ? 3 : warning ? 2 : urgent ? 1 : ordinary ? 0 : 4;
             if (cycleStyle >= 0 && cycleStyle != style && style != 4 && !combat && !UiRoot.Instance.Settings.reduceInterfaceMotion)

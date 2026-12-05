@@ -17,7 +17,12 @@ MonoBehaviour:
   informationSeconds: 4
   fadeSeconds: 0.28
   pulseSeconds: 1.8
-  arrowSize: 72
+  arrowSize: 100
+  arrowScalePulse: 0.14
+  arrowGlowMinimum: 0.2
+  arrowGlowMaximum: 1.65
+  pipeTurnSeconds: 0.95
+  pipeHoldSeconds: 1.75
   textSize: 23
   edgeInset: 64
   hints:

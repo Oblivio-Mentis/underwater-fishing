@@ -9,7 +9,7 @@ namespace Raid.UI
     {
         const int Segments = 80;
         Vector2 centre, radius, desiredCentre, desiredRadius;
-        float opacity, roundness;
+        float opacity;
         readonly Vector3[] corners = new Vector3[4];
 
         bool IncludePoint(Vector3 world,Camera projection,Camera overlay,ref Vector2 min,ref Vector2 max)
@@ -41,8 +41,7 @@ namespace Raid.UI
             var min=Vector2.positiveInfinity;
             var max=Vector2.negativeInfinity;
             bool visible=false;
-            roundness=.45f;
-            if (hint.Target is RectTransform target && !hint.SpotlightWorld)
+            if (hint.Target is RectTransform target)
             {
                 Camera projection = hint.Canvas && hint.Canvas.renderMode == RenderMode.ScreenSpaceOverlay
                     ? null : hint.Canvas && hint.Canvas.worldCamera ? hint.Canvas.worldCamera : eye;
@@ -50,32 +49,6 @@ namespace Raid.UI
                 Include(hint.FocusEnd,projection,overlay,ref min,ref max);
                 if (hint.FocusGroup!=null)
                     foreach (var item in hint.FocusGroup) Include(item,projection,overlay,ref min,ref max);
-            }
-            else if (eye && (hint.SpotlightWorld || hint.Id is "tour.feed" or "tour.process"))
-            {
-                var world=hint.WorldHighlight ? hint.WorldHighlight : hint.Target;
-                var station=world ? world.GetComponentInParent<ShipConsole>() : null;
-                if (station && station.dispatchButton && station.screenAnchor &&
-                    TutorialHighlights.ButtonSize(station.dispatchButton,station.screenAnchor,out var diameter))
-                {
-                    var face=station.screenAnchor;
-                    roundness=1;
-                    for (int i=0;i<24;i++)
-                    {
-                        float a=2*Mathf.PI*i/24;
-                        var edge=face.position+.5f*(face.right*(diameter.x*Mathf.Cos(a))+face.up*(diameter.y*Mathf.Sin(a)));
-                        visible|=IncludePoint(edge,eye,overlay,ref min,ref max);
-                    }
-                }
-                else if (world && world.TryGetComponent<BoxCollider>(out var box))
-                {
-                    for (int i=0;i<8;i++)
-                    {
-                        var sign=new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1);
-                        var corner=world.TransformPoint(box.center+.5f*Vector3.Scale(box.size,sign));
-                        visible|=IncludePoint(corner,eye,overlay,ref min,ref max);
-                    }
-                }
             }
             if (visible)
             {
@@ -107,7 +80,7 @@ namespace Raid.UI
             mesh.Clear();
             if (opacity<=0) return;
             float outer = rectTransform.rect.size.magnitude * 2;
-            float corner=Mathf.Min(radius.x,radius.y)*roundness;
+            float corner=Mathf.Min(radius.x,radius.y)*.45f;
             float feather=Mathf.Clamp(Mathf.Min(radius.x,radius.y)*.35f,12,30);
             for (int i=0;i<Segments;i++)
             {
@@ -117,10 +90,10 @@ namespace Raid.UI
                 float sy=i<Segments/2 ? 1 : -1;
                 Vector2 boundary=centre+new Vector2(sx*(radius.x-corner),sy*(radius.y-corner))+normal*corner;
                 mesh.AddVert(boundary,Color.clear,Vector2.zero);
-                mesh.AddVert(boundary+normal*(feather*.25f),new Color(0,0,0,.10f*opacity),Vector2.zero);
-                mesh.AddVert(boundary+normal*(feather*.65f),new Color(0,0,0,.49f*opacity),Vector2.zero);
-                mesh.AddVert(boundary+normal*feather,new Color(0,0,0,.76f*opacity),Vector2.zero);
-                mesh.AddVert(centre+normal*outer,new Color(0,0,0,.76f*opacity),Vector2.zero);
+                mesh.AddVert(boundary+normal*(feather*.25f),new Color(0,0,0,.06f*opacity),Vector2.zero);
+                mesh.AddVert(boundary+normal*(feather*.65f),new Color(0,0,0,.29f*opacity),Vector2.zero);
+                mesh.AddVert(boundary+normal*feather,new Color(0,0,0,.43f*opacity),Vector2.zero);
+                mesh.AddVert(centre+normal*outer,new Color(0,0,0,.43f*opacity),Vector2.zero);
             }
             for (int i=0;i<Segments;i++)
                 for (int j=0;j<4;j++)

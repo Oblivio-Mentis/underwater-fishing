@@ -54,6 +54,7 @@ namespace Raid
 
         public float Oxygen => _state.Value.Oxygen;
         public float AirCapacity => _state.Value.AirCapacity > 0 ? _state.Value.AirCapacity : Mathf.Max(1f,tuning.oxygenCapacity*OxygenMultiplier);
+        internal bool TutorialControlsLook { get; set; }
         public float LocalLookMultiplier {get;set;} = 1f;
         internal Nereid.NereidFeedingCameraImpulse CameraImpulse {get;private set;}
         public void LookAtConsole(Vector3 point)
@@ -304,7 +305,9 @@ namespace Raid
                !Application.isFocused || Cursor.lockState!=CursorLockMode.Locked || UI.CheatPanel.PointerActive ||
                UI.UiInputGate.Blocked && !UI.UiInputGate.MonitorLook)return;
             lastLookFrame=Time.frameCount;
-            Vector2 look=_look.ReadValue<Vector2>()*tuning.lookSensitivity*LocalLookMultiplier;
+            var mouse=_look.ReadValue<Vector2>();
+            if (TutorialControlsLook && mouse.sqrMagnitude>80f*80f) TutorialControlsLook=false;
+            Vector2 look=TutorialControlsLook ? Vector2.zero : mouse*tuning.lookSensitivity*LocalLookMultiplier;
             SetCameraGrip(CameraGrip);
             if(cameraGrip!=0)
             {

@@ -9,22 +9,23 @@ namespace Raid.UI
         CanvasGroup cycleOpacity;
         float pauseOpacity=1f, tutorialCycleOpacity;
         CanvasGroup vitalOpacity;
-        bool limited, tourVitals, tourFeeding, receivedHudState;
+        bool limited, tourVitals, tourStock, tourFeeding, receivedHudState;
 
         void TutorialVisibility(UiContext context)
         {
             var tutorial = UiRoot.Instance.Tutorial;
             limited = tutorial && tutorial.ConcealInstruments;
             tourVitals = context.View != null && (!tutorial || tutorial.ShowTourVitals);
-            tourFeeding = context.View?.firstFeedingClockStarted == true;
+            tourStock = context.View != null && (!tutorial || tutorial.ShowTourStock);
+            tourFeeding = context.View != null && (!tutorial || tutorial.ShowTourFeeding);
             if (!receivedHudState && !limited)
             {
                 vitalOpacity.alpha=tourVitals?1:0;
-                tutorialCycleOpacity=tourFeeding?1:0;
+                tutorialCycleOpacity=tourStock || tourFeeding ? 1 : 0;
             }
             receivedHudState=true;
             if (!tourVitals) vitalOpacity.alpha = 0;
-            if (!tourFeeding) tutorialCycleOpacity = 0;
+            if (!tourStock && !tourFeeding) tutorialCycleOpacity = 0;
             AnimateTourGroups();
         }
 
@@ -33,7 +34,7 @@ namespace Raid.UI
             if (!vitalOpacity) return;
             float amount = Time.unscaledDeltaTime * 4;
             vitalOpacity.alpha = Mathf.MoveTowards(vitalOpacity.alpha,tourVitals ? 1 : 0,amount);
-            tutorialCycleOpacity = Mathf.MoveTowards(tutorialCycleOpacity,tourFeeding ? 1 : 0,amount);
+            tutorialCycleOpacity = Mathf.MoveTowards(tutorialCycleOpacity,tourStock || tourFeeding ? 1 : 0,amount);
             ApplyCycleOpacity();
         }
 

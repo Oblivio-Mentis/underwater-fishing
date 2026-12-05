@@ -31,8 +31,7 @@ namespace Raid.UI
         internal void Draw(TutorialHint hint, float pulse)
         {
             wanted.Clear();
-            if (hint.Id != null && UiRoot.Instance && UiRoot.Instance.Page == UiPage.None &&
-                stationDeadline >= Time.unscaledTime && !(hint.Target is RectTransform))
+            if (hint.Id != null && stationDeadline >= Time.unscaledTime)
                 foreach (var t in stations) if (t) wanted.Add(t);
             var target = hint.WorldHighlight ? hint.WorldHighlight : hint.Target;
             if (hint.WorldHighlight)

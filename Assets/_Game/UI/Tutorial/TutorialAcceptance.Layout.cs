@@ -56,8 +56,8 @@ namespace Raid.UI
                     var upper=RectTransformUtility.WorldToScreenPoint(null,(corners[1]+corners[2])*.5f);
                     var lower=RectTransformUtility.WorldToScreenPoint(null,(corners[0]+corners[3])*.5f);
                     var safe=Screen.safeArea;
-                    Check(Mathf.Abs((upper.y-safe.yMin)/safe.height-.875f)<.015f &&
-                        Mathf.Abs(upper.x-safe.center.x)<2 && lower.y>safe.center.y,"caption begins one eighth of the way down the safe area");
+                    Check(upper.y<safe.yMax && (safe.yMax-upper.y)/safe.height<.065f &&
+                        Mathf.Abs(upper.x-safe.center.x)<2 && lower.y>safe.center.y,"caption is anchored near the top edge of the safe area");
                     var controls=new HudHint(DiveInstruments.Mark.Spear,
                         new(HudInputGlyph.Control.Left,"Выстрелить"),new(HudInputGlyph.Control.Right,"Прицелиться"),
                         new(HudInputGlyph.Control.Q,"Выбросить"));

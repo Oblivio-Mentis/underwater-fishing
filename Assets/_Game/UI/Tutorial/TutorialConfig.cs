@@ -12,7 +12,12 @@ namespace Raid.UI
         [Min(.5f)] public float informationSeconds = 4;
         [Range(.05f, 1)] public float fadeSeconds = .28f;
         [Min(.5f)] public float pulseSeconds = 1.8f;
-        [Range(24, 96)] public float arrowSize = 72;
+        [Range(48, 144)] public float arrowSize = 100;
+        [Range(0, .35f)] public float arrowScalePulse = .14f;
+        [Range(.05f, .8f)] public float arrowGlowMinimum = .20f;
+        [Range(.85f, 2.5f)] public float arrowGlowMaximum = 1.65f;
+        [Range(.5f, 2f)] public float pipeTurnSeconds = .95f;
+        [Range(1f, 3f)] public float pipeHoldSeconds = 1.75f;
         [Range(12, 38)] public float textSize = 23;
         [Range(25, 160)] public float edgeInset = 64;
         [Serializable] public struct Entry
