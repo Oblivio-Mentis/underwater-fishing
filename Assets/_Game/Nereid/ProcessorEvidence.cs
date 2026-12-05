@@ -119,11 +119,13 @@ namespace Raid.Nereid.Editor
             var up = hull.transform.up;
             var outboard = Vector3.ProjectOnPlane(landing - cutter,up).normalized;
             float metre = hull.transform.TransformVector(Vector3.up).magnitude;
-            transform.position = focus + (outboard*3.48f+up*1.50f)*metre;
-            transform.rotation = Quaternion.LookRotation(focus-transform.position,up);
             eye = gameObject.AddComponent<Camera>();
             eye.CopyFrom(observer);
             eye.enabled = false;
+            transform.position = focus + (outboard*3.48f+up*1.50f)*metre;
+            transform.rotation = Quaternion.LookRotation(focus-transform.position,up);
+            eye.ResetWorldToCameraMatrix();
+            eye.ResetProjectionMatrix();
             eye.fieldOfView = 64;
             eye.aspect = 16f/9f;
             eye.nearClipPlane = .03f;
