@@ -21,6 +21,8 @@ namespace Raid.Nereid.Editor
         RenderTexture target;
         Texture2D pixels;
         FactoryVisuals mill;
+        WetCargoShoal shoal;
+        bool pipesCaptured;
         readonly RenderPipeline.StandardRequest request = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -51,13 +53,18 @@ namespace Raid.Nereid.Editor
             if (!mill) mill = FindAnyObjectByType<FactoryVisuals>();
             if (!mill || mill.processingLanes.Length != TeamProgress.ProcessorCount) return;
             if (!eye && !CreateCamera()) return;
+            if (!pipesCaptured) CaptureParallelPipes(world);
             int repaired = world.View.WorkingProcessorLanes;
             bool increased = previous > 0 && repaired > previous;
             int cutting = 0;
             for (int i=0; i<repaired; i++)
                 if (world.ProcessorLane(i).stage == ProcessorStage.Processing) cutting++;
             if (previous == repaired && repaired == TeamProgress.ProcessorCount &&
-                repairClip == null && (parallelFrame >= Fps * 4 || cutting < 2)) return;
+                repairClip == null && (parallelFrame >= Fps * 4 || cutting < 2))
+            {
+                if (pipesCaptured && parallelFrame >= Fps * 4) Destroy(gameObject);
+                return;
+            }
 
             // Frames are kept in chronological order across a real purchase.
             RenderPipeline.SubmitRenderRequest(eye, request);
@@ -95,8 +102,74 @@ namespace Raid.Nereid.Editor
             }
             priorFrames.Enqueue(frame);
             if (priorFrames.Count > Fps/2) priorFrames.Dequeue();
-            if (repaired == TeamProgress.ProcessorCount && parallelFrame >= Fps * 4 && repairClip == null)
+            if (pipesCaptured && repaired == TeamProgress.ProcessorCount && parallelFrame >= Fps * 4 && repairClip == null)
                 Destroy(gameObject);
+        }
+
+        void CaptureParallelPipes(RaidWorld world)
+        {
+            var feeding = world.FeedingRoute;
+            if (!feeding.active || !mill.processRoute || !mill.feedRoute) return;
+            if (!shoal) shoal = FindAnyObjectByType<WetCargoShoal>();
+            if (!shoal) return;
+            for (int lane=0; lane<TeamProgress.ProcessorCount; lane++)
+            {
+                var job = world.ProcessorLane(lane);
+                float processAge = job.progress * FishFlow.DeliverySeconds;
+                if (job.stage != ProcessorStage.Transport || !InsideBore(processAge,FishFlow.ProcessOutlet)) continue;
+                var processFish = shoal.ModelFor(job.fishId);
+                if (!processFish || !processFish.gameObject.activeInHierarchy) continue;
+                for (int i=feeding.completed; i<feeding.total; i++)
+                {
+                    float age = feeding.elapsed - FishFlow.LaunchAt(i);
+                    if (!InsideBore(age,FishFlow.FeedOutlet)) continue;
+                    long feedId = world.ActiveRouteId(i);
+                    var feedFish = shoal.ModelFor(feedId);
+                    if (!feedFish || !feedFish.gameObject.activeInHierarchy || feedId == job.fishId) continue;
+                    var pair = new Texture2D(target.width*2,target.height,TextureFormat.RGB24,false);
+                    var position = transform.position;
+                    var rotation = transform.rotation;
+                    var oldTarget = RenderTexture.active;
+                    try
+                    {
+                        ReadPanel(pair,0,mill.processRoute,processFish,processAge,FishFlow.ProcessOutlet);
+                        ReadPanel(pair,target.width,mill.feedRoute,feedFish,age,FishFlow.FeedOutlet);
+                        pair.Apply(false);
+                        File.WriteAllBytes(Path.Combine(folder,"parallel-pipes.png"),pair.EncodeToPNG());
+                        File.WriteAllText(Path.Combine(folder,"parallel-pipes.tsv"),
+                            "frame\tleftProcessorFish\tlane\trightFeedFish\n"+$"{Time.frameCount}\t{job.fishId}\t{lane+1}\t{feedId}\n");
+                        pipesCaptured = true;
+                    }
+                    finally
+                    {
+                        transform.SetPositionAndRotation(position,rotation);
+                        RenderTexture.active = oldTarget;
+                        Destroy(pair);
+                    }
+                    return;
+                }
+            }
+        }
+
+        static bool InsideBore(float age,float outletAt) =>
+            age >= FishFlow.EntrySeconds+.22f && age <= outletAt-.22f;
+
+        void ReadPanel(Texture2D pair,int x,NereidPipeRoute pipe,Transform fish,float age,float outletAt)
+        {
+            float t = Mathf.InverseLerp(FishFlow.EntrySeconds,outletAt,age);
+            var axis = (pipe.WorldPoint(t+.015f)-pipe.WorldPoint(t-.015f)).normalized;
+            var hull = NereidVessel.Active.transform;
+            var side = Vector3.Cross(hull.up,axis);
+            if (side.sqrMagnitude < .04f) side = hull.right;
+            side.Normalize();
+            if (Vector3.Dot(side,hull.position-fish.position)<0) side = -side;
+            var centre = fish.position;
+            float radius = pipe.transform.TransformVector(pipe.radius*Vector3.right).magnitude;
+            transform.position = centre + (side + hull.up*.16f - axis*.17f) * Mathf.Max(radius*4.3f,1.3f);
+            transform.rotation = Quaternion.LookRotation(centre-transform.position,hull.up);
+            RenderPipeline.SubmitRenderRequest(eye,request);
+            RenderTexture.active = target;
+            pair.ReadPixels(new Rect(0,0,target.width,target.height),x,0,false);
         }
 
         static void WriteFrame(string path,int index,byte[] jpg) =>
