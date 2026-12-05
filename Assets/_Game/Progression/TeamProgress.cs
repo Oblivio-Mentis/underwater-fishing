@@ -247,7 +247,7 @@ namespace Raid
         public bool Feed(long id, ProgressionTuning tuning=null)
         {
             int index = tank.FindIndex(item => item.id == id);
-            if (index < 0 || tank[index].offering<=0) return false;
+            if (index < 0 || tank[index].offering<=0 || InProcessor(id) || processingQueue.Contains(id)) return false;
             int food=FoodValue(tank[index],tuning);
             if(food>int.MaxValue-offeringPoints)return false;
             int next=offeringPoints+food;

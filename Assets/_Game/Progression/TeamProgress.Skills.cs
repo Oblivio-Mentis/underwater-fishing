@@ -158,27 +158,47 @@ namespace Raid
             return true;
         }
 
+        bool QuoteProcessedCatch(CatchItem fish, ProgressionTuning tuning, out MaterialCost total, out MaterialCost remainder)
+        {
+            total = remainder = default;
+            if (fish == null || teamRevision == int.MaxValue) return false;
+            try
+            {
+                var points = ProcessPreview(fish, tuning);
+                int b = checked(points.biomass + processingRemainder.biomass);
+                int c = checked(points.chitin + processingRemainder.chitin);
+                int s = checked(points.scrap + processingRemainder.scrap);
+                int e = checked(points.electronics + processingRemainder.electronics);
+                total = new MaterialCost(b / 100, c / 100, s / 100, e / 100);
+                remainder = new MaterialCost(b % 100, c % 100, s % 100, e % 100);
+                return Treasury.CanAdd(total);
+            }
+            catch (OverflowException) { return false; }
+        }
+
+        public bool CanCreditProcessedCatch(CatchItem fish, ProgressionTuning tuning) =>
+            QuoteProcessedCatch(fish, tuning, out _, out _);
+
         public bool CreditProcessedCatch(long id, ProgressionTuning tuning, out MaterialCost yield)
         {
-            yield=default;
-            int index=tank.FindIndex(item=>item.id==id);
-            if(index<0)return false;
-            var fish=tank[index];
-            ObserveFoodOpportunity(ReservoirFood(tuning)+offeringPoints);
-            var points=ProcessPreview(fish,tuning);
-            int b=checked(points.biomass+processingRemainder.biomass);
-            int c=checked(points.chitin+processingRemainder.chitin);
-            int s=checked(points.scrap+processingRemainder.scrap);
-            int e=checked(points.electronics+processingRemainder.electronics);
-            var total=new MaterialCost(b/100,c/100,s/100,e/100);
-            if(teamRevision==int.MaxValue || !Treasury.CanAdd(total))return false;
-            if (!InProcessor(id)) RecordFoodDiversion(FoodValue(fish,tuning));
-            int revision=checked(teamRevision+1);
-            Treasury=Treasury.Add(total);
-            teamRevision=revision;
-            processingRemainder=new MaterialCost(b%100,c%100,s%100,e%100);
+            yield = default;
+            int index = tank.FindIndex(item => item.id == id);
+            if (index < 0) return false;
+            var fish = tank[index];
+            bool atProcessor = InProcessor(id);
+            if (fish.dispatchCommitted && !Array.Exists(processorLanes, lane =>
+                lane.fishId == id && lane.stage == ProcessorStage.Ready)) return false;
+            if (!QuoteProcessedCatch(fish, tuning, out var total, out var remainder)) return false;
+            if (!atProcessor)
+            {
+                ObserveFoodOpportunity(ReservoirFood(tuning) + offeringPoints);
+                RecordFoodDiversion(FoodValue(fish,tuning));
+            }
+            Treasury = Treasury.Add(total);
+            teamRevision++;
+            processingRemainder = remainder;
             tank.RemoveAt(index);
-            yield=total;
+            yield = total;
             return true;
         }
 
