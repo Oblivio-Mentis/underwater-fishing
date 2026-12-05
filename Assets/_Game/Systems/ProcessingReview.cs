@@ -26,12 +26,12 @@ namespace Raid
         const long FirstId = 810001;
         readonly Evidence report = new();
         string folder;
-        bool host;
+        bool host, latePeer;
         Action<string> workshopCapture;
         RaidWorld world;
         DiverMotor diver;
         UiRoot ui => UiRoot.Instance;
-        string Result => Path.Combine(folder, host ? "host.json" : "peer.json");
+        string Result => Path.Combine(folder, host ? "host.json" : latePeer ? "late-peer.json" : "peer.json");
 
         public static void CheckNewFolder(string folder)
         {
@@ -80,9 +80,11 @@ namespace Raid
                 StartHost(output,mode,Nereid.Editor.ProcessorEvidence.StartCapture,hostPort);
                 return;
             }
-            int index = Array.IndexOf(args, "-raid-process-peer");
+            bool late = args.Contains("-raid-process-late-peer");
+            int index = Array.IndexOf(args, late ? "-raid-process-late-peer" : "-raid-process-peer");
             if (index < 0 || index + 1 >= args.Length || !args.Contains("-raid-client") || args.Contains("-raid-host")) return;
             var review = new GameObject("PROCESS-01 client review").AddComponent<ProcessingReview>();
+            review.latePeer = late;
             review.folder = Path.GetFullPath(args[index + 1]);
             review.Run();
         }
@@ -109,6 +111,17 @@ namespace Raid
                     return diver && diver.IsOwner && world && world.LocalProgress != null && world.View != null && world.TravelRemaining == 0;
                 }, 180);
                 if (host) await VerifyHost();
+                else if (latePeer)
+                {
+                    await Until("Join with partial repair and two assigned lanes", () =>
+                        world.View.WorkingProcessorLanes == 2 && Busy == 2, 35);
+                    var a = world.ProcessorLane(0);
+                    var b = world.ProcessorLane(1);
+                    Check("Late join restores two distinct in-progress fish and their FIFO",
+                        a.fishId != b.fishId && a.progress > 0 && b.progress > 0 &&
+                        world.ProcessingQueueCount > 0 && !world.View.processingQueue.Contains(a.fishId) &&
+                        !world.View.processingQueue.Contains(b.fishId));
+                }
                 else await VerifyPeer();
                 report.status = "passed";
             }
@@ -237,6 +250,8 @@ namespace Raid
             {
                 await Purchase(SkillLine.ProcessorRepair, rank);
                 await Until("Repaired lane fills independently", () => Busy == rank + 1, 12);
+                if (rank == 1 && Environment.GetCommandLineArgs().Contains("-raid-process-wait-late"))
+                    await Until("Late peer may join the partially repaired workshop", () => ReadPeerResult("late-peer.json"), 90);
                 await Awaitable.WaitForSecondsAsync(2);
             }
             await Until("Four processing timers running", () => Enumerable.Range(0,4)
@@ -252,9 +267,9 @@ namespace Raid
                 await Until("Verified peer snapshot report", () => ReadPeerResult(), 40);
         }
 
-        bool ReadPeerResult()
+        bool ReadPeerResult(string reportFile = "peer.json")
         {
-            string path = Path.Combine(folder,"peer.json");
+            string path = Path.Combine(folder, reportFile);
             if (!File.Exists(path)) return false;
             Evidence peer;
             try { peer = JsonUtility.FromJson<Evidence>(File.ReadAllText(path)); }
