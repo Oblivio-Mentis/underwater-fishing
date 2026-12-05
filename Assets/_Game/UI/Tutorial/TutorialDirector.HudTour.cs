@@ -63,7 +63,7 @@ namespace Raid.UI
             if (!Done("H.Kraken"))
             {
                 int need=World.View.CurrentFoodRequirement(Ctx.Tuning);
-                string text=$"Кракена нужно регулярно кормить. Сейчас его потребность — {need} {NumberForm(need,"единица","единицы","единиц")} пищи. Слева — пищевая ценность улова с учётом уже отправленной еды.";
+                string text=$"Кракена нужно регулярно кормить. Сейчас его потребность — {TeamProgress.FoodText(need)} {NumberForm(need / TeamProgress.FoodScale,"единица","единицы","единиц")} пищи. Слева — пищевая ценность улова с учётом уже отправленной еды.";
                 var food=Aim("H.Kraken",text,hud.foodIcon.transform,true,3.5f);
                 food.FocusEnd=hud.foodReserve.rectTransform;
                 return food;

@@ -126,6 +126,8 @@ namespace Raid
                         !(progress.ongoingDefense?.budget > 0);
                     if (progress.r2Tutorial)
                     {
+                        if (progress.players == null || progress.cargo == null || progress.tank == null || progress.deliveredIds == null)
+                            throw new InvalidDataException("Incomplete catch records in schema 13.");
                         progress.RestoreFirstDiveCatchHistory();
                         foreach (var member in progress.players)
                             if (member?.tutorialSteps != null && !member.tutorialSteps.Contains("practice.delivery2"))

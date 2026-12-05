@@ -213,6 +213,8 @@ namespace Raid.UI
                     return LockHint(false,"second.depart","Выходите в море за уловом для Кракена.");
                 if (Done("practice.secondReturn") && view.SecondDiveFoodReady(World.progression))
                     hint = StationHint();
+                else if (Player.IsInside && !InLock && !view.SecondDiveFoodReady(World.progression))
+                    hint = LockHint(false,"second.more","Для кормления нужно больше рыбы. Продолжайте ловить и отправлять улов.");
                 else hint = FishingHint();
                 if (hint.Id != null) return hint;
             }

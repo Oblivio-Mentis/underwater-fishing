@@ -189,7 +189,7 @@ namespace Raid.UI
             {
                 if (!view.firstFeedingClockStarted || view.tutorialFed || InLock || !view.SecondDiveFoodReady(World.progression))
                     return default;
-                if (canFeedDraft && PreparedFood() >= view.CurrentFoodRequirement(World.progression))
+                if (canFeedDraft && (view.gamePhase == GameCyclePhase.Feeding || PreparedFood() >= view.CurrentFoodRequirement(World.progression)))
                 {
                     if (view.gamePhase != GameCyclePhase.Feeding)
                         return AtStation("feed.ready", "Корм выбран. Когда Кракен проголодается, нажмите кнопку кормления.", ShipConsoleKind.Feed);

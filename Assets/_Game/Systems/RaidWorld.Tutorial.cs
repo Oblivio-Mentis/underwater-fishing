@@ -61,7 +61,11 @@ namespace Raid
             if (team?.r2Tutorial != true) return;
             void Credit(string step) { if (!player.tutorialSteps.Contains(step)) player.tutorialSteps.Add(step); }
             if (team.tutorialStockReady && !player.tutorialSteps.Contains("practice.return"))
+            {
+                // Slots for this practice were earned by the crew present at delivery.
                 Credit("practice.joinStock");
+                Credit("practice.joinBrief");
+            }
             if (team.tutorialProcessingReleased && !player.tutorialSteps.Contains("practice.process"))
                 Credit("practice.joinBrief");
         }
@@ -135,7 +139,7 @@ namespace Raid
                 {
                     "stations" => TutorialMilestones.AllStations(member),
                     "stock" => steps.Contains("practice.return") && steps.Contains("practice.delivery2"),
-                    "processing" => steps.Contains("tour.pipe") && steps.Contains("practice.process"),
+                    "processing" => steps.Contains("practice.joinBrief") || steps.Contains("tour.pipe") && steps.Contains("practice.process"),
                     _ => steps.Contains(step)
                 };
                 if (!ready) return false;
