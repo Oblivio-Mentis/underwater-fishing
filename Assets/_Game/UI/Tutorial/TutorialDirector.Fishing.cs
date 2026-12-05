@@ -144,7 +144,7 @@ namespace Raid.UI
                 return Note("first.waitCage", "Дождитесь доставки улова и возвращения клети.");
             if (carried)
             {
-                var load = LoadHint("first.cage", "Подплывите к клети, чтобы выгрузить рыбу.", tool);
+                var load = LoadHint("first.cage", "Доставьте улов в клеть.", tool);
                 if (load.Id != null) return load;
             }
             if ((carried || aboardCage) && view.hoistPhase == HoistPhase.Loading && view.HoistFishCount(World.progression) > 0)

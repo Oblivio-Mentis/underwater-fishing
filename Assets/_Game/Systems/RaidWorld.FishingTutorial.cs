@@ -28,8 +28,11 @@ namespace Raid
         internal void CreditTutorialLanding(DiverMotor owner, long id)
         {
             if (!IsServerInitialized || !team.r2Tutorial || !team.shipOnboardingReleased || team.tutorialFed || !owner || id <= 0) return;
+            var player = TutorialPlayer(owner.Owner);
+            if (player == null) return;
             if (team.firstFeedingClockStarted)
             {
+                if (!player.tutorialSteps.Contains("practice.secondExit")) return;
                 team.secondDiveCatchIds ??= new List<long>();
                 if (!team.secondDiveCatchIds.Contains(id))
                 {
@@ -38,8 +41,7 @@ namespace Raid
                 }
                 return;
             }
-            var player = TutorialPlayer(owner.Owner);
-            if (player == null || !player.RecordFirstDiveCatch(id)) return;
+            if (!player.tutorialSteps.Contains("practice.exit") || !player.RecordFirstDiveCatch(id)) return;
             SendTutorialProfile(owner.Owner, player);
             Save();
         }
