@@ -53,6 +53,7 @@ namespace Raid.UI
                 else if (mode=="tut02-crew") await CrewPracticeProof();
                 else if (mode=="tut02-stairs") await StairsProof();
                 else if (mode=="tut02-restored") await RestoredCatchProof();
+                else if (mode=="tut02-clock-crew") await CrewClockProof();
                 else if (mode=="tut02-duo") await GuidedDuoProof();
                 else if (mode=="tut02-trio") await LateCrewProof();
                 else if (mode=="tut02-interrupt") await FishingInterruptProof();

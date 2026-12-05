@@ -20,7 +20,6 @@ namespace Raid.UI
         readonly TutorialInlineKeys inline;
         readonly TutorialFocus focus;
         float lastWidth = -1, textHeight;
-        internal float PromptOffset => !string.IsNullOrEmpty(shown.Text) ? (textHeight+10)*group.alpha : 0;
         internal void StationHighlights(List<Transform> targets) => highlights.Stations(targets);
 
         internal void FilterControlHints(ref HudHint hint)

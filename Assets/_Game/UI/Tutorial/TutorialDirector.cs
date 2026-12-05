@@ -27,7 +27,6 @@ namespace Raid.UI
         internal bool MandatoryTour => World && World.View != null && !World.View.migratedOnboarding &&
             !Done("tour.hud") && (!World.View.shipOnboardingReleased || profile.Enabled);
         const float ReadingTimeMultiplier = 2f;
-        internal bool ShownFor(string key,float seconds) => VisibleSeconds(key) >= seconds * ReadingTimeMultiplier;
         UiRoot ui;
         TutorialConfig config;
         TutorialDisplay display;

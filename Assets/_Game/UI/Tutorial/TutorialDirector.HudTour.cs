@@ -19,7 +19,6 @@ namespace Raid.UI
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         internal bool ReviewKey(string name) => display != null && display.ReviewKey(name);
 #endif
-        internal float PromptOffset => display?.PromptOffset ?? 0;
         internal void FilterControlHints(ref HudHint hint) => display?.FilterControlHints(ref hint);
 
         TutorialHint HudTour()
