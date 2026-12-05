@@ -67,8 +67,11 @@ namespace Raid.UI
                         other.Teleport(station.screenAnchor.position-station.screenAnchor.forward*1.52f-Vector3.up*.6f);
             }
             await ShipStationWalk();
-            await Wait(()=>ui.Tutorial.Done("tour.hud"),70);
-            Check(world.Team.Player(world.ProgressKey(diver)).ShipIntroCompleted,"A15 A16 H05 accepted for host");
+            Check(!ui.Tutorial.Done("H01") && !ui.Tutorial.ShowTourFeeding,"vitals wait for the airlock and feeding remains hidden");
+            diver.Teleport(chamber.PassagePoint(false,false));
+            await ObserveStationHint("H01",12);
+            await Wait(()=>ui.Tutorial.Done("tour.hud"),25);
+            Check(world.Team.Player(world.ProgressKey(diver)).ShipIntroCompleted,"H02 accepted at the airlock for this player");
             if (participants>1)
             {
                 Check(!team.shipOnboardingReleased && !team.firstFeedingClockStarted,"A17 A42 unfinished peers keep doors closed");
@@ -83,8 +86,9 @@ namespace Raid.UI
             await CycleAirlock(chamber,true);
             Check(!team.firstFeedingClockStarted && ui.Tutorial.Done("practice.flood"),"A20 accepted flood credits operator, clock stays frozen");
             diver.Teleport(chamber.PassagePoint(true,false));
-            await Wait(()=>team.firstFeedingClockStarted && team.dayElapsed>elapsed && ui.Tutorial.Done("practice.exit"),8);
-            Check(true,"A19 first actual sea-side passage starts day");
+            await Wait(()=>ui.Tutorial.Done("practice.exit"),8);
+            Check(!team.firstFeedingClockStarted && Mathf.Approximately(team.dayElapsed,elapsed) && !ui.Tutorial.ShowTourFeeding,
+                "first sea-side passage preserves the full fishing day and hides counters");
             if(mode=="tut02-ship") await SeaPracticeProof();
         }
 
@@ -139,7 +143,22 @@ namespace Raid.UI
             Photo("real-processor");
             Check(ui.QaClickReticle(),"A28 physical batch launch");
             await Wait(()=>ui.Tutorial.Done("practice.process"),8);
+            await ObserveStationHint("Processing.Pipe",6);
+            await Delay(1.05f);
+            Photo("processing-pipe");
+            if (mode == "tut02-ship") Check(!world.Team.firstFeedingClockStarted, "no feeding clock on dispatch");
             await Wait(()=>world.Team.tank.Count==count,world.Team.ProcessingSeconds+FishFlow.DeliverySeconds+12);
+            if (mode == "tut02-ship")
+            {
+                await Wait(()=>world.Team.firstFeedingClockStarted && world.Team.dayElapsed > .1f && ui.Tutorial.Done("practice.processed"),8);
+                await ObserveStationHint("H03",12);
+                Photo("first-clock-after-payout");
+                await Wait(()=>ui.Tutorial.Done("H03"),12);
+                diver.Teleport(chamber.PassagePoint(true,false));
+                await Delay(2f);
+                Check(ui.Tutorial.VisibleId != "practice.lock.approach" && ui.Tutorial.VisibleId != "AfterProcess.Swim",
+                    "no post-processing trip back to the submarine");
+            }
             Check(!world.Team.Treasury.IsEmpty,"A28 processor finished and credited materials");
         }
 
@@ -147,7 +166,7 @@ namespace Raid.UI
         {
             await Wait(()=>world.TutorialProfileReceived,12);
             // Isolate the last destination; the separate ship walk exercises real station completion.
-            foreach(var key in new[]{"tour.stock","tour.skills","tour.feed","tour.process"}) world.LearnTutorial(diver,key);
+            foreach(var key in new[]{"tour.stock","tour.floor","tour.skills","tour.feed","tour.process"}) world.LearnTutorial(diver,key);
             var deck=NereidDeckNavigation.Active;
             var hull=NereidVessel.Active.transform;
             var foot=hull.TransformPoint(deck.bridgeStairFoot);

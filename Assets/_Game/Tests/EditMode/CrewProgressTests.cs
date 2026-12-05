@@ -32,7 +32,7 @@ namespace Raid.Tests
         }
 
         [Test]
-        public void MandatoryTourRequiresEveryStationAndEveryHudPageForEachPlayer()
+        public void ShipIntroFinishesAtTheAirlockAndTheFishingCycleFinishesAtPersonalPayout()
         {
             Assert.That(team.shipOnboardingReleased || team.firstFeedingClockStarted, Is.False);
             void Read(string id)
@@ -50,9 +50,20 @@ namespace Raid.Tests
                 Read(stage);
             for(int i=1;i<=11;i++) Read("tour.R"+i.ToString("00"));
             Assert.That(first.ShipIntroCompleted,Is.False);
-            for(int i=1;i<=5;i++) Read("H0"+i);
+            Assert.False(TutorialMilestones.CanRead(first,"H01",out _,out _));
+            Read("tour.floor");
+            Read("H01");
+            Read("H02");
             Assert.That(first.ShipIntroCompleted,Is.True);
             Assert.That(second.ShipIntroCompleted,Is.False);
+            Assert.False(first.FirstFishingCycleComplete);
+            first.tutorialSteps.Add("practice.exit");
+            first.tutorialSteps.Add("practice.landing");
+            first.tutorialSteps.Add("practice.process");
+            Assert.False(first.FirstFishingCycleComplete);
+            first.tutorialSteps.Add("practice.processed");
+            Assert.True(first.FirstFishingCycleComplete);
+            Assert.False(second.FirstFishingCycleComplete);
             TeamSave.Save(path,team);
             var restored=TeamSave.Load(path);
             Assert.That(restored.tutorialCampaignId,Is.EqualTo(team.tutorialCampaignId));

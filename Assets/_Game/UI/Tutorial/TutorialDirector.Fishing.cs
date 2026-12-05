@@ -82,6 +82,8 @@ namespace Raid.UI
                     return Aim("07", "Пойманная рыба находится в вашем инвентаре.", slots[slot].transform, true, 2.3f);
             }
 
+            if (Done("practice.process")) return default;
+
             // A crewmate may have run the cycle on the first trip. Offer the personal action
             // again on a later trip only while its actual panel is in reach and under the reticle.
             var pad = ui.AimedPad;

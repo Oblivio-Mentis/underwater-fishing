@@ -22,7 +22,12 @@ namespace Raid.UI
         async Awaitable DeferredProof()
         {
             await ShipStationWalk();
+            var chamber = Nereid.NereidAirlock.Active;
+            diver.Teleport(chamber.PassagePoint(false,false));
             await Wait(() => ui.Tutorial.Done("tour.hud") && world.View.shipOnboardingReleased, 55);
+            await CycleAirlock(chamber,true);
+            diver.Teleport(chamber.PassagePoint(true,false));
+            await Wait(()=>ui.Tutorial.Done("practice.exit"),8);
             var team = world.Team;
             Check(world.IsServerInitialized && team.tank.Count == 0 && team.Treasury.IsEmpty,
                 "deferred practice starts with a genuinely empty reservoir and wallet");

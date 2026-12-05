@@ -139,14 +139,6 @@ namespace Raid.UI
                 return Point("Gosha", "Гоша может сопровождать вас. «Самостоятельность» учит его ловить рыбу, а «Сборщик хлама» — приносить материалы.", pet.Position, true, 6);
 
             if (TryEquipmentHint(instruments, out var equipment)) return equipment;
-            if (!Done("Processing.Queue") && Player.IsInside && World.ProcessingRoute.active)
-            {
-                var station = ContextStation(ShipConsoleKind.Process);
-                var reservoir = Ctx.SelectedConsole;
-                if (station && (station.InRange(Player) || reservoir && reservoir.kind == ShipConsoleKind.Reservoir))
-                    return Aim("Processing.Queue", "Рыба в очереди остаётся в резервуаре и уязвима для налётчиков. После доставки разделка занимает {seconds} с.",
-                        station.screenAnchor ? station.screenAnchor : station.transform, true, 4);
-            }
             if (!Done("Depth.Navigation") && Player.IsInside && Ctx.View.highestDepth > 1 && World.CurrentDepth < Ctx.View.highestDepth)
             {
                 var station = ContextStation(ShipConsoleKind.Depths);

@@ -79,11 +79,13 @@ namespace Raid.UI
 
             ui.Tutorial.EnableHints(false);
             await ShipStationWalk();
-            await ObserveStationHint("H03",25);
+            diver.Teleport(NereidAirlock.Active.PassagePoint(false,false));
+            await ObserveStationHint("H02",25);
             await RespawnFromRealDamage("hud");
-            Check(!ui.Tutorial.HintsEnabled && ui.Tutorial.Done("H02") && !ui.Tutorial.Done("H03") &&
+            Check(!ui.Tutorial.HintsEnabled && ui.Tutorial.Done("H01") && !ui.Tutorial.Done("H02") &&
                 !world.View.shipOnboardingReleased,"A33 A36 mandatory HUD resumed from its private page even with hints disabled");
-            await ObserveStationHint("H03",7);
+            diver.Teleport(NereidAirlock.Active.PassagePoint(false,false));
+            await ObserveStationHint("H02",7);
             await Wait(() => ui.Tutorial.Done("tour.hud") && world.View.shipOnboardingReleased, 70);
             await Delay(.7f);
             Check(ui.Tutorial.VisibleId==null && !ui.Tutorial.HintsEnabled,"A36 shared release restored optional-hints preference");
@@ -91,7 +93,7 @@ namespace Raid.UI
             var chamber = NereidAirlock.Active;
             await CycleAirlock(chamber,true);
             diver.Teleport(chamber.PassagePoint(true,false));
-            await Wait(() => ui.Tutorial.Done("practice.exit") && world.View.firstFeedingClockStarted, 9);
+            await Wait(() => ui.Tutorial.Done("practice.exit") && !world.View.firstFeedingClockStarted, 9);
             await RespawnFromRealDamage("practice");
             Check(ui.Tutorial.Done("practice.exit") && ui.Tutorial.Done("tour.hud") && world.View.shipOnboardingReleased,
                 "practice death retains own checkpoint and released crew gate");
@@ -100,14 +102,14 @@ namespace Raid.UI
             float elapsed = world.Team.dayElapsed;
             await RestartLocalHost();
             Check(ui.Tutorial.Done("practice.exit") && ui.Tutorial.StationsRead && ui.Tutorial.Done("tour.hud") &&
-                world.View.shipOnboardingReleased && world.View.firstFeedingClockStarted && world.View.dayElapsed >= elapsed - 1f,
+                world.View.shipOnboardingReleased && !world.View.firstFeedingClockStarted && Mathf.Approximately(world.View.dayElapsed,elapsed),
                 "reloaded campaign and player identity preserve exit, HUD, gate and first-day clock");
             await ConfirmPersonalReset();
             float resetAt = world.Team.dayElapsed;
-            await Wait(() => world.Team.dayElapsed > resetAt + .15f, 4);
+            await Delay(.4f);
             Check(!ui.Tutorial.StationsRead && !ui.Tutorial.Done("practice.exit") && world.View.shipOnboardingReleased &&
-                world.View.firstFeedingClockStarted && world.Airlock.Phase != AirlockPhase.OnboardingLocked,
-                "post-release reset clears the learner only; the campaign clock keeps running");
+                !world.View.firstFeedingClockStarted && Mathf.Approximately(world.Team.dayElapsed,resetAt) && world.Airlock.Phase != AirlockPhase.OnboardingLocked,
+                "post-release reset clears the learner only; the campaign still waits for processing");
             Photo("after-open-gate-reset");
         }
 

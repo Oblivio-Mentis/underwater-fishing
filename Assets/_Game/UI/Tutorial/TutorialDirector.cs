@@ -10,6 +10,7 @@ namespace Raid.UI
         internal RectTransform FocusEnd;
         internal RectTransform[] FocusGroup;
         internal Transform WorldHighlight;
+        internal bool SpotlightWorld;
         internal Vector3 Position;
         internal Vector2 Offset;
         internal bool HasPosition, HasTarget, Timed;
@@ -25,7 +26,8 @@ namespace Raid.UI
         bool? sentOption;
         internal bool MandatoryTour => World && World.View != null && !World.View.migratedOnboarding &&
             !Done("tour.hud") && (!World.View.shipOnboardingReleased || profile.Enabled);
-        internal bool ShownFor(string key,float seconds) => VisibleSeconds(key)>=seconds;
+        const float ReadingTimeMultiplier = 2f;
+        internal bool ShownFor(string key,float seconds) => VisibleSeconds(key) >= seconds * ReadingTimeMultiplier;
         UiRoot ui;
         TutorialConfig config;
         TutorialDisplay display;
@@ -129,7 +131,7 @@ namespace Raid.UI
             if (text != null && text.Contains("{seconds}"))
                 text = text.Replace("{seconds}", Ctx.View.ProcessingSeconds.ToString("0"));
             return new TutorialHint { Id = id, Text = text, Timed = timed,
-                Duration = seconds > 0 ? seconds : config.informationSeconds };
+                Duration = (seconds > 0 ? seconds : config.informationSeconds) * ReadingTimeMultiplier };
         }
         TutorialHint Point(string id, string text, Vector3 position, bool timed = false, float seconds = 0)
         {
@@ -160,6 +162,17 @@ namespace Raid.UI
 
         TutorialHint Choose()
         {
+            // A physical monitor owns the instruction layer until it closes.
+            if (ui.Page is UiPage.Terminal or UiPage.SkillTree or UiPage.Cargo)
+            {
+                if (MandatoryTour) return StationsRead ? default : StationTour(out _);
+                return StationHint();
+            }
+            if (MandatoryTour)
+            {
+                if (!World.TutorialProfileReceived) return default;
+                return StationsRead ? HudTour() : StationTour(out _);
+            }
             var hint = CriticalHint();
             if (hint.Id != null || Player.IsHypoxic || Player.IsTrapped || Player.AirReserveRemaining > 0 ||
                 (DiverMotor.PressureEnabled && Player.PressureStress >= Player.tuning.stressDanger)) return hint;
@@ -168,23 +181,16 @@ namespace Raid.UI
             hint = DefenseHint();
             if (hint.Id != null || TutorialDefenseInProgress) return hint;
             if (fight.Id!=null) return fight;
-            if (MandatoryTour)
-            {
-                if (!World.TutorialProfileReceived) return default;
-                return StationsRead ? HudTour() : StationTour(out _);
-            }
+            hint = ProcessingLesson();
+            if (hint.Id != null) return hint;
+            hint = FeedingClockLesson();
+            if (hint.Id != null) return hint;
             if (!World.View.shipOnboardingReleased) return default;
             if (World.DoorBlockedUntil>Time.unscaledTime)
                 return Note("airlock.obstructed","Шлюз занят напарником. Дождитесь, пока он выйдет из шлюза.");
             hint = CooperativeFishingHint();
             if (hint.Id != null) return hint;
             if (Ctx.Harpoon && Ctx.Harpoon.HookedFish) return FishingHint();
-            // The currently open physical monitor takes precedence over a remote destination.
-            if (ui.Page is UiPage.Terminal or UiPage.SkillTree or UiPage.Cargo)
-            {
-                hint = StationHint();
-                return hint.Id == null ? SituationalHint() : hint;
-            }
             if (Player.IsInside && Ctx.View.tank.Count>0)
             {
                 hint=StationHint();
@@ -267,6 +273,8 @@ namespace Raid.UI
             if (!presenting) { desired = default; display.Hide(); return; }
             if (!eye) eye = owner.GetComponentInChildren<Camera>();
             if (desired.HasTarget && (!desired.Target || !desired.Target.gameObject.activeInHierarchy)) desired = default;
+            if (desired.Id == "Processing.Pipe" && eye && ui.Page == UiPage.None)
+                TurnToProcessingPipe();
             display.Draw(desired, eye, ui.Settings.reduceInterfaceMotion);
             if (desired.Timed && VisibleSeconds(desired.Id) >= desired.Duration)
             {

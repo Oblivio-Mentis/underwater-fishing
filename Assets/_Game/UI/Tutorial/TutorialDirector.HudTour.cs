@@ -4,15 +4,6 @@ namespace Raid.UI
 {
     public sealed partial class TutorialDirector
     {
-        static readonly string[] hudSteps = { "H01", "H02", "H03", "H04", "H05" };
-        static readonly float[] hudSeconds = { 1.5f, 2f, 3.75f, 3.25f, 3f };
-        static readonly string[] hudText = {
-            "Это ваши показатели здоровья и кислорода. Во время плавания кислород постепенно заканчивается.",
-            "Здоровье снижается, когда заканчивается кислород или вас атакуют враги.",
-            "В этот промежуток времени Кракен потребует еду. Успейте наловить достаточно рыбы для кормления.",
-            "Здесь видно, сколько еды можно получить из улова и сколько требуется Кракену для насыщения.",
-            "Здесь указано, сколько рыбы сейчас в резервуаре и сколько он вмещает."
-        };
         internal bool HudRead => Done("tour.hud");
         bool InterruptedHudTour => !Player || Player.IsDead || Player.IsHypoxic || LowAir || Player.IsTrapped ||
             Player.RaidGripVisual != 0 || Player.AirReserveRemaining > 0 ||
@@ -21,8 +12,10 @@ namespace Raid.UI
 
         internal bool ConcealInstruments => !World || World.View == null || !World.TutorialProfileReceived ||
             (MandatoryTour && !HudRead && !InterruptedHudTour);
-        internal bool ShowTourVitals => StationsRead;
-        internal bool ShowTourFeeding => StationsRead && Done("H02");
+        internal bool ShowTourVitals => World && World.TutorialProfileReceived && World.View != null &&
+            (!MandatoryTour || InterruptedHudTour || Done("H01") ||
+             StationsRead && ui.Page == UiPage.None && RaidWorld.NearTutorialAirlock(Player));
+        internal bool ShowTourFeeding => World && World.View?.firstFeedingClockStarted == true;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         internal bool ReviewKey(string name) => display != null && display.ReviewKey(name);
 #endif
@@ -31,32 +24,50 @@ namespace Raid.UI
 
         TutorialHint HudTour()
         {
-            if (!StationsRead || HudRead || InterruptedHudTour) return default;
-            var instruments = ui.hud.instruments;
-            for (int i = 0; i < hudSteps.Length; i++)
-            {
-                var id = hudSteps[i];
-                if (Done(id)) continue;
-                // Keep the same readable cue while its personal server receipt is in flight.
-                if (ShownFor(id, hudSeconds[i])) Complete(id);
-                RectTransform start = i switch {
-                    0 => (RectTransform)instruments.oxygenValue.transform.parent,
-                    1 => (RectTransform)instruments.healthValue.transform.parent,
-                    2 => instruments.minimum.rectTransform,
-                    3 => instruments.foodIcon.rectTransform,
-                    _ => instruments.stockIcon.rectTransform
-                };
-                var hint = Aim(id, hudText[i], start);
-                hint.FocusEnd = i switch {
-                    2 => instruments.maximum.rectTransform,
-                    3 => instruments.foodReserve.rectTransform,
-                    4 => instruments.stock.rectTransform,
-                    _ => null
-                };
-                return hint;
-            }
-            Complete("tour.hud");
-            return default;
+            if (!StationsRead || HudRead || InterruptedHudTour || ui.Page != UiPage.None) return default;
+            var chamber = Nereid.NereidAirlock.Active;
+            if (!chamber) return default;
+            if (!RaidWorld.NearTutorialAirlock(Player))
+                return Point("tour.airlock", "Подойдите к шлюзу перед выходом в море.", chamber.PassagePoint(false, false));
+
+            var hud = ui.hud.instruments;
+            return !Done("H01")
+                ? Aim("H01", "Это ваши показатели здоровья и кислорода. Во время плавания кислород постепенно заканчивается.",
+                    hud.oxygenValue.transform.parent, true, 1.5f)
+                : Aim("H02", "Здоровье снижается, когда заканчивается кислород или вас атакуют враги.",
+                    hud.healthValue.transform.parent, true, 2f);
+        }
+
+        TutorialHint FeedingClockLesson()
+        {
+            if (!ShowTourFeeding || !HudRead || Done("H03") || ui.Page != UiPage.None) return default;
+            var hud = ui.hud.instruments;
+            var hint = Aim("H03", "В этот промежуток времени Кракен потребует еду. Успейте наловить рыбы для кормления.",
+                hud.minimum.rectTransform, true, 3.75f);
+            hint.FocusEnd = hud.maximum.rectTransform;
+            return hint;
+        }
+
+        Factory.FactoryVisuals processingVisuals;
+        TutorialHint ProcessingLesson()
+        {
+            if (!Player.IsInside || Done("Processing.Pipe") || World.FirstProcessingSentAt <= 0 ||
+                Time.unscaledTime - World.FirstProcessingSentAt > 20f) return default;
+            return Note("Processing.Pipe", "Улов отправился по трубе в переработчик. Обработка одной рыбы занимает {seconds} с.", true, 4f);
+        }
+
+        void TurnToProcessingPipe()
+        {
+            float age = Time.unscaledTime - World.FirstProcessingSentAt;
+            if (age < 0 || age > 2.8f) return;
+            if (!processingVisuals)
+                processingVisuals = FindFirstObjectByType<Factory.FactoryVisuals>();
+            if (!processingVisuals || !processingVisuals.processRoute) return;
+            var target = processingVisuals.processRoute.WorldPoint(Mathf.Lerp(.22f, .58f, Mathf.InverseLerp(.8f, 2.8f, age)));
+            var toPipe = target - eye.transform.position;
+            if (toPipe.sqrMagnitude < .01f) return;
+            var direction = Vector3.RotateTowards(eye.transform.forward, toPipe.normalized, 3.8f * Time.unscaledDeltaTime, 0);
+            Player.LookAtConsole(eye.transform.position + direction);
         }
     }
 }

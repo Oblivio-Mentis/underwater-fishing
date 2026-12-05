@@ -16,6 +16,10 @@ namespace Raid
         internal DiverMotor LocalTutorialDiver => localDiver;
         internal float DoorBlockedUntil { get; private set; }
 
+        internal float FirstProcessingSentAt { get; private set; } = float.NegativeInfinity;
+        [TargetRpc]
+        void ShowFirstProcessing(NetworkConnection target) => FirstProcessingSentAt = Time.unscaledTime;
+
         PlayerProgress TutorialPlayer(NetworkConnection sender)
         {
             if (sender==null || !crewProfiles.TryGetValue(sender,out var key)) return null;
@@ -36,6 +40,7 @@ namespace Raid
             var player=diver ? TutorialPlayer(diver.Owner) : null;
             if (player==null || player.tutorialSteps.Contains(id)) return;
             player.tutorialSteps.Add(id);
+            if (id == "practice.process") ShowFirstProcessing(diver.Owner);
             SendTutorialProfile(diver.Owner,player);
             Save();
         }
@@ -59,10 +64,24 @@ namespace Raid
             if (sender?.FirstObject==null || id==null || id.Length>32 ||
                 !TutorialMilestones.CanRead(player,id,out var station,out var completed)) return;
             var diver=sender.FirstObject.GetComponent<DiverMotor>();
-            if (!diver || diver.IsHelpless || !diver.IsInside || transitionRemaining>0 ||
-                (station!=null && !ShipConsole.CanUseKind(diver,StationKind(station)))) return;
+            if (!diver || diver.IsHelpless || transitionRemaining > 0) return;
+            if (id == "H03")
+            {
+                if (!team.firstFeedingClockStarted) return;
+            }
+            else if (!diver.IsInside ||
+                (id is "H01" or "H02") && !NearTutorialAirlock(diver) ||
+                id == "tour.floor" && !NereidReservoirGlass.CanInspect(diver) ||
+                station != null && !ShipConsole.CanUseKind(diver,StationKind(station))) return;
             if (completed!=null && !player.tutorialSteps.Contains(completed)) player.tutorialSteps.Add(completed);
             LearnTutorial(diver,id);
+        }
+
+        internal static bool NearTutorialAirlock(DiverMotor diver)
+        {
+            var chamber = NereidAirlock.Active;
+            return diver && diver.IsInside && chamber &&
+                (chamber.PassagePoint(false, false) - diver.transform.position).sqrMagnitude <= 25f;
         }
 
         static ShipConsoleKind StationKind(string group) => group switch
@@ -96,6 +115,22 @@ namespace Raid
                 Publish();
                 Save();
             }
+            if (!team.firstFeedingClockStarted && ServerManager.Clients.Count > 0)
+            {
+                bool ready = true;
+                foreach (var connection in ServerManager.Clients.Values)
+                {
+                    if (TutorialPlayer(connection)?.FirstFishingCycleComplete == true) continue;
+                    ready = false;
+                    break;
+                }
+                if (ready)
+                {
+                    team.firstFeedingClockStarted = true;
+                    Publish();
+                    Save();
+                }
+            }
             if (!chamber) return;
             foreach(var diver in DiverMotor.ServerDivers)
             {
@@ -114,12 +149,6 @@ namespace Raid
                 }
                 if (outerPassage.Remove(diver) && airlock.Value.Outer>.95f && chamber.BeyondSeaDoor(pos))
                 {
-                    if (!team.firstFeedingClockStarted)
-                    {
-                        team.firstFeedingClockStarted=true;
-                        Publish();
-                        Save();
-                    }
                     LearnTutorial(diver,"practice.exit");
                 }
                 if (returningPassage.Remove(diver) && diver.IsInside && airlock.Value.Inner>.95f &&
@@ -129,6 +158,6 @@ namespace Raid
         }
 
         [TargetRpc]
-        void ShowObstructedDoor(NetworkConnection target) => DoorBlockedUntil=Time.unscaledTime+3f;
+        void ShowObstructedDoor(NetworkConnection target) => DoorBlockedUntil=Time.unscaledTime+6f;
     }
 }

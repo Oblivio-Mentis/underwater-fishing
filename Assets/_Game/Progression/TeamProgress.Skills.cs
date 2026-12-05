@@ -11,6 +11,8 @@ namespace Raid
         public List<string> tutorialSteps = new();
         public bool optionalTutorial = true;
         public bool ShipIntroCompleted => tutorialSteps != null && tutorialSteps.Contains("tour.hud");
+        public bool FirstFishingCycleComplete => tutorialSteps != null && tutorialSteps.Contains("practice.exit") &&
+            tutorialSteps.Contains("practice.landing") && tutorialSteps.Contains("practice.processed");
         public List<SkillId> skills = new();
         public int revision;
         public TechSlot[] pocketStacks=new TechSlot[TechSlot.PocketCount];
