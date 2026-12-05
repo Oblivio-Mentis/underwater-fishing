@@ -132,9 +132,10 @@ namespace Raid.UI
             if (Done("practice.return") || Done("practice.joinStock")) return default;
             if (Done("practice.delivery2")) return aboard ? default : LockHint(true, "first.return", "Возвращайтесь на подлодку.");
             if (Player.IsInside || InLock) return LockHint(false);
-            if (!Done("practice.exit") || seaEnteredAt < 0f || ReadyAge - seaEnteredAt < SwimDelay) return default;
-
             bool second = Done("practice.catch1");
+            if (!Done("practice.exit") || (!second && (seaEnteredAt < 0f || ReadyAge - seaEnteredAt < SwimDelay))) return default;
+            if (second && !Done("practice.catch2") && tool.HoldingHeavyCatch)
+                return Note("first.another", "Поймайте ещё одну рыбу. Сначала освободите руки.");
             if (!Done("practice.catch2"))
                 return FindFishHint(tool, false, second);
             var ids = World.LocalProgress?.firstDiveCatchIds;

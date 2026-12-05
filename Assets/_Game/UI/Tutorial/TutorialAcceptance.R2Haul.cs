@@ -10,6 +10,13 @@ namespace Raid.UI
         async Awaitable R2HaulCheckpointProof()
         {
             await Wait(() => world.TutorialProfileReceived, 12);
+            if (world.View.r2Tutorial && world.View.firstFeedingClockStarted)
+            {
+                Check(world.IsServerInitialized && ui.Tutorial.Done("practice.secondExit") && !world.View.tutorialFed,
+                    "saved second-exit checkpoint with an active feeding goal");
+                await R2SecondHaulProof();
+                return;
+            }
             Check(world.IsServerInitialized && world.View.r2Tutorial && ui.Tutorial.Done("practice.exit") &&
                 !ui.Tutorial.Done("practice.catch1") && !world.View.firstFeedingClockStarted,
                 "saved first-exit checkpoint with the same profile, before its first landing");
@@ -48,6 +55,7 @@ namespace Raid.UI
             await Wait(() => ui.Tutorial.Done("practice.catch1") && ui.Tutorial.Done("fish.solo"), 6);
             Check(!ui.Tutorial.Done("practice.catch2") && !ui.Tutorial.Done("practice.cage"),
                 "capture at full stamina without winding awards one distinct fish and leaves the cage lesson pending");
+            await Wait(() => ui.Tutorial.VisibleId == "first.another", 6);
             Photo("R2-first-catch");
             var second = await HookPracticeFish(tool, FishLessonStage.None, true);
             pair[1] = second.CargoId;
