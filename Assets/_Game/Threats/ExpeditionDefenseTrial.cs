@@ -66,6 +66,7 @@ namespace Raid
                     await LandHunter(folder,report,director,player,tool,DefenseSpecies.Rammer,measureRun:audit);
                     if(audit)await LandHunter(folder,report,director,player,tool,DefenseSpecies.Stalker,measureRun:true,holdThroughRuns:true);
                 }
+                else if(Array.IndexOf(args,"-raid-process-theft")>=0)await FilmQueuedTheft(report,folder);
                 else if(Array.IndexOf(args,"-raid-defense-surfaces")>=0)await SurfaceShots(report,folder);
                 else if(Array.IndexOf(args,"-raid-defense-counterplay")>=0)
                     await Counterplay(report,folder,Array.IndexOf(args,"-raid-counter-remora")>=0);
@@ -190,6 +191,19 @@ namespace Raid
         {
             await Awaitable.NextFrameAsync();
             if(!director.TryDefenseSurface(id,out var model))return;
+            FramePredator(host,director,model);
+
+            float end=Time.realtimeSinceStartup+.17f;
+            while(model && Time.realtimeSinceStartup<end)
+            {
+                host.LookAtConsole(model.position);
+                await Awaitable.NextFrameAsync();
+            }
+            UI.UiQaProbe.CapturePeerCamera(Path.Combine(output,name+".png"));
+        }
+
+        static void FramePredator(DiverMotor host,ThreatDirector director,Transform model)
+        {
             var point=model.position;
             var heading=Vector3.ProjectOnPlane(model.forward,Vector3.up).normalized;
             bool placed=false;
@@ -207,14 +221,6 @@ namespace Raid
                 break;
             }
             if(!placed)WatchField(host,director,point);
-
-            float end=Time.realtimeSinceStartup+.17f;
-            while(model && Time.realtimeSinceStartup<end)
-            {
-                host.LookAtConsole(model.position);
-                await Awaitable.NextFrameAsync();
-            }
-            UI.UiQaProbe.CapturePeerCamera(Path.Combine(output,name+".png"));
         }
 
         static async Awaitable Broadside(string folder,DiverMotor player,ThreatDirector director)
