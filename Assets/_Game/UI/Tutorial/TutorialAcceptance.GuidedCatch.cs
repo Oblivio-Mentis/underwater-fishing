@@ -5,7 +5,7 @@ namespace Raid.UI
 {
     internal sealed partial class TutorialAcceptance
     {
-        async Awaitable<FishActor> HookPracticeFish(HarpoonTool tool)
+        async Awaitable<FishActor> HookPracticeFish(HarpoonTool tool, FishLessonStage expected = FishLessonStage.GreenIntro)
         {
             tool.SelectSlot(0);
             FishActor fish = null;
@@ -23,8 +23,8 @@ namespace Raid.UI
                 }
                 await Delay(.24f);
             }
-            Check(tool.HookedFish && tool.HookedFish.LessonStage == FishLessonStage.GreenIntro,
-                "real solo shot starts a fresh green lesson");
+            Check(tool.HookedFish && tool.HookedFish.LessonStage == expected,
+                "real solo shot has the expected fishing state: " + expected);
             return tool.HookedFish;
         }
 
