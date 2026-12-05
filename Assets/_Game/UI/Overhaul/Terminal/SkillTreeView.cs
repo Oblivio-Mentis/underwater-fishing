@@ -345,6 +345,11 @@ namespace Raid.UI
 
         Color Accent => technologyMode ? technologyAccent : branch >= 0 && SkillTreeDefinition.Branches[branch].Index >= 3 ? teamAccent : personalAccent;
 
+        static readonly Color ProcessorAccent = new Color32(94, 177, 255, 255);
+
+        Color PerkAccent(SkillLine line) => line is SkillLine.ProcessingSpeed or SkillLine.ProcessorRepair
+            ? ProcessorAccent : Accent;
+
         readonly Sprite[] categorySprites = new Sprite[SkillTreeDefinition.BranchCount + 1];
 
         Sprite CategorySprite(int index)
@@ -430,7 +435,7 @@ namespace Raid.UI
                 AddStructural("Объединение", sprite, positions[gate.key]);
                 foreach (string input in gate.requires)
                     if (Visible(byKey[input], owned))
-                        connections.Add(Connect(positions[input], positions[gate.key], false, true, IsFull(input)));
+                        connections.Add(Connect(positions[input], positions[gate.key], false, true, IsFull(input), Accent));
             }
 
             foreach (var definition in perks)
@@ -445,10 +450,10 @@ namespace Raid.UI
                     !Visible(definition, displayedOwned))
                     view.Reveal(App.Settings.reduceInterfaceMotion,.16f);
                 if (definition.Inputs.Count == 0 && !technologyMode)
-                    connections.Add(Connect(root, point, true, false, rank > 0));
+                    connections.Add(Connect(root, point, true, false, rank > 0, PerkAccent(definition.Line)));
                 foreach (string parent in Parents(definition))
                     if (gates.ContainsKey(parent) || Visible(byKey[parent], owned))
-                        connections.Add(Connect(positions[parent], point, gates.ContainsKey(parent), false, rank > 0));
+                        connections.Add(Connect(positions[parent], point, gates.ContainsKey(parent), false, rank > 0, PerkAccent(definition.Line)));
             }
             displayedOwned.Clear();
             displayedOwned.AddRange(owned);
@@ -457,7 +462,7 @@ namespace Raid.UI
             UpdateDetail();
         }
 
-        SkillWires.Link Connect(Vector2 start, Vector2 end, bool fromCircle, bool toCircle, bool owned)
+        SkillWires.Link Connect(Vector2 start, Vector2 end, bool fromCircle, bool toCircle, bool owned, Color tint)
         {
             float cardHeight = ((RectTransform)nodePrefab.transform).sizeDelta.y;
             float circleHeight = nodePrefab.structuralSize.y;
@@ -465,7 +470,7 @@ namespace Raid.UI
             float gap = Mathf.Abs(end.y - start.y);
             start.y += direction * Mathf.Min(gap * .46f, (fromCircle ? circleHeight : cardHeight) * .5f - 1);
             end.y -= direction * Mathf.Min(gap * .46f, (toCircle ? circleHeight : cardHeight) * .5f - 1);
-            return new SkillWires.Link(null, null, start, end, Accent, owned);
+            return new SkillWires.Link(null, null, start, end, tint, owned);
         }
 
         void AddStructural(string caption, Sprite icon, Vector2 position)
@@ -524,20 +529,21 @@ namespace Raid.UI
         void PresentNode(UiSkillNodeView view, bool owned, bool available, MaterialCost cost)
         {
             var money = App.Context.View.Treasury;
+            var def = SkillTreeDefinition.Get(view.skill).Definition;
+            Color accent = PerkAccent(def.Line);
             bool learned = view.rank > 0;
-            view.background.color = Color.Lerp(new Color(.105f,.205f,.23f), Accent, learned ? .29f : .045f);
-            view.icon.color = Color.Lerp(Accent, Color.white, learned ? .59f : .22f);
-            view.rankLabel.color = Color.Lerp(Accent, UiTheme.Text, learned ? .47f : .29f);
-            view.button.charge.color=Color.Lerp(Accent,Color.white,.22f);
+            view.background.color = Color.Lerp(new Color(.105f,.205f,.23f), accent, learned ? .29f : .045f);
+            view.icon.color = Color.Lerp(accent, Color.white, learned ? .59f : .22f);
+            view.rankLabel.color = Color.Lerp(accent, UiTheme.Text, learned ? .47f : .29f);
+            view.button.charge.color=Color.Lerp(accent,Color.white,.22f);
             view.effect.color = new Color(.82f,.90f,.89f);
-            view.outline.color = owned ? Color.Lerp(Accent, UiTheme.Text, .52f) : Color.Lerp(UiTheme.Panel,Accent,available && money.Covers(cost) && canAct ? .48f : .24f);
+            view.outline.color = owned ? Color.Lerp(accent, UiTheme.Text, .52f) : Color.Lerp(UiTheme.Panel,accent,available && money.Covers(cost) && canAct ? .48f : .24f);
             view.frame.color = view.outline.color;
             view.frame.fill = learned ? .16f : .025f;
-            var def=SkillTreeDefinition.Get(view.skill).Definition;
             string state=owned ? "МАКС." : !canAct ? "ПАУЗА" : !money.Covers(cost) ? "ДЕФИЦИТ" : learned ? "ИЗУЧЕНО" : "ДОСТУПНО";
             view.rankLabel.text = $"{state}   {view.rank} / {def.MaxRank}";
-            view.wash.color = new Color(Accent.r, Accent.g, Accent.b, learned ? .32f : .14f);
-            view.metric.color = learned ? Color.Lerp(Accent, Color.white, .76f) : UiTheme.Text;
+            view.wash.color = new Color(accent.r, accent.g, accent.b, learned ? .32f : .14f);
+            view.metric.color = learned ? Color.Lerp(accent, Color.white, .76f) : UiTheme.Text;
             view.frame.SetVerticesDirty();
             view.button.interactable = available && !owned && money.Covers(cost) && canAct;
             var colors = view.button.colors;
