@@ -47,7 +47,9 @@ namespace Raid.UI
                 play = true;
                 Log("ready owner=" + diver.OwnerId + " players=" + ui.Context.Players.Count);
                 File.WriteAllText(Path.Combine(directory,"ready"), "ok");
-                if (mode=="tut02-ship" || mode=="tut02-fleet") await ShipOnboardingProof();
+                if (mode=="tut02-r2-fleet") await R2FleetProof();
+                else if (mode=="tut02-r2") await R2CampaignProof();
+                else if (mode=="tut02-ship" || mode=="tut02-fleet") await ShipOnboardingProof();
                 else if (mode=="tut02-sea") await SeaPracticeProof();
                 else if (mode=="tut02-parallel") await ParallelFishingProof();
                 else if (mode=="tut02-crew") await CrewPracticeProof();
@@ -271,7 +273,7 @@ namespace Raid.UI
             var pad = chamber.GetPad(toSea ? 2 : 1);
             var station = toSea ? new Vector3(6.69f,1,-1.62f) : new Vector3(2.31f,1,1.60f);
             var target = pad.GetComponent<Collider>().bounds.center;
-            diver.Teleport(chamber.transform.TransformPoint(station));
+            await StageFleetPosition(chamber.transform.TransformPoint(station));
             await Wait(() =>
             {
                 diver.LookAtConsole(target);

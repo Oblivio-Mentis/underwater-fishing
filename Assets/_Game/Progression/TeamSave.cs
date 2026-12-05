@@ -122,7 +122,8 @@ namespace Raid
                 if (progress.schemaVersion == 13)
                 {
                     progress.r2Tutorial = !progress.migratedOnboarding && !progress.firstFeedingClockStarted &&
-                        progress.dayElapsed <= 0 && !(progress.ongoingDefense?.budget > 0);
+                        progress.dayElapsed <= 0 && progress.gamePhase == GameCyclePhase.Day && progress.feedingCycle == 0 &&
+                        !(progress.ongoingDefense?.budget > 0);
                     if (progress.r2Tutorial)
                     {
                         progress.RestoreFirstDiveCatchHistory();

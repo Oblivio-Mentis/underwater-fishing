@@ -438,7 +438,7 @@ namespace Raid
             {
                 _controller.enabled = false;
                 transform.position = beforeMove;
-                _controller.enabled = true;
+                _controller.enabled = !state.Noclip;
                 swimVelocity = Vector3.zero;
             }
             _wasWalking=walking;
@@ -453,7 +453,6 @@ namespace Raid
             state.Trapped = IsTrapped;
             TickExpeditionSkills(state.Inside,Time.fixedDeltaTime);
             var lockRoom = Nereid.NereidAirlock.Active;
-            var world = RaidWorld.Instance;
             bool wetInLock = !state.Inside && lockRoom != null && world != null && lockRoom.Contains(state.Position);
             float drainSeconds = departureAir.DrainSeconds(Time.fixedDeltaTime, wetInLock,
                 wetInLock ? world.Airlock : default, tuning.airlockBreathingWindow);

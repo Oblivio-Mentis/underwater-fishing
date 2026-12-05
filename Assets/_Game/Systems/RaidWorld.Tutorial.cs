@@ -17,7 +17,7 @@ namespace Raid
         internal float DoorBlockedUntil { get; private set; }
 
         internal float FirstProcessingSentAt { get; private set; } = float.NegativeInfinity;
-        internal bool FirstPractice => team?.r2Tutorial == true && !team.firstFeedingClockStarted;
+        internal bool FirstPractice => (IsServerInitialized ? team : View) is { r2Tutorial: true, firstFeedingClockStarted: false };
         internal float FirstFeedingSentAt { get; private set; } = float.NegativeInfinity;
         [TargetRpc]
         void ShowFirstFeeding(NetworkConnection target) => FirstFeedingSentAt = Time.unscaledTime;
@@ -148,7 +148,7 @@ namespace Raid
             if (!FirstPractice) return true;
             var player = TutorialPlayer(diver.Owner);
             if (!team.shipOnboardingReleased || player == null) return false;
-            if (team.tutorialSecondExitReady) return true;
+            if (team.tutorialSecondExitReady) return player.tutorialSteps.Contains("H.Window") || player.tutorialSteps.Contains("practice.joinBrief");
             return !team.tutorialStockReady && player.ShipIntroCompleted && !player.tutorialSteps.Contains("practice.return");
         }
 

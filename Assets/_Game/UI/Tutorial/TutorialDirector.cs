@@ -24,9 +24,9 @@ namespace Raid.UI
         string activeCampaign, lastSentRead;
         float retryReadAt;
         bool? sentOption;
-        internal bool MandatoryTour => World && World.View != null && !World.View.migratedOnboarding &&
-            !Done("tour.hud") && (!World.View.shipOnboardingReleased || profile.Enabled);
-        const float ReadingTimeMultiplier = 2f;
+        bool MandatoryCourse => World && World.View != null && World.View.r2Tutorial && !World.View.tutorialFed;
+        internal bool MandatoryTour => MandatoryCourse && !World.View.tutorialStockReady && !Done("tour.hud");
+        const float ReadingTimeMultiplier = 4f;
         UiRoot ui;
         TutorialConfig config;
         TutorialDisplay display;
@@ -73,6 +73,7 @@ namespace Raid.UI
 
         void ResetSession()
         {
+            ResetPipeCamera();
             ResetFishing();
             ResetStations();
             ResetContext();
@@ -90,6 +91,7 @@ namespace Raid.UI
 
         internal void EnableHints(bool value)
         {
+            ResetPipeCamera();
             profile.SetEnabled(value);
             desired = default;
             display.Hide();
@@ -103,7 +105,6 @@ namespace Raid.UI
                 return World && World.LocalProgress?.tutorialSteps?.Contains(id)==true;
             return profile.Done(id);
         }
-        internal int ExampleQuantity { get => profile.ExampleQuantity; set => profile.RememberExample(value); }
         long RememberedCatch { get => profile.LastCatch; set => profile.RememberCatch(value); }
         long RememberedCargo { get => profile.LastCargo; set => profile.RememberCargo(value); }
         void Complete(string id)
@@ -161,43 +162,62 @@ namespace Raid.UI
 
         TutorialHint Choose()
         {
-            // A physical monitor owns the instruction layer until it closes.
-            if (ui.Page is UiPage.Terminal or UiPage.SkillTree or UiPage.Cargo)
-            {
-                if (MandatoryTour) return StationsRead ? default : StationTour(out _);
-                return StationHint();
-            }
-            if (MandatoryTour)
-            {
-                if (!World.TutorialProfileReceived) return default;
-                return StationsRead ? HudTour() : StationTour(out _);
-            }
+            var view = Ctx.View;
             var hint = CriticalHint();
             if (hint.Id != null || Player.IsHypoxic || Player.IsTrapped || Player.AirReserveRemaining > 0 ||
                 (DiverMotor.PressureEnabled && Player.PressureStress >= Player.tuning.stressDanger)) return hint;
-            var fight=PracticeFightHint();
+            var fight = PracticeFightHint();
             if (fight.Id is "fish.lesson.yellow" or "fish.lesson.red" or "fish.lesson.lost") return fight;
             hint = DefenseHint();
             if (hint.Id != null || TutorialDefenseInProgress) return hint;
-            if (fight.Id!=null) return fight;
-            hint = ProcessingLesson();
-            if (hint.Id != null) return hint;
-            hint = FeedingClockLesson();
-            if (hint.Id != null) return hint;
-            if (!World.View.shipOnboardingReleased) return default;
-            if (World.DoorBlockedUntil>Time.unscaledTime)
+            if (fight.Id != null) return fight;
+            if (World.DoorBlockedUntil > Time.unscaledTime)
                 return Note("airlock.obstructed","Шлюз занят напарником. Дождитесь, пока он выйдет из шлюза.");
+
+            if (MandatoryTour)
+            {
+                if (!StationsRead) return StationTour(out _);
+                if (!view.shipOnboardingReleased)
+                    return Note("crew.panels","Дождитесь, пока все игроки осмотрят панели подлодки.");
+                return HudTour();
+            }
+            if (MandatoryCourse && !view.firstFeedingClockStarted)
+            {
+                if (!Done("practice.return") && !Done("practice.joinStock"))
+                {
+                    hint = CooperativeFishingHint();
+                    return hint.Id != null ? hint : FishingHint();
+                }
+                if (!Done("H.Stock")) return StockLesson();
+                if (!view.tutorialStockReady)
+                    return Note("crew.stock","Дождитесь возвращения команды с уловом.");
+                if (!Done("practice.process") && !Done("practice.joinBrief")) return StationHint();
+                if (!Done("tour.pipe") && !Done("practice.joinBrief")) return ProcessingLesson();
+                if (!view.tutorialProcessingReleased)
+                    return Note("crew.processing","Дождитесь, пока каждый отправит рыбу на переработку.");
+                if (!Done("H.Window")) return FeedingClockLesson();
+                if (!view.tutorialSecondExitReady)
+                    return Note("crew.brief","Дождитесь, пока команда ознакомится со временем кормления.");
+                return LockHint(false,"second.depart","Выходите в море за уловом для Кракена.");
+            }
+            if (view.r2Tutorial && view.tutorialFed && !Done("tour.feedpipe"))
+            {
+                hint = ProcessingLesson();
+                if (hint.Id != null) return hint;
+            }
             hint = CooperativeFishingHint();
             if (hint.Id != null) return hint;
-            if (Ctx.Harpoon && Ctx.Harpoon.HookedFish) return FishingHint();
-            if (Player.IsInside && Ctx.View.tank.Count>0)
+            if (MandatoryCourse)
             {
-                hint=StationHint();
-                if (hint.Id!=null) return hint;
+                if (!Done("practice.secondExit") && (Player.IsInside || InLock))
+                    return LockHint(false,"second.depart","Выходите в море за уловом для Кракена.");
+                if (Done("practice.secondReturn") && view.SecondDiveFoodReady(World.progression))
+                    hint = StationHint();
+                else hint = FishingHint();
+                if (hint.Id != null) return hint;
             }
-            hint = FishingHint();
-            if (hint.Id == null) hint = StationHint();
-            return hint.Id == null ? SituationalHint() : hint;
+            if (ui.Page == UiPage.SkillTree) return StationHint();
+            return SituationalHint();
         }
 
         void LateUpdate()
@@ -245,9 +265,10 @@ namespace Raid.UI
                 sentOption=profile.Enabled;
             }
             bool gamePage = ui.Page is UiPage.None or UiPage.Terminal or UiPage.SkillTree or UiPage.Cargo;
-            bool available = owner && World && World.View != null && !UiInputGate.WorldLoading && (MandatoryTour || profile.Enabled);
+            bool available = owner && World && World.View != null && World.TutorialProfileReceived && !UiInputGate.WorldLoading && (MandatoryCourse || profile.Enabled);
             if (!available)
             {
+                ResetPipeCamera();
                 desired = default;
                 display.Hide();
                 return;
@@ -269,11 +290,10 @@ namespace Raid.UI
                 ObserveContext();
                 desired = presenting && (MandatoryTour || ReadyAge >= config.firstHintDelay) ? Choose() : default;
             }
-            if (!presenting) { desired = default; display.Hide(); return; }
+            if (!presenting) { ResetPipeCamera(); desired = default; display.Hide(); return; }
             if (!eye) eye = owner.GetComponentInChildren<Camera>();
             if (desired.HasTarget && (!desired.Target || !desired.Target.gameObject.activeInHierarchy)) desired = default;
-            if (desired.Id == "Processing.Pipe" && eye && ui.Page == UiPage.None)
-                TurnToProcessingPipe();
+            UpdatePipeCamera(desired);
             display.Draw(desired, eye, ui.Settings.reduceInterfaceMotion);
             if (desired.Timed && VisibleSeconds(desired.Id) >= desired.Duration)
             {
@@ -285,6 +305,7 @@ namespace Raid.UI
 
         void OnDestroy()
         {
+            ResetPipeCamera();
             if (Instance==this) Instance=null;
             ResetStations();
             profile?.Flush();

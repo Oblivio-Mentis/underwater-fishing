@@ -256,7 +256,14 @@ namespace Raid
                 sequence = team.feedingRoute.sequence + 1, total = batch.Count };
             else team.processingSequence++;
             team.InvalidateSelection();
-            if (!SaveTransaction()) { rollback(); return false; }
+            bool firstFeeding = feeding && team.r2Tutorial && team.firstFeedingClockStarted && !team.tutorialFed;
+            if (firstFeeding) team.tutorialFed = true;
+            if (!SaveTransaction())
+            {
+                if (firstFeeding) team.tutorialFed = false;
+                rollback();
+                return false;
+            }
             message.Value = feeding ? "Началась подача корма" : "Рыба добавлена в очередь";
             PublishDispatch();
             return true;

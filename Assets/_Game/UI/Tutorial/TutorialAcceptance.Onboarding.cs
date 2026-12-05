@@ -70,7 +70,7 @@ namespace Raid.UI
             Check(!ui.Tutorial.Done("H01") && !ui.Tutorial.ShowTourFeeding,"vitals wait for the airlock and feeding remains hidden");
             diver.Teleport(chamber.PassagePoint(false,false));
             await ObserveStationHint("H01",12);
-            await Wait(()=>ui.Tutorial.Done("tour.hud"),25);
+            await Wait(()=>ui.Tutorial.Done("tour.hud"),45);
             Check(world.Team.Player(world.ProgressKey(diver)).ShipIntroCompleted,"H02 accepted at the airlock for this player");
             if (participants>1)
             {

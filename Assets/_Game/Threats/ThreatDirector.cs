@@ -100,7 +100,7 @@ namespace Raid
             ResetReef();
             ResetDefense();
             depthTier = 1; predatorCooldown = 0f; respawn = 0f; patrolTime = 0f;
-            state.Value = new ThreatSnapshot { PredatorPosition = AnglerArrival, PredatorHealth = Nereid.NereidVessel.Active || SpawnLayout?.anglerEnabled==false ? 0 : tuning.predatorHealth, AnglerHeading = Vector3.forward };
+            state.Value = new ThreatSnapshot { PredatorPosition = AnglerArrival, PredatorHealth = AwaitingTutorialDive || Nereid.NereidVessel.Active || SpawnLayout?.anglerEnabled==false ? 0 : tuning.predatorHealth, AnglerHeading = Vector3.forward };
         }
 
         public override void OnStopServer() => StopDefense();
