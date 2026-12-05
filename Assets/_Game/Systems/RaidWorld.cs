@@ -425,7 +425,10 @@ namespace Raid
             {
                 diver.ConfirmInteraction();
                 if(switchKind.HasValue) ShowDispatchPress(switchKind.Value,sender.ClientId);
-                Publish(); Save();
+                Publish();
+                if (!dispatch && action is not (WorldAction.Process or WorldAction.Feed or WorldAction.HoldFish or
+                    WorldAction.ProcessAll or WorldAction.FeedAll or WorldAction.StopProcessing or WorldAction.StopFeeding))
+                    Save();
             }
             else if(!factory && action is (WorldAction.Process or WorldAction.Feed) &&
                 team.tank.Exists(item=>item.id==id && CanRoute(item,action==WorldAction.Feed?CatchDestination.Feed:CatchDestination.Process)))

@@ -9,7 +9,7 @@ namespace Raid
 
         readonly SyncVar<FishRouteState> feedClock = new();
         readonly SyncList<ProcessorLaneState> laneClocks = new();
-        float nextRoutePublish, nextCreditRetry;
+        float nextRoutePublish, nextCreditRetry, nextFeedRetry;
         TeamProgress DispatchTeam => IsServerInitialized ? team : View;
         public FishRouteState FeedingRoute => IsServerInitialized && team != null ? team.feedingRoute : feedClock.Value;
         public ProcessorLaneState ProcessorLane(int lane)
@@ -62,7 +62,7 @@ namespace Raid
         {
             feedClock.Value = default; laneClocks.Clear();
             for (int i = 0; i < TeamProgress.ProcessorCount; i++) laneClocks.Add(default);
-            nextRoutePublish = nextCreditRetry = 0;
+            nextRoutePublish = nextCreditRetry = nextFeedRetry = 0;
         }
         void PublishDispatch()
         {
@@ -151,25 +151,26 @@ namespace Raid
         {
             if (transitionRemaining > 0) return;
             float dt = Time.fixedDeltaTime;
-            bool changed = TickFeedPipe(dt);
+            bool changed = TickFeedPipe(dt, out bool needsCheckpoint);
             team.launchCooldown = Mathf.Max(0, team.launchCooldown - dt);
             bool retry = Time.unscaledTime >= nextCreditRetry;
             bool blocked = team.processingBlocked && !retry;
             for (int i = 0; i < team.WorkingProcessorLanes; i++)
             {
-                if (team.AdvanceProcessor(i, dt, team.ProcessingSeconds)) changed = true;
+                if (team.AdvanceProcessor(i, dt, team.ProcessingSeconds)) changed = needsCheckpoint = true;
                 var lane = team.processorLanes[i];
                 if (lane.stage != ProcessorStage.Ready || !retry) continue;
                 var before = team.Treasury;
                 if (team.SettleProcessor(i, progression, SaveTransaction, out var earned))
                 {
+                    needsCheckpoint = false;
                     catchOwners.Remove(lane.fishId);
                     SendProcessingReceipt(earned,before,team.Treasury);
                     changed = true;
                 }
                 else blocked = true;
             }
-            if (blocked != team.processingBlocked) changed = true;
+            if (blocked != team.processingBlocked) changed = needsCheckpoint = true;
             team.processingBlocked = blocked;
             if (blocked && retry) nextCreditRetry = Time.unscaledTime + 1f;
             if (!blocked && retry && team.launchCooldown <= 0 && team.processingQueue.Count > 0)
@@ -180,13 +181,14 @@ namespace Raid
                     var rollback = team.DispatchRollback();
                     if (team.LaunchProcessor(i, progression))
                     {
-                        if (SaveTransaction()) changed = true;
+                        if (SaveTransaction()) { changed = true; needsCheckpoint = false; }
                         else { rollback(); nextCreditRetry = Time.unscaledTime + 1f; }
                     }
                     break;
                 }
             }
-            if (changed) { Publish(); Save(); }
+            if (needsCheckpoint) Save();
+            if (changed) Publish();
             if (changed || Time.unscaledTime >= nextRoutePublish)
             {
                 nextRoutePublish = Time.unscaledTime + .1f;
@@ -194,14 +196,15 @@ namespace Raid
             }
         }
 
-        bool TickFeedPipe(float dt)
+        bool TickFeedPipe(float dt, out bool needsCheckpoint)
         {
+            needsCheckpoint = false;
             var route = team.feedingRoute;
-            if (!route.active) return false;
+            if (!route.active || Time.unscaledTime < nextFeedRetry) return false;
             int beforeEntry = FishFlow.EnteredPipe(route.elapsed, route.total);
             route.elapsed += dt;
             team.feedingRoute = route;
-            bool changed = beforeEntry != FishFlow.EnteredPipe(route.elapsed, route.total);
+            bool changed = needsCheckpoint = beforeEntry != FishFlow.EnteredPipe(route.elapsed, route.total);
             while (route.completed < route.total &&
                 route.elapsed >= FishFlow.DeliverySeconds + FishFlow.LaunchAt(route.completed))
             {
@@ -214,7 +217,8 @@ namespace Raid
                 route.completed++;
                 if (route.completed == route.total) { route.active = false; team.feedingFish.Clear(); }
                 team.feedingRoute = route;
-                if (!SaveTransaction()) { rollback(); break; }
+                if (!SaveTransaction()) { rollback(); nextFeedRetry = Time.unscaledTime + 1f; break; }
+                needsCheckpoint = false;
                 if (delivered) catchOwners.Remove(id);
                 changed = true;
             }
