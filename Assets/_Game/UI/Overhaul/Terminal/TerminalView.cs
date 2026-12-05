@@ -44,7 +44,12 @@ namespace Raid.UI
         MaterialCost demoMaterials;
 
         bool DemoStep(string id) => App.Tutorial.StationInput(id, ShipConsoleKind.Reservoir);
-        internal void ResetExample() { demoCatalog = false; selectedSpecies = null; editing = dragging = false; }
+        internal void ResetExample()
+        {
+            if (demoCatalog) SyncDemoMode(false);
+            selectedSpecies=null;
+            editing=dragging=false;
+        }
         void SyncDemoMode(bool demo)
         {
             if (demoCatalog == demo)
@@ -52,6 +57,13 @@ namespace Raid.UI
                 if (demo && selectedSpecies == null && App.Tutorial.Done("tour.R02") && !App.Tutorial.Done("tour.R11"))
                     ShowCard(DemoSpecies);
                 return;
+            }
+            if (demoCatalog)
+            {
+                foreach (var tile in catalogTiles.Values) Active(tile,false);
+                catalogTiles.Clear();
+                speciesOrder.Clear();
+                stockBySpecies.Clear();
             }
             demoCatalog = demo;
             editing = dragging = false;
