@@ -14,10 +14,13 @@ namespace Raid.UI
             "Здесь указано, сколько рыбы сейчас в резервуаре и сколько он вмещает."
         };
         internal bool HudRead => Done("tour.hud");
-        internal bool ConcealInstruments => Player && !Player.IsDead &&
-            (!World || World.View == null || !World.TutorialProfileReceived || MandatoryTour && !HudRead) &&
-            !Player.IsHypoxic && !Player.IsTrapped && Player.RaidGripVisual == 0 && Player.AirReserveRemaining <= 0 &&
-            !(DiverMotor.PressureEnabled && Player.PressureStress >= Player.tuning.stressDanger);
+        bool InterruptedHudTour => !Player || Player.IsDead || Player.IsHypoxic || LowAir || Player.IsTrapped ||
+            Player.RaidGripVisual != 0 || Player.AirReserveRemaining > 0 ||
+            (DiverMotor.PressureEnabled && !Player.IsInside && Player.PressureStress >= Player.tuning.stressWarning) ||
+            (ui.hud.warnings && ui.hud.warnings.HasUrgentSignal);
+
+        internal bool ConcealInstruments => !World || World.View == null || !World.TutorialProfileReceived ||
+            (MandatoryTour && !HudRead && !InterruptedHudTour);
         internal bool ShowTourVitals => StationsRead;
         internal bool ShowTourFeeding => StationsRead && Done("H02");
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -28,7 +31,7 @@ namespace Raid.UI
 
         TutorialHint HudTour()
         {
-            if (!StationsRead || HudRead) return default;
+            if (!StationsRead || HudRead || InterruptedHudTour) return default;
             var instruments = ui.hud.instruments;
             for (int i = 0; i < hudSteps.Length; i++)
             {

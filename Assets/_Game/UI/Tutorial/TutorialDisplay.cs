@@ -111,13 +111,16 @@ namespace Raid.UI
             return true;
         }
 
+        static bool Urgent(string id) => id is "fish.lesson.yellow" or "fish.lesson.red" or "fish.lesson.lost"
+            or "Oxygen.Gauge" or "Oxygen.Return" or "Pressure" or "Rescue.Self" or "Rescue.Predator" or "D05";
+
         internal void Draw(TutorialHint desired, Camera eye, bool reducedMotion)
         {
             float dt = Time.unscaledDeltaTime;
             float step = dt / Mathf.Max(.05f, config.fadeSeconds);
             if (desired.Id != shown.Id)
             {
-                bool urgent = desired.Id is "fish.lesson.yellow" or "fish.lesson.red" or "fish.lesson.lost";
+                bool urgent = Urgent(desired.Id);
                 group.alpha = urgent ? 0 : Mathf.MoveTowards(group.alpha, 0, step);
                 highlights.Draw(desired,0);
                 focus.Present(null,null,reducedMotion);
@@ -129,7 +132,7 @@ namespace Raid.UI
             }
             shown = desired;
             if (shown.Id == null) return;
-            bool critical = shown.Id is "fish.lesson.yellow" or "fish.lesson.red" or "fish.lesson.lost";
+            bool critical = Urgent(shown.Id);
             group.alpha = critical ? 1 : Mathf.MoveTowards(group.alpha, 1, step);
             if (VisibleId != null) VisibleTime += dt;
             bool textChanged = inline.Update(shown.Text);

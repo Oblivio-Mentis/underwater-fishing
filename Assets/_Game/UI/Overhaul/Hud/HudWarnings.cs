@@ -34,6 +34,9 @@ namespace Raid.UI
         Color tint;
         bool critical;
 
+        internal bool HasUrgentSignal => signal != Signal.None || threatGoal > 0 ||
+            Time.unscaledTime - hitAt < impactDuration;
+
         internal void Refresh(UiContext context, float air)
         {
             var now = Time.unscaledTime;
