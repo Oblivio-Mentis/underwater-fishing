@@ -158,6 +158,15 @@ namespace Raid.UI
                 Check(!world.FeedingRoute.active && !world.ProcessingRoute.active &&
                     world.View.Treasury.Equals(treasury) && depth == world.CurrentDepth,
                     "inspection changed no simulation state at " + kind);
+                if (fleetSize > 2 && fleetIndex < fleetSize-1)
+                {
+                    // The last operator waits for the proof of the closed gate. The others
+                    // rotate between distinct stations and vacate their actual sight rays.
+                    await FleetPark();
+                    string round = "station-round-" + i;
+                    FleetSignal(round);
+                    for (int other=0; other<fleetSize-1; other++) await FleetWait(round,other,50);
+                }
             }
             Check(ui.Tutorial.StationsRead, "all five real station receipts");
             await LeaveDeferredMonitor();
