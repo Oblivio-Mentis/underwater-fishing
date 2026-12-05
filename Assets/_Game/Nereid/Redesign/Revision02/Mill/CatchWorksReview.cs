@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Raid.Nereid
 {
     // Records the actual local player's game camera and observes the individual live cargo
-    // models on the native processing route. Only the initial tank stock is a fixture.
+    // models on the native processing route. Stock and funds for the fully repaired press are supplied by the fixture.
     internal static class CatchWorksReview
     {
         const int Count=8;
@@ -58,8 +58,9 @@ namespace Raid.Nereid
             var assembly=UnityEngine.Object.FindAnyObjectByType<CatchMillMotion>();
             if(!assembly || assembly.tracks.Length!=4 || !shoal || mill.processingLanes.Length!=4)
                 throw new InvalidOperationException("Four installed working lines and the live tank shoal are required.");
-            if(world.Team.tank.Count!=0 || world.FishRoute.active)
+            if(world.Team.tank.Count!=0 || world.ProcessingRoute.active || world.FeedingRoute.active)
                 throw new InvalidOperationException("A fresh disposable save with an empty tank is required.");
+            world.FundCatchWorksRepairs();
             world.StageCatchWorks(First,Count);
             timeout=Now+10;
             while(Enumerable.Range(0,Count).Any(i=>!shoal.ModelFor(First+i)))
@@ -71,7 +72,7 @@ namespace Raid.Nereid
             host.Teleport(hull.TransformPoint(new Vector3(-1.88f,.48f,-11.99f)));
             var target=hull.TransformPoint(new Vector3(-4.42f,.57f,-11.99f));
             host.LookAtConsole(target);
-            var recorder=FishingRecorder.Begin(Path.Combine(folder,"frames"),45,24,true);
+            var recorder=FishingRecorder.Begin(Path.Combine(folder,"frames"),80,24,true);
             int startingBiomass=world.Team.biomass;
             float leftLoad=0,rightLoad=0,peakSpeed=0,coastTravel=0;
             bool runUp=false,coast=false;
@@ -82,11 +83,12 @@ namespace Raid.Nereid
             var lastPosition=new float[4];
             int movingMask=0;
             var recorded=new bool[4];
-            timeout=Now+45;
+            double started = Now;
+            timeout=Now+80;
             using(var trace=new StreamWriter(Path.Combine(folder,"lanes.tsv")))
             {
-                trace.WriteLine("frame\trouteAge\tcargoId\tlane\ttravel\tworldX\tworldY\tworldZ");
-                while(world.FishRoute.active)
+                trace.WriteLine("frame\tstageProgress\tcargoId\tlane\ttravel\tworldX\tworldY\tworldZ");
+                while(world.ProcessingRoute.active)
                 {
                     if(Now>timeout)throw new TimeoutException("The running production batch stopped advancing.");
                     await Awaitable.NextFrameAsync();
@@ -94,7 +96,7 @@ namespace Raid.Nereid
                     {
                         float speed=assembly.Speed;
                         peakSpeed=Mathf.Max(peakSpeed,speed);
-                        runUp|=speed>.04f && speed<.96f && mill.Elapsed<1.2f;
+                        runUp|=speed>.04f && speed<.96f && Now-started<2f;
                         leftLoad=Mathf.Max(leftLoad,assembly.BankLoad(0));
                         rightLoad=Mathf.Max(rightLoad,assembly.BankLoad(1));
                     }
@@ -106,6 +108,9 @@ namespace Raid.Nereid
                         if(model!=models[i])throw new InvalidOperationException("Cargo presenter replaced body "+(First+i));
                         int lane=Locate(mill,model.position,out var fraction);
                         if(lane<0)continue;
+                        var active = world.ProcessorLane(lane);
+                        if (active.fishId != First+i)
+                            throw new InvalidOperationException($"Fish {First+i} visible on wrong conveyor {lane+1}");
                         seen[lane]=First+i;
                         if(i<4)
                         {
@@ -114,7 +119,7 @@ namespace Raid.Nereid
                             recorded[lane]=true;
                         }
                         Vector3 pos=model.position;
-                        trace.WriteLine(FormattableString.Invariant($"{Time.frameCount}\t{world.FishRoute.elapsed:F3}\t{First+i}\t{lane+1}\t{fraction:F3}\t{pos.x:F3}\t{pos.y:F3}\t{pos.z:F3}"));
+                        trace.WriteLine(FormattableString.Invariant($"{Time.frameCount}\t{active.progress:F3}\t{First+i}\t{lane+1}\t{fraction:F3}\t{pos.x:F3}\t{pos.y:F3}\t{pos.z:F3}"));
                     }
                     if(!captured && seen.All(id=>id!=0))
                     {
@@ -150,7 +155,7 @@ namespace Raid.Nereid
 
         internal static int Locate(FactoryVisuals mill,Vector3 position,out float progress)
         {
-            // Observe the actual nearest tread. The ordinary batch seed permutes lane order.
+            // Observe the actual nearest tread. It must match the server reservation.
             int found=-1;
             float nearest=.39f;
             progress=0;
@@ -173,6 +178,24 @@ namespace Raid
 {
     public sealed partial class RaidWorld
     {
+        internal void FundCatchWorksRepairs()
+        {
+            if (team.players.Count == 0) throw new InvalidOperationException("The local host needs a campaign profile.");
+            var buyer = team.players[0];
+            foreach (var line in new[] { SkillLine.ProcessorRepair, SkillLine.ProcessingSpeed })
+                for (int rank = team.TeamRank(line) + 1; rank <= 3; rank++)
+                {
+                    var id = SkillTreeDefinition.Id(line,rank);
+                    var before = team.Treasury;
+                    team.Treasury = before.Add(SkillTreeDefinition.Get(id).Cost);
+                    if (team.TryPurchase(buyer,id,team.teamRevision,buyer.revision,progression,SaveTransaction,out string reason))
+                        continue;
+                    team.Treasury = before;
+                    throw new InvalidOperationException("Workshop fixture purchase failed: " + reason);
+                }
+            Publish();
+        }
+
         internal void StageCatchWorks(long first,int count)
         {
             string[] species={"Bristlefish","Needlefish","Lanternfish","Sailray"};
