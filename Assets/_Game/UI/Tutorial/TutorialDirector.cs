@@ -174,6 +174,12 @@ namespace Raid.UI
             if (World.DoorBlockedUntil > Time.unscaledTime)
                 return Note("airlock.obstructed","Шлюз занят напарником. Дождитесь, пока он выйдет из шлюза.");
 
+            if (view.firstFeedingClockStarted && view.gamePhase == GameCyclePhase.Feeding && !view.feedingStarted &&
+                view.feedingStartRemaining > 0 && !Done("feeding.alert") && HintsEnabled &&
+                ui.Page == UiPage.None && ui.hud.instruments.urgentValue.gameObject.activeInHierarchy)
+                return Aim("feeding.alert","Кракен проголодался. Таймер показывает, сколько осталось на запуск подачи корма.",
+                    ui.hud.instruments.urgentValue.transform,true,2f);
+
             if (MandatoryTour)
             {
                 if (!StationsRead) return StationTour(out _);

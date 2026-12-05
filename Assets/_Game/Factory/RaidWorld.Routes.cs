@@ -246,6 +246,7 @@ namespace Raid
             if (batch.Count == 0 || feeding && (!CanBeginFeeding || team.feedingRoute.active) ||
                 batch.Exists(item => item.dispatchCommitted || !CanRoute(item,destination))) return false;
             var rollback = team.DispatchRollback();
+            bool firstFeeding = feeding && team.r2Tutorial && !team.tutorialFed && team.SecondDiveFoodReady(progression);
             if (feeding && !team.TryStartFeeding(CountAvailableFood(), progression)) return false;
             foreach (var item in batch)
             {
@@ -257,7 +258,6 @@ namespace Raid
                 sequence = team.feedingRoute.sequence + 1, total = batch.Count };
             else team.processingSequence++;
             team.InvalidateSelection();
-            bool firstFeeding = feeding && team.r2Tutorial && team.firstFeedingClockStarted && !team.tutorialFed;
             if (firstFeeding) team.tutorialFed = true;
             if (!SaveTransaction())
             {
