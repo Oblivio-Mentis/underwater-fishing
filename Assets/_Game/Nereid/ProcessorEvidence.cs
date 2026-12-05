@@ -23,6 +23,8 @@ namespace Raid.Nereid.Editor
         FactoryVisuals mill;
         WetCargoShoal shoal;
         bool pipesCaptured;
+        int pipeFrames;
+        float nextPipeCapture;
         readonly RenderPipeline.StandardRequest request = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -53,7 +55,7 @@ namespace Raid.Nereid.Editor
             if (!mill) mill = FindAnyObjectByType<FactoryVisuals>();
             if (!mill || mill.processingLanes.Length != TeamProgress.ProcessorCount) return;
             if (!eye && !CreateCamera()) return;
-            if (!pipesCaptured) CaptureParallelPipes(world);
+            if (pipeFrames < 5 && Time.unscaledTime >= nextPipeCapture) CaptureParallelPipes(world);
             int repaired = world.View.WorkingProcessorLanes;
             bool increased = previous > 0 && repaired > previous;
             int cutting = 0;
@@ -135,10 +137,14 @@ namespace Raid.Nereid.Editor
                         ReadPanel(pair,0,mill.processRoute,processFish,processAge,FishFlow.ProcessOutlet);
                         ReadPanel(pair,target.width,mill.feedRoute,feedFish,age,FishFlow.FeedOutlet);
                         pair.Apply(false);
-                        File.WriteAllBytes(Path.Combine(folder,"parallel-pipes.png"),pair.EncodeToPNG());
+                        byte[] image=pair.EncodeToPNG();
+                        File.WriteAllBytes(Path.Combine(folder,$"parallel-pipes-{pipeFrames:D2}.png"),image);
+                        File.WriteAllBytes(Path.Combine(folder,"parallel-pipes.png"),image);
                         File.WriteAllText(Path.Combine(folder,"parallel-pipes.tsv"),
                             "frame\tleftProcessorFish\tlane\trightFeedFish\n"+$"{Time.frameCount}\t{job.fishId}\t{lane+1}\t{feedId}\n");
                         pipesCaptured = true;
+                        pipeFrames++;
+                        nextPipeCapture=Time.unscaledTime+.55f;
                     }
                     finally
                     {
@@ -213,7 +219,12 @@ namespace Raid.Nereid.Editor
             eye.ResetWorldToCameraMatrix();
             eye.ResetProjectionMatrix();
             eye.aspect = 16f/9f;
-            FindWorkshopView(focus,landing,cutter,up,outboard,metre);
+            var args = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(args,"-raid-workshop-pose");
+            if(at>=0 && at+1<args.Length)
+                WorkshopEvidenceViews.SetPose(eye,mill,hull.transform,int.Parse(args[at+1]));
+            else
+                FindWorkshopView(focus,landing,cutter,up,outboard,metre);
             eye.nearClipPlane = .03f;
             eye.cullingMask &= ~LayerMask.GetMask("UI","ViewModel");
             target = new RenderTexture(1280,720,24,RenderTextureFormat.ARGB32);
