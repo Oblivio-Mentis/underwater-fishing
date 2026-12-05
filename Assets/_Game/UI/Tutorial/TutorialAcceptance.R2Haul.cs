@@ -14,7 +14,8 @@ namespace Raid.UI
             {
                 Check(world.IsServerInitialized && ui.Tutorial.Done("practice.secondExit") && !world.View.tutorialFed,
                     "saved second-exit checkpoint with an active feeding goal");
-                await R2SecondHaulProof();
+                if (!world.View.SecondDiveFoodReady(world.progression)) await R2SecondHaulProof();
+                await R2ReturnAndFeed();
                 return;
             }
             Check(world.IsServerInitialized && world.View.r2Tutorial && ui.Tutorial.Done("practice.exit") &&
@@ -100,17 +101,44 @@ namespace Raid.UI
             var control = world.container.GetComponentInChildren<CargoDispatch>();
             Check(world.View.hoistPhase == HoistPhase.Loading && world.View.HoistFishCount(world.progression) > 0,
                 "dispatch control has real transferable fish");
-            foreach (var offset in new[] { new Vector3(1.05f,-.6f,0), new Vector3(.85f,-.6f,-.72f), new Vector3(.9f,-.05f,-.45f) })
+            var camera = diver.GetComponentInChildren<Camera>();
+            var rescue = diver.GetComponent<RescueTool>();
+            var offsets = new[] { new Vector3(1.05f,-.6f,0), new Vector3(.85f,-.6f,-.72f),
+                new Vector3(.9f,-.05f,-.45f), new Vector3(1.55f,-.62f,.34f) };
+            float expires = Time.realtimeSinceStartup + 40;
+            int attempts = 0;
+            while (world.View.hoistPhase == HoistPhase.Loading && Time.realtimeSinceStartup < expires)
             {
+                if (diver.IsDead) break;
+                if (diver.CanBreakRaidGrip)
+                {
+                    if (rescue) rescue.QaStruggle(.7f);
+                    await Delay(.35f);
+                    continue;
+                }
+                var offset = offsets[attempts++ % offsets.Length];
                 await StageFleetPosition(control.transform.position + control.Frame.TransformDirection(offset));
-                diver.LookAtConsole(control.transform.position);
-                await Delay(.45f);
-                ui.QaPointAtMonitor();
-                if (ui.CargoButton != control || CargoDispatch.Aimed(diver,diver.GetComponentInChildren<Camera>()) != control) continue;
-                Photo("R2-cage-button");
-                if (ui.QaClickReticle()) break;
+                float aimedUntil = Time.realtimeSinceStartup + 1.4f;
+                while (Time.realtimeSinceStartup < aimedUntil && world.View.hoistPhase == HoistPhase.Loading)
+                {
+                    diver.LookAtConsole(control.transform.position);
+                    await Delay(.14f);
+                    ui.QaPointAtMonitor();
+                    if (ui.CargoButton != control || CargoDispatch.Aimed(diver, camera) != control ||
+                        !CargoDispatch.CanUse(diver) || ui.CommandPending) continue;
+                    if (ui.QaClickReticle())
+                    {
+                        Photo("R2-cage-button");
+                        await Delay(.30f);
+                    }
+                }
+                if (world.View.hoistPhase == HoistPhase.Loading)
+                    Log($"cargo button retry={attempts} local={ui.CargoButton == control} serverAim={CargoDispatch.CanUse(diver)} " +
+                        $"held={diver.RaidGripVisual} health={diver.Health:F0} oxygen={diver.Oxygen:F0} pending={ui.CommandPending}");
             }
-            await Wait(() => world.View.hoistPhase != HoistPhase.Loading, 8);
+            Check(world.View.hoistPhase != HoistPhase.Loading,
+                $"physical cargo button started the hoist, attempts={attempts} held={diver.RaidGripVisual} " +
+                $"health={diver.Health:F0} oxygen={diver.Oxygen:F0}");
         }
 
         async Awaitable R2WaitForFirstDelivery()
@@ -138,6 +166,14 @@ namespace Raid.UI
             await Wait(() => world.View.firstFeedingClockStarted && ui.Tutorial.Done("practice.secondExit"), 12);
             Check(!world.View.SecondDiveFoodReady(world.progression), "first-trip stock does not count towards second-trip food");
             int shipments = 0;
+            var awaiting = world.View.cargo.FindAll(item => world.View.secondDiveCatchIds.Contains(item.id));
+            if (awaiting.Count > 0)
+            {
+                // Restarting the process preserves the real loaded cage or the shipment already in transit.
+                if (world.View.hoistPhase == HoistPhase.Loading) await R2DispatchProof();
+                await Wait(() => awaiting.TrueForAll(item => world.View.secondDiveDeliveredIds.Contains(item.id)), 65);
+                shipments++;
+            }
             while (!world.View.SecondDiveFoodReady(world.progression))
             {
                 var ids = new List<long>();
