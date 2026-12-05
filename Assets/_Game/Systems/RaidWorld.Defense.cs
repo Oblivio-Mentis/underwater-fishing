@@ -55,11 +55,13 @@ namespace Raid
         {
             var raid=team?.ongoingDefense;
             if(raid==null || haul.Count==0 || !haul.TrueForAll(raid.inTransit.Contains))return false;
+            int selectionBefore = team.reservoirSelectionRevision;
             foreach(var fish in haul)raid.inTransit.Remove(fish);
             void ReturnToTank()
             {
                 foreach(var fish in haul)raid.rescuedIds.Add(fish.id);
                 team.tank.AddRange(haul);
+                team.InvalidateSelection();
             }
             if(escaped)
             {
@@ -72,6 +74,7 @@ namespace Raid
             {
                 if(escaped) { raid.lost-=haul.Count; team.cumulativeRaidLoss-=haul.Count; }
                 else foreach(var fish in haul) { raid.rescuedIds.Remove(fish.id); team.tank.Remove(fish); }
+                team.reservoirSelectionRevision = selectionBefore;
                 raid.inTransit.AddRange(haul);
                 return false;
             }

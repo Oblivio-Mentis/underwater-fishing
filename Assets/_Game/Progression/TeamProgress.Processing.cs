@@ -190,7 +190,7 @@ namespace Raid
                 feedingFish == null || !float.IsFinite(launchCooldown) || launchCooldown < 0 ||
                 !float.IsFinite(feedingRoute.elapsed) || feedingRoute.elapsed < 0 ||
                 feedingRoute.completed < 0 || feedingRoute.completed > feedingRoute.total ||
-                (feedingRoute.active ? feedingRoute.total != feedingFish.Count || !feedingRoute.feeding : feedingFish.Count != 0))
+                (feedingRoute.active ? feedingRoute.total != feedingFish.Count || feedingRoute.completed >= feedingFish.Count || !feedingRoute.feeding : feedingFish.Count != 0))
                 throw new InvalidOperationException("Invalid dispatch state.");
             var assigned = new HashSet<long>();
             void Claim(long id, CatchDestination destination)

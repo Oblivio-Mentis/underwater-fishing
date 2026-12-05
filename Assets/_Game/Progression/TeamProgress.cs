@@ -233,7 +233,7 @@ namespace Raid
             foreach(var item in stock)
             {
                 deliveredIds.Add(item.id);
-                if(!item.IsSalvage)tank.Add(item.Copy());
+                if(!item.IsSalvage) { tank.Add(item.Copy()); InvalidateSelection(); }
             }
             lifetimeCatch=total;
             Treasury=balance;
