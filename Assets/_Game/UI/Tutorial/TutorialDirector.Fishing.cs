@@ -73,7 +73,7 @@ namespace Raid.UI
             var tool = Ctx.Harpoon;
             if (!tool || !World || !Player || Ctx.View == null || !tool.tuning ||
                 ui.Page != UiPage.None || Player.IsHelpless || Player.IsTrapped) return default;
-            if (tool.HookedFish || Time.unscaledTime < tool.FishingLessonLostUntil) return PracticeFightHint();
+            if (tool.HookedFish && !tool.HoldingHeavyCatch || Time.unscaledTime < tool.FishingLessonLostUntil) return PracticeFightHint();
             if (Time.unscaledTime < inventoryNoticeUntil && inventoryCatch > 0)
             {
                 var slots = ui.hud.instruments.slots;
@@ -82,6 +82,11 @@ namespace Raid.UI
                     return Aim("07", "Пойманная рыба находится в вашем инвентаре.", slots[slot].transform, true, 2.3f);
             }
 
+            // A crewmate may have run the cycle on the first trip. Offer the personal action
+            // again on a later trip only while its actual panel is in reach and under the reticle.
+            var pad = ui.AimedPad;
+            if (pad && pad.CanRequest && !Done(pad.Sea ? "practice.flood" : "practice.drain"))
+                return Aim(pad.Sea ? "practice.lock.flood" : "practice.lock.drain", AirlockAction(pad.Sea), pad.transform);
             var view = Ctx.View;
             bool afloat = !Player.IsInside && !InLock;
             bool shipment = view.hoistPhase != HoistPhase.Loading || view.deliveredIds.Count > 0 || view.tank.Count > 0;
@@ -106,6 +111,8 @@ namespace Raid.UI
             return default;
         }
 
+        static string AirlockAction(bool flood) => flood ? "Нажмите {airlockAction}, чтобы затопить шлюз." : "Нажмите {airlockAction}, чтобы осушить шлюз.";
+
         TutorialHint LockHint(bool returning, string contextId = null, string contextText = null)
         {
             var room = NereidAirlock.Active;
@@ -122,8 +129,7 @@ namespace Raid.UI
             {
                 var pad = room.GetPad(seaDoor ? (chamber ? 2 : 3) : (chamber ? 1 : 0));
                 if (!pad || !pad.CanRequest) return default;
-                string text = seaDoor ? "Нажмите {airlockAction}, чтобы затопить шлюз." : "Нажмите {airlockAction}, чтобы осушить шлюз.";
-                return Aim(contextId ?? (seaDoor ? "practice.lock.flood" : "practice.lock.drain"), contextText ?? text, pad.transform);
+                return Aim(contextId ?? (seaDoor ? "practice.lock.flood" : "practice.lock.drain"), contextText ?? AirlockAction(seaDoor), pad.transform);
             }
             return Point(contextId ?? "practice.lock.walk", contextText ?? (returning ? "Возвращайтесь на подлодку." :
                 chamber ? "Выходите в море." : "Войдите в шлюз."), room.PassagePoint(seaDoor, !chamber));
@@ -142,12 +148,12 @@ namespace Raid.UI
             Vector3 eye = fishingEye.transform.position;
             float range = tool.FishingRange;
             float nearby = Mathf.Max(46f, range * 2f);
-            if (!SuitableFish(firstFish, tool, eye, nearby)) firstFish = null;
+            if (!SuitableFish(firstFish, tool, eye, float.PositiveInfinity)) firstFish = null;
             if (Time.unscaledTime >= nextFishSurvey)
             {
                 nextFishSurvey = Time.unscaledTime + .45f;
                 if (!firstFish || !ClearToFish(tool, eye, firstFish))
-                    firstFish = NearestFish(tool, eye, nearby);
+                    firstFish = NearestFish(tool, eye, nearby) ?? NearestFish(tool, eye, float.PositiveInfinity);
             }
             if (!firstFish)
                 return tool.HasFullCreel && tool.CatchCount > 0 ? LoadHint("pockets", "Освободите место для улова в клетке.", tool) : default;
@@ -217,10 +223,15 @@ namespace Raid.UI
             if (!basket) return default;
             var frame = basket.transform;
             var relative = frame.InverseTransformPoint(Player.transform.position + Vector3.up * .6f);
-            if (CargoDispatch.CanLoad(World, Player))
+            if (CargoDispatch.CanLoad(World, Player) && tool.FishLoadTarget(out _, out _))
                 return Aim("cargo.load", "Выгрузите рыбу, нажав {cargoLoad}.", frame);
-            if (relative.sqrMagnitude > 64f) return Aim(id, text, frame);
             var interior = CargoDispatch.Interior;
+            if (relative.sqrMagnitude > 64f)
+            {
+                var approach = Point(id, text, frame.TransformPoint(new Vector3(interior.max.x + .7f, interior.center.y, interior.center.z)));
+                approach.WorldHighlight = frame;
+                return approach;
+            }
             Vector3 point = interior.center;
             // The sliding loading shutter is on the +X face. Approach the opening before entering the basket.
             if (!interior.Contains(relative) && relative.x < interior.max.x)

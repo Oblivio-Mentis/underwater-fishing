@@ -121,9 +121,14 @@ namespace Raid
             {
                 bool loaded = line.Tool.Reeling && line.BlockedTime == 0 && line.Spool.Loaded(line.Distance, tuning.slackAllowance);
                 if (yellowEntry) line.ReleaseNeeded = line.Learner && loaded;
-                if (loaded || next == FishLessonStage.RedFailure && line.ReleaseNeeded && (line.LessonActions & 2) == 0)
-                    line.Tension = lesson.Load;
-                else line.Tension = Mathf.MoveTowards(line.Tension, 0, dt * tuning.tensionRelease);
+                if (!RequiresPartner) line.Tension = lesson.Load;
+                else
+                {
+                    bool missedRelease = next == FishLessonStage.RedFailure && line.ReleaseNeeded && (line.LessonActions & 2) == 0;
+                    float target = loaded || missedRelease ? lesson.Load : 0f;
+                    float rate = loaded || missedRelease ? FishLesson.Danger / Mathf.Max(.05f, tuning.lesson.transition) : tuning.tensionRelease;
+                    line.Tension = Mathf.MoveTowards(line.Tension, target, rate * dt);
+                }
                 state.Tension = Mathf.Max(state.Tension, line.Tension);
                 line.Tool.UpdateFishingLine(line.Spool.PaidOut, line.Tension, line.Spool.Slack(line.Distance));
                 line.SlackRecovered = false;

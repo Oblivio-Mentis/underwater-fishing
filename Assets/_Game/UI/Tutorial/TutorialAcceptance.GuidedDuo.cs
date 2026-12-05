@@ -80,12 +80,21 @@ namespace Raid.UI
             world.LearnTutorial(diver, "fish.solo");
             world.LearnTutorial(peer, "fish.solo");
             var interrupted = await StageDuoFight("abort", tool, peer);
-            await DuoWait("peer-green");
             Check(interrupted.LessonStage == FishLessonStage.GreenIntro, "two validated harpoons start a shared stage");
+            tool.QaHoldOwned(false, 15, true);
+            await Wait(() => interrupted.LessonStage == FishLessonStage.YellowWarning, 14);
+            tool.QaHoldOwned(false, 0, true);
+            tool.QaHoldOwned(false, 15, true);
+            await Delay(.18f);
+            Check(interrupted.LessonStage == FishLessonStage.YellowWarning, "one learner cannot answer for the other");
+            DuoSignal("release-second");
+            await DuoWait("peer-green", 5);
+            Check(interrupted.LessonStage == FishLessonStage.GreenResume, "two distinct release edges advance one shared clock");
             DuoSignal("abort");
             await Wait(() => interrupted.HookCount == 1 && interrupted.LessonStage == FishLessonStage.None, 6);
             Check(world.TutorialLearner(diver, "fish.crew") && world.TutorialLearner(peer, "fish.crew") &&
                 tool.FishingLessonLostUntil <= Time.unscaledTime, "participant loss ends training without a red notice or credit");
+            tool.QaHoldOwned(false, 0, true);
             tool.QaReleaseOwned(true);
             await Wait(() => !tool.HookedFish, 5);
             world.LearnTutorial(diver, "fish.crew");
@@ -137,8 +146,15 @@ namespace Raid.UI
             DuoSignal("peer-ready");
             var interrupted = await JoinDuoFight("abort", tool);
             await Wait(() => interrupted.LessonStage == FishLessonStage.GreenIntro, 5);
+            tool.QaHoldOwned(false, 15, true);
+            await Wait(() => interrupted.LessonStage == FishLessonStage.YellowWarning, 12);
+            await DuoWait("release-second", 1.15f);
+            tool.QaHoldOwned(false, 0, true);
+            tool.QaHoldOwned(false, 15, true);
+            await Wait(() => interrupted.LessonStage == FishLessonStage.GreenResume, 5);
             DuoSignal("peer-green");
             await DuoWait("abort", 10);
+            tool.QaHoldOwned(false, 0, true);
             tool.QaReleaseOwned(true);
             await Wait(() => !tool.HookedFish, 5);
             Check(!ui.Tutorial.Done("fish.crew") && tool.FishingLessonLostUntil <= Time.unscaledTime,
