@@ -11,14 +11,7 @@ namespace Raid.UI
             await ShipOnboardingProof();
             await R2CatchAndShipProof();
             var chamber = NereidAirlock.Active;
-            async Awaitable ReturnToCabin()
-            {
-                diver.Teleport(chamber.PassagePoint(true, true));
-                await Delay(.35f);
-                await CycleAirlock(chamber,false);
-                diver.Teleport(chamber.PassagePoint(false,false));
-            }
-            await ReturnToCabin();
+            await R2ReturnToCabin();
             await Wait(()=>ui.Tutorial.Done("practice.return") && world.Team.tutorialStockReady,15);
             Check(world.Team.ReservoirCount >= 2 && !world.Team.firstFeedingClockStarted,"two actual deliveries on the safe trip");
             await R2ProcessOneProof();
@@ -31,7 +24,22 @@ namespace Raid.UI
             diver.Teleport(chamber.PassagePoint(true,false));
             await Wait(()=>world.Team.firstFeedingClockStarted && world.Team.dayElapsed>before,12);
             await R2SecondHaulProof();
-            await ReturnToCabin();
+            await R2ReturnAndFeed();
+        }
+
+        async Awaitable R2ReturnToCabin()
+        {
+            var chamber = NereidAirlock.Active;
+            if (world.Airlock.Phase == AirlockPhase.InnerOpen) await CycleAirlock(chamber,true);
+            diver.Teleport(chamber.PassagePoint(true, true));
+            await Delay(.35f);
+            await CycleAirlock(chamber,false);
+            diver.Teleport(chamber.PassagePoint(false,false));
+        }
+
+        async Awaitable R2ReturnAndFeed()
+        {
+            await R2ReturnToCabin();
             await Wait(()=>ui.Tutorial.Done("practice.secondReturn"),15);
             await R2FeedProof();
             await Wait(()=>ui.Tutorial.Done("tour.feedpipe"),75);
