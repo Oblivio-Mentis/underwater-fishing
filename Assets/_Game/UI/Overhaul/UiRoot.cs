@@ -754,6 +754,9 @@ namespace Raid.UI
             return true;
         }
         public bool QaScrollReticle(float steps) => UpdatePhysicalPointer(false,false,steps,!UiInputGate.Modal || UiInputGate.MonitorLook);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal bool QaPointsAt(Button control) => computerSurface && boardInput.PointsAt(control);
+#endif
         public string ReticleControl => computerSurface?boardInput.ControlName:"";
         public bool ProcessingReceiptVisible => processingReceipt?.Visible==true;
         internal RectTransform QaHudRoot => hud.Root;

@@ -17,6 +17,10 @@ namespace Raid.UI
         public bool CapturesGraph => graphCapture != null;
         public bool PressingSkill => pressed && pressed.GetComponent<SkillPurchaseButton>();
         public string ControlName => hovered == null ? "" : hovered.name;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal bool PointsAt(Button control) => control && pointer.pointerCurrentRaycast.gameObject &&
+            ExecuteEvents.GetEventHandler<IPointerClickHandler>(pointer.pointerCurrentRaycast.gameObject) == control.gameObject;
+#endif
 
         public ReticleBoardInput(GraphicRaycaster raycaster, EventSystem events)
         {

@@ -44,7 +44,7 @@ namespace Raid.UI
             {
                 diver.LookAtConsole(UiQaProbe.ReticleTarget(control));
                 ui.QaScrollReticle(0);
-                return ui.ReticleControl == control.name;
+                return ui.QaPointsAt(control);
             }, 6);
             if (hold)
             {
@@ -58,7 +58,7 @@ namespace Raid.UI
                     diver.LookAtConsole(target);
                     var screen = eye.WorldToScreenPoint(target);
                     bool centered = screen.z > 0 && Vector2.Distance((Vector2)screen, eye.pixelRect.center) <= 2;
-                    if (!centered || ui.ReticleControl != control.name || ui.PhysicalStation?.kind != ShipConsoleKind.SkillTree)
+                    if (!centered || !ui.QaPointsAt(control) || ui.PhysicalStation?.kind != ShipConsoleKind.SkillTree)
                         settledSince = -1;
                     else if (settledSince < 0) settledSince = Time.unscaledTime;
                     return settledSince >= 0 && Time.unscaledTime - settledSince >= .35f;
@@ -203,10 +203,29 @@ namespace Raid.UI
         {
             await Wait(()=>world.View.tutorialStockReady && ui.Tutorial.Done("H.Stock"),30);
             await ApproachStation(ShipConsoleKind.Reservoir);
-            var tile=ui.terminal.TutorialFishTile();
-            Check(tile, "C06 real catch is on the physical monitor");
-            await ClickStationControl(tile.button);
-            Check(ui.terminal.quantitySlider.maxValue==1,"C07 first allocation slider capped at one");
+            var terminal=ui.terminal;
+            string selectedSpecies=null;
+            for (int attempt=0;attempt<4 && selectedSpecies==null;attempt++)
+            {
+                // A competing player's claim and the list painted on this monitor can
+                // arrive on adjacent frames. Inspect the remaining real species.
+                terminal.Refresh();
+                var tile=terminal.TutorialFishTile();
+                Check(tile,"C06 available real catch card on the physical monitor");
+                string species=tile.species;
+                await ClickStationControl(tile.button);
+                await Wait(()=>terminal.cardPage.gameObject.activeInHierarchy && terminal.cardName.text==ReelReadout.Species(species),5);
+                terminal.Refresh();
+                Log("inspected "+species+" free="+world.AvailableSpecies(species).Count+" slider="+terminal.quantitySlider.maxValue);
+                if (terminal.increment.IsInteractable() && world.AvailableSpecies(species).Count>0)
+                    selectedSpecies=species;
+                else
+                {
+                    await ClickStationControl(terminal.backButton);
+                    await Delay(.3f);
+                }
+            }
+            Check(selectedSpecies!=null && terminal.quantitySlider.maxValue==1,"C07 first allocation slider capped at one for available "+selectedSpecies);
             await ClickStationControl(ui.terminal.increment);
             await Wait(()=>!ui.CommandPending && ui.Tutorial.Done("practice.reservoir") && world.View.tank.Count(world.InLocalDraft)==1,10);
             var chosen=world.View.tank.Single(world.InLocalDraft);
