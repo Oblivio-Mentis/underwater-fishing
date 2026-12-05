@@ -326,11 +326,11 @@ namespace Raid
                     line.Spool.TakeUpSlack(line.Distance, tuning.reelSpeed * reel, dt);
                 else if (!line.Working || !line.Tool.Reeling) line.Spool.Slip(line.Distance);
                 bool taut = line.BlockedTime == 0 && line.Tension < 1 && line.Spool.Loaded(line.Distance, tuning.slackAllowance);
-                bool strained = taut && (soloTow || line.Working || state.SurgeWarning || state.Surging);
+                bool strained = taut && (soloTow || line.Working || state.SurgeWarning || line.ReturnTugTime > 0);
                 // A freely paying line cushions a solo tow. Holding the reel against the
                 // same fish puts the normal load on the line even without a partner.
                 float tensionScale = soloTow && !line.Tool.Reeling ? tuning.soloHeavyTensionMultiplier : 1f;
-                if (working)
+                if (line.Working)
                     resistance *= FishingLine.ApproachLoad(Vector3.Dot(motor.SwimmingVelocity, -line.PullDirection), tuning.reelSpeed);
                 if (strained)
                     line.Tension += tuning.tensionRise * resistance * power * dt * tensionScale * (1+.20f*line.TurnLoad) * (1-brake) * (1-counter) /

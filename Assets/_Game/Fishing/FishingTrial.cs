@@ -283,8 +283,7 @@ namespace Raid
             var heavy = Fish("Bristlefish");
             yield return Wait(()=>heavy.InHabitat && heavy.Mode==FishMode.Roam,65,"Heavy school did not arrive.");
             // This sequence needs a clear tow lane for both swimmers and their rescue tether.
-            heavy.StageFishingReplay(heavy.CargoId,HandoffWater + Vector3.forward * 3);
-            yield return Hook(heavy);
+            yield return HookInOpenWater(heavy,heavy.CargoId);
             yield return Wait(() => heavy.Mode == FishMode.Struggling, 4, "Heavy fish did not enter its struggle.");
             var ui=UiRoot.Instance;
             ui.Settings.fishingCamera=1;
