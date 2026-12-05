@@ -20,9 +20,9 @@ namespace Raid
         {
             // Keep selected identities when adjusting the slider, then add oldest catches first.
             if (string.IsNullOrEmpty(species)) return new List<CatchItem>();
-            return tank.Where(item => item != null && !item.IsSalvage && !item.dispatchCommitted
+            return tank.Where(item => item != null && !item.IsSalvage && (!item.dispatchCommitted || processingQueue.Contains(item.id))
                 && item.species == species && available(item))
-                .OrderByDescending(item => FishRouteQuote.IsDraft(item)).ThenBy(item => item.id).ToList();
+                .OrderByDescending(item => FishRouteQuote.IsDraft(item)).ThenBy(item => item.dispatchCommitted).ThenBy(item => item.id).ToList();
         }
 
         public bool TrySetFishQuantity(string species, int previous, int requested, Func<CatchItem,bool> available,
@@ -35,18 +35,17 @@ namespace Raid
                 return false;
             int start = Math.Min(current, requested);
             int end = Math.Max(current, requested);
-            var prior = new CatchDestination[end - start];
+            var rollback = DispatchRollback();
             for (int i = start; i < end; i++)
             {
-                prior[i - start] = stock[i].destination;
+                if (stock[i].dispatchCommitted) RemoveWaitingAssignment(stock[i]);
                 stock[i].destination = requested > current ? CatchDestination.Selected : CatchDestination.Hold;
             }
             int revision = reservoirSelectionRevision;
             reservoirSelectionRevision = revision == int.MaxValue ? 0 : revision + 1;
             if (!persist())
             {
-                reservoirSelectionRevision = revision;
-                for (int i = start; i < end; i++) stock[i].destination = prior[i - start];
+                rollback();
                 reason = "unavailable";
                 return false;
             }

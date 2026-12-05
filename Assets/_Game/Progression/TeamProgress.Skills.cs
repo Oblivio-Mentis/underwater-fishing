@@ -82,6 +82,9 @@ namespace Raid
         public TeamProgress PublicView()
         {
             var projection=(TeamProgress)MemberwiseClone();
+            projection.processingQueue=new List<long>(processingQueue);
+            projection.feedingFish=new List<long>(feedingFish);
+            projection.processorLanes=(ProcessorLaneState[])processorLanes.Clone();
             projection.players=new List<PlayerProgress>();
             projection.ongoingDefense=null;
             projection.rigs=rigs.ConvertAll(r=>r.PublicCopy());
@@ -168,7 +171,7 @@ namespace Raid
             int e=checked(points.electronics+processingRemainder.electronics);
             var total=new MaterialCost(b/100,c/100,s/100,e/100);
             if(teamRevision==int.MaxValue || !Treasury.CanAdd(total))return false;
-            RecordFoodDiversion(FoodValue(fish,tuning));
+            if (!InProcessor(id)) RecordFoodDiversion(FoodValue(fish,tuning));
             int revision=checked(teamRevision+1);
             Treasury=Treasury.Add(total);
             teamRevision=revision;

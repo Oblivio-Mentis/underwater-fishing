@@ -69,7 +69,7 @@ namespace Raid
         public long ReservoirFood(ProgressionTuning tuning)
         {
             long food = 0;
-            foreach (var item in tank) food += FoodValue(item, tuning);
+            foreach (var item in tank) if (!InProcessor(item.id) && !InFeedPipe(item.id)) food += FoodValue(item, tuning);
             return food;
         }
 

@@ -140,7 +140,7 @@ namespace Raid
             if(restarted || seeded) Save();
             publishedMaterials = team.Treasury;
             publishedFood = team.offeringPoints;
-            publishedFish = team.tank.Count;
+            publishedFish = team.ReservoirCount;
             Publish();
         }
 
@@ -379,8 +379,7 @@ namespace Raid
                 WorldAction.SendFeedingDraft=>CatchDestination.Feed,
                 _=>null
             };
-            if((FishRoute.active || HasCommittedDispatch) &&
-                (dispatch || action is WorldAction.ProcessAll or WorldAction.FeedAll or WorldAction.DiveOne or WorldAction.DiveTwo))
+            if(HasFishDispatch && action is (WorldAction.DiveOne or WorldAction.DiveTwo))
             {Respond(sender,requestId,false,"route_busy");return;}
             if(dispatch && (!factory || id==0 || !dispatchDestination.HasValue || id!=SelectionQuote(dispatchDestination.Value)))
             {Respond(sender,requestId,false,"changed");return;}
@@ -399,11 +398,10 @@ namespace Raid
                     int chosen=action==WorldAction.DiveOne?1:2;
                     if(chosen==CurrentDepth || !team.CanVisitDepth(chosen) || !AllInside() || team.hoistPhase!=HoistPhase.Loading || team.cargo.Count>0) break;
                     publishedDepth.Value=0; pendingDepth=chosen; transitionRemaining=tuning.transitionSeconds; message.Value="Changing depth…"; success=true; break;
-                case WorldAction.Process: success=factory?ChooseFishRoute(id,CatchDestination.Process):ProcessDeliveredFish(id); break;
+                case WorldAction.Process: success=factory?ChooseFishRoute(id,CatchDestination.Process):DispatchSingleFish(id,CatchDestination.Process); break;
                 case WorldAction.Feed:
                     if(factory)success=ChooseFishRoute(id,CatchDestination.Feed);
-                    else if(CanBeginFeeding && team.tank.Exists(item=>item.id==id && item.offering>0) && team.TryStartFeeding(CountAvailableFood(),progression))
-                        success=team.Feed(id,progression);
+                    else success=DispatchSingleFish(id,CatchDestination.Feed);
                     break;
                 case WorldAction.HoldFish: success=ChooseFishRoute(id,CatchDestination.Hold);break;
                 case WorldAction.SendFish:
@@ -514,15 +512,20 @@ namespace Raid
         {
             if(!IsServerInitialized || waveLossBudget<=0) return;
             int count=Mathf.Min(waveLossBudget,Mathf.Max(1,Mathf.CeilToInt(severity)));
-            // Committed pipe batches are behind closed valves; only stock still
-            // available in the reservoir can be stolen. Original non-batch loss is unchanged.
-            var available=team.tank.FindAll(x=>!x.dispatchCommitted && !IsRouting(x.id));
-            count=Mathf.Min(count,available.Count);
-            if(count>0)
+            var available = team.tank.FindAll(ExposedStock);
+            count = Mathf.Min(count, available.Count);
+            if (count == 0) return;
+            var rollback = team.DispatchRollback();
+            for (int i = 0; i < count; i++)
             {
-                for(int i=0;i<count;i++)team.tank.Remove(available[available.Count-1-i]);
-                waveLossBudget-=count;stockLossDisplay.Value+=count;Publish(lostFish:count);Save();
+                var fish = available[available.Count - 1 - i];
+                team.RemoveWaitingAssignment(fish);
+                team.tank.Remove(fish);
             }
+            if (!SaveTransaction()) { rollback(); return; }
+            waveLossBudget -= count;
+            stockLossDisplay.Value += count;
+            Publish(lostFish:count);
         }
         private void Publish(int lostFish = 0)
         {
@@ -538,7 +541,7 @@ namespace Raid
             }
             // A thief may already have the fish in transit. Only its confirmed escape
             // counts as a loss, even when the tank size stays the same on that tick.
-            int fish = team.tank.Count;
+            int fish = team.ReservoirCount;
             if (fish != publishedFish || lostFish > 0)
             {
                 SendReservoirStock(fish, lostFish);

@@ -16,7 +16,7 @@ namespace Raid
             return SaveTransaction();
         }
 
-        bool ExposedStock(CatchItem item) => !item.IsSalvage && !item.dispatchCommitted && !IsRouting(item.id);
+        bool ExposedStock(CatchItem item) => !item.IsSalvage && !team.InProcessor(item.id) && !team.InFeedPipe(item.id);
 
         internal int DefenseLossLimit(float severity,DefenseTuning options)
         {
@@ -34,20 +34,20 @@ namespace Raid
             int count=Mathf.Min(requested,raid.UnclaimedFish);
             if(count<=0)return null;
             var haul=new List<CatchItem>(count);
-            var positions=new List<int>(count);
+            var rollback=team.DispatchRollback();
             for(int i=team.tank.Count-1;i>=0 && haul.Count<count;i--)
             {
                 var fish=team.tank[i];
                 if(!ExposedStock(fish) || raid.rescuedIds.Contains(fish.id))continue;
                 haul.Add(fish);
-                positions.Add(i);
+                team.RemoveWaitingAssignment(fish);
                 team.tank.RemoveAt(i);
             }
             if(haul.Count==0)return null;
             raid.inTransit.AddRange(haul);
             if(SaveTransaction()){Publish();return haul;}
             raid.inTransit.RemoveRange(raid.inTransit.Count-haul.Count,haul.Count);
-            for(int i=haul.Count-1;i>=0;i--)team.tank.Insert(positions[i],haul[i]);
+            rollback();
             return null;
         }
 
@@ -68,11 +68,12 @@ namespace Raid
             }
             else ReturnToTank();
             bool saved=SaveTransaction();
-            if(escaped && !saved)
+            if(!saved)
             {
-                raid.lost-=haul.Count;
-                team.cumulativeRaidLoss-=haul.Count;
-                ReturnToTank();
+                if(escaped) { raid.lost-=haul.Count; team.cumulativeRaidLoss-=haul.Count; }
+                else foreach(var fish in haul) { raid.rescuedIds.Remove(fish.id); team.tank.Remove(fish); }
+                raid.inTransit.AddRange(haul);
+                return false;
             }
             int lost=escaped && saved?haul.Count:0;
             if(lost>0)stockLossDisplay.Value+=lost;

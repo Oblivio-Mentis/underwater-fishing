@@ -99,6 +99,11 @@ namespace Raid
                         Array.Copy(player.pocketStacks, 0, pockets, 1, Schema10PocketCount);
                         player.pocketStacks = pockets;
                     }
+                    progress.schemaVersion = 11;
+                }
+                if (progress.schemaVersion == 11)
+                {
+                    progress.MigrateProcessing();
                     progress.schemaVersion = TeamProgress.CurrentSchema;
                 }
                 // Unity's inline serialization materializes an absent class as an empty object.
