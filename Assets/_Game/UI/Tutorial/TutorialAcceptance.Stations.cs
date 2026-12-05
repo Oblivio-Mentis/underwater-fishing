@@ -258,7 +258,13 @@ namespace Raid.UI
                 int revision=world.LocalDraftRevision;
                 await ClickStationControl(ui.terminal.selectAll);
                 await Wait(()=>!ui.CommandPending && world.LocalDraftRevision!=revision,9);
-                if (Prepared()<required) await ClickStationControl(ui.terminal.backButton);
+                if (Prepared()<required)
+                {
+                    await ApproachStation(ShipConsoleKind.Reservoir);
+                    if (ui.terminal.cardPage.gameObject.activeInHierarchy)
+                        await ClickStationControl(ui.terminal.backButton);
+                    await Wait(()=>ui.terminal.catalogPage.gameObject.activeInHierarchy,8);
+                }
             }
             await ApproachStation(ShipConsoleKind.Feed);
             if (world.IsServerInitialized && world.View.gamePhase==GameCyclePhase.Day)
