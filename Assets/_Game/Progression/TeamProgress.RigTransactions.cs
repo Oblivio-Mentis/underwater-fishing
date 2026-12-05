@@ -88,8 +88,7 @@ namespace Raid
             try{return committed=persist==null || persist();}
             finally
             {
-                if(!committed){scrap=balance;teamRevision=revision;
-                    reservoirSelectionRevision=selection;rig.health=health;rig.mode=mode;}
+                if(!committed){scrap=balance;teamRevision=revision;rig.health=health;rig.mode=mode;}
             }
         }
     }
