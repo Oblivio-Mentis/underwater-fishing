@@ -1,5 +1,6 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using Raid.Nereid;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -10,7 +11,7 @@ namespace Raid.UI
         static readonly float[] bearings = { 0, 45, -45, 90, -90, 135, -135, 180 };
         MeshCollider reviewBed;
 
-        public FishActor AccessibleCandidate(bool small = false)
+        public FishActor AccessibleCandidate(bool small = false, float viewDistance = 9f, HashSet<int> tried = null)
         {
             var tool = ui.Context.Harpoon;
             if (!tool || !world.IsClientInitialized) return null;
@@ -23,7 +24,8 @@ namespace Raid.UI
             {
                 if (!fish || (small && fish.cargoSize != 1) || fish.depthTier != world.CurrentDepth || !fish.AvailableForSoloCatch || !tool.CanStowCatch(fish)) continue;
                 float distance = (diver.transform.position - fish.transform.position).sqrMagnitude;
-                if (distance >= best || !AboveReviewFloor(fish.transform.position, .85f) || !TryCatchView(fish, 9f, out _)) continue;
+                if (distance >= best || (tried != null && tried.Contains(fish.ObjectId)) || !AboveReviewFloor(fish.transform.position, .85f) ||
+                    !TryCatchView(fish, viewDistance, out _)) continue;
                 best = distance;
                 result = fish;
             }
@@ -45,15 +47,19 @@ namespace Raid.UI
             if (!fish) return false;
             var target = fish.transform.position;
             var tool = ui.Context.Harpoon;
-            var bearing = Vector3.ProjectOnPlane(diver.transform.position - target, Vector3.up).normalized;
+            // Shooting along the school mate's travel direction keeps its moving flank in the
+            // owner's sight while replicated poses travel between the client and the host.
+            var bearing = !world.IsServerInitialized && fish.ReviewTravel.sqrMagnitude > .09f
+                ? Vector3.ProjectOnPlane(-fish.ReviewTravel, Vector3.up).normalized
+                : Vector3.ProjectOnPlane(diver.transform.position - target, Vector3.up).normalized;
             if (bearing.sqrMagnitude < .1f) bearing = Vector3.back;
             foreach (float slope in new[] { .18f, .50f, -.10f, .85f })
                 foreach (float yaw in bearings)
                 {
                     var direction = (Quaternion.AngleAxis(yaw, Vector3.up) * bearing + Vector3.up * slope).normalized;
                     var at = target + direction * distance;
-                    if (!GoodCatchEye(at, target) || !Physics.Raycast(at, -direction, out var hit, distance + 1f,
-                        tool.tuning.hitMask, QueryTriggerInteraction.Ignore) || hit.collider.GetComponentInParent<FishActor>() != fish) continue;
+                    if (!GoodCatchEye(at, target) || !HarpoonTool.AimCast(tool.tuning, at, -direction, out var hit, distance + 1f) ||
+                        hit.collider.GetComponentInParent<FishActor>() != fish) continue;
                     eye = at;
                     return true;
                 }

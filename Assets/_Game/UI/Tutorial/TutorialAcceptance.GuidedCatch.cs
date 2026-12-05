@@ -1,5 +1,16 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using UnityEngine;
+using System.Collections.Generic;
+
+namespace Raid
+{
+    public sealed partial class FishActor
+    {
+        internal Vector3 ReviewTravel => netVelocity;
+        internal Vector3 ReviewShotPoint => _snapshot.Value.Position + Vector3.ClampMagnitude(netVelocity, 8f) *
+            Mathf.Clamp(Time.time - netReceivedAt + .055f, 0, .28f);
+    }
+}
 
 namespace Raid.UI
 {
@@ -8,11 +19,12 @@ namespace Raid.UI
         async Awaitable<FishActor> HookPracticeFish(HarpoonTool tool, FishLessonStage expected = FishLessonStage.GreenIntro, bool small = false)
         {
             tool.SelectSlot(0);
+            if (!world.IsServerInitialized) return await HookRemotePracticeFish(tool, expected, small);
             FishActor fish = null;
             float until = Time.realtimeSinceStartup + 40;
             while (!tool.HookedFish && Time.realtimeSinceStartup < until)
             {
-                fish = AccessibleCandidate(small);
+                fish = AccessibleCandidate(small, 4.8f);
                 if (fish && TryCatchView(fish, 4.8f, out var eye))
                 {
                     await StageFleetPosition(eye - Vector3.up * .6f);
@@ -26,6 +38,68 @@ namespace Raid.UI
             Check(tool.HookedFish && tool.HookedFish.LessonStage == expected,
                 "real solo shot has the expected fishing state: " + expected);
             return tool.HookedFish;
+        }
+
+        async Awaitable<FishActor> HookRemotePracticeFish(HarpoonTool tool, FishLessonStage expected, bool small)
+        {
+            const float distance = 3.4f;
+            var tried = new HashSet<int>();
+            var camera = diver.GetComponentInChildren<Camera>();
+            int placements = 0, accepted = 0;
+            float expires = Time.realtimeSinceStartup + 48, nextReport = 0;
+            void ConfirmedShot(Vector3 from, Vector3 to)
+            {
+                accepted++;
+                Log($"server shot seq={tool.ShotSequence} surface={tool.LastShotSurface} from={from:F2} to={to:F2}");
+            }
+            tool.ShotVisual += ConfirmedShot;
+            try
+            {
+                while (!tool.HookedFish && Time.realtimeSinceStartup < expires)
+                {
+                    Physics.SyncTransforms();
+                    var fish = AccessibleCandidate(small, distance, tried);
+                    if (!fish || !TryCatchView(fish, distance, out var eye))
+                    {
+                        if (Time.realtimeSinceStartup >= nextReport)
+                        {
+                            Log($"no new visible candidate depth={world.CurrentDepth} tried={tried.Count} pocketFull={tool.HasFullCreel}");
+                            nextReport = Time.realtimeSinceStartup + 3;
+                        }
+                        tried.Clear();
+                        await Delay(.12f);
+                        continue;
+                    }
+                    tried.Add(fish.ObjectId);
+                    await StageFleetPosition(eye - Vector3.up * .6f);
+                    placements++;
+                    int attempts = 0;
+                    bool localRay = false;
+                    float gap = -1;
+                    float start = Time.realtimeSinceStartup;
+                    while (!tool.HookedFish && fish.AvailableForSoloCatch && Time.realtimeSinceStartup - start < 2.7f)
+                    {
+                        var aim = fish.ReviewShotPoint;
+                        gap = Vector3.Distance(aim, fish.transform.position);
+                        // If the last packet represented a turn, aim at the visible fish until its new course settles.
+                        if (gap > 1.05f) aim = fish.transform.position;
+                        diver.LookAtConsole(aim);
+                        await Awaitable.NextFrameAsync();
+                        Physics.SyncTransforms();
+                        localRay = HarpoonTool.AimCast(tool.tuning, camera.transform.position, camera.transform.forward,
+                            out var hit, tool.FishingRange) && hit.collider.GetComponentInParent<FishActor>() == fish;
+                        if (!localRay || !tool.ShotReady || Time.realtimeSinceStartup - start < .25f) continue;
+                        if (tool.QaFireOwned(true)) attempts++;
+                        await Delay(.12f);
+                    }
+                    Log($"fishing target={fish.ObjectId}/{fish.SpeciesId} pos={fish.transform.position:F2} viewer={tool.FishingAnchor:F2} " +
+                        $"snapshotGap={gap:F2} reticle={localRay} ownerFire={attempts} serverShots={accepted} hook={tool.HookedFish?.ObjectId}");
+                }
+                Check(tool.HookedFish && tool.HookedFish.LessonStage == expected,
+                    $"remote owner fired a real harpoon and entered {expected}, placements={placements} serverShots={accepted}");
+                return tool.HookedFish;
+            }
+            finally { tool.ShotVisual -= ConfirmedShot; }
         }
 
         async Awaitable RestoredCatchProof()
