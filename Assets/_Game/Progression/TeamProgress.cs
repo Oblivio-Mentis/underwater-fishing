@@ -56,9 +56,11 @@ namespace Raid
     [Serializable]
     public sealed partial class TeamProgress
     {
-        public const int CurrentSchema = 13;
+        public const int CurrentSchema = 14;
         public int schemaVersion = CurrentSchema;
         public string tutorialCampaignId = Guid.NewGuid().ToString("N");
+        public bool r2Tutorial = true;
+        public bool tutorialStockReady, tutorialProcessingReleased, tutorialSecondExitReady, tutorialFed;
         public bool shipOnboardingReleased, firstFeedingClockStarted, migratedOnboarding;
         public int biomass, chitin, scrap, electronics;
         public long lifetimeCatch;

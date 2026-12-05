@@ -85,7 +85,7 @@ namespace Raid.Nereid
             if(surface!=null)transfer=PressureTransferFlow.Install(transform,surface.GetComponent<MeshRenderer>(),steel,charcoal,trim);
             waterVfx=AirlockWaterVfx.Install(transform);
             onboardingLabel=Label("Инструкция на гермодвери",new Vector3(-.25f,2.27f,0),Vector3.left,
-                "Чтобы выйти в море, все участники экипажа должны закончить обучение на подлодке.",2.75f,.98f,.15f);
+                "Все игроки должны завершить обучение, прежде чем выйти в море.",2.75f,.98f,.15f);
             onboardingLabel.textWrappingMode=TextWrappingModes.Normal;
             onboardingLabel.alpha=0;
             ApplyDoors(RaidWorld.Instance && RaidWorld.Instance.Team!=null ? RaidWorld.Instance.Airlock : AirlockSnapshot.Locked);
@@ -95,6 +95,16 @@ namespace Raid.Nereid
         {
             var p=transform.InverseTransformPoint(point);
             return p.x>=-.05f && p.x<=OuterX+.12f && Mathf.Abs(p.z)<=3.17f && p.y>-.18f && p.y<Height+.08f;
+        }
+        internal bool CrossesOutward(Vector3 before, Vector3 after)
+        {
+            var a = transform.InverseTransformPoint(before);
+            var b = transform.InverseTransformPoint(after);
+            if (b.x <= a.x) return false;
+            float plane = a.x < 0 ? 0 : OuterX;
+            if (a.x >= plane || b.x < plane) return false;
+            var crossing = Vector3.Lerp(a, b, (plane - a.x) / (b.x - a.x));
+            return Mathf.Abs(crossing.z) <= 3.2f && crossing.y > -.6f && crossing.y < Height + .5f;
         }
         internal bool BeyondSeaDoor(Vector3 position)
         {

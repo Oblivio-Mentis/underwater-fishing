@@ -32,7 +32,7 @@ namespace Raid.Tests
         }
 
         [Test]
-        public void ShipIntroFinishesAtTheAirlockAndTheFishingCycleFinishesAtPersonalPayout()
+        public void FiveRealStationsUnlockPersonalVitalsAndSeparateReturnAndDispatchLessons()
         {
             Assert.That(team.shipOnboardingReleased || team.firstFeedingClockStarted, Is.False);
             void Read(string id)
@@ -45,25 +45,23 @@ namespace Raid.Tests
             Assert.That(TutorialMilestones.CanRead(first,"tour.hud",out _,out _),Is.False);
             Assert.That(TutorialMilestones.CanRead(first,"tour.R11",out _,out _),Is.False);
             Assert.That(TutorialMilestones.CanRead(first,"H01",out _,out _),Is.False);
-            foreach(string stage in new[]{"tour.feed","tour.N01","tour.N02","tour.N03","tour.N04","tour.process",
-                "tour.U01","tour.U02","tour.U03","tour.U04.back","tour.U04","tour.U05","tour.U06","tour.U07"})
+            foreach(string stage in new[]{"tour.feed","tour.depths","tour.process","tour.skills"})
                 Read(stage);
-            for(int i=1;i<=11;i++) Read("tour.R"+i.ToString("00"));
-            Assert.That(first.ShipIntroCompleted,Is.False);
             Assert.False(TutorialMilestones.CanRead(first,"H01",out _,out _));
-            Read("tour.floor");
+            Read("tour.stock");
             Read("H01");
             Read("H02");
-            Assert.That(first.ShipIntroCompleted,Is.True);
-            Assert.That(second.ShipIntroCompleted,Is.False);
-            Assert.False(first.FirstFishingCycleComplete);
-            first.tutorialSteps.Add("practice.exit");
-            first.tutorialSteps.Add("practice.landing");
+            Assert.True(first.ShipIntroCompleted);
+            Assert.False(second.ShipIntroCompleted);
+            Assert.False(TutorialMilestones.CanRead(first,"H.Stock",out _,out _));
+            first.tutorialSteps.Add("practice.return");
+            Read("H.Stock");
+            Assert.False(TutorialMilestones.CanRead(first,"tour.pipe",out _,out _));
             first.tutorialSteps.Add("practice.process");
-            Assert.False(first.FirstFishingCycleComplete);
-            first.tutorialSteps.Add("practice.processed");
-            Assert.True(first.FirstFishingCycleComplete);
-            Assert.False(second.FirstFishingCycleComplete);
+            Read("tour.pipe");
+            Read("H.Kraken");
+            Read("H.Window");
+            Assert.False(team.firstFeedingClockStarted);
             TeamSave.Save(path,team);
             var restored=TeamSave.Load(path);
             Assert.That(restored.tutorialCampaignId,Is.EqualTo(team.tutorialCampaignId));

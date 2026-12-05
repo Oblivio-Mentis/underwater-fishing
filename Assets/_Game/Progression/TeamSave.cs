@@ -117,14 +117,25 @@ namespace Raid
                         member.tutorialSteps = new System.Collections.Generic.List<string>();
                         member.optionalTutorial = true;
                     }
+                    progress.schemaVersion = 13;
+                }
+                if (progress.schemaVersion == 13)
+                {
+                    progress.r2Tutorial = !progress.migratedOnboarding && !progress.firstFeedingClockStarted &&
+                        progress.dayElapsed <= 0 && !(progress.ongoingDefense?.budget > 0);
+                    if (progress.r2Tutorial)
+                    {
+                        progress.RestoreFirstDiveCatchHistory();
+                        foreach (var member in progress.players)
+                            if (member?.tutorialSteps != null && !member.tutorialSteps.Contains("practice.delivery2"))
+                                member.tutorialSteps.Remove("practice.return");
+                    }
+                    else
+                    {
+                        progress.shipOnboardingReleased = progress.firstFeedingClockStarted = progress.migratedOnboarding = true;
+                    }
                     progress.schemaVersion = TeamProgress.CurrentSchema;
                 }
-                // Older tours read the health display before the aquarium floor was a separate stop.
-                // Keep completed introductions and let a partially onboarded crew finish at the airlock.
-                if (progress.players != null)
-                    foreach (var member in progress.players)
-                        if (member?.tutorialSteps != null && !member.ShipIntroCompleted && !member.tutorialSteps.Contains("tour.floor"))
-                            member.tutorialSteps.Remove("H02");
                 // Unity's inline serialization materializes an absent class as an empty object.
                 if(progress.ongoingDefense is {seed:0,budget:0,appetite:0,spent:0,lost:0} idle &&
                     (idle.inTransit==null || idle.inTransit.Count==0))progress.ongoingDefense=null;

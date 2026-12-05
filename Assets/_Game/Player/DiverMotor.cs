@@ -352,6 +352,7 @@ namespace Raid
             Vector3 axes = active && !IsHelpless && !IsTrapped && !tetheredBait ? _serverInput : Vector3.zero;
             float speedScale = state.FastMovement ? FastMovementScale : 1f;
             float verticalLimit = Mathf.Max(0f, tuning.verticalSpeed) * speedScale;
+            var beforeMove = transform.position;
             bool walking=!state.Noclip && UsesIndoorWalking(transform.position);
             if(walking)
             {
@@ -427,6 +428,16 @@ namespace Raid
                    (swimVelocity.y<0 && (collision&CollisionFlags.Below)!=0))swimVelocity.y=0;
             }
             TickBlastImpulse(Time.fixedDeltaTime);
+            var world = RaidWorld.Instance;
+            var chamber = Nereid.NereidAirlock.Active;
+            if (world && world.FirstPractice && chamber && chamber.CrossesOutward(beforeMove, transform.position) &&
+                !world.CanLeaveTutorial(this))
+            {
+                _controller.enabled = false;
+                transform.position = beforeMove;
+                _controller.enabled = true;
+                swimVelocity = Vector3.zero;
+            }
             _wasWalking=walking;
             transform.rotation = Quaternion.Euler(0f, _serverYaw, 0f);
 

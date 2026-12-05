@@ -17,6 +17,10 @@ namespace Raid
         internal float DoorBlockedUntil { get; private set; }
 
         internal float FirstProcessingSentAt { get; private set; } = float.NegativeInfinity;
+        internal bool FirstPractice => team?.r2Tutorial == true && !team.firstFeedingClockStarted;
+        internal float FirstFeedingSentAt { get; private set; } = float.NegativeInfinity;
+        [TargetRpc]
+        void ShowFirstFeeding(NetworkConnection target) => FirstFeedingSentAt = Time.unscaledTime;
         [TargetRpc]
         void ShowFirstProcessing(NetworkConnection target) => FirstProcessingSentAt = Time.unscaledTime;
 
@@ -31,7 +35,7 @@ namespace Raid
         internal bool TutorialLearner(DiverMotor diver,string id)
         {
             var player=diver ? TutorialPlayer(diver.Owner) : null;
-            return team?.shipOnboardingReleased==true && player!=null && player.optionalTutorial &&
+            return team?.shipOnboardingReleased==true && player!=null && (FirstPractice || player.optionalTutorial) &&
                 (team.migratedOnboarding || player.ShipIntroCompleted) && !player.tutorialSteps.Contains(id);
         }
 
@@ -41,12 +45,26 @@ namespace Raid
             if (player==null || player.tutorialSteps.Contains(id)) return;
             player.tutorialSteps.Add(id);
             if (id == "practice.process") ShowFirstProcessing(diver.Owner);
+            if (id == "practice.feed") ShowFirstFeeding(diver.Owner);
             SendTutorialProfile(diver.Owner,player);
             Save();
         }
 
-        void SendTutorialProfile(NetworkConnection target,PlayerProgress player) =>
+        void SendTutorialProfile(NetworkConnection target,PlayerProgress player)
+        {
             ReceiveTutorial(target,player.tutorialSteps,player.optionalTutorial);
+            SendFirstHaul(target,player);
+        }
+
+        void JoinCurrentTutorial(PlayerProgress player)
+        {
+            if (team?.r2Tutorial != true) return;
+            void Credit(string step) { if (!player.tutorialSteps.Contains(step)) player.tutorialSteps.Add(step); }
+            if (team.tutorialStockReady && !player.tutorialSteps.Contains("practice.return"))
+                Credit("practice.joinStock");
+            if (team.tutorialProcessingReleased && !player.tutorialSteps.Contains("practice.process"))
+                Credit("practice.joinBrief");
+        }
 
         [TargetRpc]
         void ReceiveTutorial(NetworkConnection target,List<string> steps,bool enabled)
@@ -65,14 +83,12 @@ namespace Raid
                 !TutorialMilestones.CanRead(player,id,out var station,out var completed)) return;
             var diver=sender.FirstObject.GetComponent<DiverMotor>();
             if (!diver || diver.IsHelpless || transitionRemaining > 0) return;
-            if (id == "H03")
-            {
-                if (!team.firstFeedingClockStarted) return;
-            }
-            else if (!diver.IsInside ||
-                (id is "H01" or "H02") && !NearTutorialAirlock(diver) ||
-                id == "tour.floor" && !NereidReservoirGlass.CanInspect(diver) ||
-                station != null && !ShipConsole.CanUseKind(diver,StationKind(station))) return;
+            if (!team.r2Tutorial || !diver.IsInside ||
+                (id is "H01" or "H02") && (!team.shipOnboardingReleased || !NearTutorialAirlock(diver)) ||
+                (id is "H.Kraken" or "H.Window") && !team.tutorialProcessingReleased ||
+                id == "tour.feedpipe" && !team.tutorialFed ||
+                station != null && !ShipConsole.CanUseKind(diver,StationKind(station)) ||
+                !ReadInspectedSwitch(sender,id)) return;
             if (completed!=null && !player.tutorialSteps.Contains(completed)) player.tutorialSteps.Add(completed);
             LearnTutorial(diver,id);
         }
@@ -97,40 +113,63 @@ namespace Raid
             var player=TutorialPlayer(sender);
             if (player==null || (player.optionalTutorial==enabled && !reset)) return;
             player.optionalTutorial=enabled;
-            if (reset) player.tutorialSteps.Clear();
+            if (reset)
+            {
+                // Repeat instruction before departure; never revoke a physical delivery or permit a second dispatch.
+                player.tutorialSteps.RemoveAll(step => !step.StartsWith("practice.", System.StringComparison.Ordinal) &&
+                    (!team.shipOnboardingReleased || !TutorialMilestones.IsTour(step)));
+            }
             SendTutorialProfile(sender,player);
             Save();
         }
 
+        bool ActiveCrewReady(string step)
+        {
+            if (ServerManager.Clients.Count == 0) return false;
+            foreach (var connection in ServerManager.Clients.Values)
+            {
+                var member = TutorialPlayer(connection);
+                if (member == null) return false;
+                var steps = member.tutorialSteps;
+                bool ready = step switch
+                {
+                    "stations" => TutorialMilestones.AllStations(member),
+                    "stock" => steps.Contains("practice.return") && steps.Contains("practice.delivery2"),
+                    "processing" => steps.Contains("tour.pipe") && steps.Contains("practice.process"),
+                    _ => steps.Contains(step)
+                };
+                if (!ready) return false;
+            }
+            return true;
+        }
+
+        internal bool CanLeaveTutorial(DiverMotor diver)
+        {
+            if (!FirstPractice) return true;
+            var player = TutorialPlayer(diver.Owner);
+            if (!team.shipOnboardingReleased || player == null) return false;
+            if (team.tutorialSecondExitReady) return true;
+            return !team.tutorialStockReady && player.ShipIntroCompleted && !player.tutorialSteps.Contains("practice.return");
+        }
+
         void TickCrewOnboarding(NereidAirlock chamber)
         {
-            if (!team.shipOnboardingReleased)
+            if (!team.r2Tutorial) return;
+            bool changed = false;
+            if (!team.shipOnboardingReleased && ActiveCrewReady("stations"))
             {
-                if (ServerManager.Clients.Count==0) return;
-                foreach(var connection in ServerManager.Clients.Values)
-                    if(TutorialPlayer(connection)?.ShipIntroCompleted!=true) return;
-                team.shipOnboardingReleased=true;
-                airlock.Value=AirlockSnapshot.Dry;
-                if(chamber) chamber.ApplyDoors(airlock.Value);
-                Publish();
-                Save();
+                team.shipOnboardingReleased = true;
+                airlock.Value = AirlockSnapshot.Dry;
+                if (chamber) chamber.ApplyDoors(airlock.Value);
+                changed = true;
             }
-            if (!team.firstFeedingClockStarted && ServerManager.Clients.Count > 0)
-            {
-                bool ready = true;
-                foreach (var connection in ServerManager.Clients.Values)
-                {
-                    if (TutorialPlayer(connection)?.FirstFishingCycleComplete == true) continue;
-                    ready = false;
-                    break;
-                }
-                if (ready)
-                {
-                    team.firstFeedingClockStarted = true;
-                    Publish();
-                    Save();
-                }
-            }
+            if (!team.tutorialStockReady && ActiveCrewReady("stock"))
+                changed = team.tutorialStockReady = true;
+            if (team.tutorialStockReady && !team.tutorialProcessingReleased && ActiveCrewReady("processing"))
+                changed = team.tutorialProcessingReleased = true;
+            if (team.tutorialProcessingReleased && !team.tutorialSecondExitReady && ActiveCrewReady("H.Window"))
+                changed = team.tutorialSecondExitReady = true;
+            if (changed) { Publish(); Save(); }
             if (!chamber) return;
             foreach(var diver in DiverMotor.ServerDivers)
             {
@@ -147,17 +186,35 @@ namespace Raid
                     if (chamber.SeaHalf(pos) && airlock.Value.Outer>.95f) returningPassage.Add(diver);
                     continue;
                 }
-                if (outerPassage.Remove(diver) && airlock.Value.Outer>.95f && chamber.BeyondSeaDoor(pos))
+                var player = TutorialPlayer(diver.Owner);
+                if (player == null) continue;
+                if (outerPassage.Remove(diver) && airlock.Value.Outer>.95f && chamber.BeyondSeaDoor(pos) && CanLeaveTutorial(diver))
                 {
                     LearnTutorial(diver,"practice.exit");
+                    if (team.tutorialSecondExitReady)
+                    {
+                        if (!team.firstFeedingClockStarted)
+                        {
+                            team.firstFeedingClockStarted = true;
+                            Publish();
+                            Save();
+                        }
+                        LearnTutorial(diver,"practice.secondExit");
+                    }
                 }
                 if (returningPassage.Remove(diver) && diver.IsInside && airlock.Value.Inner>.95f &&
-                    TutorialPlayer(diver.Owner)?.tutorialSteps.Contains("practice.exit")==true)
+                    player.tutorialSteps.Contains("practice.exit"))
+                    LearnTutorial(diver,"practice.homeVisit");
+                if (!diver.IsInside || !player.tutorialSteps.Contains("practice.homeVisit")) continue;
+                if (player.tutorialSteps.Contains("practice.delivery2"))
                     LearnTutorial(diver,"practice.return");
+                if (team.firstFeedingClockStarted && !team.tutorialFed && player.tutorialSteps.Contains("practice.secondExit") &&
+                    !player.tutorialSteps.Contains("practice.secondReturn") && team.SecondDiveFoodReady(progression))
+                    LearnTutorial(diver,"practice.secondReturn");
             }
         }
 
         [TargetRpc]
-        void ShowObstructedDoor(NetworkConnection target) => DoorBlockedUntil=Time.unscaledTime+6f;
+        void ShowObstructedDoor(NetworkConnection target) => DoorBlockedUntil=Time.unscaledTime+12f;
     }
 }

@@ -178,7 +178,7 @@ namespace Raid
         internal bool BeginDefense(HungerReport report,bool provoked=false)
         {
             var world=RaidWorld.Instance;
-            if(!IsServerInitialized || world?.Team==null || !NereidVessel.Active || WaveActive || !report.Attack ||
+            if(!IsServerInitialized || AwaitingTutorialDive || world?.Team==null || !NereidVessel.Active || WaveActive || !report.Attack ||
                 SpawnLayout?.raiderEnabled==false)return false;
             int crew=0;
             foreach(var diver in DiverMotor.ServerDivers)if(diver && !diver.IsDead)crew++;

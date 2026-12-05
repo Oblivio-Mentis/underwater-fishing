@@ -381,7 +381,7 @@ namespace Raid
                 WorldAction.SendFeedingDraft=>CatchDestination.Feed,
                 _=>null
             };
-            if(!team.shipOnboardingReleased && action is (WorldAction.DiveOne or WorldAction.DiveTwo))
+            if((!team.shipOnboardingReleased || FirstPractice) && action is (WorldAction.DiveOne or WorldAction.DiveTwo))
             {Respond(sender,requestId,false,"onboarding");return;}
             if(HasFishDispatch && action is (WorldAction.DiveOne or WorldAction.DiveTwo))
             {Respond(sender,requestId,false,"route_busy");return;}
