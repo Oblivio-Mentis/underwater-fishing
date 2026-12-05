@@ -216,6 +216,35 @@ namespace Raid.Tests
         [Serializable]
         class LegacyEnvelope { public string format, payload, sha256; }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void SchemaThirteenKeepsRealStockAndOnlyResumesAnUnstartedDay(bool running)
+        {
+            team.schemaVersion = 13;
+            team.shipOnboardingReleased = true;
+            team.firstFeedingClockStarted = running;
+            var learner = team.RegisterPlayer("lan:angler");
+            learner.tutorialSteps.Add("tour.skills");
+            learner.tutorialSteps.Add("practice.return");
+            team.tank[0].caughtBy = new[] { learner.key };
+            var envelope = new LegacyEnvelope { format = "RAID.TeamProgress", payload = UnityEngine.JsonUtility.ToJson(team) };
+            using var hash = System.Security.Cryptography.SHA256.Create();
+            envelope.sha256 = Convert.ToBase64String(hash.ComputeHash(System.Text.Encoding.UTF8.GetBytes(envelope.payload)));
+            File.WriteAllText(path, UnityEngine.JsonUtility.ToJson(envelope));
+            var restored = TeamSave.Load(path);
+            Assert.AreEqual(!running, restored.r2Tutorial);
+            Assert.AreEqual(running, restored.firstFeedingClockStarted);
+            CollectionAssert.AreEqual(team.processingQueue, restored.processingQueue);
+            Assert.AreEqual(10, restored.ReservoirCount);
+            var member = restored.Player(learner.key);
+            Assert.Contains("tour.skills", member.tutorialSteps);
+            if (!running)
+            {
+                CollectionAssert.AreEqual(new[] { team.tank[0].id }, member.firstDiveDeliveredIds);
+                Assert.IsFalse(member.tutorialSteps.Contains("practice.return"));
+            }
+        }
+
         [Test]
         public void SchemaElevenCommittedProcessingMigratesAsExposedStock()
         {
