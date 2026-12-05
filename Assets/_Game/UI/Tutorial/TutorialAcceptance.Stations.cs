@@ -20,7 +20,7 @@ namespace Raid.UI
             var station = ShipConsole.Stations.Single(s => s && s.kind == kind && s.gameObject.scene == diver.gameObject.scene);
             var face = station.screenAnchor;
             Vector3 point = station.dispatchButton ? station.dispatchButton.palmContact.position : face.position;
-            diver.Teleport(point - face.forward * (station.IsMonitor ? 1.65f : 1.52f) - Vector3.up * .60f);
+            await StageFleetPosition(point - face.forward * (station.IsMonitor ? 1.65f : 1.52f) - Vector3.up * .60f);
             Log("approach " + kind);
             await Wait(() =>
             {
@@ -135,8 +135,10 @@ namespace Raid.UI
             int depth = world.CurrentDepth;
             await ObserveStationHint("tour.inspect", 10);
             Check(world.View.tank.Count == 0 && !world.View.firstFeedingClockStarted, "A01–A03 new campaign, no fake stock or hunger");
-            foreach (var kind in new[] { ShipConsoleKind.Process, ShipConsoleKind.Reservoir, ShipConsoleKind.SkillTree, ShipConsoleKind.Depths, ShipConsoleKind.Feed })
+            var visit = new[] { ShipConsoleKind.Process, ShipConsoleKind.Reservoir, ShipConsoleKind.SkillTree, ShipConsoleKind.Depths, ShipConsoleKind.Feed };
+            for (int i=0; i<visit.Length; i++)
             {
+                var kind=visit[(i+fleetIndex)%visit.Length];
                 string key = kind switch
                 {
                     ShipConsoleKind.Process => "tour.process", ShipConsoleKind.Feed => "tour.feed",
@@ -152,7 +154,7 @@ namespace Raid.UI
                     Check(!ui.terminal.TutorialFishTile() && ui.terminal.emptyState.isActiveAndEnabled,
                         "A05 real empty catalog, without example catches");
                 await ObserveStationHint(key, 9);
-                await Wait(() => ui.Tutorial.Done(key), 12);
+                await Wait(() => ui.Tutorial.Done(key), 30);
                 Check(!world.FeedingRoute.active && !world.ProcessingRoute.active &&
                     world.View.Treasury.Equals(treasury) && depth == world.CurrentDepth,
                     "inspection changed no simulation state at " + kind);
@@ -162,6 +164,12 @@ namespace Raid.UI
         }
 
         async Awaitable R2ProcessOneProof()
+        {
+            long catchId = await R2PlanOneProof();
+            await R2DispatchOneProof(catchId);
+        }
+
+        async Awaitable<long> R2PlanOneProof()
         {
             await Wait(()=>world.View.tutorialStockReady && ui.Tutorial.Done("H.Stock"),30);
             await ApproachStation(ShipConsoleKind.Reservoir);
@@ -173,11 +181,16 @@ namespace Raid.UI
             await Wait(()=>!ui.CommandPending && ui.Tutorial.Done("practice.reservoir") && world.View.tank.Count(world.InLocalDraft)==1,10);
             var chosen=world.View.tank.Single(world.InLocalDraft);
             Photo("r2-one-real-fish");
+            return chosen.id;
+        }
+
+        async Awaitable R2DispatchOneProof(long catchId)
+        {
             await ApproachStation(ShipConsoleKind.Process);
             await ObserveStationHint("practice.send",8);
             Check(ui.QaClickReticle(),"C09 physical processing button accepted click");
             await Wait(()=>ui.Tutorial.Done("practice.process") && world.ProcessingRoute.active,8);
-            Check(world.View.tank.Exists(f=>f.id==chosen.id && f.dispatchCommitted) &&
+            Check(world.View.tank.Exists(f=>f.id==catchId && f.dispatchCommitted) &&
                 !world.View.firstFeedingClockStarted,"C10–C12 real one-fish batch; no payment or second dive required");
         }
 

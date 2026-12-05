@@ -107,7 +107,8 @@ namespace Raid
         internal void InspectTrainingSwitch(ShipConsoleKind kind,Vector3 contact,NetworkConnection sender=null)
         {
             if (sender?.FirstObject==null || kind is not (ShipConsoleKind.Process or ShipConsoleKind.Feed) ||
-                team==null || team.shipOnboardingReleased) return;
+                TutorialPlayer(sender) is not PlayerProgress learner ||
+                learner.tutorialSteps.Contains(kind==ShipConsoleKind.Process ? "tour.process" : "tour.feed")) return;
             var diver=sender.FirstObject.GetComponent<DiverMotor>();
             if (ShipConsole.CanPressAt(diver,kind,contact)) inspectedSwitches[sender.ClientId]=kind;
         }
