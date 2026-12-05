@@ -73,7 +73,8 @@ namespace Raid
         }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         private Vector3 qaSwimTarget;
-        private float qaSwimUntil, qaMoveUntil;
+        private float qaSwimUntil, qaMoveUntil, qaSwimStopDistance;
+        private bool qaSwimBackground;
         private Vector2 qaMove;
 
         // Headless development replay of the ordinary movement axes, independent of mouse look.
@@ -84,11 +85,13 @@ namespace Raid
             qaMoveUntil = Time.unscaledTime + Mathf.Clamp(seconds, 0, 8);
         }
 
-        internal void QaSwimToward(Vector3 point, float seconds)
+        internal void QaSwimToward(Vector3 point, float seconds, float stopDistance = 3f, bool background = false)
         {
             if (!IsOwner) return;
             qaSwimTarget = point;
             qaSwimUntil = Time.unscaledTime + seconds;
+            qaSwimStopDistance = Mathf.Max(0, stopDistance);
+            qaSwimBackground = background;
         }
 #endif
         public static bool PressureEnabled => false;
@@ -291,8 +294,11 @@ namespace Raid
             bool sprint = walking && controlling && _sprint.IsPressed();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (!walking && !UI.UiInputGate.Blocked && Time.unscaledTime < qaMoveUntil) move = qaMove;
-            if (!walking && !UI.UiInputGate.Blocked && Time.unscaledTime < qaSwimUntil &&
-                (qaSwimTarget - transform.position).sqrMagnitude > 9f)
+            bool qaMaySwim = qaSwimBackground
+                ? !UI.UiInputGate.WorldLoading && !UI.UiInputGate.Modal && !UI.UiInputGate.PointerReserved && Time.unscaledTime >= UI.UiInputGate.ResumeAt
+                : !UI.UiInputGate.Blocked;
+            if (!walking && qaMaySwim && Time.unscaledTime < qaSwimUntil &&
+                (qaSwimTarget - (transform.position + Vector3.up * .6f)).sqrMagnitude > qaSwimStopDistance * qaSwimStopDistance)
             {
                 LookAtConsole(qaSwimTarget);
                 move = Vector2.up;

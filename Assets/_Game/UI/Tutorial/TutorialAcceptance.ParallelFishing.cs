@@ -132,7 +132,8 @@ namespace Raid.UI
                     if (tool.HookedFish != fish) return false;
                     CheckOrdinaryMode(fish);
                     diver.LookAtConsole(fish.transform.position);
-                    diver.QaSwimToward(fish.transform.position, .25f);
+                    var target = tool.AttachedContact.Resolve(out _, out var contact, out _, out _) ? contact : fish.transform.position;
+                    diver.QaSwimToward(target, .25f, tool.tuning.captureRange * .35f, true);
                     tool.QaHoldOwned(false, tool.LineTension < .58f ? .3f : 0f, true);
                     return false;
                 }, 24);

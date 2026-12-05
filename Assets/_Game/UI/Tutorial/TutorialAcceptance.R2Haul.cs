@@ -7,6 +7,15 @@ namespace Raid.UI
 {
     internal sealed partial class TutorialAcceptance
     {
+        async Awaitable R2HaulCheckpointProof()
+        {
+            await Wait(() => world.TutorialProfileReceived, 12);
+            Check(world.IsServerInitialized && world.View.r2Tutorial && ui.Tutorial.Done("practice.exit") &&
+                !ui.Tutorial.Done("practice.catch1") && !world.View.firstFeedingClockStarted,
+                "saved first-exit checkpoint with the same profile, before its first landing");
+            await R2CatchAndShipProof();
+        }
+
         async Awaitable<long[]> R2CatchPairProof()
         {
             var tool = ui.Context.Harpoon;
@@ -17,12 +26,23 @@ namespace Raid.UI
             Check(first.Stamina > 0 && !tool.Reeling, "first fish still has stamina at the start of the close catch");
             try
             {
-                await Wait(() =>
+                float deadline = Time.realtimeSinceStartup + 20;
+                float nextLog = 0;
+                while (tool.HookedFish == first && tool.FindCatchSlot(pair[0]) < 0 && Time.realtimeSinceStartup < deadline)
                 {
-                    if (tool.FindCatchSlot(pair[0]) >= 0) return true;
-                    if (tool.HookedFish == first) diver.QaSwimToward(first.transform.position, .25f);
-                    return false;
-                }, 16);
+                    if (tool.AttachedContact.Resolve(out _, out var contact, out _, out _))
+                    {
+                        diver.QaSwimToward(contact, .28f, tool.tuning.captureRange * .35f, true);
+                        if (Time.realtimeSinceStartup >= nextLog)
+                        {
+                            Log($"close swim id={pair[0]} distance={Vector3.Distance(tool.FishingAnchor,contact):F2} " +
+                                $"capture={tool.tuning.captureRange:F2} winding={tool.Reeling} stamina={first.Stamina:F2} oxygen={diver.Oxygen:F1}");
+                            nextLog = Time.realtimeSinceStartup + 2;
+                        }
+                    }
+                    await Delay(.08f);
+                }
+                await Wait(() => tool.FindCatchSlot(pair[0]) >= 0, 3);
             }
             finally { diver.QaSwimToward(default, 0); }
             await Wait(() => ui.Tutorial.Done("practice.catch1") && ui.Tutorial.Done("fish.solo"), 6);
