@@ -51,6 +51,7 @@ namespace Raid.UI
                 else if (mode=="tut02-sea") await SeaPracticeProof();
                 else if (mode=="tut02-parallel") await ParallelFishingProof();
                 else if (mode=="tut02-crew") await CrewPracticeProof();
+                else if (mode=="tut02-restored") await RestoredCatchProof();
                 else if (mode=="tut02-duo") await GuidedDuoProof();
                 else if (mode=="tut02-checkpoints") await PersonalCheckpointProof();
                 else if (mode is "tut02-rejoin-host" or "tut02-rejoin-peer") await PersonalReconnectProof();

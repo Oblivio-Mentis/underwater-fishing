@@ -28,6 +28,14 @@ namespace Raid.UI
             return tool.HookedFish;
         }
 
+        async Awaitable RestoredCatchProof()
+        {
+            await Wait(()=>world.TutorialProfileReceived,12);
+            Check(ui.Tutorial.Done("fish.solo") && !ui.Context.Harpoon.HookedFish,"F23 completed learning restored with no active hook");
+            await HookPracticeFish(ui.Context.Harpoon,FishLessonStage.None);
+            Check(!ui.Tutorial.VisibleId?.StartsWith("fish.lesson.") ?? true,"F23 restored owner has an ordinary next fight");
+        }
+
         async Awaitable GuidedCatchProof()
         {
             var tool = ui.Context.Harpoon;

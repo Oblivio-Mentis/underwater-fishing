@@ -77,8 +77,17 @@ namespace Raid.UI
             Check(!ui.Tutorial.Done("tour.feed") && !world.View.shipOnboardingReleased &&
                 world.Airlock.Phase == AirlockPhase.OnboardingLocked, "pre-release reset keeps gate and clock locked");
 
+            ui.Tutorial.EnableHints(false);
             await ShipStationWalk();
+            await ObserveStationHint("H03",25);
+            await RespawnFromRealDamage("hud");
+            Check(!ui.Tutorial.HintsEnabled && ui.Tutorial.Done("H02") && !ui.Tutorial.Done("H03") &&
+                !world.View.shipOnboardingReleased,"A33 A36 mandatory HUD resumed from its private page even with hints disabled");
+            await ObserveStationHint("H03",7);
             await Wait(() => ui.Tutorial.Done("tour.hud") && world.View.shipOnboardingReleased, 70);
+            await Delay(.7f);
+            Check(ui.Tutorial.VisibleId==null && !ui.Tutorial.HintsEnabled,"A36 shared release restored optional-hints preference");
+            ui.Tutorial.EnableHints(true);
             var chamber = NereidAirlock.Active;
             await CycleAirlock(chamber,true);
             diver.Teleport(chamber.PassagePoint(true,false));

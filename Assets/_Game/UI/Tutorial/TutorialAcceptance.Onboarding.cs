@@ -42,6 +42,22 @@ namespace Raid.UI
             diver.LookAtConsole(chamber.transform.TransformPoint(new Vector3(0,2.27f,0)));
             await Delay(.8f);
             Photo("locked-door");
+            var portal=chamber.PassagePoint(false,false);
+            Check(Physics.Raycast(portal,chamber.transform.right,out var doorHit,1.7f,~0,QueryTriggerInteraction.Ignore) &&
+                doorHit.collider.GetComponentInParent<DiverMotor>()==null,"A03 physical inner leaf intercepts the passage");
+            var lockPad=chamber.GetPad(2);
+            // Stage a viewpoint inside the chamber to verify server refusal even for a valid button ray.
+            diver.Teleport(chamber.transform.TransformPoint(new Vector3(6.69f,1,-1.62f)));
+            var eye=diver.GetComponentInChildren<Camera>();
+            await Wait(()=>
+            {
+                diver.LookAtConsole(lockPad.GetComponent<Collider>().bounds.center);
+                return chamber.ValidatePress(diver,2,eye.transform.forward,out _);
+            },6);
+            world.RequestAirlockPad(2,eye.transform.forward);
+            await Delay(.35f);
+            Check(world.Airlock.Phase==AirlockPhase.OnboardingLocked && !ui.Tutorial.Done("practice.flood"),
+                "A04 correctly aimed panel is rejected at the authoritative gate");
             diver.Teleport(deck);
             if (participants>1)
             {
