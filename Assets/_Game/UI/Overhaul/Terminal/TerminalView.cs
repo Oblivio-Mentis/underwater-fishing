@@ -34,6 +34,41 @@ namespace Raid.UI
         readonly Dictionary<string, (int physical, int available, int assigned)> stockBySpecies = new();
         readonly List<string> speciesOrder = new();
         readonly long[] catalogPoints = new long[4], detailPoints = new long[4];
+        internal const string DemoSpecies = "Needlefish";
+        internal bool DemoCatalog => demoCatalog;
+        internal int DemoQuantity => demoQuantity;
+        internal Transform DemoTile => catalogTiles.TryGetValue(DemoSpecies, out var tile) ? tile.button.transform : null;
+        bool demoCatalog;
+        int demoQuantity = 5;
+        int demoOffering;
+        MaterialCost demoMaterials;
+
+        bool DemoStep(string id) => App.Tutorial.StationInput(id, ShipConsoleKind.Reservoir);
+        internal void ResetExample() { demoCatalog = false; selectedSpecies = null; editing = dragging = false; }
+        void SyncDemoMode(bool demo)
+        {
+            if (demoCatalog == demo)
+            {
+                if (demo && selectedSpecies == null && App.Tutorial.Done("tour.R02") && !App.Tutorial.Done("tour.R11"))
+                    ShowCard(DemoSpecies);
+                return;
+            }
+            demoCatalog = demo;
+            editing = dragging = false;
+            selectedSpecies = demo && App.Tutorial.Done("tour.R02") && !App.Tutorial.Done("tour.R11") ? DemoSpecies : null;
+            catalogColumnsChosen = false;
+            if (demo)
+            {
+                // Both shown species exist in the authored shallows. Read a specimen's economic
+                // values directly without constructing a catch or writing to the shared plan.
+                if (!App.Tutorial.Done("tour.R02")) demoQuantity = 5;
+                var fish = FindObjectsByType<FishActor>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                    .FirstOrDefault(f => f.gameObject.scene == App.Context.Player.gameObject.scene && f.depthTier == 1 && f.SpeciesId == DemoSpecies);
+                demoMaterials = fish ? new MaterialCost(fish.biomass, fish.chitin, 0, 0) : new MaterialCost(2, 0, 0, 0);
+                demoOffering = fish ? fish.offering : 1;
+            }
+        }
+
         bool dragging, editing;
         int desired, editStartCount, editStartRevision;
 
@@ -49,7 +84,7 @@ namespace Raid.UI
             quantitySlider.onValueChanged.AddListener(ChangeQuantity);
             decrement.onClick.AddListener(() => FineAdjustment(-1));
             increment.onClick.AddListener(() => FineAdjustment(1));
-            selectAll.onClick.AddListener(() => quantitySlider.value = quantitySlider.maxValue);
+            selectAll.onClick.AddListener(() => { if (!demoCatalog) quantitySlider.value = quantitySlider.maxValue; });
             quantitySlider.FineStep = FineAdjustment;
             quantitySlider.DragEnded = EndDrag;
             quantitySlider.onBeginDragAction = BeginDrag;
@@ -66,6 +101,7 @@ namespace Raid.UI
             if (!gameObject.activeInHierarchy || App?.Context.View == null) return;
             var context = App.Context;
             bool navigation = context.SelectedConsole?.kind == ShipConsoleKind.Depths;
+            SyncDemoMode(!navigation && App.Tutorial && App.Tutorial.Touring(ShipConsoleKind.Reservoir));
             Active(navigationPage, navigation);
             Active(catalogPage, !navigation && string.IsNullOrEmpty(selectedSpecies));
             Active(cardPage, !navigation && !string.IsNullOrEmpty(selectedSpecies));
@@ -105,6 +141,17 @@ namespace Raid.UI
         public void OpenCard(string species)
         {
             if (string.IsNullOrEmpty(species)) return;
+            if (demoCatalog)
+            {
+                if (species != DemoSpecies || !DemoStep("tour.R02")) return;
+                App.Tutorial.StationAction("tour.R02");
+                return;
+            }
+            ShowCard(species);
+        }
+
+        void ShowCard(string species)
+        {
             if (catalogTiles.TryGetValue(species, out var tile) && tile.gameObject.activeInHierarchy)
             {
                 scrollPixels = gridContent.anchoredPosition.y;
@@ -122,6 +169,12 @@ namespace Raid.UI
 
         void BackToCatalog()
         {
+            if (demoCatalog)
+            {
+                if (!DemoStep("tour.R11")) return;
+                App.Tutorial.StationAction("tour.R11");
+                return;
+            }
             FlushSelection();
             var previousSpecies = selectedSpecies;
             selectedSpecies = null;
@@ -134,7 +187,7 @@ namespace Raid.UI
             sound?.PlayClose();
         }
 
-        void BeginDrag() => dragging = true;
+        void BeginDrag() => dragging = !demoCatalog || DemoStep("tour.R10");
         void EndDrag() { dragging = false; FlushSelection(); }
 
         void FineAdjustment(int step) => quantitySlider.value = Mathf.Clamp(
@@ -142,6 +195,18 @@ namespace Raid.UI
 
         void ChangeQuantity(float value)
         {
+            if (demoCatalog)
+            {
+                int count = Mathf.Clamp(Mathf.RoundToInt(value), 0, 25);
+                if (DemoStep("tour.R10") && count != demoQuantity)
+                {
+                    demoQuantity = count;
+                    App.Tutorial.StationAction("tour.R10");
+                }
+                quantitySlider.SetValueWithoutNotify(demoQuantity);
+                RefreshCard(false);
+                return;
+            }
             if (App.CommandPending || string.IsNullOrEmpty(selectedSpecies)) return;
             if (!App.TryPlanContact(out planContact)) return;
             settleAt = Time.unscaledTime + .22f;
@@ -184,7 +249,7 @@ namespace Raid.UI
 
         void FlushSelection()
         {
-            if (!editing || string.IsNullOrEmpty(selectedSpecies)) return;
+            if (demoCatalog || !editing || string.IsNullOrEmpty(selectedSpecies)) return;
             editing = false;
             if (desired != editStartCount)
                 App.SetFishQuantity(selectedSpecies, editStartCount, desired, planContact, editStartRevision);
@@ -193,13 +258,15 @@ namespace Raid.UI
         void RefreshCard(bool synchronizeSlider = true)
         {
             var view = App.Context.View;
-            var stock = App.Context.World.AvailableSpecies(selectedSpecies);
-            int max = stock.Count;
-            int assigned = stock.Count(item => FishRouteQuote.IsDraft(item));
+            var stock = demoCatalog ? null : App.Context.World.AvailableSpecies(selectedSpecies);
+            int max = demoCatalog ? 25 : stock.Count;
+            int assigned = demoCatalog ? demoQuantity : stock.Count(item => FishRouteQuote.IsDraft(item));
             int selected = Mathf.Clamp(editing ? desired : assigned, 0, max);
-            quantitySlider.interactable = max > 0 && !App.CommandPending;
+            quantitySlider.interactable = demoCatalog ? DemoStep("tour.R10") : max > 0 && !App.CommandPending;
+            backButton.interactable = !demoCatalog || DemoStep("tour.R11");
             decrement.interactable = selected > 0 && quantitySlider.interactable;
-            increment.interactable = selectAll.interactable = selected < max && quantitySlider.interactable;
+            increment.interactable = selected < max && quantitySlider.interactable;
+            selectAll.interactable = !demoCatalog && increment.interactable;
             if (synchronizeSlider && !dragging)
             {
                 // Shrinking the Slider range can invoke onValueChanged and create a draft
@@ -208,29 +275,35 @@ namespace Raid.UI
                 quantitySlider.maxValue = max;
                 quantitySlider.SetValueWithoutNotify(selected);
             }
-            CatchItem sample = max > 0 ? stock[0] : null;
+            CatchItem sample = !demoCatalog && max > 0 ? stock[0] : null;
             var speciesMark = DiveInstruments.CatchMark(selectedSpecies);
             if (cardArt) cardArt.Present(speciesMark);
             else cardIcon.sprite = DiveInstruments.Art(speciesMark);
             Set(cardName, ReelReadout.Species(selectedSpecies));
             SetAccented(selectedValue, UiNumber.Integer(selected));
-            int waiting = stock.Count(item => item.dispatchCommitted && item.destination == CatchDestination.Process);
+            int waiting = demoCatalog ? 0 : stock.Count(item => item.dispatchCommitted && item.destination == CatchDestination.Process);
             Set(availableValue, "из " + UiNumber.Integer(max));
-            int physical = view.tank.Count(item => !item.IsSalvage && item.species == selectedSpecies && !App.Context.World.IsInFishPipe(item.id));
+            int physical = demoCatalog ? 25 : view.tank.Count(item => !item.IsSalvage && item.species == selectedSpecies && !App.Context.World.IsInFishPipe(item.id));
             Set(stockValue, UiNumber.Integer(physical));
             SetAccented(freeValue, UiNumber.Integer(Mathf.Max(0, max - waiting - selected)));
             Set(selectedColumn, "За выбранную партию");
             var points = detailPoints;
-            Forecast(stock.Take(selected), points, out long food);
+            long food;
+            var sampleQuote = demoCatalog ? view.ProcessPreview(demoMaterials) :
+                sample == null ? default : view.ProcessPreview(sample, App.Context.Tuning);
+            int sampleFood = demoCatalog ? view.FoodValue(demoOffering) : sample == null ? 0 : view.FoodValue(sample, App.Context.Tuning);
+            if (demoCatalog)
+            {
+                for (int i = 0; i < points.Length; i++) points[i] = (long)MaterialStrip.Amount(sampleQuote, i) * selected;
+                food = (long)sampleFood * selected;
+            }
+            else Forecast(stock.Take(selected), points, out food);
 
             decimal required = Math.Max(1, App.Context.FoodRequired);
-            var sampleQuote = sample == null ? default : view.ProcessPreview(sample, App.Context.Tuning);
             for (int i = 0; i < perOne.Length; i++)
             {
                 bool saturation = i == 4;
-                decimal unit = 0;
-                if (sample != null)
-                    unit = saturation ? view.FoodValue(sample, App.Context.Tuning) / required * 100m : MaterialStrip.Amount(sampleQuote, i) / 100m;
+                decimal unit = saturation ? sampleFood / required * 100m : MaterialStrip.Amount(sampleQuote, i) / 100m;
                 decimal total = saturation ? food / required * 100m : points[i] / 100m;
                 Set(perOne[i], saturation ? UiNumber.Percent(unit) : UiNumber.Grams(unit));
                 SetAccented(perSelection[i], saturation ? UiNumber.Percent(total) : UiNumber.Grams(total));
@@ -260,6 +333,7 @@ namespace Raid.UI
         {
             FlushSelection();
             dragging = false;
+            if (demoCatalog) SyncDemoMode(false);
             selectedDepth = 0;
         }
 
@@ -272,12 +346,13 @@ namespace Raid.UI
                 bool open = card.depth > 0 && view.CanVisitDepth(card.depth);
                 card.Present(open, open && card.depth == selectedDepth);
             }
-            diveButton.interactable = string.IsNullOrEmpty(TravelReason(selectedDepth));
+            diveButton.interactable = !NavigationLocked && string.IsNullOrEmpty(TravelReason(selectedDepth));
         }
 
+        bool NavigationLocked => App.Tutorial && App.Tutorial.Touring(ShipConsoleKind.Depths) || App.Context.View?.shipOnboardingReleased == false;
         void SelectDepth(int destination)
         {
-            if (destination <= 0 || !App.Context.View.CanVisitDepth(destination)) return;
+            if (NavigationLocked || destination <= 0 || !App.Context.View.CanVisitDepth(destination)) return;
             selectedDepth = destination;
             RefreshNavigation();
         }
@@ -299,6 +374,7 @@ namespace Raid.UI
 
         void Dive()
         {
+            if (NavigationLocked) return;
             int target = selectedDepth;
             if (target != 1 && target != 2) return;
             TerminalParts.Execute(App, () => TravelReason(target), target == 1 ? WorldAction.DiveOne : WorldAction.DiveTwo);

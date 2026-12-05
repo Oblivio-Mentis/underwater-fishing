@@ -38,7 +38,7 @@ namespace Raid.UI
         int branch = -1, shownPlayer = -1, shownTeam = -1;
         readonly List<SkillId> displayedOwned = new();
         MaterialCost shownTreasury;
-        bool canAct => App?.Context.Player && !App.Context.Player.IsHelpless && App.Context.NearTerminal &&
+        bool canAct => !TutorialTour && App?.Context.Player && !App.Context.Player.IsHelpless && App.Context.NearTerminal &&
             App.Context.World?.LocalProgress!=null && App.Context.View!=null;
         public CanvasGroup hubContent, branchContent;
         public SkillScreenSweep pageSweep;
@@ -162,6 +162,21 @@ namespace Raid.UI
         bool built;
         internal bool TechnologyOpen => technologyMode && gameObject.activeInHierarchy;
         internal bool TutorialBranchOpen => branch >= 0;
+        bool TutorialTour => App && App.Tutorial && App.Tutorial.Touring(ShipConsoleKind.SkillTree);
+        bool SkillStep(string step) => App.Tutorial.StationInput(step, ShipConsoleKind.SkillTree);
+        void SyncTourPage()
+        {
+            if (!TutorialTour) return;
+            string expected = App.Tutorial.Done("tour.U04") ? "team" :
+                App.Tutorial.Done("tour.U02") && !App.Tutorial.Done("tour.U04.back") ? "personal" : "";
+            bool technology = App.Tutorial.Done("tour.U06");
+            if (scope == expected && technologyMode == technology && branch < 0 && technologyCategory < 0) return;
+            scope = expected;
+            branch = technologyCategory = -1;
+            technologyMode = technology;
+            if (technology) ShowTechnologyCategories();
+            else ShowHub();
+        }
         internal Transform TutorialCategory(string key)
         {
             if (branch >= 0 || technologyMode) return null;
@@ -210,8 +225,8 @@ namespace Raid.UI
             base.Bind(app);
             marks = new SkillMarks(marksTexture,perkIconKeys);
             ink=new Material(armMaterial);
-            backButton.onClick.AddListener(() => Back());
-            hubBack.onClick.AddListener(() => Back());
+            backButton.onClick.AddListener(() => Back(true));
+            hubBack.onClick.AddListener(() => Back(true));
             previousColumn.onClick.AddListener(() => Pan(Vector2.right * columnSpacing * targetZoom * 2));
             nextColumn.onClick.AddListener(() => Pan(Vector2.left * columnSpacing * targetZoom * 2));
             zoomIn.onClick.AddListener(() => ZoomAt(Vector2.zero, 1));
@@ -245,12 +260,19 @@ namespace Raid.UI
             scope = "";
             built = false;
             ShowHub();
+            SyncTourPage();
         }
 
         internal void Close() { SavePosition(); Subscribe(null); if(echo)echo.gameObject.SetActive(false); }
 
-        internal bool Back()
+        internal bool Back(bool fromButton = false)
         {
+            if (TutorialTour)
+            {
+                if (!fromButton || scope != "personal" || !SkillStep("tour.U04.back")) return false;
+                App.Tutorial.StationAction("tour.U04.back");
+                return true;
+            }
             if (branch >= 0)
             {
                 SavePosition();
@@ -309,6 +331,18 @@ namespace Raid.UI
 
         void OpenCategory(int index)
         {
+            if (TutorialTour)
+            {
+                var presented = PresentedSections();
+                if (technologyMode || index < 0 || index >= presented.Length) return;
+                string step = presented[index] switch
+                {
+                    "personal" => "tour.U02", "team" => "tour.U04", "technology" => "tour.U06", _ => null
+                };
+                if (step == null || !SkillStep(step)) return;
+                App.Tutorial.StationAction(step);
+                return;
+            }
             lastChoice=index;
             TraceArm(index,true);
             if (technologyMode)
@@ -595,7 +629,7 @@ namespace Raid.UI
             var profile = context.World?.LocalProgress;
             var team = context.View;
             var node = SkillTreeDefinition.Get(id);
-            if (pending != SkillId.None || profile == null || team == null || context.Player == null ||
+            if (TutorialTour || pending != SkillId.None || profile == null || team == null || context.Player == null ||
                 context.Player.IsHelpless || !context.NearTerminal || node?.Branch != branch) return;
             var owned = Owned(branch);
             if (owned.Contains(id) || !SkillTreeDefinition.IsAvailable(id, owned)) return;
@@ -632,6 +666,7 @@ namespace Raid.UI
         internal void Refresh()
         {
             if (!gameObject.activeInHierarchy || App?.Context.View == null) return;
+            SyncTourPage();
             Subscribe(App.Context.World);
             RefreshTreasury();
             if (pending != SkillId.None)

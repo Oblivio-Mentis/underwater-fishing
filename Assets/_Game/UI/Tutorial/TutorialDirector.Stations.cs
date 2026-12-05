@@ -5,73 +5,49 @@ namespace Raid.UI
     public sealed partial class TutorialDirector : MonoBehaviour
     {
         RaidWorld stationWorld;
-        Raid.Factory.FactoryVisuals stationFactory;
-        int creditedMaterial = -1;
         bool hasStock, hasDraft, canFeedDraft, canProcessDraft;
         TeamProgress inspectedStock;
         int inspectedProcessSequence, inspectedFeedSequence, inspectedSelectionRevision;
-        int affordabilityTeamRevision = -1, affordabilityPersonalRevision = -1;
-        MaterialCost affordabilityWallet;
-        bool affordableUpgrade;
+        readonly System.Collections.Generic.List<Transform> stationOutlines = new(5);
+        RectTransform[] navigationRow, speciesFields, singleMaterials, batchMaterials;
+
+        internal bool StationsRead => Done("tour.stock") && Done("tour.process") && Done("tour.feed") &&
+            Done("tour.skills") && Done("tour.depths");
+
+        static string StationKey(ShipConsoleKind kind) => kind switch
+        {
+            ShipConsoleKind.Reservoir => "tour.stock", ShipConsoleKind.Feed => "tour.feed",
+            ShipConsoleKind.Process => "tour.process", ShipConsoleKind.SkillTree => "tour.skills",
+            ShipConsoleKind.Depths => "tour.depths", _ => null
+        };
+
+        internal bool Touring(ShipConsoleKind kind) => MandatoryTour && StationKey(kind) is string id && !Done(id);
+        internal bool StationInput(string step, ShipConsoleKind kind) => Touring(kind) && !Done(step) &&
+            Player && !Player.IsHelpless && !ui.HasDialog && !ui.CheatsOpen && ui.PhysicalStation?.kind == kind &&
+            Ctx.SelectedConsole == ui.PhysicalStation && VisibleId == step;
+        internal void StationAction(string step) => Complete(step);
 
         void ResetStations()
         {
-            if (stationWorld)
-            {
-                stationWorld.ProcessingFinished -= OnFishProcessed;
-                stationWorld.LocalUpgradePurchased -= OnLocalUpgradePurchased;
-            }
+            if (stationWorld) stationWorld.LocalUpgradePurchased -= OnLocalUpgradePurchased;
             stationWorld = null;
-            stationFactory = null;
             inspectedStock = null;
-            creditedMaterial = -1;
-            affordabilityTeamRevision = affordabilityPersonalRevision = -1;
-            hasStock = hasDraft = canFeedDraft = canProcessDraft = false;
+            navigationRow = speciesFields = singleMaterials = batchMaterials = null;
+            if (ui && ui.terminal) ui.terminal.ResetExample();
         }
 
-        void OnLocalUpgradePurchased()
-        {
-            if (HintsEnabled) Complete("22");
-        }
-
-        void OnFishProcessed(MaterialCost yield, MaterialCost before, MaterialCost after, bool salvage)
-        {
-            if (!HintsEnabled || salvage || Done("18")) return;
-            for (int i = 0; i < 4; i++)
-            {
-                if (MaterialStrip.Amount(after, i) <= MaterialStrip.Amount(before, i)) continue;
-                creditedMaterial = i;
-                Complete("18.credit");
-                break;
-            }
-        }
-
+        void OnLocalUpgradePurchased() { if (HintsEnabled) Complete("22"); }
         void ObserveStations()
         {
             if (stationWorld != World)
             {
                 ResetStations();
                 stationWorld = World;
-                if (stationWorld)
-                {
-                    stationWorld.ProcessingFinished += OnFishProcessed;
-                    stationWorld.LocalUpgradePurchased += OnLocalUpgradePurchased;
-                    stationFactory = FindAnyObjectByType<Raid.Factory.FactoryVisuals>();
-                }
+                if (stationWorld) stationWorld.LocalUpgradePurchased += OnLocalUpgradePurchased;
             }
-            var view = Ctx.View;
-            if (view == null || !World) return;
-
-            InspectStock(view);
-
-            // A shared plan may already have been launched or cleared by a crew mate.
-            if (!Done("16") && (hasDraft || view.reservoirSelectionRevision > 0 || World.ProcessingRoute.sequence > 0 || World.FeedingRoute.sequence > 0)) Complete("16");
-            if (!Done("22") && World.LocalProgress?.skills?.Count > 0) Complete("22");
+            if (!World || Ctx.View == null) return;
+            InspectStock(Ctx.View);
             if (!Done("17") && (Done("17.full") || Done("17.short"))) Complete("17");
-            if (ui.Page == UiPage.SkillTree && !Done("19")) Complete("19");
-            if (ui.Page != UiPage.Terminal) return;
-            if (Ctx.SelectedConsole?.kind == ShipConsoleKind.Reservoir && !Done("11")) Complete("11");
-            if (Ctx.SelectedConsole?.kind == ShipConsoleKind.Depths && !Done("23.open")) Complete("23.open");
         }
 
         void InspectStock(TeamProgress view)
@@ -113,90 +89,178 @@ namespace Raid.UI
         TutorialHint AtStation(string id, string text, ShipConsoleKind kind, bool timed = false)
         {
             var face = StationFace(kind);
-            return face ? Aim(id, text, face, timed) : default;
-        }
-
-        TutorialHint StationHint()
-        {
-            var hint = SelectStationHint();
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            ShortenStationProofInformation(ref hint);
-#endif
+            if (!face) return default;
+            var hint = Aim(id, text, face, timed);
+            var station = face.GetComponentInParent<ShipConsole>();
+            if (station) hint.WorldHighlight = station.transform;
             return hint;
         }
 
-        TutorialHint SelectStationHint()
+        TutorialHint StationTour(out bool inspecting)
         {
-            if (!Player || !World || Ctx.View == null) return default;
-            bool reservoir = ui.Page == UiPage.Terminal && Ctx.SelectedConsole?.kind == ShipConsoleKind.Reservoir;
-            bool navigation = ui.Page == UiPage.Terminal && Ctx.SelectedConsole?.kind == ShipConsoleKind.Depths;
-
-            var feeding = FirstFeedingHint(reservoir);
-            if (feeding.Id != null) return feeding;
-            // Receipts are short-lived. Prefer the actual animated amount when it is on screen.
-            if (!Done("18") && Done("18.credit"))
+            inspecting = false;
+            if (!Player || !Player.IsInside || Player.IsHelpless || ui.Page is not (UiPage.Terminal or UiPage.SkillTree or UiPage.None)) return default;
+            ShipConsole nearest = null, examined = null;
+            float distance = float.PositiveInfinity;
+            stationOutlines.Clear();
+            foreach (var station in ShipConsole.Stations)
             {
-                var resource = ui.processingReceipt.ResourceAmount(creditedMaterial);
-                if (resource) return Aim("18", "Используйте полученные ресурсы для покупки улучшений.", resource, true);
-                if (ui.Page == UiPage.None || reservoir || ui.Page == UiPage.SkillTree)
-                {
-                    var ledger = reservoir ? (ui.terminal.cardPage.gameObject.activeSelf ? ui.terminal.cardMaterials : ui.terminal.catalogMaterials)
-                        : ui.Page == UiPage.SkillTree ? ui.skills.treasury : null;
-                    if (ledger != null && creditedMaterial >= 0 && creditedMaterial < ledger.Length && ledger[creditedMaterial].isActiveAndEnabled)
-                        return Aim("18", "Используйте полученные ресурсы для покупки улучшений.", ledger[creditedMaterial].value.transform, true);
-                    return Note("18", "Используйте полученные ресурсы для покупки улучшений.", true);
-                }
+                if (!station || station.gameObject.scene != Player.gameObject.scene || !Touring(station.kind)) continue;
+                stationOutlines.Add(station.transform);
+                Transform face = station.dispatchButton && station.dispatchButton.palmContact ? station.dispatchButton.palmContact :
+                    station.screenAnchor ? station.screenAnchor : station.transform;
+                float squared = (face.position - Player.transform.position).sqrMagnitude;
+                if (squared < distance) { nearest = station; distance = squared; }
+                if (ui.PhysicalStation == station && station.InRange(Player) && (!station.IsMonitor ||
+                    Ctx.SelectedConsole == station && ui.Page == (station.kind == ShipConsoleKind.SkillTree ? UiPage.SkillTree : UiPage.Terminal)))
+                    examined = station;
             }
-            if (reservoir) return ReservoirLesson();
-            if (navigation) return NavigationLesson();
-            if (ui.Page == UiPage.SkillTree) return SkillLesson();
-            if (ui.Page != UiPage.None) return default;
-            if (Done("23") && !Done("25")) return ExpeditionGoal();
-            if (!Player.IsInside) return default;
-            if (!Done("10") && !Done("11") && !Done("19") && !Done("23.open")) return default;
-
-            if (Done("11") && !Done("13") && ui.hud.instruments.normalFeeding.gameObject.activeInHierarchy)
-                return FeedingClockHint();
-            if (World.ProcessingRoute.active && !Done("18.flow"))
+            display.StationHighlights(stationOutlines);
+            if (!nearest) return default;
+            if (!examined)
             {
-                const string text = "Следите за рыбой на дорожке. Материалы поступят в казну, когда закончится разделка.";
-                return stationFactory && stationFactory.processorGrinder
-                    ? Aim("18.flow", text, stationFactory.processorGrinder, true) : Note("18.flow", text, true);
+                if (ui.Page != UiPage.None) return default;
+                return AtStation("tour.approach", "Осмотрите оборудование на подлодке.", nearest.kind);
             }
-
-            if (!Done("25"))
+            inspecting = true;
+            return examined.kind switch
             {
-                if (!Done("11"))
-                    return AtStation("11.monitor", "Здесь можно распределить пойманную рыбу.", ShipConsoleKind.Reservoir);
-                if (hasDraft && Done("16") && !Done("15.feed.key"))
-                    return AtStation("15.feed.key", "Кнопка кормления отправляет выбранную партию Кракену, когда он голоден.", ShipConsoleKind.Feed, true);
-                if (hasDraft && canProcessDraft && !Done("18.switch"))
-                    return AtStation("18.switch", "Кнопка переработчика отправляет выбранную партию на материалы для улучшений.", ShipConsoleKind.Process, true);
-                if (!Done("19"))
-                    return AtStation("19.monitor", "Здесь можно улучшать снаряжение и возможности команды.", ShipConsoleKind.SkillTree);
-                if (!Done("23"))
-                    return AtStation("23.monitor", "Используйте навигационный монитор для исследования новых глубин.", ShipConsoleKind.Depths);
-            }
-            if (Done("25") && Done("19") && !Done("22") && !Done("22.return") && AffordableUpgradeExists())
-                return AtStation("22.return", "В казне достаточно ресурсов. Вернитесь к монитору, чтобы купить улучшение.", ShipConsoleKind.SkillTree, true);
-            return default;
+                ShipConsoleKind.Reservoir => ReservoirTour(),
+                ShipConsoleKind.SkillTree => SkillTour(),
+                ShipConsoleKind.Depths => NavigationTour(),
+                ShipConsoleKind.Feed => Aim("tour.feed", "Кнопка кормления отправляет выбранную партию Кракену, когда он голоден.", StationFace(examined.kind), true, 3f),
+                ShipConsoleKind.Process => Aim("tour.process", "Кнопка переработчика отправляет выбранную партию на материалы для улучшений.", StationFace(examined.kind), true, 3f),
+                _ => default
+            };
         }
 
-        TutorialHint FeedingClockHint() =>
-            Aim("13", "Следите за временем до кормления Кракена. Подготовьте рыбу к началу этого интервала.", ui.hud.instruments.normalFeeding, true);
+        TutorialHint ReservoirTour()
+        {
+            var terminal = ui.terminal;
+            if (!terminal.DemoCatalog) return default;
+            if (!Done("tour.R01")) return Note("tour.R01", "Здесь можно распределить пойманную рыбу. Рассмотрим пример улова.", true, 2f);
+            if (!Done("tour.R02")) return Aim("tour.R02", "Нажмите {primary} на карточку рыбы.", terminal.DemoTile);
+            if (!terminal.cardPage.gameObject.activeInHierarchy) return default;
+            if (!Done("tour.R03"))
+            {
+                var hint = Aim("tour.R03", "Здесь указан вид рыбы.", terminal.cardName.transform, true, 2f);
+                hint.FocusGroup = speciesFields ??= new[] { terminal.cardName.rectTransform, (RectTransform)terminal.cardArt.transform };
+                return hint;
+            }
+            if (!Done("tour.R04")) return Aim("tour.R04", "Столько рыб этого вида находится в резервуаре.", terminal.stockValue.transform, true, 2f);
+            if (!Done("tour.R05")) return MaterialRows("tour.R05", "Столько ресурсов даёт одна рыба при переработке.", terminal.perOne);
+            if (!Done("tour.R06")) return MaterialRows("tour.R06", "Столько ресурсов даст переработка выбранной партии.", terminal.perSelection);
+            if (!Done("tour.R07")) return Aim("tour.R07", "Этот процент показывает, какую долю рациона Кракена составляет одна рыба.", terminal.perOne[4].transform, true, 3f);
+            if (!Done("tour.R08")) return Aim("tour.R08", "Столько процентов рациона Кракена покроет выбранная партия.", terminal.perSelection[4].transform, true, 3f);
+            if (!Done("tour.R09")) return Aim("tour.R09", "Ползунок позволяет выбрать количество рыбы.", terminal.quantitySlider.transform, true, 2f);
+            if (!Done("tour.R10")) return Aim("tour.R10", "Измените количество рыбы.", terminal.quantitySlider.transform);
+            return Aim("tour.R11", "Нажмите {primary}, чтобы вернуться к списку рыб.", terminal.backButton.transform);
+        }
+
+        TutorialHint MaterialRows(string id, string text, TMPro.TMP_Text[] rows)
+        {
+            var hint = Aim(id, text, rows[0].transform, true, 2.5f);
+            ref RectTransform[] fields = ref (rows == ui.terminal.perOne ? ref singleMaterials : ref batchMaterials);
+            hint.FocusGroup = fields ??= new[] { rows[0].rectTransform, rows[1].rectTransform, rows[2].rectTransform, rows[3].rectTransform };
+            return hint;
+        }
+
+        TutorialHint SkillTour()
+        {
+            var tree = ui.skills;
+            if (!Done("tour.U01")) return Aim("tour.U01","Здесь можно улучшать снаряжение и возможности команды.",tree.hubTitle.transform,true,2f);
+            if (!Done("tour.U02")) return Aim("tour.U02","Откройте индивидуальную прокачку.",tree.TutorialCategory("personal"));
+            if (!Done("tour.U03")) return Aim("tour.U03","Расходуйте ресурсы, чтобы улучшать собственное снаряжение и характеристики.",tree.treasury[0].transform,true,3f);
+            if (!Done("tour.U04.back")) return Aim("tour.U04.back","Вернитесь назад и откройте командную прокачку.",tree.hubBack.transform);
+            if (!Done("tour.U04")) return Aim("tour.U04","Откройте командную прокачку.",tree.TutorialCategory("team"));
+            if (!Done("tour.U05")) return Aim("tour.U05","Командные улучшения действуют для всего экипажа.",tree.hubTitle.transform,true,2.5f);
+            if (!Done("tour.U06")) return Aim("tour.U06","Откройте раздел технологий.",tree.TutorialCategory("technology"));
+            return Aim("tour.U07","Новые технологии помогут экипажу эффективнее рыбачить.",tree.hubTitle.transform,true,3f);
+        }
+
+        TutorialHint NavigationTour()
+        {
+            var terminal = ui.terminal;
+            if (!Done("tour.N01")) return Note("tour.N01","Используйте навигационный монитор для исследования новых глубин.",true,2f);
+            var current = System.Array.Find(terminal.depths, card => card.depth == World.CurrentDepth);
+            if (!current) return default;
+            if (!Done("tour.N02")) return Aim("tour.N02", World.CurrentDepth == 1 ?
+                "Вы находитесь в этой локации на первой глубине." : "Здесь сейчас находится ваша подлодка.",current.artwork.transform,true,2.5f);
+            // The authored chart has a replicated destination per playable depth. The other
+            // cells are landmarks only; the campaign has no swim-to-discover command.
+            if (!Done("tour.N03"))
+            {
+                var adjacent = System.Array.Find(terminal.depths, card => card != current && SameRow(card,current));
+                return Aim("tour.N03","Рядом показан другой район этой глубины. Затемнённые районы пока недоступны для перехода.",
+                    adjacent ? adjacent.artwork.transform : current.artwork.transform,true,3f);
+            }
+            var lower = System.Array.Find(terminal.depths, card => card.depth == 2);
+            if (!lower) return default;
+            navigationRow ??= System.Array.ConvertAll(System.Array.FindAll(terminal.depths, card => SameRow(card, lower)), card => card.artwork.rectTransform);
+            var hint = Aim("tour.N04","Для перехода на вторую глубину откройте «Экспедиционный комплекс» в командной ветке «Подлодка».",lower.artwork.transform,true,3.8f);
+            hint.FocusGroup = navigationRow;
+            return hint;
+        }
+
+        static bool SameRow(UiNavigationDepthView a, UiNavigationDepthView b) =>
+            Mathf.Abs(a.artwork.rectTransform.anchoredPosition.y - b.artwork.rectTransform.anchoredPosition.y) < 1f;
+
+        TutorialHint StationHint()
+        {
+            if (!Player || !World || !Player.IsInside || Player.IsHelpless || Ctx.View == null) return default;
+            bool reservoir = ui.Page == UiPage.Terminal && Ctx.SelectedConsole?.kind == ShipConsoleKind.Reservoir;
+            var feeding = FirstFeedingHint(reservoir);
+            if (feeding.Id != null) return feeding;
+            if (ui.Page == UiPage.SkillTree && !Done("22") && ui.skills.TutorialBranchOpen)
+            {
+                var affordable = ui.skills.TutorialUpgrade(true);
+                if (affordable) return Aim("22.buy","Удерживайте {primary} на карточке выбранного улучшения до заполнения рамки.",affordable.button.transform);
+            }
+            if (Done("practice.process"))
+            {
+                if (Done("AfterProcess.Swim") || ui.Page != UiPage.None) return default;
+                var hint = LockHint(false, "AfterProcess.Swim", "Ловите рыбу дальше, чтобы перерабатывать улов или кормить Кракена.");
+                hint.Timed = true;
+                hint.Duration = 4;
+                return hint;
+            }
+            if (!hasStock || World.ProcessingRoute.active || Ctx.View.gamePhase == GameCyclePhase.Feeding) return default;
+            if (canProcessDraft && Done("practice.reservoir"))
+            {
+                if (reservoir && ui.terminal.cardPage.gameObject.activeInHierarchy)
+                    return Aim("practice.back", "Вернитесь к списку рыб, затем подойдите к кнопке переработки.",ui.terminal.backButton.transform);
+                return ui.Page is UiPage.None or UiPage.Terminal ? AtStation("practice.send", "Чтобы отправить рыбу на переработку, нажмите кнопку «Переработка».", ShipConsoleKind.Process) : default;
+            }
+            if (reservoir)
+            {
+                var terminal = ui.terminal;
+                if (terminal.cardPage.gameObject.activeInHierarchy)
+                {
+                    if (terminal.quantitySlider.maxValue > 0) return Aim("practice.quantity", "Выберите количество рыбы. Размер партии сохраняется автоматически.",terminal.quantitySlider.transform);
+                    return Aim("practice.other","Этот вид уже разобрали. Выберите другую рыбу.",terminal.backButton.transform);
+                }
+                var tile = terminal.TutorialFishTile();
+                return tile ? Aim("practice.card", "Распределите улов.", tile.button.transform) : default;
+            }
+            if (ui.Page != UiPage.None) return default;
+            string prompt = Done("fish.solo") ? "Вы поймали рыбу. Подойдите к панели распределения улова." :
+                "Улов доставлен. Подойдите к панели распределения рыбы.";
+            return AtStation("practice.stock", prompt, ShipConsoleKind.Reservoir);
+        }
 
         TutorialHint FirstFeedingHint(bool reservoir)
         {
-            if (Done("17")) return default;
             var view = Ctx.View;
-            if (view.gamePhase == GameCyclePhase.Night && view.feedingCycle > 0 && view.lastFeedingPercent >= 0)
+            if (!Done("17") && view.gamePhase == GameCyclePhase.Night && view.feedingCycle > 0 && view.lastFeedingPercent >= 0)
             {
                 if (view.lastFeedingPercent >= 100)
                     return Note("17.full", "Кракен сыт. Оставшийся улов можно использовать для развития.", true);
                 return Note("17.short", "Кракен остался голодным. Недокорм приводит хищников к резервуару.", true);
             }
-            if (view.gamePhase != GameCyclePhase.Feeding) return default;
+            if (view.gamePhase != GameCyclePhase.Feeding || Done("practice.feed")) return default;
             var terminal = ui.terminal;
+            if (reservoir && !Done("Kraken.bond")) return Note("Kraken.bond", "Кракен удерживает нашу подлодку и заставляет нас кормить его рыбой.", true);
+            if (reservoir && !Done("Kraken.threat")) return Note("Kraken.threat", "Если Кракен останется голодным, он пошлёт хищников атаковать наши запасы.", true);
             if (reservoir && !Done("17.satiety"))
             {
                 var indicator = terminal.cardPage.gameObject.activeSelf ? terminal.perSelection[4] : terminal.catalogMaterials[4].value;
@@ -217,150 +281,5 @@ namespace Raid.UI
             return default;
         }
 
-        TutorialHint ReservoirLesson()
-        {
-            var terminal = ui.terminal;
-            bool card = terminal.cardPage.gameObject.activeInHierarchy;
-            var satiety = card ? terminal.perSelection[4] : terminal.catalogMaterials[4].forecast;
-            if (!Done("12.kraken"))
-                return Aim("12.kraken", "Кракен удерживает нашу подлодку и заставляет нас кормить его рыбой.", satiety.transform, true);
-            if (!Done("12"))
-                return Aim("12", "Если Кракен останется голодным, он пошлёт хищников атаковать наши запасы.", satiety.transform, true);
-            if (!Done("13") && ui.hud.instruments.normalFeeding.gameObject.activeInHierarchy) return FeedingClockHint();
-            if (!card)
-            {
-                if (!Done("14") || !Done("16"))
-                {
-                    var tile = terminal.TutorialFishTile();
-                    if (tile) return Aim("14.card", "Откройте карточку рыбы в резервуаре.", tile.button.transform);
-                    if (!hasStock && !Done("14.empty"))
-                        return Note("14.empty", "Когда экипаж доставит рыбу, здесь появятся её карточки.", true);
-                }
-                return default;
-            }
-            if (terminal.quantitySlider.maxValue <= 0)
-                return hasStock ? Aim("14.other", "Этот вид уже разобрали. Выберите другую рыбу в каталоге.", terminal.backButton.transform) : default;
-            if (!Done("14.stock"))
-                return Aim("14.stock", "Здесь указано, сколько рыб этого вида доступно в резервуаре.", terminal.stockValue.transform, true);
-            if (!Done("14.yield"))
-                return Aim("14.yield", "В этой колонке указан выход материалов за одну рыбу, в граммах.", terminal.perOne[0].transform, true);
-            if (!Done("14.satiety"))
-                return Aim("14.satiety", "Насыщение показывает, какую долю рациона даст одна рыба.", terminal.perOne[4].transform, true);
-            if (!Done("14"))
-                return Aim("14", "Ползунок и кнопки рядом с ним задают размер партии.", terminal.quantitySlider.transform, true);
-            if (!Done("15.feed"))
-                return Aim("15.feed", "Рыба, отданная Кракену, утоляет его голод.", terminal.perSelection[4].transform, true);
-            if (!Done("15"))
-                return Aim("15", "Переработанная рыба превращается в ресурсы для улучшений.", terminal.perSelection[0].transform, true);
-            if (!Done("16"))
-                return Aim("16.plan", "Выберите количество рыбы. Размер партии сохраняется автоматически.", terminal.quantitySlider.transform);
-            if (!Done("16.forecast"))
-                return Aim("16.forecast", "За выбранную партию вы получите либо указанные граммы материалов, либо указанный процент насыщения.", terminal.selectedColumn.transform, true);
-            if (!Done("18.stock"))
-                return Note("18.stock", "Хищники могут унести выбранную рыбу, пока партия остаётся в резервуаре и подача ещё не началась.", true);
-            if (!Done("18.yield"))
-                return Aim("18.yield", "Командные улучшения в разделе «Переработка» увеличивают выход материалов.", terminal.perSelection[0].transform, true);
-            return default;
-        }
-
-        TutorialHint SkillLesson()
-        {
-            var tree = ui.skills;
-            Transform heading = tree.TutorialBranchOpen ? tree.branchTitle.transform : tree.hubTitle.transform;
-            if (!Done("20.personal"))
-                return Aim("20.personal", "Индивидуальная прокачка улучшает ваше снаряжение и возможности.", tree.TutorialCategory("personal") ?? heading, true);
-            if (!Done("20.team"))
-                return Aim("20.team", "Командная прокачка улучшает подлодку и общие устройства экипажа.", tree.TutorialCategory("team") ?? heading, true);
-            if (!Done("20"))
-                return Aim("20", "В командном разделе «Технологии и изобретения» новое оборудование открывается за ресурсы, затем его можно улучшать.", tree.TutorialCategory("technology") ?? tree.TutorialCategory("team") ?? heading, true);
-            if (!tree.TutorialBranchOpen)
-            {
-                if (!Done("21") && !Done("22"))
-                {
-                    var harpoon = tree.TutorialCategory("harpoon");
-                    if (harpoon) return Aim("21.harpoon", "Откройте ветку гарпуна, чтобы осмотреть первое улучшение.", harpoon);
-                    var personal = tree.TutorialCategory("personal");
-                    if (personal) return Aim("21.personal", "Ветка «Гарпун» находится в индивидуальной прокачке.", personal);
-                }
-                return default;
-            }
-            if (Done("22")) return default;
-            var card = tree.TutorialUpgrade(false);
-            if (!card) return default;
-            if (!Done("21.effect"))
-                return Aim("21.effect", "Здесь показано, что изменит следующий ранг улучшения.", card.effect.transform, true);
-            if (!Done("21.price"))
-                foreach (var price in card.costs)
-                    if (price && price.isActiveAndEnabled)
-                        return Aim("21.price", "Рядом указаны запас каждого материала и стоимость следующего ранга.", price.transform, true);
-            if (!Done("21.rank"))
-                return Aim("21.rank", "Сверху указаны купленный и максимальный ранги.", card.rankLabel.transform, true);
-            if (!Done("21"))
-                return Aim("21", "Для покупки удерживайте {primary} на карточке. Полные ранги открывают следующие улучшения по линиям дерева.", card.caption.transform, true);
-            var affordable = tree.TutorialUpgrade(true);
-            if (affordable)
-                return Aim("22.buy", "Удерживайте {primary} на карточке выбранного улучшения до заполнения рамки.", affordable.button.transform);
-            if (AffordableUpgradeExists())
-                return Done("22.other") ? default : Aim("22.other", "В другой ветке есть доступное улучшение. Вы можете выбрать любую покупку.", tree.backButton.transform, true);
-            return Done("22.materials") ? default : Aim("22.materials", "Продолжайте ловить рыбу, чтобы накопить ресурсы для улучшений.", tree.treasury[0].value.transform, true);
-        }
-
-        bool AffordableUpgradeExists()
-        {
-            var profile = World.LocalProgress;
-            var team = Ctx.View;
-            if (profile == null) return false;
-            if (affordabilityTeamRevision == team.teamRevision && affordabilityPersonalRevision == profile.revision &&
-                affordabilityWallet.Equals(team.Treasury)) return affordableUpgrade;
-            affordabilityTeamRevision = team.teamRevision;
-            affordabilityPersonalRevision = profile.revision;
-            affordabilityWallet = team.Treasury;
-            foreach (var perk in SkillTreeDefinition.Perks)
-            {
-                var owned = perk.team ? team.teamSkills : profile.skills;
-                int rank = SkillTreeDefinition.Rank(owned, perk.Line);
-                if (rank == perk.MaxRank || !affordabilityWallet.Covers(perk.prices[rank])) continue;
-                if (SkillTreeDefinition.IsAvailable(SkillTreeDefinition.Id(perk.Line, rank + 1), owned)) return affordableUpgrade = true;
-            }
-            return affordableUpgrade = false;
-        }
-
-        TutorialHint NavigationLesson()
-        {
-            var terminal = ui.terminal;
-            UiNavigationDepthView current = null, other = null, unavailable = null;
-            foreach (var card in terminal.depths)
-            {
-                if (card.depth == World.CurrentDepth) current = card;
-                else if (card.depth > 0) other = card;
-                else if (card.atlasCell > 0 && !unavailable) unavailable = card;
-            }
-            if (!Done("23.current") && current)
-                return Aim("23.current", "Здесь находится подлодка. Шкала слева показывает глубину района.", current.artwork.transform, true);
-            if (other)
-            {
-                bool open = Ctx.View.CanVisitDepth(other.depth);
-                if (!open && !Done("23.locked"))
-                    return Aim("23.locked", "Закрытая глубина пока недоступна для перехода.", other.artwork.transform, true);
-                if (!open && !Done("23.unlock"))
-                    return Aim("23.unlock", "Для рейса на вторую глубину нужен «Экспедиционный комплекс» в командной ветке «Подлодка».", other.artwork.transform, true);
-                if (open && !Done("23.route"))
-                    return Aim("23.route", "Этот район открыт. Выберите его, чтобы проложить курс.", other.artwork.transform, true);
-                if (open && unavailable && !Done("23.unavailable"))
-                    return Aim("23.unavailable", "Затемнённые районы пока недоступны для рейса.", unavailable.artwork.transform, true);
-            }
-            if (!Done("23"))
-                return Aim("23", "Для перехода соберите экипаж на борту и освободите клеть. Отправляйтесь после завершения подачи и обороны.", terminal.diveButton.transform, true);
-            return ExpeditionGoal();
-        }
-
-        TutorialHint ExpeditionGoal()
-        {
-            if (!Done("24"))
-                return Note("24", "На больших глубинах водится более ценная рыба, но обитатели становятся опаснее.", true);
-            if (!Done("25"))
-                return Note("25", "Найдите чудовище страшнее Кракена, способное одолеть его и освободить нашу команду.", true);
-            return default;
-        }
     }
 }

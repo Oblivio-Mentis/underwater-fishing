@@ -714,7 +714,7 @@ namespace Raid.UI
             UiInputGate.PointerReserved=station!=null || aimedPad!=null;
             if(aimedPad!=null)
             {
-                if(clicked && allowed && !player.IsHelpless && aimedPad.CanRequest){aimedPad.Press(player);return true;}
+                if(clicked && allowed && !player.IsHelpless && aimedPad.CanInteract){aimedPad.Press(player);return true;}
                 return false;
             }
             if(station==null || !allowed || player.IsHelpless || station==dismissedMonitor)return false;
@@ -799,6 +799,7 @@ namespace Raid.UI
             if(station!=null && !station.IsMonitor)
             {
                 if (station.kind==ShipConsoleKind.Sleep && Context.View?.gamePhase!=GameCyclePhase.Night) return;
+                if (Tutorial && Tutorial.MandatoryTour && station.kind is (ShipConsoleKind.Feed or ShipConsoleKind.Process)) return;
                 station.dispatchButton?.Press(Context.Player);
                 if(station.kind==ShipConsoleKind.Sleep)
                     Context.World.RequestSleep();

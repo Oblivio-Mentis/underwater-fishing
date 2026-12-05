@@ -249,6 +249,7 @@ namespace Raid
             { Respond(sender, requestId, false, "changed"); return; }
             if (!team.TrySetFishQuantity(species, previous, requested, AvailableForPlanning, SaveTransaction, out string reason))
             { Respond(sender, requestId, false, reason); return; }
+            if (previous != requested) LearnTutorial(diver, "practice.reservoir");
             diver.ConfirmInteraction();
             Publish();
             Respond(sender,requestId,true,"ok");

@@ -57,13 +57,16 @@ namespace Raid
             return checked(baseOffering*(FoodScale+TeamValue(SkillLine.Nutrition)));
         }
 
-        public MaterialCost ProcessPreview(CatchItem item, ProgressionTuning tuning)
+        public MaterialCost ProcessPreview(CatchItem item, ProgressionTuning tuning) =>
+            ProcessPreview(new MaterialCost(item.biomass, item.chitin, item.scrap, item.electronics));
+
+        public MaterialCost ProcessPreview(MaterialCost materials)
         {
             int scale=100+TeamValue(SkillLine.Separator);
-            return new MaterialCost(checked(item.biomass*(scale+TeamValue(SkillLine.Biomass))),
-                checked(item.chitin*(scale+TeamValue(SkillLine.Chitin))),
-                checked(item.scrap*(scale+TeamValue(SkillLine.Scrap))),
-                checked(item.electronics*(scale+TeamValue(SkillLine.Electronics))));
+            return new MaterialCost(checked(materials.biomass*(scale+TeamValue(SkillLine.Biomass))),
+                checked(materials.chitin*(scale+TeamValue(SkillLine.Chitin))),
+                checked(materials.scrap*(scale+TeamValue(SkillLine.Scrap))),
+                checked(materials.electronics*(scale+TeamValue(SkillLine.Electronics))));
         }
 
         public MaterialCost Treasury

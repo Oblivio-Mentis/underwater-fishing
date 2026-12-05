@@ -57,7 +57,12 @@ namespace Raid.UI
             var world = App.Context.World;
             Set(laneReadout, ProcessingReadout.Summary(world) + "\n" + ProcessingReadout.Lanes(world, true));
             stockBySpecies.Clear();
-            foreach (var item in App.Context.View.tank)
+            if (demoCatalog)
+            {
+                stockBySpecies.Add(DemoSpecies, (25, 25, demoQuantity));
+                stockBySpecies.Add("Lanternfish", (15, 15, 0));
+            }
+            else foreach (var item in App.Context.View.tank)
             {
                 if (item == null || item.IsSalvage || string.IsNullOrEmpty(item.species) || world.IsInFishPipe(item.id)) continue;
                 stockBySpecies.TryGetValue(item.species, out var counts);
@@ -115,7 +120,9 @@ namespace Raid.UI
             foreach (string key in speciesOrder)
             {
                 var value = stockBySpecies[key];
-                catalogTiles[key].SetStock(value.physical, value.assigned);
+                var tile = catalogTiles[key];
+                tile.SetStock(value.physical, value.assigned);
+                tile.button.interactable = !demoCatalog || key == DemoSpecies && DemoStep("tour.R02");
             }
             if (speciesOrder.Count == 0) catalogColumnsChosen = false;
             Active(emptyState, speciesOrder.Count == 0);
