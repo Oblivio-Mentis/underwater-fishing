@@ -139,6 +139,80 @@ namespace Raid.Tests
         }
 
         [Test]
+        public void RecreatingTheSameSelectionInvalidatesThePreviousQuote()
+        {
+            var fish = new CatchItem(100, 1, 0, 1, 1, 1) { destination = CatchDestination.Selected };
+            var previous = FishRouteQuote.ComputeSelection(new[]{fish}, CatchDestination.Process, 1);
+            Assert.AreNotEqual(previous, FishRouteQuote.ComputeSelection(new[]{fish}, CatchDestination.Process, 3));
+        }
+
+        [Serializable]
+        class LegacyEnvelope { public string format, payload, sha256; }
+
+        [Test]
+        public void SchemaElevenCommittedProcessingMigratesAsExposedStock()
+        {
+            team.schemaVersion = 11;
+            team.biomass = 19;
+            team.teamSkills.Add(SkillTreeDefinition.Id(SkillLine.Biomass, 1));
+            team.processingQueue.Clear(); // Schema 11 persisted only per-fish assignments.
+            string payload = UnityEngine.JsonUtility.ToJson(team);
+            using var hash = System.Security.Cryptography.SHA256.Create();
+            var envelope = new LegacyEnvelope { format = "RAID.TeamProgress", payload = payload,
+                sha256 = Convert.ToBase64String(hash.ComputeHash(System.Text.Encoding.UTF8.GetBytes(payload))) };
+            File.WriteAllText(path, UnityEngine.JsonUtility.ToJson(envelope));
+            team = TeamSave.Load(path);
+            Assert.AreEqual(TeamProgress.CurrentSchema, team.schemaVersion);
+            Assert.AreEqual(19, team.biomass);
+            Assert.AreEqual(1, team.TeamRank(SkillLine.Biomass));
+            Assert.AreEqual(60, team.ProcessingSeconds);
+            Assert.AreEqual(1, team.WorkingProcessorLanes);
+            Assert.AreEqual(10, team.ReservoirCount);
+            CollectionAssert.AreEqual(team.tank.Select(f => f.id), team.processingQueue);
+        }
+
+        [Test]
+        public void FeedingAndProcessorCanOverlapWithoutProtectingUnlaunchedFeed()
+        {
+            Fill(1);
+            foreach (long id in new long[] { 4, 5, 6 })
+            {
+                var fish = team.tank.Single(f => f.id == id);
+                team.RemoveWaitingAssignment(fish);
+                fish.destination = CatchDestination.Feed;
+                fish.dispatchCommitted = true;
+                team.feedingFish.Add(id);
+            }
+            team.feedingRoute = new FishRouteState { active = true, feeding = true, total = 3,
+                sequence = 7, elapsed = FishFlow.EntrySeconds + .01f };
+            Assert.True(team.InFeedPipe(4));
+            Assert.False(team.InFeedPipe(5));
+            Assert.AreEqual(8, team.ReservoirCount);
+            var stolen = team.tank.Single(f => f.id == 5);
+            team.RemoveWaitingAssignment(stolen);
+            team.tank.Remove(stolen);
+            Assert.That(team.feedingFish, Is.EqualTo(new long[] {4,0,6}));
+            TeamSave.Save(path, team);
+            team = TeamSave.Load(path);
+            Assert.True(team.InFeedPipe(4));
+            Assert.True(team.InProcessor(1));
+            Assert.AreEqual(7, team.ReservoirCount);
+            Assert.AreEqual(7, team.feedingRoute.sequence);
+        }
+
+        [Test]
+        public void RejectsDuplicateAndBrokenLaneClaims()
+        {
+            Fill(1);
+            team.processingQueue.Add(1);
+            Assert.Throws<InvalidOperationException>(team.Validate);
+            team.processingQueue.Remove(1);
+            team.processorLanes[3] = team.processorLanes[0];
+            team.processorLanes[0] = default;
+            Assert.Throws<InvalidOperationException>(team.Validate);
+        }
+
+        [Test]
         public void FoodOpportunityIsDivertedOnlyAtLaunchAndCannotMoveToNextCycle()
         {
             team.gameCycleVersion = 2;

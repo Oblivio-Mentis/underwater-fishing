@@ -82,7 +82,7 @@ namespace Raid
         internal List<CatchItem> AvailableSpecies(string species) =>
             DispatchTeam?.PlanningStock(species, AvailableForPlanning) ?? new List<CatchItem>();
         List<CatchItem> PlannedFish() => DispatchTeam?.tank.FindAll(item => FishRouteQuote.IsDraft(item)) ?? new List<CatchItem>();
-        public long SelectionQuote(CatchDestination destination) => FishRouteQuote.ComputeSelection(PlannedFish(), destination);
+        public long SelectionQuote(CatchDestination destination) => FishRouteQuote.ComputeSelection(PlannedFish(), destination, DispatchTeam?.reservoirSelectionRevision ?? 0);
 
         bool DispatchSingleFish(long id, CatchDestination destination)
         {
@@ -229,7 +229,7 @@ namespace Raid
         }
 
         [FishNet.Object.ServerRpc(RequireOwnership=false)]
-        internal void SetFishQuantity(string species, int previous, int requested, Vector3 contact, int requestId, int expectedRevision = -1,
+        internal void SetFishQuantity(string species, int previous, int requested, Vector3 contact, int requestId, int expectedRevision,
             FishNet.Connection.NetworkConnection sender=null)
         {
             if(sender?.FirstObject==null || team==null)return;
@@ -241,7 +241,7 @@ namespace Raid
             if(commandTimes.TryGetValue(sender.ClientId,out float last) && Time.unscaledTime-last<.15f)
             {Respond(sender,requestId,false,"cooldown");return;}
             commandTimes[sender.ClientId]=Time.unscaledTime;
-            if (expectedRevision >= 0 && team.reservoirSelectionRevision != expectedRevision)
+            if (team.reservoirSelectionRevision != expectedRevision)
             { Respond(sender, requestId, false, "changed"); return; }
             if (!team.TrySetFishQuantity(species, previous, requested, AvailableForPlanning, SaveTransaction, out string reason))
             { Respond(sender, requestId, false, reason); return; }
@@ -254,9 +254,13 @@ namespace Raid
         {
             var item=team.tank.Find(item=>item.id==id);
             if(item==null || !AvailableForPlanning(item) || item.destination==destination || !CanRoute(item,destination))return false;
+            var rollback = team.DispatchRollback();
             if (item.dispatchCommitted) team.RemoveWaitingAssignment(item);
+            else team.InvalidateSelection();
             item.destination=destination;
-            return true;
+            if (SaveTransaction()) return true;
+            rollback();
+            return false;
         }
 
         internal static bool CanRoute(CatchItem item,CatchDestination destination) => destination switch

@@ -20,19 +20,20 @@ namespace Raid
             return selected.Length==0?0:HashStock(selected,-1,true);
         }
 
-        public static long ComputeSelection(IEnumerable<CatchItem> stock,CatchDestination destination)
+        public static long ComputeSelection(IEnumerable<CatchItem> stock,CatchDestination destination,int revision = 0)
         {
             var selected=stock.Where(item=>!item.IsSalvage&&!item.dispatchCommitted).ToArray();
-            return selected.Length==0?0:HashStock(selected,(int)destination+1,true);
+            return selected.Length==0?0:HashStock(selected,(int)destination+1,true,revision);
         }
 
-        static long HashStock(IEnumerable<CatchItem> stock,int requiredFood,bool includeDestination)
+        static long HashStock(IEnumerable<CatchItem> stock,int requiredFood,bool includeDestination,int? revision=null)
         {
             using(var bytes=new MemoryStream())
             {
                 using(var writer=new BinaryWriter(bytes,System.Text.Encoding.UTF8,true))
                 {
                     writer.Write(requiredFood);
+                    if (revision.HasValue) writer.Write(revision.Value);
                     foreach(var fish in stock.OrderBy(x=>x.id))
                     {
                         writer.Write(fish.id);writer.Write(fish.biomass);writer.Write(fish.chitin);

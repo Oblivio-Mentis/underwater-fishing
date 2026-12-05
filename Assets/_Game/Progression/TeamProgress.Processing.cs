@@ -63,7 +63,18 @@ namespace Raid
             processingQueue.Remove(fish.id);
             int index = feedingFish.IndexOf(fish.id);
             // Preserve launch times and indices for the other fish in the feed pipe.
-            if (index >= 0) feedingFish[index] = 0;
+            if (index >= 0)
+            {
+                feedingFish[index] = 0;
+                while (feedingFish.Count > feedingRoute.completed && feedingFish[feedingFish.Count - 1] == 0)
+                    feedingFish.RemoveAt(feedingFish.Count - 1);
+                feedingRoute.total = feedingFish.Count;
+                if (feedingRoute.completed >= feedingFish.Count)
+                {
+                    feedingRoute.active = false;
+                    feedingFish.Clear();
+                }
+            }
             fish.dispatchCommitted = false;
             fish.destination = CatchDestination.Hold;
         }
