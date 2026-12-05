@@ -22,15 +22,18 @@ namespace Raid.UI
             Vector3 point = station.dispatchButton ? station.dispatchButton.palmContact.position : face.position;
             await StageFleetPosition(point - face.forward * (station.IsMonitor ? 1.65f : 1.52f) - Vector3.up * .60f);
             Log("approach " + kind);
+            float acquiredAt = -1;
             await Wait(() =>
             {
                 diver.LookAtConsole(point);
                 ui.QaPointAtMonitor();
-                return ui.PhysicalStation == station && (station.IsMonitor
+                bool acquired = ui.PhysicalStation == station && (station.IsMonitor
                     ? ui.Context.SelectedConsole == station && ui.Page == (kind == ShipConsoleKind.SkillTree ? UiPage.SkillTree : UiPage.Terminal)
                     : ui.Page == UiPage.None);
-            }, 10);
-            await Delay(.3f);
+                if (!acquired) acquiredAt = -1;
+                else if (acquiredAt < 0) acquiredAt = Time.unscaledTime;
+                return acquiredAt >= 0 && Time.unscaledTime-acquiredAt >= .4f;
+            }, 12);
         }
 
         async Awaitable ClickStationControl(Button control, bool hold = false)
@@ -145,16 +148,34 @@ namespace Raid.UI
                     ShipConsoleKind.SkillTree => "tour.skills", ShipConsoleKind.Reservoir => "tour.stock", _ => "tour.depths"
                 };
                 await ApproachStation(kind);
-                if (kind is ShipConsoleKind.Process or ShipConsoleKind.Feed)
+                var station=ui.PhysicalStation;
+                bool pressed=false, observed=false;
+                float retryAt=0;
+                await Wait(() =>
                 {
-                    await ObserveStationHint("tour.button", 7);
-                    Check(!ui.Tutorial.Done(key) && ui.QaClickReticle(), "A04 clicked the physical " + kind + " button");
-                }
-                if (kind == ShipConsoleKind.Reservoir)
-                    Check(!ui.terminal.TutorialFishTile() && ui.terminal.emptyState.isActiveAndEnabled,
-                        "A05 real empty catalog, without example catches");
-                await ObserveStationHint(key, 9);
-                await Wait(() => ui.Tutorial.Done(key), 30);
+                    if (ui.Tutorial.Done(key)) return true;
+                    // The client camera follows the interpolated replicated diver. Track
+                    // the physical face while reading as the owning player would.
+                    var face=station.dispatchButton ? station.dispatchButton.palmContact : station.screenAnchor;
+                    diver.LookAtConsole(face.position);
+                    ui.QaPointAtMonitor();
+                    if (ui.PhysicalStation!=station) return false;
+                    if (ui.Tutorial.VisibleId=="tour.button" && station.dispatchButton && Time.unscaledTime>=retryAt)
+                    {
+                        pressed |= ui.QaClickReticle();
+                        retryAt=Time.unscaledTime+.6f;
+                    }
+                    if (ui.Tutorial.VisibleId==key && !observed)
+                    {
+                        Photo("station-"+key);
+                        if (kind==ShipConsoleKind.Reservoir)
+                            Check(!ui.terminal.TutorialFishTile() && ui.terminal.emptyState.isActiveAndEnabled,
+                                "A05 real empty catalog, without example catches");
+                        observed=true;
+                    }
+                    return false;
+                }, 45);
+                Check(observed && (!station.dispatchButton || pressed), "A04 local explanation and physical interaction completed at "+kind);
                 Check(!world.FeedingRoute.active && !world.ProcessingRoute.active &&
                     world.View.Treasury.Equals(treasury) && depth == world.CurrentDepth,
                     "inspection changed no simulation state at " + kind);
