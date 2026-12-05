@@ -1,0 +1,55 @@
+host — PASS
+7,00 ready owner=0 players=1
+7,01 OK fresh onboarded solo fishing profile
+8,90 OK real solo shot has the expected fishing state: GreenIntro
+8,90 OK player released hook during GreenIntro
+9,10 OK F13 GreenIntro ended normally, no critical notice, stale line, credit or loot
+9,53 OK real solo shot has the expected fishing state: GreenIntro
+9,85 hint fish.lesson.intro
+13,17 hint
+13,28 OK F13 EnterYellow ended normally, no critical notice, stale line, credit or loot
+13,70 OK real solo shot has the expected fishing state: GreenIntro
+13,85 hint fish.lesson.intro
+16,62 OK player released hook during YellowWarning
+16,63 hint fish.lesson.yellow
+16,77 hint
+16,91 OK F13 YellowWarning ended normally, no critical notice, stale line, credit or loot
+17,33 OK real solo shot has the expected fishing state: GreenIntro
+17,49 hint fish.lesson.intro
+20,39 hint fish.lesson.yellow
+20,49 hint
+20,63 OK F13 ReturnGreen ended normally, no critical notice, stale line, credit or loot
+21,06 OK real solo shot has the expected fishing state: GreenIntro
+21,25 hint fish.lesson.intro
+23,77 hint
+24,33 OK player released hook during GreenResume
+24,51 OK F13 GreenResume ended normally, no critical notice, stale line, credit or loot
+25,38 hint 04
+26,70 hint
+27,07 OK real solo shot has the expected fishing state: GreenIntro
+27,25 hint fish.lesson.intro
+29,99 hint fish.lesson.yellow
+30,09 hint
+30,64 hint fish.lesson.resume
+31,82 hint
+31,97 OK F13 StaminaFocus ended normally, no critical notice, stale line, credit or loot
+32,39 OK real solo shot has the expected fishing state: GreenIntro
+32,57 hint fish.lesson.intro
+36,93 hint fish.lesson.yellow
+37,01 hint
+37,56 hint fish.lesson.resume
+38,75 hint
+39,30 hint fish.lesson.stamina
+40,74 OK player released hook during Reeling
+40,75 hint
+40,92 OK F13 Reeling ended normally, no critical notice, stale line, credit or loot
+41,35 OK real solo shot has the expected fishing state: GreenIntro
+41,58 hint fish.lesson.intro
+44,25 hint fish.lesson.yellow
+45,75 hint fish.lesson.red
+45,83 OK F21 before red detach, day 53,381->53,441, oxygen 203,152->203,092
+45,84 hint
+45,96 OK F13 RedFailure ended normally, no critical notice, stale line, credit or loot
+46,39 OK real solo shot has the expected fishing state: GreenIntro
+46,39 OK last interrupted fight restarts at green with a fresh line
+46,39 PASS

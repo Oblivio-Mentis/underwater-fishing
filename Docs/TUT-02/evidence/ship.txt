@@ -1,0 +1,211 @@
+host — PASS
+9,82 ready owner=0 players=1
+10,04 hint tour.approach
+11,23 OK A01 A03 physical onboarding lock
+11,23 OK A02 server feeding tick past full day leaves timers and phase intact
+11,94 OK A04 premature RPCs refused
+12,83 OK A03 physical inner leaf intercepts the passage
+13,20 OK A04 correctly aimed panel is rejected at the authoritative gate
+13,21 OK personal ship walkthrough needs unfinished stations
+13,22 approach Process
+13,23 hint
+13,60 wait for visible tour.process
+13,76 hint tour.process
+16,86 OK reading the processor does not launch a batch
+16,86 approach Reservoir
+16,92 hint
+17,22 wait for visible tour.R01
+17,42 hint tour.R01
+17,58 OK exactly two local example species with stock 25 and 15
+17,58 OK early card activation ignored
+17,58 wait for visible tour.R02
+19,50 hint
+20,06 hint tour.R02
+20,39 OK other card cannot skip required walk
+20,40 OK available control FishTile(Clone)
+20,40 aim at FishTile(Clone)
+20,45 OK clicked FishTile(Clone)
+20,45 wait for visible tour.R03
+20,55 hint
+21,08 hint tour.R03
+21,26 OK timed page retained its stock and sample quantity tour.R03
+21,26 wait for visible tour.R04
+23,15 hint
+23,67 hint tour.R04
+23,85 OK timed page retained its stock and sample quantity tour.R04
+23,85 wait for visible tour.R05
+25,77 hint
+26,28 hint tour.R05
+26,43 OK timed page retained its stock and sample quantity tour.R05
+26,43 wait for visible tour.R06
+28,89 hint
+29,43 hint tour.R06
+29,58 OK timed page retained its stock and sample quantity tour.R06
+29,58 wait for visible tour.R07
+32,02 hint
+32,57 hint tour.R07
+32,73 OK timed page retained its stock and sample quantity tour.R07
+32,73 wait for visible tour.R08
+35,65 hint
+36,20 hint tour.R08
+36,40 OK timed page retained its stock and sample quantity tour.R08
+36,40 wait for visible tour.R09
+39,28 hint
+39,83 hint tour.R09
+40,02 OK timed page retained its stock and sample quantity tour.R09
+40,02 wait for visible tour.R10
+41,92 hint
+42,48 hint tour.R10
+42,66 OK available control Increase quantity
+42,66 aim at Increase quantity
+42,71 OK clicked Increase quantity
+42,71 wait for visible tour.R11
+42,77 hint
+43,30 hint tour.R11
+43,48 OK real button changed example quantity
+43,53 approach Reservoir
+43,53 hint
+43,78 hint tour.R11
+43,86 wait for visible tour.R11
+43,93 OK returning restored the local card and selected quantity
+43,93 OK available control Back
+43,93 aim at Back
+43,95 OK clicked Back
+44,01 hint
+44,02 OK example left stock, selection, wallet and satiety unchanged
+44,02 OK real empty catalog restored
+44,10 approach SkillTree
+44,48 wait for visible tour.U01
+44,54 hint tour.U01
+44,70 OK early skill category click ignored
+44,70 wait for visible tour.U02
+46,61 hint
+47,17 hint tour.U02
+47,33 OK available control Skill category 0
+47,33 aim at Skill category 0
+47,36 OK clicked Skill category 0
+47,36 wait for visible tour.U03
+47,45 hint
+47,98 hint tour.U03
+48,14 wait for visible tour.U04.back
+51,08 hint
+51,63 hint tour.U04.back
+51,80 OK available control Return to parent
+51,80 aim at Return to parent
+51,83 OK clicked Return to parent
+51,83 wait for visible tour.U04
+51,90 hint
+52,43 hint tour.U04
+52,58 OK available control Skill category 1
+52,58 aim at Skill category 1
+52,61 OK clicked Skill category 1
+52,61 wait for visible tour.U05
+52,67 hint
+53,20 hint tour.U05
+53,38 wait for visible tour.U06
+55,78 hint
+56,33 hint tour.U06
+56,51 OK available control Skill category 5
+56,52 aim at Skill category 5
+56,55 OK clicked Skill category 5
+56,55 wait for visible tour.U07
+56,63 hint
+57,16 hint tour.U07
+60,23 OK no skill purchase during walkthrough
+60,23 approach Depths
+60,24 hint
+60,62 wait for visible tour.N01
+60,78 hint tour.N01
+60,95 OK route stays read-only tour.N01
+60,95 wait for visible tour.N02
+62,86 hint
+63,41 hint tour.N02
+63,56 OK route stays read-only tour.N02
+63,56 wait for visible tour.N03
+65,99 hint
+66,55 hint tour.N03
+66,68 OK route stays read-only tour.N03
+66,68 wait for visible tour.N04
+69,66 hint
+70,21 hint tour.N04
+70,34 OK route stays read-only tour.N04
+74,09 approach Feed
+74,10 hint
+74,50 wait for visible tour.feed
+74,65 hint tour.feed
+77,72 OK all stations read, neither route was launched
+77,72 hint
+78,28 hint H01
+80,08 hint
+80,62 hint H02
+82,80 hint
+83,36 hint H03
+87,34 hint
+87,89 hint H04
+91,27 hint
+91,83 hint H05
+94,94 OK A15 A16 H05 accepted for host
+94,94 OK A18 released dry gate before departure
+94,96 hint
+95,52 hint practice.lock.wait
+95,63 OK busy airlock does not request another button press
+102,61 OK real sea gate opened after flooding
+102,61 OK A20 accepted flood credits operator, clock stays frozen
+102,69 OK A19 first actual sea-side passage starts day
+102,71 hint
+103,14 OK real solo shot has the expected fishing state: GreenIntro
+103,24 hint fish.lesson.intro
+106,05 OK 2.5 seconds of winding and a real yellow zone
+106,13 hint fish.lesson.yellow
+107,55 OK red warning precedes release
+107,63 hint fish.lesson.red
+108,06 hint
+108,10 OK normal detach, owner notice and no reward
+108,17 hint fish.lesson.lost
+108,60 hint
+108,81 OK real solo shot has the expected fishing state: GreenIntro
+109,09 hint fish.lesson.intro
+111,89 hint fish.lesson.yellow
+111,95 hint
+112,19 OK quick release and re-press returned to green
+112,47 hint fish.lesson.resume
+113,69 hint
+114,24 hint fish.lesson.stamina
+114,64 OK stamina waits for actual input
+116,27 OK exhaustion has not granted a catch
+116,34 hint
+116,82 hint fish.lesson.reel
+118,09 hint
+118,11 OK actual landing awards solo only
+118,62 hint 07
+119,39 hint
+119,94 hint cargo.dispatch
+120,19 hint
+120,68 hint practice.lock.approach
+131,19 OK A24 personal cargo load and dispatch delivered the landed fish
+131,66 hint
+132,21 hint practice.lock.wait
+132,26 OK busy airlock does not request another button press
+136,28 hint
+136,83 hint practice.stock
+139,65 OK real deck gate opened after draining
+139,72 approach Reservoir
+139,95 hint
+140,11 OK available control FishTile(Clone)
+140,11 aim at FishTile(Clone)
+140,13 OK clicked FishTile(Clone)
+140,13 OK available control Increase quantity
+140,13 aim at Increase quantity
+140,14 OK clicked Increase quantity
+140,40 approach Process
+140,57 hint practice.send
+140,85 OK A28 physical batch launch
+140,94 hint
+141,44 hint AfterProcess.Swim
+145,44 hint
+146,00 hint Gosha
+151,58 hint
+152,14 hint Processing.Queue
+156,14 hint
+208,95 OK A28 processor finished and credited materials
+208,95 PASS

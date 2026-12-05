@@ -1,0 +1,9 @@
+host — PASS
+5,98 ready owner=0 players=1
+6,72 hint tour.stairs
+7,43 approach Depths
+7,49 hint
+7,83 wait for visible tour.N01
+7,89 hint tour.N01
+8,02 OK A06 physical staircase routes from lower deck up the flight to the navigation table
+8,02 PASS

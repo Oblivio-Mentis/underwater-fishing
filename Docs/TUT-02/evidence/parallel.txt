@@ -1,0 +1,36 @@
+host — PASS
+8,49 ready owner=0 players=1
+11,27 hint practice.lock.approach
+18,14 OK fresh onboarded learner
+18,16 OK ocean position for a deliberate miss
+18,22 hint
+18,41 OK owned shot into clear water
+18,45 OK F24 server-confirmed miss has no lesson, loot or loss notification
+18,76 hint Radar
+19,18 hint
+19,36 OK real solo shot has the expected fishing state: GreenIntro
+19,72 hint fish.lesson.intro
+20,01 OK F20 two independent real fights
+20,01 OK free fish available for AI movement observation
+20,07 OK F21 without a global pause: day 26,3->26,4, oxygen 238,1->238,1, roaming fish moved
+22,84 OK ordinary peer catch neither completed nor advanced the learner's paused fight
+25,81 hint fish.lesson.yellow
+25,97 hint
+26,53 hint fish.lesson.resume
+27,71 hint
+28,26 hint fish.lesson.stamina
+29,71 hint
+30,26 hint fish.lesson.reel
+32,14 hint
+32,61 OK real solo shot has the expected fishing state: None
+33,67 OK ordinary captured ID is present in the owner's real inventory
+33,67 OK F25 subsequent normal catch and independent skills
+33,69 PASS
+peer1 — PASS
+7,95 ready owner=1 players=2
+9,87 OK peer sees no instructions for the other diver's lesson
+12,64 OK ordinary captured ID is present in the owner's real inventory
+12,97 hint 07
+15,23 hint
+15,76 hint cargo.approach
+23,50 PASS

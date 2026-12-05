@@ -1,0 +1,183 @@
+host — PASS
+6,68 ready owner=0 players=1
+6,69 OK personal ship walkthrough needs unfinished stations
+6,70 approach Process
+6,91 hint tour.process
+7,13 wait for visible tour.process
+10,00 OK reading the processor does not launch a batch
+10,00 approach Reservoir
+10,06 hint
+10,36 wait for visible tour.R01
+10,56 hint tour.R01
+10,65 OK exactly two local example species with stock 25 and 15
+10,65 OK early card activation ignored
+10,65 wait for visible tour.R02
+12,64 hint
+13,19 hint tour.R02
+13,26 OK other card cannot skip required walk
+13,30 OK available control FishTile(Clone)
+13,30 aim at FishTile(Clone)
+13,31 OK clicked FishTile(Clone)
+13,31 wait for visible tour.R03
+13,41 hint
+13,94 hint tour.R03
+14,02 OK timed page retained its stock and sample quantity tour.R03
+14,02 wait for visible tour.R04
+16,01 hint
+16,54 hint tour.R04
+16,62 OK timed page retained its stock and sample quantity tour.R04
+16,62 wait for visible tour.R05
+18,64 hint
+19,20 hint tour.R05
+19,26 OK timed page retained its stock and sample quantity tour.R05
+19,27 wait for visible tour.R06
+21,77 hint
+22,33 hint tour.R06
+22,40 OK timed page retained its stock and sample quantity tour.R06
+22,41 wait for visible tour.R07
+24,90 hint
+25,46 hint tour.R07
+25,53 OK timed page retained its stock and sample quantity tour.R07
+25,53 wait for visible tour.R08
+28,54 hint
+29,10 hint tour.R08
+29,17 OK timed page retained its stock and sample quantity tour.R08
+29,17 wait for visible tour.R09
+32,18 hint
+32,73 hint tour.R09
+32,80 OK timed page retained its stock and sample quantity tour.R09
+32,80 wait for visible tour.R10
+34,80 hint
+35,36 hint tour.R10
+35,46 OK available control Increase quantity
+35,46 aim at Increase quantity
+35,48 OK clicked Increase quantity
+35,48 wait for visible tour.R11
+35,57 hint
+36,10 hint tour.R11
+36,19 OK real button changed example quantity
+36,22 approach Reservoir
+36,23 hint
+36,52 hint tour.R11
+36,55 wait for visible tour.R11
+36,61 OK returning restored the local card and selected quantity
+36,63 OK available control Back
+36,63 aim at Back
+36,64 OK clicked Back
+36,74 hint
+36,75 OK example left stock, selection, wallet and satiety unchanged
+36,76 OK real empty catalog restored
+36,84 approach SkillTree
+37,24 wait for visible tour.U01
+37,30 hint tour.U01
+37,36 OK early skill category click ignored
+37,36 wait for visible tour.U02
+39,37 hint
+39,93 hint tour.U02
+40,00 OK available control Skill category 0
+40,00 aim at Skill category 0
+40,02 OK clicked Skill category 0
+40,02 wait for visible tour.U03
+40,11 hint
+40,64 hint tour.U03
+40,72 wait for visible tour.U04.back
+43,70 hint
+44,26 hint tour.U04.back
+44,33 OK available control Return to parent
+44,33 aim at Return to parent
+44,36 OK clicked Return to parent
+44,36 wait for visible tour.U04
+44,43 hint
+44,96 hint tour.U04
+45,04 OK available control Skill category 1
+45,04 aim at Skill category 1
+45,07 OK clicked Skill category 1
+45,07 wait for visible tour.U05
+45,13 hint
+45,66 hint tour.U05
+45,73 wait for visible tour.U06
+48,24 hint
+48,79 hint tour.U06
+48,86 OK available control Skill category 5
+48,86 aim at Skill category 5
+48,88 OK clicked Skill category 5
+48,88 wait for visible tour.U07
+48,93 hint
+49,46 hint tour.U07
+52,54 OK no skill purchase during walkthrough
+52,54 approach Depths
+52,54 hint
+52,94 wait for visible tour.N01
+53,09 hint tour.N01
+53,17 OK route stays read-only tour.N01
+53,17 wait for visible tour.N02
+55,17 hint
+55,74 hint tour.N02
+55,82 OK route stays read-only tour.N02
+55,82 wait for visible tour.N03
+58,30 hint
+58,85 hint tour.N03
+58,92 OK route stays read-only tour.N03
+58,92 wait for visible tour.N04
+61,97 hint
+62,53 hint tour.N04
+62,60 OK route stays read-only tour.N04
+66,40 approach Feed
+66,41 hint
+66,80 wait for visible tour.feed
+66,95 hint tour.feed
+70,03 OK all stations read, neither route was launched
+70,04 hint
+70,59 hint H01
+72,22 hint
+72,78 hint H02
+74,91 hint
+75,47 hint H03
+79,41 hint
+79,96 hint H04
+83,43 hint
+83,99 hint H05
+87,18 OK deferred practice starts with a genuinely empty reservoir and wallet
+87,18 approach Reservoir
+87,22 hint
+87,58 OK no example in practice
+87,58 OK a crew catch arrives after the walkthrough
+87,73 OK shared stock did not teach either personal action
+87,73 approach Reservoir
+88,11 wait for visible practice.card
+88,21 hint practice.card
+88,29 OK stock card represents the delivered fish
+88,29 OK available control FishTile(Clone)
+88,29 aim at FishTile(Clone)
+88,33 OK clicked FishTile(Clone)
+88,33 OK available control Increase quantity
+88,33 aim at Increase quantity
+88,33 hint
+88,35 OK clicked Increase quantity
+88,82 OK adjustment saved one fish without dispatch
+88,82 OK allocation alone does not dispatch or pay
+88,82 approach Process
+89,21 OK activated the physical processor for the new catch
+89,22 hint practice.send
+89,36 hint
+89,87 hint AfterProcess.Swim
+93,88 hint
+94,43 hint Processing.Queue
+98,43 hint
+157,35 approach SkillTree
+157,66 OK available control Skill category 0
+157,66 aim at Skill category 0
+157,67 OK clicked Skill category 0
+157,67 OK available control Skill category 0
+157,67 aim at Skill category 0
+157,70 OK clicked Skill category 0
+157,70 wait for visible 22.buy
+158,04 hint 22.buy
+158,12 OK available control harpoon.cable1
+158,12 aim at harpoon.cable1
+158,55 OK pressed centred purchase card harpoon.cable1
+159,40 hold completed; invoking the real purchase for harpoon.cable1.01
+159,47 skill server reply True Трос
+159,48 purchase submitted=True reply=True accepted=True peakCharge=1,00 reticle=harpoon.cable1 page=SkillTree serverSight=True hostRank=True ownerRank=True learned=True
+159,48 OK hold purchase used exactly the real quoted price
+159,48 PASS

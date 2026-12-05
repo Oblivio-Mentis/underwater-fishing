@@ -1,0 +1,61 @@
+host — PASS
+6,47 ready owner=0 players=1
+7,15 OK busy airlock does not request another button press
+9,26 hint practice.lock.wait
+14,44 OK real sea gate opened after flooding
+14,50 hint
+15,12 OK real solo shot has the expected fishing state: GreenIntro
+15,44 hint fish.lesson.intro
+18,68 OK 2.5 seconds of winding and a real yellow zone
+18,75 hint fish.lesson.yellow
+19,95 hint
+20,18 OK red warning precedes release
+20,73 OK normal detach, owner notice and no reward
+21,19 hint fish.lesson.lost
+22,24 hint
+22,43 OK real solo shot has the expected fishing state: GreenIntro
+22,71 hint fish.lesson.intro
+25,88 hint fish.lesson.yellow
+25,96 hint
+26,20 OK quick release and re-press returned to green
+26,48 hint fish.lesson.resume
+27,70 hint
+28,25 hint fish.lesson.stamina
+28,64 OK stamina waits for actual input
+30,30 OK exhaustion has not granted a catch
+30,37 hint
+30,85 hint fish.lesson.reel
+34,33 hint
+34,36 OK actual landing awards solo only
+34,85 hint 07
+35,64 hint
+36,18 hint cargo.dispatch
+36,44 hint
+36,94 hint practice.lock.approach
+47,44 OK A24 personal cargo load and dispatch delivered the landed fish
+47,95 hint
+48,50 hint practice.lock.wait
+48,53 OK busy airlock does not request another button press
+52,63 hint
+53,18 hint practice.stock
+55,92 OK real deck gate opened after draining
+56,02 approach Reservoir
+56,15 hint
+56,47 OK available control FishTile(Clone)
+56,47 aim at FishTile(Clone)
+56,50 OK clicked FishTile(Clone)
+56,50 OK available control Increase quantity
+56,50 aim at Increase quantity
+56,54 OK clicked Increase quantity
+56,81 approach Process
+56,99 hint practice.send
+57,26 OK A28 physical batch launch
+57,39 hint
+57,95 hint AfterProcess.Swim
+61,95 hint
+62,50 hint Gosha
+67,94 hint
+68,49 hint Processing.Queue
+72,49 hint
+125,38 OK A28 processor finished and credited materials
+125,38 PASS

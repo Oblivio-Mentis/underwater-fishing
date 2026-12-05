@@ -1,0 +1,178 @@
+host — PASS
+6,19 ready owner=0 players=1
+6,43 hint tour.approach
+14,21 OK A01 A03 physical onboarding lock
+14,21 OK A02 server feeding tick past full day leaves timers and phase intact
+14,92 OK A04 premature RPCs refused
+15,85 OK personal ship walkthrough needs unfinished stations
+15,85 approach Process
+15,90 hint
+16,24 wait for visible tour.process
+16,28 hint tour.process
+19,38 OK reading the processor does not launch a batch
+19,38 approach Reservoir
+19,43 hint
+19,73 wait for visible tour.R01
+19,93 hint tour.R01
+20,07 OK exactly two local example species with stock 25 and 15
+20,07 OK early card activation ignored
+20,07 wait for visible tour.R02
+22,02 hint
+22,56 hint tour.R02
+22,73 OK other card cannot skip required walk
+22,73 OK available control FishTile(Clone)
+22,73 aim at FishTile(Clone)
+22,78 OK clicked FishTile(Clone)
+22,78 wait for visible tour.R03
+22,87 hint
+23,38 hint tour.R03
+23,56 OK timed page retained its stock and sample quantity tour.R03
+23,56 wait for visible tour.R04
+25,48 hint
+25,98 hint tour.R04
+26,20 OK timed page retained its stock and sample quantity tour.R04
+26,20 wait for visible tour.R05
+28,05 hint
+28,60 hint tour.R05
+28,77 OK timed page retained its stock and sample quantity tour.R05
+28,77 wait for visible tour.R06
+31,20 hint
+31,74 hint tour.R06
+31,91 OK timed page retained its stock and sample quantity tour.R06
+31,91 wait for visible tour.R07
+34,31 hint
+34,86 hint tour.R07
+35,05 OK timed page retained its stock and sample quantity tour.R07
+35,05 wait for visible tour.R08
+37,94 hint
+38,50 hint tour.R08
+38,67 OK timed page retained its stock and sample quantity tour.R08
+38,67 wait for visible tour.R09
+41,59 hint
+42,13 hint tour.R09
+42,29 OK timed page retained its stock and sample quantity tour.R09
+42,29 wait for visible tour.R10
+44,21 hint
+44,77 hint tour.R10
+44,94 OK available control Increase quantity
+44,94 aim at Increase quantity
+44,98 OK clicked Increase quantity
+44,98 wait for visible tour.R11
+45,04 hint
+45,58 hint tour.R11
+45,78 OK real button changed example quantity
+45,83 approach Reservoir
+45,83 hint
+46,08 hint tour.R11
+46,16 wait for visible tour.R11
+46,22 OK returning restored the local card and selected quantity
+46,22 OK available control Back
+46,22 aim at Back
+46,25 OK clicked Back
+46,32 hint
+46,33 OK example left stock, selection, wallet and satiety unchanged
+46,33 OK real empty catalog restored
+46,40 approach SkillTree
+46,77 wait for visible tour.U01
+46,86 hint tour.U01
+46,99 OK early skill category click ignored
+46,99 wait for visible tour.U02
+48,93 hint
+49,48 hint tour.U02
+49,62 OK available control Skill category 0
+49,63 aim at Skill category 0
+49,66 OK clicked Skill category 0
+49,66 wait for visible tour.U03
+49,72 hint
+50,25 hint tour.U03
+50,40 wait for visible tour.U04.back
+53,33 hint
+53,89 hint tour.U04.back
+54,06 OK available control Return to parent
+54,06 aim at Return to parent
+54,09 OK clicked Return to parent
+54,09 wait for visible tour.U04
+54,16 hint
+54,69 hint tour.U04
+54,87 OK available control Skill category 1
+54,87 aim at Skill category 1
+54,91 OK clicked Skill category 1
+54,91 wait for visible tour.U05
+54,96 hint
+55,49 hint tour.U05
+55,65 wait for visible tour.U06
+58,06 hint
+58,62 hint tour.U06
+58,79 OK available control Skill category 5
+58,79 aim at Skill category 5
+58,82 OK clicked Skill category 5
+58,83 wait for visible tour.U07
+58,90 hint
+59,42 hint tour.U07
+62,50 OK no skill purchase during walkthrough
+62,50 approach Depths
+62,51 hint
+62,86 wait for visible tour.N01
+63,05 hint tour.N01
+63,21 OK route stays read-only tour.N01
+63,21 wait for visible tour.N02
+65,13 hint
+65,68 hint tour.N02
+65,85 OK route stays read-only tour.N02
+65,85 wait for visible tour.N03
+68,26 hint
+68,82 hint tour.N03
+68,96 OK route stays read-only tour.N03
+68,96 wait for visible tour.N04
+71,90 hint
+72,44 hint tour.N04
+72,59 OK route stays read-only tour.N04
+76,33 approach Feed
+76,34 hint
+76,74 wait for visible tour.feed
+76,89 hint tour.feed
+80,00 OK all stations read, neither route was launched
+80,00 hint
+80,56 hint H01
+82,22 hint
+82,77 hint H02
+84,94 hint
+85,49 hint H03
+89,43 hint
+89,98 hint H04
+93,50 hint
+94,02 hint H05
+97,20 OK A15 A16 H05 accepted for host
+97,20 OK A17 A42 unfinished peers keep doors closed
+97,24 hint
+98,26 OK A18 released dry gate before departure
+98,71 hint practice.lock.wait
+98,88 OK busy airlock does not request another button press
+105,83 OK real sea gate opened after flooding
+105,83 OK A20 accepted flood credits operator, clock stays frozen
+105,91 OK A19 first actual sea-side passage starts day
+105,91 PASS
+peer1 — PASS
+8,84 ready owner=3 players=4
+9,06 hint tour.feed
+12,15 OK A05 independent peer station
+12,22 hint
+12,70 hint tour.approach
+89,87 OK A17 A42 peer unfinished after host tour
+89,94 PASS
+peer2 — PASS
+8,05 ready owner=1 players=4
+8,28 hint tour.feed
+11,37 OK A05 independent peer station
+11,44 hint
+11,93 hint tour.approach
+89,87 OK A17 A42 peer unfinished after host tour
+89,93 PASS
+peer3 — PASS
+9,11 ready owner=2 players=4
+9,32 hint tour.feed
+12,39 OK A05 independent peer station
+12,53 hint
+12,95 hint tour.approach
+90,15 OK A17 A42 peer unfinished after host tour
+90,23 PASS

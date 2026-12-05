@@ -1,0 +1,56 @@
+host — PASS
+5,99 ready owner=0 players=1
+8,78 hint practice.lock.approach
+9,64 OK migrated or seeded shared campaign ready
+9,73 OK distinct fresh personal receipts
+9,84 hint
+10,10 OK unrelated invalid aim does not claim a crewmate is blocking
+10,23 OK crew capsule physically occupies closing inner door
+10,95 hint airlock.obstructed
+11,13 OK only operator earned pad use and received obstruction notice
+13,44 hint
+14,00 hint practice.lock.wait
+18,57 hint
+18,97 OK passenger exits through the open gate without operating it
+18,97 wait for Rescue.Crew
+19,33 hint Rescue.Crew
+19,47 OK visible target for Rescue.Crew
+22,75 hint
+22,77 OK ordinary rescue credited to the rescuer only
+22,78 OK live ocean remora captured peer
+22,88 hint Rescue.Predator
+23,15 OK server validated harpoon against the actual attached remora
+25,30 OK harpoon rescue credited only to the angler
+25,30 OK seeded one genuine cargo item for dispatch
+25,33 hint
+25,89 hint Radar
+26,93 hint
+27,49 hint practice.lock.approach
+37,14 OK one accepted peer dispatch delivered the fish without awarding the host
+37,22 approach Reservoir
+37,31 hint
+37,65 OK available control FishTile(Clone)
+37,65 aim at FishTile(Clone)
+37,68 OK clicked FishTile(Clone)
+37,68 OK available control Increase quantity
+37,68 aim at Increase quantity
+37,70 OK clicked Increase quantity
+38,18 hint practice.back
+38,29 hint
+38,71 hint Processing.Queue
+38,84 OK A27 peer launched the real selection while host viewed it; stale instruction gone and only peer credited
+38,91 PASS
+peer1 — PASS
+5,35 ready owner=1 players=2
+5,36 OK migrated or seeded shared campaign ready
+8,14 hint practice.lock.wait
+11,27 hint
+12,21 OK passenger saw exit without panel credit
+15,67 OK victim did not earn rescuer credit
+18,01 OK harpoon victim did not earn rescue
+18,32 hint Health
+19,63 hint
+20,19 hint practice.lock.approach
+30,62 hint
+31,17 hint AfterProcess.Swim
+31,58 PASS

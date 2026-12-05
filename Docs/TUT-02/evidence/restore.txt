@@ -1,0 +1,6 @@
+host — PASS
+9,85 ready owner=0 players=1
+9,86 OK F23 completed learning restored with no active hook
+11,75 OK real solo shot has the expected fishing state: None
+11,75 OK F23 restored owner has an ordinary next fight
+11,75 PASS

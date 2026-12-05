@@ -1,0 +1,64 @@
+host — PASS
+5,61 ready owner=0 players=1
+8,41 hint practice.lock.approach
+9,19 waiting for ready-1
+12,00 waiting for ready-2
+12,36 OK three real learners before the shared hook
+16,67 hint
+16,76 OK trio solo heavy tow is ordinary
+17,22 hint CoopFish.Partner
+17,55 hint
+18,10 hint fish.lesson.intro
+20,92 hint fish.lesson.yellow
+21,20 hint
+21,46 OK original pair performed both required yellow releases before the third harpoon
+21,75 hint fish.lesson.resume
+22,22 waiting for third-stage
+22,93 OK third validated hook joined the live stage without restarting the pair's clock
+25,22 hint
+25,78 hint fish.lesson.stamina
+27,22 hint
+27,77 hint fish.lesson.reel
+28,12 OK F19 actual heavy catch credited both original owners and kept the late learner eligible
+28,12 waiting for checked-1
+28,13 hint
+28,16 waiting for checked-2
+28,17 PASS
+peer1 — PASS
+5,20 ready owner=1 players=3
+5,58 waiting for hook-trio
+7,99 hint practice.lock.approach
+10,00 OK remote real owner has no hook or inherited skill before entry
+10,07 hint
+10,63 hint CoopFish.Join
+10,77 hint
+11,32 hint fish.lesson.intro
+14,27 hint fish.lesson.yellow
+14,47 hint
+14,74 waiting for resume
+15,03 hint fish.lesson.resume
+16,15 waiting for trio-finish
+18,47 hint
+19,03 hint fish.lesson.stamina
+20,47 hint
+21,03 hint fish.lesson.reel
+21,37 OK original peer earned heavy lesson
+21,37 PASS
+peer2 — PASS
+5,50 ready owner=2 players=3
+5,55 waiting for third-enter
+8,28 hint practice.lock.approach
+14,64 OK remote real owner has no hook or inherited skill before entry
+14,71 hint
+15,26 hint Radar
+15,38 hint
+15,94 hint fish.lesson.resume
+16,01 OK late owner sees only the shared current stage
+16,08 waiting for resume
+16,09 waiting for trio-finish
+18,38 hint
+18,93 hint fish.lesson.stamina
+20,41 hint
+20,97 hint fish.lesson.reel
+21,27 OK missed mandatory yellow was not credited
+21,27 PASS

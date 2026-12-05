@@ -1,0 +1,13 @@
+host — PASS
+6,48 ready owner=0 players=1
+6,71 hint tour.approach
+17,42 OK host and disconnected peer have distinct station receipts
+18,08 OK unfinished peers and frozen clock survive a real client reconnect
+18,08 PASS
+peer1 — PASS
+6,15 ready owner=1 players=2
+6,36 hint tour.feed
+9,43 OK peer checkpoint is partial
+9,56 hint
+10,19 OK rejoined client restored only its own learned station and cannot bypass the gate
+11,79 PASS

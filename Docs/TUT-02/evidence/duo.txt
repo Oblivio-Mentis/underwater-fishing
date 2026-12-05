@@ -1,0 +1,74 @@
+host — PASS
+7,49 ready owner=0 players=1
+10,28 hint practice.lock.approach
+11,64 waiting for peer-ready
+15,61 OK two onboarded learners on a fresh fishing save
+18,91 hint
+19,13 OK abort solo heavy tow is ordinary
+19,39 hint CoopFish.Partner
+21,52 OK two validated harpoons start a shared stage
+21,53 hint
+22,08 hint fish.lesson.intro
+24,78 hint fish.lesson.yellow
+25,06 OK one learner cannot answer for the other
+25,06 waiting for peer-green
+25,34 hint
+25,59 OK two distinct release edges advance one shared clock
+25,67 OK participant loss ends training without a red notice or credit
+25,93 OK mixed solo heavy tow is ordinary
+26,64 OK a veteran joins the actual learner's slowed fight
+26,89 hint fish.lesson.intro
+29,62 OK veteran sees actual yellow tension
+29,73 hint fish.lesson.yellow
+29,97 hint
+30,52 hint fish.lesson.resume
+31,72 hint
+32,32 hint fish.lesson.stamina
+33,72 hint
+34,27 hint fish.lesson.reel
+34,69 OK learner earned shared skill on an actual heavy landing
+34,69 waiting for mixed-earned
+34,69 hint
+35,21 hint new-catch
+36,90 OK normal solo heavy tow is ordinary
+36,94 hint
+38,33 OK two trained owners retain the ordinary heavy fish fight
+38,40 waiting for peer-done
+38,43 PASS
+peer1 — PASS
+6,50 ready owner=1 players=2
+6,52 waiting for hook-abort
+9,28 hint practice.lock.approach
+10,93 OK observer has no active lesson before joining abort
+10,94 hint Radar
+11,15 hint
+11,48 hint CoopFish.Join
+12,45 hint
+13,00 hint fish.lesson.intro
+15,99 waiting for release-second
+15,99 hint fish.lesson.yellow
+16,26 hint
+16,49 waiting for abort
+16,59 OK remote detachment preserves missing skill without failure notice
+16,60 waiting for hook-mixed
+16,86 OK observer has no active lesson before joining mixed
+17,06 hint Radar
+17,10 hint
+18,07 hint fish.lesson.intro
+20,70 hint fish.lesson.yellow
+20,90 hint
+21,16 OK release alone cannot teach the peer's shared skill
+21,45 hint fish.lesson.resume
+22,69 hint
+23,25 hint fish.lesson.stamina
+24,66 hint
+25,21 hint fish.lesson.reel
+25,65 OK independent solo skill preserved on crew award
+25,65 waiting for hook-normal
+25,66 hint
+26,20 hint new-catch
+27,83 OK observer has no active lesson before joining normal
+28,56 waiting for finished
+28,58 hint
+29,31 OK second ordinary joint fight uses no training overrides on peer
+29,31 PASS

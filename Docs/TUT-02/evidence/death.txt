@@ -1,0 +1,182 @@
+host — PASS
+9,89 ready owner=0 players=1
+9,90 OK fresh closed-gate campaign
+9,90 approach Feed
+10,12 hint tour.feed
+13,21 approach Reservoir
+13,27 hint
+13,57 wait for visible tour.R02
+13,76 hint tour.R01
+15,84 hint
+16,40 hint tour.R02
+16,58 OK available control FishTile(Clone)
+16,58 aim at FishTile(Clone)
+16,61 OK clicked FishTile(Clone)
+16,61 wait for visible tour.R03
+16,67 hint
+17,20 hint tour.R03
+17,39 hint
+20,38 OK station server respawn on the safe inner deck
+20,48 OK death preserved the finished station and click, and interrupted reading
+20,48 approach Reservoir
+20,66 hint tour.R03
+20,81 wait for visible tour.R03
+20,88 OK respawn restored the example card
+20,97 hint
+21,32 OK reset requires the existing settings confirmation
+21,42 OK pre-release reset keeps gate and clock locked
+21,43 OK personal ship walkthrough needs unfinished stations
+21,43 approach Process
+21,82 wait for visible tour.process
+21,93 hint tour.process
+25,02 OK reading the processor does not launch a batch
+25,02 approach Reservoir
+25,03 hint
+25,34 wait for visible tour.R01
+25,57 hint tour.R01
+25,68 OK exactly two local example species with stock 25 and 15
+25,68 OK early card activation ignored
+25,68 wait for visible tour.R02
+27,64 hint
+28,20 hint tour.R02
+28,26 OK other card cannot skip required walk
+28,29 OK available control FishTile(Clone)
+28,29 aim at FishTile(Clone)
+28,30 OK clicked FishTile(Clone)
+28,30 wait for visible tour.R03
+28,38 hint
+28,93 hint tour.R03
+29,01 OK timed page retained its stock and sample quantity tour.R03
+29,01 wait for visible tour.R04
+31,03 hint
+31,53 hint tour.R04
+31,69 OK timed page retained its stock and sample quantity tour.R04
+31,69 wait for visible tour.R05
+33,61 hint
+34,16 hint tour.R05
+34,34 OK timed page retained its stock and sample quantity tour.R05
+34,34 wait for visible tour.R06
+36,74 hint
+37,30 hint tour.R06
+37,47 OK timed page retained its stock and sample quantity tour.R06
+37,47 wait for visible tour.R07
+39,88 hint
+40,44 hint tour.R07
+40,62 OK timed page retained its stock and sample quantity tour.R07
+40,62 wait for visible tour.R08
+43,51 hint
+44,07 hint tour.R08
+44,23 OK timed page retained its stock and sample quantity tour.R08
+44,23 wait for visible tour.R09
+47,15 hint
+47,70 hint tour.R09
+47,85 OK timed page retained its stock and sample quantity tour.R09
+47,85 wait for visible tour.R10
+49,78 hint
+50,33 hint tour.R10
+50,52 OK available control Increase quantity
+50,52 aim at Increase quantity
+50,54 OK clicked Increase quantity
+50,55 wait for visible tour.R11
+50,64 hint
+51,18 hint tour.R11
+51,41 OK real button changed example quantity
+51,45 approach Reservoir
+51,45 hint
+51,72 hint tour.R11
+51,79 wait for visible tour.R11
+51,85 OK returning restored the local card and selected quantity
+51,85 OK available control Back
+51,85 aim at Back
+51,87 OK clicked Back
+51,94 hint
+51,95 OK example left stock, selection, wallet and satiety unchanged
+51,96 OK real empty catalog restored
+52,03 approach SkillTree
+52,42 wait for visible tour.U01
+52,48 hint tour.U01
+52,61 OK early skill category click ignored
+52,61 wait for visible tour.U02
+54,55 hint
+55,10 hint tour.U02
+55,24 OK available control Skill category 0
+55,25 aim at Skill category 0
+55,27 OK clicked Skill category 0
+55,27 wait for visible tour.U03
+55,34 hint
+55,88 hint tour.U03
+56,04 wait for visible tour.U04.back
+58,95 hint
+59,50 hint tour.U04.back
+59,65 OK available control Return to parent
+59,65 aim at Return to parent
+59,68 OK clicked Return to parent
+59,68 wait for visible tour.U04
+59,74 hint
+60,28 hint tour.U04
+60,44 OK available control Skill category 1
+60,44 aim at Skill category 1
+60,48 OK clicked Skill category 1
+60,48 wait for visible tour.U05
+60,54 hint
+61,07 hint tour.U05
+61,22 wait for visible tour.U06
+63,65 hint
+64,20 hint tour.U06
+64,38 OK available control Skill category 5
+64,38 aim at Skill category 5
+64,43 OK clicked Skill category 5
+64,43 wait for visible tour.U07
+64,51 hint
+65,04 hint tour.U07
+68,12 OK no skill purchase during walkthrough
+68,12 approach Depths
+68,12 hint
+68,51 wait for visible tour.N01
+68,67 hint tour.N01
+68,83 OK route stays read-only tour.N01
+68,83 wait for visible tour.N02
+70,75 hint
+71,31 hint tour.N02
+71,46 OK route stays read-only tour.N02
+71,46 wait for visible tour.N03
+73,89 hint
+74,44 hint tour.N03
+74,57 OK route stays read-only tour.N03
+74,57 wait for visible tour.N04
+77,51 hint
+78,07 hint tour.N04
+78,27 OK route stays read-only tour.N04
+81,95 approach Feed
+81,95 hint
+82,35 wait for visible tour.feed
+82,51 hint tour.feed
+85,58 OK all stations read, neither route was launched
+85,58 wait for visible H03
+85,58 hint
+86,14 hint H01
+87,79 hint
+88,34 hint H02
+90,48 hint
+91,03 hint H03
+91,19 hint
+94,15 OK hud server respawn on the safe inner deck
+94,23 OK A33 A36 mandatory HUD resumed from its private page even with hints disabled
+94,23 wait for visible H03
+94,43 hint H03
+98,42 hint
+98,98 hint H04
+102,47 hint
+103,03 hint H05
+106,15 hint
+106,86 OK A36 shared release restored optional-hints preference
+107,55 OK busy airlock does not request another button press
+107,63 hint practice.lock.wait
+114,53 OK real sea gate opened after flooding
+114,59 hint
+117,65 OK practice server respawn on the safe inner deck
+117,74 OK practice death retains own checkpoint and released crew gate
+118,40 OK reloaded campaign and player identity preserve exit, HUD, gate and first-day clock
+118,76 OK reset requires the existing settings confirmation
+119,01 OK post-release reset clears the learner only; the campaign clock keeps running
+119,08 PASS

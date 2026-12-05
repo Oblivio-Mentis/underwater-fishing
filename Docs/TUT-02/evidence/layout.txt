@@ -1,0 +1,74 @@
+host — PASS
+7,35 ready owner=0 players=1
+7,36 OK authored tutorial catalogue loaded
+7,87 viewport (1280.00, 720.00)
+7,87 OK requested aspect ratio applied
+7,90 OK safe arrow (1.00, 0.00, 0.00) at (0.97, 0.50)
+7,90 OK horizontal edge
+7,92 OK safe arrow (-1.00, 0.00, 0.00) at (0.03, 0.50)
+7,92 OK horizontal edge
+7,94 OK safe arrow (0.00, 1.00, 0.00) at (0.50, 0.95)
+7,94 OK vertical edge
+7,96 OK safe arrow (0.00, -1.00, 0.00) at (0.50, 0.05)
+7,96 OK vertical edge
+7,98 OK safe arrow (0.00, 0.00, -1.00) at (0.97, 0.50)
+7,98 OK behind the player
+7,99 OK safe arrow (0.00, 0.00, 1.00) at (0.50, 0.55)
+7,99 OK visible target clears the crosshair
+8,15 OK wrapped caption clears crosshair and starts at 30% of safe height
+8,15 OK control block reserves the real caption height
+9,41 viewport (1152.00, 720.00)
+9,42 OK requested aspect ratio applied
+9,44 OK safe arrow (1.00, 0.00, 0.00) at (0.96, 0.50)
+9,44 OK horizontal edge
+9,45 OK safe arrow (-1.00, 0.00, 0.00) at (0.04, 0.50)
+9,45 OK horizontal edge
+9,47 OK safe arrow (0.00, 1.00, 0.00) at (0.50, 0.94)
+9,47 OK vertical edge
+9,49 OK safe arrow (0.00, -1.00, 0.00) at (0.50, 0.06)
+9,49 OK vertical edge
+9,51 OK safe arrow (0.00, 0.00, -1.00) at (0.96, 0.50)
+9,51 OK behind the player
+9,53 OK safe arrow (0.00, 0.00, 1.00) at (0.50, 0.56)
+9,53 OK visible target clears the crosshair
+9,53 OK wrapped caption clears crosshair and starts at 30% of safe height
+9,53 OK control block reserves the real caption height
+10,13 viewport (840.00, 480.00)
+10,13 OK requested aspect ratio applied
+10,14 OK safe arrow (1.00, 0.00, 0.00) at (0.96, 0.50)
+10,14 OK horizontal edge
+10,16 OK safe arrow (-1.00, 0.00, 0.00) at (0.04, 0.50)
+10,16 OK horizontal edge
+10,17 OK safe arrow (0.00, 1.00, 0.00) at (0.50, 0.93)
+10,17 OK vertical edge
+10,19 OK safe arrow (0.00, -1.00, 0.00) at (0.50, 0.07)
+10,19 OK vertical edge
+10,20 OK safe arrow (0.00, 0.00, -1.00) at (0.96, 0.50)
+10,20 OK behind the player
+10,21 OK safe arrow (0.00, 0.00, 1.00) at (0.50, 0.57)
+10,22 OK visible target clears the crosshair
+10,22 OK wrapped caption clears crosshair and starts at 30% of safe height
+10,22 OK control block reserves the real caption height
+10,81 viewport (1680.00, 720.00)
+10,81 OK requested aspect ratio applied
+10,83 OK safe arrow (1.00, 0.00, 0.00) at (0.98, 0.50)
+10,83 OK horizontal edge
+10,86 OK safe arrow (-1.00, 0.00, 0.00) at (0.02, 0.50)
+10,86 OK horizontal edge
+10,89 OK safe arrow (0.00, 1.00, 0.00) at (0.50, 0.95)
+10,89 OK vertical edge
+10,90 OK safe arrow (0.00, -1.00, 0.00) at (0.50, 0.05)
+10,90 OK vertical edge
+10,93 OK safe arrow (0.00, 0.00, -1.00) at (0.98, 0.50)
+10,93 OK behind the player
+10,96 OK safe arrow (0.00, 0.00, 1.00) at (0.50, 0.55)
+10,96 OK visible target clears the crosshair
+10,96 OK wrapped caption clears crosshair and starts at 30% of safe height
+10,96 OK control block reserves the real caption height
+11,05 OK inline glyph reflects a live rebound key
+11,05 OK only duplicate bound action filtered
+11,24 OK tutorial CPU marker registered
+11,24 hint tour.approach
+11,95 OK captured stationary gameplay frames
+11,95 CPU samples 180, median 128,1 us, p95 243,6 us
+11,95 PASS

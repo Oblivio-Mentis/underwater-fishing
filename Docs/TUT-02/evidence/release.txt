@@ -1,0 +1,7 @@
+Windows x64 release, Unity 6000.5.6f1, dfe652088caec129d0275d83e38ea4ced755e397
+release-final.log
+RAID014_BUILD Succeeded errors=0 warnings=10 bytes=406848279
+smoke/player.log
+[WorldLoad] attempt=1 role=local-host frame=15 t=2,779 build=84f6f289db12411c9dc9938acfbf6801 local-player.ready owner=0
+smoke/peer.log
+[WorldLoad] attempt=1 role=local-client frame=98 t=1,613 build=84f6f289db12411c9dc9938acfbf6801 local-player.ready owner=1
