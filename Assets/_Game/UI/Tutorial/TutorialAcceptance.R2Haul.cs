@@ -144,7 +144,8 @@ namespace Raid.UI
         async Awaitable R2WaitForFirstDelivery()
         {
             await Wait(() => ui.Tutorial.Done("practice.delivery2") &&
-                world.LocalProgress.firstDiveDeliveredIds?.Count == 2, 70);
+                world.LocalProgress.firstDiveDeliveredIds?.Count == 2 &&
+                world.LocalProgress.firstDiveDeliveredIds.TrueForAll(world.View.deliveredIds.Contains), 70);
             Check(world.LocalProgress.firstDiveDeliveredIds.TrueForAll(id =>
                 world.View.deliveredIds.Contains(id) && world.LocalProgress.firstDiveCatchIds.Contains(id)),
                 "shared dispatch credited this owner's delivered catches exactly once");
