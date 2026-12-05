@@ -39,7 +39,7 @@ namespace Raid.UI
         readonly List<SkillId> displayedOwned = new();
         MaterialCost shownTreasury;
         bool canAct => App?.Context.Player && !App.Context.Player.IsHelpless && App.Context.NearTerminal &&
-            App.Context.World?.LocalProgress!=null && App.Context.View?.CanBuyUpgrades==true;
+            App.Context.World?.LocalProgress!=null && App.Context.View!=null;
         public CanvasGroup hubContent, branchContent;
         public SkillScreenSweep pageSweep;
         [Min(.1f)] public float learnedSeconds = .72f;
@@ -503,6 +503,12 @@ namespace Raid.UI
             bool metric = split > 0 && split <= 10 && description.Substring(0, split).Any(char.IsDigit);
             view.metric.text = metric ? description.Substring(0, split) : "";
             view.effect.text = metric ? description.Substring(split + 1) : description;
+            if (definition.Line is SkillLine.ProcessingSpeed or SkillLine.ProcessorRepair)
+            {
+                float current = rank == 0 ? definition.baseValue : definition.values[rank - 1];
+                view.metric.text = complete ? $"{current:0}" : $"{current:0} → {definition.values[rank]:0}";
+                metric = true;
+            }
             view.effect.rectTransform.anchoredPosition = new Vector2(metric ? 56 : 0, 0);
             view.effect.rectTransform.sizeDelta = new Vector2(metric ? 193 : 307, 52);
 
@@ -584,7 +590,7 @@ namespace Raid.UI
             var team = context.View;
             var node = SkillTreeDefinition.Get(id);
             if (pending != SkillId.None || profile == null || team == null || context.Player == null ||
-                context.Player.IsHelpless || !context.NearTerminal || node?.Branch != branch || !team.CanBuyUpgrades) return;
+                context.Player.IsHelpless || !context.NearTerminal || node?.Branch != branch) return;
             var owned = Owned(branch);
             if (owned.Contains(id) || !SkillTreeDefinition.IsAvailable(id, owned)) return;
             if (!team.Treasury.Covers(node.Cost)) { ShowResponse("Не хватает ресурсов для улучшения"); return; }
@@ -649,11 +655,6 @@ namespace Raid.UI
                 shownPlayer=player; shownTeam=team;
             }
             if (technologyMode && branch < 0) RefreshEquipment(App.Context.View);
-            if (branch >= 0 && responseUntil <= 0)
-            {
-                response.color = UiTheme.Muted;
-                Set(response, App.Context.View.CanBuyUpgrades ? "" : "Покупка улучшений — ночью");
-            }
             if (responseUntil > 0 && Time.unscaledTime > responseUntil) { responseUntil = 0; response.text = ""; }
         }
 

@@ -19,7 +19,6 @@ namespace Raid
         public int lastFeedingPercent = -1;
         public long cycleFoodPeak, cycleDivertedFood, availableFoodBeforeFeeding, reservoirFoodBeforeFeeding;
 
-        public bool CanBuyUpgrades => gameCycleVersion == 0 || gamePhase == GameCyclePhase.Night;
         public bool FishInOpenWater => gamePhase != GameCyclePhase.Night;
         public int CurrentFoodRequirement(ProgressionTuning tuning) =>
             gameCycleVersion > 0 ? cycleRequiredFood : RequiredFood(tuning);

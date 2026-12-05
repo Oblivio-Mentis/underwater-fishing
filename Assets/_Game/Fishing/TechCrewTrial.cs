@@ -159,23 +159,14 @@ namespace Raid
                     world.Team.Treasury.Equals(default(MaterialCost)),"fresh fixture campaign");
                 Assert(Enumerable.Range(0,report.players).Select(i=>File.ReadAllText(FileFor("seat-"+i))).Distinct().Count()==report.players,
                     "each process bound a distinct network owner");
-                // This trial starts with a fresh daytime campaign. Stage a full meal in this
-                // disposable save and let the normal server tick open the research window.
-                var team=world.Team;
-                yield return Wait("fresh server daytime clock",()=>team.gameCycleVersion>0 && team.gamePhase==GameCyclePhase.Day);
-                team.dayElapsed=team.dayMaxTime;
-                yield return Wait("server requested feeding",()=>team.gamePhase==GameCyclePhase.Feeding);
-                team.offeringPoints=team.cycleRequiredFood;
-                Assert(team.TryStartFeeding(team.offeringPoints,world.progression),"staged one full meal for the technology trial");
-                yield return Wait("server opened nighttime research",()=>team.gamePhase==GameCyclePhase.Night && team.CanBuyUpgrades);
                 local.Teleport(screen.position-screen.forward*1.71f+screen.right*.64f-Vector3.up*.38f);
                 var peer=DiverMotor.ServerDivers.Single(d=>d && d.OwnerId==PeerId);
                 peer.Teleport(screen.position-screen.forward*1.66f-screen.right*.72f-Vector3.up*.39f);
                 world.Team.Treasury=initialWallet;
                 Mark("setup",world.Team.teamRevision.ToString());
             }
-            yield return Wait("replicated research night and starting treasury",()=>Has("setup") &&
-                world.View.gamePhase==GameCyclePhase.Night && world.View.CanBuyUpgrades && world.View.Treasury.Equals(initialWallet));
+            yield return Wait("replicated starting treasury",()=>Has("setup") &&
+                world.View.Treasury.Equals(initialWallet));
             if(report.seat<2)
             {
                 yield return Wait("at the vessel research monitor",()=>station.InRange(local) && local.IsInside);

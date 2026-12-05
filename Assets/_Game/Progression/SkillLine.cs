@@ -26,6 +26,7 @@ namespace Raid
         TechMonsterBait = 96, TechMonsterCompact = 97, TechMonsterDelivery = 98, TechMonsterAuto = 99,
         TechMagnetUnlock = 100, TechMagnetRange = 101, TechMagnetCapacity = 102, TechMagnetAuto = 103,
         TechOxygenUnlock = 104, TechOxygenCapacity = 105, TechOxygenSpeed = 106, TechOxygenRegen = 107,
-        TechMailUnlock = 108, TechMailCapacity = 109, TechMailSpeed = 110
+        TechMailUnlock = 108, TechMailCapacity = 109, TechMailSpeed = 110,
+        ProcessingSpeed = 111, ProcessorRepair = 112
     }
 }

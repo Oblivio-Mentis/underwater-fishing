@@ -212,45 +212,6 @@ namespace Raid.UI
             }
         }
 
-        IEnumerator OpenNightShop(SkillId offer, PlayerProgress buyer)
-        {
-            var team=world.Team;
-            if(team.gamePhase==GameCyclePhase.Day)
-            {
-                // With the exact price available, the server must still reject a daylight purchase.
-                var original=team.Treasury;
-                team.Treasury=SkillTreeDefinition.Get(offer).Cost;
-                bool received=false,denied=false;
-                void Reply(bool accepted,string reason)
-                {
-                    received=true;
-                    denied=!accepted && reason.Contains("ноч",StringComparison.OrdinalIgnoreCase);
-                }
-                world.SkillResponded+=Reply;
-                try
-                {
-                    world.RequestSkill(offer,team.teamRevision,buyer.revision);
-                    yield return Wait("Day shop refuses a funded purchase",()=>received);
-                    Check("Day restriction debits neither the crew nor the buyer",
-                        denied && team.Treasury.Equals(SkillTreeDefinition.Get(offer).Cost) && !buyer.skills.Contains(offer));
-                }
-                finally { world.SkillResponded-=Reply; team.Treasury=original; }
-                // Advance the fixture's clock. The regular feeding and night transitions
-                // still run on the server and publish the shop state to both players.
-                team.dayElapsed=team.feedingTimer.hiddenFeedingTime;
-                yield return Wait("Server opens feeding before the night shift",()=>team.gamePhase==GameCyclePhase.Feeding);
-            }
-            if(team.gamePhase==GameCyclePhase.Feeding && !team.feedingStarted)
-            {
-                team.offeringPoints=Math.Max(team.offeringPoints,team.cycleRequiredFood);
-                Check("Expedition accepts the crew's prepared meal",
-                    team.TryStartFeeding(team.offeringPoints,world.progression));
-            }
-            yield return Wait("Both skill stations receive the active night shift",
-                ()=>team.gamePhase==GameCyclePhase.Night && world.View?.gamePhase==GameCyclePhase.Night &&
-                    RemoteTeam()?.gamePhase==GameCyclePhase.Night);
-        }
-
         IEnumerator RunTrial()
         {
             yield return Wait("Distinct connected Windows players with private progress",
@@ -291,9 +252,12 @@ namespace Raid.UI
             yield return new WaitForSecondsRealtime(.45f);
             int revision=world.Team.teamRevision;
             var funds=world.Team.Treasury;
-            world.RequestSkill(offer,revision,a.revision);
-            yield return new WaitForSecondsRealtime(.45f);
-            Check("Day rejects a funded team purchase",!world.Team.teamSkills.Contains(offer) && world.Team.Treasury.Equals(funds));
+            var dayOffer=SkillTreeDefinition.Id(SkillLine.ProcessingSpeed,1);
+            world.RequestSkill(dayOffer,revision,a.revision);
+            yield return Wait("Daytime purchase replicated to both players",
+                ()=>world.View.teamSkills.Contains(dayOffer) && RemoteTeam()?.teamSkills.Contains(dayOffer)==true);
+            Check("Daytime purchase debited exactly once",
+                world.Team.Treasury.Equals(funds.Subtract(SkillTreeDefinition.Get(dayOffer).Cost)) && world.Team.teamRevision==revision+1);
 
             world.Team.gamePhase=GameCyclePhase.Night;
             world.Team.nightRemaining=600;

@@ -170,7 +170,6 @@ namespace Raid
         public void RequestSkill(SkillId id,int revision,int profileRevision,NetworkConnection sender=null)
         {
             if(sender?.IsAuthenticated!=true)return;
-            if(team?.CanBuyUpgrades!=true){SkillReply(sender,false,"Покупка улучшений доступна ночью");return;}
             var diver=sender.FirstObject==null?null:sender.FirstObject.GetComponent<DiverMotor>();
             var player=team?.Player(ProgressKey(diver));
             if(player==null || diver.IsHelpless || transitionRemaining>0 ||

@@ -15,9 +15,7 @@ namespace Raid.Nereid
             var app = UiRoot.Instance;
             var tree = app.skills;
             world.Team.Treasury = new MaterialCost(10000000,10000000,10000000,10000000);
-            world.Team.gamePhase = GameCyclePhase.Night;
-            world.Team.nightRemaining = 240;
-            yield return Await("V6 ready for purchase", () => world.View.CanBuyUpgrades && world.LocalProgress != null, 8);
+            yield return Await("V6 ready for purchase", () => world.View.Treasury.Equals(world.Team.Treasury) && world.LocalProgress != null, 8);
 
             IEnumerator Click(Transform target)
             {

@@ -40,6 +40,8 @@ namespace Raid
 
         public int TeamRank(SkillLine line) => SkillTreeDefinition.Rank(teamSkills,line);
         public int TeamValue(SkillLine line) => SkillTreeDefinition.Value(teamSkills,line);
+        public int ProcessingSeconds => TeamValue(SkillLine.ProcessingSpeed);
+        public int WorkingProcessorLanes => TeamValue(SkillLine.ProcessorRepair);
         public float TeamFactor(SkillLine line) => TeamValue(line)*.01f;
         public bool HasTeamLine(SkillLine line) => TeamRank(line)>0;
 
@@ -116,7 +118,6 @@ namespace Raid
         bool CommitPerk(PlayerProgress buyer, SkillNode perk, int treasuryRevision, int personalRevision,
             ProgressionTuning tuning, Func<bool> persist, out string reason)
         {
-            if(!CanBuyUpgrades){reason="Покупка улучшений доступна ночью";return false;}
             if(perk==null || (!perk.Team && buyer==null)){reason="Неизвестный узел или достигнут максимум";return false;}
             if (!string.IsNullOrEmpty(perk.Definition.blocker)) { reason=perk.Definition.blocker; return false; }
             var id=perk.Id;

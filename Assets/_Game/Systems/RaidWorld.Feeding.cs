@@ -17,7 +17,6 @@ namespace Raid
         string feedingDebug = "";
         public string FeedingDebug => feedingDebug;
         public bool IsNight => (NetworkObject && IsServerInitialized ? team : view)?.gamePhase == GameCyclePhase.Night;
-        public bool CanBuyUpgrades => (NetworkObject && IsServerInitialized ? team : view)?.CanBuyUpgrades == true;
 
         double FeedingRoll() => (feedingRandom ??= MarineSpawn.NewStream(271828)).NextDouble();
 
