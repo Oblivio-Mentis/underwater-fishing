@@ -46,10 +46,9 @@ namespace Raid.UI
             Check(first.FirstFishingCycleComplete && !second.FirstFishingCycleComplete && !team.firstFeedingClockStarted &&
                 Mathf.Approximately(team.dayElapsed, frozen), "one completed owner cannot start the crew clock");
 
-            // The guest really launches someone else's selected catch. A dispatch receipt alone
-            // cannot be mistaken for an owned processing payout.
-            var catchItem = new CatchItem(ClockCrewCatchId, 2, 0, 1, 1, 1, species: "Bristlefish") { caughtBy = new[] {hostKey} };
-            Check(team.Deposit(catchItem, world.progression), "added first owner's fish to the actual reservoir");
+            // A real batch remains in flight while the first owner's completed cycle waits for this payout.
+            var catchItem = new CatchItem(ClockCrewCatchId, 2, 0, 1, 1, 1, species: "Bristlefish") { caughtBy = new[] {peerKey} };
+            Check(team.Deposit(catchItem, world.progression), "added guest's fish to the actual reservoir");
             world.PublishFisheryTrial();
             var reservoir = ShipConsole.Stations.Single(s => s && s.kind == ShipConsoleKind.Reservoir && s.gameObject.scene == diver.gameObject.scene);
             peer.Teleport(reservoir.screenAnchor.position - reservoir.screenAnchor.forward * 1.65f - Vector3.up * .60f);
@@ -64,8 +63,8 @@ namespace Raid.UI
             Check(!second.tutorialSteps.Contains("practice.processed") && !team.firstFeedingClockStarted &&
                 Mathf.Approximately(team.dayElapsed, frozen), "accepted guest dispatch still waits for the guest's owned payout");
 
-            world.LearnTutorial(peer, "practice.processed");
-            await Wait(() => team.firstFeedingClockStarted && team.dayElapsed > frozen, 6);
+            await Wait(() => second.tutorialSteps.Contains("practice.processed") && team.firstFeedingClockStarted &&
+                team.dayElapsed > frozen, team.ProcessingSeconds + FishFlow.DeliverySeconds + 15);
             Check(first.FirstFishingCycleComplete && second.FirstFishingCycleComplete, "the second owned receipt released the clock");
             ClockCrewSignal("running");
             float beforeDisconnect = team.dayElapsed;
@@ -87,17 +86,26 @@ namespace Raid.UI
             ClockCrewSignal("ready");
             await Wait(() => File.Exists(ClockCrewFile("select")) && ui.Tutorial.Done("practice.exit") &&
                 ui.Tutorial.Done("practice.landing") && world.View.tank.Any(i => i.id == ClockCrewCatchId), 45);
-            await ApproachStation(ShipConsoleKind.Reservoir);
+            var reservoir = ShipConsole.Stations.Single(s => s && s.kind == ShipConsoleKind.Reservoir && s.gameObject.scene == diver.gameObject.scene);
+            await Wait(() =>
+            {
+                diver.LookAtConsole(reservoir.screenAnchor.position);
+                return ui.QaPointAtMonitor() && ui.Context.SelectedConsole == reservoir;
+            }, 15);
             await SelectOneTestFish();
             await Wait(() => world.LocalProgress.reservoirDraft.Contains(ClockCrewCatchId) &&
                 ui.Tutorial.Done("practice.reservoir"), 8);
             ClockCrewSignal("planned");
             await Wait(() => File.Exists(ClockCrewFile("dispatch")), 10);
-            await ApproachStation(ShipConsoleKind.Process);
-            Check(ui.QaClickReticle(), "guest pressed the actual processing button");
+            var processor = ShipConsole.Stations.Single(s => s && s.kind == ShipConsoleKind.Process && s.gameObject.scene == diver.gameObject.scene);
+            await Wait(() =>
+            {
+                diver.LookAtConsole(processor.dispatchButton.palmContact.position);
+                return ui.PhysicalStation == processor && ui.QaClickReticle();
+            }, 12);
             await Wait(() => ui.Tutorial.Done("practice.process") && !ui.Tutorial.Done("practice.processed"), 8);
             ClockCrewSignal("dispatched");
-            await Wait(() => File.Exists(ClockCrewFile("running")) && world.View.firstFeedingClockStarted && ui.Tutorial.Done("practice.processed"), 10);
+            await Wait(() => File.Exists(ClockCrewFile("running")) && world.View.firstFeedingClockStarted && ui.Tutorial.Done("practice.processed"), world.View.ProcessingSeconds + FishFlow.DeliverySeconds + 20);
             var session = ui.Context.Session;
             session.Disconnect();
             await Wait(() => session.CanStartConnection && File.Exists(ClockCrewFile("offline")), 35);
