@@ -48,10 +48,14 @@ namespace Raid.UI
 
             // The guest really launches someone else's selected catch. A dispatch receipt alone
             // cannot be mistaken for an owned processing payout.
-            var catchItem = new CatchItem(ClockCrewCatchId, 2, 0, 1, 1, 1, species: "Needlefish") { caughtBy = new[] {hostKey} };
+            var catchItem = new CatchItem(ClockCrewCatchId, 2, 0, 1, 1, 1, species: "Bristlefish") { caughtBy = new[] {hostKey} };
             Check(team.Deposit(catchItem, world.progression), "added first owner's fish to the actual reservoir");
-            team.tank.Single(item => item.id == ClockCrewCatchId).destination = CatchDestination.Selected;
             world.PublishFisheryTrial();
+            var reservoir = ShipConsole.Stations.Single(s => s && s.kind == ShipConsoleKind.Reservoir && s.gameObject.scene == diver.gameObject.scene);
+            peer.Teleport(reservoir.screenAnchor.position - reservoir.screenAnchor.forward * 1.65f - Vector3.up * .60f);
+            ClockCrewSignal("select");
+            await Wait(() => second.reservoirDraft.Contains(ClockCrewCatchId) && File.Exists(ClockCrewFile("planned")), 26);
+            Check(!first.reservoirDraft.Contains(ClockCrewCatchId), "the guest selected the catch in a private reservoir draft");
             var station = ShipConsole.Stations.Single(s => s && s.kind == ShipConsoleKind.Process && s.gameObject.scene == diver.gameObject.scene);
             peer.Teleport(station.dispatchButton.palmContact.position - station.screenAnchor.forward * 1.52f - Vector3.up * .60f);
             ClockCrewSignal("dispatch");
@@ -81,15 +85,15 @@ namespace Raid.UI
         async Awaitable CrewClockGuest()
         {
             ClockCrewSignal("ready");
-            await Wait(() => File.Exists(ClockCrewFile("dispatch")) && ui.Tutorial.Done("practice.exit") &&
-                ui.Tutorial.Done("practice.landing") && world.View.tank.Any(i => i.id == ClockCrewCatchId && i.destination == CatchDestination.Selected), 45);
-            var station = ShipConsole.Stations.Single(s => s && s.kind == ShipConsoleKind.Process && s.gameObject.scene == diver.gameObject.scene);
-            var point = station.dispatchButton.palmContact.position;
-            await Wait(() =>
-            {
-                diver.LookAtConsole(point);
-                return ShipConsole.CanUseKind(diver, ShipConsoleKind.Process) && ui.PhysicalStation == station;
-            }, 12);
+            await Wait(() => File.Exists(ClockCrewFile("select")) && ui.Tutorial.Done("practice.exit") &&
+                ui.Tutorial.Done("practice.landing") && world.View.tank.Any(i => i.id == ClockCrewCatchId), 45);
+            await ApproachStation(ShipConsoleKind.Reservoir);
+            await SelectOneTestFish();
+            await Wait(() => world.LocalProgress.reservoirDraft.Contains(ClockCrewCatchId) &&
+                ui.Tutorial.Done("practice.reservoir"), 8);
+            ClockCrewSignal("planned");
+            await Wait(() => File.Exists(ClockCrewFile("dispatch")), 10);
+            await ApproachStation(ShipConsoleKind.Process);
             Check(ui.QaClickReticle(), "guest pressed the actual processing button");
             await Wait(() => ui.Tutorial.Done("practice.process") && !ui.Tutorial.Done("practice.processed"), 8);
             ClockCrewSignal("dispatched");
