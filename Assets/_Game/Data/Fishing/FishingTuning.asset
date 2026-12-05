@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: FishingTuning
   m_EditorClassIdentifier: Assembly-CSharp::Raid.FishingTuning
   lesson:
-    firstHold: 5
-    reaction: 3
-    secondHold: 3
-    exhaust: 4
-    redWarning: 1
+    firstHold: 2.5
+    reaction: 1.5
+    secondHold: 1.5
+    exhaust: 2
+    redWarning: 0.5
     failureNotice: 6
-    transition: 0.7
+    transition: 0.35
   maxRange: 20
   fireCooldown: 0.6
   heartbeatInterval: 0.08

@@ -270,7 +270,9 @@ namespace Raid
             var previousHoist=team.hoistPhase;
             if (team.HasTeamLine(SkillLine.HoistAuto) && team.CargoUsed >= team.Capacity(progression))
                 team.BeginHoist(progression);
+            int priorDeliveries = team.deliveredIds.Count;
             var salvageYield=team.TickHoist(Time.fixedDeltaTime,progression);
+            if (team.deliveredIds.Count > priorDeliveries) CreditTutorialHoist(priorDeliveries);
             if(previousHoist!=team.hoistPhase)
             {
                 if(team.hoistPhase==HoistPhase.Returning && team.cargo.Count>0)
@@ -434,7 +436,7 @@ namespace Raid
                 diver.ConfirmInteraction();
                 if(action == WorldAction.SendProcessingDraft) LearnTutorial(diver,"practice.process");
                 if(action == WorldAction.SendFeedingDraft) LearnTutorial(diver,"practice.feed");
-                if(action == WorldAction.Hoist) LearnTutorial(diver,"practice.dispatch");
+                if(action == WorldAction.Hoist) LearnCargoAction(diver,"practice.dispatch");
                 if(switchKind.HasValue) ShowDispatchPress(switchKind.Value,sender.ClientId);
                 Publish();
                 if (!dispatch && action is not (WorldAction.Process or WorldAction.Feed or WorldAction.HoldFish or
@@ -478,7 +480,7 @@ namespace Raid
         {
             if(!IsServerInitialized || transitionRemaining>0 || team.hoistPhase!=HoistPhase.Loading)return 0;
             int moved=tool.LoadAllFish(team,progression,SaveTransaction);
-            if(moved>0){ LearnTutorial(tool.GetComponent<DiverMotor>(),"practice.cage"); Publish(); }
+            if(moved>0){ LearnCargoAction(tool.GetComponent<DiverMotor>(),"practice.cage"); Publish(); }
             return moved;
         }
 
@@ -489,7 +491,7 @@ namespace Raid
             {
                 if(!tool.PlaceSelectedCatch(team,progression,id))return false;
                 catchOwners.Remove(id);
-                LearnTutorial(tool.GetComponent<DiverMotor>(),"practice.cage");
+                LearnCargoAction(tool.GetComponent<DiverMotor>(),"practice.cage");
             }
             else if(kind!=DroppedKind.Salvage || tool.CarriedSalvage?.LoadInto(tool,team,progression,id)!=true)
                 return false;

@@ -19,6 +19,28 @@ namespace Raid
         // Only a successful physical dispatch reserves it in the shared queue.
         public List<long> reservoirDraft = new();
         public int draftRevision;
+        public List<long> firstDiveCatchIds = new();
+        public List<long> firstDiveDeliveredIds = new();
+
+        public bool RecordFirstDiveCatch(long id)
+        {
+            if (id <= 0 || tutorialSteps.Contains("practice.delivery2")) return false;
+            firstDiveCatchIds ??= new List<long>();
+            if (firstDiveCatchIds.Contains(id)) return false;
+            firstDiveCatchIds.Add(id);
+            if (firstDiveCatchIds.Count <= 2) tutorialSteps.Add(firstDiveCatchIds.Count == 1 ? "practice.catch1" : "practice.catch2");
+            return true;
+        }
+
+        public bool RecordFirstDiveDelivery(long id)
+        {
+            if (firstDiveCatchIds == null || !firstDiveCatchIds.Contains(id)) return false;
+            firstDiveDeliveredIds ??= new List<long>();
+            if (firstDiveDeliveredIds.Count >= 2 || firstDiveDeliveredIds.Contains(id)) return false;
+            firstDiveDeliveredIds.Add(id);
+            tutorialSteps.Add(firstDiveDeliveredIds.Count == 1 ? "practice.delivery1" : "practice.delivery2");
+            return true;
+        }
 
         public bool SaveDraft(List<long> next, Func<bool> persist, Action restoreStock = null)
         {
@@ -55,6 +77,37 @@ namespace Raid
     public sealed partial class TeamProgress
     {
         public List<PlayerProgress> players = new();
+        // Keep the landing separate from the confirmed hoist arrival. A stocked cage can still
+        // come back containing the same fish when the tank is full.
+        public List<long> secondDiveCatchIds = new(), secondDiveDeliveredIds = new();
+
+        public void RestoreFirstDiveCatchHistory()
+        {
+            void Restore(CatchItem fish, bool received)
+            {
+                if (fish == null || fish.IsSalvage || fish.caughtBy == null || fish.caughtBy.Length != 1) return;
+                var owner = Player(fish.caughtBy[0]);
+                if (owner == null) return;
+                owner.RecordFirstDiveCatch(fish.id);
+                if (received) owner.RecordFirstDiveDelivery(fish.id);
+            }
+            foreach (var fish in cargo) Restore(fish, false);
+            foreach (var fish in tank) Restore(fish, deliveredIds.Contains(fish.id));
+        }
+
+        public bool SecondDiveFoodReady(ProgressionTuning tuning)
+        {
+            if (!firstFeedingClockStarted || secondDiveDeliveredIds == null || secondDiveDeliveredIds.Count == 0) return false;
+            int required = CurrentFoodRequirement(tuning);
+            long available = 0;
+            foreach (var fish in tank)
+            {
+                if (fish.IsSalvage || fish.dispatchCommitted || !secondDiveDeliveredIds.Contains(fish.id)) continue;
+                available += FoodValue(fish, tuning);
+                if (available >= required) return true;
+            }
+            return false;
+        }
         public List<SkillId> teamSkills = new();
         public int teamRevision;
         public MaterialCost processingRemainder;

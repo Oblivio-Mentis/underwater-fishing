@@ -39,7 +39,7 @@ namespace Raid.UI
                 FishLessonStage.StaminaFocus => mode == Mode.Stamina && held,
                 _ => false
             };
-            float period = phase == FishLessonStage.RedFailure ? Mathf.Max(.05f, redDuration) : 1.6f;
+            float period = phase == FishLessonStage.RedFailure ? Mathf.Max(.05f, redDuration) : .8f;
             float target = !pulse ? 0 : reduce ? .50f : .88f * (.5f - .5f * Mathf.Cos(phaseAge * Mathf.PI * 2 / period));
             float intensity = Mathf.MoveTowards(lessonLight, target, dt * 7f);
             if (lessonStage != phase || !Mathf.Approximately(lessonLight, intensity)) SetVerticesDirty();

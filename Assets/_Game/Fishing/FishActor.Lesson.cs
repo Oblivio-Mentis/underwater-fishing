@@ -64,7 +64,13 @@ namespace Raid
 
         void CreditLesson()
         {
-            if (lesson?.Stage != FishLessonStage.Reeling || !landingTool || !RaidWorld.Instance) return;
+            if (lesson == null || !landingTool || !RaidWorld.Instance) return;
+            if (!RequiresPartner && RaidWorld.Instance.Team.r2Tutorial)
+            {
+                RaidWorld.Instance.LearnTutorial(landingTool.Motor, LessonKey);
+                return;
+            }
+            if (lesson.Stage != FishLessonStage.Reeling) return;
             foreach (var line in lines)
                 if (line.Learner && line.LessonActions == 15 && line.Tool && line.BlockedTime == 0)
                     RaidWorld.Instance.LearnTutorial(line.Tool.Motor, LessonKey);
@@ -83,6 +89,7 @@ namespace Raid
                 return false;
             }
 
+            if (RaidWorld.Instance.Team.r2Tutorial && LandWithinReach()) return true;
             var previous = lesson.Stage;
             int winding = 0;
             bool missingRelease = false;

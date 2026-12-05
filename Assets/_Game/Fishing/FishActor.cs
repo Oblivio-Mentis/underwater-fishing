@@ -287,8 +287,7 @@ namespace Raid
             {
                 // The collecting diver is chosen by the server when its own line reaches its hands.
                 _carrier = landingTool;
-                CreditLesson();
-                EndLesson();
+                // Credit the lesson after the ordinary capture path accepts this specimen.
                 state.Lesson = FishLessonStage.None;
                 if(_carrier!=null && RaidWorld.Instance!=null)
                 {
@@ -299,6 +298,12 @@ namespace Raid
                 state.CaptureId = _cargoId;
                 state.Holder = _carrier != null ? _carrier.OwnerId : -1;
                 state.Stowed = _carrier != null && _carrier.StowCapture(this);
+                if (_carrier && (state.Stowed || RequiresPartner))
+                {
+                    CreditLesson();
+                    RaidWorld.Instance?.CreditTutorialLanding(_carrier.Motor, _cargoId);
+                }
+                EndLesson();
                 foreach (var line in lines)
                 {
                     if (line.Tool != _carrier || state.Stowed) line.Tool.NotifyFishLost(this);
