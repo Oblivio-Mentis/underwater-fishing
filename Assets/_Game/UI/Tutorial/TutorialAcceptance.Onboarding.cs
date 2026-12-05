@@ -69,7 +69,62 @@ namespace Raid.UI
             diver.Teleport(chamber.PassagePoint(true,false));
             await Wait(()=>team.firstFeedingClockStarted && team.dayElapsed>elapsed && ui.Tutorial.Done("practice.exit"),8);
             Check(true,"A19 first actual sea-side passage starts day");
-            if(mode=="tut02-ship") await GuidedCatchProof();
+            if(mode=="tut02-ship") await SeaPracticeProof();
+        }
+
+        async Awaitable SeaPracticeProof()
+        {
+            await Wait(()=>world.TutorialProfileReceived && world.View.shipOnboardingReleased,15);
+            var chamber=NereidAirlock.Active;
+            if (world.Airlock.Phase==AirlockPhase.InnerOpen)
+            {
+                await CycleAirlock(chamber,true);
+                diver.Teleport(chamber.PassagePoint(true,false));
+                await Wait(()=>ui.Tutorial.Done("practice.exit"),8);
+            }
+            await GuidedCatchProof();
+            var tool=ui.Context.Harpoon;
+            var control=world.container.GetComponentInChildren<CargoDispatch>();
+            int count=world.Team.tank.Count;
+            tool.SelectSlot(tool.FindCatchSlot(tool.LastLandedCatch));
+            diver.Teleport(control.Frame.TransformPoint(new Vector3(5,1,1)));
+            diver.LookAtConsole(control.Frame.position);
+            await Delay(.7f);
+            Photo("cage-entrance");
+            foreach(var offset in new[]{new Vector3(1.12f,-.30f,-.35f),new Vector3(2.14f,-.18f,-.4f), Vector3.zero})
+            {
+                diver.Teleport(control.Frame.TransformPoint(offset));
+                diver.LookAtConsole(control.Frame.position);
+                await Delay(.4f);
+                if(CargoDispatch.CanLoad(world,diver) && tool.QaPrimaryOwned()) break;
+            }
+            await Wait(()=>ui.Tutorial.Done("practice.cage") && world.Team.cargo.Count>0,7);
+            foreach(var offset in new[]{new Vector3(1.05f,-.6f,0),new Vector3(.85f,-.6f,-.72f),new Vector3(.9f,-.05f,-.45f)})
+            {
+                diver.Teleport(control.transform.position+control.Frame.TransformDirection(offset));
+                diver.LookAtConsole(control.transform.position);
+                await Delay(.6f);
+                if(CargoDispatch.CanUse(diver)) { Photo("cage-dispatch"); world.Command(WorldAction.Hoist,0); break; }
+            }
+            await Wait(()=>ui.Tutorial.Done("practice.dispatch") && world.Team.tank.Count>count,55);
+            Check(true,"A24 personal cargo load and dispatch delivered the landed fish");
+            diver.Teleport(chamber.PassagePoint(true,true));
+            await Delay(.4f);
+            await CycleAirlock(chamber,false);
+            diver.Teleport(chamber.PassagePoint(false,false));
+            await Wait(()=>ui.Tutorial.Done("practice.return"),8);
+            await ApproachStation(ShipConsoleKind.Reservoir);
+            var tile=ui.terminal.TutorialFishTile();
+            await ClickStationControl(tile.button);
+            await ClickStationControl(ui.terminal.increment);
+            await Wait(()=>ui.Tutorial.Done("practice.reservoir"),8);
+            Photo("real-catch-draft");
+            await ApproachStation(ShipConsoleKind.Process);
+            Photo("real-processor");
+            Check(ui.QaClickReticle(),"A28 physical batch launch");
+            await Wait(()=>ui.Tutorial.Done("practice.process"),8);
+            await Wait(()=>world.Team.tank.Count==count,world.Team.ProcessingSeconds+FishFlow.DeliverySeconds+12);
+            Check(!world.Team.Treasury.IsEmpty,"A28 processor finished and credited materials");
         }
 
         async Awaitable ShipObserverProof()
