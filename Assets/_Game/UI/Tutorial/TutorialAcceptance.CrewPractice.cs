@@ -40,6 +40,7 @@ namespace Raid.UI
 
             var peer = DiverMotor.ServerDivers.Single(d => d && !d.IsOwner);
             var team = world.Team;
+            await Wait(()=>world.ProgressKey(peer)!=null,15);
             var peerProfile = team.Player(world.ProgressKey(peer));
             Check(peerProfile != null && !ui.Tutorial.Done("practice.flood") && !ui.Tutorial.Done("practice.blocked") &&
                 !peerProfile.tutorialSteps.Contains("practice.dispatch"), "distinct fresh personal receipts");

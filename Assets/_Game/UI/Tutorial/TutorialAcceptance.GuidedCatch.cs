@@ -46,6 +46,7 @@ namespace Raid.UI
                 Photo("F11-red");
                 await Wait(() => !tool.HookedFish, 3);
                 tool.QaHoldOwned(false, 0, true);
+                await Wait(()=>tool.FishingLessonLostUntil>Time.unscaledTime,2);
                 Check(tool.CatchCount == count && !ui.Tutorial.Done("fish.solo") && tool.FishingLessonLostUntil > Time.unscaledTime,
                     "normal detach, owner notice and no reward");
                 await Delay(.20f);

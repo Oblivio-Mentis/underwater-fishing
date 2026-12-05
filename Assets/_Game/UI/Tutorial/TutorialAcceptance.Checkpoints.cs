@@ -115,6 +115,7 @@ namespace Raid.UI
             if (mode == "tut02-rejoin-host")
             {
                 var peer = DiverMotor.ServerDivers.First(player => player && !player.IsOwner);
+                await Wait(()=>world.ProgressKey(peer)!=null,15);
                 string identity = world.ProgressKey(peer);
                 peer.Teleport(point - station.screenAnchor.forward * 1.52f - Vector3.up * .60f);
                 await Wait(() => File.Exists(learned), 45);
