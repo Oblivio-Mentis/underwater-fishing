@@ -188,6 +188,83 @@ namespace Raid
 
         void Photo(string name) => UiQaProbe.CapturePeerCamera(Path.Combine(folder, name + ".png"), 1280);
 
+        async Awaitable CaptureProcessingTree()
+        {
+            await Face(ShipConsoleKind.SkillTree);
+            var station = ui.Context.SelectedConsole;
+            var instrument = station.GetComponent<Nereid.NereidInstrument>();
+            var tree = ui.skills;
+            var corners = new Vector3[4];
+            var eye = diver.GetComponentInChildren<Camera>();
+
+            bool Visible(UiSkillNodeView node)
+            {
+                if (!node || !node.isActiveAndEnabled || node.icon.color.b <= node.icon.color.r) return false;
+                ((RectTransform)node.transform).GetWorldCorners(corners);
+                foreach (var corner in corners)
+                {
+                    if (!tree.graphViewport.rect.Contains(tree.graphViewport.InverseTransformPoint(corner))) return false;
+                    var point = eye.WorldToViewportPoint(corner);
+                    if (point.z <= 0 || point.x <= 0 || point.x >= 1 || point.y <= 0 || point.y >= 1) return false;
+                }
+                return true;
+            }
+
+            async Awaitable Capture(bool detail)
+            {
+                bool framed = false;
+                float visibleSince = -1;
+                await Until(detail ? "Visible processor rank details" : "Visible blue processor ranks", () =>
+                {
+                    diver.LookAtConsole(station.screenAnchor.position);
+                    if (!ui.QaPointAtMonitor() || ui.Page != UiPage.SkillTree || ui.Context.SelectedConsole != station ||
+                        !ShipConsole.CanUseKind(diver, ShipConsoleKind.SkillTree))
+                    {
+                        visibleSince = -1;
+                        framed = false;
+                        return false;
+                    }
+                    if (!tree.branchPage.gameObject.activeInHierarchy)
+                    {
+                        var category = tree.TutorialCategory("process") ?? tree.TutorialCategory("team");
+                        if (category) category.GetComponent<Button>().onClick.Invoke();
+                        framed = false;
+                        visibleSince = -1;
+                        return false;
+                    }
+                    var speed = tree.graph.Find("process.speed")?.GetComponent<UiSkillNodeView>();
+                    var repair = tree.graph.Find("process.repair")?.GetComponent<UiSkillNodeView>();
+                    if (!speed || !repair) return false;
+                    if (!framed)
+                    {
+                        if (detail)
+                        {
+                            // Use the ordinary board pan and zoom controls. Both cards must fit without clipping.
+                            tree.GrabGraph();
+                            for (float scale = tree.graph.localScale.x; scale < 1f; scale *= 1.22f)
+                                tree.zoomIn.onClick.Invoke();
+                        }
+                        else tree.centerGraph.onClick.Invoke();
+                        framed = true;
+                    }
+                    if (detail && tree.graph.localScale.x >= .98f)
+                    {
+                        var middle = (speed.transform.position + repair.transform.position) * .5f;
+                        tree.Drag(tree.graphViewport.rect.center - (Vector2)tree.graphViewport.InverseTransformPoint(middle));
+                    }
+                    bool ready = (!instrument || !instrument.readout || !instrument.readout.gameObject.activeInHierarchy) &&
+                        Visible(speed) && Visible(repair) && (!detail || (speed.descriptionGroup.alpha > .95f && repair.descriptionGroup.alpha > .95f));
+                    if (!ready) visibleSince = -1;
+                    else if (visibleSince < 0) visibleSince = Time.unscaledTime;
+                    return visibleSince >= 0 && Time.unscaledTime - visibleSince >= .25f;
+                }, 20);
+                UiQaProbe.CapturePeerCamera(Path.Combine(folder,detail ? "processing-tree-detail.png" : "processing-tree.png"),1920,false);
+            }
+
+            await Capture(false);
+            await Capture(true);
+        }
+
         async Awaitable VerifyHost()
         {
             var team = world.Team;
@@ -196,12 +273,7 @@ namespace Raid
             if (report.peerMode > 0)
                 await Until("LAN peer spawned with its own diver", () => DiverMotor.ServerDivers.Any(d => d && !d.IsOwner), 240);
             workshopCapture?.Invoke(folder);
-            await Face(ShipConsoleKind.SkillTree);
-            ui.skills.TutorialCategory("team").GetComponent<Button>().onClick.Invoke();
-            ui.skills.TutorialCategory("process").GetComponent<Button>().onClick.Invoke();
-            ui.skills.centerGraph.onClick.Invoke();
-            await Awaitable.WaitForSecondsAsync(.7f);
-            Photo("processing-tree");
+            await CaptureProcessingTree();
             await Face(ShipConsoleKind.Reservoir);
             var batch = new List<CatchItem>();
             for (int i = 0; i < 10; i++)
