@@ -40,7 +40,7 @@ namespace Raid.UI
                 _ => false
             };
             float period = phase == FishLessonStage.RedFailure ? Mathf.Max(.05f, redDuration) : 1.6f;
-            float target = !pulse ? 0 : reduce ? .35f : .62f * (.5f - .5f * Mathf.Cos(phaseAge * Mathf.PI * 2 / period));
+            float target = !pulse ? 0 : reduce ? .50f : .88f * (.5f - .5f * Mathf.Cos(phaseAge * Mathf.PI * 2 / period));
             float intensity = Mathf.MoveTowards(lessonLight, target, dt * 7f);
             if (lessonStage != phase || !Mathf.Approximately(lessonLight, intensity)) SetVerticesDirty();
             lessonStage = phase;
@@ -110,7 +110,7 @@ namespace Raid.UI
                 }
                 else
                 {
-                    Ribbon(mesh, 0, 1, 7f, Color.white, true, .10f * reveal);
+                    Ribbon(mesh, 0, 1, 7f + 3f * lessonLight, Color.white, true, .10f * reveal);
                     Ribbon(mesh, 0, 1, 0f, Color.white, true);
                 }
 
@@ -131,7 +131,7 @@ namespace Raid.UI
                 // A real zero has no fill or rounded end cap; a real one fills the complete arc.
                 if (value > 0f)
                 {
-                    Ribbon(mesh, 0, value, 5f, stamina, false, .11f * reveal);
+                    Ribbon(mesh, 0, value, 5f + 3f * lessonLight, stamina, false, .11f * reveal);
                     Ribbon(mesh, 0, value, 0f, stamina, false);
                 }
             }
@@ -168,6 +168,9 @@ namespace Raid.UI
                 pigment = Color.Lerp(pigment, marker, crest * .58f);
                 pigment.a = Mathf.Max(pigment.a, crest * .72f);
             }
+            // The broad ribbon under the active segment carries the halo.
+            if (lit && opacity < 1f)
+                opacity = Mathf.Lerp(opacity, .74f * reveal, lessonLight);
             pigment.a *= opacity;
             return pigment;
         }
