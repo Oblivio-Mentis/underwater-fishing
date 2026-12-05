@@ -8,7 +8,7 @@ namespace Raid.UI
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class HudInputGlyph : MaskableGraphic
     {
-        internal enum Control { None, Left, LiftLeft, Right, Wheel, E, F, Q, R, One, G, H, J, T, Y, U, I, O, Middle, Back, Forward, Named }
+        internal enum Control { None, Left, LiftLeft, Right, Wheel, E, F, Q, R, One, H = 11, T = 13, Y, U, I, O, Middle, Back, Forward, Named, K }
 
         public TMP_Text legend;
         InstrumentFrame frame;

@@ -78,9 +78,7 @@ namespace Raid.Nereid
             var keyboard=UnityEngine.InputSystem.Keyboard.current;
             if(keyboard==null || ui==null || ui.Page!=UI.UiPage.None || UI.UiInputGate.Modal || Time.unscaledTime<UI.UiInputGate.ResumeAt || (!Application.isFocused&&!Application.isBatchMode) ||
                 ui.Context.Player==null || ui.Context.Player.IsHelpless || ui.Context.Player.IsTrapped)return;
-            if(keyboard.gKey.wasPressedThisFrame)world.RequestGoshaOrder(GoshaOrder.Come);
-            else if(keyboard.hKey.wasPressedThisFrame)world.RequestGoshaOrder(GoshaOrder.Work);
-            else if(keyboard.jKey.wasPressedThisFrame)world.RequestGoshaOrder(GoshaOrder.Follow);
+            if(keyboard.hKey.wasPressedThisFrame)world.RequestGoshaOrder(GoshaOrder.Work);
             else if(keyboard.kKey.wasPressedThisFrame)world.RequestGoshaOrder(GoshaOrder.Materials);
         }
 
@@ -152,7 +150,7 @@ namespace Raid.Nereid
                 (creature.position-camera.transform.position).sqrMagnitude<cameraClearance*cameraClearance;
             creature.gameObject.SetActive(s.Mode!=GoshaMode.Waiting && !onViewedShoulder && !tooClose);
             previousMode=s.Mode;
-            bool happy=s.Mode==GoshaMode.Petted || s.Mode==GoshaMode.Cradled,swim=s.Mode==GoshaMode.Swimming || (s.Mode>=GoshaMode.Coming && !NereidVessel.Active.ContainsWalkingDeck(s.Position));
+            bool happy=s.Mode==GoshaMode.Petted || s.Mode==GoshaMode.Cradled,swim=s.Mode==GoshaMode.Swimming || (s.Mode>=GoshaMode.Fishing && !NereidVessel.Active.ContainsWalkingDeck(s.Position));
             bool idle=happy||s.Mode==GoshaMode.Riding||s.Mode==GoshaMode.Resting;
             if (presented && onFloor && !swim && !idle && travel < 1f && Mathf.FloorToInt(gait / Mathf.PI) != previousStride)
                 RaidWorld.Instance?.Sounds?.Shot(WorldSound.GoshaStep, at);

@@ -151,9 +151,7 @@ namespace Raid.UI
                 return new(Mark.Submarine,note:caption);
             }
             if(tool.HarpoonInHands)return new HudHint(Mark.Spear,new(Key.Left,"Выстрелить",tool.FireBinding),new(Key.Right,"Прицелиться"),kind==DroppedKind.Harpoon?new(Key.Q,"Выбросить"):default){idle=true};
-            string orders=world.GoshaTrainingHint(player);
-            if(!string.IsNullOrEmpty(orders))return Training(world,orders);
-            return default;
+            return player.IsOwner ? GoshaWorkHint(world) : default;
         }
 
         static HudHint InstalledEquipment(UiContext c,TechRig rig)
@@ -186,24 +184,18 @@ namespace Raid.UI
         }
 
         static Mark Icon(DroppedKind kind)=>kind switch {DroppedKind.Harpoon=>Mark.Spear,DroppedKind.Ball=>Mark.Ball,DroppedKind.Catch=>Mark.Lantern,DroppedKind.Invention=>Mark.Wrench,_=>Mark.Crate};
-        static HudHint Training(RaidWorld world,string orders)
+        static HudHint GoshaWorkHint(RaidWorld world)
         {
-            if(world.Gosha.Mode is GoshaMode.Coming or GoshaMode.Fishing or GoshaMode.BringingFish or GoshaMode.GoingHome)
-                return new(Mark.Glove,new(Key.H,"Закончить работу"),note:orders);
-            var hint=new HudHint(Mark.Glove){idle=true};
-            var team=world.View;
-            void Add(bool unlocked,Key key,string action)
-            {
-                if(!unlocked)return;
-                var row=new HudBinding(key,action);
-                if(hint.first.label==null)hint.first=row;
-                else if(hint.second.label==null)hint.second=row;
-                else hint.third=row;
-            }
-            Add(true,Key.G,"Позвать Гошу");
-            Add(team!=null && team.TeamRank(SkillLine.GoshaAutonomy)>0,Key.H,(team?.TeamRank(SkillLine.GoshaAutonomy)??0)>=5?"Гоша, на промысел":"Гоша, принеси рыбку");
-            Add(true,Key.J,"Сопровождать");
-            return hint;
+            var pet = world.Gosha;
+            var team = world.View;
+            if (!pet.Active || team?.goshaTamed != true) return default;
+            if (pet.Mode is GoshaMode.Fishing or GoshaMode.BringingFish or GoshaMode.GoingHome)
+                return new(Mark.Glove, (GoshaWork)pet.Work == GoshaWork.None ? default :
+                    new((GoshaWork)pet.Work == GoshaWork.Materials ? Key.K : Key.H, "Закончить работу"), note: RaidWorld.GoshaStatus(pet));
+            int rank = team.TeamRank(SkillLine.GoshaAutonomy);
+            if (rank == 0) return default;
+            var work = new HudBinding(Key.H, rank >= 5 ? "Гоша, на промысел" : "Гоша, принеси рыбку");
+            return new HudHint(Mark.Glove, work, team.TeamRank(SkillLine.GoshaDelivery) > 0 ? new(Key.K, "За находками") : default) { idle = true };
         }
         static HudHint Load(UiContext c,int size,bool salvage)
         {

@@ -106,7 +106,8 @@ namespace Raid.UI
             Check(tool.LineTension >= FishLesson.Caution, "veteran sees actual yellow tension");
             Photo("F15-mixed-host-yellow");
             await Wait(() => mixed.LessonStage == FishLessonStage.GreenResume, 5);
-            await Wait(() => mixed.LessonStage == FishLessonStage.Reeling, 9);
+            tool.QaHoldOwned(false, 15, true);
+            await Wait(() => mixed.LessonStage == FishLessonStage.Reeling, 12);
             await Wait(() => !world.TutorialLearner(peer, "fish.crew"), 15);
             Check(mixed.Mode == FishMode.Captured || mixed.Mode == FishMode.Transported,
                 "learner earned shared skill on an actual heavy landing");

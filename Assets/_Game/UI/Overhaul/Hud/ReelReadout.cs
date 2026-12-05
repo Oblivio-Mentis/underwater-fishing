@@ -213,8 +213,9 @@ namespace Raid.UI
             dangerAccent = reduce ? 0f : Mathf.MoveTowards(dangerAccent, 0f, dt / DangerAccentSeconds);
             var phase = tracking && lastFish ? lastFish.LessonStage : FishLessonStage.None;
             bool held = tracking && lineOwner.WindingLine;
-            tensionArc.ShowLesson(phase, held, dt, reduce);
-            staminaArc.ShowLesson(phase, held, dt, reduce);
+            float redDuration = phase == FishLessonStage.RedFailure ? lastFish.tuning.lesson.redWarning : 0f;
+            tensionArc.ShowLesson(phase, held, dt, reduce, redDuration);
+            staminaArc.ShowLesson(phase, held, dt, reduce, redDuration);
             tensionArc.ShowMotion(reveal, dangerAccent);
             staminaArc.ShowMotion(reveal, 0f);
 

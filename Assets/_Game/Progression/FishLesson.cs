@@ -11,8 +11,8 @@ namespace Raid
     [Serializable]
     public sealed class FishLessonTiming
     {
-        [Min(.05f)] public float firstHold = 2.5f, reaction = 1.5f, secondHold = 1.5f, exhaust = 2f;
-        [Min(.05f)] public float redWarning = .5f, failureNotice = 3f, transition = .35f;
+        [Min(.05f)] public float firstHold = 5f, reaction = 3f, secondHold = 3f, exhaust = 4f;
+        [Min(.05f)] public float redWarning = 1f, failureNotice = 6f, transition = .7f;
     }
 
     // One instance per server-confirmed fight. Hold progress, the reaction deadline and line load

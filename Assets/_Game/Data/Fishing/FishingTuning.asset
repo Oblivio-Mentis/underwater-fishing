@@ -12,6 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6c5d2c5be5d380f47add8cc30521b86b, type: 3}
   m_Name: FishingTuning
   m_EditorClassIdentifier: Assembly-CSharp::Raid.FishingTuning
+  lesson:
+    firstHold: 5
+    reaction: 3
+    secondHold: 3
+    exhaust: 4
+    redWarning: 1
+    failureNotice: 6
+    transition: 0.7
   maxRange: 20
   fireCooldown: 0.6
   heartbeatInterval: 0.08

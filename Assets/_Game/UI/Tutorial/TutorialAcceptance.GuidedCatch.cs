@@ -46,16 +46,20 @@ namespace Raid.UI
                 float at = Time.realtimeSinceStartup;
                 tool.QaHoldOwned(false, 15, true);
                 await Wait(() => fish.LessonStage == FishLessonStage.YellowWarning, 12);
-                Check(Time.realtimeSinceStartup - at >= 2.45f && tool.LineTension >= FishLesson.Caution,
-                    "2.5 seconds of winding and a real yellow zone");
+                Check(Time.realtimeSinceStartup - at >= tool.tuning.lesson.firstHold - .05f && tool.LineTension >= FishLesson.Caution,
+                    "full configured winding interval before the real yellow zone");
+                float yellowAt = Time.fixedTime;
                 Photo("F04-yellow");
                 await Wait(() => fish.LessonStage == FishLessonStage.RedFailure, 5);
-                Check(tool.HookedFish == fish && tool.LineTension >= FishLesson.Danger, "red warning precedes release");
+                Check(Time.fixedTime - yellowAt >= tool.tuning.lesson.reaction - .15f && tool.HookedFish == fish &&
+                    tool.LineTension >= FishLesson.Danger, "full yellow reaction window before red");
+                float redAt = Time.fixedTime;
                 Photo("F11-red");
                 await Wait(() => !tool.HookedFish, 3);
                 tool.QaHoldOwned(false, 0, true);
                 await Wait(()=>tool.FishingLessonLostUntil>Time.unscaledTime,2);
-                Check(tool.CatchCount == count && !ui.Tutorial.Done("fish.solo") && tool.FishingLessonLostUntil > Time.unscaledTime,
+                Check(Time.fixedTime - redAt >= tool.tuning.lesson.redWarning - .15f && tool.CatchCount == count &&
+                    !ui.Tutorial.Done("fish.solo") && tool.FishingLessonLostUntil - Time.unscaledTime >= tool.tuning.lesson.failureNotice - .55f,
                     "normal detach, owner notice and no reward");
                 await Delay(.20f);
                 Photo("F12-detached");

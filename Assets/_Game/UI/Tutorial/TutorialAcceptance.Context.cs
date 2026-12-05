@@ -62,14 +62,24 @@ namespace Raid.UI
             world.Team.goshaTamed = world.Team.goshaMet = true;
             world.ResetGosha();
             await Wait(() => world.View.goshaTamed && world.Gosha.Active, 10);
-            world.RequestGoshaOrder(GoshaOrder.Follow);
+            uint pats = world.Gosha.Pats;
+            await Wait(() =>
+            {
+                if (world.IsHoldingGosha(diver)) return true;
+                var at = world.Gosha.Position;
+                diver.Teleport(at - world.Gosha.Heading * .55f + Vector3.up * .05f);
+                diver.LookAtConsole(at);
+                world.RequestGosha(GoshaAction.Pet);
+                return false;
+            }, 10);
             await ContextShown("Gosha");
             var pet = lesson.ReviewHint;
-            Check(world.Gosha.OrderOwner == diver.OwnerId &&
+            Check(world.Gosha.Pats > pats && world.Gosha.Rider == diver.OwnerId &&
                 (pet.HasPosition && Vector3.Distance(pet.Position, world.Gosha.Position) < 1f ||
-                 pet.HasTarget && pet.Target == world.PetPromptAnchor(false)), "Gosha lesson follows this owner's live companion");
+                 pet.HasTarget && pet.Target == world.PetPromptAnchor(false)), "Gosha tutorial targets the companion held by this diver");
             await Wait(() => lesson.Done("Gosha"), 14);
-            world.RequestGoshaOrder(GoshaOrder.Follow);
+            world.RequestGosha(GoshaAction.Pet);
+            await Wait(() => !world.IsHoldingGosha(diver), 4);
             await ContextHidden("Gosha");
 
             var gear = ui.Context.Harpoon;

@@ -8,7 +8,7 @@ namespace Raid.Tests
         [SetUp] public void Prepare() => lesson = new FishLesson(new FishLessonTiming(), 4);
         void Frames(int count, bool held = true, bool released = false)
         {
-            for (int i = 0; i < count; ++i) lesson.Tick(.01f, held, released);
+            for (int i = 0; i < count; ++i) lesson.Tick(.02f, held, released);
         }
         void ToYellow()
         {

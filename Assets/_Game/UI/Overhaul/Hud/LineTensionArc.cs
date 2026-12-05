@@ -28,7 +28,7 @@ namespace Raid.UI
         FishLessonStage lessonStage;
         float phaseAge, lessonLight;
 
-        internal void ShowLesson(FishLessonStage phase, bool held, float dt, bool reduce)
+        internal void ShowLesson(FishLessonStage phase, bool held, float dt, bool reduce, float redDuration)
         {
             if (lessonStage != phase) phaseAge = 0;
             phaseAge += dt;
@@ -39,7 +39,7 @@ namespace Raid.UI
                 FishLessonStage.StaminaFocus => mode == Mode.Stamina && held,
                 _ => false
             };
-            float period = phase == FishLessonStage.RedFailure ? .5f : .8f;
+            float period = phase == FishLessonStage.RedFailure ? Mathf.Max(.05f, redDuration) : 1.6f;
             float target = !pulse ? 0 : reduce ? .35f : .62f * (.5f - .5f * Mathf.Cos(phaseAge * Mathf.PI * 2 / period));
             float intensity = Mathf.MoveTowards(lessonLight, target, dt * 7f);
             if (lessonStage != phase || !Mathf.Approximately(lessonLight, intensity)) SetVerticesDirty();

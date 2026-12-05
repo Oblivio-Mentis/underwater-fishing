@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Raid
 {
-    public enum GoshaMode : byte { Waiting, Swimming, Riding, Roaming, Resting, Petted, Fetching, Delivering, Chasing, Pouncing, Escaping, Cradled, Coming, Fishing, BringingFish, GoingHome }
+    public enum GoshaMode : byte { Waiting, Swimming, Riding, Roaming, Resting, Petted, Fetching, Delivering, Chasing, Pouncing, Escaping, Cradled, Fishing = 13, BringingFish, GoingHome }
     public enum GoshaBallMode : byte { Deck, Held, Flying, Carried, Tethered }
     public enum GoshaAction : byte { Pet, PickUp, Throw, WindUp, CancelWindUp }
 

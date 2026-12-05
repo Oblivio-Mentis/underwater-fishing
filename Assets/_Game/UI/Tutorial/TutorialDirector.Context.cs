@@ -27,7 +27,7 @@ namespace Raid.UI
 
             var pet = World.Gosha;
             if (pet.Active && (World.IsHoldingGosha(Player) || pet.Rider == Player.OwnerId && pet.Mode == GoshaMode.Riding ||
-                pet.OrderOwner == Player.OwnerId && (pet.Mode == GoshaMode.Coming || pet.Work != (byte)GoshaWork.None)))
+                pet.OrderOwner == Player.OwnerId && pet.Work != (byte)GoshaWork.None))
                 petInteractionUntil = Time.unscaledTime + 12;
             if (Player.IsDead) guidedLowAir = false;
             if (guidedLowAir && Player.IsInside && !Player.IsDead)
@@ -136,7 +136,7 @@ namespace Raid.UI
 
             var pet = World.Gosha;
             if (!Done("Gosha") && pet.Active && Ctx.View.goshaTamed && Time.unscaledTime < petInteractionUntil)
-                return Point("Gosha", "Гоша может сопровождать вас. «Самостоятельность» учит его ловить рыбу, а «Сборщик хлама» — приносить материалы.", pet.Position, true, 6);
+                return Point("Gosha", "Гошу можно взять на руки и погладить. «Самостоятельность» учит его ловить рыбу, а «Сборщик хлама» — приносить материалы.", pet.Position, true, 6);
 
             if (TryEquipmentHint(instruments, out var equipment)) return equipment;
             if (!Done("Depth.Navigation") && Player.IsInside && Ctx.View.highestDepth > 1 && World.CurrentDepth < Ctx.View.highestDepth)

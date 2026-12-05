@@ -6,7 +6,8 @@ using UnityEngine;
 
 namespace Raid
 {
-    public enum GoshaOrder : byte { Come, Work, Follow, Materials }
+    // These values are sent by FishNet. Retired command IDs stay unused.
+    public enum GoshaOrder : byte { Work = 1, Materials = 3 }
     public enum GoshaWork : byte { None, Fish, Materials, Balanced }
 
     internal sealed class GoshaCatch
@@ -35,7 +36,7 @@ namespace Raid
         GoshaWork work;
         DiverMotor orderDiver;
         string orderProfile;
-        bool followingOrder, clearingSeaDoor, continuous, finishing;
+        bool clearingSeaDoor, continuous, finishing;
         float caution, lastOrderAt = float.NegativeInfinity, orderEnds, pocketWait, scanAt, deliverWait, grabWait, huntStartedAt, escapedPruneAt;
 
         enum DeliverMode { Hands, Cage, Receptor }
@@ -62,7 +63,7 @@ namespace Raid
             }
         }
 
-        static bool Training(GoshaMode mode) => mode is GoshaMode.Coming or GoshaMode.Fishing or GoshaMode.BringingFish or GoshaMode.GoingHome;
+        static bool Training(GoshaMode mode) => mode is GoshaMode.Fishing or GoshaMode.BringingFish or GoshaMode.GoingHome;
         bool PetAvailableForBall => pet.Mode != GoshaMode.Cradled && !Training(pet.Mode);
 
         GoshaTask CurrentTask()
@@ -96,22 +97,7 @@ namespace Raid
             return "Гоша " + task + load + " · рыб " + s.FishDelivered + " · материалов " + s.MaterialsDelivered + " · погонь " + s.ChasesWon + "/" + (s.ChasesWon + s.ChasesLost);
         }
 
-        public string GoshaTrainingHint(DiverMotor diver)
-        {
-            if (diver == null || !Gosha.Active || View?.goshaTamed != true || !diver.IsOwner) return "";
-            var s = Gosha;
-            if (Training(s.Mode))
-            {
-                if ((GoshaWork)s.Work != GoshaWork.None) return GoshaStatus(s) + " · H — закончить";
-                return s.OrderOwner == diver.OwnerId && s.Mode == GoshaMode.Coming && followingOrder ? "Гоша сопровождает вас · J — отпустить" : "Гоша занят поручением";
-            }
-            string hint = "G — ко мне";
-            int autonomy = View?.TeamRank(SkillLine.GoshaAutonomy) ?? 0;
-            if (autonomy > 0) hint += autonomy >= 5 ? "  ·  H — на промысел" : "  ·  H — принеси рыбку";
-            if ((View?.TeamRank(SkillLine.GoshaScent) ?? 0) > 0) hint += "  ·  K — за находками";
-            hint += "  ·  J — сопровождение";
-            return hint;
-        }
+
 
         float OrderCooldown => tuning.petOrderCooldown * (1f - .4f * Mathf.Clamp01(Autonomy / 10f));
         internal float OrderRemaining() => Mathf.Max(0, lastOrderAt + OrderCooldown - Time.time);
@@ -119,31 +105,10 @@ namespace Raid
         [ServerRpc(RequireOwnership = false)]
         public void RequestGoshaOrder(GoshaOrder order, NetworkConnection sender = null)
         {
-            if (sender?.FirstObject == null) return;
+            if (sender?.FirstObject == null || order is not (GoshaOrder.Work or GoshaOrder.Materials)) return;
             var diver = sender.FirstObject.GetComponent<DiverMotor>();
             if (diver == null || diver.Owner != sender || !Alive(diver) || diver.IsTrapped || transitionRemaining > 0) return;
             if (!pet.Active || team?.goshaTamed != true) { OrderReply(sender, "Сначала подружитесь с Гошей и верните его на борт"); return; }
-            if (order == GoshaOrder.Come)
-            {
-                // A manual call ends the automatic session; a catch already in the jaws is kept and delivered first.
-                StopWork();
-                if (pet.Ball == GoshaBallMode.Carried) { OrderReply(sender, "Гоша занят мячом"); return; }
-                orderDiver = diver; orderProfile = ProgressKey(diver); followingOrder = false;
-                swimRoute.Reset(); SetMode(GoshaMode.Coming);
-                orderEnds = Time.time + tuning.petOrderTimeout;
-                OrderReply(sender, "Гоша идёт к вам"); gosha.Value = pet; return;
-            }
-            if (order == GoshaOrder.Follow)
-            {
-                if (followingOrder && orderDiver == diver) { EndOrder("Сопровождение завершено"); return; }
-                if (!RestingPet(pet.Mode) && pet.Mode != GoshaMode.GoingHome && !Training(pet.Mode)) { OrderReply(sender, "Гоша занят"); return; }
-                StopWork();
-                orderDiver = diver; orderProfile = ProgressKey(diver);
-                followingOrder = true; caution = 0; swimRoute.Reset();
-                orderEnds = Time.time + Mathf.Min(24f, tuning.petOrderTimeout);
-                SetMode(GoshaMode.Coming);
-                OrderReply(sender, "Гоша сопровождает вас"); gosha.Value = pet; return;
-            }
             if (Autonomy == 0) { OrderReply(sender, "Гоша ещё не умеет работать · откройте «Самостоятельность»"); return; }
             if (pet.Ball == GoshaBallMode.Carried || (pet.Ball == GoshaBallMode.Flying && pet.Thrower >= 0))
             { OrderReply(sender, "Гоша занят мячом"); return; }
@@ -154,7 +119,7 @@ namespace Raid
             if (remaining > 0) { OrderReply(sender, "Гоша отдыхает · ещё " + Mathf.CeilToInt(remaining) + " с"); return; }
             lastOrderAt = Time.time;
             orderDiver = diver; orderProfile = ProgressKey(diver);
-            followingOrder = false; finishing = false;
+            finishing = false;
             work = mode;
             continuous = Autonomy > 0;
             orderEnds = Time.time + tuning.petOrderTimeout * (continuous ? 6f : 2f);
@@ -201,7 +166,7 @@ namespace Raid
             huntFish = null; huntFishId = 0; huntLoot = null; huntLootId = 0; huntJunk=-1; hunt.Reset();
             denBuildTime=0;pet.DenPlacement=0;
             orderDiver = null; orderProfile = null;
-            followingOrder = false; work = GoshaWork.None; finishing = false; continuous = false; caution = 0;
+            work = GoshaWork.None; finishing = false; continuous = false; caution = 0;
             pet.OrderOwner = -1;
         }
 
@@ -239,21 +204,7 @@ namespace Raid
                 if (TravelTo(deck.Mark(0), dt)) ResumeDeck();
                 return true;
             }
-            if (pet.Mode == GoshaMode.Coming)
-            {
-                if (followingOrder)
-                {
-                    if (!Alive(orderDiver) || orderDiver.Owner == null || !orderDiver.Owner.IsActive || Time.time > orderEnds)
-                    { EndOrder("Сопровождение завершено"); return true; }
-                    var caller = orderDiver.transform.position;
-                    if ((pet.Position - caller).sqrMagnitude > 2.72f || SwimZone(pet.Position) != SwimZone(caller)) TravelTo(caller, dt);
-                    return true;
-                }
-                if (!Alive(orderDiver) || orderDiver.Owner == null || !orderDiver.Owner.IsActive || Time.time > orderEnds)
-                { EndOrder("Гоша вернулся без добычи"); return true; }
-                if (TravelTo(orderDiver.transform.position, dt)) EndOrder("Гоша рядом");
-                return true;
-            }
+
             if (work != GoshaWork.None || finishing) { TickWork(dt); return true; }
             EndOrder("Гоша вернулся");
             return true;

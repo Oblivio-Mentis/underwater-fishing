@@ -34,7 +34,7 @@ namespace Raid.UI
             long landed = tool.LastLandedCatch;
             if (landed <= 0 || seenLanding == landed) return;
             seenLanding = RememberedCatch = inventoryCatch = landed;
-            if (!Done("07")) inventoryNoticeUntil = Time.unscaledTime + 2.5f;
+            if (!Done("07")) inventoryNoticeUntil = Time.unscaledTime + 5f;
         }
 
         TutorialHint PracticeFightHint()
