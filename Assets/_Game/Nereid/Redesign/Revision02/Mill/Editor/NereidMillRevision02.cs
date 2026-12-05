@@ -66,7 +66,7 @@ namespace Raid.Nereid.Editor
                         flights[j].name="Belt flight "+(j+1);
                         Mark(flights[j].gameObject);
                     }
-                    motion.tracks[i]=new CatchMillMotion.Track{tensionDrum=Named(bed,"Take-up drum"),cleats=flights};
+                    motion.tracks[i]=new CatchMillMotion.Track{cassette=bed,tensionDrum=Named(bed,"Take-up drum"),cleats=flights};
                     HideMesh(lane.landing.parent.Find("Belt underframe"));
                 }
                 foreach(var bank in banks)

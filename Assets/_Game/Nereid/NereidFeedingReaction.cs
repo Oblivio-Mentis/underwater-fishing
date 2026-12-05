@@ -156,7 +156,7 @@ namespace Raid.Nereid
             var world=RaidWorld.Instance;
             if(world==null||world.NetworkObject==null||!world.IsClientInitialized||world.View==null)
             {if(hasSnapshot)ResetObservation();AnimateMouth();return;}
-            var route=world.FishRoute;
+            var route=world.FeedingRoute;
             if(!hasSnapshot||observedWorld!=world)
             {ResetObservation();observedWorld=world;hasSnapshot=true;Baseline(route);PresentFieryBurp(world);AnimateMouth();return;}
             if(route.sequence!=sequence)

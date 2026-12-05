@@ -14,8 +14,7 @@ namespace Raid.Factory
         void Update()
         {
             var clientWorld = RaidWorld.Instance;
-            if (visuals && visuals.processorGrinder && clientWorld && clientWorld.NetworkObject && clientWorld.IsClientInitialized &&
-                clientWorld.FishRoute.active && !clientWorld.FishRoute.feeding)
+            if (visuals && visuals.processorGrinder && visuals.IsProcessing && clientWorld && clientWorld.IsClientInitialized)
                 clientWorld.Sounds?.Loop(WorldSound.Processing, visuals.processorGrinder, 1f);
             if(visuals==null || Time.unscaledTime<nextRead)return;nextRead=Time.unscaledTime+.1f;
             var world=RaidWorld.Instance;
@@ -24,8 +23,8 @@ namespace Raid.Factory
             {
                 if(connected)visuals.StopBatch();connected=false;observedSequence=-1;return;
             }
-            connected=true;var state=world.FishRoute;
-            if(!state.active){if(state.sequence==0)observedSequence=-1;if(visuals.IsPlaying)visuals.StopBatch();return;}
+            connected=true;var state=world.FeedingRoute;
+            if(!state.active){if(state.sequence==0)observedSequence=-1;if(visuals.IsFeeding)visuals.StopBatch();return;}
             if(observedSequence==state.sequence&&observedTotal==state.total&&observedStopping==state.stopping)return;
             observedSequence=state.sequence;observedTotal=state.total;observedStopping=state.stopping;
             visuals.PlayBatch(state.feeding,state.total,state.sequence,state.elapsed);

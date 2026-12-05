@@ -18,16 +18,20 @@ namespace Raid.Nereid
             vessel=GetComponent<NereidVessel>();
         }
 
+        static void Discharge(NereidPipeRoute pipe)
+        {
+            if (pipe && pipe.destination)
+                WaterFx.Emit(WaterFxKind.MicroBubbles,pipe.destination.transform.position,pipe.destination.transform.forward,.49f);
+        }
+
         void Update()
         {
             var world=RaidWorld.Instance;
             if(!world || !world.NetworkObject || !world.IsClientInitialized || !factory)return;
-            var route=world.FishRoute;
-            if(route.active && Time.time>=nextDischarge)
+            if(Time.time>=nextDischarge)
             {
-                var pipe=route.feeding?factory.feedRoute:factory.processRoute;
-                if(pipe && pipe.destination)
-                    WaterFx.Emit(WaterFxKind.MicroBubbles,pipe.destination.transform.position,pipe.destination.transform.forward,.49f);
+                if(world.FeedingRoute.active) Discharge(factory.feedRoute);
+                if(factory.ProcessTransportActive) Discharge(factory.processRoute);
                 nextDischarge=Time.time+.31f;
             }
             if(!vessel || vessel.PresentedHoistPhase!=HoistPhase.Unloading || world.View==null ||

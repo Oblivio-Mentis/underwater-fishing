@@ -104,9 +104,9 @@ namespace Raid
                 vessel.PresentedHoistPhase==HoistPhase.Unloading ? vessel.HoistAnimation : 1f) : 0;
             PresentSalvage(deliveryProgress);
             int unloadingCount=unloading?state.HoistFishCount(world.progression):0;
-            var route=world.FishRoute;
+            var route=world.FeedingRoute;
             routeIndices.Clear();
-            if(factory!=null && route.active && factory.IsPlaying)
+            if(factory!=null && route.active && factory.IsFeeding)
                 for(int index=route.completed;index<route.total;index++)
                 {
                     long id=world.ActiveRouteId(index);
@@ -369,12 +369,14 @@ namespace Raid
 
         bool FollowRoute(long id,Swimmer fish, FishRouteState route)
         {
-            if(!routeIndices.TryGetValue(id,out int index))
+            int lane = factory ? factory.LaneForFish(id) : -1;
+            bool processing = lane >= 0;
+            if(!routeIndices.TryGetValue(id,out int index) && !processing)
             {
                 if(fish.Routing){fish.Routing=false;fish.Arriving=true;}
                 return false;
             }
-            float age=factory.Elapsed-FishFlow.LaunchAt(index);
+            float age=processing ? factory.ProcessorVisualAge(lane) : factory.Elapsed-FishFlow.LaunchAt(index);
             if(age<0)return false;
             age=Mathf.Min(Factory.FactoryVisuals.FishSeconds,age);
             if(!fish.Routing)
@@ -383,7 +385,7 @@ namespace Raid
                 fish.ExitStart=factory.transform.InverseTransformPoint(fish.Model.position);
                 fish.ExitRotation=fish.Model.rotation;
             }
-            var pose=factory.SampleTransfer(index,age,fish.ExitStart,route.feeding);
+            var pose=factory.SampleTransfer(processing ? unchecked((int)id) : index,age,fish.ExitStart,!processing,lane);
             var rotation=factory.transform.rotation*pose.Rotation;
             float caught=Mathf.SmoothStep(0,1,age/.42f);
             fish.Model.SetPositionAndRotation(factory.transform.TransformPoint(pose.Position),

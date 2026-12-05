@@ -4,11 +4,12 @@ using Raid.Factory;
 
 namespace Raid.Nereid
 {
-    /// <summary>The press drive and this return belt both read the age of the same network batch.</summary>
+    /// <summary>The shared drive coasts down while each cassette follows its own occupied slot.</summary>
     public sealed class CatchMillMotion : MonoBehaviour
     {
         [Serializable] public struct Track
         {
+            public Transform cassette;
             public Transform tensionDrum;
             public Transform[] cleats;
         }
@@ -28,15 +29,6 @@ namespace Raid.Nereid
         public float Speed {get;private set;}
         readonly float[] bankLoads=new float[2];
         Vector3[] rest;
-        bool powered;
-        int lastSeed;
-        float coastAt, coastSpeed, origin, startSpeed;
-        static float Curve(float t) => t*t*(3-2*t);
-        static float Integral(float age,float duration)
-        {
-            float t=Mathf.Clamp01(age/duration);
-            return duration*t*t*t*(1-.5f*t)+Mathf.Max(0,age-duration);
-        }
         public float BankLoad(int bank) => bankLoads[bank];
 
         void Awake()
@@ -45,50 +37,26 @@ namespace Raid.Nereid
             for(int i=0;i<rest.Length;i++)if(drawRolls[i])rest[i]=drawRolls[i].localPosition;
         }
 
-        // The server timestamp fixes run-up and tooth timing even for a late observer.
-        // A power cut keeps the inertia of the currently visible axle into the next start.
+        // Shared shafts keep their inertia when the last lane stops.
         internal void Advance()
         {
             bool running=factory && factory.IsProcessing;
-            float age=running?factory.Elapsed:0;
-            if(running)
-            {
-                if(!powered || lastSeed!=factory.BatchVisualSeed)
-                {
-                    origin=ShaftSeconds;startSpeed=Speed;
-                    lastSeed=factory.BatchVisualSeed;powered=true;
-                }
-                float ramp=Mathf.Max(.05f,runUp);
-                ShaftSeconds=origin+startSpeed*age+(1-startSpeed)*Integral(age,ramp);
-                Speed=Mathf.Lerp(startSpeed,1,Curve(Mathf.Clamp01(age/ramp)));
-            }
-            else
-            {
-                if(powered)
-                {
-                    origin=ShaftSeconds;coastAt=Time.time;coastSpeed=Speed;powered=false;
-                }
-                float coast=Mathf.Max(.05f,coastDown);
-                float elapsed=Mathf.Clamp(Time.time-coastAt,0,coast);
-                ShaftSeconds=origin+coastSpeed*(elapsed-Integral(elapsed,coast));
-                Speed=coastSpeed*(1-Curve(elapsed/coast));
-            }
-            for(int bank=0;bank<bankLoads.Length;bank++)bankLoads[bank]=running?factory.CutterLoad(bank,age):0;
+            float ramp = Mathf.Max(.05f, running ? runUp : coastDown);
+            Speed = Mathf.MoveTowards(Speed, running ? 1 : 0, Time.deltaTime / ramp);
+            ShaftSeconds += Speed * Time.deltaTime;
+            for (int bank=0;bank<bankLoads.Length;bank++)
+                bankLoads[bank]=running?factory.CutterLoad(bank):0;
         }
 
         void LateUpdate()
         {
-            if(!factory)return;
-            if(!factory.workingDrive)
-            {
-                if(factory.IsProcessing)Pose(factory.Elapsed);
-                return;
-            }
-            if(!powered && Speed<=0 && !wasMoving)return;
+            if (!factory) return;
+            if (!factory.workingDrive) Advance();
+            if (!factory.IsProcessing && Speed <= 0 && !wasMoving) return;
             Pose(ShaftSeconds);
             for(int i=0;i<drawRolls.Length && i<bankLoads.Length;i++)
                 if(drawRolls[i])drawRolls[i].localPosition=rest[i]+Vector3.up*(pressureShoeTravel*bankLoads[i]);
-            wasMoving=powered || Speed>.0001f;
+            wasMoving=Speed>.0001f;
         }
         bool wasMoving;
 
@@ -96,15 +64,18 @@ namespace Raid.Nereid
         {
             float arc = Mathf.PI * drumRadius;
             float loop = 2 * (axleSeparation + arc);
-            foreach (var track in tracks)
+            for (int lane=0;lane<tracks.Length;lane++)
             {
+                if (Application.isPlaying && factory && !factory.LaneRepaired(lane)) continue;
+                var track=tracks[lane];
+                float travel = Application.isPlaying && factory ? factory.LaneSeconds(lane) : seconds;
                 if (track.tensionDrum)
-                    track.tensionDrum.localRotation = Quaternion.AngleAxis(-seconds * beltSpeed / drumRadius * Mathf.Rad2Deg, Vector3.right);
+                    track.tensionDrum.localRotation = Quaternion.AngleAxis(-travel * beltSpeed / drumRadius * Mathf.Rad2Deg, Vector3.right);
                 for (int i = 0; i < track.cleats.Length; i++)
                 {
                     var flight = track.cleats[i];
                     if (!flight) continue;
-                    float d = Mathf.Repeat(seconds * beltSpeed + loop * i / track.cleats.Length, loop);
+                    float d = Mathf.Repeat(travel * beltSpeed + loop * i / track.cleats.Length, loop);
                     const float top = -.045f, front = .118f;
                     float y = top, z, pitch = 0;
                     if (d < axleSeparation) z = front - d;

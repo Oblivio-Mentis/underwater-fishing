@@ -153,7 +153,7 @@ namespace Raid.Nereid
 
             float eyeGain=1;
             if(networked && world.View!=null)
-                eyeGain=world.FishRoute.active && world.FishRoute.feeding ? 1.59f : world.View.gamePhase==GameCyclePhase.Feeding ? 1.29f : 1;
+                eyeGain=world.FeedingRoute.active && world.FeedingRoute.feeding ? 1.59f : world.View.gamePhase==GameCyclePhase.Feeding ? 1.29f : 1;
             block.SetFloat(EyeResponse,eyeGain+.26f*swallow+.38f*charge+.59f*release);
             block.SetVector(MantleResponse,new Vector4(inhale,meal,charge,alarmGain));
             block.SetFloat(AlarmTravel,alarm);
