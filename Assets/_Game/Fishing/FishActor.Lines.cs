@@ -368,7 +368,9 @@ namespace Raid
                 }
                 if(line.Tool.IsPulled)tug*=Mathf.Clamp(line.Tool.friendTetherTuning.towedFishingDragMultiplier,.1f,1f);
                 float acceleration = soloTow ? tuning.soloHeavyTugAcceleration : tuning.tugAcceleration;
-                line.TugSpeed = taut ? Mathf.MoveTowards(line.TugSpeed, tug, acceleration * dt) : 0;
+                // The heavy solo tow follows body separation; its animated barb can briefly swing inward.
+                bool towingBody = soloTow && !line.Spool.EscapingSlack && line.BlockedTime == 0;
+                line.TugSpeed = towingBody || taut ? Mathf.MoveTowards(line.TugSpeed, tug, acceleration * dt) : 0;
                 if (line.TugSpeed > 0 && line.Distance > tuning.captureRange)
                 {
                     var towardFish = -line.PullDirection;
