@@ -61,7 +61,7 @@ namespace Raid.UI
             {
                 // Both shown species exist in the authored shallows. Read a specimen's economic
                 // values directly without constructing a catch or writing to the shared plan.
-                if (!App.Tutorial.Done("tour.R02")) demoQuantity = 5;
+                demoQuantity = App.Tutorial.Done("tour.R02") ? App.Tutorial.ExampleQuantity : 5;
                 var fish = FindObjectsByType<FishActor>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                     .FirstOrDefault(f => f.gameObject.scene == App.Context.Player.gameObject.scene && f.depthTier == 1 && f.SpeciesId == DemoSpecies);
                 demoMaterials = fish ? new MaterialCost(fish.biomass, fish.chitin, 0, 0) : new MaterialCost(2, 0, 0, 0);
@@ -200,7 +200,7 @@ namespace Raid.UI
                 int count = Mathf.Clamp(Mathf.RoundToInt(value), 0, 25);
                 if (DemoStep("tour.R10") && count != demoQuantity)
                 {
-                    demoQuantity = count;
+                    App.Tutorial.ExampleQuantity = demoQuantity = count;
                     App.Tutorial.StationAction("tour.R10");
                 }
                 quantitySlider.SetValueWithoutNotify(demoQuantity);

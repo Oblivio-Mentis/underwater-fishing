@@ -36,7 +36,7 @@ namespace Raid
                 LearnTutorial(diver,pad.Sea ? "practice.flood" : "practice.drain");
                 LearnTutorial(diver,"practice.pad");
             }
-            else if (state.Phase is AirlockPhase.ClosingInner or AirlockPhase.ClosingOuter &&
+            else if ((state.Phase==AirlockPhase.ClosingInner && pad.Sea || state.Phase==AirlockPhase.ClosingOuter && !pad.Sea) &&
                 chamber.CrewBlockingDoor(diver,state.Phase==AirlockPhase.ClosingOuter) &&
                 TutorialPlayer(sender)?.tutorialSteps.Contains("practice.blocked")==false)
             {

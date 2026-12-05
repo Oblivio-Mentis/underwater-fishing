@@ -110,8 +110,10 @@ namespace Raid
                 {
                     progress.tutorialCampaignId = Guid.NewGuid().ToString("N");
                     progress.shipOnboardingReleased = progress.firstFeedingClockStarted = progress.migratedOnboarding = true;
+                    if (progress.players==null) throw new InvalidDataException("Missing crew in schema 12.");
                     foreach (var member in progress.players)
                     {
+                        if (member==null) throw new InvalidDataException("Missing crew member in schema 12.");
                         member.tutorialSteps = new System.Collections.Generic.List<string>();
                         member.optionalTutorial = true;
                     }

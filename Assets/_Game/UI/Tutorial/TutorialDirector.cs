@@ -102,6 +102,7 @@ namespace Raid.UI
                 return World && World.LocalProgress?.tutorialSteps?.Contains(id)==true;
             return profile.Done(id);
         }
+        internal int ExampleQuantity { get => profile.ExampleQuantity; set => profile.RememberExample(value); }
         long RememberedCatch { get => profile.LastCatch; set => profile.RememberCatch(value); }
         long RememberedCargo { get => profile.LastCargo; set => profile.RememberCargo(value); }
         void Complete(string id)

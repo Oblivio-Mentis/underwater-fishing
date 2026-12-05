@@ -321,7 +321,13 @@ namespace Raid.Nereid
             bool approach=s.Phase==AirlockPhase.OnboardingLocked && diver && !diver.IsDead && diver.IsInside &&
                 (diver.transform.position-onboardingLabel.transform.position).sqrMagnitude<23f;
             if(approach && UI.UiRoot.Instance && UI.UiRoot.Instance.font && onboardingLabel.font!=UI.UiRoot.Instance.font)
+            {
                 onboardingLabel.font=UI.UiRoot.Instance.font;
+                var lettering=onboardingLabel.fontMaterial;
+                lettering.EnableKeyword("GLOW_ON");
+                lettering.SetColor(ShaderUtilities.ID_GlowColor,new Color(.87f,.95f,1f,.35f));
+                lettering.SetFloat(ShaderUtilities.ID_GlowOuter,.13f);
+            }
             onboardingLabel.alpha=Mathf.MoveTowards(onboardingLabel.alpha,approach?1:0,Time.unscaledDeltaTime*3.5f);
             if (w.IsClientInitialized)
             {

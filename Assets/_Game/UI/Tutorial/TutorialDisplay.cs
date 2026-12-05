@@ -134,7 +134,7 @@ namespace Raid.UI
             if (shown.Id == null) return;
             bool critical = Urgent(shown.Id);
             group.alpha = critical ? 1 : Mathf.MoveTowards(group.alpha, 1, step);
-            if (VisibleId != null) VisibleTime += dt;
+            if (group.alpha >= .999f) VisibleTime += dt;
             bool textChanged = inline.Update(shown.Text);
             var safe = Screen.safeArea;
             Vector2 min = ScreenToCanvas(area, safe.min);
