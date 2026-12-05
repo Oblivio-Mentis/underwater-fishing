@@ -866,7 +866,11 @@ namespace Raid
         static float Safe(float value, float fallback, float minimum, float maximum) => Mathf.Clamp(Finite(value) ? value : fallback, minimum, maximum);
 
         private void OnFishChanged(NetworkObject previous, NetworkObject next, bool asServer)
-            => _fish = next == null ? null : next.GetComponent<FishActor>();
+        {
+            // The host also receives its own client callbacks, possibly after a close-range catch.
+            if (asServer || !IsServerInitialized)
+                _fish = next == null ? null : next.GetComponent<FishActor>();
+        }
 
         private void OnGUI()
         {

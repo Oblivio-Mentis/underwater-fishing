@@ -40,6 +40,7 @@ namespace Raid
 
         public FishFightBrain FightBrain => fight;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal float RecoveryTowTravel {get; private set;}
         internal int GripTugSamples {get;private set;}
         internal float GripBaselineSpeed {get;private set;}
         internal float GripTargetSpeed {get;private set;}
@@ -282,6 +283,9 @@ namespace Raid
                 {
                     line.SlackRecovered = false;
                     line.ReturnTugTime = .42f;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    RecoveryTowTravel = 0;
+#endif
                     state.TugSequence++;
                     ThreatDirector.ReportStruggle(transform.position);
                 }
@@ -376,7 +380,13 @@ namespace Raid
                     float verticalLimit = Mathf.Max(0, motor.tuning.verticalSpeed) * dt;
                     tugMotion.y = Mathf.Clamp(tugMotion.y, -verticalLimit, verticalLimit);
                     // Sweep the controller while exempting forced ascent from the swimmer's own ascent penalty.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    Vector3 beforeTug=motor.transform.position;
+#endif
                     motor.ApplyTetherMotion(tugMotion);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    if (line.ReturnTugTime>0) RecoveryTowTravel+=Vector3.Dot(motor.transform.position-beforeTug,towardFish);
+#endif
                 }
             }
 

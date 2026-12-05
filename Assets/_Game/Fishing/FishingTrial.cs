@@ -592,6 +592,8 @@ namespace Raid
             yield return Hook(fish,false,6f);
             Require(host.LineTension==0 && host.FishingSlack<.02f,"Impact did not start taut with zero load.");
             helper.Motor.Teleport(host.transform.position + host.transform.right * 2f);
+            yield return Wait(()=>FindObjectsByType<HarpoonShotFx>().Any(fx=>fx.HasConfirmedAttachment &&
+                fx.VerifiedOwner==host.OwnerId && fx.VerifiedFrames>=2),2,"Owned bolt did not reach the fish.");
             yield return Shot("taut.png");
             int sequence=fish.TugSequence;
             float peakSlack = 0;
@@ -612,6 +614,8 @@ namespace Raid
             yield return Wait(()=>fish.TugSequence>sequence && fish.Surging && host.FishingSlack<.05f,4,
                 "Fish did not surge when slack ran out.");
             yield return Wait(()=>host.LineTension>0 && fish.TugStrength>0,1,"Recovery surge did not load the cable.");
+            yield return Wait(()=>fish.RecoveryTowTravel>.03f,1,"Recovery surge failed to move the diver.");
+            Check($"Recovery tug moved the diver {fish.RecoveryTowTravel:F3} m toward the fish before sampling.");
             yield return Wait(()=> ReadClient() is { } view && view.anchorOwner==host.OwnerId &&
                 view.peakFishingSlack>.04f && view.peakCableBow>.03f,5,"Remote did not display the bowed cable.");
             Check($"Remote measured {ReadClient().peakFishingSlack:F2} m of slack and {ReadClient().peakCableBow:F2} m of cable bow.");
@@ -836,6 +840,8 @@ namespace Raid
             Vector3 anchor=host.FishingAnchor;
             Vector3 startDirection=camera.transform.forward;
             float maxYaw=0, maxBodyDrift=0, maxDetachedEyeOffset=0;
+            Vector3 currentTravel=Vector3.zero;
+            double previousFixed=Time.fixedTimeAsDouble;
             float start=Time.unscaledTime;
             while(Time.unscaledTime-start<1.25f)
             {
@@ -845,14 +851,17 @@ namespace Raid
                 yield return frame;
                 maxYaw=Mathf.Max(maxYaw,Vector3.Angle(Vector3.ProjectOnPlane(startDirection,Vector3.up),
                     Vector3.ProjectOnPlane(camera.transform.forward,Vector3.up)));
-                maxBodyDrift=Mathf.Max(maxBodyDrift,Vector3.Distance(anchor,host.FishingAnchor));
+                var fixedNow=Time.fixedTimeAsDouble;
+                currentTravel+=host.Motor.AmbientCurrentAt(host.transform.position,world.CurrentDepth!=1)*(float)(fixedNow-previousFixed);
+                previousFixed=fixedNow;
+                maxBodyDrift=Mathf.Max(maxBodyDrift,Vector3.Distance(anchor+currentTravel,host.FishingAnchor));
                 maxDetachedEyeOffset=Mathf.Max(maxDetachedEyeOffset,Vector3.Distance(camera.transform.position,host.FishingAnchor));
             }
             Require(!arc.isActiveAndEnabled, "The tension arc remained visible after detachment.");
             yield return Shot("catch-line-detached.png");
             Check("The HUD arc appeared on attachment and cleared on release.");
             string measured=$"line tension {peakTension:F2}; eye offset while hooked {peakEyeOffset:F3} m; "+
-                $"after detach {maxDetachedEyeOffset:F3} m; body drift {maxBodyDrift:F3} m; camera swept {maxYaw:F0}°.";
+                $"after detach {maxDetachedEyeOffset:F3} m; body drift relative to the current {maxBodyDrift:F3} m; camera swept {maxYaw:F0}°.";
             Check(measured);
             Require(maxYaw>110f && maxBodyDrift<.04f && peakEyeOffset<.09f && maxDetachedEyeOffset<.06f,
                 "Camera did not stay at the diver's head across the break: "+measured);

@@ -103,9 +103,12 @@ namespace Raid
         internal bool StageOppositeFlanksForReplay(HarpoonTool carrier,HarpoonTool support)
         {
             Vector3 centre=transform.position;
-            foreach(var inward in new[]{Vector3.forward,Vector3.back,Vector3.right,Vector3.left})
+            Physics.SyncTransforms();
+            foreach (float height in new[]{0f,.18f,-.18f,.4f,-.4f})
+            for (int angle=0; angle<360; angle+=30)
             {
-                var ray=new Ray(centre-inward*8+Vector3.up*.05f,inward);
+                Vector3 inward=Quaternion.Euler(0,angle,0)*Vector3.forward;
+                var ray=new Ray(centre-inward*8+Vector3.up*height,inward);
                 float nearest=14f;
                 Vector3 hand=default;
                 foreach(var surface in _colliders)
