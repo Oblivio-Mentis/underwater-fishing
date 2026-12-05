@@ -50,8 +50,8 @@ namespace Raid.UI
                 var binding = previous;
                 binding.overridePath = "<Keyboard>/" + key.ToLowerInvariant();
                 fire.ApplyBindingOverride(0, binding);
-                await Wait(() => ui.Tutorial.VisibleId == "05" && caption.text.Contains(key), 3);
-                Check(fire.bindings[0].effectivePath == binding.overridePath && caption.text.Contains(key),
+                await Wait(() => ui.Tutorial.VisibleId == "05" && ui.Tutorial.ReviewKey(key), 3);
+                Check(fire.bindings[0].effectivePath == binding.overridePath && ui.Tutorial.ReviewKey(key),
                     $"live tension HUD displays the active override {key}: {caption.text}");
                 Photo("rebound-tension");
             }

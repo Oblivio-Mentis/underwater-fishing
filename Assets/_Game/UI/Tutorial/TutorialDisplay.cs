@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,14 +14,31 @@ namespace Raid.UI
         readonly TMP_Text caption;
         readonly Material captionMaterial;
         readonly TutorialConfig config;
+        readonly TutorialHighlights highlights = new();
+        readonly TutorialInlineKeys inline;
+        readonly TutorialFocus focus;
+        float lastWidth = -1, textHeight;
+        internal float PromptOffset => !string.IsNullOrEmpty(shown.Text) ? (textHeight+10)*group.alpha : 0;
+        internal void StationHighlights(List<Transform> targets) => highlights.Stations(targets);
+
+        internal void FilterControlHints(ref HudHint hint)
+        {
+            if (group.alpha < .45f) return;
+            bool first = inline.Describes(hint.first,hint.inputAction,hint);
+            if (inline.Describes(hint.second,null,hint)) hint.second=default;
+            if (inline.Describes(hint.third,null,hint)) hint.third=default;
+            if (first) { hint.first=default; hint.inputAction=null; }
+        }
         TutorialHint shown;
         bool positioned;
         Vector2 velocity;
         float headingSpeed;
-        internal string VisibleId => group.alpha >= .75f ? shown.Id : null;
+        internal string VisibleId => group.alpha >= .999f ? shown.Id : null;
         internal float VisibleTime { get; private set; }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         internal RectTransform ReviewArrow => arrow;
+        internal RectTransform ReviewCaption => caption.rectTransform;
+        internal bool ReviewKey(string name) => inline.ShowsKey(name);
 #endif
 
         internal TutorialDisplay(Canvas canvas, TutorialConfig config)
@@ -32,6 +50,9 @@ namespace Raid.UI
             group = area.gameObject.AddComponent<CanvasGroup>();
             group.interactable = group.blocksRaycasts = false;
             group.alpha = 0;
+            focus = UiKit.Node(area,"Фокус прибора").gameObject.AddComponent<TutorialFocus>();
+            UiKit.Fill(focus.rectTransform);
+            focus.raycastTarget = false;
             arrow = UiKit.Node(area, "Направление");
             UiKit.Place(arrow, Vector2.one * .5f, Vector2.one * .5f, Vector2.zero, Vector2.one * config.arrowSize);
             chevron = arrow.gameObject.AddComponent<TutorialChevron>();
@@ -39,7 +60,8 @@ namespace Raid.UI
             caption = UiKit.Label(area, "Подсказка", "", config.textSize, Color.white);
             caption.alignment = TextAlignmentOptions.Center;
             caption.fontSizeMin = Mathf.Min(config.textSize, 17);
-            caption.richText = false;
+            caption.richText = true;
+            inline = new TutorialInlineKeys(caption);
             caption.raycastTarget = false;
             captionMaterial = new Material(caption.fontSharedMaterial);
             captionMaterial.EnableKeyword("UNDERLAY_ON");
@@ -53,6 +75,8 @@ namespace Raid.UI
         internal void Hide()
         {
             group.alpha = 0;
+            highlights.Clear();
+            focus.Clear();
             shown = default;
             VisibleTime = 0;
             positioned = false;
@@ -93,7 +117,10 @@ namespace Raid.UI
             float step = dt / Mathf.Max(.05f, config.fadeSeconds);
             if (desired.Id != shown.Id)
             {
-                group.alpha = Mathf.MoveTowards(group.alpha, 0, step);
+                bool urgent = desired.Id is "fish.lesson.yellow" or "fish.lesson.red" or "fish.lesson.lost";
+                group.alpha = urgent ? 0 : Mathf.MoveTowards(group.alpha, 0, step);
+                highlights.Draw(default,0);
+                focus.Present(null,null,reducedMotion);
                 VisibleTime = 0;
                 if (group.alpha > 0) return;
                 positioned = false;
@@ -102,9 +129,10 @@ namespace Raid.UI
             }
             shown = desired;
             if (shown.Id == null) return;
-            group.alpha = Mathf.MoveTowards(group.alpha, 1, step);
+            bool critical = shown.Id is "fish.lesson.yellow" or "fish.lesson.red" or "fish.lesson.lost";
+            group.alpha = critical ? 1 : Mathf.MoveTowards(group.alpha, 1, step);
             if (VisibleId != null) VisibleTime += dt;
-            UiKit.Set(caption, shown.Text);
+            bool textChanged = inline.Update(shown.Text);
             var safe = Screen.safeArea;
             Vector2 min = ScreenToCanvas(area, safe.min);
             Vector2 max = ScreenToCanvas(area, safe.max);
@@ -113,8 +141,22 @@ namespace Raid.UI
             float inset = Mathf.Min(config.edgeInset, Mathf.Min(half.x, half.y) * .28f);
             Vector2 bounds = Vector2.Max(Vector2.one * 8, half - Vector2.one * inset);
             var textRect = caption.rectTransform;
-            UiKit.Place(textRect, Vector2.one * .5f, Vector2.one * .5f,
-                new Vector2(centre.x, centre.y - half.y * .55f), new Vector2(Mathf.Min(740, half.x * 1.65f), 72));
+            float width=Mathf.Min(740,half.x*1.78f);
+            bool resized=lastWidth!=width;
+            if (resized || textChanged)
+            {
+                textHeight=Mathf.Max(30,Mathf.Ceil(caption.GetPreferredValues(caption.text,width,Mathf.Infinity).y)+7);
+                lastWidth=width;
+            }
+            UiKit.Place(textRect, Vector2.one * .5f, new Vector2(.5f,1),
+                new Vector2(centre.x, centre.y + half.y * .4f), new Vector2(width,textHeight));
+            if (textChanged || resized || caption.havePropertiesChanged) inline.Place();
+            float cycle = Mathf.Cos(Time.unscaledTime * 2 * Mathf.PI / Mathf.Max(.5f,config.pulseSeconds));
+            float pulse = reducedMotion ? .3f : .5f - .5f*cycle;
+            highlights.Draw(shown,pulse);
+            bool hudStep = shown.Id.Length == 3 && shown.Id[0]=='H' && shown.Id[1]=='0' && shown.Id[2] is >= '1' and <= '5';
+            focus.Present(hudStep ? shown.Target as RectTransform : null,shown.FocusEnd,reducedMotion);
+            arrow.localScale = Vector3.one * (reducedMotion ? 1f : 1f + .16f*pulse);
             bool hasArrow = Project(shown, eye, out var pixel, out bool behind);
             if (arrow.gameObject.activeSelf != hasArrow) arrow.gameObject.SetActive(hasArrow);
             if (!hasArrow) return;
@@ -146,7 +188,12 @@ namespace Raid.UI
             c.a = reducedMotion ? .96f : .89f + .1f * Mathf.Cos(Time.unscaledTime * 2 * Mathf.PI / Mathf.Max(.5f,config.pulseSeconds));
             chevron.canvasRenderer.SetAlpha(c.a);
         }
-        internal void Dispose() => Object.Destroy(captionMaterial);
+        internal void Dispose()
+        {
+            highlights.Dispose();
+            Object.Destroy(captionMaterial);
+            if (area) Object.Destroy(area.gameObject);
+        }
     }
 
     // Concentric tapered chevrons give the small white marker a soft halo at any UI scale.

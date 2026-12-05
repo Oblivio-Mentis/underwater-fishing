@@ -49,7 +49,7 @@ Shader "RAID/UI/Interaction Outline"
                 float2 m=_Point.xy;
                 float2 delta=abs(p-m);
                 float marker=abs(max(delta.x,delta.y)-4.6);
-                float markAlpha=smoothstep(0,.35,a);
+                float markAlpha=smoothstep(0,.35,a)*(1-_State.w);
                 ink=max(ink,max(stroke(marker,.70,aa),stroke(length(p-m),1.25,aa)*_Point.w)*markAlpha);
                 halo=max(halo,exp2(-marker*marker*.23)*.16*markAlpha);
                 bool fromRight=m.x>w;

@@ -7,7 +7,37 @@ namespace Raid.UI
         Vector2 layoutMin,layoutMax;
         Rect lastSafe;
         CanvasGroup cycleOpacity;
-        float pauseOpacity=1f;
+        float pauseOpacity=1f, tutorialCycleOpacity=1f;
+        CanvasGroup vitalOpacity;
+        bool limited, tourVitals, tourFeeding;
+
+        void TutorialVisibility()
+        {
+            var tutorial = UiRoot.Instance.Tutorial;
+            limited = tutorial && tutorial.ConcealInstruments;
+            tourVitals = !limited || tutorial.ShowTourVitals;
+            tourFeeding = !limited || tutorial.ShowTourFeeding;
+            if (limited)
+            {
+                Active(navigation, false);
+                crewGroup.alpha = 0;
+                Active(pressureRow, false);
+            }
+            if (!vitalOpacity && !vitals.TryGetComponent(out vitalOpacity))
+                vitalOpacity = vitals.gameObject.AddComponent<CanvasGroup>();
+            if (!tourVitals) vitalOpacity.alpha = 0;
+            if (!tourFeeding) tutorialCycleOpacity = 0;
+            AnimateTourGroups();
+        }
+
+        void AnimateTourGroups()
+        {
+            if (!vitalOpacity) return;
+            float amount = Time.unscaledDeltaTime * 4;
+            vitalOpacity.alpha = Mathf.MoveTowards(vitalOpacity.alpha,tourVitals ? 1 : 0,amount);
+            tutorialCycleOpacity = Mathf.MoveTowards(tutorialCycleOpacity,tourFeeding ? 1 : 0,amount);
+            ApplyCycleOpacity();
+        }
 
         internal void SetCyclePauseOpacity(float opacity)
         {
@@ -17,7 +47,7 @@ namespace Raid.UI
 
         void ApplyCycleOpacity()
         {
-            if(cycleOpacity)cycleOpacity.alpha=pauseOpacity;
+            if(cycleOpacity)cycleOpacity.alpha=pauseOpacity*tutorialCycleOpacity;
         }
 
         void PlaceInstruments()

@@ -54,7 +54,7 @@ namespace Raid.UI
             return this;
         }
         public bool Empty => string.IsNullOrEmpty(first.label) && string.IsNullOrEmpty(second.label) &&
-            string.IsNullOrEmpty(third.label) && string.IsNullOrEmpty(note);
+            string.IsNullOrEmpty(third.label) && string.IsNullOrEmpty(note) && progress <= 0;
         public HudHint(Mark symbol, HudBinding first = default, HudBinding second = default, HudBinding third = default, string note = null) : this()
         { this.symbol = symbol; this.first = first; this.second = second; this.third = third; this.note = note; }
     }
@@ -70,6 +70,7 @@ namespace Raid.UI
         public RectTransform[] rows;
         Canvas canvas;
 
+        float offset, goalOffset;
         readonly float[] keyWidths = new float[3];
 
         public void Initialize()
@@ -83,7 +84,7 @@ namespace Raid.UI
             note.alignment = TextAlignmentOptions.MidlineLeft;
         }
 
-        internal void Show(HudHint hint, bool visible)
+        internal void Show(HudHint hint, bool visible, float afterSpatial = 0)
         {
             visible &= !hint.Empty;
             Active(this, visible);
@@ -136,11 +137,17 @@ namespace Raid.UI
                 top += 8;
             }
 
-            // Both the legacy cargo card and the dive chart can occupy the lower right.
-            float bottom = Mathf.Max(32, Mathf.Max(TopOf(App.hud.cargoPanel), TopOf(App.hud.instruments.navigation)));
-            float heightTotal = Mathf.Max(47, top + 7);
-            bottom = Mathf.Clamp(bottom, 0, Mathf.Max(0, safe.rect.height - heightTotal * scale - 8));
-            UiKit.Place(Root, Vector2.right, Vector2.right, new Vector2(-24, bottom), new Vector2(width, heightTotal));
+            float heightTotal = Mathf.Max(30, top + 7);
+            goalOffset = afterSpatial;
+            UiKit.Place(Root,new Vector2(.5f,.7f),new Vector2(.5f,1),
+                new Vector2(0,-offset),new Vector2(width,heightTotal));
+        }
+
+        void LateUpdate()
+        {
+            float target = goalOffset + (App.Tutorial ? App.Tutorial.PromptOffset : 0f);
+            offset = Mathf.Lerp(offset,target,1 - Mathf.Exp(-Time.unscaledDeltaTime*18));
+            Root.anchoredPosition = new Vector2(0,-offset);
         }
 
         static float FitText(TMP_Text text, float x, float y, float width, float minimumHeight)
@@ -150,13 +157,6 @@ namespace Raid.UI
             float height = Mathf.Max(minimumHeight, Mathf.Ceil(text.preferredHeight) + 4);
             rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
             return height;
-        }
-
-        float TopOf(RectTransform panel)
-        {
-            if (!panel || !panel.gameObject.activeInHierarchy) return 0;
-            var top = panel.TransformPoint(new Vector3(0, panel.rect.yMax, 0));
-            return safe.InverseTransformPoint(top).y - safe.rect.yMin + 22;
         }
 
         internal static float ReadableScale(Canvas canvas) => Mathf.Clamp(.76f / Mathf.Max(.1f, canvas.scaleFactor), 1, 1.75f);

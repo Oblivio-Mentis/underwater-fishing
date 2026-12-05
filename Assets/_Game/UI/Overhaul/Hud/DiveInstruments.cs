@@ -52,6 +52,7 @@ namespace Raid.UI
         void LateUpdate()
         {
             PlaceInstruments();
+            AnimateTourGroups();
             if (vitalsOwner && vitals.gameObject.activeInHierarchy)
             {
                 float dt=Time.unscaledDeltaTime;
@@ -90,6 +91,7 @@ namespace Raid.UI
             RefreshHotbar(context, local, diver);
             RefreshCycle(context, diver);
             RefreshRadar(context, diver, unobstructed);
+            TutorialVisibility();
         }
 
         void RefreshCrew(UiContext context, DiverMotor local)

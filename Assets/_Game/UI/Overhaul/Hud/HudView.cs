@@ -17,7 +17,8 @@ namespace Raid.UI
         public TMP_Text cargoCount, cargoPhase, scanMarker;
         public Image cargoBar, cageHold;
         InteractionPrompt spatial;
-        internal bool SpatialCargoHold => spatial && spatial.ShowsCargo;
+        bool centeredCargoHold;
+        internal bool SpatialCargoHold => centeredCargoHold || (spatial && spatial.ShowsCargo);
         internal bool ShowsActionOn(Transform target) => spatial && spatial.ShowsActionOn(target);
         int lastSlot = -1;
         bool lastInside;
@@ -67,6 +68,7 @@ namespace Raid.UI
             }
             RefreshPrompt(context, monitor);
             instruments.Refresh(context, oxygenFraction, !cargoPanel.gameObject.activeSelf);
+            if (App.Tutorial && App.Tutorial.ConcealInstruments) Active(cargoPanel, false);
             warnings.Refresh(context, oxygenFraction);
             RefreshEvents(context);
         }
@@ -74,8 +76,36 @@ namespace Raid.UI
         internal void RefreshPrompt(UiContext context, ShipConsole monitor)
         {
             var hint = context.Player.IsDead ? default : monitor ? UiText.MonitorActions(monitor) : UiText.ContextAction(context);
-            spatial.Present(hint);
-            prompts.Show(hint, !hint.spatial && !spatial.gameObject.activeSelf && !monitor && !UiInputGate.Modal && (!hint.idle || Time.unscaledTime < idleUntil));
+            bool hadSpatial = hint.spatial;
+            if (App.Tutorial) App.Tutorial.FilterControlHints(ref hint);
+            float afterSpatial = 0;
+            centeredCargoHold=false;
+            bool hasRow = hint.first.label!=null || hint.second.label!=null || hint.third.label!=null;
+            if (hadSpatial && (hasRow || hint.note!=null))
+            {
+                spatial.Present(hint);
+                if (spatial.gameObject.activeSelf)
+                {
+                    afterSpatial = spatial.OccupiedHeight;
+                    // The physical prompt presents the first available control or its lock reason.
+                    if (hint.first.label!=null) hint.first=default;
+                    else if (hint.second.label!=null) hint.second=default;
+                    else if (hint.third.label!=null) hint.third=default;
+                    else hint.note=null;
+                    hint.progress=0;
+                }
+            }
+            else
+            {
+                if (hadSpatial) spatial.Clear(); else spatial.Present(default);
+                if (hint.cargoProgress)
+                {
+                    hint.progress=App.CargoHoldProgress;
+                    centeredCargoHold=App.CanPresentInteraction;
+                }
+            }
+            prompts.Show(hint, !monitor && !UiInputGate.Modal && (!hint.idle || Time.unscaledTime < idleUntil) &&
+                (!hadSpatial || App.CanPresentInteraction) && (hadSpatial || !spatial.gameObject.activeSelf), afterSpatial);
             Active(reticle, !context.Player.IsDead && !UiInputGate.Modal);
             reticle.ContextColor = hint.caution ? UiTheme.Amber : context.AimedConsole != null || context.AimedFish != null ? UiTheme.Cyan : UiTheme.Text;
         }
