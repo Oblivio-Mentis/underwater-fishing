@@ -59,6 +59,7 @@ namespace Raid
                 if(progress>=SoloEscapeSeconds)
                 {
                     ThreatDirector.Instance?.BreakSoloGrip(motor);
+                    if (!motor.CanBreakRaidGrip) RaidWorld.Instance?.LearnTutorial(motor,"Rescue.Self");
                     progress=0;
                     target=null;
                     heldAt=float.NegativeInfinity;
@@ -81,6 +82,7 @@ namespace Raid
             {
                 var chest=nearest.transform.position+Vector3.up*.38f;
                 nearest.Rescue();
+                RaidWorld.Instance?.LearnTutorial(motor,"Rescue.Crew");
                 RescueShown(chest,chest-(transform.position+Vector3.up*.38f));
                 progress=0; target=null;
             }

@@ -25,7 +25,11 @@ namespace Raid
         internal int ShieldDefenses => shieldDefenses.Value;
         internal int PredatorRescues => predatorRescues.Value;
         internal void ConfirmShieldDefense() => shieldDefenses.Value++;
-        internal void ConfirmPredatorRescue() => predatorRescues.Value++;
+        internal void ConfirmPredatorRescue()
+        {
+            predatorRescues.Value++;
+            RaidWorld.Instance?.LearnTutorial(Motor,"Rescue.Predator");
+        }
         public bool HasDefenseLine => defenseHook.Value>0;
 
         internal bool TryHookedDefense(out ThreatDirector.AttackerSnapshot target)

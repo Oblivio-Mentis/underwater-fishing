@@ -13,26 +13,43 @@ namespace Raid.UI
             public string[] learned = Array.Empty<string>();
             public long lastCatch, lastCargo;
         }
-        readonly string key;
+        readonly string key, preferenceKey;
         readonly HashSet<string> learned = new(StringComparer.Ordinal);
         bool dirty;
         public bool Enabled { get; private set; }
         public long LastCatch { get; private set; }
         public long LastCargo { get; private set; }
-        public TutorialProfile(string identity)
+        public TutorialProfile(string identity,string campaign=null)
         {
-            key = "RAID.Tutorial.v1." + identity;
+            preferenceKey = "RAID.Tutorial.v1." + identity;
+            key = string.IsNullOrEmpty(campaign) ? preferenceKey : preferenceKey + "." + campaign;
             Record record = null;
             try { if (PlayerPrefs.HasKey(key)) record = JsonUtility.FromJson<Record>(PlayerPrefs.GetString(key)); }
             catch (ArgumentException) { Debug.LogWarning("Cannot read saved tutorial progress."); }
             Enabled = record?.enabled ?? true;
+            if (key!=preferenceKey && PlayerPrefs.HasKey(preferenceKey))
+            {
+                try { Enabled = JsonUtility.FromJson<Record>(PlayerPrefs.GetString(preferenceKey))?.enabled ?? true; }
+                catch (ArgumentException) { }
+            }
             LastCatch = record?.lastCatch ?? 0;
             LastCargo = record?.lastCargo ?? 0;
             if (record?.learned != null) learned.UnionWith(record.learned);
         }
         public bool Done(string id) => learned.Contains(id);
         public void Complete(string id) { dirty |= learned.Add(id); }
-        public void SetEnabled(bool value) { if (Enabled != value) { Enabled = value; dirty = true; Flush(); } }
+        public void SetEnabled(bool value)
+        {
+            if (Enabled==value) return;
+            Enabled=value;
+            if (key!=preferenceKey)
+            {
+                var defaults=new TutorialProfile(preferenceKey.Substring("RAID.Tutorial.v1.".Length));
+                defaults.SetEnabled(value);
+            }
+            dirty=true;
+            Flush();
+        }
         public void RememberCatch(long id) { dirty |= LastCatch != id; LastCatch = id; }
         public void RememberCargo(long id) { dirty |= LastCargo != id; LastCargo = id; }
         public void Clear() { learned.Clear(); LastCatch = LastCargo = 0; dirty = true; Flush(); }

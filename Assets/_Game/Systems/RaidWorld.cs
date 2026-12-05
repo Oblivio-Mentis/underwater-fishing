@@ -99,6 +99,7 @@ namespace Raid
         {
             publishedDepth.Value=0;
             crewProfiles.Clear();
+            tutorialGuests.Clear();
             ServerManager.OnRemoteConnectionState+=UnbindProfile;
             catchOwners.Clear();
             looseFishMotion.Clear();
@@ -107,7 +108,6 @@ namespace Raid
             ResetKrakenBreath();
             ResetCrabs();
             ResetFishRoute();
-            ResetAirlock();
             message.Value="Depth 1: catch fish and deliver cargo";
             saveFailed=false;
             travelDisplay.Value=0; stockLossDisplay.Value=0;
@@ -127,6 +127,7 @@ namespace Raid
             bool restarted = false;
             if (startupCampaign != null) team = startupCampaign.Progress;
             else team = LoadImplicitCampaign(out restarted);
+            ResetAirlock();
             bool seeded=StartWorld();
             pendingDepth=team.expeditionDepth;
             feedingRandom=MarineSpawn.NewStream(271828);
@@ -207,7 +208,7 @@ namespace Raid
                 Destroy(Sounds.gameObject);
                 Sounds = null;
             }
-            ClearVendingAim();ClearRackParcelViews();StopTechPresentation();StopCrabViews();StopDroppedViews();HideGosha();snapshot.OnChange-=OnSnapshot; UnwatchWorldSeed(); interact?.Dispose(); interact=null; localDiver=null; LocalProgress=null;
+            ClearVendingAim();ClearRackParcelViews();StopTechPresentation();StopCrabViews();StopDroppedViews();HideGosha();snapshot.OnChange-=OnSnapshot; UnwatchWorldSeed(); interact?.Dispose(); interact=null; localDiver=null; LocalProgress=null; TutorialProfileReceived=false;
         }
         private void OnSnapshot(string oldValue,string newValue,bool server)
         {
@@ -379,6 +380,8 @@ namespace Raid
                 WorldAction.SendFeedingDraft=>CatchDestination.Feed,
                 _=>null
             };
+            if(!team.shipOnboardingReleased && action is (WorldAction.DiveOne or WorldAction.DiveTwo))
+            {Respond(sender,requestId,false,"onboarding");return;}
             if(HasFishDispatch && action is (WorldAction.DiveOne or WorldAction.DiveTwo))
             {Respond(sender,requestId,false,"route_busy");return;}
             if(dispatch && (!factory || id==0 || !dispatchDestination.HasValue || id!=SelectionQuote(dispatchDestination.Value)))
@@ -424,6 +427,9 @@ namespace Raid
             if(success)
             {
                 diver.ConfirmInteraction();
+                if(action == WorldAction.SendProcessingDraft) LearnTutorial(diver,"practice.process");
+                if(action == WorldAction.SendFeedingDraft) LearnTutorial(diver,"practice.feed");
+                if(action == WorldAction.Hoist) LearnTutorial(diver,"practice.dispatch");
                 if(switchKind.HasValue) ShowDispatchPress(switchKind.Value,sender.ClientId);
                 Publish();
                 if (!dispatch && action is not (WorldAction.Process or WorldAction.Feed or WorldAction.HoldFish or
@@ -467,7 +473,7 @@ namespace Raid
         {
             if(!IsServerInitialized || transitionRemaining>0 || team.hoistPhase!=HoistPhase.Loading)return 0;
             int moved=tool.LoadAllFish(team,progression,SaveTransaction);
-            if(moved>0)Publish();
+            if(moved>0){ LearnTutorial(tool.GetComponent<DiverMotor>(),"practice.cage"); Publish(); }
             return moved;
         }
 
@@ -478,6 +484,7 @@ namespace Raid
             {
                 if(!tool.PlaceSelectedCatch(team,progression,id))return false;
                 catchOwners.Remove(id);
+                LearnTutorial(tool.GetComponent<DiverMotor>(),"practice.cage");
             }
             else if(kind!=DroppedKind.Salvage || tool.CarriedSalvage?.LoadInto(tool,team,progression,id)!=true)
                 return false;

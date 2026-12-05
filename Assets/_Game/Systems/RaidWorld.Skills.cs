@@ -21,6 +21,7 @@ namespace Raid
             {
                 ReleaseTechOwner(sender.ClientId);
                 crewProfiles.Remove(sender);
+                tutorialGuests.Remove(sender);
             }
         }
 
@@ -137,6 +138,8 @@ namespace Raid
         void StartGuestPockets(NetworkConnection connection)
         {
             crewProfiles.Add(connection,null);
+            tutorialGuests[connection]=new PlayerProgress();
+            SendTutorialProfile(connection,tutorialGuests[connection]);
             connection.FirstObject.GetComponent<HarpoonTool>()?.SyncInventionPockets(Array.Empty<TechSlot>());
         }
 
@@ -150,11 +153,19 @@ namespace Raid
                 tool.SetPocketCapacity(TechSlot.BasePocketCount+SkillTreeDefinition.Value(profile.skills,SkillLine.Pockets));
             }
             ApplyProfile(connection,profile.skills,profile.revision);
+            SendTutorialProfile(connection,profile);
         }
 
         [TargetRpc]
         void ApplyProfile(NetworkConnection target,List<SkillId> skills,int revision) =>
-            LocalProgress=new PlayerProgress { skills=new List<SkillId>(skills), revision=revision, pocketStacks=null };
+            UpdateLocalSkills(skills,revision);
+
+        void UpdateLocalSkills(List<SkillId> skills,int revision)
+        {
+            LocalProgress ??= new PlayerProgress { pocketStacks=null };
+            LocalProgress.skills=new List<SkillId>(skills);
+            LocalProgress.revision=revision;
+        }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         internal void RefreshCrewProfilesForTrial()=>PublishProfiles();

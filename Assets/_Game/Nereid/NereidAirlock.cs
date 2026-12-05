@@ -22,7 +22,7 @@ namespace Raid.Nereid
         Mesh pressurePlate;
         PressureTransferFlow transfer;
         AirlockWaterVfx waterVfx;
-        TMP_Text display;
+        TMP_Text display, onboardingLabel;
         float water,shownInner=1,shownOuter;
         bool receivedDoorPose;
         bool observedAudioPhase;
@@ -84,13 +84,34 @@ namespace Raid.Nereid
             else BuildWater();
             if(surface!=null)transfer=PressureTransferFlow.Install(transform,surface.GetComponent<MeshRenderer>(),steel,charcoal,trim);
             waterVfx=AirlockWaterVfx.Install(transform);
-            ApplyDoors(AirlockSnapshot.Dry);
+            onboardingLabel=Label("Инструкция на гермодвери",new Vector3(-.25f,2.27f,0),Vector3.left,
+                "Чтобы выйти в море, все участники экипажа должны закончить обучение на подлодке.",2.75f,.98f,.15f);
+            onboardingLabel.textWrappingMode=TextWrappingModes.Normal;
+            onboardingLabel.alpha=0;
+            ApplyDoors(RaidWorld.Instance && RaidWorld.Instance.Team!=null ? RaidWorld.Instance.Airlock : AirlockSnapshot.Locked);
         }
 
         public bool Contains(Vector3 point)
         {
             var p=transform.InverseTransformPoint(point);
             return p.x>=-.05f && p.x<=OuterX+.12f && Mathf.Abs(p.z)<=3.17f && p.y>-.18f && p.y<Height+.08f;
+        }
+        internal bool BeyondSeaDoor(Vector3 position)
+        {
+            var p=transform.InverseTransformPoint(position);
+            return p.x>OuterX+.1f && Mathf.Abs(p.z)<3.2f && p.y>-.6f && p.y<Height+.5f;
+        }
+        internal bool SeaHalf(Vector3 position) => transform.InverseTransformPoint(position).x>OuterX*.5f;
+        internal bool CrewBlockingDoor(DiverMotor operatorDiver,bool sea)
+        {
+            foreach(var diver in DiverMotor.ServerDivers)
+            {
+                if (!diver || diver==operatorDiver || diver.IsConsumed) continue;
+                var p=transform.InverseTransformPoint(diver.transform.position);
+                if (Mathf.Abs(p.x-(sea?OuterX:0))<.88f && Mathf.Abs(p.z)<HalfDoor+.5f && p.y>-.8f && p.y<3.9f)
+                    return true;
+            }
+            return false;
         }
         public bool IsSubmerged(Vector3 point) => point.y<WaterHeight;
         public bool DoorOccupied(bool sea)
@@ -296,6 +317,12 @@ namespace Raid.Nereid
             if(w==null || w.NetworkObject==null || (!w.IsClientInitialized&&!w.IsServerInitialized))
             {receivedDoorPose=false;observedAudioPhase=false;return;}
             var s=w.Airlock;
+            var diver=w.LocalTutorialDiver;
+            bool approach=s.Phase==AirlockPhase.OnboardingLocked && diver && !diver.IsDead && diver.IsInside &&
+                (diver.transform.position-onboardingLabel.transform.position).sqrMagnitude<23f;
+            if(approach && UI.UiRoot.Instance && UI.UiRoot.Instance.font && onboardingLabel.font!=UI.UiRoot.Instance.font)
+                onboardingLabel.font=UI.UiRoot.Instance.font;
+            onboardingLabel.alpha=Mathf.MoveTowards(onboardingLabel.alpha,approach?1:0,Time.unscaledDeltaTime*3.5f);
             if (w.IsClientInitialized)
             {
                 bool innerMoving = s.Phase is AirlockPhase.ClosingInner or AirlockPhase.OpeningInner;

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Raid
 {
-    public enum AirlockPhase : byte { InnerOpen, ClosingInner, Flooding, OpeningOuter, OuterOpen, ClosingOuter, Draining, OpeningInner }
+    public enum AirlockPhase : byte { InnerOpen, ClosingInner, Flooding, OpeningOuter, OuterOpen, ClosingOuter, Draining, OpeningInner, OnboardingLocked }
 
     public struct DepartureAir
     {
@@ -23,10 +23,11 @@ namespace Raid
     {
         public AirlockPhase Phase;
         public float Inner, Outer, Water;
-        public bool Busy => Phase!=AirlockPhase.InnerOpen && Phase!=AirlockPhase.OuterOpen;
+        public bool Busy => Phase!=AirlockPhase.OnboardingLocked && Phase!=AirlockPhase.InnerOpen && Phase!=AirlockPhase.OuterOpen;
         public bool CanRequest(bool sea) => sea?Phase==AirlockPhase.InnerOpen:Phase==AirlockPhase.OuterOpen;
         public string Caption => Phase switch
         {
+            AirlockPhase.OnboardingLocked => "Шлюз закрыт на время обучения",
             AirlockPhase.InnerOpen => "Сухо · проход на борт",
             AirlockPhase.OuterOpen => "Затоплен · проход в море",
             AirlockPhase.Flooding => "Заполнение камеры",
@@ -34,6 +35,7 @@ namespace Raid
             AirlockPhase.ClosingInner or AirlockPhase.ClosingOuter => "Гермодверь закрывается",
             _ => "Гермодверь открывается"
         };
+        public static AirlockSnapshot Locked => new AirlockSnapshot { Phase=AirlockPhase.OnboardingLocked };
         public static AirlockSnapshot Dry => new AirlockSnapshot{Inner=1,Phase=AirlockPhase.InnerOpen};
 
         public bool Request(bool sea)

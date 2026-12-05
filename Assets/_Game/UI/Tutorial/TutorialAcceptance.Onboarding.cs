@@ -1,0 +1,93 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using System.IO;
+using System.Linq;
+using Raid.Nereid;
+using UnityEngine;
+
+namespace Raid
+{
+    public sealed partial class RaidWorld
+    {
+        internal void CheckWaitingDay(float duration) => TickAdaptiveFeeding(duration);
+    }
+}
+
+namespace Raid.UI
+{
+    internal sealed partial class TutorialAcceptance
+    {
+        async Awaitable ShipOnboardingProof()
+        {
+            await Wait(()=>world.TutorialProfileReceived,20);
+            int participants=mode=="tut02-fleet" ? int.Parse(Arg("-tut-count")) : 1;
+            await Wait(()=>ui.Context.Players.Count==participants,135);
+            var team=world.Team;
+            var chamber=NereidAirlock.Active;
+            await Delay(1.3f);
+            Photo("initial-hud");
+            Check(!team.shipOnboardingReleased && !team.firstFeedingClockStarted &&
+                world.Airlock.Phase==AirlockPhase.OnboardingLocked,"A01 A03 physical onboarding lock");
+            float elapsed=team.dayElapsed, deadline=team.dayMaxTime;
+            world.CheckWaitingDay(deadline+60);
+            Check(team.dayElapsed==elapsed && team.dayMaxTime==deadline && team.gamePhase==GameCyclePhase.Day,
+                "A02 server feeding tick past full day leaves timers and phase intact");
+            for(byte id=0;id<4;id++)world.RequestAirlockPad(id,diver.AimDirection);
+            world.ReadTutorialStep("H05");
+            world.ReadTutorialStep("tour.hud");
+            await Delay(.7f);
+            Check(!ui.Tutorial.Done("H05") && world.Airlock.Inner==0 && world.Airlock.Outer==0,
+                "A04 premature RPCs refused");
+            var deck=diver.transform.position;
+            diver.Teleport(chamber.PassagePoint(false,false));
+            diver.LookAtConsole(chamber.transform.TransformPoint(new Vector3(0,2.27f,0)));
+            await Delay(.8f);
+            Photo("locked-door");
+            diver.Teleport(deck);
+            if (participants>1)
+            {
+                var station=ShipConsole.Stations.First(s=>s && s.kind==ShipConsoleKind.Feed);
+                foreach(var other in DiverMotor.ServerDivers)
+                    if(other && !other.IsOwner)
+                        other.Teleport(station.screenAnchor.position-station.screenAnchor.forward*1.52f-Vector3.up*.6f);
+            }
+            await ShipStationWalk();
+            await Wait(()=>ui.Tutorial.Done("tour.hud"),70);
+            Check(world.Team.Player(world.ProgressKey(diver)).ShipIntroCompleted,"A15 A16 H05 accepted for host");
+            if (participants>1)
+            {
+                Check(!team.shipOnboardingReleased && !team.firstFeedingClockStarted,"A17 A42 unfinished peers keep doors closed");
+                diver.Teleport(chamber.PassagePoint(false,false));
+                diver.LookAtConsole(chamber.transform.TransformPoint(new Vector3(0,2.27f,0)));
+                await Delay(.8f);
+                Photo("ready-player-waiting");
+                File.WriteAllText(Path.Combine(Arg("-tut-shared"),"leave"),"ok");
+            }
+            await Wait(()=>team.shipOnboardingReleased && world.Airlock.Phase==AirlockPhase.InnerOpen,40);
+            Check(!team.firstFeedingClockStarted,"A18 released dry gate before departure");
+            await CycleAirlock(chamber,true);
+            Check(!team.firstFeedingClockStarted && ui.Tutorial.Done("practice.flood"),"A20 accepted flood credits operator, clock stays frozen");
+            diver.Teleport(chamber.PassagePoint(true,false));
+            await Wait(()=>team.firstFeedingClockStarted && team.dayElapsed>elapsed && ui.Tutorial.Done("practice.exit"),8);
+            Check(true,"A19 first actual sea-side passage starts day");
+            if(mode=="tut02-ship") await GuidedCatchProof();
+        }
+
+        async Awaitable ShipObserverProof()
+        {
+            string shared=Arg("-tut-shared");
+            await Wait(()=>world.TutorialProfileReceived,20);
+            var station=ShipConsole.Stations.First(s=>s && s.kind==ShipConsoleKind.Feed);
+            await Wait(()=>
+            {
+                diver.LookAtConsole(station.dispatchButton ? station.dispatchButton.palmContact.position : station.screenAnchor.position);
+                return ui.Tutorial.Done("tour.feed");
+            },150);
+            Check(!ui.Tutorial.Done("tour.stock") && !world.View.shipOnboardingReleased,"A05 independent peer station");
+            Photo("peer-station");
+            await Wait(()=>File.Exists(Path.Combine(shared,"leave")),420);
+            Check(!ui.Tutorial.Done("tour.hud") && !world.View.shipOnboardingReleased,"A17 A42 peer unfinished after host tour");
+            Photo("peer-waiting");
+        }
+    }
+}
+#endif

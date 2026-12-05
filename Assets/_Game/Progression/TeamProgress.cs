@@ -54,8 +54,10 @@ namespace Raid
     [Serializable]
     public sealed partial class TeamProgress
     {
-        public const int CurrentSchema = 12;
+        public const int CurrentSchema = 13;
         public int schemaVersion = CurrentSchema;
+        public string tutorialCampaignId = Guid.NewGuid().ToString("N");
+        public bool shipOnboardingReleased, firstFeedingClockStarted, migratedOnboarding;
         public int biomass, chitin, scrap, electronics;
         public long lifetimeCatch;
         public bool goshaMet,goshaTamed;
@@ -301,6 +303,8 @@ namespace Raid
 
         public void Validate()
         {
+            if (!Guid.TryParseExact(tutorialCampaignId,"N",out _) || firstFeedingClockStarted && !shipOnboardingReleased)
+                throw new InvalidOperationException("Invalid ship tutorial state.");
             ValidateFeedingCycle();
             if (schemaVersion != CurrentSchema) throw new InvalidOperationException("Unsupported team save schema: " + schemaVersion);
             if (biomass < 0 || chitin < 0 || scrap < 0 || electronics < 0 || lifetimeCatch < 0 || offeringPoints < 0 ||

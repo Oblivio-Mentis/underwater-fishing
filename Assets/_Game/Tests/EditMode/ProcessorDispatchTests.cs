@@ -230,6 +230,7 @@ namespace Raid.Tests
             File.WriteAllText(path, UnityEngine.JsonUtility.ToJson(envelope));
             team = TeamSave.Load(path);
             Assert.AreEqual(TeamProgress.CurrentSchema, team.schemaVersion);
+            Assert.That(team.shipOnboardingReleased && team.firstFeedingClockStarted && team.migratedOnboarding,Is.True);
             Assert.AreEqual(19, team.biomass);
             Assert.AreEqual(1, team.TeamRank(SkillLine.Biomass));
             Assert.AreEqual(60, team.ProcessingSeconds);

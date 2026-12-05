@@ -47,7 +47,9 @@ namespace Raid.UI
                 play = true;
                 Log("ready owner=" + diver.OwnerId + " players=" + ui.Context.Players.Count);
                 File.WriteAllText(Path.Combine(directory,"ready"), "ok");
-                if (mode == "solo" || mode == "crew-fish") await Solo();
+                if (mode=="tut02-ship" || mode=="tut02-fleet") await ShipOnboardingProof();
+                else if (mode=="tut02-observer") await ShipObserverProof();
+                else if (mode == "solo" || mode == "crew-fish") await Solo();
                 else if (mode == "crew" || mode == "porter") await Crew();
                 else if (mode == "stations") await StationsProof();
                 else if (mode == "defense") await DefenseProof();
@@ -279,7 +281,7 @@ namespace Raid.UI
             if (id==last) return;
             last=id;
             Log("hint " + id);
-            if (id!=null && (mode=="solo" || mode=="defense" || mode=="stations") && captured.Add(id)) Photo("stage-"+id);
+            if (id!=null && (mode=="solo" || mode=="defense" || mode=="stations" || mode.StartsWith("tut02-")) && captured.Add(id)) Photo("stage-"+id);
         }
         void Photo(string name) => UiQaProbe.CapturePeerCamera(Path.Combine(directory,name+".png"),1280);
     }

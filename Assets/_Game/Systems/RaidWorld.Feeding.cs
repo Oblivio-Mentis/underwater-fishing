@@ -63,7 +63,7 @@ namespace Raid
 
         void TickAdaptiveFeeding(float dt)
         {
-            if (transitionRemaining > 0) return;
+            if (!team.firstFeedingClockStarted || transitionRemaining > 0) return;
             availableFood = CountAvailableFood();
             var previous = team.gamePhase;
             bool inFlight = FeedingRoute.active;

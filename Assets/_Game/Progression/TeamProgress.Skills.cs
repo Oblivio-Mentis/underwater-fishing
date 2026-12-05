@@ -8,6 +8,9 @@ namespace Raid
     public sealed class PlayerProgress
     {
         public string key;
+        public List<string> tutorialSteps = new();
+        public bool optionalTutorial = true;
+        public bool ShipIntroCompleted => tutorialSteps != null && tutorialSteps.Contains("tour.hud");
         public List<SkillId> skills = new();
         public int revision;
         public TechSlot[] pocketStacks=new TechSlot[TechSlot.PocketCount];

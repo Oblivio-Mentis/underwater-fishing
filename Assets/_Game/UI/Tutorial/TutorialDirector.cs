@@ -7,6 +7,9 @@ namespace Raid.UI
         internal string Id, Text;
         internal Transform Target;
         internal Canvas Canvas;
+        internal RectTransform FocusEnd;
+        internal RectTransform[] FocusGroup;
+        internal Transform WorldHighlight;
         internal Vector3 Position;
         internal Vector2 Offset;
         internal bool HasPosition, HasTarget, Timed;
@@ -16,6 +19,13 @@ namespace Raid.UI
     [DisallowMultipleComponent]
     public sealed partial class TutorialDirector : MonoBehaviour
     {
+        internal static TutorialDirector Instance { get; private set; }
+        string activeCampaign, lastSentRead;
+        float retryReadAt;
+        bool? sentOption;
+        internal bool MandatoryTour => World && World.View != null && !World.View.migratedOnboarding &&
+            !Done("tour.hud") && (!World.View.shipOnboardingReleased || profile.Enabled);
+        internal bool ShownFor(string key,float seconds) => VisibleSeconds(key)>=seconds;
         UiRoot ui;
         TutorialConfig config;
         TutorialDisplay display;
@@ -42,6 +52,7 @@ namespace Raid.UI
 
         internal void Bind(UiRoot root)
         {
+            Instance = this;
             ui = root;
             config = ui.tutorialConfig ? ui.tutorialConfig : Resources.Load<TutorialConfig>("TUT-01");
             if (!config) config = ScriptableObject.CreateInstance<TutorialConfig>();
@@ -52,10 +63,10 @@ namespace Raid.UI
 
         void SelectProfile(string id)
         {
-            if (id == profileId) return;
+            if (id == profileId && profile != null) return;
             profile?.Flush();
             profileId = id;
-            profile = new TutorialProfile(id);
+            profile = new TutorialProfile(id,activeCampaign);
         }
 
         void ResetSession()
@@ -70,6 +81,7 @@ namespace Raid.UI
 
         internal void ResetProgress()
         {
+            if (World && World.TutorialProfileReceived) World.SetTutorialOption(profile.Enabled,true);
             profile.Clear();
             ResetSession();
         }
@@ -82,10 +94,24 @@ namespace Raid.UI
             nextPoll = 0;
         }
 
-        internal bool Done(string id) => profile.Done(id);
+        internal bool Done(string id)
+        {
+            if (TutorialMilestones.IsTour(id) || id.StartsWith("practice.",System.StringComparison.Ordinal) ||
+                id is "fish.solo" or "fish.crew" or "Rescue.Crew" or "Rescue.Self" or "Rescue.Predator")
+                return World && World.LocalProgress?.tutorialSteps?.Contains(id)==true;
+            return profile.Done(id);
+        }
         long RememberedCatch { get => profile.LastCatch; set => profile.RememberCatch(value); }
         long RememberedCargo { get => profile.LastCargo; set => profile.RememberCargo(value); }
-        void Complete(string id) => profile.Complete(id);
+        void Complete(string id)
+        {
+            if (!TutorialMilestones.IsTour(id)) { profile.Complete(id); return; }
+            if (!World || !World.TutorialProfileReceived || Done(id) ||
+                lastSentRead==id && Time.unscaledTime<retryReadAt) return;
+            lastSentRead=id;
+            retryReadAt=Time.unscaledTime+.32f;
+            World.ReadTutorialStep(id);
+        }
         float VisibleSeconds(string id) => display.VisibleId == id ? display.VisibleTime : 0;
 
         string Copy(string id, string fallback) =>
@@ -98,12 +124,6 @@ namespace Raid.UI
                 if (!string.IsNullOrEmpty(entry.text)) text = entry.text;
                 if (entry.duration > 0) seconds = entry.duration;
             }
-            if (text != null && text.Contains("{primary}"))
-                text = text.Replace("{primary}", HudKeyLabel.For(Ctx.Harpoon?.FireBinding, "—"));
-            if (text != null && text.Contains("{slot}"))
-                text = text.Replace("{slot}", HudKeyLabel.For(Ctx.Harpoon?.FirstSlotBinding, "—"));
-            if (text != null && text.Contains("{rescue}"))
-                text = text.Replace("{rescue}", HudKeyLabel.For(Ctx.Rescue?.RescueBinding, "—"));
             if (text != null && text.Contains("{seconds}"))
                 text = text.Replace("{seconds}", Ctx.View.ProcessingSeconds.ToString("0"));
             return new TutorialHint { Id = id, Text = text, Timed = timed,
@@ -143,6 +163,16 @@ namespace Raid.UI
                 (DiverMotor.PressureEnabled && Player.PressureStress >= Player.tuning.stressDanger)) return hint;
             hint = DefenseHint();
             if (hint.Id != null || TutorialDefenseInProgress) return hint;
+            hint = PracticeFightHint();
+            if (hint.Id!=null) return hint;
+            if (MandatoryTour)
+            {
+                if (!World.TutorialProfileReceived) return default;
+                return StationsRead ? HudTour() : StationTour(out _);
+            }
+            if (!World.View.shipOnboardingReleased) return default;
+            if (World.DoorBlockedUntil>Time.unscaledTime)
+                return Note("airlock.obstructed","Шлюз занят напарником. Дождитесь, пока он выйдет из шлюза.");
             hint = CooperativeFishingHint();
             if (hint.Id != null) return hint;
             if (Ctx.Harpoon && Ctx.Harpoon.HookedFish) return FishingHint();
@@ -167,6 +197,7 @@ namespace Raid.UI
             if (owner != player || observedWorld != World)
             {
                 ResetSession();
+                sentOption=null;
                 owner = player;
                 observedWorld = World;
                 eye = owner ? owner.GetComponentInChildren<Camera>() : null;
@@ -187,8 +218,22 @@ namespace Raid.UI
                     ResetSession();
                 }
             }
+            string campaign = World && World.View!=null ? World.View.tutorialCampaignId : null;
+            if (campaign != activeCampaign)
+            {
+                activeCampaign=campaign;
+                profile.Flush();
+                profile=new TutorialProfile(profileId,campaign);
+                sentOption=null;
+                ResetSession();
+            }
+            if (player && World && World.TutorialProfileReceived && sentOption!=profile.Enabled)
+            {
+                World.SetTutorialOption(profile.Enabled,false);
+                sentOption=profile.Enabled;
+            }
             bool gamePage = ui.Page is UiPage.None or UiPage.Terminal or UiPage.SkillTree or UiPage.Cargo;
-            bool available = owner && World && World.View != null && !UiInputGate.WorldLoading && profile.Enabled;
+            bool available = owner && World && World.View != null && !UiInputGate.WorldLoading && (MandatoryTour || profile.Enabled);
             if (!available)
             {
                 desired = default;
@@ -201,10 +246,13 @@ namespace Raid.UI
             if (Time.unscaledTime >= nextPoll)
             {
                 nextPoll = Time.unscaledTime + .12f;
-                ObserveFishing();
-                ObserveStations();
+                if (World.View.shipOnboardingReleased)
+                {
+                    ObserveFishing();
+                    ObserveStations();
+                }
                 ObserveContext();
-                desired = presenting && ReadyAge >= config.firstHintDelay ? Choose() : default;
+                desired = presenting && (MandatoryTour || ReadyAge >= config.firstHintDelay) ? Choose() : default;
             }
             if (!presenting) { desired = default; display.Hide(); return; }
             if (!eye) eye = owner.GetComponentInChildren<Camera>();
@@ -220,6 +268,7 @@ namespace Raid.UI
 
         void OnDestroy()
         {
+            if (Instance==this) Instance=null;
             ResetStations();
             profile?.Flush();
             display?.Dispose();

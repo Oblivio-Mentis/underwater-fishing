@@ -5,18 +5,16 @@ namespace Raid.UI
     public sealed partial class TutorialDirector : MonoBehaviour
     {
         float observedHealth, damageHintUntil;
-        int previousRescues, previousPredatorRescues, previousRelease;
-        bool guidedLowAir, wasBreakingGrip;
+        bool guidedLowAir;
         float petInteractionUntil;
 
         void ResetContext()
         {
             observedHealth = -1;
             damageHintUntil = resultExpires = 0;
-            previousRescues = previousShieldDefenses = previousPredatorRescues = -1;
+            previousShieldDefenses = -1;
             observedRaid = previousInterceptions = 0;
             guidedLowAir = sawLiveRaid = guidedCarrier = guidedExit = false;
-            wasBreakingGrip = false;
             petInteractionUntil = 0;
         }
 
@@ -26,16 +24,6 @@ namespace Raid.UI
             if (observedHealth >= 0 && Player.Health < observedHealth && !Player.IsDead)
                 damageHintUntil = Time.unscaledTime + 12;
             observedHealth = Player.Health;
-
-            int rescues = Ctx.Rescue ? Ctx.Rescue.CompletedRescues : 0;
-            if (previousRescues >= 0 && rescues > previousRescues) Complete("Rescue.Crew");
-            previousRescues = rescues;
-            int predators = Ctx.Harpoon ? Ctx.Harpoon.PredatorRescues : 0;
-            if (previousPredatorRescues >= 0 && predators > previousPredatorRescues) Complete("Rescue.Predator");
-            previousPredatorRescues = predators;
-            if (wasBreakingGrip && Player.RaidReleaseSequence != previousRelease) Complete("Rescue.Self");
-            wasBreakingGrip = Player.CanBreakRaidGrip;
-            previousRelease = Player.RaidReleaseSequence;
 
             var pet = World.Gosha;
             if (pet.Active && (World.IsHoldingGosha(Player) || pet.Rider == Player.OwnerId && pet.Mode == GoshaMode.Riding ||
@@ -101,7 +89,7 @@ namespace Raid.UI
             if (!nearest.CanBeRescued) return default;
             // Up close the regular rescue prompt already supplies the live binding and hold progress.
             string message = Ctx.RescueTarget == nearest && Ctx.RescueVisible
-                ? "" : Copy("Rescue.approach", "Подплывите к напарнику и удерживайте действие спасения рядом с ним.");
+                ? "Удерживайте {rescue}, чтобы спасти напарника." : "Подплывите к напарнику, чтобы помочь ему.";
             return Aim("Rescue.Crew", message, nearest.transform);
         }
 

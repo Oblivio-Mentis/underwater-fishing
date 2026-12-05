@@ -31,6 +31,36 @@ namespace Raid.Tests
             File.Delete(path+".bak");
         }
 
+        [Test]
+        public void MandatoryTourRequiresEveryStationAndEveryHudPageForEachPlayer()
+        {
+            Assert.That(team.shipOnboardingReleased || team.firstFeedingClockStarted, Is.False);
+            void Read(string id)
+            {
+                Assert.That(TutorialMilestones.CanRead(first,id,out _,out var completed), Is.True,id);
+                first.tutorialSteps.Add(id);
+                if (completed!=null) first.tutorialSteps.Add(completed);
+                Assert.That(TutorialMilestones.CanRead(first,id,out _,out _),Is.False);
+            }
+            Assert.That(TutorialMilestones.CanRead(first,"tour.hud",out _,out _),Is.False);
+            Assert.That(TutorialMilestones.CanRead(first,"tour.R11",out _,out _),Is.False);
+            Assert.That(TutorialMilestones.CanRead(first,"H01",out _,out _),Is.False);
+            foreach(string stage in new[]{"tour.feed","tour.N01","tour.N02","tour.N03","tour.N04","tour.process",
+                "tour.U01","tour.U02","tour.U03","tour.U04.back","tour.U04","tour.U05","tour.U06","tour.U07"})
+                Read(stage);
+            for(int i=1;i<=11;i++) Read("tour.R"+i.ToString("00"));
+            Assert.That(first.ShipIntroCompleted,Is.False);
+            for(int i=1;i<=5;i++) Read("H0"+i);
+            Assert.That(first.ShipIntroCompleted,Is.True);
+            Assert.That(second.ShipIntroCompleted,Is.False);
+            TeamSave.Save(path,team);
+            var restored=TeamSave.Load(path);
+            Assert.That(restored.tutorialCampaignId,Is.EqualTo(team.tutorialCampaignId));
+            Assert.That(restored.Player(first.key).tutorialSteps,Is.EqualTo(first.tutorialSteps));
+            Assert.That(restored.PublicView().players,Is.Empty);
+            Assert.That(restored.Player(second.key).ShipIntroCompleted,Is.False);
+        }
+
         bool Buy(PlayerProgress player,SkillLine line,int rank,Func<bool> persist=null) =>
             team.TryPurchase(player,Id(line,rank),team.teamRevision,player.revision,tuning,persist??(()=>true),out _);
 

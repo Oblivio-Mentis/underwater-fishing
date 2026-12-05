@@ -104,6 +104,17 @@ namespace Raid
                 if (progress.schemaVersion == 11)
                 {
                     progress.MigrateProcessing();
+                    progress.schemaVersion = 12;
+                }
+                if (progress.schemaVersion == 12)
+                {
+                    progress.tutorialCampaignId = Guid.NewGuid().ToString("N");
+                    progress.shipOnboardingReleased = progress.firstFeedingClockStarted = progress.migratedOnboarding = true;
+                    foreach (var member in progress.players)
+                    {
+                        member.tutorialSteps = new System.Collections.Generic.List<string>();
+                        member.optionalTutorial = true;
+                    }
                     progress.schemaVersion = TeamProgress.CurrentSchema;
                 }
                 // Unity's inline serialization materializes an absent class as an empty object.

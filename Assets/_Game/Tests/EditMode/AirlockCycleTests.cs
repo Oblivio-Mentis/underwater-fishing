@@ -42,6 +42,16 @@ namespace Raid.Tests
         }
 
         [Test]
+        public void OnboardingClosesBothLeavesAndRejectsBothDirections()
+        {
+            var state=AirlockSnapshot.Locked;
+            Assert.That(state.Request(true) || state.Request(false),Is.False);
+            state.Step(86400,false,false);
+            Assert.That(state.Inner+state.Outer+state.Water,Is.Zero);
+            Assert.That(state.Phase,Is.EqualTo(AirlockPhase.OnboardingLocked));
+        }
+
+        [Test]
         public void OccupiedThresholdKeepsPressureOnCurrentSide()
         {
             var state=AirlockSnapshot.Dry;
