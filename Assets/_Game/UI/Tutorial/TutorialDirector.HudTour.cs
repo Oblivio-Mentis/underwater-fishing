@@ -14,7 +14,8 @@ namespace Raid.UI
             "Здесь указано, сколько рыбы сейчас в резервуаре и сколько он вмещает."
         };
         internal bool HudRead => Done("tour.hud");
-        internal bool ConcealInstruments => MandatoryTour && !HudRead && Player && !Player.IsDead &&
+        internal bool ConcealInstruments => Player && !Player.IsDead &&
+            (!World || World.View == null || !World.TutorialProfileReceived || MandatoryTour && !HudRead) &&
             !Player.IsHypoxic && !Player.IsTrapped && Player.RaidGripVisual == 0 && Player.AirReserveRemaining <= 0 &&
             !(DiverMotor.PressureEnabled && Player.PressureStress >= Player.tuning.stressDanger);
         internal bool ShowTourVitals => StationsRead;

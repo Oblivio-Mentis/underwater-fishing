@@ -44,6 +44,12 @@ namespace Raid.UI
         int cycleStyle = -1;
         void OnDisable()
         {
+            receivedHudState=tourVitals=tourFeeding=false;
+            tutorialCycleOpacity=0;
+            if (vitalOpacity) vitalOpacity.alpha=0;
+            if (crewGroup) crewGroup.alpha=0;
+            if (navigation) Active(navigation,false);
+            ApplyCycleOpacity();
             vitalsOwner=null;
             cycleStyle=-1;
             ResetReadings();
@@ -86,12 +92,12 @@ namespace Raid.UI
             var local = context.Player;
             var diver = local.Spectating != null ? local.Spectating : local;
             if (diver != local) air = Mathf.Clamp01(diver.Oxygen / diver.AirCapacity);
+            TutorialVisibility();
             RefreshCrew(context, local);
             RefreshVitals(diver, air);
             RefreshHotbar(context, local, diver);
             RefreshCycle(context, diver);
-            RefreshRadar(context, diver, unobstructed);
-            TutorialVisibility();
+            RefreshRadar(context, diver, unobstructed && !limited);
         }
 
         void RefreshCrew(UiContext context, DiverMotor local)
@@ -117,7 +123,7 @@ namespace Raid.UI
                 var at=new Vector2(0,-visible++*CrewRowStride);
                 if(rect.anchoredPosition!=at)rect.anchoredPosition=at;
             }
-            crewGroup.alpha=visible>0 ? CrewOpacity : 0;
+            crewGroup.alpha=visible>0 && !limited ? CrewOpacity : 0;
         }
 
         void RefreshVitals(DiverMotor diver, float air)
@@ -156,7 +162,7 @@ namespace Raid.UI
             Percentage(healthValue,ref previousHealth,Mathf.CeilToInt(diver.Health));
             Percentage(oxygenValue,ref previousAir,Mathf.RoundToInt(air*100));
             Percentage(pressureValue,ref previousPressure,Mathf.RoundToInt((1-stress)*100));
-            Active(pressureRow, DiverMotor.PressureEnabled);
+            Active(pressureRow, DiverMotor.PressureEnabled && !limited);
         }
 
         void RefreshHotbar(UiContext context, DiverMotor local, DiverMotor diver)

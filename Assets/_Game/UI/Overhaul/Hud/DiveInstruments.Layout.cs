@@ -57,6 +57,11 @@ namespace Raid.UI
             hudCanvas=GetComponentInParent<Canvas>();
             cycle=(RectTransform)normalFeeding.parent;
             if (!cycle.TryGetComponent(out cycleOpacity)) cycleOpacity=cycle.gameObject.AddComponent<CanvasGroup>();
+            // The canvas can be enabled before the first replicated player state arrives.
+            // Keep the permanent instruments hidden until their first authoritative refresh.
+            if (!vitals.TryGetComponent(out vitalOpacity)) vitalOpacity=vitals.gameObject.AddComponent<CanvasGroup>();
+            vitalOpacity.alpha=crewGroup.alpha=0;
+            Active(navigation,false);
             ApplyCycleOpacity();
             var crew=(RectTransform)crewGroup.transform;
             At(crew,Vector2.up,Vector2.up,36,-24,CrewPanelWidth,crewRows.Length*CrewRowStride);

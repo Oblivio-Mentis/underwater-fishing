@@ -7,9 +7,9 @@ namespace Raid.UI
         Vector2 layoutMin,layoutMax;
         Rect lastSafe;
         CanvasGroup cycleOpacity;
-        float pauseOpacity=1f, tutorialCycleOpacity=1f;
+        float pauseOpacity=1f, tutorialCycleOpacity;
         CanvasGroup vitalOpacity;
-        bool limited, tourVitals, tourFeeding;
+        bool limited, tourVitals, tourFeeding, receivedHudState;
 
         void TutorialVisibility()
         {
@@ -17,14 +17,12 @@ namespace Raid.UI
             limited = tutorial && tutorial.ConcealInstruments;
             tourVitals = !limited || tutorial.ShowTourVitals;
             tourFeeding = !limited || tutorial.ShowTourFeeding;
-            if (limited)
+            if (!receivedHudState && !limited)
             {
-                Active(navigation, false);
-                crewGroup.alpha = 0;
-                Active(pressureRow, false);
+                vitalOpacity.alpha=1;
+                tutorialCycleOpacity=1;
             }
-            if (!vitalOpacity && !vitals.TryGetComponent(out vitalOpacity))
-                vitalOpacity = vitals.gameObject.AddComponent<CanvasGroup>();
+            receivedHudState=true;
             if (!tourVitals) vitalOpacity.alpha = 0;
             if (!tourFeeding) tutorialCycleOpacity = 0;
             AnimateTourGroups();

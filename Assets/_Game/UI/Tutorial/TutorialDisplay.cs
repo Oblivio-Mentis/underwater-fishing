@@ -119,7 +119,7 @@ namespace Raid.UI
             {
                 bool urgent = desired.Id is "fish.lesson.yellow" or "fish.lesson.red" or "fish.lesson.lost";
                 group.alpha = urgent ? 0 : Mathf.MoveTowards(group.alpha, 0, step);
-                highlights.Draw(default,0);
+                highlights.Draw(desired,0);
                 focus.Present(null,null,reducedMotion);
                 VisibleTime = 0;
                 if (group.alpha > 0) return;
