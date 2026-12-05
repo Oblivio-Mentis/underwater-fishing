@@ -83,6 +83,30 @@ namespace Raid.Tests
             Assert.IsEmpty(b.reservoirDraft);
         }
 
+        [Test] public void FirstAllocationReplacesThePreviousSpeciesAndRejectsBulkOrContendedStock()
+        {
+            var team = new TeamProgress();
+            var host = team.RegisterPlayer("host");
+            var guest = team.RegisterPlayer("guest");
+            team.tank.Add(new CatchItem(11,2,0,3,1,1,species:"Needlefish"));
+            team.tank.Add(new CatchItem(12,2,0,3,1,1,species:"Bristlefish"));
+            team.tank.Add(new CatchItem(13,2,0,3,1,1,species:"Bristlefish"));
+
+            Assert.True(team.TryPlanForPlayer(host,"Needlefish",0,1,0,()=>true,out _,f=>true));
+            Assert.False(team.TryPlanForPlayer(guest,"Needlefish",0,1,0,()=>true,out _,f=>!host.reservoirDraft.Contains(f.id)));
+            Assert.False(team.TryPlanForPlayer(host,"Bristlefish",0,2,1,()=>true,out _,f=>true));
+            Assert.False(team.TryPlanForPlayer(host,"Bristlefish",0,1,1,()=>false,out _,f=>true));
+            CollectionAssert.AreEqual(new[] {11L},host.reservoirDraft);
+            Assert.True(team.TryPlanForPlayer(host,"Bristlefish",0,1,1,()=>true,out _,f=>true));
+            CollectionAssert.AreEqual(new[] {12L},host.reservoirDraft);
+            Assert.True(team.TryPlanForPlayer(guest,"Bristlefish",0,1,0,()=>true,out _,f=>!host.reservoirDraft.Contains(f.id)));
+            CollectionAssert.AreEqual(new[] {13L},guest.reservoirDraft);
+            Assert.True(team.TryPlanForPlayer(host,"Bristlefish",1,0,2,()=>true,out _,f=>true));
+            Assert.IsEmpty(host.reservoirDraft);
+            Assert.True(team.TryPlanForPlayer(guest,"Needlefish",0,1,1,()=>true,out _,f=>!host.reservoirDraft.Contains(f.id)));
+            CollectionAssert.AreEqual(new[] {11L},guest.reservoirDraft);
+        }
+
         [Test] public void ACommittedOrLostFishCannotReturnToSomeoneElsesOldDraft()
         {
             var team = new TeamProgress();

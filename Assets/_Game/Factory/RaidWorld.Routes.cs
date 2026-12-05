@@ -63,6 +63,8 @@ namespace Raid
         void ResetFishRoute()
         {
             prunedStockRevision = prunedStockCount = -1;
+            trainingChoices.Clear();
+            inspectedSwitches.Clear();
             feedClock.Value = default; laneClocks.Clear();
             for (int i = 0; i < TeamProgress.ProcessorCount; i++) laneClocks.Add(default);
             nextRoutePublish = nextCreditRetry = nextFeedRetry = 0;
@@ -99,8 +101,53 @@ namespace Raid
             }
         }
 
+        readonly Dictionary<int,ShipConsoleKind> inspectedSwitches = new();
+
+        [ServerRpc(RequireOwnership=false)]
+        internal void InspectTrainingSwitch(ShipConsoleKind kind,Vector3 contact,NetworkConnection sender=null)
+        {
+            if (sender?.FirstObject==null || kind is not (ShipConsoleKind.Process or ShipConsoleKind.Feed) ||
+                team==null || team.shipOnboardingReleased) return;
+            var diver=sender.FirstObject.GetComponent<DiverMotor>();
+            if (ShipConsole.CanPressAt(diver,kind,contact)) inspectedSwitches[sender.ClientId]=kind;
+        }
+
+        bool ReadInspectedSwitch(NetworkConnection sender,string id)
+        {
+            if (id is not ("tour.process" or "tour.feed")) return true;
+            return sender != null && inspectedSwitches.TryGetValue(sender.ClientId,out var inspected) &&
+                inspected==(id=="tour.process" ? ShipConsoleKind.Process : ShipConsoleKind.Feed);
+        }
+
+        // A tutorial allocation holds one real catch until this operator commits, cancels
+        // or disconnects. Free play keeps independent, non-reserving drafts.
+        readonly SyncDictionary<int,long> trainingChoices = new();
+        bool FirstAllocation(TeamProgress view) => view != null && view.r2Tutorial && !view.firstFeedingClockStarted &&
+            !view.tutorialProcessingReleased;
+        static bool CanAllocateFirst(PlayerProgress player) => player != null && player.tutorialSteps.Contains("H.Stock") &&
+            !player.tutorialSteps.Contains("practice.process");
+        internal int LocalAllocationLimit(int available) => !FirstAllocation(View) ? available :
+            CanAllocateFirst(LocalProgress) ? Mathf.Min(available, 1) : 0;
+
+        bool CanTrainWith(CatchItem fish, int ownerId)
+        {
+            if (fish == null || fish.dispatchCommitted || !CanRoute(fish,CatchDestination.Process)) return false;
+            foreach (var claim in trainingChoices)
+                if (claim.Key != ownerId && claim.Value == fish.id) return false;
+            return true;
+        }
+
+        void ClearTrainingChoice(NetworkConnection owner, PlayerProgress player)
+        {
+            inspectedSwitches.Remove(owner.ClientId);
+            trainingChoices.Remove(owner.ClientId);
+            if (FirstAllocation(team) && player?.reservoirDraft?.Count > 0)
+                player.SaveDraft(new List<long>(), SaveTransaction);
+        }
+
         internal bool LocalCanPlan(CatchItem fish) => fish != null && !fish.IsSalvage &&
-            (!fish.dispatchCommitted || ownQueuedFish.Contains(fish.id) && View.processingQueue.Contains(fish.id));
+            (FirstAllocation(View) ? CanTrainWith(fish,NetworkManager.ClientManager.Connection?.ClientId ?? -1) :
+                !fish.dispatchCommitted || ownQueuedFish.Contains(fish.id) && View.processingQueue.Contains(fish.id));
         internal bool InLocalDraft(CatchItem fish) => fish != null && !fish.dispatchCommitted &&
             LocalProgress?.reservoirDraft?.Contains(fish.id) == true;
         internal int LocalDraftRevision => LocalProgress?.draftRevision ?? 0;
@@ -154,8 +201,26 @@ namespace Raid
             var player = TutorialPlayer(owner);
             if (player == null) return false;
             var batch = PersonalBatch(player,team);
-            bool committed = player.SaveDraft(new List<long>(), () => CommitFishDispatch(route,batch,player.key));
-            if (committed) SendReservoirDraft(owner,player);
+            bool training = FirstAllocation(team);
+            if (training && (!CanAllocateFirst(player) || !team.tutorialStockReady || route != CatchDestination.Process ||
+                batch.Count != 1 || !trainingChoices.TryGetValue(owner.ClientId, out long chosen) || batch[0].id != chosen))
+                return false;
+            // Commit the receipt and fish together. A lost reply or restart cannot spend
+            // this learner's allowance twice.
+            if (training) player.tutorialSteps.Add("practice.process");
+            bool committed = false;
+            try { committed = player.SaveDraft(new List<long>(), () => CommitFishDispatch(route,batch,player.key)); }
+            finally { if (training && !committed) player.tutorialSteps.Remove("practice.process"); }
+            if (committed)
+            {
+                if (training)
+                {
+                    trainingChoices.Remove(owner.ClientId);
+                    SendTutorialProfile(owner,player);
+                    ShowFirstProcessing(owner);
+                }
+                SendReservoirDraft(owner,player);
+            }
             return committed;
         }
 
@@ -340,8 +405,17 @@ namespace Raid
             {Respond(sender,requestId,false,"cooldown");return;}
             commandTimes[sender.ClientId]=Time.unscaledTime;
             var player = TutorialPlayer(sender);
-            if (!team.TryPlanForPlayer(player,species,previous,requested,expectedRevision,SaveTransaction,out string reason))
+            bool training = FirstAllocation(team);
+            if (training && !CanAllocateFirst(player))
+            { Respond(sender, requestId, false, "onboarding"); return; }
+            System.Predicate<CatchItem> allowed = training ? fish => CanTrainWith(fish,sender.ClientId) : null;
+            if (!team.TryPlanForPlayer(player,species,previous,requested,expectedRevision,SaveTransaction,out string reason,allowed))
             { Respond(sender, requestId, false, reason); return; }
+            if (training)
+            {
+                if (player.reservoirDraft.Count == 0) trainingChoices.Remove(sender.ClientId);
+                else trainingChoices[sender.ClientId] = player.reservoirDraft[0];
+            }
             SendReservoirDraft(sender,player);
             LearnTutorial(diver, "practice.reservoir");
             diver.ConfirmInteraction();

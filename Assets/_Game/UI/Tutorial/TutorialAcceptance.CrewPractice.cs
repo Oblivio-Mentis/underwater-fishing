@@ -136,7 +136,7 @@ namespace Raid.UI
             await Wait(()=>!world.LocalProgress.reservoirDraft.Contains(catchId) &&
                 world.SelectionQuote(CatchDestination.Process)==0 && ui.terminal.quantitySlider.maxValue==0 &&
                 ui.terminal.quantitySlider.value==0 && ui.Tutorial.VisibleId is not ("practice.send" or "practice.card" or "practice.quantity"),8);
-            Check(!ui.Tutorial.Done("practice.process") && !ui.terminal.DemoCatalog && ui.terminal.cardPage.gameObject.activeInHierarchy &&
+            Check(!ui.Tutorial.Done("practice.process") && ui.terminal.cardPage.gameObject.activeInHierarchy &&
                 !ui.terminal.increment.IsInteractable(), "peer launched their own batch and host's open stock card cleared the lost selection");
             Photo("batch-taken-by-peer");
             peer.Teleport(NereidDeckNavigation.CrewSpawn(peer.OwnerId, Vector3.up));
@@ -182,7 +182,7 @@ namespace Raid.UI
                 diver.LookAtConsole(reservoir.screenAnchor.position);
                 return ui.QaPointAtMonitor() && ui.Context.SelectedConsole==reservoir;
             },10);
-            Check(!ui.terminal.DemoCatalog && !ui.Tutorial.Done("practice.reservoir") &&
+            Check(!ui.Tutorial.Done("practice.reservoir") &&
                 world.SelectionQuote(CatchDestination.Process)==0, "peer starts with an empty private draft");
             if (!ui.terminal.cardPage.gameObject.activeInHierarchy)
             {

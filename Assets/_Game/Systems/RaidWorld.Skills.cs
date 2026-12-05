@@ -20,6 +20,7 @@ namespace Raid
             if(state.ConnectionState==FishNet.Transporting.RemoteConnectionState.Stopped)
             {
                 ReleaseTechOwner(sender.ClientId);
+                ClearTrainingChoice(sender,TutorialPlayer(sender));
                 crewProfiles.Remove(sender);
                 tutorialGuests.Remove(sender);
             }
@@ -134,6 +135,7 @@ namespace Raid
             var profile = team.RegisterPlayer(key);
             JoinCurrentTutorial(profile);
             if (team.players.Count == 1) team.MigratePlayerDrafts();
+            ClearTrainingChoice(sender,profile);
             SendProfile(sender,profile);
         }
 

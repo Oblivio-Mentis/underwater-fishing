@@ -385,6 +385,10 @@ namespace Raid
             {Respond(sender,requestId,false,"onboarding");return;}
             if(HasFishDispatch && action is (WorldAction.DiveOne or WorldAction.DiveTwo))
             {Respond(sender,requestId,false,"route_busy");return;}
+            if (FirstAllocation(team) && action is (WorldAction.Process or WorldAction.Feed or WorldAction.HoldFish or
+                WorldAction.ProcessAll or WorldAction.FeedAll or WorldAction.SendFish or WorldAction.SendFeedingDraft or
+                WorldAction.StopProcessing or WorldAction.StopFeeding))
+            { Respond(sender,requestId,false,"onboarding"); return; }
             if(dispatch && (!factory || id==0 || !dispatchDestination.HasValue || id!=PersonalQuote(dispatchDestination.Value,TutorialPlayer(sender),team)))
             {Respond(sender,requestId,false,"changed");return;}
             if((action==WorldAction.ProcessAll || action==WorldAction.FeedAll) && id!=FishRouteQuote.Compute(team.tank,Mathf.Max(1,progression.foodRequired+(team.highestDepth-1)*progression.foodPerDepth)))

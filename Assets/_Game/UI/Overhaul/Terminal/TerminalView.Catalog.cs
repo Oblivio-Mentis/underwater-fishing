@@ -13,13 +13,15 @@ namespace Raid.UI
         float scrollPixels, selectedOffset;
         bool catalogColumnsChosen;
 
-        internal UiFishTileView TutorialFishTile()
+        internal UiFishTileView TutorialFishTile(bool forFeed = false)
         {
             UiFishTileView nearest = null;
             float distance = float.PositiveInfinity;
             foreach (var species in speciesOrder)
             {
                 if (!stockBySpecies.TryGetValue(species,out var counts) || counts.available <= 0) continue;
+                if (forFeed && (counts.available == counts.assigned ||
+                    !App.Context.View.tank.Exists(f => f.species == species && App.Context.World.LocalCanPlan(f) && RaidWorld.CanRoute(f,CatchDestination.Feed)))) continue;
                 var tile = catalogTiles[species];
                 float height = Mathf.Abs(ViewportHeightOf(tile) - catalogScroll.viewport.rect.center.y);
                 if (height >= distance) continue;
@@ -57,12 +59,7 @@ namespace Raid.UI
             var world = App.Context.World;
             Set(laneReadout, ProcessingReadout.Summary(world) + "\n" + ProcessingReadout.Lanes(world, true));
             stockBySpecies.Clear();
-            if (demoCatalog)
-            {
-                stockBySpecies.Add(DemoSpecies, (25, 25, App.Tutorial.ExampleQuantity));
-                stockBySpecies.Add("Lanternfish", (15, 15, App.Tutorial.LanternQuantity));
-            }
-            else foreach (var item in App.Context.View.tank)
+            foreach (var item in App.Context.View.tank)
             {
                 if (item == null || item.IsSalvage || string.IsNullOrEmpty(item.species) || world.IsInFishPipe(item.id)) continue;
                 stockBySpecies.TryGetValue(item.species, out var counts);
@@ -122,7 +119,7 @@ namespace Raid.UI
                 var value = stockBySpecies[key];
                 var tile = catalogTiles[key];
                 tile.SetStock(value.physical, value.assigned);
-                tile.button.interactable = !guidedExample || key == DemoSpecies && DemoStep("tour.R02");
+                tile.button.interactable = true;
             }
             if (speciesOrder.Count == 0) catalogColumnsChosen = false;
             Active(emptyState, speciesOrder.Count == 0);

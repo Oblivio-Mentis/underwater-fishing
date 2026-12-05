@@ -131,111 +131,79 @@ namespace Raid.UI
         {
             await Wait(() => world.TutorialProfileReceived && diver.IsInside, 15);
             Check(!ui.Tutorial.StationsRead, "personal ship walkthrough needs unfinished stations");
-            int stock = world.View.tank.Count, revision = world.View.reservoirSelectionRevision;
-            var wallet = world.View.Treasury;
-            int food = world.View.offeringPoints, depth = world.CurrentDepth;
-            int personalRank = world.LocalProgress.skills?.Count ?? 0;
-            int teamRank = world.View.teamSkills.Count;
+            var treasury = world.View.Treasury;
+            int depth = world.CurrentDepth;
+            await ObserveStationHint("tour.inspect", 10);
+            Check(world.View.tank.Count == 0 && !world.View.firstFeedingClockStarted, "A01–A03 new campaign, no fake stock or hunger");
+            foreach (var kind in new[] { ShipConsoleKind.Process, ShipConsoleKind.Reservoir, ShipConsoleKind.SkillTree, ShipConsoleKind.Depths, ShipConsoleKind.Feed })
+            {
+                string key = kind switch
+                {
+                    ShipConsoleKind.Process => "tour.process", ShipConsoleKind.Feed => "tour.feed",
+                    ShipConsoleKind.SkillTree => "tour.skills", ShipConsoleKind.Reservoir => "tour.stock", _ => "tour.depths"
+                };
+                await ApproachStation(kind);
+                if (kind is ShipConsoleKind.Process or ShipConsoleKind.Feed)
+                {
+                    await ObserveStationHint("tour.button", 7);
+                    Check(!ui.Tutorial.Done(key) && ui.QaClickReticle(), "A04 clicked the physical " + kind + " button");
+                }
+                if (kind == ShipConsoleKind.Reservoir)
+                    Check(!ui.terminal.TutorialFishTile() && ui.terminal.emptyState.isActiveAndEnabled,
+                        "A05 real empty catalog, without example catches");
+                await ObserveStationHint(key, 9);
+                await Wait(() => ui.Tutorial.Done(key), 12);
+                Check(!world.FeedingRoute.active && !world.ProcessingRoute.active &&
+                    world.View.Treasury.Equals(treasury) && depth == world.CurrentDepth,
+                    "inspection changed no simulation state at " + kind);
+            }
+            Check(ui.Tutorial.StationsRead, "all five real station receipts");
+            await LeaveDeferredMonitor();
+        }
 
-            // Visit a physical button first to prove that there is no fixed route.
+        async Awaitable R2ProcessOneProof()
+        {
+            await Wait(()=>world.View.tutorialStockReady && ui.Tutorial.Done("H.Stock"),30);
+            await ApproachStation(ShipConsoleKind.Reservoir);
+            var tile=ui.terminal.TutorialFishTile();
+            Check(tile, "C06 real catch is on the physical monitor");
+            await ClickStationControl(tile.button);
+            Check(ui.terminal.quantitySlider.maxValue==1,"C07 first allocation slider capped at one");
+            await ClickStationControl(ui.terminal.increment);
+            await Wait(()=>!ui.CommandPending && ui.Tutorial.Done("practice.reservoir") && world.View.tank.Count(world.InLocalDraft)==1,10);
+            var chosen=world.View.tank.Single(world.InLocalDraft);
+            Photo("r2-one-real-fish");
             await ApproachStation(ShipConsoleKind.Process);
-            await ObserveStationHint("tour.process", 12);
-            await Wait(() => ui.Tutorial.Done("tour.process"), 14);
-            Check(!world.ProcessingRoute.active, "reading the processor does not launch a batch");
+            await ObserveStationHint("practice.send",8);
+            Check(ui.QaClickReticle(),"C09 physical processing button accepted click");
+            await Wait(()=>ui.Tutorial.Done("practice.process") && world.ProcessingRoute.active,8);
+            Check(world.View.tank.Exists(f=>f.id==chosen.id && f.dispatchCommitted) &&
+                !world.View.firstFeedingClockStarted,"C10–C12 real one-fish batch; no payment or second dive required");
+        }
 
+        async Awaitable R2FeedProof()
+        {
+            await Wait(()=>world.View.firstFeedingClockStarted && world.View.SecondDiveFoodReady(world.progression),15);
             await ApproachStation(ShipConsoleKind.Reservoir);
-            var terminal = ui.terminal;
-            await ObserveStationHint("tour.R01", 12);
-            var examples = terminal.gridContent.GetComponentsInChildren<UiFishTileView>();
-            Check(terminal.DemoCatalog && examples.Length == 2 &&
-                examples.Any(tile => tile.species == TerminalView.DemoSpecies && tile.count.text == "25") &&
-                examples.Any(tile => tile.species == "Lanternfish" && tile.count.text == "15"),
-                "exactly two local example species with stock 25 and 15");
-            terminal.OpenCard(TerminalView.DemoSpecies);
-            Check(!terminal.cardPage.gameObject.activeInHierarchy,"early card activation ignored");
-            await ObserveStationHint("tour.R02", 9);
-            terminal.OpenCard("Lanternfish");
-            Check(!terminal.cardPage.gameObject.activeInHierarchy,"other card cannot skip required walk");
-            var target = terminal.DemoTile.GetComponent<Button>();
-            await Wait(() => target.IsInteractable(), 3);
-            await ClickStationControl(target);
-            foreach (var id in new[] {"tour.R03", "tour.R04", "tour.R05", "tour.R06", "tour.R07", "tour.R08", "tour.R09"})
+            int required=world.View.CurrentFoodRequirement(world.progression);
+            long Prepared() => world.View.tank.Where(world.InLocalDraft).Sum(f=>(long)world.View.FoodValue(f,world.progression));
+            while (Prepared()<required)
             {
-                await ObserveStationHint(id, 10);
-                terminal.backButton.onClick.Invoke();
-                terminal.quantitySlider.value = 19;
-                Check(terminal.cardPage.gameObject.activeInHierarchy && terminal.DemoQuantity == 5,
-                    "timed page retained its stock and sample quantity " + id);
+                var tile=ui.terminal.TutorialFishTile(forFeed:true);
+                Check(tile,"E02 a real feeding stock card is available");
+                await ClickStationControl(tile.button);
+                int revision=world.LocalDraftRevision;
+                await ClickStationControl(ui.terminal.selectAll);
+                await Wait(()=>!ui.CommandPending && world.LocalDraftRevision!=revision,9);
+                if (Prepared()<required) await ClickStationControl(ui.terminal.backButton);
             }
-            await ObserveStationHint("tour.R10", 10);
-            await Wait(() => terminal.increment.IsInteractable(), 3);
-            await ClickStationControl(terminal.increment);
-            await ObserveStationHint("tour.R11", 8);
-            Check(terminal.DemoQuantity == 6, "real button changed example quantity");
-            await LeaveDeferredMonitor();
-            await ApproachStation(ShipConsoleKind.Reservoir);
-            await ObserveStationHint("tour.R11", 8);
-            Check(terminal.DemoQuantity == 6 && terminal.cardPage.gameObject.activeInHierarchy,
-                "returning restored the local card and selected quantity");
-            await Wait(() => terminal.backButton.IsInteractable(), 3);
-            await ClickStationControl(terminal.backButton);
-            await Wait(() => ui.Tutorial.Done("tour.stock") && terminal.DemoCatalog && terminal.catalogPage.gameObject.activeInHierarchy, 8);
-            Check(world.View.tank.Count == stock && world.View.reservoirSelectionRevision == revision &&
-                world.View.offeringPoints == food && world.View.Treasury.Equals(wallet) && !ui.CommandPending,
-                "example left stock, selection, wallet and satiety unchanged");
-            Check(terminal.TutorialFishTile(), "examples remain on this diver's monitor until departure");
-            terminal.OpenCard("Lanternfish");
-            Check(terminal.quantitySlider.maxValue == 15, "independent second example uses its actual example stock");
-            terminal.quantitySlider.value = 3;
-            await LeaveDeferredMonitor();
-            await ApproachStation(ShipConsoleKind.Reservoir);
-            Check(terminal.cardPage.gameObject.activeInHierarchy && terminal.DemoQuantity == 3 && terminal.quantitySlider.maxValue == 15,
-                "free example page and its personal quantity survived reopening");
-            Photo("station-persistent-catalog");
-            await LeaveDeferredMonitor();
-            var glass = Nereid.NereidReservoirGlass.Surface;
-            var center = glass.bounds.center;
-            diver.Teleport(center + Vector3.up + glass.transform.right * .7f);
-            await Wait(() =>
-            {
-                diver.LookAtConsole(center);
-                return ui.Tutorial.VisibleId == "tour.floor";
-            }, 10);
-            Photo("station-reservoir-floor");
-            await Wait(() => ui.Tutorial.Done("tour.floor"), 18);
-
-            await ApproachStation(ShipConsoleKind.SkillTree);
-            await ObserveStationHint("tour.U01", 10);
-            ui.skills.TutorialCategory("team").GetComponent<Button>().onClick.Invoke();
-            Check(ui.skills.TutorialCategory("personal"), "early skill category click ignored");
-            await ObserveStationHint("tour.U02", 8);
-            await ClickStationControl(ui.skills.TutorialCategory("personal").GetComponent<Button>());
-            await ObserveStationHint("tour.U03", 9);
-            await ObserveStationHint("tour.U04.back", 10);
-            await ClickStationControl(ui.skills.hubBack);
-            await ObserveStationHint("tour.U04", 9);
-            await ClickStationControl(ui.skills.TutorialCategory("team").GetComponent<Button>());
-            await ObserveStationHint("tour.U05", 9);
-            await ObserveStationHint("tour.U06", 10);
-            await ClickStationControl(ui.skills.TutorialCategory("technology").GetComponent<Button>());
-            await ObserveStationHint("tour.U07", 9);
-            await Wait(() => ui.Tutorial.Done("tour.skills"), 15);
-            Check(world.View.Treasury.Equals(wallet) && (world.LocalProgress.skills?.Count ?? 0) == personalRank &&
-                world.View.teamSkills.Count == teamRank, "no skill purchase during walkthrough");
-
-            await ApproachStation(ShipConsoleKind.Depths);
-            foreach (var id in new[] {"tour.N01", "tour.N02", "tour.N03", "tour.N04"})
-            {
-                await ObserveStationHint(id, 10);
-                terminal.diveButton.onClick.Invoke();
-                Check(world.CurrentDepth == depth && world.TravelRemaining <= 0, "route stays read-only " + id);
-            }
-            await Wait(() => ui.Tutorial.Done("tour.depths"), 18);
             await ApproachStation(ShipConsoleKind.Feed);
-            await ObserveStationHint("tour.feed", 10);
-            await Wait(() => ui.Tutorial.StationsRead, 16);
-            Check(!world.FeedingRoute.active && !world.ProcessingRoute.active, "all stations read, neither route was launched");
-            await LeaveDeferredMonitor();
+            if (world.IsServerInitialized && world.View.gamePhase==GameCyclePhase.Day)
+                world.CheckWaitingDay(world.View.dayMaxTime);
+            await Wait(()=>world.View.gamePhase==GameCyclePhase.Feeding && world.View.feedingStartRemaining>0,15);
+            Check(ui.QaClickReticle(),"E03 used real feeding button while hunger window open");
+            await Wait(()=>world.FeedingRoute.active && world.View.tutorialFed,8);
+            Photo("r2-feed-dispatch");
         }
     }
 }

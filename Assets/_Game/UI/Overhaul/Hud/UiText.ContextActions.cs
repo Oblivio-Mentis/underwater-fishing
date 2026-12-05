@@ -235,6 +235,8 @@ namespace Raid.UI
             if(console.IsMonitor)return new(Mark.Submarine,new(Key.Left,"Выбрать на экране"),note:console.Caption);
             bool feed=console.kind==ShipConsoleKind.Feed;
             if(!feed && console.kind!=ShipConsoleKind.Process)return new(Mark.Wrench,new(Key.Left,console.Caption));
+            if (UiRoot.Instance && UiRoot.Instance.Tutorial && UiRoot.Instance.Tutorial.Touring(console.kind))
+                return new(feed ? Mark.Jaw : Mark.Wrench, new(Key.Left, "Осмотреть"));
             var action = FishSwitchAction(c, feed, out string label);
             var icon = feed ? Mark.Jaw : Mark.Wrench;
             return action.HasValue ? new(icon, new(Key.Left, label)) : new(icon, note: label);
@@ -245,6 +247,17 @@ namespace Raid.UI
         {
             var world = context.World;
             var team = context.View;
+            if (team != null && team.r2Tutorial && !team.firstFeedingClockStarted && !team.tutorialProcessingReleased)
+            {
+                if (feed || !team.tutorialStockReady || world.LocalAllocationLimit(1) == 0)
+                {
+                    label = "Экипаж осваивает распределение улова";
+                    return null;
+                }
+                bool selected = team.tank.Exists(world.InLocalDraft);
+                label = selected ? "Отправить одну рыбу на переработку" : "Выберите одну рыбу на мониторе";
+                return selected ? WorldAction.SendProcessingDraft : null;
+            }
             if (feed && world.FeedingRoute.active)
             {
                 label = world.FeedingRoute.stopping ? "Клапан закрывается" : "Остановить кормовую подачу";

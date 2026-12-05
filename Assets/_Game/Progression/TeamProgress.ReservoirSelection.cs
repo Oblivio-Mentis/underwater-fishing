@@ -65,19 +65,20 @@ namespace Raid
         }
 
         public bool TryPlanForPlayer(PlayerProgress player, string species, int previous, int requested, int revision,
-            Func<bool> persist, out string reason)
+            Func<bool> persist, out string reason, Predicate<CatchItem> tutorialChoice = null)
         {
             reason = "changed";
-            if (player == null || revision != player.draftRevision || string.IsNullOrEmpty(species)) return false;
+            if (player == null || revision != player.draftRevision || string.IsNullOrEmpty(species) ||
+                tutorialChoice != null && requested > 1) return false;
             var old = player.reservoirDraft ?? new List<long>();
-            var available = tank.Where(f => !f.IsSalvage && f.species == species && (!f.dispatchCommitted ||
+            var available = tank.Where(f => !f.IsSalvage && f.species == species && (tutorialChoice == null || tutorialChoice(f)) && (!f.dispatchCommitted ||
                 player.key != null && f.processingOperator == player.key && processingQueue.Contains(f.id)))
                 .OrderByDescending(f => !f.dispatchCommitted && old.Contains(f.id)).ThenBy(f => f.dispatchCommitted)
                 .ThenByDescending(f => f.caughtBy != null && Array.IndexOf(f.caughtBy,player.key) >= 0)
                 .ThenBy(f => f.id).ToList();
             int current = available.Count(f => !f.dispatchCommitted && old.Contains(f.id));
             if (previous != current || requested == current || requested < 0 || requested > available.Count) return false;
-            var plan = tank.Where(f => !f.IsSalvage && !f.dispatchCommitted && f.species != species && old.Contains(f.id))
+            var plan = tutorialChoice != null ? new List<long>() : tank.Where(f => !f.IsSalvage && !f.dispatchCommitted && f.species != species && old.Contains(f.id))
                 .Select(f => f.id).ToList();
             var selected = available.Take(requested).ToArray();
             Action restoreQueue = null;

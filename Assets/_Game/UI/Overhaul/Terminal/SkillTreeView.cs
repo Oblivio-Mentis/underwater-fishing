@@ -163,20 +163,6 @@ namespace Raid.UI
         internal bool TechnologyOpen => technologyMode && gameObject.activeInHierarchy;
         internal bool TutorialBranchOpen => branch >= 0;
         bool TutorialTour => App && App.Tutorial && App.Tutorial.Touring(ShipConsoleKind.SkillTree);
-        bool SkillStep(string step) => App.Tutorial.StationInput(step, ShipConsoleKind.SkillTree);
-        void SyncTourPage()
-        {
-            if (!TutorialTour) return;
-            string expected = App.Tutorial.Done("tour.U04") ? "team" :
-                App.Tutorial.Done("tour.U02") && !App.Tutorial.Done("tour.U04.back") ? "personal" : "";
-            bool technology = App.Tutorial.Done("tour.U06");
-            if (scope == expected && technologyMode == technology && branch < 0 && technologyCategory < 0) return;
-            scope = expected;
-            branch = technologyCategory = -1;
-            technologyMode = technology;
-            if (technology) ShowTechnologyCategories();
-            else ShowHub();
-        }
         internal Transform TutorialCategory(string key)
         {
             if (branch >= 0 || technologyMode) return null;
@@ -251,12 +237,10 @@ namespace Raid.UI
         PlayerProgress preservedMonitorProfile;
         internal void Open()
         {
-            // Before the first dive the learned destination is still the technology hub,
-            // including when a diver returns to this monitor after leaving its range.
-            bool beforeDive = App.Tutorial && App.Tutorial.ExamplesOnBoard;
-            bool revisit = beforeDive && App.Tutorial.Done("tour.skills");
-            if (revisit && preservedMonitorProfile != null && preservedMonitorProfile == App.Context.World.LocalProgress) return;
-            preservedMonitorProfile = beforeDive ? App.Context.World.LocalProgress : null;
+            var player = App.Context.World.LocalProgress;
+            bool remember = App.Tutorial && App.Tutorial.BeforeFirstDive;
+            if (remember && player != null && preservedMonitorProfile == player) return;
+            preservedMonitorProfile = remember ? player : null;
             pending = SkillId.None;
             pendingAccepted = false;
             response.text = "";
@@ -266,25 +250,13 @@ namespace Raid.UI
             branch = -1;
             scope = "";
             built = false;
-            if (revisit)
-            {
-                scope="team";
-                technologyMode=true;
-                ShowTechnologyCategories();
-            }
-            else { ShowHub(); SyncTourPage(); }
+            ShowHub();
         }
 
         internal void Close() { SavePosition(); Subscribe(null); if(echo)echo.gameObject.SetActive(false); }
 
         internal bool Back(bool fromButton = false)
         {
-            if (TutorialTour)
-            {
-                if (!fromButton || scope != "personal" || !SkillStep("tour.U04.back")) return false;
-                App.Tutorial.StationAction("tour.U04.back");
-                return true;
-            }
             if (branch >= 0)
             {
                 SavePosition();
@@ -343,18 +315,6 @@ namespace Raid.UI
 
         void OpenCategory(int index)
         {
-            if (TutorialTour)
-            {
-                var presented = PresentedSections();
-                if (technologyMode || index < 0 || index >= presented.Length) return;
-                string step = presented[index] switch
-                {
-                    "personal" => "tour.U02", "team" => "tour.U04", "technology" => "tour.U06", _ => null
-                };
-                if (step == null || !SkillStep(step)) return;
-                App.Tutorial.StationAction(step);
-                return;
-            }
             lastChoice=index;
             TraceArm(index,true);
             if (technologyMode)
@@ -678,7 +638,6 @@ namespace Raid.UI
         internal void Refresh()
         {
             if (!gameObject.activeInHierarchy || App?.Context.View == null) return;
-            SyncTourPage();
             Subscribe(App.Context.World);
             RefreshTreasury();
             if (pending != SkillId.None)

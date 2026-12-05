@@ -56,22 +56,17 @@ namespace Raid.UI
             await Wait(() => world.IsServerInitialized && world.TutorialProfileReceived, 15);
             Check(!world.View.shipOnboardingReleased, "fresh closed-gate campaign");
             await ApproachStation(ShipConsoleKind.Feed);
-            await Wait(() => ui.Tutorial.Done("tour.feed"), 10);
+            Check(ui.QaClickReticle(),"inspected the real feeding button");
+            await Wait(() => ui.Tutorial.Done("tour.feed"), 12);
             await ApproachStation(ShipConsoleKind.Reservoir);
-            await ObserveStationHint("tour.R02", 9);
-            var terminal = ui.terminal;
-            var tile = terminal.DemoTile.GetComponent<Button>();
-            await Wait(() => tile.IsInteractable(), 3);
-            await ClickStationControl(tile);
-            await ObserveStationHint("tour.R03", 8);
+            await ObserveStationHint("tour.stock", 6);
             await RespawnFromRealDamage("station");
-            Check(ui.Tutorial.Done("tour.feed") && ui.Tutorial.Done("tour.R02") && !ui.Tutorial.Done("tour.R03") &&
+            Check(ui.Tutorial.Done("tour.feed") && !ui.Tutorial.Done("tour.stock") &&
                 !world.View.shipOnboardingReleased && !world.View.firstFeedingClockStarted,
-                "death preserved the finished station and click, and interrupted reading");
+                "death preserved the finished station and interrupted unfinished reading");
             await ApproachStation(ShipConsoleKind.Reservoir);
-            await ObserveStationHint("tour.R03", 8);
-            Check(terminal.cardPage.gameObject.activeInHierarchy && terminal.DemoQuantity == 5,
-                "respawn restored the example card");
+            await ObserveStationHint("tour.stock", 6);
+            Check(!ui.terminal.TutorialFishTile(), "respawn returned to the empty real catalog");
             await LeaveDeferredMonitor();
             await ConfirmPersonalReset();
             Check(!ui.Tutorial.Done("tour.feed") && !world.View.shipOnboardingReleased &&
@@ -83,7 +78,7 @@ namespace Raid.UI
             await ObserveStationHint("H02",25);
             await RespawnFromRealDamage("hud");
             Check(!ui.Tutorial.HintsEnabled && ui.Tutorial.Done("H01") && !ui.Tutorial.Done("H02") &&
-                !world.View.shipOnboardingReleased,"A33 A36 mandatory HUD resumed from its private page even with hints disabled");
+                world.View.shipOnboardingReleased,"A33 A36 mandatory HUD resumed from its private page with the panels complete");
             diver.Teleport(NereidAirlock.Active.PassagePoint(false,false));
             await ObserveStationHint("H02",7);
             await Wait(() => ui.Tutorial.Done("tour.hud") && world.View.shipOnboardingReleased, 70);
@@ -143,6 +138,7 @@ namespace Raid.UI
             await Wait(() =>
             {
                 diver.LookAtConsole(point);
+                if (ui.Tutorial.VisibleId == "tour.button") ui.QaClickReticle();
                 return ui.Tutorial.Done("tour.feed");
             }, 45);
             Check(!ui.Tutorial.Done("tour.process") && !ui.Tutorial.Done("tour.hud"), "peer checkpoint is partial");
