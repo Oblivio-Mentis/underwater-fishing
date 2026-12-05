@@ -163,6 +163,11 @@ namespace Raid.UI
         internal bool TechnologyOpen => technologyMode && gameObject.activeInHierarchy;
         internal bool TutorialBranchOpen => branch >= 0;
         bool TutorialTour => App && App.Tutorial && App.Tutorial.Touring(ShipConsoleKind.SkillTree);
+        internal Transform TutorialBranchTarget(SkillNode node)
+        {
+            if (node == null || node.Branch < 0 || node.Branch >= BranchSections.Length) return null;
+            return TutorialCategory(scope.Length == 0 ? node.Team ? "team" : "personal" : BranchSections[node.Branch]);
+        }
         internal Transform TutorialCategory(string key)
         {
             if (branch >= 0 || technologyMode) return null;

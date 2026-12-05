@@ -174,6 +174,29 @@ namespace Raid.UI
             return AtStation("practice.stock", prompt, ShipConsoleKind.Reservoir);
         }
 
+        TutorialHint AvailableUpgrade()
+        {
+            if (!Player.IsInside || Done("22") || World.LocalProgress?.skills == null) return default;
+            var view = Ctx.View;
+            if (ui.Page is not (UiPage.None or UiPage.SkillTree)) return default;
+            foreach (var node in SkillTreeDefinition.All)
+            {
+                if (!view.Treasury.Covers(node.Cost) || !SkillTreeDefinition.IsAvailable(node.Id,
+                    node.Team ? view.teamSkills : World.LocalProgress.skills)) continue;
+                if (ui.Page == UiPage.None && Done("22.station")) return default;
+                if (ui.Page == UiPage.None)
+                    return AtStation("22.station","Хватает ресурсов на улучшение. Подойдите к монитору улучшений.",ShipConsoleKind.SkillTree,true);
+                if (ui.skills.TutorialBranchOpen)
+                {
+                    var card=ui.skills.TutorialUpgrade(true);
+                    return card ? Aim("22.buy","Удерживайте {primary}, чтобы изучить улучшение.",card.button.transform) : default;
+                }
+                var target=ui.skills.TutorialBranchTarget(node);
+                if (target) return Aim("22.branch","Откройте ветку с доступным улучшением.",target);
+            }
+            return default;
+        }
+
         long PreparedFood()
         {
             long food = 0;

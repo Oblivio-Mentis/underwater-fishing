@@ -48,6 +48,7 @@ namespace Raid.UI
                 Log("ready owner=" + diver.OwnerId + " players=" + ui.Context.Players.Count);
                 File.WriteAllText(Path.Combine(directory,"ready"), "ok");
                 if (mode=="tut02-r2-fleet") await R2FleetProof();
+                else if (mode=="tut02-r2-haul") await R2HaulCheckpointProof();
                 else if (mode=="tut02-r2") await R2CampaignProof();
                 else if (mode=="tut02-ship" || mode=="tut02-fleet") await ShipOnboardingProof();
                 else if (mode=="tut02-sea") await SeaPracticeProof();

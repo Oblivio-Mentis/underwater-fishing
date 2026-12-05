@@ -218,8 +218,8 @@ namespace Raid.UI
                 else hint = FishingHint();
                 if (hint.Id != null) return hint;
             }
-            if (ui.Page == UiPage.SkillTree) return StationHint();
-            return SituationalHint();
+            hint = AvailableUpgrade();
+            return hint.Id != null ? hint : SituationalHint();
         }
 
         void LateUpdate()
