@@ -253,7 +253,7 @@ namespace Raid.UI
             if (ordinary)
             {
                 int required = view.CurrentFoodRequirement(context.Tuning);
-                long available = view.TutorialFeedingPending ? view.TutorialKrakenFood(context.Tuning) :
+                long available = view.TutorialFeedingPending ? view.SecondDiveFood(context.Tuning) :
                     view.offeringPoints + baseNutrition * view.FoodValue(1);
                 if (available != previousFood || required != previousRequirement)
                 {

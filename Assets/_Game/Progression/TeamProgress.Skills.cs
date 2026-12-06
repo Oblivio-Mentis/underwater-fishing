@@ -95,17 +95,20 @@ namespace Raid
             foreach (var fish in tank) Restore(fish, deliveredIds.Contains(fish.id));
         }
 
-        public long TutorialKrakenFood(ProgressionTuning tuning)
+        public bool IsSecondDiveCatch(long id) => secondDiveDeliveredIds?.Contains(id) == true;
+
+        public long SecondDiveFood(ProgressionTuning tuning)
         {
-            long available = offeringPoints;
+            if (!firstFeedingClockStarted || secondDiveDeliveredIds == null || secondDiveDeliveredIds.Count == 0) return 0;
+            long available = 0;
             foreach (var fish in tank)
-                if (fish != null && !fish.IsSalvage && !fish.dispatchCommitted && fish.offering > 0)
+                if (fish != null && !fish.IsSalvage && !fish.dispatchCommitted && fish.offering > 0 && IsSecondDiveCatch(fish.id))
                     available += FoodValue(fish, tuning);
             return available;
         }
 
         public bool SecondDiveFoodReady(ProgressionTuning tuning) =>
-            firstFeedingClockStarted && TutorialKrakenFood(tuning) >= CurrentFoodRequirement(tuning);
+            firstFeedingClockStarted && SecondDiveFood(tuning) >= CurrentFoodRequirement(tuning);
 
         public List<SkillId> teamSkills = new();
         public int teamRevision;

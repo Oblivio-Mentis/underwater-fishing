@@ -18,14 +18,22 @@ namespace Raid
         public string FeedingDebug => feedingDebug;
         public bool IsNight => (NetworkObject && IsServerInitialized ? team : view)?.gamePhase == GameCyclePhase.Night;
 
-        internal bool PauseTutorialSeaSpawns => team?.tutorialSeaEvacuating == true;
+        internal bool PauseTutorialSeaSpawns => team is { r2Tutorial: true, firstFeedingClockStarted: true, tutorialSeaEvacuating: true };
 
         void RestoreTutorialFeeding()
         {
             if (!team.r2Tutorial || !team.tutorialFeedingClock || !team.firstFeedingClockStarted) return;
-            if (team.gamePhase == GameCyclePhase.Feeding &&
-                (team.tutorialFed && team.feedingStarted || team.SecondDiveFoodReady(progression)))
-                team.tutorialSeaEvacuating = true;
+            if (team.gamePhase == GameCyclePhase.Feeding)
+            {
+                if ((team.tutorialFed && team.feedingStarted) || (!team.feedingStarted && team.SecondDiveFoodReady(progression)))
+                    team.tutorialSeaEvacuating = true;
+                else if (!team.feedingStarted)
+                {
+                    // Older saves could start this phase using only the stock left from the first dive.
+                    team.tutorialSeaEvacuating = team.tutorialFeedingReady = team.tutorialFeedingCrewAboard = false;
+                    team.BeginFeedingDay(progression, feedingRoll);
+                }
+            }
             // Older saves put the first completed tutorial delivery into the ordinary night.
             if (team.tutorialFed && team.gamePhase == GameCyclePhase.Night && team.feedingHistory.Count == 1)
             {

@@ -226,8 +226,9 @@ namespace Raid
                 batch.Exists(item => item.dispatchCommitted || !CanRoute(item,destination))) return false;
             if (!feeding && team.tutorialSeaEvacuating && !team.feedingStarted)
             {
-                long food = team.TutorialKrakenFood(progression);
-                foreach (var item in batch) food -= team.FoodValue(item, progression);
+                long food = team.SecondDiveFood(progression);
+                foreach (var item in batch)
+                    if (team.IsSecondDiveCatch(item.id)) food -= team.FoodValue(item, progression);
                 if (food < team.CurrentFoodRequirement(progression)) return false;
             }
             if (feeding && team.TutorialFeedingPending)
