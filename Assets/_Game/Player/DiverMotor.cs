@@ -445,13 +445,17 @@ namespace Raid
             TickBlastImpulse(Time.fixedDeltaTime);
             var world = RaidWorld.Instance;
             var chamber = Nereid.NereidAirlock.Active;
-            if (world && world.FirstPractice && chamber && chamber.CrossesOutward(beforeMove, transform.position) &&
-                !world.CanLeaveTutorial(this))
+            if (world && chamber && chamber.CrossesOutward(beforeMove, transform.position))
             {
-                _controller.enabled = false;
-                transform.position = beforeMove;
-                _controller.enabled = !state.Noclip;
-                swimVelocity = Vector3.zero;
+                if (world.FirstPractice && !world.CanLeaveTutorial(this))
+                {
+                    _controller.enabled = false;
+                    transform.position = beforeMove;
+                    _controller.enabled = !state.Noclip;
+                    swimVelocity = Vector3.zero;
+                }
+                else if (chamber.SeaHalf(beforeMove))
+                    world.RecordTutorialSeaExit(this);
             }
             _wasWalking=walking;
             transform.rotation = Quaternion.Euler(0f, _serverYaw, 0f);

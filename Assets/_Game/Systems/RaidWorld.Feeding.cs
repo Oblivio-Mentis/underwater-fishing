@@ -16,13 +16,27 @@ namespace Raid
         float nextFeedingDebug;
         string feedingDebug = "";
         public string FeedingDebug => feedingDebug;
-        public bool IsNight => (NetworkObject && IsServerInitialized ? team : view)?.gamePhase == GameCyclePhase.Night;
+        public bool IsNight
+        {
+            get
+            {
+                var progress = NetworkObject && IsServerInitialized ? team : view;
+                return progress?.gamePhase == GameCyclePhase.Night &&
+                    (!progress.r2Tutorial || progress.firstFeedingClockStarted);
+            }
+        }
 
         internal bool PauseTutorialSeaSpawns => team is { r2Tutorial: true, firstFeedingClockStarted: true, tutorialSeaEvacuating: true };
 
         void RestoreTutorialFeeding()
         {
-            if (!team.r2Tutorial || !team.tutorialFeedingClock || !team.firstFeedingClockStarted) return;
+            if (!team.r2Tutorial || !team.tutorialFeedingClock) return;
+            if (!team.firstFeedingClockStarted)
+            {
+                team.tutorialSeaEvacuating = team.tutorialFeedingReady = team.tutorialFeedingCrewAboard = false;
+                if (team.gamePhase != GameCyclePhase.Day) team.BeginFeedingDay(progression, feedingRoll);
+                return;
+            }
             if (team.gamePhase == GameCyclePhase.Feeding)
             {
                 if ((team.tutorialFed && team.feedingStarted) || (!team.feedingStarted && team.SecondDiveFoodReady(progression)))

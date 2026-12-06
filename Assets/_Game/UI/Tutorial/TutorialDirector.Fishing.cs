@@ -139,7 +139,9 @@ namespace Raid.UI
             if (Done("practice.delivery2")) return aboard ? default : LockHint(true, "first.return", "Возвращайтесь на подлодку.");
             if (Player.IsInside || InLock) return LockHint(false);
             bool second = Done("practice.catch1");
-            if (!Done("practice.exit") || (!second && (seaEnteredAt < 0f || ReadyAge - seaEnteredAt < SwimDelay))) return default;
+            if (!Done("practice.exit") && !Done("tour.hud")) return default;
+            if (!second && (seaEnteredAt < 0f || ReadyAge - seaEnteredAt < SwimDelay))
+                return Note("first.prepare", "Подготовьте гарпун и осмотритесь в поисках рыбы.");
             if (second && !Done("practice.catch2") && tool.HoldingHeavyCatch)
                 return Note("first.another", "Поймайте ещё одну рыбу. Сначала освободите руки.");
             if (!Done("practice.catch2"))
@@ -203,11 +205,16 @@ namespace Raid.UI
             {
                 nextFishSurvey = Time.unscaledTime + .45f;
                 if (!firstFish || !ClearToFish(tool, eye, firstFish))
+                {
                     firstFish = NearestFish(tool, eye, nearby) ?? NearestFish(tool, eye, float.PositiveInfinity);
+                    if (!firstFish && World.FirstPractice)
+                        firstFish = NearestFish(tool, eye, float.PositiveInfinity, requireClearSight: false);
+                }
             }
             if (second && !firstFish) return Note("first.another", "Поймайте ещё одну рыбу.");
             if (!firstFish)
-                return tool.HasFullCreel && tool.CatchCount > 0 ? LoadHint("pockets", "Освободите место для улова в клетке.", tool) : default;
+                return tool.HasFullCreel && tool.CatchCount > 0 ? LoadHint("pockets", "Освободите место для улова в клетке.", tool) :
+                    World.FirstPractice ? Note("first.search", "Осмотрите воду вокруг подлодки и найдите рыбу.") : default;
             if (tool.ActiveSlot != 0)
             {
                 return FishActionHint("equip-harpoon", "Выберите гарпун клавишей {slot}.");
@@ -242,7 +249,7 @@ namespace Raid.UI
             return hint;
         }
 
-        FishActor NearestFish(HarpoonTool tool, Vector3 eye, float nearby)
+        FishActor NearestFish(HarpoonTool tool, Vector3 eye, float nearby, bool requireClearSight = true)
         {
             FishActor best = null;
             float bestDistance = nearby * nearby;
@@ -250,7 +257,7 @@ namespace Raid.UI
             {
                 if (!actor || !actor.TryGetComponent<FishActor>(out var fish) || !SuitableFish(fish, tool, eye, nearby)) continue;
                 float distance = (fish.transform.position - eye).sqrMagnitude;
-                if (distance > bestDistance || !ClearToFish(tool, eye, fish)) continue;
+                if (distance > bestDistance || (requireClearSight && !ClearToFish(tool, eye, fish))) continue;
                 bestDistance = distance;
                 best = fish;
             }

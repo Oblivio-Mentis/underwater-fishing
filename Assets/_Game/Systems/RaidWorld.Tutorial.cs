@@ -168,6 +168,22 @@ namespace Raid
             return !team.tutorialStockReady && player.ShipIntroCompleted && !player.tutorialSteps.Contains("practice.return");
         }
 
+        internal void RecordTutorialSeaExit(DiverMotor diver)
+        {
+            if (!IsServerInitialized || !team.r2Tutorial || team.tutorialFed || airlock.Value.Outer <= .95f ||
+                !CanLeaveTutorial(diver)) return;
+            outerPassage.Remove(diver);
+            LearnTutorial(diver, "practice.exit");
+            if (!team.tutorialSecondExitReady) return;
+            if (!team.firstFeedingClockStarted)
+            {
+                team.firstFeedingClockStarted = true;
+                Publish();
+                Save();
+            }
+            LearnTutorial(diver, "practice.secondExit");
+        }
+
         void TickCrewOnboarding(NereidAirlock chamber)
         {
             if (!team.r2Tutorial) return;
@@ -204,20 +220,10 @@ namespace Raid
                 }
                 var player = TutorialPlayer(diver.Owner);
                 if (player == null) continue;
-                if (outerPassage.Remove(diver) && airlock.Value.Outer>.95f && chamber.BeyondSeaDoor(pos) && CanLeaveTutorial(diver))
-                {
-                    LearnTutorial(diver,"practice.exit");
-                    if (team.tutorialSecondExitReady)
-                    {
-                        if (!team.firstFeedingClockStarted)
-                        {
-                            team.firstFeedingClockStarted = true;
-                            Publish();
-                            Save();
-                        }
-                        LearnTutorial(diver,"practice.secondExit");
-                    }
-                }
+                bool firstExit = !team.firstFeedingClockStarted && !team.tutorialSecondExitReady &&
+                    !player.tutorialSteps.Contains("practice.exit") && !diver.IsInside;
+                if ((outerPassage.Remove(diver) || firstExit) && chamber.BeyondSeaDoor(pos))
+                    RecordTutorialSeaExit(diver);
                 if (returningPassage.Remove(diver) && diver.IsInside && airlock.Value.Inner>.95f &&
                     player.tutorialSteps.Contains("practice.exit"))
                     LearnTutorial(diver,"practice.homeVisit");

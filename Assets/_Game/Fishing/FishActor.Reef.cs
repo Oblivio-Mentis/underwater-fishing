@@ -295,7 +295,9 @@ namespace Raid
                     if(spare==this && arrivalPending)return true;
                 }
             }
-            if (Time.time <= departureAt) return false;
+            if (Time.time <= departureAt ||
+                (!RequiresPartner && habitat.entrySchool && RaidWorld.Instance && RaidWorld.Instance.FirstPractice))
+                return false;
             // Wild population turnover must not depend on a fish reaching an exact point
             // behind reef geometry. Let it depart from clear water out of the divers' view.
             if (fleeRemaining > 0 || !HasRoamingReplacement() ||
