@@ -18,7 +18,21 @@ namespace Raid
         public string FeedingDebug => feedingDebug;
         public bool IsNight => (NetworkObject && IsServerInitialized ? team : view)?.gamePhase == GameCyclePhase.Night;
 
-        internal bool PauseTutorialSeaSpawns => team?.TutorialFeedingOpen == true && team.tutorialFeedingReady;
+        internal bool PauseTutorialSeaSpawns => team?.tutorialSeaEvacuating == true;
+
+        void RestoreTutorialFeeding()
+        {
+            if (!team.r2Tutorial || !team.tutorialFeedingClock || !team.firstFeedingClockStarted) return;
+            if (team.gamePhase == GameCyclePhase.Feeding &&
+                (team.tutorialFed && team.feedingStarted || team.SecondDiveFoodReady(progression)))
+                team.tutorialSeaEvacuating = true;
+            // Older saves put the first completed tutorial delivery into the ordinary night.
+            if (team.tutorialFed && team.gamePhase == GameCyclePhase.Night && team.feedingHistory.Count == 1)
+            {
+                team.BeginOrdinaryFeedingDay(progression, feedingRoll);
+                ApplyCycleToHabitat();
+            }
+        }
 
         bool TutorialCrewOnBoard()
         {
@@ -83,10 +97,25 @@ namespace Raid
             if (!team.firstFeedingClockStarted || transitionRemaining > 0) return;
             availableFood = CountAvailableFood();
             var previous = team.gamePhase;
-            bool inFlight = FeedingRoute.active;
+            bool inFlight = team.feedingRoute.active;
+            bool tutorialCompleted = false;
             if (team.TickFeedingCycle(dt, availableFood, inFlight, progression, feedingRoll))
             {
+                bool tutorialDelivery = team.tutorialSeaEvacuating && team.tutorialFed && team.feedingStarted;
+                if (tutorialDelivery && team.offeringPoints < team.CurrentFoodRequirement(progression))
+                {
+                    team.tutorialFed = team.feedingStarted = false;
+                    team.feedingStartRemaining = TeamProgress.TutorialFeedingSeconds;
+                    Publish();
+                    Save();
+                    return;
+                }
                 var report = team.CompleteCycleFeeding(availableFood, progression);
+                if (tutorialDelivery)
+                {
+                    team.BeginOrdinaryFeedingDay(progression, feedingRoll);
+                    tutorialCompleted = true;
+                }
                 message.Value = "Feeding: " + report.outcome + " (" + TeamProgress.FoodText(report.paid) + "/" + TeamProgress.FoodText(report.required) + ")";
                 if (report.Attack && threats != null)
                 {
@@ -98,15 +127,17 @@ namespace Raid
                     }
                 }
             }
-            bool ready = team.TutorialFeedingOpen && team.SecondDiveFoodReady(progression);
+            bool ready = team.TutorialFeedingPending && team.tutorialSeaEvacuating && team.SecondDiveFoodReady(progression);
             bool aboard = ready && TutorialCrewOnBoard();
+            bool renewed = aboard && !team.feedingStarted && team.feedingStartRemaining <= 0;
+            if (renewed) team.feedingStartRemaining = TeamProgress.TutorialFeedingSeconds;
             bool tutorialChanged = team.tutorialFeedingReady != ready || team.tutorialFeedingCrewAboard != aboard;
             team.tutorialFeedingReady = ready;
             team.tutorialFeedingCrewAboard = aboard;
-            if (previous != team.gamePhase || tutorialChanged)
+            if (previous != team.gamePhase || tutorialChanged || renewed)
             {
                 if (previous != team.gamePhase && team.gamePhase == GameCyclePhase.Feeding) message.Value = "Кракен голоден! Начните кормление за " + Mathf.CeilToInt(team.feedingStartRemaining) + " с.";
-                if (previous == GameCyclePhase.Night) message.Value = "Новый день. Рыба вернулась в открытое море.";
+                if (tutorialCompleted || previous == GameCyclePhase.Night) message.Value = "Новый день. Рыба вернулась в открытое море.";
                 if (previous != team.gamePhase) ApplyCycleToHabitat();
                 Publish();
                 Save();

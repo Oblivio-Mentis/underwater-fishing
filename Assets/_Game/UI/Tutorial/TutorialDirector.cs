@@ -216,7 +216,7 @@ namespace Raid.UI
                 hint = ProcessingLesson();
                 if (hint.Id != null) return hint;
             }
-            if (MandatoryCourse && view.TutorialFeedingOpen && view.tutorialFeedingReady)
+            if (MandatoryCourse && view.tutorialSeaEvacuating && view.tutorialFeedingReady)
             {
                 if (!Player.IsInside || InLock) return SecondDiveReturnHint();
                 return view.tutorialFeedingCrewAboard ? StationHint() :

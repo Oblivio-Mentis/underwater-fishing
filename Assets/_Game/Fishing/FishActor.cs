@@ -349,10 +349,15 @@ namespace Raid
                         TickTutorialRetreat(Time.fixedDeltaTime);
                         return;
                     }
+                    ClearFishing();
                     DesiredState = FishMode.Escaped;
                 }
             }
-            else tutorialRetreatUntil = 0;
+            else if (tutorialRetreatUntil > 0 && !arrivalPending && _depthActive && Mode is (FishMode.Roam or FishMode.Escaped))
+            {
+                TickTutorialRetreat(Time.fixedDeltaTime);
+                return;
+            }
             if(goshaRespawn>0){TickGoshaRespawn();return;}
             if(arrivalPending)TryArrive();
             if(!_depthActive)return;

@@ -136,6 +136,7 @@ namespace Raid
             team.MigratePlayerDrafts();
             team.EnsureFeedingCycle(progression,FeedingRoll);
             team.ConfigureTutorialFeedingClock(FeedingRoll);
+            RestoreTutorialFeeding();
             StartTech();
             ClearRackOrders();
             StartGosha();

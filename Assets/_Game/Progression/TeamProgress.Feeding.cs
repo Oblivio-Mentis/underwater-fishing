@@ -14,7 +14,7 @@ namespace Raid
         public List<FeedingRecord> feedingHistory = new();
         public float dayMinTime, dayMaxTime, dayElapsed, feedingStartRemaining, nightRemaining;
         public bool feedingStarted;
-        public bool tutorialFeedingClock, tutorialFeedingReady, tutorialFeedingCrewAboard;
+        public bool tutorialFeedingClock, tutorialFeedingReady, tutorialFeedingCrewAboard, tutorialSeaEvacuating;
         public const float TutorialFeedingSeconds = 180f;
         public bool TutorialFeedingPending => tutorialFeedingClock && r2Tutorial && !tutorialFed;
         public bool TutorialFeedingOpen => TutorialFeedingPending && gamePhase == GameCyclePhase.Feeding &&
@@ -131,6 +131,7 @@ namespace Raid
                         feedingTimer.elapsedDayTime = dayElapsed;
                         if (!SecondDiveFoodReady(tuning)) return false;
                         gamePhase = GameCyclePhase.Feeding;
+                        tutorialSeaEvacuating = true;
                         hungerRemaining = 0;
                         feedingStartRemaining = TutorialFeedingSeconds;
                         return false;
@@ -145,7 +146,7 @@ namespace Raid
                 case GameCyclePhase.Feeding:
                     if (feedingStarted) return !feedingInFlight;
                     feedingStartRemaining = Mathf.Max(0, feedingStartRemaining - dt);
-                    return feedingStartRemaining <= 0;
+                    return feedingStartRemaining <= 0 && !tutorialSeaEvacuating;
                 case GameCyclePhase.Night:
                     nightRemaining = Mathf.Max(0, nightRemaining - dt);
                     if (nightRemaining <= 0) BeginFeedingDay(tuning, random);
@@ -191,6 +192,12 @@ namespace Raid
             hungerRemaining = dayElapsed = feedingStartRemaining = 0;
             nightRemaining = Mathf.Max(.01f, tuning.feeding.nightSeconds);
             return report;
+        }
+
+        public void BeginOrdinaryFeedingDay(ProgressionTuning tuning, Func<double> random)
+        {
+            tutorialSeaEvacuating = tutorialFeedingClock = tutorialFeedingReady = tutorialFeedingCrewAboard = false;
+            BeginFeedingDay(tuning, random);
         }
 
         public bool TrySleep(ProgressionTuning tuning, Func<double> random)

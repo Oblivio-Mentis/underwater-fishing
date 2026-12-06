@@ -260,6 +260,11 @@ namespace Raid.UI
             }
             if (feed && world.FeedingRoute.active)
             {
+                if (team?.tutorialSeaEvacuating == true)
+                {
+                    label = "Корм поступает к Кракену";
+                    return null;
+                }
                 label = world.FeedingRoute.stopping ? "Клапан закрывается" : "Остановить кормовую подачу";
                 return world.FeedingRoute.stopping ? null : WorldAction.StopFeeding;
             }

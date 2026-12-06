@@ -83,7 +83,7 @@ namespace Raid
                 reefArrivalAt=Time.time+1;
                 reef.HasEel=TryEelEntry(ref reef);
             }
-            if (w.PauseTutorialSeaSpawns)
+            if (w.PauseTutorialSeaSpawns || tutorialEelRetreatUntil > 0)
             {
                 if (reef.HasEel)
                 {
@@ -93,7 +93,11 @@ namespace Raid
                         DistractEel(ref reef, EelPoint(mainEel.waypoint), 8f, mainEel);
                     }
                     SwimEel(ref reef, mainEel.decoy, 4f, dt);
-                    if (Time.time >= tutorialEelRetreatUntil) reef.HasEel = false;
+                    if (Time.time >= tutorialEelRetreatUntil)
+                    {
+                        reef.HasEel = false;
+                        tutorialEelRetreatUntil = 0;
+                    }
                 }
             }
             else

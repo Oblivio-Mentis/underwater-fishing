@@ -224,6 +224,12 @@ namespace Raid
             bool feeding = destination == CatchDestination.Feed;
             if (batch.Count == 0 || feeding && (!CanBeginFeeding || team.feedingRoute.active) ||
                 batch.Exists(item => item.dispatchCommitted || !CanRoute(item,destination))) return false;
+            if (!feeding && team.tutorialSeaEvacuating && !team.feedingStarted)
+            {
+                long food = team.TutorialKrakenFood(progression);
+                foreach (var item in batch) food -= team.FoodValue(item, progression);
+                if (food < team.CurrentFoodRequirement(progression)) return false;
+            }
             if (feeding && team.TutorialFeedingPending)
             {
                 long food = team.offeringPoints;
@@ -258,7 +264,7 @@ namespace Raid
         bool StopFishRoute(bool feeding, long sequence)
         {
             var route = feeding ? FeedingRoute : ProcessingRoute;
-            if (!route.active || route.stopping || route.sequence != sequence ||
+            if (!route.active || route.stopping || route.sequence != sequence || (feeding && team.tutorialSeaEvacuating) ||
                 !feeding && team.processingQueue.Count == 0) return false;
             var rollback = team.DispatchRollback();
             if (feeding)
