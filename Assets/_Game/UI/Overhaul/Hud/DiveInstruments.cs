@@ -253,7 +253,8 @@ namespace Raid.UI
             if (ordinary)
             {
                 int required = view.CurrentFoodRequirement(context.Tuning);
-                long available = view.offeringPoints + baseNutrition * view.FoodValue(1);
+                long available = view.TutorialFeedingPending ? view.TutorialKrakenFood(context.Tuning) :
+                    view.offeringPoints + baseNutrition * view.FoodValue(1);
                 if (available != previousFood || required != previousRequirement)
                 {
                     Set(foodReserve, TeamProgress.FoodText(available) + " / " + TeamProgress.FoodText(required));
@@ -273,7 +274,8 @@ namespace Raid.UI
             {
                 Set(urgentCaption, UiText.FeedTheKraken);
                 Set(urgentValue, UiNumber.CompactTime(view.feedingStartRemaining));
-                float fraction = 1 - Mathf.Clamp01(view.feedingStartRemaining / Mathf.Max(.01f, context.Tuning.feeding.feedingStartSeconds));
+                float window = view.TutorialFeedingPending ? TeamProgress.TutorialFeedingSeconds : context.Tuning.feeding.feedingStartSeconds;
+                float fraction = 1 - Mathf.Clamp01(view.feedingStartRemaining / Mathf.Max(.01f, window));
                 urgentCaption.color = urgentValue.color = Color.Lerp(UiTheme.Amber, UiTheme.Red, fraction);
             }
             else if (warning)

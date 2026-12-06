@@ -339,6 +339,20 @@ namespace Raid
             if (!IsServerInitialized || _runtime == null) return;
             if(nightSuppressed && Mode!=FishMode.Captured)return;
             if(goshaCarried)return;
+            if (RaidWorld.Instance && RaidWorld.Instance.PauseTutorialSeaSpawns)
+            {
+                if (arrivalPending || goshaRespawn > 0 || Mode == FishMode.Transported) return;
+                if (_depthActive && Mode != FishMode.Captured && DesiredState != FishMode.Captured)
+                {
+                    if (Mode is FishMode.Roam or FishMode.Escaped)
+                    {
+                        TickTutorialRetreat(Time.fixedDeltaTime);
+                        return;
+                    }
+                    DesiredState = FishMode.Escaped;
+                }
+            }
+            else tutorialRetreatUntil = 0;
             if(goshaRespawn>0){TickGoshaRespawn();return;}
             if(arrivalPending)TryArrive();
             if(!_depthActive)return;

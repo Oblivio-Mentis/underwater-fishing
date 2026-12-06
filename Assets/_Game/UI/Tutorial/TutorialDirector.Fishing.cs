@@ -116,18 +116,24 @@ namespace Raid.UI
 
         static string AirlockAction(bool flood) => flood ? "Нажмите {airlockAction}, чтобы затопить шлюз." : "Нажмите {airlockAction}, чтобы осушить шлюз.";
 
+        TutorialHint SecondDiveReturnHint()
+        {
+            const string text = "Улова достаточно для кормления. Возвращайтесь на подлодку.";
+            if (NereidAirlock.Active) return LockHint(true, "second.return", text);
+            var vessel = NereidVessel.Active;
+            return vessel ? Point("second.return", text, vessel.transform.position) : Note("second.return", text);
+        }
+
         TutorialHint R2FishingHint(HarpoonTool tool)
         {
             var view = Ctx.View;
             bool aboard = Player.IsInside && !InLock;
             if (view.firstFeedingClockStarted)
             {
-                if (view.tutorialFed || !Done("practice.secondExit") || aboard) return default;
-                if (!view.SecondDiveFoodReady(World.progression))
+                if (view.tutorialFed || aboard || (!view.tutorialFeedingReady && !Done("practice.secondExit"))) return default;
+                if (view.TutorialFeedingPending ? !view.tutorialFeedingReady : !view.SecondDiveFoodReady(World.progression))
                     return Note("second.haul", "Поймайте и отправьте на подлодку достаточно рыбы для Кракена.");
-                var lockRoom = NereidAirlock.Active;
-                const string enough = "Улова достаточно для кормления. Возвращайтесь на подлодку.";
-                return lockRoom ? Point("second.return", enough, lockRoom.PassagePoint(!InLock, InLock)) : Note("second.return", enough);
+                return SecondDiveReturnHint();
             }
             if (Done("practice.return") || Done("practice.joinStock")) return default;
             if (Done("practice.delivery2")) return aboard ? default : LockHint(true, "first.return", "Возвращайтесь на подлодку.");

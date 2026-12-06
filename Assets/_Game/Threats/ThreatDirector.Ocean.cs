@@ -33,9 +33,10 @@ namespace Raid
             if(!reefState.Value.Active)return;
             oceanRandom??=MarineSpawn.NewStream(1907+depthTier);
             double now=DefenseClock;
-            TickReinforcements(now);
+            bool spawnAllowed = !RaidWorld.Instance.PauseTutorialSeaSpawns;
+            if (spawnAllowed) TickReinforcements(now);
             bool publish=!DefenseActive && now>=nextActorSnapshot;
-            if(publish)
+            if(publish && spawnAllowed)
             {
                 RefreshLabAmbushes();
                 foreach(var card in defenseTuning.species)
@@ -50,11 +51,31 @@ namespace Raid
                     oceanArrival[(int)card.kind]=now+2;
                     if(TryOceanArrival(card.kind,out var position))SpawnOceanPredator(card,position);
                 }
-                nextActorSnapshot=now+.1;
             }
+            if (publish) nextActorSnapshot = now + .1;
             for(int i=attackers.Count-1;i>=0;i--)
-                if(attackers[i].data.ocean)TickOceanPredator(i,dt,ref main);
+            {
+                var actor = attackers[i];
+                if (!actor.data.ocean) continue;
+                if (spawnAllowed) TickOceanPredator(i, dt, ref main);
+                else RetreatFromTutorial(i, actor, dt);
+            }
             if(publish)PublishAttackers();
+        }
+
+        void RetreatFromTutorial(int index, DefenseAttacker actor, float dt)
+        {
+            if (!actor.fleeingOcean)
+            {
+                var origin = actor.target ? CaptiveChest(actor.target) : DefenseCenter;
+                ReleaseVictim(actor);
+                ClearHooks(actor, false);
+                FleeOcean(actor, origin);
+            }
+            if (DefenseClock - actor.data.poseAt >= 12)
+                RemoveOceanPredator(index, false, false);
+            else
+                TickDefenseEscape(index, actor, dt, false);
         }
 
         Vector3 OceanSpawnHeading(Vector3 point)

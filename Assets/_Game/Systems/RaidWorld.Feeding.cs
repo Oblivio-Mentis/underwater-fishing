@@ -18,6 +18,23 @@ namespace Raid
         public string FeedingDebug => feedingDebug;
         public bool IsNight => (NetworkObject && IsServerInitialized ? team : view)?.gamePhase == GameCyclePhase.Night;
 
+        internal bool PauseTutorialSeaSpawns => team?.TutorialFeedingOpen == true && team.tutorialFeedingReady;
+
+        bool TutorialCrewOnBoard()
+        {
+            var chamber = Nereid.NereidAirlock.Active;
+            bool hasCrew = false;
+            foreach (var connection in ServerManager.Clients.Values)
+            {
+                if (!connection.IsAuthenticated) continue;
+                hasCrew = true;
+                var diver = connection.FirstObject ? connection.FirstObject.GetComponent<DiverMotor>() : null;
+                if (!diver || diver.gameObject.scene != gameObject.scene || !diver.IsInside ||
+                    (chamber && chamber.Contains(diver.transform.position))) return false;
+            }
+            return hasCrew;
+        }
+
         double FeedingRoll() => (feedingRandom ??= MarineSpawn.NewStream(271828)).NextDouble();
 
         long CountAvailableFood()
@@ -81,11 +98,16 @@ namespace Raid
                     }
                 }
             }
-            if (previous != team.gamePhase)
+            bool ready = team.TutorialFeedingOpen && team.SecondDiveFoodReady(progression);
+            bool aboard = ready && TutorialCrewOnBoard();
+            bool tutorialChanged = team.tutorialFeedingReady != ready || team.tutorialFeedingCrewAboard != aboard;
+            team.tutorialFeedingReady = ready;
+            team.tutorialFeedingCrewAboard = aboard;
+            if (previous != team.gamePhase || tutorialChanged)
             {
-                if (team.gamePhase == GameCyclePhase.Feeding) message.Value = "Кракен голоден! Начните кормление за " + Mathf.CeilToInt(team.feedingStartRemaining) + " с.";
+                if (previous != team.gamePhase && team.gamePhase == GameCyclePhase.Feeding) message.Value = "Кракен голоден! Начните кормление за " + Mathf.CeilToInt(team.feedingStartRemaining) + " с.";
                 if (previous == GameCyclePhase.Night) message.Value = "Новый день. Рыба вернулась в открытое море.";
-                ApplyCycleToHabitat();
+                if (previous != team.gamePhase) ApplyCycleToHabitat();
                 Publish();
                 Save();
             }
@@ -98,7 +120,8 @@ namespace Raid
         }
 
         bool CanBeginFeeding => team.gamePhase == GameCyclePhase.Feeding &&
-            team.feedingStartRemaining > 0 && !team.feedingStarted;
+            team.feedingStartRemaining > 0 && !team.feedingStarted &&
+            (!team.TutorialFeedingPending || team.SecondDiveFoodReady(progression) && TutorialCrewOnBoard());
 
         [ServerRpc(RequireOwnership = false)]
         public void RequestSleep(NetworkConnection sender = null)

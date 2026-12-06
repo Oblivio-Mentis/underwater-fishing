@@ -20,6 +20,7 @@ namespace Raid.UI
         readonly TutorialInlineKeys inline;
         readonly TutorialFocus focus;
         float lastWidth = -1, textHeight;
+        internal bool CanFocus(TutorialHint hint, Camera eye) => focus.TryBounds(hint, eye, out _, out _);
         internal void StationHighlights(List<Transform> targets) => highlights.Stations(targets);
 
         internal void FilterControlHints(ref HudHint hint)
@@ -92,6 +93,7 @@ namespace Raid.UI
         internal void Hide()
         {
             group.alpha = 0;
+            arrow.gameObject.SetActive(false);
             highlights.Clear();
             focus.Clear();
             shown = default;
@@ -139,8 +141,11 @@ namespace Raid.UI
             {
                 bool urgent = Urgent(desired.Id);
                 group.alpha = urgent ? 0 : Mathf.MoveTowards(group.alpha, 0, step);
+                if ((!desired.HasPosition && !desired.HasTarget) || desired.FocusOnly)
+                    arrow.gameObject.SetActive(false);
                 highlights.Draw(desired,0);
-                focus.Present(default,eye,reducedMotion);
+                if (shown.FocusOnly) focus.Clear();
+                else focus.Present(default,eye,reducedMotion);
                 VisibleTime = 0;
                 if (group.alpha > 0) return;
                 positioned = false;
@@ -158,8 +163,10 @@ namespace Raid.UI
             Vector2 max = ScreenToCanvas(area, safe.max);
             Vector2 centre = (min + max) * .5f;
             Vector2 half = (max - min) * .5f;
-            float glowRadius=config.arrowSize*.72f*(1+config.arrowScalePulse);
-            float inset=Mathf.Min(Mathf.Max(config.edgeInset,glowRadius),Mathf.Min(half.x,half.y)*.45f);
+            float glowRadius = config.arrowSize * .79f * (1 + config.arrowScalePulse);
+            float fit = Mathf.Min(1, Mathf.Min(half.x, half.y) * .48f / glowRadius);
+            glowRadius *= fit;
+            float inset=Mathf.Min(Mathf.Max(config.edgeInset,glowRadius),Mathf.Min(half.x,half.y)*.49f);
             Vector2 bounds = Vector2.Max(Vector2.one * 8, half - Vector2.one * inset);
             var textRect = caption.rectTransform;
             float width=Mathf.Min(800,half.x*1.20f);
@@ -188,10 +195,11 @@ namespace Raid.UI
             float pulse = reducedMotion ? .3f : .5f - .5f*cycle;
             highlights.Draw(shown,pulse);
             bool hudStep=shown.Id is "H01" or "H02" or "H.Stock" or "H.Kraken" or "H.Window";
-            focus.Present(hudStep ? shown : default,eye,reducedMotion);
-            arrow.localScale=Vector3.one*(reducedMotion ? 1f : 1f+config.arrowScalePulse*(2*pulse-1));
+            focus.Present(hudStep || shown.FocusOnly ? shown : default,eye,reducedMotion);
+            arrow.localScale=Vector3.one * fit * (reducedMotion ? 1f : 1f + config.arrowScalePulse * (2*pulse-1));
             chevron.Glow(Mathf.Lerp(config.arrowGlowMinimum,config.arrowGlowMaximum,reducedMotion ? .6f : pulse));
-            bool hasArrow = Project(shown, eye, out var pixel, out bool behind);
+            bool projected = Project(shown, eye, out var pixel, out bool behind);
+            bool hasArrow = !shown.FocusOnly && projected;
             if (arrow.gameObject.activeSelf != hasArrow) arrow.gameObject.SetActive(hasArrow);
             if (!hasArrow) return;
 
@@ -208,10 +216,14 @@ namespace Raid.UI
             else
             {
                 Vector2 target = centre + delta;
-                float gap=Mathf.Min(config.arrowSize*.96f,half.y*.24f);
+                float gap = Mathf.Max(config.arrowSize * fit, glowRadius + 14);
                 dest = target + Vector2.up * gap;
-                if (dest.y > centre.y + bounds.y) dest.y = target.y - gap;
+                if (dest.y + glowRadius > max.y - margin - textHeight - 22) dest = target - Vector2.up * gap;
+                if (dest.y < centre.y - bounds.y)
+                    dest = target + (delta.x <= 0 ? Vector2.right : Vector2.left) * gap;
+                dest = centre + Vector2.Max(-bounds, Vector2.Min(bounds, dest - centre));
                 direction = target - dest;
+                if (direction.sqrMagnitude < 1) direction = Vector2.down;
             }
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90;
             arrow.anchoredPosition = positioned && !reducedMotion ?
@@ -247,11 +259,11 @@ namespace Raid.UI
             for (int band=0;band<=8;band++)
             {
                 float spread=1-band/8f;
-                float w=s*(.066f+spread*intensity*.15f);
+                float w=s*(.066f+spread*intensity*.16f);
                 // Keep a dark edge to the core on bright windows. The surrounding
                 // white falloff broadens and brightens independently of the solid tip.
                 Color tint=band==8 ? Color.white : band==7 ? new Color(.035f,.055f,.06f,.55f) :
-                    new Color(1,1,1,Mathf.Clamp01((1.03f-spread)*intensity*.34f));
+                    new Color(1,1,1,Mathf.Clamp01((1.03f-spread)*intensity*.43f));
                 int start = vh.currentVertCount;
                 for (int j = -1; j <= 1; j++)
                 {

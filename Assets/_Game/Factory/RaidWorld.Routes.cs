@@ -64,7 +64,6 @@ namespace Raid
         {
             prunedStockRevision = prunedStockCount = -1;
             trainingChoices.Clear();
-            inspectedSwitches.Clear();
             feedClock.Value = default; laneClocks.Clear();
             for (int i = 0; i < TeamProgress.ProcessorCount; i++) laneClocks.Add(default);
             nextRoutePublish = nextCreditRetry = nextFeedRetry = 0;
@@ -101,25 +100,6 @@ namespace Raid
             }
         }
 
-        readonly Dictionary<int,ShipConsoleKind> inspectedSwitches = new();
-
-        [ServerRpc(RequireOwnership=false)]
-        internal void InspectTrainingSwitch(ShipConsoleKind kind,Vector3 contact,NetworkConnection sender=null)
-        {
-            if (sender?.FirstObject==null || kind is not (ShipConsoleKind.Process or ShipConsoleKind.Feed) ||
-                TutorialPlayer(sender) is not PlayerProgress learner ||
-                learner.tutorialSteps.Contains(kind==ShipConsoleKind.Process ? "tour.process" : "tour.feed")) return;
-            var diver=sender.FirstObject.GetComponent<DiverMotor>();
-            if (ShipConsole.CanPressAt(diver,kind,contact)) inspectedSwitches[sender.ClientId]=kind;
-        }
-
-        bool ReadInspectedSwitch(NetworkConnection sender,string id)
-        {
-            if (id is not ("tour.process" or "tour.feed")) return true;
-            return sender != null && inspectedSwitches.TryGetValue(sender.ClientId,out var inspected) &&
-                inspected==(id=="tour.process" ? ShipConsoleKind.Process : ShipConsoleKind.Feed);
-        }
-
         // A tutorial allocation holds one real catch until this operator commits, cancels
         // or disconnects. Free play keeps independent, non-reserving drafts.
         readonly SyncDictionary<int,long> trainingChoices = new();
@@ -140,7 +120,6 @@ namespace Raid
 
         void ClearTrainingChoice(NetworkConnection owner, PlayerProgress player)
         {
-            inspectedSwitches.Remove(owner.ClientId);
             trainingChoices.Remove(owner.ClientId);
             if (FirstAllocation(team) && player?.reservoirDraft?.Count > 0)
                 player.SaveDraft(new List<long>(), SaveTransaction);
@@ -245,6 +224,12 @@ namespace Raid
             bool feeding = destination == CatchDestination.Feed;
             if (batch.Count == 0 || feeding && (!CanBeginFeeding || team.feedingRoute.active) ||
                 batch.Exists(item => item.dispatchCommitted || !CanRoute(item,destination))) return false;
+            if (feeding && team.TutorialFeedingPending)
+            {
+                long food = team.offeringPoints;
+                foreach (var item in batch) food += team.FoodValue(item, progression);
+                if (food < team.CurrentFoodRequirement(progression)) return false;
+            }
             var rollback = team.DispatchRollback();
             bool firstFeeding = feeding && team.r2Tutorial && !team.tutorialFed && team.SecondDiveFoodReady(progression);
             if (feeding && !team.TryStartFeeding(CountAvailableFood(), progression)) return false;

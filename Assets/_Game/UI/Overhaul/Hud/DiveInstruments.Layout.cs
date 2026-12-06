@@ -113,10 +113,11 @@ namespace Raid.UI
             Type(foodReserve,21,FontWeight.SemiBold,TextAlignmentOptions.MidlineLeft,Pearl);
             foodReserve.enableAutoSizing=true;
             foodReserve.fontSizeMin=16; foodReserve.fontSizeMax=21;
-            At(minimum.rectTransform,Vector2.one,Vector2.one,-84,-25,115,35);
-            At(maximum.rectTransform,Vector2.one,Vector2.one,0,-25,78,35);
+            At(minimum.rectTransform,Vector2.one,Vector2.one,-94,-25,124,35);
+            At(maximum.rectTransform,Vector2.one,Vector2.one,0,-25,94,35);
             Type(minimum,27,FontWeight.SemiBold,TextAlignmentOptions.MidlineRight,Pearl);
             Type(maximum,27,FontWeight.SemiBold,TextAlignmentOptions.MidlineRight,Pearl);
+            maximum.overflowMode = minimum.overflowMode = TextOverflowModes.Overflow;
             At(stock.rectTransform,Vector2.one,Vector2.one,0,-69,82,30);
             At(stockIcon.rectTransform,Vector2.one,Vector2.one,-85,-68,34,30);
             Type(stock,21,FontWeight.SemiBold,TextAlignmentOptions.MidlineLeft,Pearl);

@@ -66,9 +66,10 @@ namespace Raid.UI
                 string text=$"Кракена нужно регулярно кормить. Сейчас его потребность — {TeamProgress.FoodText(need)} {NumberForm(need / TeamProgress.FoodScale,"единица","единицы","единиц")} пищи. Слева — пищевая ценность улова с учётом уже отправленной еды.";
                 var food=Aim("H.Kraken",text,hud.foodIcon.transform,true,3.5f);
                 food.FocusEnd=hud.foodReserve.rectTransform;
+                food.FocusOnly = true;
                 return food;
             }
-            var window=Aim("H.Window","До минимальной отметки Кракен не проголодается. Максимальная отметка — крайний срок наступления голода.",
+            var window=Aim("H.Window","После второго выхода следите за таймером. Как только доставите достаточно рыбы, Кракен проголодается. У экипажа будет три минуты, чтобы вернуться и начать кормление.",
                 hud.minimum.transform,true,3f);
             window.FocusEnd=hud.maximum.rectTransform;
             return window;

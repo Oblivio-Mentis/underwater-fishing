@@ -50,6 +50,8 @@ namespace Raid
             mainEel.waypoint=0;
         }
 
+        float tutorialEelRetreatUntil;
+
         void TickReef(ref ThreatSnapshot main,float delta)
         {
             var w=RaidWorld.Instance;
@@ -76,13 +78,30 @@ namespace Raid
                 reef.EelPhase=0;
                 mainEel.target=null;
             }
-            if(EelEnabled && !reef.HasEel && Time.time>=reefArrivalAt && Time.time>=nextCagedEelArrival)
+            if(!w.PauseTutorialSeaSpawns && EelEnabled && !reef.HasEel && Time.time>=reefArrivalAt && Time.time>=nextCagedEelArrival)
             {
                 reefArrivalAt=Time.time+1;
                 reef.HasEel=TryEelEntry(ref reef);
             }
-            if (reef.HasEel) TickEel(ref reef,dt,ref main);
-            TickNightEncounters(ref main,dt);
+            if (w.PauseTutorialSeaSpawns)
+            {
+                if (reef.HasEel)
+                {
+                    if (tutorialEelRetreatUntil == 0)
+                    {
+                        tutorialEelRetreatUntil = Time.time + 8f;
+                        DistractEel(ref reef, EelPoint(mainEel.waypoint), 8f, mainEel);
+                    }
+                    SwimEel(ref reef, mainEel.decoy, 4f, dt);
+                    if (Time.time >= tutorialEelRetreatUntil) reef.HasEel = false;
+                }
+            }
+            else
+            {
+                tutorialEelRetreatUntil = 0;
+                if (reef.HasEel) TickEel(ref reef,dt,ref main);
+                TickNightEncounters(ref main,dt);
+            }
             reefState.Value=reef;
         }
 

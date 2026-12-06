@@ -506,12 +506,39 @@ namespace Raid
             if (close && alertTime >= spec.perceptionDelay) Frighten(threat, spec.fleeDuration);
         }
 
-        void SwimReef(float dt,ref FishSnapshot state)
+        float tutorialRetreatUntil;
+
+        void TickTutorialRetreat(float dt)
+        {
+            if (tutorialRetreatUntil == 0)
+            {
+                var swimmer = NearestSwimmer(transform.position, 100f);
+                var vessel = Nereid.NereidVessel.Active;
+                Vector3 origin = swimmer ? swimmer.transform.position : vessel ? vessel.transform.position : transform.position - transform.forward;
+                tutorialRetreatUntil = Time.time + Rand(5f, 9f);
+                Frighten(origin, 12f);
+                hookAvailableAt = tutorialRetreatUntil;
+            }
+            if (Time.time >= tutorialRetreatUntil)
+            {
+                tutorialRetreatUntil = 0;
+                ScheduleAt(Time.time + Rand(1f, 3f));
+                return;
+            }
+            var state = _snapshot.Value;
+            SwimReef(dt, ref state, retreatingForTutorial: true);
+            state.Position = transform.position;
+            state.Rotation = transform.rotation;
+            state.SoloCatchAvailable = false;
+            _snapshot.Value = state;
+        }
+
+        void SwimReef(float dt,ref FishSnapshot state,bool retreatingForTutorial = false)
         {
             var spec=Profile;
             Vector3 position = transform.position;
             if (!hasTarget) PickTarget();
-            Sense(position, dt);
+            if (!retreatingForTutorial) Sense(position, dt);
 
             bool fleeing = fleeRemaining > 0;
             state.Startled = fleeing;
@@ -542,7 +569,7 @@ namespace Raid
                     direction.Normalize();
                     // Timid bottom fish dive for cover; open-water fish bolt level or climb a little.
                     direction.y = Mathf.Clamp(direction.y, -.3f, .3f) + Mathf.Lerp(.08f, -.34f, spec.hidingPreference);
-                    if ((home - position).sqrMagnitude > spec.returnDistance * spec.returnDistance)
+                    if (!retreatingForTutorial && (home - position).sqrMagnitude > spec.returnDistance * spec.returnDistance)
                         direction = Vector3.Slerp(direction.normalized, (home - position).normalized, .72f);
                     desiredSpeed = Mathf.Lerp(spec.cruiseSpeed * 1.3f, spec.fleeSpeed, fleePower);
                     break;

@@ -162,6 +162,9 @@ namespace Raid.UI
         bool built;
         internal bool TechnologyOpen => technologyMode && gameObject.activeInHierarchy;
         internal bool TutorialBranchOpen => branch >= 0;
+        internal bool TutorialScope(string section) => !technologyMode && branch < 0 && scope == section;
+        internal bool TutorialTechnologyHub => TechnologyOpen && branch < 0 && technologyCategory < 0;
+        internal Transform TutorialBack => branch >= 0 ? backButton.transform : hubBack.transform;
         bool TutorialTour => App && App.Tutorial && App.Tutorial.Touring(ShipConsoleKind.SkillTree);
         internal Transform TutorialBranchTarget(SkillNode node)
         {
@@ -278,7 +281,14 @@ namespace Raid.UI
                 return true;
             }
             if (technologyMode) technologyMode = false;
-            else if (scope.Length != 0) scope = "";
+            else if (scope.Length != 0)
+            {
+                bool wasPersonal = scope == "personal";
+                scope = "";
+                ShowHub();
+                if (wasPersonal && fromButton) App.Tutorial?.SkillTourAction("tour.U04.back");
+                return true;
+            }
             else return false;
             ShowHub();
             return true;
@@ -335,12 +345,15 @@ namespace Raid.UI
             {
                 scope = key;
                 ShowHub();
+                if (key == "personal") App.Tutorial?.SkillTourAction("tour.U02");
+                else if (key == "team") App.Tutorial?.SkillTourAction("tour.U04");
                 return;
             }
             if (key == "technology")
             {
                 technologyMode = true;
                 ShowTechnologyCategories();
+                App.Tutorial?.SkillTourAction("tour.U06");
                 return;
             }
             selectedTechnology = null;

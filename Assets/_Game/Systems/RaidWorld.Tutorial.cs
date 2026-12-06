@@ -91,8 +91,7 @@ namespace Raid
                 (id is "H01" or "H02") && (!team.shipOnboardingReleased || !NearTutorialAirlock(diver)) ||
                 (id is "H.Kraken" or "H.Window") && !team.tutorialProcessingReleased ||
                 id == "tour.feedpipe" && !team.tutorialFed ||
-                station != null && !ShipConsole.CanUseKind(diver,StationKind(station)) ||
-                !ReadInspectedSwitch(sender,id)) return;
+                station != null && !CanReadAtStation(diver,station)) return;
             if (completed!=null && !player.tutorialSteps.Contains(completed)) player.tutorialSteps.Add(completed);
             LearnTutorial(diver,id);
         }
@@ -104,9 +103,22 @@ namespace Raid
                 (chamber.PassagePoint(false, false) - diver.transform.position).sqrMagnitude <= 25f;
         }
 
+        static bool CanReadAtStation(DiverMotor diver, string group)
+        {
+            var kind = StationKind(group);
+            if (ShipConsole.CanUseKind(diver, kind)) return true;
+            if (kind != ShipConsoleKind.Reservoir) return false;
+
+            // The read-only introduction can finish while the networked aim is catching up.
+            foreach (var station in ShipConsole.Stations)
+                if (station && station.kind == kind && station.screenAnchor &&
+                    station.gameObject.scene == diver.gameObject.scene && station.InRange(diver) &&
+                    ShipConsole.CanPressAt(diver, kind, station.screenAnchor.position)) return true;
+            return false;
+        }
+
         static ShipConsoleKind StationKind(string group) => group switch
         {
-            "tour.process"=>ShipConsoleKind.Process, "tour.feed"=>ShipConsoleKind.Feed,
             "tour.stock"=>ShipConsoleKind.Reservoir, "tour.skills"=>ShipConsoleKind.SkillTree,
             _=>ShipConsoleKind.Depths
         };

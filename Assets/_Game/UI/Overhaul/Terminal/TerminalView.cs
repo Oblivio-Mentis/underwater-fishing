@@ -72,6 +72,11 @@ namespace Raid.UI
             if (!gameObject.activeInHierarchy || App?.Context.View == null) return;
             var context = App.Context;
             bool navigation = context.SelectedConsole?.kind == ShipConsoleKind.Depths;
+            if (!navigation && App.Tutorial && App.Tutorial.ReservoirIntroOnly)
+            {
+                selectedSpecies = null;
+                dragging = editing = false;
+            }
             Active(navigationPage, navigation);
             Active(catalogPage, !navigation && string.IsNullOrEmpty(selectedSpecies));
             Active(cardPage, !navigation && !string.IsNullOrEmpty(selectedSpecies));
@@ -110,7 +115,7 @@ namespace Raid.UI
 
         public void OpenCard(string species)
         {
-            if (string.IsNullOrEmpty(species)) return;
+            if (string.IsNullOrEmpty(species) || (App.Tutorial && App.Tutorial.ReservoirIntroOnly)) return;
             ShowCard(species);
         }
 
@@ -291,7 +296,7 @@ namespace Raid.UI
             diveButton.interactable = !NavigationLocked && string.IsNullOrEmpty(TravelReason(selectedDepth));
         }
 
-        bool NavigationLocked => App.Tutorial && App.Tutorial.Touring(ShipConsoleKind.Depths) || App.Context.View?.shipOnboardingReleased == false;
+        bool NavigationLocked => App.Context.View?.shipOnboardingReleased == false;
         void SelectDepth(int destination)
         {
             if (NavigationLocked || destination <= 0 || !App.Context.View.CanVisitDepth(destination)) return;

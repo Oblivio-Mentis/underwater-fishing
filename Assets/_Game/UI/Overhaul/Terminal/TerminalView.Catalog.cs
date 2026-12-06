@@ -59,17 +59,20 @@ namespace Raid.UI
             var world = App.Context.World;
             Set(laneReadout, ProcessingReadout.Summary(world) + "\n" + ProcessingReadout.Lanes(world, true));
             stockBySpecies.Clear();
-            foreach (var item in App.Context.View.tank)
+            if (!App.Tutorial || !App.Tutorial.ReservoirIntroOnly)
             {
-                if (item == null || item.IsSalvage || string.IsNullOrEmpty(item.species) || world.IsInFishPipe(item.id)) continue;
-                stockBySpecies.TryGetValue(item.species, out var counts);
-                counts.physical++;
-                if (world.LocalCanPlan(item))
+                foreach (var item in App.Context.View.tank)
                 {
-                    counts.available++;
-                    if (world.InLocalDraft(item)) counts.assigned++;
+                    if (item == null || item.IsSalvage || string.IsNullOrEmpty(item.species) || world.IsInFishPipe(item.id)) continue;
+                    stockBySpecies.TryGetValue(item.species, out var counts);
+                    counts.physical++;
+                    if (world.LocalCanPlan(item))
+                    {
+                        counts.available++;
+                        if (world.InLocalDraft(item)) counts.assigned++;
+                    }
+                    stockBySpecies[item.species] = counts;
                 }
-                stockBySpecies[item.species] = counts;
             }
 
             // Keep each live button bound to its species, even if another player's catch arrives during a press.

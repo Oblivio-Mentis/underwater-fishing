@@ -232,11 +232,11 @@ namespace Raid.UI
                 return c.View?.gamePhase==GameCyclePhase.Night
                     ? new(Mark.Submarine,new(Key.Left,"Закончить ночь"))
                     : new(Mark.Submarine,note:c.View?.gamePhase==GameCyclePhase.Feeding ? "Идёт кормление" : "Сейчас день");
+            if (console.kind == ShipConsoleKind.Reservoir && UiRoot.Instance && UiRoot.Instance.Tutorial &&
+                UiRoot.Instance.Tutorial.ReservoirIntroOnly) return default;
             if(console.IsMonitor)return new(Mark.Submarine,new(Key.Left,"Выбрать на экране"),note:console.Caption);
             bool feed=console.kind==ShipConsoleKind.Feed;
             if(!feed && console.kind!=ShipConsoleKind.Process)return new(Mark.Wrench,new(Key.Left,console.Caption));
-            if (UiRoot.Instance && UiRoot.Instance.Tutorial && UiRoot.Instance.Tutorial.Touring(console.kind))
-                return new(feed ? Mark.Jaw : Mark.Wrench, new(Key.Left, "Осмотреть"));
             var action = FishSwitchAction(c, feed, out string label);
             var icon = feed ? Mark.Jaw : Mark.Wrench;
             return action.HasValue ? new(icon, new(Key.Left, label)) : new(icon, note: label);
@@ -262,6 +262,11 @@ namespace Raid.UI
             {
                 label = world.FeedingRoute.stopping ? "Клапан закрывается" : "Остановить кормовую подачу";
                 return world.FeedingRoute.stopping ? null : WorldAction.StopFeeding;
+            }
+            if (feed && team?.TutorialFeedingOpen == true && !team.tutorialFeedingCrewAboard)
+            {
+                label = team.tutorialFeedingReady ? "Дождитесь возвращения экипажа" : "Доставьте рыбу для кормления";
+                return null;
             }
             if (feed && (team?.gamePhase != GameCyclePhase.Feeding || team.feedingStarted || team.feedingStartRemaining <= 0))
             {

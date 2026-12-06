@@ -34,33 +34,37 @@ namespace Raid.UI
             return true;
         }
 
+        internal bool TryBounds(TutorialHint hint, Camera eye, out Vector2 min, out Vector2 max)
+        {
+            min = Vector2.positiveInfinity;
+            max = Vector2.negativeInfinity;
+            if (hint.Target is not RectTransform target) return false;
+            var overlay = canvas && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.rootCanvas.worldCamera : null;
+            var projection = hint.Canvas && hint.Canvas.renderMode == RenderMode.ScreenSpaceOverlay
+                ? null : hint.Canvas && hint.Canvas.worldCamera ? hint.Canvas.worldCamera : eye;
+            if (hint.FocusOnly && !projection && (!hint.Canvas || hint.Canvas.renderMode != RenderMode.ScreenSpaceOverlay))
+                return false;
+            if (!Include(target, projection, overlay, ref min, ref max)) return false;
+            Include(hint.FocusEnd, projection, overlay, ref min, ref max);
+            if (hint.FocusGroup != null)
+                foreach (var item in hint.FocusGroup)
+                    if (!Include(item, projection, overlay, ref min, ref max) && hint.FocusOnly) return false;
+
+            var screen = rectTransform.rect;
+            return min.x < screen.xMax && min.y < screen.yMax && max.x > screen.xMin && max.y > screen.yMin;
+        }
+
         internal void Present(TutorialHint hint, Camera eye, bool reduced)
         {
             float dt = Time.unscaledDeltaTime;
-            var overlay=canvas && canvas.rootCanvas.renderMode!=RenderMode.ScreenSpaceOverlay ? canvas.rootCanvas.worldCamera : null;
-            var min=Vector2.positiveInfinity;
-            var max=Vector2.negativeInfinity;
-            bool visible=false;
-            if (hint.Target is RectTransform target)
-            {
-                Camera projection = hint.Canvas && hint.Canvas.renderMode == RenderMode.ScreenSpaceOverlay
-                    ? null : hint.Canvas && hint.Canvas.worldCamera ? hint.Canvas.worldCamera : eye;
-                visible=Include(target,projection,overlay,ref min,ref max);
-                Include(hint.FocusEnd,projection,overlay,ref min,ref max);
-                if (hint.FocusGroup!=null)
-                    foreach (var item in hint.FocusGroup) Include(item,projection,overlay,ref min,ref max);
-            }
+            bool visible = TryBounds(hint, eye, out var min, out var max);
             if (visible)
             {
-                var screen=rectTransform.rect;
-                visible=min.x<screen.xMax && min.y<screen.yMax && max.x>screen.xMin && max.y>screen.yMin;
-                if (visible)
-                {
-                    min=Vector2.Max(screen.min,min);
-                    max=Vector2.Min(screen.max,max);
-                    desiredCentre=(min+max)*.5f;
-                    desiredRadius=(max-min)*.5f+new Vector2(9,7);
-                }
+                var screen = rectTransform.rect;
+                min = Vector2.Max(screen.min, min);
+                max = Vector2.Min(screen.max, max);
+                desiredCentre = (min + max) * .5f;
+                desiredRadius = (max - min) * .5f + new Vector2(9, 7);
             }
             if (opacity <= 0 || reduced) { centre=desiredCentre; radius=desiredRadius; }
             else

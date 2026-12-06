@@ -14,6 +14,30 @@ namespace Raid
         public List<FeedingRecord> feedingHistory = new();
         public float dayMinTime, dayMaxTime, dayElapsed, feedingStartRemaining, nightRemaining;
         public bool feedingStarted;
+        public bool tutorialFeedingClock, tutorialFeedingReady, tutorialFeedingCrewAboard;
+        public const float TutorialFeedingSeconds = 180f;
+        public bool TutorialFeedingPending => tutorialFeedingClock && r2Tutorial && !tutorialFed;
+        public bool TutorialFeedingOpen => TutorialFeedingPending && gamePhase == GameCyclePhase.Feeding &&
+            !feedingStarted && feedingStartRemaining > 0;
+
+        public void ConfigureTutorialFeedingClock(Func<double> random)
+        {
+            if (!r2Tutorial || tutorialFed || tutorialFeedingClock) return;
+            tutorialFeedingClock = true;
+            if (gamePhase == GameCyclePhase.Day) SetTutorialDayRange(random);
+        }
+
+        void SetTutorialDayRange(Func<double> random)
+        {
+            const float minimum = 120f, maximum = 600f;
+            feedingTimer.BeginDay(new FeedingTimerSettings { minFeedingTime = minimum, maxFeedingTime = maximum },
+                1, null, random);
+            dayMinTime = minimum;
+            dayMaxTime = maximum;
+            dayElapsed = Mathf.Min(dayElapsed, dayMaxTime);
+            feedingTimer.elapsedDayTime = dayElapsed;
+            hungerRemaining = Mathf.Max(0, feedingTimer.hiddenFeedingTime - dayElapsed);
+        }
         public int cycleRequiredFood;
         // Public summaries omit the hidden timer and the detailed host feeding history.
         public int lastFeedingPercent = -1;
@@ -41,6 +65,11 @@ namespace Raid
             cycleFoodPeak = cycleDivertedFood = availableFoodBeforeFeeding = reservoirFoodBeforeFeeding = 0;
             cycleRequiredFood = RequiredFood(tuning);
             feedingTimer ??= new();
+            if (TutorialFeedingPending)
+            {
+                SetTutorialDayRange(random);
+                return;
+            }
             feedingTimer.BeginDay(tuning.feeding, 1, feedingHistory, random, TeamValue(SkillLine.Satiety));
             dayMinTime = feedingTimer.minFeedingTime;
             dayMaxTime = feedingTimer.maxFeedingTime;
@@ -59,6 +88,7 @@ namespace Raid
         {
             UpgradeFeedingGoal(tuning);
             if (gameCycleVersion == 0 || gamePhase != GameCyclePhase.Day || tuning == null) return;
+            if (TutorialFeedingPending) return;
             if (!feedingTimer.ExtendSavedDay(tuning.feeding, 1, TeamValue(SkillLine.Satiety))) return;
             dayMinTime = feedingTimer.minFeedingTime;
             dayMaxTime = feedingTimer.maxFeedingTime;
@@ -95,6 +125,16 @@ namespace Raid
             {
                 case GameCyclePhase.Day:
                     dayElapsed = Mathf.Min(dayMaxTime, dayElapsed + dt);
+                    if (TutorialFeedingPending)
+                    {
+                        hungerRemaining = Mathf.Max(0, feedingTimer.hiddenFeedingTime - dayElapsed);
+                        feedingTimer.elapsedDayTime = dayElapsed;
+                        if (!SecondDiveFoodReady(tuning)) return false;
+                        gamePhase = GameCyclePhase.Feeding;
+                        hungerRemaining = 0;
+                        feedingStartRemaining = TutorialFeedingSeconds;
+                        return false;
+                    }
                     feedingTimer.Observe(dayElapsed, (float)((double)availableFood / Math.Max(1, cycleRequiredFood)),
                         tuning.feeding, feedingHistory, random);
                     hungerRemaining = Mathf.Max(0, feedingTimer.hiddenFeedingTime - dayElapsed);

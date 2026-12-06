@@ -13,7 +13,7 @@ namespace Raid.UI
         internal bool SpotlightWorld;
         internal Vector3 Position;
         internal Vector2 Offset;
-        internal bool HasPosition, HasTarget, Timed;
+        internal bool HasPosition, HasTarget, Timed, FocusOnly;
         internal float Duration;
     }
 
@@ -162,6 +162,7 @@ namespace Raid.UI
 
         TutorialHint Choose()
         {
+            display.StationHighlights(null);
             var view = Ctx.View;
             var hint = CriticalHint();
             if (hint.Id != null || Player.IsHypoxic || Player.IsTrapped || Player.AirReserveRemaining > 0 ||
@@ -174,17 +175,21 @@ namespace Raid.UI
             if (World.DoorBlockedUntil > Time.unscaledTime)
                 return Note("airlock.obstructed","Шлюз занят напарником. Дождитесь, пока он выйдет из шлюза.");
 
-            if (view.firstFeedingClockStarted && view.gamePhase == GameCyclePhase.Feeding && !view.feedingStarted &&
+            if (!view.TutorialFeedingPending && view.firstFeedingClockStarted && view.gamePhase == GameCyclePhase.Feeding && !view.feedingStarted &&
                 view.feedingStartRemaining > 0 && !Done("feeding.alert") && HintsEnabled &&
                 ui.Page == UiPage.None && ui.hud.instruments.urgentValue.gameObject.activeInHierarchy)
                 return Aim("feeding.alert","Кракен проголодался. Таймер показывает, сколько осталось на запуск подачи корма.",
                     ui.hud.instruments.urgentValue.transform,true,2f);
 
+            hint = NavigationTour();
+            if (hint.Id != null) return hint;
+
             if (MandatoryTour)
             {
-                if (!StationsRead) return StationTour(out _);
+                if (!StationsRead) return StationTour();
+                if (AtReservoirIntroduction) return default;
                 if (!view.shipOnboardingReleased)
-                    return Note("crew.panels","Дождитесь, пока все игроки осмотрят панели подлодки.");
+                    return Note("crew.panels","Дождитесь, пока все игроки закончат обучение.");
                 return HudTour();
             }
             if (MandatoryCourse && !view.firstFeedingClockStarted)
@@ -211,13 +216,19 @@ namespace Raid.UI
                 hint = ProcessingLesson();
                 if (hint.Id != null) return hint;
             }
+            if (MandatoryCourse && view.TutorialFeedingOpen && view.tutorialFeedingReady)
+            {
+                if (!Player.IsInside || InLock) return SecondDiveReturnHint();
+                return view.tutorialFeedingCrewAboard ? StationHint() :
+                    Note("crew.feed", "Дождитесь возвращения всего экипажа на подлодку.");
+            }
             hint = CooperativeFishingHint();
             if (hint.Id != null) return hint;
             if (MandatoryCourse)
             {
-                if (!Done("practice.secondExit") && (Player.IsInside || InLock))
+                if (!view.tutorialFeedingReady && !Done("practice.secondExit") && (Player.IsInside || InLock))
                     return LockHint(false,"second.depart","Выходите в море за уловом для Кракена.");
-                if (Done("practice.secondReturn") && view.SecondDiveFoodReady(World.progression))
+                if (!view.TutorialFeedingPending && Done("practice.secondReturn") && view.SecondDiveFoodReady(World.progression))
                     hint = StationHint();
                 else if (Player.IsInside && !InLock && !view.SecondDiveFoodReady(World.progression))
                     hint = LockHint(false,"second.more","Для кормления нужно больше рыбы. Продолжайте ловить и отправлять улов.");
@@ -301,10 +312,26 @@ namespace Raid.UI
             if (!presenting) { ResetPipeCamera(); desired = default; display.Hide(); return; }
             if (!eye) eye = owner.GetComponentInChildren<Camera>();
             if (desired.HasTarget && (!desired.Target || !desired.Target.gameObject.activeInHierarchy)) desired = default;
+            if (desired.Id == "tour.stock" && !AtReservoirIntroduction)
+            {
+                desired = default;
+                nextPoll = 0;
+            }
+            if (desired.Id == "tour.U03" && (!Examining(Ctx.SelectedConsole, UiPage.SkillTree) ||
+                !ui.skills.TutorialScope("personal") || !display.CanFocus(desired, eye)))
+            {
+                desired = default;
+                nextPoll = 0;
+            }
             UpdatePipeCamera(desired);
             display.Draw(desired, eye, ui.Settings.reduceInterfaceMotion);
             if (desired.Timed && VisibleSeconds(desired.Id) >= desired.Duration)
             {
+                if (desired.Id == "tour.stock")
+                {
+                    reservoirReadLocally = true;
+                    display.Hide();
+                }
                 Complete(desired.Id);
                 desired = default;
                 nextPoll = 0;

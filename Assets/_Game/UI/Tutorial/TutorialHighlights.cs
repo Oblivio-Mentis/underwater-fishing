@@ -15,7 +15,7 @@ namespace Raid.UI
         readonly List<Tint> tints = new();
         Transform previousTarget, previousEnd;
         RectTransform[] previousGroup;
-        Material mask, edge, halo, stationInk;
+        Material mask, edge, halo, monitorEdge, monitorHalo, stationInk;
         Mesh faceQuad;
         readonly MaterialPropertyBlock stationProperties=new();
         float stationDeadline;
@@ -31,10 +31,10 @@ namespace Raid.UI
         internal void Draw(TutorialHint hint, float pulse)
         {
             wanted.Clear();
-            if (hint.Id != null && stationDeadline >= Time.unscaledTime)
+            if (!hint.FocusOnly && hint.Id != null && stationDeadline >= Time.unscaledTime)
                 foreach (var t in stations) if (t) wanted.Add(t);
-            var target = hint.WorldHighlight ? hint.WorldHighlight : hint.Target;
-            if (hint.WorldHighlight)
+            var target = hint.FocusOnly ? null : hint.WorldHighlight ? hint.WorldHighlight : hint.Target;
+            if (target && hint.WorldHighlight)
             {
                 var station=target.GetComponentInParent<ShipConsole>();
                 if (station && station.dispatchButton && station.dispatchButton.cap && target.IsChildOf(station.dispatchButton.cap))
@@ -58,6 +58,13 @@ namespace Raid.UI
             if (edge) edge.SetFloat("_Opacity",Mathf.Lerp(.70f,1,pulse));
             if (halo) halo.SetFloat("_Opacity",Mathf.Lerp(.30f,.75f,pulse));
 
+            if (monitorEdge) monitorEdge.SetFloat("_Opacity", Mathf.Lerp(.85f, 1, pulse));
+            if (monitorHalo) monitorHalo.SetFloat("_Opacity", Mathf.Lerp(.55f, .9f, pulse));
+            if (hint.FocusOnly)
+            {
+                ResetTint();
+                return;
+            }
             var uiTarget = hint.Target as RectTransform;
             if (uiTarget != previousTarget || previousEnd != hint.FocusEnd || previousGroup != hint.FocusGroup)
             {
@@ -194,7 +201,9 @@ namespace Raid.UI
                 parts.Add(new Part { edge=DeckWindow(box) });
                 return parts;
             }
-            if (target.TryGetComponent<ShipConsole>(out var station) && StationFace(station,out var trace))
+            bool monitor = target.TryGetComponent<ShipConsole>(out var station) &&
+                station.kind is ShipConsoleKind.Reservoir or ShipConsoleKind.SkillTree;
+            if (station && !monitor && StationFace(station,out var trace))
             {
                 parts.Add(new Part { edge=trace });
                 return parts;
@@ -207,8 +216,16 @@ namespace Raid.UI
                 halo = DroppedItemView.OutlinePass(shader,4.1f,new Color(.89f,.045f,.021f,.55f),3007,false,32);
                 edge = DroppedItemView.OutlinePass(shader,1.8f,new Color(1f,.27f,.15f,1f),3008,false,32);
             }
+            if (monitor && !monitorEdge)
+            {
+                var shader = mask.shader;
+                monitorEdge = DroppedItemView.OutlinePass(shader, 3.2f, new Color(1f, .105f, .074f, 1f), 3008, false, 32);
+                monitorHalo = DroppedItemView.OutlinePass(shader, 4.8f, new Color(.89f, .045f, .021f, .55f), 3007, false, 32);
+            }
             foreach (var r in target.GetComponentsInChildren<Renderer>(true))
             {
+                if (monitor && (r.GetComponentInParent<ShipConsole>() != station ||
+                    r.name is not ("Pressure casing" or "Display seal" or "Machined vertical edge" or "Wing casting"))) continue;
                 if (r.name is "Defense silhouette" or "Proximity outline" or "Tutorial silhouette") continue;
                 if (r is not MeshRenderer && r is not SkinnedMeshRenderer) continue;
                 var skin = r as SkinnedMeshRenderer;
@@ -216,9 +233,9 @@ namespace Raid.UI
                 if (!mesh) continue;
                 var hull = mesh.isReadable ? DroppedItemView.CreateOutlineHull(mesh,skin) : null;
                 parts.Add(new Part { source=r, hull=hull,
-                    halo=DroppedItemView.OutlinePart(r,hull?hull:mesh,halo,"Tutorial silhouette"),
+                    halo=DroppedItemView.OutlinePart(r,hull?hull:mesh,monitor ? monitorHalo : halo,"Tutorial silhouette"),
                     mask=DroppedItemView.OutlinePart(r,hull?hull:mesh,mask,"Tutorial silhouette"),
-                    edge=DroppedItemView.OutlinePart(r,hull?hull:mesh,edge,"Tutorial silhouette") });
+                    edge=DroppedItemView.OutlinePart(r,hull?hull:mesh,monitor ? monitorEdge : edge,"Tutorial silhouette") });
             }
             return parts;
         }
@@ -247,6 +264,8 @@ namespace Raid.UI
             if (mask) Object.Destroy(mask);
             if (edge) Object.Destroy(edge);
             if (halo) Object.Destroy(halo);
+            if (monitorEdge) Object.Destroy(monitorEdge);
+            if (monitorHalo) Object.Destroy(monitorHalo);
             if (stationInk) Object.Destroy(stationInk);
             if (faceQuad) Object.Destroy(faceQuad);
         }
