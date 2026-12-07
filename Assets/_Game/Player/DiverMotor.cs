@@ -145,6 +145,7 @@ namespace Raid
 
         readonly SyncVar<ulong> voiceIdentity = new();
         internal ulong VoiceIdentity => voiceIdentity.Value;
+        internal uint VisualPoseRevision { get; private set; }
 
         public override void OnStartServer()
         {
@@ -185,6 +186,7 @@ namespace Raid
 
         public override void OnStartClient()
         {
+            VisualPoseRevision++;
             observedHealth = -1;
             audioTravel = 0;
             ClientCrew.Add(this);
@@ -539,6 +541,7 @@ namespace Raid
         {
             if (!IsServerInitialized || IsDead) return;
             _controller.enabled=false; transform.position=position; _controller.enabled=!CheatNoclip;
+            VisualPoseRevision++;
             if(CheatNoclip)RememberFlightOrigin(position);
             _previousPosition=position;
             swimVelocity=Vector3.zero;blastVelocity=Vector3.zero;dashUntil=0;

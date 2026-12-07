@@ -46,6 +46,7 @@ namespace Raid
                         return;
                     }
                     transform.position = exit;
+                    VisualPoseRevision++;
                     _controller.enabled = true;
                     state.Position = exit;
                     state.Inside = IsSealedInterior(exit);

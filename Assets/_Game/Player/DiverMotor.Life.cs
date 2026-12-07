@@ -85,6 +85,7 @@ namespace Raid
             if (state.Noclip && !consumed && FindFlightExit(out var exit))
             {
                 transform.position = state.Position = exit;
+                VisualPoseRevision++;
                 state.Inside = IsSealedInterior(exit);
             }
             state.Noclip = state.FastMovement = false;

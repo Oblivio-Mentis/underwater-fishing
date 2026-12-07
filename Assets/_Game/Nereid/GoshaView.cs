@@ -102,6 +102,12 @@ namespace Raid.Nereid
                     dir=diver.transform.forward;
                     if(diver.TryGetComponent<DiverSuitVisual>(out var suit) && suit.GoshaPerch!=null)
                     {
+                        var pose=suit.InterpolatedRoot;
+                        if(pose)
+                        {
+                            at=pose.TransformPoint(RaidWorld.GoshaShoulderOffset);
+                            dir=pose.forward;
+                        }
                         at=Vector3.Lerp(at,suit.GoshaPerch.position,perchBlend);
                         dir=Vector3.Slerp(dir,suit.GoshaPerch.forward,perchBlend);
                         visualUp=Vector3.Slerp(Vector3.up,suit.GoshaPerch.up,perchBlend);
@@ -115,6 +121,11 @@ namespace Raid.Nereid
                 {
                     var cam=eye==keeper?camera:null;
                     var anchor=cam==null?keeper.transform:cam.transform;
+                    if(cam==null && keeper.TryGetComponent<DiverSuitVisual>(out var suit))
+                    {
+                        var pose=suit.InterpolatedRoot;
+                        if(pose)anchor=pose;
+                    }
                     at=anchor.TransformPoint(cam==null?new Vector3(0,.18f,.48f):keeper.firstPersonAppearance.cradleCenter);
                     dir=anchor.rotation*Quaternion.Euler(0,cam==null?145:105,0)*Vector3.forward;
                     visualUp=anchor.up;
@@ -171,13 +182,15 @@ namespace Raid.Nereid
                 foreach(var holder in ui.Context.Players)
                 {
                     if(holder==null || holder.OwnerId!=s.Holder)continue;
+                    var ballRotation=holder.transform.rotation;
                     var presentation=HarpoonPresentation.ActiveModel;
                     if(viewedHolder && presentation?.HasCameraOn(holder)==true)
                         displayHeldBall=presentation.TryCameraBallCenter(holder,out cameraCenter);
                     else if(!viewedHolder && holder.TryGetComponent<DiverSuitVisual>(out var suit) && suit.Visible)
                     {
                         displayHeldBall=suit.BallVisible;
-                        ballAt=holder.transform.TransformPoint(suit.BallCenter);
+                        ballAt=suit.WorldBallCenter;
+                        ballRotation=suit.VisualRotation;
                     }
                     else
                     {
@@ -187,7 +200,7 @@ namespace Raid.Nereid
                         if(viewedHolder)cameraCenter=GoshaBallGrip.CameraCenter(holder.firstPersonAppearance,wind,stroke);
                         ballAt=GoshaBallGrip.WorldCenter(holder,Quaternion.Euler(holder.ViewPitch,holder.transform.eulerAngles.y,0)*Vector3.forward,wind,stroke);
                     }
-                    ball.rotation=holder.transform.rotation;
+                    ball.rotation=ballRotation;
                     break;
                 }
             }

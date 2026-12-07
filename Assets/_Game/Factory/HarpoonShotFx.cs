@@ -62,6 +62,7 @@ namespace Raid
         readonly Vector3[] points=new Vector3[Segments];
         HarpoonTool tool;
         bool worldView;
+        DiverSuitVisual worldSuit;
         Transform muzzle,loadedBolt,reel,flightBolt,attached;
         Vector3 flightStart, tip, retractNock;
         Vector3 fullBoltScale, retractScale;
@@ -96,6 +97,7 @@ namespace Raid
         public void Initialize(HarpoonTool source,Transform muzzleAnchor,Transform template,Transform spool,Material fallback,bool worldView=false)
         {
             this.worldView=worldView;muzzle=muzzleAnchor;loadedBolt=template;reel=spool;
+            if(worldView)worldSuit=GetComponentInParent<DiverSuitVisual>();
             var rig=template.GetComponentInParent<HarpoonVisualRig>(true);
             if (rig) { BoltTipLocal=rig.boltTipLocal; BoltNockLocal=rig.boltNockLocal; }
             flightRotation=muzzle.rotation;
@@ -235,6 +237,9 @@ namespace Raid
                 && (tool.HasDefenseLine || tool.OwnsFriendTether || tool.HasBallLine || tool.HookedFish!=null && tool.HookedFish.Mode>=FishMode.Hooked && tool.HookedFish.Mode<=FishMode.Tired);
             if(confirmed)
             {
+                if(tool.OwnsFriendTether && target.TryGetComponent<DiverSuitVisual>(out var targetSuit)
+                    && targetSuit.InterpolatedRoot is Transform targetPose && targetPose)
+                    hit.ResolveOn(targetPose,out targetPoint,out targetNormal,out targetDirection);
                 attached=target;
                 if(Phase!=CablePhase.Flying)
                 {
@@ -424,7 +429,13 @@ namespace Raid
                 UnderwaterParticles.Blood(position+normal*.044f,-travel*2.1f+normal*.23f,fight.Surging?.48f:.28f);
         }
 
-        Vector3 MuzzlePoint() => muzzle!=null&&muzzle.gameObject.activeInHierarchy?muzzle.position:tool.transform.position+Vector3.up*.6f+tool.transform.right*.2f;
+        Vector3 MuzzlePoint()
+        {
+            if(muzzle!=null && muzzle.gameObject.activeInHierarchy)return muzzle.position;
+            var pose=worldSuit?worldSuit.InterpolatedRoot:null;
+            if(!pose)pose=tool.transform;
+            return pose.position+Vector3.up*.6f+pose.right*.2f;
+        }
 
         void SetBolt(Vector3 point,Quaternion rotation)
         {

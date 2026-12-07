@@ -33,9 +33,12 @@ namespace Raid
             return centre;
         }
 
-        internal static Vector3 WorldCenter(DiverMotor actor,Vector3 look,float wind,float stroke)
+        internal static Vector3 WorldCenter(DiverMotor actor,Vector3 look,float wind,float stroke) =>
+            WorldCenter(actor,look,wind,stroke,actor.transform.position);
+
+        internal static Vector3 WorldCenter(DiverMotor actor,Vector3 look,float wind,float stroke,Vector3 origin)
         {
-            var eye=actor.transform.position+Vector3.up*.6f;
+            var eye=origin+Vector3.up*.6f;
             return eye+Quaternion.LookRotation(look,Vector3.up)*CameraCenter(actor.firstPersonAppearance,wind,stroke);
         }
 

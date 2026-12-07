@@ -26,6 +26,8 @@ namespace Raid
 
         void FixedUpdate()
         {
+            // Order 260 samples after the motor and the gameplay systems that push or tow divers.
+            CapturePhysicsPose();
             if(blastActive && diver && blastAnchor)blastAnchor.MovePosition(diver.transform.position);
         }
 
@@ -42,7 +44,8 @@ namespace Raid
             if(!blastActive)return false;
             if(age>=DiverMotor.BlastPoseDuration){EndBlastPose();return false;}
             float weight=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.76f,DiverMotor.BlastPoseDuration,age));
-            body.SetPositionAndRotation(Vector3.Lerp(body.position,blastTorso.position,weight),
+            var torsoPosition=blastTorso.position+(visualRoot.position-transform.position);
+            body.SetPositionAndRotation(Vector3.Lerp(body.position,torsoPosition,weight),
                 Quaternion.Slerp(body.rotation,blastTorso.rotation,weight));
             foreach(var limb in blastLimbs)limb.Apply(weight);
             return weight>.25f;
@@ -77,7 +80,7 @@ namespace Raid
                 limb.End.localPosition*.48f);
             Constrain(lower,upper,leg?76:90,16,21);
             float s=side==0?-1:1;
-            Vector3 outward=transform.right*s*(leg?.23f:.53f);
+            Vector3 outward=visualRoot.right*s*(leg?.23f:.53f);
             Vector3 drag=-velocity.normalized;
             float kick=Mathf.Clamp(velocity.magnitude*.28f,.9f,6);
             upper.AddForce((outward+drag*.58f+Vector3.up*(leg?.09f:.42f))*kick,ForceMode.VelocityChange);
