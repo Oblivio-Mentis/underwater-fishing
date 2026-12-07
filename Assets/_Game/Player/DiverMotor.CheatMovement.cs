@@ -24,6 +24,7 @@ namespace Raid
         {
             var state = _state.Value;
             if (state.Dead) return;
+            bool relocated = false;
             if (state.FastMovement && !fast) swimVelocity /= FastMovementScale;
             state.FastMovement = fast;
             if (state.Noclip != noclip)
@@ -50,12 +51,14 @@ namespace Raid
                     _controller.enabled = true;
                     state.Position = exit;
                     state.Inside = IsSealedInterior(exit);
+                    relocated = true;
                 }
                 state.Noclip = noclip;
                 _previousPosition = transform.position;
                 swimVelocity = Vector3.zero;
                 ResetIndoorMovement();
             }
+            if (relocated) StampMotion(ref state, discontinuity: true);
             _state.Value = state;
         }
 

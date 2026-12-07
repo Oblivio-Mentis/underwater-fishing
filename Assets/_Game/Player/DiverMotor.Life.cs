@@ -22,7 +22,8 @@ namespace Raid
         public bool CanBeRescued => !IsConsumed && (IsHelpless || !RemoraOnFace && !ThiefHolding && (IsHypoxic || IsTrapped));
         public bool IsSprinting => _state.Value.Sprinting;
         public float ViewPitch => IsOwner && !IsDead ? _pitch : _state.Value.Pitch;
-        internal Quaternion ViewHeading=>Quaternion.Euler(ViewPitch,IsOwner && !IsDead?_yaw:transform.eulerAngles.y,0);
+        internal float PresentedPitch => UsesRemoteSnapshots && motionCount != 0 ? presentedPitch : ViewPitch;
+        internal Quaternion ViewHeading=>Quaternion.Euler(PresentedPitch,IsOwner && !IsDead?_yaw:transform.eulerAngles.y,0);
         public int InteractionSequence => interactionSequence.Value;
         public DiverMotor Spectating { get; private set; }
 
@@ -97,7 +98,9 @@ namespace Raid
             state.Oxygen=0;
             state.Health=0;
             state.HypoxicSeconds=0;
+            state.Position=transform.position;
             state.BodyRotation=transform.rotation;
+            StampMotion(ref state, discontinuity: true);
             _state.Value=state;
             deathAge=_helplessTime=_trappedTime=0;
             deathAnchor=transform.position;
@@ -172,6 +175,7 @@ namespace Raid
             }
             state.Position=transform.position;
             state.BodyRotation=transform.rotation;
+            StampMotion(ref state);
             _state.Value=state;
         }
 
@@ -239,7 +243,7 @@ namespace Raid
                 var subject=Spectating;
                 PresentRemoraMouth(subject);
                 if(subject!=null)
-                    _camera.transform.SetPositionAndRotation(subject.transform.position+Vector3.up*.6f,Quaternion.Euler(subject._state.Value.Pitch,subject.transform.eulerAngles.y,0));
+                    _camera.transform.SetPositionAndRotation(subject.transform.position+Vector3.up*.6f,subject.ViewHeading);
                 else
                     _camera.transform.SetPositionAndRotation(transform.position+Vector3.up*.6f,Quaternion.Euler(_pitch,_yaw,IsConsumed?4:Mathf.DeltaAngle(0,transform.eulerAngles.z)*.35f));
                 if(deathShade==null)

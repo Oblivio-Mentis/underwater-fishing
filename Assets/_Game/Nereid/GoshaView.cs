@@ -198,7 +198,7 @@ namespace Raid.Nereid
                         float wind=GoshaBallGrip.Charge(holder);
                         float stroke=GoshaBallGrip.Stroke(world,s);
                         if(viewedHolder)cameraCenter=GoshaBallGrip.CameraCenter(holder.firstPersonAppearance,wind,stroke);
-                        ballAt=GoshaBallGrip.WorldCenter(holder,Quaternion.Euler(holder.ViewPitch,holder.transform.eulerAngles.y,0)*Vector3.forward,wind,stroke);
+                        ballAt=GoshaBallGrip.WorldCenter(holder,Quaternion.Euler(holder.PresentedPitch,holder.transform.eulerAngles.y,0)*Vector3.forward,wind,stroke);
                     }
                     ball.rotation=ballRotation;
                     break;

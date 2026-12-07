@@ -28,3 +28,4 @@ MonoBehaviour:
   safeDepth: 35
   inputTimeout: 0.3
   sendInterval: 0.05
+  snapshotInterpolationDelay: 0.1

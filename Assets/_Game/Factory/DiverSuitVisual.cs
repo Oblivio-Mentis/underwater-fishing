@@ -134,6 +134,12 @@ namespace Raid
             if (!InterpolatesHostPose)
             {
                 hasPose = false;
+                if (diver.UsesRemoteSnapshots && poseRevision != diver.VisualPoseRevision)
+                {
+                    poseRevision = diver.VisualPoseRevision;
+                    gait.Reset();
+                    EndBlastPose();
+                }
                 visualRoot.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
                 return;
             }
@@ -240,7 +246,7 @@ namespace Raid
             fall=Mathf.MoveTowards(fall,(RaidWorld.Instance?.GoshaKnocked(diver)??false)?1:0,dt*5.5f);
             body.localRotation=Quaternion.Euler(lean-fall*79,beat*run*4f,fall*13+beat*stride*(1-swimming)*2.5f-gait.Lateral*run*4f);
             body.localPosition=V(0,-fall*.53f+(1-swimming)*Mathf.Abs(beat)*(.025f+.045f*run)*stride+idle*.006f,0);
-            head.localRotation=Quaternion.Euler(Mathf.Clamp(diver.ViewPitch-lean*.68f,-48,46),0,0);
+            head.localRotation=Quaternion.Euler(Mathf.Clamp(diver.PresentedPitch-lean*.68f,-48,46),0,0);
             for(int i=0;i<2;i++)
             {
                 int s=i==0?-1:1;float cycle=s*beat;
@@ -374,7 +380,7 @@ namespace Raid
             var yaw=Quaternion.Euler(0,visualRoot.eulerAngles.y,0);
             float run=gait.Running*(1-swimming);
             float lowered=GoshaBallGrip.Stow(draw)*32+run*13f;
-            var aim=yaw*Quaternion.Euler(Mathf.Clamp(diver.ViewPitch,-80,80)+lowered-kick*5,run*-16f,run*(8f+beat*3f));
+            var aim=yaw*Quaternion.Euler(Mathf.Clamp(diver.PresentedPitch,-80,80)+lowered-kick*5,run*-16f,run*(8f+beat*3f));
             var shoulders=(arms[0].Upper.position+arms[1].Upper.position)*.5f;
             bool supporting=reach<.015f;
             if (supporting) arms[0].Upper.position+=yaw*(avatar.movingSupportShoulder*stride);

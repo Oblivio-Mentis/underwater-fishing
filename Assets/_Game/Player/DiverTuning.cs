@@ -36,5 +36,7 @@ namespace Raid
         public float stressWarning = 50f;
         public float stressDanger = 85f;
         public float stressOxygenDrain = 6f;
+        [Header("Network interpolation")]
+        [Min(0.01f)] public float snapshotInterpolationDelay = 0.10f;
     }
 }

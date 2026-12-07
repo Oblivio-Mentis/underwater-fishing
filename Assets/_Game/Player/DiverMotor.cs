@@ -35,6 +35,8 @@ namespace Raid
             public bool Dead, Consumed, SwallowedByVessel, Sprinting, MayReturn;
             public bool Noclip, FastMovement;
             public bool Lamp;
+            public double MotionTime;
+            public uint MotionSequence, MotionEpoch;
         }
 
         private readonly SyncVar<DiverState> _state = new();
@@ -110,7 +112,8 @@ namespace Raid
         public bool LampOn => _state.Value.Lamp;
         internal Renderer ObserverLampLens { get; set; }
         public Vector3 HelmetLampOrigin => transform.position + Vector3.up * .6f;
-        public Quaternion ViewRotation => Quaternion.Euler(_state.Value.Pitch, _state.Value.Yaw, 0f);
+        public Quaternion ViewRotation => UsesRemoteSnapshots && motionCount != 0
+            ? ViewHeading : Quaternion.Euler(_state.Value.Pitch, _state.Value.Yaw, 0f);
 
         public void SetLamp(bool on)
         {
@@ -162,7 +165,7 @@ namespace Raid
             _lastInputTime = float.NegativeInfinity;
             ResetIndoorMovement();
             _wasWalking=UsesIndoorWalking(transform.position);
-            _state.Value = new DiverState
+            var state = new DiverState
             {
                 Position = transform.position,
                 Yaw = _serverYaw,
@@ -173,6 +176,8 @@ namespace Raid
                 Inside = IsSealedInterior(transform.position),
                 Lamp = true
             };
+            StampMotion(ref state, discontinuity: true);
+            _state.Value = state;
         }
 
         public override void OnStopServer()
@@ -200,10 +205,11 @@ namespace Raid
             }
             RaidHandBlend=0;
             FaceGripPose=false;
-            if (!IsServerInitialized)
+            if (!IsServerInitialized && IsOwner)
             {
                 transform.SetPositionAndRotation(_state.Value.Position, Quaternion.Euler(0f, _state.Value.Yaw, 0f));
             }
+            StartMotionPresentation();
             if (!IsOwner) return;
             _yaw = _state.Value.Yaw;
             _pitch = _state.Value.Pitch;
@@ -233,6 +239,7 @@ namespace Raid
 
         public override void OnStopClient()
         {
+            StopMotionPresentation();
             ClientCrew.Remove(this);
             Spectating=null;
             mouthSubject=null;
@@ -272,6 +279,7 @@ namespace Raid
 
         private void Update()
         {
+            if (UsesRemoteSnapshots) PresentRemoteMotion();
             if (!IsClientInitialized || !IsOwner || _actions == null) return;
             if (!UI.UiInputGate.Active && _release.WasPressedThisFrame()) SetCursor(false);
             bool pointer = UI.CheatPanel.PointerActive;
@@ -466,6 +474,7 @@ namespace Raid
             state.Yaw = _serverYaw;
             state.Pitch = _serverPitch;
             state.BodyRotation=transform.rotation;
+            StampMotion(ref state);
             state.Sprinting=walking && _serverSprint && active && axes.sqrMagnitude>.04f && (state.Position-_previousPosition).sqrMagnitude>.000001f;
             state.Inside = IsSealedInterior(state.Position);
             state.Trapped = IsTrapped;
@@ -547,7 +556,11 @@ namespace Raid
             swimVelocity=Vector3.zero;blastVelocity=Vector3.zero;dashUntil=0;
             ResetIndoorMovement();_wasWalking=!CheatNoclip && UsesIndoorWalking(position);
             _serverInput=Vector3.zero;_lastInputTime=float.NegativeInfinity;
-            var state=_state.Value; state.Position=position; state.Inside=IsSealedInterior(position); _state.Value=state;
+            var state=_state.Value;
+            state.Position=position;
+            state.Inside=IsSealedInterior(position);
+            StampMotion(ref state, discontinuity: true);
+            _state.Value=state;
         }
 
         public void DamageOxygen(float amount)
@@ -586,7 +599,7 @@ namespace Raid
         {
             if (!IsClientInitialized) return;
             UpdateRaidHands();
-            if (!IsServerInitialized)
+            if (!IsServerInitialized && IsOwner)
             {
                 float blend = 1f - Mathf.Exp(-Time.deltaTime / Mathf.Max(0.02f, tuning.sendInterval));
                 transform.position = Vector3.Lerp(transform.position, _state.Value.Position, blend);
