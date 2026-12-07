@@ -63,13 +63,13 @@ namespace Raid.UI
             if (!Done("H.Kraken"))
             {
                 int need=World.View.CurrentFoodRequirement(Ctx.Tuning);
-                string text=$"Кракена нужно регулярно кормить. Сейчас его потребность — {TeamProgress.FoodText(need)} {NumberForm(need / TeamProgress.FoodScale,"единица","единицы","единиц")} пищи. Слева — пищевая ценность рыбы, которую экипаж доставит во втором рейсе.";
+                string text=$"Кракена нужно регулярно кормить. Сейчас его потребность — {TeamProgress.FoodText(need)} {NumberForm(need / TeamProgress.FoodScale,"единица","единицы","единиц")} пищи. Справа — пищевая ценность рыбы, которую можно скормить кракену.";
                 var food=Aim("H.Kraken",text,hud.foodIcon.transform,true,3.5f);
                 food.FocusEnd=hud.foodReserve.rectTransform;
                 food.FocusOnly = true;
                 return food;
             }
-            var window=Aim("H.Window","После второго выхода следите за таймером. Как только доставите достаточно рыбы, Кракен проголодается. У экипажа будет три минуты, чтобы вернуться и начать кормление.",
+            var window=Aim("H.Window","При достаточном улове Кракен проголодается не раньше минимального времени. По максимальному времени — в любом случае.",
                 hud.minimum.transform,true,3f);
             window.FocusEnd=hud.maximum.rectTransform;
             return window;

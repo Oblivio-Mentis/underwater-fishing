@@ -260,18 +260,8 @@ namespace Raid.UI
             }
             if (feed && world.FeedingRoute.active)
             {
-                if (team?.tutorialSeaEvacuating == true)
-                {
-                    label = "Корм поступает к Кракену";
-                    return null;
-                }
                 label = world.FeedingRoute.stopping ? "Клапан закрывается" : "Остановить кормовую подачу";
                 return world.FeedingRoute.stopping ? null : WorldAction.StopFeeding;
-            }
-            if (feed && team?.TutorialFeedingOpen == true && !team.tutorialFeedingCrewAboard)
-            {
-                label = team.tutorialFeedingReady ? "Дождитесь возвращения экипажа" : "Доставьте рыбу для кормления";
-                return null;
             }
             if (feed && (team?.gamePhase != GameCyclePhase.Feeding || team.feedingStarted || team.feedingStartRemaining <= 0))
             {

@@ -274,7 +274,7 @@ namespace Raid.UI
             {
                 Set(urgentCaption, UiText.FeedTheKraken);
                 Set(urgentValue, UiNumber.CompactTime(view.feedingStartRemaining));
-                float window = view.TutorialFeedingPending ? TeamProgress.TutorialFeedingSeconds : context.Tuning.feeding.feedingStartSeconds;
+                float window = view.tutorialExtendedWindow ? TeamProgress.TutorialFeedingSeconds : context.Tuning.feeding.feedingStartSeconds;
                 float fraction = 1 - Mathf.Clamp01(view.feedingStartRemaining / Mathf.Max(.01f, window));
                 urgentCaption.color = urgentValue.color = Color.Lerp(UiTheme.Amber, UiTheme.Red, fraction);
             }

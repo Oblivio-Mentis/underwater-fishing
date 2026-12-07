@@ -27,7 +27,7 @@ namespace Raid
 
         internal void CreditTutorialLanding(DiverMotor owner, long id)
         {
-            if (!IsServerInitialized || !team.r2Tutorial || !team.shipOnboardingReleased || team.tutorialFed || !owner || id <= 0) return;
+            if (!IsServerInitialized || !team.r2Tutorial || !team.shipOnboardingReleased || team.tutorialFirstAttemptResolved || !owner || id <= 0) return;
             var player = TutorialPlayer(owner.Owner);
             if (player == null) return;
             if (team.firstFeedingClockStarted)

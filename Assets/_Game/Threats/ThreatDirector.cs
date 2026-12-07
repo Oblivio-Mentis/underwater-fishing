@@ -100,7 +100,7 @@ namespace Raid
             ResetReef();
             ResetDefense();
             depthTier = 1; predatorCooldown = 0f; respawn = 0f; patrolTime = 0f;
-            state.Value = new ThreatSnapshot { PredatorPosition = AnglerArrival, PredatorHealth = AwaitingTutorialDive || Nereid.NereidVessel.Active || SpawnLayout?.anglerEnabled==false ? 0 : tuning.predatorHealth, AnglerHeading = Vector3.forward };
+            state.Value = new ThreatSnapshot { PredatorPosition = AnglerArrival, PredatorHealth = WaitingForTutorialFeeding || Nereid.NereidVessel.Active || SpawnLayout?.anglerEnabled==false ? 0 : tuning.predatorHealth, AnglerHeading = Vector3.forward };
         }
 
         public override void OnStopServer() => StopDefense();
@@ -115,19 +115,20 @@ namespace Raid
             ResetReef();
             ThreatSnapshot next = state.Value;
             next.PredatorPosition = AnglerArrival;
-            next.PredatorHealth = AwaitingTutorialDive || Nereid.NereidVessel.Active || SpawnLayout?.anglerEnabled==false ? 0 : tuning.predatorHealth * Strength;
+            next.PredatorHealth = WaitingForTutorialFeeding || Nereid.NereidVessel.Active || SpawnLayout?.anglerEnabled==false ? 0 : tuning.predatorHealth * Strength;
             next.AnglerStage=HuntStage.Watching;next.AnglerHeading=Vector3.forward;
             respawn = 0f; predatorCooldown = 0f;
             state.Value = next;
         }
 
-        bool AwaitingTutorialDive => !RaidWorld.Instance || RaidWorld.Instance.Team == null || RaidWorld.Instance.FirstPractice;
+        bool WaitingForTutorialFeeding => !RaidWorld.Instance || RaidWorld.Instance.Team == null ||
+            RaidWorld.Instance.Team is { r2Tutorial: true, tutorialFed: false };
 
         private float Strength => depthTier > 1 ? Mathf.Max(1f, tuning.depthTwoStrength) : 1f;
 
         public void StartWave(float deficit, int masteredDepth, bool provoked=false)
         {
-            if (!IsServerInitialized || AwaitingTutorialDive || SpawnLayout?.raiderEnabled==false || WaveActive || !Finite(deficit) || deficit <= 0f) return;
+            if (!IsServerInitialized || WaitingForTutorialFeeding || SpawnLayout?.raiderEnabled==false || WaveActive || !Finite(deficit) || deficit <= 0f) return;
             var world=RaidWorld.Instance;
             if(Nereid.NereidVessel.Active && world?.Team!=null)
             {
@@ -154,7 +155,7 @@ namespace Raid
 
         private void FixedUpdate()
         {
-            if (!IsServerInitialized || AwaitingTutorialDive) return;
+            if (!IsServerInitialized || WaitingForTutorialFeeding) return;
             ThreatSnapshot next = state.Value;
             float dt = Time.fixedDeltaTime;
             TickDefense(dt);

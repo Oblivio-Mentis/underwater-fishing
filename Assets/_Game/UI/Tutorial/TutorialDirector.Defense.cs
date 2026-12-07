@@ -22,7 +22,11 @@ namespace Raid.UI
                 observedRaid = raid.seed;
                 previousInterceptions = raid.interceptedFish;
                 sawLiveRaid = guidedCarrier = guidedExit = false;
-                if (raid.seed != 0) resultExpires = 0;
+                if (raid.seed != 0)
+                {
+                    resultExpires = 0;
+                    readingProgress.Remove("D07");
+                }
             }
 
             var tool = Ctx.Harpoon;
@@ -37,7 +41,7 @@ namespace Raid.UI
                 Complete("D01");
                 guidedExit = false;
             }
-            if (!Done("D04") && Done("D04.Wave") && Done("D02.Shield") && Done("D04.Enemies") && Done("D04.Stock"))
+            if (!Done("D04") && Done("D02.Shield") && Done("D04.Enemies") && Done("D04.Stock"))
                 Complete("D04");
             if (guidedCarrier && raid.interceptedFish > previousInterceptions) Complete("D06");
             previousInterceptions = raid.interceptedFish;
@@ -50,7 +54,8 @@ namespace Raid.UI
             sawLiveRaid = false;
             resultLost = raid.lost;
             resultReturned = raid.interceptedFish;
-            resultExpires = Time.unscaledTime + 24;
+            resultExpires = float.PositiveInfinity;
+            readingProgress.Remove("D07");
         }
 
         TutorialHint DefenseHint()
@@ -74,23 +79,17 @@ namespace Raid.UI
             if (raid.breached)
             {
                 bool hasCarrier = FindDefenseAttacker(DefenseUrgency.Stock, true, out var carrier);
-                if (!Done("D05"))
+                if (hasCarrier && !Done("D06"))
                 {
-                    const string breach = "Щит пробит! Хищники могут украсть ваш улов.";
-                    if (hasCarrier && !needExit) return AttackerHint("D05", breach, carrier, true, 2.4f);
-                    return Note("D05", breach, true, 2.4f);
+                    string instruction = Done("D05") ?
+                        "Перехватите хищника с рыбой, чтобы вернуть улов." :
+                        "Щит пробит! Перехватите хищника гарпуном, чтобы вернуть украденную рыбу.";
+                    guidedCarrier = !needExit || guidedCarrier;
+                    return needExit ? AirlockGuide("D06.Exit", instruction, true) : AttackerHint("D06", instruction, carrier);
                 }
-                if (!Done("D06"))
-                {
-                    if (hasCarrier)
-                    {
-                        if (needExit) return AirlockGuide("D06.Exit", Copy("D06.exit-path", "Выйдите через шлюз, чтобы перехватить хищника."), true);
-                        guidedCarrier = true;
-                        return AttackerHint("D06", "Перехватите хищника с рыбой. Выловите его гарпуном, и улов вернётся в резервуар.", carrier);
-                    }
-                    if (!needExit && FindDefenseAttacker(DefenseUrgency.Stock, false, out var seeker))
-                        return AttackerHint("D05.Threat", "Хищник подбирается к незащищённой рыбе.", seeker);
-                }
+                if (!needExit && !Done("D06") && FindDefenseAttacker(DefenseUrgency.Stock, false, out var seeker))
+                    return AttackerHint("D05.Threat", "Хищник подбирается к незащищённой рыбе.", seeker);
+                if (!Done("D05")) return Note("D05", "Щит пробит! Хищники могут украсть ваш улов.", true);
                 return default;
             }
             if (!basicDefense || raid.phase == DefensePhase.Resolution) return default;
@@ -127,9 +126,6 @@ namespace Raid.UI
             if (!instruments || !Visible(instruments.defense) || raid.wave <= 0) return default;
             if (!Done("D02.Shield") && Visible(instruments.defenseShield))
                 return Aim("D02.Shield", "Следите за прочностью щита. При нуле хищники прорвутся к рыбе.", instruments.defenseShield.transform, true, 4);
-            if (!Done("D04.Wave") && Visible(instruments.defenseWave))
-                return Aim("D04.Wave", "Здесь указан номер текущей волны.", instruments.defenseWave.transform, true, 3);
-            // The shield row was introduced above in D02. Keep each of the four readouts visible only once.
             if (!Done("D04.Enemies") && raid.waveTelemetryValid && Visible(instruments.defenseEnemies))
                 return Aim("D04.Enemies", "Столько хищников ещё осталось в этой волне.", instruments.defenseEnemies.transform, true, 3);
             if (!Done("D04.Stock") && raid.initialStockValid && Visible(instruments.defenseStock))

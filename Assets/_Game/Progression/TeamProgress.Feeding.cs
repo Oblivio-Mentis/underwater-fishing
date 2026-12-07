@@ -15,14 +15,15 @@ namespace Raid
         public float dayMinTime, dayMaxTime, dayElapsed, feedingStartRemaining, nightRemaining;
         public bool feedingStarted;
         public bool tutorialFeedingClock, tutorialFeedingReady, tutorialFeedingCrewAboard, tutorialSeaEvacuating;
+        public bool tutorialFirstAttemptResolved, tutorialExtendedWindow;
         public const float TutorialFeedingSeconds = 180f;
-        public bool TutorialFeedingPending => tutorialFeedingClock && r2Tutorial && !tutorialFed;
+        public bool TutorialFeedingPending => tutorialFeedingClock && r2Tutorial && !tutorialFirstAttemptResolved;
         public bool TutorialFeedingOpen => TutorialFeedingPending && gamePhase == GameCyclePhase.Feeding &&
             !feedingStarted && feedingStartRemaining > 0;
 
         public void ConfigureTutorialFeedingClock(Func<double> random)
         {
-            if (!r2Tutorial || tutorialFed || tutorialFeedingClock) return;
+            if (!r2Tutorial || tutorialFirstAttemptResolved || tutorialFed || tutorialFeedingClock) return;
             tutorialFeedingClock = true;
             if (gamePhase == GameCyclePhase.Day) SetTutorialDayRange(random);
         }
@@ -129,11 +130,12 @@ namespace Raid
                     {
                         hungerRemaining = Mathf.Max(0, feedingTimer.hiddenFeedingTime - dayElapsed);
                         feedingTimer.elapsedDayTime = dayElapsed;
-                        if (!SecondDiveFoodReady(tuning)) return false;
+                        bool ready = SecondDiveFoodReady(tuning);
+                        if (dayElapsed < dayMaxTime && (dayElapsed < dayMinTime || !ready)) return false;
                         gamePhase = GameCyclePhase.Feeding;
-                        tutorialSeaEvacuating = true;
+                        tutorialSeaEvacuating = tutorialExtendedWindow = ready;
                         hungerRemaining = 0;
-                        feedingStartRemaining = TutorialFeedingSeconds;
+                        feedingStartRemaining = ready ? TutorialFeedingSeconds : Mathf.Max(.01f, tuning.feeding.feedingStartSeconds);
                         return false;
                     }
                     feedingTimer.Observe(dayElapsed, (float)((double)availableFood / Math.Max(1, cycleRequiredFood)),
@@ -146,7 +148,7 @@ namespace Raid
                 case GameCyclePhase.Feeding:
                     if (feedingStarted) return !feedingInFlight;
                     feedingStartRemaining = Mathf.Max(0, feedingStartRemaining - dt);
-                    return feedingStartRemaining <= 0 && !tutorialSeaEvacuating;
+                    return feedingStartRemaining <= 0;
                 case GameCyclePhase.Night:
                     nightRemaining = Mathf.Max(0, nightRemaining - dt);
                     if (nightRemaining <= 0) BeginFeedingDay(tuning, random);
@@ -194,10 +196,10 @@ namespace Raid
             return report;
         }
 
-        public void BeginOrdinaryFeedingDay(ProgressionTuning tuning, Func<double> random)
+        public void ResolveTutorialFeedingAttempt()
         {
-            tutorialSeaEvacuating = tutorialFeedingClock = tutorialFeedingReady = tutorialFeedingCrewAboard = false;
-            BeginFeedingDay(tuning, random);
+            tutorialFirstAttemptResolved = true;
+            tutorialSeaEvacuating = tutorialFeedingClock = tutorialFeedingReady = tutorialFeedingCrewAboard = tutorialExtendedWindow = false;
         }
 
         public bool TrySleep(ProgressionTuning tuning, Func<double> random)

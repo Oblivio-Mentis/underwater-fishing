@@ -141,9 +141,11 @@ namespace Raid
 
         bool ActiveCrewReady(string step)
         {
-            if (ServerManager.Clients.Count == 0) return false;
+            bool hasCrew = false;
             foreach (var connection in ServerManager.Clients.Values)
             {
+                if (!TryCampaignDiver(connection, out _)) continue;
+                hasCrew = true;
                 var member = TutorialPlayer(connection);
                 if (member == null) return false;
                 var steps = member.tutorialSteps;
@@ -156,8 +158,19 @@ namespace Raid
                 };
                 if (!ready) return false;
             }
-            return true;
+            return hasCrew;
         }
+
+        bool TryCampaignDiver(NetworkConnection connection, out DiverMotor diver)
+        {
+            diver = connection?.IsAuthenticated == true && connection.FirstObject
+                ? connection.FirstObject.GetComponent<DiverMotor>() : null;
+            return diver && diver.Owner == connection && diver.gameObject.scene == gameObject.scene;
+        }
+
+        bool TutorialDiverAboard(DiverMotor diver, NereidAirlock chamber) =>
+            diver && !diver.IsDead && !diver.IsHelpless && diver.gameObject.scene == gameObject.scene &&
+            DiverMotor.IsSealedInterior(diver.transform.position) && (!chamber || !chamber.Contains(diver.transform.position));
 
         internal bool CanLeaveTutorial(DiverMotor diver)
         {
@@ -170,18 +183,15 @@ namespace Raid
 
         internal void RecordTutorialSeaExit(DiverMotor diver)
         {
-            if (!IsServerInitialized || !team.r2Tutorial || team.tutorialFed || airlock.Value.Outer <= .95f ||
+            if (!IsServerInitialized || !team.r2Tutorial || team.tutorialFirstAttemptResolved || airlock.Value.Outer <= .95f ||
                 !CanLeaveTutorial(diver)) return;
             outerPassage.Remove(diver);
             LearnTutorial(diver, "practice.exit");
             if (!team.tutorialSecondExitReady) return;
-            if (!team.firstFeedingClockStarted)
-            {
-                team.firstFeedingClockStarted = true;
-                Publish();
-                Save();
-            }
+            bool startClock = !team.firstFeedingClockStarted;
+            if (startClock) team.firstFeedingClockStarted = true;
             LearnTutorial(diver, "practice.secondExit");
+            if (startClock) Publish();
         }
 
         void TickCrewOnboarding(NereidAirlock chamber)
@@ -220,16 +230,24 @@ namespace Raid
                 }
                 var player = TutorialPlayer(diver.Owner);
                 if (player == null) continue;
-                bool firstExit = !team.firstFeedingClockStarted && !team.tutorialSecondExitReady &&
-                    !player.tutorialSteps.Contains("practice.exit") && !diver.IsInside;
-                if ((outerPassage.Remove(diver) || firstExit) && chamber.BeyondSeaDoor(pos))
+                bool unrecordedExit = !diver.IsInside && (team.tutorialSecondExitReady
+                    ? !player.tutorialSteps.Contains("practice.secondExit")
+                    : !player.tutorialSteps.Contains("practice.exit"));
+                if (chamber.BeyondSeaDoor(pos) && (outerPassage.Contains(diver) || unrecordedExit))
                     RecordTutorialSeaExit(diver);
-                if (returningPassage.Remove(diver) && diver.IsInside && airlock.Value.Inner>.95f &&
-                    player.tutorialSteps.Contains("practice.exit"))
-                    LearnTutorial(diver,"practice.homeVisit");
-                if (!diver.IsInside || !player.tutorialSteps.Contains("practice.homeVisit")) continue;
-                if (player.tutorialSteps.Contains("practice.delivery2"))
-                    LearnTutorial(diver,"practice.return");
+                if (!TutorialDiverAboard(diver, chamber)) continue;
+                if (returningPassage.Remove(diver) && player.tutorialSteps.Contains("practice.exit"))
+                    LearnTutorial(diver, "practice.homeVisit");
+                if (!team.tutorialStockReady && (!player.tutorialSteps.Contains("practice.return") ||
+                    !player.tutorialSteps.Contains("practice.delivery2")) && player.ShipIntroCompleted &&
+                    team.HasFirstDiveDelivery(player))
+                {
+                    LearnTutorial(diver, "practice.exit");
+                    LearnTutorial(diver, "practice.delivery1");
+                    LearnTutorial(diver, "practice.delivery2");
+                    LearnTutorial(diver, "practice.homeVisit");
+                    LearnTutorial(diver, "practice.return");
+                }
                 if (team.firstFeedingClockStarted && !team.tutorialFed && player.tutorialSteps.Contains("practice.secondExit") &&
                     !player.tutorialSteps.Contains("practice.secondReturn") && team.SecondDiveFoodReady(progression))
                     LearnTutorial(diver,"practice.secondReturn");

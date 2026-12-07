@@ -340,19 +340,19 @@ namespace Raid.UI
         TutorialHint FirstFeedingHint(bool reservoir)
         {
             var view = Ctx.View;
-            if (view.r2Tutorial)
+            if (view.r2Tutorial && view.TutorialFeedingPending)
             {
-                if (!view.firstFeedingClockStarted || view.tutorialFed || InLock || !view.SecondDiveFoodReady(World.progression) ||
-                    view.TutorialFeedingPending && (!view.TutorialFeedingOpen || !view.tutorialFeedingCrewAboard))
+                if (!view.TutorialFeedingOpen || InLock)
                     return default;
-                if (canFeedDraft && (view.TutorialFeedingPending
-                    ? PreparedFood() + view.offeringPoints >= view.CurrentFoodRequirement(World.progression)
-                    : view.gamePhase == GameCyclePhase.Feeding))
+                if (canFeedDraft && (!view.tutorialFeedingReady ||
+                    view.feedingStartRemaining <= Ctx.Tuning.feeding.feedingStartSeconds ||
+                    PreparedFood() + view.offeringPoints >= view.CurrentFoodRequirement(World.progression)))
                 {
                     if (view.gamePhase != GameCyclePhase.Feeding || view.feedingStarted || view.feedingStartRemaining <= 0)
                         return default;
                     return AtStation("feed.send", "Отправьте выбранную рыбу Кракену {primary}.", ShipConsoleKind.Feed);
                 }
+                if (!hasStock || ui.Page is not (UiPage.None or UiPage.Terminal)) return default;
                 if (!reservoir) return AtStation("feed.stock", "Подойдите к панели распределения рыбы.",ShipConsoleKind.Reservoir);
                 var monitor = ui.terminal;
                 if (monitor.cardPage.gameObject.activeInHierarchy)
@@ -370,7 +370,7 @@ namespace Raid.UI
                     return Note("17.full", "Кракен сыт. Оставшийся улов можно использовать для развития.", true);
                 return Note("17.short", "Кракен остался голодным. Недокорм приводит хищников к резервуару.", true);
             }
-            if (view.gamePhase != GameCyclePhase.Feeding || Done("practice.feed")) return default;
+            if (view.gamePhase != GameCyclePhase.Feeding || (!view.r2Tutorial && Done("practice.feed"))) return default;
             var terminal = ui.terminal;
             if (reservoir && !Done("Kraken.bond")) return Note("Kraken.bond", "Кракен удерживает нашу подлодку и заставляет нас кормить его рыбой.", true);
             if (reservoir && !Done("Kraken.threat")) return Note("Kraken.threat", "Если Кракен останется голодным, он пошлёт хищников атаковать наши запасы.", true);

@@ -30,30 +30,9 @@ namespace Raid
 
         void RestoreTutorialFeeding()
         {
-            if (!team.r2Tutorial || !team.tutorialFeedingClock) return;
-            if (!team.firstFeedingClockStarted)
-            {
-                team.tutorialSeaEvacuating = team.tutorialFeedingReady = team.tutorialFeedingCrewAboard = false;
-                if (team.gamePhase != GameCyclePhase.Day) team.BeginFeedingDay(progression, feedingRoll);
-                return;
-            }
-            if (team.gamePhase == GameCyclePhase.Feeding)
-            {
-                if ((team.tutorialFed && team.feedingStarted) || (!team.feedingStarted && team.SecondDiveFoodReady(progression)))
-                    team.tutorialSeaEvacuating = true;
-                else if (!team.feedingStarted)
-                {
-                    // Older saves could start this phase using only the stock left from the first dive.
-                    team.tutorialSeaEvacuating = team.tutorialFeedingReady = team.tutorialFeedingCrewAboard = false;
-                    team.BeginFeedingDay(progression, feedingRoll);
-                }
-            }
-            // Older saves put the first completed tutorial delivery into the ordinary night.
-            if (team.tutorialFed && team.gamePhase == GameCyclePhase.Night && team.feedingHistory.Count == 1)
-            {
-                team.BeginOrdinaryFeedingDay(progression, feedingRoll);
-                ApplyCycleToHabitat();
-            }
+            if (!team.TutorialFeedingPending || team.firstFeedingClockStarted) return;
+            team.tutorialSeaEvacuating = team.tutorialFeedingReady = team.tutorialFeedingCrewAboard = false;
+            if (team.gamePhase != GameCyclePhase.Day) team.BeginFeedingDay(progression, feedingRoll);
         }
 
         bool TutorialCrewOnBoard()
@@ -62,11 +41,9 @@ namespace Raid
             bool hasCrew = false;
             foreach (var connection in ServerManager.Clients.Values)
             {
-                if (!connection.IsAuthenticated) continue;
+                if (!TryCampaignDiver(connection, out var diver)) continue;
                 hasCrew = true;
-                var diver = connection.FirstObject ? connection.FirstObject.GetComponent<DiverMotor>() : null;
-                if (!diver || diver.gameObject.scene != gameObject.scene || !diver.IsInside ||
-                    (chamber && chamber.Contains(diver.transform.position))) return false;
+                if (TutorialPlayer(connection) == null || !TutorialDiverAboard(diver, chamber)) return false;
             }
             return hasCrew;
         }
@@ -123,20 +100,18 @@ namespace Raid
             bool tutorialCompleted = false;
             if (team.TickFeedingCycle(dt, availableFood, inFlight, progression, feedingRoll))
             {
-                bool tutorialDelivery = team.tutorialSeaEvacuating && team.tutorialFed && team.feedingStarted;
-                if (tutorialDelivery && team.offeringPoints < team.CurrentFoodRequirement(progression))
-                {
-                    team.tutorialFed = team.feedingStarted = false;
-                    team.feedingStartRemaining = TeamProgress.TutorialFeedingSeconds;
-                    Publish();
-                    Save();
-                    return;
-                }
+                bool firstAttempt = team.TutorialFeedingPending;
                 var report = team.CompleteCycleFeeding(availableFood, progression);
-                if (tutorialDelivery)
+                bool fed = report.required > 0 && report.paid >= report.required;
+                if (team.r2Tutorial && fed) team.tutorialFed = true;
+                if (firstAttempt)
                 {
-                    team.BeginOrdinaryFeedingDay(progression, feedingRoll);
-                    tutorialCompleted = true;
+                    team.ResolveTutorialFeedingAttempt();
+                    if (fed)
+                    {
+                        team.BeginFeedingDay(progression, feedingRoll);
+                        tutorialCompleted = true;
+                    }
                 }
                 message.Value = "Feeding: " + report.outcome + " (" + TeamProgress.FoodText(report.paid) + "/" + TeamProgress.FoodText(report.required) + ")";
                 if (report.Attack && threats != null)
@@ -149,14 +124,16 @@ namespace Raid
                     }
                 }
             }
-            bool ready = team.TutorialFeedingPending && team.tutorialSeaEvacuating && team.SecondDiveFoodReady(progression);
+            bool ready = team.TutorialFeedingOpen && team.tutorialExtendedWindow && team.SecondDiveFoodReady(progression);
             bool aboard = ready && TutorialCrewOnBoard();
-            bool renewed = aboard && !team.feedingStarted && team.feedingStartRemaining <= 0;
-            if (renewed) team.feedingStartRemaining = TeamProgress.TutorialFeedingSeconds;
-            bool tutorialChanged = team.tutorialFeedingReady != ready || team.tutorialFeedingCrewAboard != aboard;
+            // The accepted batch temporarily leaves the available reservoir stock.
+            bool evacuating = ready || team.TutorialFeedingPending && team.tutorialSeaEvacuating && inFlight;
+            bool tutorialChanged = team.tutorialFeedingReady != ready || team.tutorialFeedingCrewAboard != aboard ||
+                team.tutorialSeaEvacuating != evacuating;
+            team.tutorialSeaEvacuating = evacuating;
             team.tutorialFeedingReady = ready;
             team.tutorialFeedingCrewAboard = aboard;
-            if (previous != team.gamePhase || tutorialChanged || renewed)
+            if (previous != team.gamePhase || tutorialChanged)
             {
                 if (previous != team.gamePhase && team.gamePhase == GameCyclePhase.Feeding) message.Value = "Кракен голоден! Начните кормление за " + Mathf.CeilToInt(team.feedingStartRemaining) + " с.";
                 if (tutorialCompleted || previous == GameCyclePhase.Night) message.Value = "Новый день. Рыба вернулась в открытое море.";
@@ -173,8 +150,7 @@ namespace Raid
         }
 
         bool CanBeginFeeding => team.gamePhase == GameCyclePhase.Feeding &&
-            team.feedingStartRemaining > 0 && !team.feedingStarted &&
-            (!team.TutorialFeedingPending || team.SecondDiveFoodReady(progression) && TutorialCrewOnBoard());
+            team.feedingStartRemaining > 0 && !team.feedingStarted;
 
         [ServerRpc(RequireOwnership = false)]
         public void RequestSleep(NetworkConnection sender = null)

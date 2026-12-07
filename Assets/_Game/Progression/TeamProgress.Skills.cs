@@ -81,8 +81,30 @@ namespace Raid
         // come back containing the same fish when the tank is full.
         public List<long> secondDiveCatchIds = new(), secondDiveDeliveredIds = new();
 
+        public bool HasFirstDiveDelivery(PlayerProgress player)
+        {
+            if (player.firstDiveDeliveredIds == null || player.firstDiveCatchIds == null) return false;
+            long first = 0;
+            foreach (long id in player.firstDiveDeliveredIds)
+            {
+                if (id <= 0 || !player.firstDiveCatchIds.Contains(id) || !deliveredIds.Contains(id)) continue;
+                if (first == 0) first = id;
+                else if (id != first) return true;
+            }
+            return false;
+        }
+
         public void RestoreFirstDiveCatchHistory()
         {
+            foreach (var owner in players)
+            {
+                if (owner?.firstDiveCatchIds == null) continue;
+                foreach (long id in owner.firstDiveCatchIds)
+                    if (id > 0 && deliveredIds.Contains(id) && !players.Exists(other =>
+                        other != owner && other?.firstDiveCatchIds?.Contains(id) == true))
+                        owner.RecordFirstDiveDelivery(id);
+            }
+
             void Restore(CatchItem fish, bool received)
             {
                 if (fish == null || fish.IsSalvage || fish.caughtBy == null || fish.caughtBy.Length != 1) return;

@@ -50,9 +50,9 @@ namespace Raid.UI
             var (id, text) = phase switch
             {
                 FishLessonStage.GreenIntro or FishLessonStage.EnterYellow => ("intro", "Удерживайте {primary}"),
-                FishLessonStage.YellowWarning => ("yellow", "Отпустите {primary}, иначе рыба сорвётся"),
-                FishLessonStage.ReturnGreen or FishLessonStage.GreenResume => ("resume", "Продолжайте удерживать {primary}, чтобы поймать рыбу"),
-                FishLessonStage.StaminaFocus => ("stamina", "Удерживайте {primary}, чтобы снизить стамину рыбы"),
+                FishLessonStage.YellowWarning => ("yellow", "Отпустите {primary}!"),
+                FishLessonStage.ReturnGreen or FishLessonStage.GreenResume => ("resume", "Снова удерживайте {primary}"),
+                FishLessonStage.StaminaFocus => ("stamina", "Удерживайте {primary}"),
                 FishLessonStage.Reeling => ("reel", "Удерживайте {primary}, чтобы притянуть рыбу"),
                 _ => ("red", string.Empty)
             };
@@ -130,13 +130,28 @@ namespace Raid.UI
             bool aboard = Player.IsInside && !InLock;
             if (view.firstFeedingClockStarted)
             {
-                if (view.tutorialFed || aboard || (!view.tutorialFeedingReady && !Done("practice.secondExit"))) return default;
+                if (view.tutorialFirstAttemptResolved || view.feedingStarted || aboard) return default;
+                if (!Done("practice.secondExit") && !view.tutorialFeedingReady)
+                    return Note("second.haul", "Поймайте и отправьте на подлодку достаточно рыбы для Кракена.");
+                if (view.TutorialFeedingOpen && !view.tutorialExtendedWindow)
+                    return LockHint(true, "feed.return", "Кракен голоден. Вернитесь на подлодку, чтобы отправить доступный корм.");
                 if (view.TutorialFeedingPending ? !view.tutorialFeedingReady : !view.SecondDiveFoodReady(World.progression))
                     return Note("second.haul", "Поймайте и отправьте на подлодку достаточно рыбы для Кракена.");
                 return SecondDiveReturnHint();
             }
             if (Done("practice.return") || Done("practice.joinStock")) return default;
-            if (Done("practice.delivery2")) return aboard ? default : LockHint(true, "first.return", "Возвращайтесь на подлодку.");
+            if (Done("practice.delivery2")) return aboard ?
+                Note("first.waitReturn", "Улов доставлен. Подтверждаем возвращение на подлодку.") :
+                LockHint(true, "first.return", "Возвращайтесь на подлодку.");
+            if (aboard && Done("practice.exit"))
+            {
+                var pending = World.LocalProgress?.firstDiveCatchIds;
+                if (pending != null && view.cargo.Exists(item => pending.Contains(item.id)))
+                    return view.hoistPhase == HoistPhase.Loading
+                        ? LockHint(false, "first.dispatch", "Отправьте оставшийся улов из клети.")
+                        : Note("first.waitCage", "Дождитесь доставки улова.");
+                return LockHint(false, "first.refill", "Поймайте и доставьте недостающую рыбу.");
+            }
             if (Player.IsInside || InLock) return LockHint(false);
             bool second = Done("practice.catch1");
             if (!Done("practice.exit") && !Done("tour.hud")) return default;

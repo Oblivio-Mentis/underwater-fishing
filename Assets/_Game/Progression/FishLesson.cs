@@ -11,7 +11,7 @@ namespace Raid
     [Serializable]
     public sealed class FishLessonTiming
     {
-        [Min(.05f)] public float firstHold = 2.5f, reaction = 1.5f, secondHold = 1.5f, exhaust = 2f;
+        [Min(.05f)] public float firstHold = 2.5f, reaction = 3f, secondHold = 1.5f, exhaust = 2f;
         [Min(.05f)] public float redWarning = .5f, failureNotice = 6f, transition = .35f;
     }
 

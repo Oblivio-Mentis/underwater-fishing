@@ -178,7 +178,7 @@ namespace Raid
         internal bool BeginDefense(HungerReport report,bool provoked=false)
         {
             var world=RaidWorld.Instance;
-            if(!IsServerInitialized || AwaitingTutorialDive || world?.Team==null || !NereidVessel.Active || WaveActive || !report.Attack ||
+            if(!IsServerInitialized || WaitingForTutorialFeeding || world?.Team==null || !NereidVessel.Active || WaveActive || !report.Attack ||
                 SpawnLayout?.raiderEnabled==false)return false;
             int crew=0;
             foreach(var diver in DiverMotor.ServerDivers)if(diver && !diver.IsDead)crew++;
@@ -199,7 +199,7 @@ namespace Raid
 
         internal void ResumeDefense(DefenseRecord record)
         {
-            if(record==null || DefenseActive || !NereidVessel.Active)return;
+            if(record==null || WaitingForTutorialFeeding || DefenseActive || !NereidVessel.Active)return;
             var world=RaidWorld.Instance;
             world.Team.tank.AddRange(record.inTransit);
             record.inTransit.Clear();

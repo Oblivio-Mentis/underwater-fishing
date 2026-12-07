@@ -134,6 +134,7 @@ namespace Raid
             feedingRoll=FeedingRoll;
             team.MigrateReservoirSelection();
             team.MigratePlayerDrafts();
+            if (team.r2Tutorial && !team.tutorialStockReady) team.RestoreFirstDiveCatchHistory();
             team.EnsureFeedingCycle(progression,FeedingRoll);
             team.ConfigureTutorialFeedingClock(FeedingRoll);
             RestoreTutorialFeeding();
@@ -437,7 +438,7 @@ namespace Raid
             {
                 diver.ConfirmInteraction();
                 if(action == WorldAction.SendProcessingDraft) LearnTutorial(diver,"practice.process");
-                if(action == WorldAction.SendFeedingDraft && (!team.r2Tutorial || team.tutorialFed)) LearnTutorial(diver,"practice.feed");
+                if(action == WorldAction.SendFeedingDraft && (!team.r2Tutorial || team.TutorialFeedingPending)) LearnTutorial(diver,"practice.feed");
                 if(action == WorldAction.Hoist) LearnCargoAction(diver,"practice.dispatch");
                 if(switchKind.HasValue) ShowDispatchPress(switchKind.Value,sender.ClientId);
                 Publish();

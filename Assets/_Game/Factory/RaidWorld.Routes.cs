@@ -224,21 +224,7 @@ namespace Raid
             bool feeding = destination == CatchDestination.Feed;
             if (batch.Count == 0 || feeding && (!CanBeginFeeding || team.feedingRoute.active) ||
                 batch.Exists(item => item.dispatchCommitted || !CanRoute(item,destination))) return false;
-            if (!feeding && team.tutorialSeaEvacuating && !team.feedingStarted)
-            {
-                long food = team.SecondDiveFood(progression);
-                foreach (var item in batch)
-                    if (team.IsSecondDiveCatch(item.id)) food -= team.FoodValue(item, progression);
-                if (food < team.CurrentFoodRequirement(progression)) return false;
-            }
-            if (feeding && team.TutorialFeedingPending)
-            {
-                long food = team.offeringPoints;
-                foreach (var item in batch) food += team.FoodValue(item, progression);
-                if (food < team.CurrentFoodRequirement(progression)) return false;
-            }
             var rollback = team.DispatchRollback();
-            bool firstFeeding = feeding && team.r2Tutorial && !team.tutorialFed && team.SecondDiveFoodReady(progression);
             if (feeding && !team.TryStartFeeding(CountAvailableFood(), progression)) return false;
             foreach (var item in batch)
             {
@@ -250,10 +236,8 @@ namespace Raid
                 sequence = team.feedingRoute.sequence + 1, total = batch.Count };
             else team.processingSequence++;
             team.InvalidateSelection();
-            if (firstFeeding) team.tutorialFed = true;
             if (!SaveTransaction())
             {
-                if (firstFeeding) team.tutorialFed = false;
                 rollback();
                 return false;
             }
@@ -265,7 +249,7 @@ namespace Raid
         bool StopFishRoute(bool feeding, long sequence)
         {
             var route = feeding ? FeedingRoute : ProcessingRoute;
-            if (!route.active || route.stopping || route.sequence != sequence || (feeding && team.tutorialSeaEvacuating) ||
+            if (!route.active || route.stopping || route.sequence != sequence ||
                 !feeding && team.processingQueue.Count == 0) return false;
             var rollback = team.DispatchRollback();
             if (feeding)

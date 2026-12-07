@@ -66,7 +66,7 @@ namespace Raid.UI
                     try
                     {
                         cycleGroup.alpha=instrument.crewGroup.alpha=1;
-                        wrapped.Text="Кракена нужно регулярно кормить. Сейчас его потребность — 20 единиц пищи. Слева — пищевая ценность улова с учётом уже отправленной еды.";
+                        wrapped.Text="Кракена нужно регулярно кормить. Сейчас его потребность — 20 единиц пищи. Справа — пищевая ценность улова с учётом уже отправленной еды.";
                         display.Draw(wrapped,camera,true);
                         Canvas.ForceUpdateCanvases();
                         rect.GetWorldCorners(corners);

@@ -24,9 +24,10 @@ namespace Raid.UI
         string activeCampaign, lastSentRead;
         float retryReadAt;
         bool? sentOption;
-        bool MandatoryCourse => World && World.View != null && World.View.r2Tutorial && !World.View.tutorialFed;
+        bool MandatoryCourse => World && World.View != null && World.View.r2Tutorial && !World.View.tutorialFirstAttemptResolved;
+        bool MandatoryFeedPipe => World && World.View is { r2Tutorial: true, tutorialFed: true } && !Done("tour.feedpipe");
         internal bool MandatoryTour => MandatoryCourse && !World.View.tutorialStockReady && !Done("tour.hud");
-        const float ReadingTimeMultiplier = 4f;
+        readonly System.Collections.Generic.Dictionary<string, (string text, float seconds)> readingProgress = new();
         UiRoot ui;
         TutorialConfig config;
         TutorialDisplay display;
@@ -78,6 +79,7 @@ namespace Raid.UI
             ResetStations();
             ResetContext();
             ReadyAge = nextPoll = 0;
+            readingProgress.Clear();
             desired = default;
             display?.Hide();
         }
@@ -131,8 +133,39 @@ namespace Raid.UI
             if (text != null && text.Contains("{seconds}"))
                 text = text.Replace("{seconds}", Ctx.View.ProcessingSeconds.ToString("0"));
             return new TutorialHint { Id = id, Text = text, Timed = timed,
-                Duration = (seconds > 0 ? seconds : config.informationSeconds) * ReadingTimeMultiplier };
+                Duration = ReadingSeconds(id, text, seconds) };
         }
+        float ReadingSeconds(string id, string text, float seconds)
+        {
+            if (config.Lookup(id, out var entry) && entry.duration > 0) return entry.duration;
+            return id switch
+            {
+                "tour.stock" or "tour.U05" or "tour.pipe" or "feeding.alert" or "Health" or "Oxygen.Gauge" => 4.5f,
+                "tour.U01" or "tour.N01" or "tour.N04" or "H01" or "H02" or "D01" or "17.window" => 5f,
+                "tour.N02" or "tour.N03" or "D04.Enemies" => 4f,
+                "tour.U03" or "H.Stock" or "Kraken.bond" or "Kraken.threat" or "17.short" or "D02.Shield" or "D04.Stock" or "CoopFish.Partner" => 6f,
+                "tour.U07" or "17.full" or "17.satiety" or "22.station" or "D02" or "Radar" or "Pressure" => 5.5f,
+                "H.Kraken" or "H.Window" => 10f,
+                "stock.yields" => 2f,
+                "D05" => 3.5f,
+                "D07" => DynamicReading(text, 5f, 10f),
+                "CoopFish.Reels" => 6.5f,
+                "Gosha" => 11f,
+                "Depth.Navigation" => 7.5f,
+                "07" => 4.75f,
+                _ when id.StartsWith("Equipment.", System.StringComparison.Ordinal) => DynamicReading(text, 5f, 12f),
+                _ when id.StartsWith("Encounter.", System.StringComparison.Ordinal) || id.StartsWith("Predator.", System.StringComparison.Ordinal) => 5f,
+                _ => seconds > 0 ? seconds : config.informationSeconds
+            };
+        }
+
+        static float DynamicReading(string text, float minimum, float maximum)
+        {
+            int words = string.IsNullOrWhiteSpace(text) ? 0 :
+                text.Split((char[])null, System.StringSplitOptions.RemoveEmptyEntries).Length;
+            return Mathf.Clamp(1.2f + words / 2.2f, minimum, maximum);
+        }
+
         TutorialHint Point(string id, string text, Vector3 position, bool timed = false, float seconds = 0)
         {
             var hint = Note(id, text, timed, seconds);
@@ -175,7 +208,8 @@ namespace Raid.UI
             if (World.DoorBlockedUntil > Time.unscaledTime)
                 return Note("airlock.obstructed","Шлюз занят напарником. Дождитесь, пока он выйдет из шлюза.");
 
-            if (!view.TutorialFeedingPending && view.firstFeedingClockStarted && view.gamePhase == GameCyclePhase.Feeding && !view.feedingStarted &&
+            if (!view.tutorialFeedingReady && view.firstFeedingClockStarted &&
+                view.gamePhase == GameCyclePhase.Feeding && !view.feedingStarted &&
                 view.feedingStartRemaining > 0 && !Done("feeding.alert") && HintsEnabled &&
                 ui.Page == UiPage.None && ui.hud.instruments.urgentValue.gameObject.activeInHierarchy)
                 return Aim("feeding.alert","Кракен проголодался. Таймер показывает, сколько осталось на запуск подачи корма.",
@@ -209,7 +243,9 @@ namespace Raid.UI
                 if (!Done("H.Window")) return FeedingClockLesson();
                 if (!view.tutorialSecondExitReady)
                     return Note("crew.brief","Дождитесь, пока команда ознакомится со временем кормления.");
-                return LockHint(false,"second.depart","Выходите в море за уловом для Кракена.");
+                return Player.IsInside || InLock
+                    ? LockHint(false,"second.depart","Выходите в море за уловом для Кракена.")
+                    : Note("second.haul", "Поймайте и отправьте на подлодку достаточно рыбы для Кракена.");
             }
             if (view.r2Tutorial && view.tutorialFed && !Done("tour.feedpipe"))
             {
@@ -219,18 +255,28 @@ namespace Raid.UI
             if (MandatoryCourse && view.tutorialSeaEvacuating && view.tutorialFeedingReady)
             {
                 if (!Player.IsInside || InLock) return SecondDiveReturnHint();
-                return view.tutorialFeedingCrewAboard ? StationHint() :
+                return view.tutorialFeedingCrewAboard || view.feedingStartRemaining <= Ctx.Tuning.feeding.feedingStartSeconds ? StationHint() :
                     Note("crew.feed", "Дождитесь возвращения всего экипажа на подлодку.");
+            }
+            if (MandatoryCourse && view.TutorialFeedingOpen && Player.IsInside && !InLock)
+            {
+                hint = StationHint();
+                if (hint.Id != null) return hint;
+            }
+            if (!MandatoryCourse && !HintsEnabled) return default;
+            if (!MandatoryCourse && view.firstFeedingClockStarted && Player.IsInside && !InLock)
+            {
+                hint = FirstFeedingHint(ui.Page == UiPage.Terminal && Ctx.SelectedConsole?.kind == ShipConsoleKind.Reservoir);
+                if (hint.Id != null) return hint;
             }
             hint = CooperativeFishingHint();
             if (hint.Id != null) return hint;
             if (MandatoryCourse)
             {
+                if (view.feedingStarted) return default;
                 if (!view.tutorialFeedingReady && !Done("practice.secondExit") && (Player.IsInside || InLock))
                     return LockHint(false,"second.depart","Выходите в море за уловом для Кракена.");
-                if (!view.TutorialFeedingPending && Done("practice.secondReturn") && view.SecondDiveFoodReady(World.progression))
-                    hint = StationHint();
-                else if (Player.IsInside && !InLock && !view.SecondDiveFoodReady(World.progression))
+                if (Player.IsInside && !InLock && !view.SecondDiveFoodReady(World.progression))
                     hint = LockHint(false,"second.more","Для кормления нужно больше рыбы. Продолжайте ловить и отправлять улов.");
                 else hint = FishingHint();
                 if (hint.Id != null) return hint;
@@ -284,7 +330,7 @@ namespace Raid.UI
                 sentOption=profile.Enabled;
             }
             bool gamePage = ui.Page is UiPage.None or UiPage.Terminal or UiPage.SkillTree or UiPage.Cargo;
-            bool available = owner && World && World.View != null && World.TutorialProfileReceived && !UiInputGate.WorldLoading && (MandatoryCourse || profile.Enabled);
+            bool available = owner && World && World.View != null && World.TutorialProfileReceived && !UiInputGate.WorldLoading && (MandatoryCourse || MandatoryFeedPipe || profile.Enabled);
             if (!available)
             {
                 ResetPipeCamera();
@@ -325,13 +371,25 @@ namespace Raid.UI
             }
             UpdatePipeCamera(desired);
             display.Draw(desired, eye, ui.Settings.reduceInterfaceMotion);
-            if (desired.Timed && VisibleSeconds(desired.Id) >= desired.Duration)
+            float readSeconds = 0;
+            if (desired.Timed)
+            {
+                if (TutorialMilestones.IsTour(desired.Id) || desired.Id == "D07")
+                {
+                    readingProgress.TryGetValue(desired.Id, out var progress);
+                    readSeconds = (progress.text == desired.Text ? progress.seconds : 0f) + display.ReadableDelta;
+                    readingProgress[desired.Id] = (desired.Text, readSeconds);
+                }
+                else readSeconds = VisibleSeconds(desired.Id);
+            }
+            if (desired.Timed && readSeconds >= desired.Duration)
             {
                 if (desired.Id == "tour.stock")
                 {
                     reservoirReadLocally = true;
                     display.Hide();
                 }
+                readingProgress.Remove(desired.Id);
                 Complete(desired.Id);
                 desired = default;
                 nextPoll = 0;

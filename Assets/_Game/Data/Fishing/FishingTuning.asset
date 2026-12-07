@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Raid.FishingTuning
   lesson:
     firstHold: 2.5
-    reaction: 1.5
+    reaction: 3
     secondHold: 1.5
     exhaust: 2
     redWarning: 0.5

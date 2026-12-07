@@ -56,7 +56,7 @@ namespace Raid
     [Serializable]
     public sealed partial class TeamProgress
     {
-        public const int CurrentSchema = 14;
+        public const int CurrentSchema = 15;
         public int schemaVersion = CurrentSchema;
         public string tutorialCampaignId = Guid.NewGuid().ToString("N");
         public bool r2Tutorial = true;

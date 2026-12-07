@@ -37,6 +37,7 @@ namespace Raid.UI
         float headingSpeed;
         internal string VisibleId => group.alpha >= .999f ? shown.Id : null;
         internal float VisibleTime { get; private set; }
+        internal float ReadableDelta { get; private set; }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         internal RectTransform ReviewArrow => arrow;
         internal RectTransform ReviewCaption => caption.rectTransform;
@@ -135,11 +136,12 @@ namespace Raid.UI
 
         internal void Draw(TutorialHint desired, Camera eye, bool reducedMotion)
         {
+            ReadableDelta = 0;
             float dt = Time.unscaledDeltaTime;
             float step = dt / Mathf.Max(.05f, config.fadeSeconds);
             if (desired.Id != shown.Id)
             {
-                bool urgent = Urgent(desired.Id);
+                bool urgent = Urgent(desired.Id) || Urgent(shown.Id);
                 group.alpha = urgent ? 0 : Mathf.MoveTowards(group.alpha, 0, step);
                 if ((!desired.HasPosition && !desired.HasTarget) || desired.FocusOnly)
                     arrow.gameObject.SetActive(false);
@@ -152,11 +154,16 @@ namespace Raid.UI
                 velocity = Vector2.zero;
                 headingSpeed = 0;
             }
+            if (shown.Text != desired.Text) VisibleTime = 0;
             shown = desired;
             if (shown.Id == null) return;
             bool critical = Urgent(shown.Id);
             group.alpha = critical ? 1 : Mathf.MoveTowards(group.alpha, 1, step);
-            if (group.alpha >= .999f) VisibleTime += dt;
+            if (group.alpha >= .999f)
+            {
+                ReadableDelta = dt;
+                VisibleTime += dt;
+            }
             bool textChanged = inline.Update(shown.Text);
             var safe = Screen.safeArea;
             Vector2 min = ScreenToCanvas(area, safe.min);

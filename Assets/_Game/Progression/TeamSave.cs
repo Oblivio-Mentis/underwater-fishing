@@ -137,7 +137,32 @@ namespace Raid
                     {
                         progress.shipOnboardingReleased = progress.firstFeedingClockStarted = progress.migratedOnboarding = true;
                     }
-                    progress.schemaVersion = TeamProgress.CurrentSchema;
+                    progress.schemaVersion = 14;
+                }
+                if (progress.schemaVersion == 14)
+                {
+                    if (progress.r2Tutorial)
+                    {
+                        bool readFeedPipe = progress.players?.Exists(p =>
+                            p?.tutorialSteps?.Contains("tour.feedpipe") == true) == true;
+                        bool successfulHistory = progress.feedingHistory?.Exists(entry =>
+                            entry.requiredFood > 0 && entry.actualFed >= entry.requiredFood) == true;
+                        bool completed = readFeedPipe || successfulHistory ||
+                            progress.tutorialFed && (!progress.tutorialFeedingClock || progress.gamePhase != GameCyclePhase.Feeding);
+                        if (completed || progress.feedingHistory?.Count > 0)
+                        {
+                            progress.tutorialFed = completed;
+                            progress.ResolveTutorialFeedingAttempt();
+                        }
+                        else if (progress.gamePhase == GameCyclePhase.Feeding)
+                        {
+                            progress.tutorialExtendedWindow = progress.tutorialFeedingClock &&
+                                (progress.tutorialSeaEvacuating || progress.feedingStartRemaining > (tuning?.feeding?.feedingStartSeconds ?? 45f));
+                            // Schema 14 marked the lesson as fed when dispatch was accepted.
+                            progress.tutorialFed = false;
+                        }
+                    }
+                    progress.schemaVersion = 15;
                 }
                 // Unity's inline serialization materializes an absent class as an empty object.
                 if(progress.ongoingDefense is {seed:0,budget:0,appetite:0,spent:0,lost:0} idle &&
