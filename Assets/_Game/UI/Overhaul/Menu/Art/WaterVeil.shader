@@ -37,7 +37,11 @@ Shader "RAID/UI/Water veil"
                 float2 uv=i.uv;
                 if (_Light > 0) {
                     float shafts = noise(float2(uv.x*27 - uv.y*4.4,3)) * noise(float2(uv.x*11-uv.y*1.7,1));
-                    return half4(.44,.83,.80, _Light * shafts * pow(saturate(uv.y),2.6) * smoothstep(.18,.6,uv.x));
+                    half3 ray = half3(.30,.58,.50);
+                    #ifndef UNITY_COLORSPACE_GAMMA
+                        ray = GammaToLinearSpace(ray);
+                    #endif
+                    return half4(ray, .75 * _Light * shafts * pow(saturate(uv.y),2.6) * smoothstep(.18,.6,uv.x));
                 }
 
                 // The three canvas draws sit on opposite sides of different painted arms.
@@ -64,8 +68,8 @@ Shader "RAID/UI/Water veil"
                 float2 tilted = float2(dot(across,float2(.91,.42)),dot(across,float2(-.42,.91)));
                 float3 start = float3(tilted + float2(seed,seed*.39),seed+_View.z);
                 float2 shear = (uv-float2(.62,.66))*float2(.13,.21) + float2(.075,.035);
-                half3 shade = half3(.055,.23,.28);
-                half3 sun = half3(.39,.73,.75);
+                half3 shade = half3(.035,.16,.15);
+                half3 sun = half3(.26,.50,.44);
                 #ifndef UNITY_COLORSPACE_GAMMA
                     shade = GammaToLinearSpace(shade);
                     sun = GammaToLinearSpace(sun);

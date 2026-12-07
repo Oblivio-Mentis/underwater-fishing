@@ -70,6 +70,17 @@ Shader "RAID/UI/Kraken Painting"
                     paint.rgb = tex2D(_MainTex, float2(i.uv.x, lerp(skinY,i.uv.y,smoothstep(.94,1,_Lid.y)))).rgb;
                     paint.a *= cover;
                 }
+                // Grade the painted layers in display space, keeping their alpha and registration.
+                #ifndef UNITY_COLORSPACE_GAMMA
+                    paint.rgb = LinearToGammaSpace(paint.rgb);
+                #endif
+                half luma = dot(paint.rgb, half3(.2126,.7152,.0722));
+                half exposure = lerp(.59,.75,smoothstep(.04,.40,luma));
+                half highlights = 1 - .20 * smoothstep(.47,.92,luma);
+                paint.rgb = lerp(paint.rgb, luma.xxx, .22) * half3(.90,1,.80) * exposure * highlights;
+                #ifndef UNITY_COLORSPACE_GAMMA
+                    paint.rgb = GammaToLinearSpace(paint.rgb);
+                #endif
                 return paint;
             }
             ENDCG
