@@ -18,7 +18,7 @@ namespace Raid
 
         MovementSnapshot serverMotion, receivedMotion;
         bool receivedMovement, sampledInput;
-        uint inputSequence, lastServerInputSequence;
+        uint inputSequence, lastServerInputSequence, inputSampleEpoch;
         int inputTickBudget, movementTickBudget;
         Vector3 inputAxes;
         float inputYaw, inputPitch, inputSampleTime, _bodyPitch, jumpExpiresAt;
@@ -91,6 +91,12 @@ namespace Raid
 
         void PublishMovementDiscontinuity()
         {
+            ClearServerInput();
+            if (IsClientInitialized && IsOwner)
+            {
+                ClearInputSample();
+                ResetOwnerPresentation();
+            }
             CaptureMovement(Time.fixedTimeAsDouble, discontinuity: true);
             ObserveMovement(serverMotion, Channel.Reliable);
         }
@@ -118,6 +124,11 @@ namespace Raid
         public override void OnOwnershipServer(NetworkConnection previousOwner)
         {
             lastServerInputSequence = 0;
+            ClearServerInput();
+        }
+
+        void ClearServerInput()
+        {
             _serverInput = Vector3.zero;
             _serverSprint = _serverJumpQueued = false;
             _lastInputTime = float.NegativeInfinity;
@@ -126,9 +137,17 @@ namespace Raid
         public override void OnOwnershipClient(NetworkConnection previousOwner)
         {
             if (!IsOwner && previousOwner != LocalConnection) return;
-            sampledInput = false;
+            ClearInputSample();
             ClearMotionBuffer();
             if (receivedMovement && UsesRemoteSnapshots) ResetRemoteMotion(receivedMotion);
+        }
+
+        void ClearInputSample()
+        {
+            sampledInput = false;
+            inputAxes = Vector3.zero;
+            inputYaw = inputPitch = inputSampleTime = 0;
+            inputSprint = false;
         }
 
         // Shared by normal input and the editor's existing tour driver.
@@ -139,16 +158,18 @@ namespace Raid
             inputPitch = pitch;
             inputSprint = sprint;
             inputSampleTime = Time.unscaledTime;
+            inputSampleEpoch = InputEpoch;
             sampledInput = true;
         }
 
         void SendInputOnTick()
         {
             if (!IsClientInitialized || !IsOwner || IsDead || !CanSendMovement || !sampledInput
+                || inputSampleEpoch != InputEpoch
                 || Time.unscaledTime - inputSampleTime > InputTimeout
                 || !CanSendOnTick(ref inputTickBudget, tuning.inputSendRate))
                 return;
-            ReceiveInput(inputAxes, inputYaw, inputPitch, inputSprint, ++inputSequence, InputEpoch);
+            ReceiveInput(inputAxes, inputYaw, inputPitch, inputSprint, ++inputSequence, inputSampleEpoch);
         }
 
         [ServerRpc(RequireOwnership = true)]

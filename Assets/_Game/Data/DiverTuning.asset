@@ -32,4 +32,4 @@ MonoBehaviour:
   gameplayStateSendInterval: 0.05
   snapshotBufferCapacity: 16
   snapshotInterpolationDelay: 0.12
-  snapshotExtrapolationLimit: 0.1
+  snapshotExtrapolationLimit: 0.05

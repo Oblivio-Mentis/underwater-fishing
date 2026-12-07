@@ -63,7 +63,7 @@ namespace Raid
             legacyCapsule=transform.Find("Diver body")?.GetComponent<Renderer>();
             if(legacyVisor!=null)legacyVisor.enabled=false;if(legacyCapsule!=null)legacyCapsule.enabled=false;
             visualRoot=DiveOutfit.Pivot(transform,"VisualRoot",Vector3.zero);
-            diver.SnapshotVisualRoot=visualRoot;
+            diver.ObserverSuit=this;
             body=DiveOutfit.Pivot(visualRoot,"Expedition suit",Vector3.zero);
             avatar=Instantiate(diver.crewAppearance,body,false);
             avatar.Prepare();

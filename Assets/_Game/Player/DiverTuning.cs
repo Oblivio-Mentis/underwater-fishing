@@ -44,6 +44,6 @@ namespace Raid
         [Header("Network interpolation")]
         [Min(2)] public int snapshotBufferCapacity = 16;
         [Min(.01f)] public float snapshotInterpolationDelay = .12f;
-        [Range(0, .10f)] public float snapshotExtrapolationLimit = .10f;
+        [Range(0, .10f)] public float snapshotExtrapolationLimit = .05f;
     }
 }

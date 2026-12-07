@@ -5,26 +5,36 @@ namespace Raid
     public sealed partial class DiverMotor
     {
         const double MotionTimeout = .75;
+        const double MotionRecoverySeconds = .12;
         const float OwnerSmoothingSeconds = .05f;
 
         MovementSnapshot[] motion;
         int motionHead, motionCount;
         double playbackTime, lastMotionArrival;
-        bool bufferingMotion;
-        Vector3 presentedPosition;
-        Quaternion presentedRotation;
-        float presentedPitch;
+        bool bufferingMotion, recoveringMotion;
+        double recoveryEndTime;
+        Vector3 presentedPosition, recoveryPosition;
+        Quaternion presentedRotation, recoveryRotation;
+        float presentedPitch, recoveryPitch;
 
         internal bool UsesRemoteSnapshots => IsClientInitialized && !IsServerInitialized && !IsOwner;
         internal bool HasPresentedMotion => UsesRemoteSnapshots && motionCount != 0;
         internal Vector3 PresentedPosition => HasPresentedMotion ? presentedPosition : transform.position;
         internal Quaternion PresentedRotation => HasPresentedMotion ? presentedRotation : transform.rotation;
-        internal Transform SnapshotVisualRoot { get; set; }
-        internal Transform VoiceAnchor => HasPresentedMotion && SnapshotVisualRoot ? SnapshotVisualRoot : transform;
+        internal DiverSuitVisual ObserverSuit { get; set; }
+        internal Transform VoiceAnchor
+        {
+            get
+            {
+                var root = ObserverSuit ? ObserverSuit.InterpolatedRoot : null;
+                return root ? root : transform;
+            }
+        }
 
         void ClearClientMovement()
         {
-            receivedMovement = sampledInput = false;
+            receivedMovement = false;
+            ClearInputSample();
             receivedMotion = default;
             inputTickBudget = 0;
             ClearMotionBuffer();
@@ -35,6 +45,8 @@ namespace Raid
             motionHead = motionCount = 0;
             playbackTime = lastMotionArrival = 0;
             bufferingMotion = true;
+            recoveringMotion = false;
+            recoveryEndTime = 0;
         }
 
         MovementSnapshot MotionAt(int index) => motion[(motionHead + index) % motion.Length];
@@ -66,9 +78,15 @@ namespace Raid
             receivedMotion = sample;
             if (IsOwner)
             {
-                if (first)
+                if (newEpoch)
                 {
                     transform.SetPositionAndRotation(sample.Position, sample.Rotation);
+                    ClearInputSample();
+                    ResetOwnerPresentation();
+                    VisualPoseRevision++;
+                }
+                if (first)
+                {
                     _yaw = sample.Rotation.eulerAngles.y;
                     _pitch = sample.Pitch;
                 }
@@ -79,15 +97,21 @@ namespace Raid
             // the visual hierarchy uses the buffered or extrapolated pose.
             transform.SetPositionAndRotation(sample.Position, sample.Rotation);
             double arrival = Time.unscaledTimeAsDouble;
-            if (newEpoch || motionCount == 0 || arrival - lastMotionArrival >= MotionTimeout
-                || sample.ServerTime - MotionAt(motionCount - 1).ServerTime >= MotionTimeout)
+            if (newEpoch || motionCount == 0)
             {
                 ResetRemoteMotion(sample);
                 return;
             }
 
             var latest = MotionAt(motionCount - 1);
-            if (sample.ServerTime == latest.ServerTime)
+            if (arrival - lastMotionArrival >= MotionTimeout || sample.ServerTime - latest.ServerTime >= MotionTimeout)
+            {
+                motionHead = motionCount = 0;
+                bufferingMotion = recoveringMotion = true;
+                recoveryEndTime = 0;
+                AppendMotion(sample);
+            }
+            else if (sample.ServerTime == latest.ServerTime)
                 motion[(motionHead + motionCount - 1) % motion.Length] = sample;
             else
                 AppendMotion(sample);
@@ -122,32 +146,69 @@ namespace Raid
             double delay = Mathf.Max(.01f, tuning.snapshotInterpolationDelay);
             double extrapolationLimit = Mathf.Clamp(tuning.snapshotExtrapolationLimit, 0, .10f);
             var latest = MotionAt(motionCount - 1);
-            playbackTime = System.Math.Max(playbackTime, MotionAt(0).ServerTime);
-            double lead = latest.ServerTime - playbackTime;
-            if (bufferingMotion && (lead >= delay - .001 || motionCount == motion.Length))
-                bufferingMotion = false;
-            if (!bufferingMotion)
+            double startTime = System.Math.Max(playbackTime, MotionAt(0).ServerTime);
+            double lead = latest.ServerTime - startTime;
+            if (bufferingMotion)
             {
-                // Advance on a server-relative timeline, with small corrections for buffer drift.
-                double rate = 1 + Mathf.Clamp((float)(lead - delay) * 2f, -.08f, .08f);
-                playbackTime = System.Math.Min(latest.ServerTime + extrapolationLimit,
-                    playbackTime + Time.deltaTime * rate);
+                if (lead < delay - .001 && motionCount != motion.Length) return;
+                bufferingMotion = false;
+                if (recoveringMotion)
+                {
+                    recoveringMotion = false;
+                    recoveryPosition = presentedPosition;
+                    recoveryRotation = presentedRotation;
+                    recoveryPitch = presentedPitch;
+                    recoveryEndTime = startTime + MotionRecoverySeconds;
+                    playbackTime = startTime;
+                    return;
+                }
             }
+
+            // Advance on the server-relative timeline and stop at the extrapolation limit.
+            double endTime = latest.ServerTime + extrapolationLimit;
+            double rate = 1 + Mathf.Clamp((float)(lead - delay) * 2f, -.08f, .08f);
+            playbackTime = System.Math.Max(startTime, System.Math.Min(endTime, startTime + Time.deltaTime * rate));
 
             while (motionCount > 1 && MotionAt(1).ServerTime <= playbackTime) DiscardOldestMotion();
             var from = MotionAt(0);
             if (motionCount == 1)
             {
                 float horizon = Mathf.Clamp((float)(playbackTime - from.ServerTime), 0, (float)extrapolationLimit);
-                ApplyPresentedMotion(from.Position + from.Velocity * horizon, from.Rotation, from.Pitch);
+                ApplyPlaybackMotion(from.Position + from.Velocity * horizon, from.Rotation, from.Pitch);
+                if (playbackTime >= endTime)
+                {
+                    bufferingMotion = recoveringMotion = true;
+                    recoveryEndTime = 0;
+                }
                 return;
             }
 
             var to = MotionAt(1);
             double duration = to.ServerTime - from.ServerTime;
             float blend = duration > 0 ? Mathf.Clamp01((float)((playbackTime - from.ServerTime) / duration)) : 1f;
-            ApplyPresentedMotion(Vector3.Lerp(from.Position, to.Position, blend),
+            ApplyPlaybackMotion(Vector3.Lerp(from.Position, to.Position, blend),
                 Quaternion.Slerp(from.Rotation, to.Rotation, blend), Mathf.LerpAngle(from.Pitch, to.Pitch, blend));
+        }
+
+        void ApplyPlaybackMotion(Vector3 position, Quaternion rotation, float pitch)
+        {
+            if (playbackTime < recoveryEndTime)
+            {
+                float blend = 1f - (float)((recoveryEndTime - playbackTime) / MotionRecoverySeconds);
+                position = Vector3.Lerp(recoveryPosition, position, blend);
+                rotation = Quaternion.Slerp(recoveryRotation, rotation, blend);
+                pitch = Mathf.LerpAngle(recoveryPitch, pitch, blend);
+            }
+            ApplyPresentedMotion(position, rotation, pitch);
+        }
+
+        void ResetOwnerPresentation()
+        {
+            eyeFollowing = false;
+            eyeVelocity = Vector3.zero;
+            followedEye = transform.position + Vector3.up * .6f;
+            audioPosition = transform.position;
+            audioTravel = 0;
         }
 
         void ApplyPresentedMotion(Vector3 position, Quaternion rotation, float pitch)
