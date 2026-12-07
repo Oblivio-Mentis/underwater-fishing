@@ -53,6 +53,11 @@ namespace Raid
         }
         internal void Push(uint seq,byte[] buffer,int length,double now) =>
             jitter.Push(seq,buffer,VoicePacket.Header,length,now);
+        internal void Follow(Transform anchor)
+        {
+            if (emitter && emitter.transform.parent != anchor)
+                emitter.transform.SetParent(anchor, false);
+        }
         internal void Tick(SteamVoiceCodec codec,DiverMotor listener,float gain,float mixGain,double now)
         {
             if(!source)return;

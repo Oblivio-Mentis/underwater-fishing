@@ -49,7 +49,6 @@ namespace Raid
                     transform.position = exit;
                     VisualPoseRevision++;
                     _controller.enabled = true;
-                    state.Position = exit;
                     state.Inside = IsSealedInterior(exit);
                     relocated = true;
                 }
@@ -58,8 +57,8 @@ namespace Raid
                 swimVelocity = Vector3.zero;
                 ResetIndoorMovement();
             }
-            if (relocated) StampMotion(ref state, discontinuity: true);
             _state.Value = state;
+            if (relocated) PublishMovementDiscontinuity();
         }
 
         CollisionFlags MoveSwimmer(Vector3 displacement)

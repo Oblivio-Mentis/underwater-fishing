@@ -28,7 +28,7 @@ namespace Raid
         {
             // Order 260 samples after the motor and the gameplay systems that push or tow divers.
             CapturePhysicsPose();
-            if(blastActive && diver && blastAnchor)blastAnchor.MovePosition(diver.transform.position);
+            if(blastActive && diver && blastAnchor)blastAnchor.MovePosition(diver.PresentedPosition);
         }
 
         bool ApplyBlastPose()
@@ -44,7 +44,8 @@ namespace Raid
             if(!blastActive)return false;
             if(age>=DiverMotor.BlastPoseDuration){EndBlastPose();return false;}
             float weight=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.76f,DiverMotor.BlastPoseDuration,age));
-            var torsoPosition=blastTorso.position+(visualRoot.position-transform.position);
+            var torsoPosition=blastTorso.position;
+            if(InterpolatesHostPose)torsoPosition+=visualRoot.position-transform.position;
             body.SetPositionAndRotation(Vector3.Lerp(body.position,torsoPosition,weight),
                 Quaternion.Slerp(body.rotation,blastTorso.rotation,weight));
             foreach(var limb in blastLimbs)limb.Apply(weight);
@@ -56,7 +57,7 @@ namespace Raid
             blastPhysics=new GameObject("Diver · blast ragdoll").transform;
             if(gameObject.scene.IsValid())
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(blastPhysics.gameObject,gameObject.scene);
-            blastAnchor=RagdollBody("Replicated body anchor",transform.position,Quaternion.identity,1,Vector3.zero);
+            blastAnchor=RagdollBody("Replicated body anchor",diver.PresentedPosition,Quaternion.identity,1,Vector3.zero);
             blastAnchor.isKinematic=true;
             // The replicated capsule resolves travel and collisions. The torso and limbs simulate the pose locally.
             blastTorso=RagdollBody("Torso",body.position,body.rotation,6,Vector3.up*.27f);

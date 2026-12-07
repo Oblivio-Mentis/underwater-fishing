@@ -228,6 +228,7 @@ namespace Raid
                 }
                 if(avatar!=peer.Diver || peer.Muted || now-peer.LastFrame>1.5)peer.Silence();
                 peer.Diver=avatar;
+                if (avatar) peer.Playback?.Follow(avatar.VoiceAnchor);
                 peer.Playback?.Tick(codec,listener,peer.Gain,app.audio.VoiceGain*app.Settings.masterVolume,now);
             }
         }
@@ -235,7 +236,7 @@ namespace Raid
         {
             var group=UiRoot.Instance.audio.VoiceGroup;
             if(!group || peer.Gain<=0)return;
-            Transform anchor=phase==2 ? peer.Diver.transform : transform;
+            Transform anchor=phase==2 ? peer.Diver.VoiceAnchor : transform;
             peer.Playback??=new VoicePlayback(anchor,phase==2,group,nearDistance,farDistance);
             peer.LastFrame=now;peer.Playback.Push(sequence,buffer,length,now);
         }

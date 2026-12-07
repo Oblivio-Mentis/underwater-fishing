@@ -50,7 +50,8 @@ namespace Raid
         bool hasPose;
         uint poseRevision;
         bool InterpolatesHostPose => diver.IsClientInitialized && diver.IsServerInitialized && !diver.IsOwner;
-        internal Transform InterpolatedRoot => isActiveAndEnabled && hasPose && InterpolatesHostPose ? visualRoot : null;
+        internal Transform InterpolatedRoot => isActiveAndEnabled && diver
+            && (diver.HasPresentedMotion || hasPose && InterpolatesHostPose) ? visualRoot : null;
 
         static Vector3 V(float x,float y,float z)=>new Vector3(x,y,z);
 
@@ -62,6 +63,7 @@ namespace Raid
             legacyCapsule=transform.Find("Diver body")?.GetComponent<Renderer>();
             if(legacyVisor!=null)legacyVisor.enabled=false;if(legacyCapsule!=null)legacyCapsule.enabled=false;
             visualRoot=DiveOutfit.Pivot(transform,"VisualRoot",Vector3.zero);
+            diver.SnapshotVisualRoot=visualRoot;
             body=DiveOutfit.Pivot(visualRoot,"Expedition suit",Vector3.zero);
             avatar=Instantiate(diver.crewAppearance,body,false);
             avatar.Prepare();
@@ -140,7 +142,10 @@ namespace Raid
                     gait.Reset();
                     EndBlastPose();
                 }
-                visualRoot.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                if (diver.HasPresentedMotion)
+                    visualRoot.SetPositionAndRotation(diver.PresentedPosition, diver.PresentedRotation);
+                else
+                    visualRoot.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
                 return;
             }
 

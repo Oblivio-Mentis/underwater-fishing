@@ -5,8 +5,6 @@ namespace Raid
 {
     public sealed partial class DiverMotor
     {
-        float tourSendAt;
-
         // The recorder is another owner input source. SubmitInput still resolves gait,
         // obstacles, gravity, swimming, replicated position and door occupancy on the host.
         internal void TourDrive(Vector3 worldVelocity,Vector3 focus)
@@ -23,8 +21,6 @@ namespace Raid
             }
             // Silence the regular empty keyboard sample until the next tour tick.
             _nextSend=Time.unscaledTime+.13f;
-            if(Time.unscaledTime<tourSendAt)return;
-            tourSendAt=Time.unscaledTime+Mathf.Clamp(tuning.sendInterval,.02f,.075f);
             var yaw=Quaternion.Euler(0,_yaw,0);
             var local=Quaternion.Inverse(yaw)*worldVelocity;
             if(!IsWalking)

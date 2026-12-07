@@ -1,141 +1,118 @@
-using FishNet.Connection;
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace Raid
 {
     public sealed partial class DiverMotor
     {
-        const int MotionCapacity = 32;
-        const double MotionHeartbeat = .20;
         const double MotionTimeout = .75;
+        const float OwnerSmoothingSeconds = .05f;
 
-        struct MotionSnapshot
-        {
-            public double Time;
-            public uint Sequence, Epoch;
-            public Vector3 Position;
-            public Quaternion Rotation;
-            public float Pitch;
-        }
-
-        MotionSnapshot[] motion;
+        MovementSnapshot[] motion;
         int motionHead, motionCount;
         double playbackTime, lastMotionArrival;
         bool bufferingMotion;
+        Vector3 presentedPosition;
+        Quaternion presentedRotation;
         float presentedPitch;
+
         internal bool UsesRemoteSnapshots => IsClientInitialized && !IsServerInitialized && !IsOwner;
+        internal bool HasPresentedMotion => UsesRemoteSnapshots && motionCount != 0;
+        internal Vector3 PresentedPosition => HasPresentedMotion ? presentedPosition : transform.position;
+        internal Quaternion PresentedRotation => HasPresentedMotion ? presentedRotation : transform.rotation;
+        internal Transform SnapshotVisualRoot { get; set; }
+        internal Transform VoiceAnchor => HasPresentedMotion && SnapshotVisualRoot ? SnapshotVisualRoot : transform;
 
-        void StampMotion(ref DiverState state, bool discontinuity = false)
+        void ClearClientMovement()
         {
-            // Movement is authored on Unity's fixed simulation clock. Transitions
-            // between steps share the latest fixed timestamp and advance the epoch.
-            double time = Time.fixedTimeAsDouble;
-            var previous = _state.Value;
-            if (!discontinuity && time - state.MotionTime < MotionHeartbeat
-                && state.Position.Equals(previous.Position) && state.BodyRotation.Equals(previous.BodyRotation)
-                && state.Pitch == previous.Pitch && state.Yaw == previous.Yaw)
-                return;
-
-            state.MotionTime = System.Math.Max(state.MotionTime, time);
-            state.MotionSequence++;
-            if (discontinuity) state.MotionEpoch++;
+            receivedMovement = sampledInput = false;
+            receivedMotion = default;
+            inputTickBudget = 0;
+            ClearMotionBuffer();
         }
 
-        void StartMotionPresentation()
-        {
-            _state.OnChange += ReceiveMotion;
-            InitializeMotionPresentation();
-        }
-
-        void StopMotionPresentation()
-        {
-            _state.OnChange -= ReceiveMotion;
-            ClearMotion();
-        }
-
-        public override void OnOwnershipClient(NetworkConnection previousOwner)
-        {
-            if (IsOwner || previousOwner == LocalConnection) InitializeMotionPresentation();
-        }
-
-        void InitializeMotionPresentation()
-        {
-            ClearMotion();
-            if (UsesRemoteSnapshots) ReceiveMotion(default, _state.Value, false);
-        }
-
-        void ClearMotion()
+        void ClearMotionBuffer()
         {
             motionHead = motionCount = 0;
             playbackTime = lastMotionArrival = 0;
-            presentedPitch = 0;
             bufferingMotion = true;
         }
 
-        MotionSnapshot MotionAt(int index) => motion[(motionHead + index) % MotionCapacity];
+        MovementSnapshot MotionAt(int index) => motion[(motionHead + index) % motion.Length];
 
         void DiscardOldestMotion()
         {
-            motionHead = (motionHead + 1) % MotionCapacity;
+            motionHead = (motionHead + 1) % motion.Length;
             motionCount--;
         }
 
-        void ReceiveMotion(DiverState _, DiverState state, bool asServer)
+        void ReceiveMovement(MovementSnapshot sample, bool reliable)
         {
-            if (asServer || !UsesRemoteSnapshots || state.MotionEpoch == 0) return;
-            if (double.IsNaN(state.MotionTime) || double.IsInfinity(state.MotionTime) || state.MotionTime < 0
-                || !Finite(state.Position.x) || !Finite(state.Position.y) || !Finite(state.Position.z)
-                || !Finite(state.Pitch) || !Finite(state.Yaw))
+            if (!IsClientInitialized || IsServerInitialized || (!reliable && !receivedMovement)) return;
+            if (double.IsNaN(sample.ServerTime) || double.IsInfinity(sample.ServerTime) || sample.ServerTime < 0
+                || !FiniteVector(sample.Position) || !FiniteVector(sample.Velocity) || !Finite(sample.Pitch))
+                return;
+            float rotationLength = Quaternion.Dot(sample.Rotation, sample.Rotation);
+            if (!Finite(rotationLength) || rotationLength < .01f) return;
+            sample.Rotation = sample.Rotation.normalized;
+
+            bool first = !receivedMovement;
+            bool newEpoch = first || IsNewer(sample.TeleportSequence, receivedMotion.TeleportSequence);
+            if (!first && (!IsNewer(sample.Sequence, receivedMotion.Sequence)
+                || sample.ServerTime < receivedMotion.ServerTime
+                || sample.TeleportSequence != receivedMotion.TeleportSequence && !newEpoch))
                 return;
 
-            Quaternion rotation = state.Dead ? state.BodyRotation : Quaternion.Euler(0, state.Yaw, 0);
-            float rotationLength = Quaternion.Dot(rotation, rotation);
-            if (!Finite(rotationLength) || rotationLength < .01f) return;
-
-            var sample = new MotionSnapshot
+            receivedMovement = true;
+            receivedMotion = sample;
+            if (IsOwner)
             {
-                Time = state.MotionTime,
-                Sequence = state.MotionSequence,
-                Epoch = state.MotionEpoch,
-                Position = state.Position,
-                Rotation = rotation.normalized,
-                Pitch = state.Pitch
-            };
-            double arrival = Time.unscaledTimeAsDouble;
-            if (motionCount != 0)
-            {
-                var latest = MotionAt(motionCount - 1);
-                if (unchecked((int)(sample.Sequence - latest.Sequence)) <= 0 || sample.Time < latest.Time
-                    || unchecked((int)(sample.Epoch - latest.Epoch)) < 0)
-                    return;
-
-                if (sample.Epoch == latest.Epoch && arrival - lastMotionArrival < MotionTimeout
-                    && sample.Time - latest.Time < MotionTimeout)
+                if (first)
                 {
-                    if (sample.Time == latest.Time)
-                        motion[(motionHead + motionCount - 1) % MotionCapacity] = sample;
-                    else
-                        AppendMotion(sample);
-                    lastMotionArrival = arrival;
-                    return;
+                    transform.SetPositionAndRotation(sample.Position, sample.Rotation);
+                    _yaw = sample.Rotation.eulerAngles.y;
+                    _pitch = sample.Pitch;
                 }
+                return;
             }
 
-            ClearMotion();
-            AppendMotion(sample);
-            playbackTime = sample.Time;
+            // The client-side gameplay proxy follows the latest server pose. Only
+            // the visual hierarchy uses the buffered or extrapolated pose.
+            transform.SetPositionAndRotation(sample.Position, sample.Rotation);
+            double arrival = Time.unscaledTimeAsDouble;
+            if (newEpoch || motionCount == 0 || arrival - lastMotionArrival >= MotionTimeout
+                || sample.ServerTime - MotionAt(motionCount - 1).ServerTime >= MotionTimeout)
+            {
+                ResetRemoteMotion(sample);
+                return;
+            }
+
+            var latest = MotionAt(motionCount - 1);
+            if (sample.ServerTime == latest.ServerTime)
+                motion[(motionHead + motionCount - 1) % motion.Length] = sample;
+            else
+                AppendMotion(sample);
             lastMotionArrival = arrival;
-            ApplyMotion(sample.Position, sample.Rotation, sample.Pitch);
+        }
+
+        static bool FiniteVector(Vector3 value) => Finite(value.x) && Finite(value.y) && Finite(value.z);
+
+        void ResetRemoteMotion(MovementSnapshot sample)
+        {
+            ClearMotionBuffer();
+            AppendMotion(sample);
+            playbackTime = sample.ServerTime;
+            lastMotionArrival = Time.unscaledTimeAsDouble;
+            ApplyPresentedMotion(sample.Position, sample.Rotation, sample.Pitch);
             VisualPoseRevision++;
             audioPosition = sample.Position;
             audioTravel = 0;
         }
 
-        void AppendMotion(MotionSnapshot sample)
+        void AppendMotion(MovementSnapshot sample)
         {
-            motion ??= new MotionSnapshot[MotionCapacity];
-            if (motionCount == MotionCapacity) DiscardOldestMotion();
-            motion[(motionHead + motionCount) % MotionCapacity] = sample;
+            motion ??= new MovementSnapshot[Mathf.Max(2, tuning.snapshotBufferCapacity)];
+            if (motionCount == motion.Length) DiscardOldestMotion();
+            motion[(motionHead + motionCount) % motion.Length] = sample;
             motionCount++;
         }
 
@@ -143,39 +120,48 @@ namespace Raid
         {
             if (motionCount == 0) return;
             double delay = Mathf.Max(.01f, tuning.snapshotInterpolationDelay);
+            double extrapolationLimit = Mathf.Clamp(tuning.snapshotExtrapolationLimit, 0, .10f);
             var latest = MotionAt(motionCount - 1);
-            playbackTime = System.Math.Max(playbackTime, MotionAt(0).Time);
-            double lead = latest.Time - playbackTime;
-            if (bufferingMotion && (lead >= delay - .001 || motionCount == MotionCapacity))
+            playbackTime = System.Math.Max(playbackTime, MotionAt(0).ServerTime);
+            double lead = latest.ServerTime - playbackTime;
+            if (bufferingMotion && (lead >= delay - .001 || motionCount == motion.Length))
                 bufferingMotion = false;
             if (!bufferingMotion)
             {
-                // Correct drift gradually and hold the final pose if packets run out.
+                // Advance on a server-relative timeline, with small corrections for buffer drift.
                 double rate = 1 + Mathf.Clamp((float)(lead - delay) * 2f, -.08f, .08f);
-                playbackTime = System.Math.Min(latest.Time, playbackTime + Time.deltaTime * rate);
-                bufferingMotion = playbackTime >= latest.Time;
+                playbackTime = System.Math.Min(latest.ServerTime + extrapolationLimit,
+                    playbackTime + Time.deltaTime * rate);
             }
 
-            while (motionCount > 1 && MotionAt(1).Time <= playbackTime) DiscardOldestMotion();
+            while (motionCount > 1 && MotionAt(1).ServerTime <= playbackTime) DiscardOldestMotion();
             var from = MotionAt(0);
             if (motionCount == 1)
             {
-                ApplyMotion(from.Position, from.Rotation, from.Pitch);
+                float horizon = Mathf.Clamp((float)(playbackTime - from.ServerTime), 0, (float)extrapolationLimit);
+                ApplyPresentedMotion(from.Position + from.Velocity * horizon, from.Rotation, from.Pitch);
                 return;
             }
 
             var to = MotionAt(1);
-            double duration = to.Time - from.Time;
-            float blend = duration > 0 ? Mathf.Clamp01((float)((playbackTime - from.Time) / duration)) : 1f;
-            ApplyMotion(Vector3.Lerp(from.Position, to.Position, blend),
-                Quaternion.Slerp(from.Rotation, to.Rotation, blend), Mathf.Lerp(from.Pitch, to.Pitch, blend));
+            double duration = to.ServerTime - from.ServerTime;
+            float blend = duration > 0 ? Mathf.Clamp01((float)((playbackTime - from.ServerTime) / duration)) : 1f;
+            ApplyPresentedMotion(Vector3.Lerp(from.Position, to.Position, blend),
+                Quaternion.Slerp(from.Rotation, to.Rotation, blend), Mathf.LerpAngle(from.Pitch, to.Pitch, blend));
         }
 
-        void ApplyMotion(Vector3 position, Quaternion rotation, float pitch)
+        void ApplyPresentedMotion(Vector3 position, Quaternion rotation, float pitch)
         {
-            // This branch runs on the controller-disabled observer proxy.
-            transform.SetPositionAndRotation(position, rotation);
+            presentedPosition = position;
+            presentedRotation = rotation;
             presentedPitch = pitch;
+        }
+
+        void AdvanceOwnerMotion()
+        {
+            float blend = 1f - Mathf.Exp(-Time.deltaTime / OwnerSmoothingSeconds);
+            transform.SetPositionAndRotation(Vector3.Lerp(transform.position, receivedMotion.Position, blend),
+                Quaternion.Slerp(transform.rotation, receivedMotion.Rotation, blend));
         }
     }
 }

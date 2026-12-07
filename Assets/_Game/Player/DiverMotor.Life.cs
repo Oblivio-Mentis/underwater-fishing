@@ -13,7 +13,7 @@ namespace Raid
         readonly SyncVar<int> interactionSequence = new();
         Rigidbody deathBody;
         Vector3 deathAnchor;
-        float deathAge, lastStationPress, goshaFall;
+        float deathAge, deathYaw, lastStationPress, goshaFall;
         Image deathShade;
         bool viewingDeath, driftingAfterBlast;
         public bool IsDead => _state.Value.Dead;
@@ -21,9 +21,9 @@ namespace Raid
         public bool CanRespawn => IsDead && _state.Value.MayReturn;
         public bool CanBeRescued => !IsConsumed && (IsHelpless || !RemoraOnFace && !ThiefHolding && (IsHypoxic || IsTrapped));
         public bool IsSprinting => _state.Value.Sprinting;
-        public float ViewPitch => IsOwner && !IsDead ? _pitch : _state.Value.Pitch;
-        internal float PresentedPitch => UsesRemoteSnapshots && motionCount != 0 ? presentedPitch : ViewPitch;
-        internal Quaternion ViewHeading=>Quaternion.Euler(PresentedPitch,IsOwner && !IsDead?_yaw:transform.eulerAngles.y,0);
+        public float ViewPitch => IsOwner && !IsDead ? _pitch : AuthoritativePitch;
+        internal float PresentedPitch => HasPresentedMotion ? presentedPitch : ViewPitch;
+        internal Quaternion ViewHeading=>Quaternion.Euler(PresentedPitch,IsOwner && !IsDead?_yaw:PresentedRotation.eulerAngles.y,0);
         public int InteractionSequence => interactionSequence.Value;
         public DiverMotor Spectating { get; private set; }
 
@@ -85,7 +85,7 @@ namespace Raid
             departureAir = default;
             if (state.Noclip && !consumed && FindFlightExit(out var exit))
             {
-                transform.position = state.Position = exit;
+                transform.position = exit;
                 VisualPoseRevision++;
                 state.Inside = IsSealedInterior(exit);
             }
@@ -98,10 +98,9 @@ namespace Raid
             state.Oxygen=0;
             state.Health=0;
             state.HypoxicSeconds=0;
-            state.Position=transform.position;
-            state.BodyRotation=transform.rotation;
-            StampMotion(ref state, discontinuity: true);
+            deathYaw=transform.eulerAngles.y;
             _state.Value=state;
+            PublishMovementDiscontinuity();
             deathAge=_helplessTime=_trappedTime=0;
             deathAnchor=transform.position;
             _controller.enabled=false;
@@ -160,7 +159,7 @@ namespace Raid
                 {
                     float surface=deathAnchor.y+.08f*Mathf.Sin(deathAge*1.32f);
                     deathBody.AddForce(Vector3.up*((surface-deathBody.position.y)*9f-deathBody.linearVelocity.y*1.5f),ForceMode.Acceleration);
-                    Quaternion resting=Quaternion.Euler(12+2*Mathf.Sin(deathAge),state.Yaw,25+3*Mathf.Sin(deathAge*.7f));
+                    Quaternion resting=Quaternion.Euler(12+2*Mathf.Sin(deathAge),deathYaw,25+3*Mathf.Sin(deathAge*.7f));
                     Quaternion correction=resting*Quaternion.Inverse(deathBody.rotation);
                     correction.ToAngleAxis(out float angle,out var axis);
                     if(angle>180)angle-=360;
@@ -173,9 +172,6 @@ namespace Raid
                 var ship=Nereid.NereidVessel.Active;
                 if(ship!=null)transform.position=Vector3.Lerp(deathAnchor,ship.transform.TransformPoint(new Vector3(0,1.7f,9.2f)),Mathf.SmoothStep(0,1,deathAge/.46f));
             }
-            state.Position=transform.position;
-            state.BodyRotation=transform.rotation;
-            StampMotion(ref state);
             _state.Value=state;
         }
 
@@ -202,8 +198,7 @@ namespace Raid
             state.Stress=0;
             state.Health=45;
             state.HypoxicSeconds=0;
-            transform.rotation=Quaternion.Euler(0,state.Yaw,0);
-            state.BodyRotation=transform.rotation;
+            transform.rotation=Quaternion.Euler(0,deathYaw,0);
             _state.Value=state;
             _helplessTime=_trappedTime=0;
             Teleport(position);
@@ -243,7 +238,7 @@ namespace Raid
                 var subject=Spectating;
                 PresentRemoraMouth(subject);
                 if(subject!=null)
-                    _camera.transform.SetPositionAndRotation(subject.transform.position+Vector3.up*.6f,subject.ViewHeading);
+                    _camera.transform.SetPositionAndRotation(subject.PresentedPosition+Vector3.up*.6f,subject.ViewHeading);
                 else
                     _camera.transform.SetPositionAndRotation(transform.position+Vector3.up*.6f,Quaternion.Euler(_pitch,_yaw,IsConsumed?4:Mathf.DeltaAngle(0,transform.eulerAngles.z)*.35f));
                 if(deathShade==null)
