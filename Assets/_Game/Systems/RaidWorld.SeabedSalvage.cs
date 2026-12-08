@@ -14,12 +14,13 @@ namespace Raid
         readonly Dictionary<string, SeabedSalvageActor> seabedSalvage = new(StringComparer.Ordinal);
         readonly SyncList<SeabedSalvageRecord> seabedRecords = new();
         readonly RaycastHit[] seabedGround = new RaycastHit[24];
+        readonly RaycastHit[] seabedSight = new RaycastHit[24];
         readonly Collider[] seabedOverlap = new Collider[32];
         GameObject seabedSalvagePrefab;
         int seabedPlanSeed;
         bool seabedWatching;
         float nextSeabedRespawnCheck;
-        int seabedRespawnSerial;
+        int seabedRespawnSerial, seabedRespawnCursor;
 #if UNITY_EDITOR
         internal static bool SeabedDebugVisible;
         internal readonly List<(Vector3 at, string reason)> seabedRejected = new();
@@ -32,15 +33,14 @@ namespace Raid
             if (!reef) return;
             seabedWatching = true;
             reef.Built += OnSeabedReefBuilt;
-            if (reef.CompletedSeed != 0) RebuildSeabedSalvage();
+            if (reef.CompletedSeed != 0) OnSeabedReefBuilt(reef);
         }
 
         void WatchSeabedRecords()
         {
             seabedRecords.OnChange -= OnSeabedRecordChange;
             seabedRecords.OnChange += OnSeabedRecordChange;
-            if (IsServerInitialized) return;
-            foreach (var record in seabedRecords) CreateSeabedActor(record);
+            RefreshSeabedClientActors();
         }
 
         void StopSeabedSalvage()
@@ -48,6 +48,8 @@ namespace Raid
             var reef = Nereid.ProceduralReef.Active;
             if (reef) reef.Built -= OnSeabedReefBuilt;
             seabedWatching = false;
+            nextSeabedRespawnCheck = 0;
+            seabedRespawnCursor = seabedRespawnSerial = 0;
             seabedRecords.OnChange -= OnSeabedRecordChange;
             ClearSeabedSalvage();
         }
@@ -55,21 +57,37 @@ namespace Raid
         void OnSeabedReefBuilt(Nereid.ProceduralReef reef)
         {
             if (IsServerInitialized) RebuildSeabedSalvage();
+            else RefreshSeabedClientActors();
         }
 
         void OnSeabedDepthChanged(int previous, int next, bool server)
         {
-            if (next != 1) ClearSeabedSalvage();
-            else if (IsServerInitialized) RebuildSeabedSalvage();
-            else foreach (var record in seabedRecords) CreateSeabedActor(record);
+            if (IsServerInitialized) return;
+            if (next != 1) ClearSeabedSalvageActorsOnly();
+            else RefreshSeabedClientActors();
+        }
+
+        bool SeabedGeometryReady(Nereid.ProceduralReef reef) =>
+            reef && reef.Bed && reef.Layout != null && worldSeed.Value != 0 && reef.CompletedSeed == worldSeed.Value;
+
+        void RefreshSeabedClientActors()
+        {
+            if (IsServerInitialized || !IsClientInitialized || CurrentDepth != 1
+                || !SeabedGeometryReady(Nereid.ProceduralReef.Active)) return;
+            foreach (var record in seabedRecords) CreateSeabedActor(record);
         }
 
         void RebuildSeabedSalvage()
         {
-            if (!IsServerInitialized || !seabedWatching || seabedPlanSeed == worldSeed.Value && seabedSalvage.Count > 0) return;
+            if (!IsServerInitialized || !seabedWatching) return;
             var reef = Nereid.ProceduralReef.Active;
-            if (!reef || worldSeed.Value == 0 || depth.Value != 1 || pendingDepth != 1 || team == null ||
-                reef.Layout == null || reef.CompletedSeed != worldSeed.Value || reef.Bed == null) return;
+            if (!SeabedGeometryReady(reef) || depth.Value != 1 || pendingDepth != 1 || team == null) return;
+            // Keep the authoritative shelf roster across depth changes. Only the local actors leave.
+            if (seabedPlanSeed == worldSeed.Value)
+            {
+                foreach (var record in seabedRecords) CreateSeabedActor(record);
+                return;
+            }
             ClearSeabedSalvage();
             if (team.seabedSalvageSlots.Count == 0) CreateInitialSeabedSlots(reef);
             foreach (var slot in team.seabedSalvageSlots)
@@ -78,7 +96,7 @@ namespace Raid
             seabedPlanSeed = worldSeed.Value;
             var distribution = team.seabedSalvageSlots.Where(slot => slot.active).GroupBy(slot => slot.resource)
                 .OrderBy(pair => pair.Key).Select(pair => pair.Key + "=" + pair.Count());
-            Debug.Log($"[WORLD-01 V2] Reef {worldSeed.Value}: {seabedSalvage.Count} active finds; {string.Join(", ", distribution)}.");
+            Debug.Log($"[WORLD-01 V3] Reef {worldSeed.Value}: {seabedSalvage.Count} active finds; {string.Join(", ", distribution)}.");
         }
 
         void CreateInitialSeabedSlots(Nereid.ProceduralReef reef)
@@ -144,7 +162,8 @@ namespace Raid
 
         void CreateSeabedActor(SeabedSalvageRecord record)
         {
-            if (seabedSalvage.ContainsKey(record.stableId)) return;
+            if (CurrentDepth != 1 || record.worldSeed != worldSeed.Value
+                || !SeabedGeometryReady(Nereid.ProceduralReef.Active) || seabedSalvage.ContainsKey(record.stableId)) return;
             if (!seabedSalvagePrefab) seabedSalvagePrefab = Resources.Load<GameObject>("SeabedSalvage/Actor");
             if (!seabedSalvagePrefab) return;
             var instance = Instantiate(seabedSalvagePrefab, record.position, record.rotation);
@@ -185,14 +204,22 @@ namespace Raid
 
         void ClearSeabedSalvageActorsOnly()
         {
-            foreach (var actor in seabedSalvage.Values) if (actor) Destroy(actor.gameObject);
+            foreach (var actor in seabedSalvage.Values) RetireSeabedActor(actor);
             seabedSalvage.Clear();
         }
 
         void RemoveSeabedSalvage(string stableId)
         {
             if (!seabedSalvage.Remove(stableId, out var actor)) return;
-            if (actor) Destroy(actor.gameObject);
+            RetireSeabedActor(actor);
+        }
+
+        void RetireSeabedActor(SeabedSalvageActor actor)
+        {
+            if (!actor) return;
+            actor.MarkCollected();
+            actor.gameObject.SetActive(false);
+            Destroy(actor.gameObject);
         }
 
         [ServerRpc(RequireOwnership = false)]
@@ -221,7 +248,8 @@ namespace Raid
             var diver = sender.FirstObject.GetComponent<DiverMotor>();
             if (!actor.ServerCanCollect(diver)) return;
             var tuning = SeabedSalvageActor.Definition.tuning;
-            float delay = tuning.respawnEnabled ? new ReefRandom(worldSeed.Value, slot.generation + 9137).Range(
+            int stream = ReefRandom.Combine(9137, StableSeabedSlotHash(slot.slotId), slot.generation);
+            float delay = tuning.respawnEnabled ? new ReefRandom(worldSeed.Value, stream).Range(
                 tuning.respawnDelayMin, tuning.respawnDelayMax) : -1f;
             var reward = SeabedSalvageDefinition.Reward(actor.Resource);
             if (!team.TryCollectSeabedSalvageSlot(slot, actor.StableId, worldSeed.Value, reward, delay, SaveTransaction, out string reason))
@@ -240,9 +268,7 @@ namespace Raid
             var rotation = actor.transform.rotation;
             var resource = actor.Resource;
             float scale = actor.transform.localScale.x;
-            actor.MarkCollected();
-            seabedSalvage.Remove(id);
-            Destroy(actor.gameObject);
+            RemoveSeabedSalvage(id);
             seabedRecords.Remove(SeabedSalvageRecord.FromSlot(slot, worldSeed.Value));
             diver.ConfirmInteraction();
             Publish();
@@ -253,7 +279,10 @@ namespace Raid
         void SeabedSalvageCollected(string stableId, byte resource, Vector3 at, Vector3 ground, Quaternion rotation, float scale)
         {
             RemoveSeabedSalvage(stableId);
-            PlaySeabedSalvageVfx((SeabedSalvageResource)resource, ground, rotation, scale);
+            if (CurrentDepth != 1 || !SeabedGeometryReady(Nereid.ProceduralReef.Active)) return;
+            var camera = UnderwaterLook.Instance?.DiverCamera;
+            if (camera && (camera.transform.position - ground).sqrMagnitude <= 45f * 45f)
+                PlaySeabedSalvageVfx((SeabedSalvageResource)resource, ground, rotation, scale);
             var sound = (SeabedSalvageResource)resource switch
             {
                 SeabedSalvageResource.Biomass => WorldSound.SalvageBiomass,
@@ -264,19 +293,40 @@ namespace Raid
             Sounds?.Shot(sound, at);
         }
 
+        static int StableSeabedSlotHash(string id)
+        {
+            unchecked
+            {
+                uint hash = 2166136261;
+                foreach (char character in id) hash = (hash ^ character) * 16777619;
+                return (int)hash;
+            }
+        }
+
         void TickSeabedSalvageRespawn()
         {
-            if (!IsServerInitialized || team == null || pendingDepth != 1 || CurrentDepth != 1 || transitionRemaining > 0) return;
+            if (!IsServerInitialized || team == null || pendingDepth != 1 || CurrentDepth != 1 || transitionRemaining > 0
+                || !SeabedGeometryReady(Nereid.ProceduralReef.Active)) return;
             var tuning = SeabedSalvageActor.Definition?.tuning;
-            if (!tuning || !tuning.respawnEnabled || Time.unscaledTime < nextSeabedRespawnCheck) return;
+            if (!tuning || !tuning.respawnEnabled) return;
+
+            // Count only eligible simulation steps, including all steps Unity runs in a catch-up frame.
+            var slots = team.seabedSalvageSlots;
+            foreach (var slot in slots)
+                if (!slot.active && slot.respawnRemaining > 0)
+                    slot.respawnRemaining = Mathf.Max(0, slot.respawnRemaining - Time.fixedUnscaledDeltaTime);
+
+            if (Time.unscaledTime < nextSeabedRespawnCheck || slots.Count == 0) return;
             nextSeabedRespawnCheck = Time.unscaledTime + tuning.respawnCheckInterval;
-            int spawned = 0;
-            foreach (var slot in team.seabedSalvageSlots)
+            int spawned = 0, attempts = 0;
+            int attemptLimit = tuning.respawnMaxPerTick * 2;
+            seabedRespawnCursor %= slots.Count;
+            for (int scanned = 0; scanned < slots.Count && spawned < tuning.respawnMaxPerTick && attempts < attemptLimit; scanned++)
             {
-                if (slot.active) continue;
-                slot.respawnRemaining = Mathf.Max(0, slot.respawnRemaining - tuning.respawnCheckInterval);
-                if (slot.respawnRemaining > 0) continue;
-                if (spawned >= tuning.respawnMaxPerTick) break;
+                var slot = slots[seabedRespawnCursor];
+                seabedRespawnCursor = (seabedRespawnCursor + 1) % slots.Count;
+                if (slot.active || slot.respawnRemaining != 0) continue;
+                attempts++;
                 if (TryRespawnSeabedSlot(slot)) spawned++;
                 else slot.respawnRemaining = tuning.respawnRetryDelay;
             }
@@ -286,7 +336,7 @@ namespace Raid
         {
             var reef = Nereid.ProceduralReef.Active;
             var tuning = SeabedSalvageActor.Definition.tuning;
-            if (!reef || reef.Bed == null) return false;
+            if (!SeabedGeometryReady(reef)) return false;
             var random = new ReefRandom(worldSeed.Value, ReefRandom.Combine(7741, slot.generation + 1, seabedRespawnSerial++));
             var previousPosition = slot.position;
             int previousGeneration = slot.generation, previousVariant = slot.variant;
@@ -297,8 +347,7 @@ namespace Raid
                 var at = random.InCircle(reef.Layout.Settings.radius - reef.Layout.Settings.boundaryBand - 2);
                 if (!SeabedSalvagePlan.Eligible(reef.Layout, tuning, at) ||
                     Vector2.Distance(at, previousPosition.XZ()) < tuning.respawnMinPreviousPositionDistance ||
-                    seabedSalvage.Values.Any(actor => (actor.transform.position.XZ() - at).sqrMagnitude < 2.25f) ||
-                    !SeabedSpawnHidden(reef.Layout.OnBed(at), tuning)) continue;
+                    seabedSalvage.Values.Any(actor => (actor.transform.position.XZ() - at).sqrMagnitude < 2.25f)) continue;
                 var candidate = new SeabedSalvageCandidate
                 {
                     stableId = slot.slotId,
@@ -310,7 +359,8 @@ namespace Raid
                     burial = random.Range(tuning.burialDepth.x, tuning.burialDepth.y)
                 };
                 if (!SeabedSalvagePlacementResolver.TryResolve(reef, SeabedSalvageActor.Definition, candidate,
-                    seabedGround, seabedOverlap, out var placement, out _)) continue;
+                    seabedGround, seabedOverlap, out var placement, out _)
+                    || !SeabedSpawnHidden(reef, placement, tuning)) continue;
                 slot.generation++;
                 slot.variant = placement.variant;
                 slot.position = placement.position;
@@ -339,23 +389,52 @@ namespace Raid
             return true;
         }
 
-        bool SeabedSpawnHidden(Vector3 at, SeabedSalvageTuning tuning)
+        bool SeabedSpawnHidden(Nereid.ProceduralReef reef, SeabedSalvagePlacement placement, SeabedSalvageTuning tuning)
         {
+            var variant = SeabedSalvageActor.Definition.Get(placement.resource, placement.variant);
+            if (variant?.mesh == null || ReefHabitats.InShelter(placement.position)) return false;
+            var bounds = variant.mesh.bounds;
+            var centre = placement.position + placement.rotation * (bounds.center * placement.scale);
+            var top = placement.rotation * Vector3.up * (bounds.extents.y * placement.scale);
+            var side = bounds.extents.x >= bounds.extents.z
+                ? Vector3.right * bounds.extents.x : Vector3.forward * bounds.extents.z;
+            side = placement.rotation * (side * placement.scale * .75f);
+            float extent = bounds.extents.magnitude * placement.scale;
+            // Piles can render out to the reef detail limit, even past the tuning's minimum sight range.
+            float sightRange = Mathf.Max(tuning.respawnVisibilityDistance, reef.SalvageDetailRange);
             foreach (var diver in DiverMotor.ServerDivers)
             {
-                if (!diver || diver.IsDead) continue;
-                var eye = diver.transform.position + Vector3.up * .6f;
-                var delta = at - eye;
-                float distance = delta.magnitude;
-                if (distance < tuning.respawnMinPlayerDistance) return false;
-                if (distance > tuning.respawnVisibilityDistance) continue;
-                if (Vector3.Angle(diver.AimDirection, delta) > 70) continue;
-                var tool = diver.GetComponent<HarpoonTool>();
-                int mask = tool && tool.tuning ? tool.tuning.hitMask : Physics.DefaultRaycastLayers;
-                if (!Physics.Linecast(eye, at, out var obstruction, mask, QueryTriggerInteraction.Ignore) ||
-                    obstruction.collider.GetComponentInParent<DiverMotor>() == diver) return false;
+                if (!diver || !diver.IsServerInitialized) continue;
+                var viewed = diver.IsDead ? diver.Spectating : diver;
+                var eye = (viewed ? viewed.transform.position : diver.transform.position) + Vector3.up * .6f;
+                var offset = centre - eye;
+                float distance = offset.magnitude;
+                if (distance < tuning.respawnMinPlayerDistance + extent + 2f) return false;
+                if (distance > sightRange + extent + 2f) continue;
+                // Dead remote observers need not share their selected view with the server.
+                if (diver.IsDead) return false;
+                if (Vector3.Dot(diver.AimDirection, offset / distance) < .20f) continue;
+                if (!SeabedSightBlocked(reef, eye, centre) || !SeabedSightBlocked(reef, eye, centre + top)
+                    || !SeabedSightBlocked(reef, eye, centre + top * .5f + side)
+                    || !SeabedSightBlocked(reef, eye, centre + top * .5f - side))
+                    return false;
             }
-            return ReefHabitats.CanArrive(at, tuning.respawnMinPlayerDistance, tuning.respawnVisibilityDistance);
+            return true;
+        }
+
+        bool SeabedSightBlocked(Nereid.ProceduralReef reef, Vector3 eye, Vector3 point)
+        {
+            var delta = point - eye;
+            float distance = delta.magnitude;
+            int count = Physics.RaycastNonAlloc(eye, delta / distance, seabedSight, distance - .15f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (count == seabedSight.Length) return false;
+            for (int i = 0; i < count; i++)
+            {
+                var blocker = seabedSight[i].collider;
+                if (blocker && !blocker.attachedRigidbody && reef.IsGeneratedSightBlocker(blocker)) return true;
+            }
+            return false;
         }
 
         void PlaySeabedSalvageVfx(SeabedSalvageResource resource, Vector3 ground, Quaternion rotation, float scale)

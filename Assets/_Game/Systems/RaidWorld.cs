@@ -218,7 +218,7 @@ namespace Raid
                 Sounds = null;
             }
             ClearVendingAim();ClearRackParcelViews();StopTechPresentation();StopCrabViews();StopDroppedViews();HideGosha();snapshot.OnChange-=OnSnapshot; depth.OnChange-=OnSeabedDepthChanged; UnwatchWorldSeed(); interact?.Dispose(); interact=null; localDiver=null; LocalProgress=null; TutorialProfileReceived=false;
-            StopSeabedSalvage();
+            if (!IsServerInitialized) StopSeabedSalvage();
             World.SeabedSalvageVfxPool.Stop();
         }
         private void OnSnapshot(string oldValue,string newValue,bool server)
@@ -515,7 +515,7 @@ namespace Raid
         private bool AllInside() { foreach(var diver in DiverMotor.ServerDivers) if(!diver.IsInside) return false; return true; }
         private void CompleteTravel()
         {
-            if (depth.Value != pendingDepth) ClearSeabedSalvage();
+            if (depth.Value != pendingDepth) ClearSeabedSalvageActorsOnly();
             ResetKrakenBreath();
             ResetCrabs();
             ResetGosha();

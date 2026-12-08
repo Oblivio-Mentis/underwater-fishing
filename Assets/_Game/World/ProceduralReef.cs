@@ -600,6 +600,11 @@ namespace Raid.Nereid
 
         // ---- Drawing distance ---------------------------------------------------------------
 
+        internal float SalvageDetailRange => tuning.detailRange;
+
+        internal bool IsGeneratedSightBlocker(Collider collider) =>
+            region && collider is MeshCollider && collider.transform.IsChildOf(region.transform);
+
         internal void RegisterSalvageRenderer(Renderer renderer)
         {
             if (renderer && !detail.Contains(renderer)) detail.Add(renderer);

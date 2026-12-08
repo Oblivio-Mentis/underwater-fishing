@@ -68,6 +68,7 @@ namespace Raid
             string id = actor.StableId;
             string slotId = world.Team.seabedSalvageSlots.First(slot => slot.InstanceId(world.WorldSeed) == id).slotId;
             var tuning = SeabedSalvageActor.Definition.tuning;
+            Require(SeabedSalvageActor.Spawned.Count == tuning.targetCount, "Initial population differs from the target.");
             tuning.respawnDelayMin = 2f;
             tuning.respawnDelayMax = 3f;
             tuning.respawnCheckInterval = .1f;
@@ -109,6 +110,19 @@ namespace Raid
             while (!restoredSlot.active && Time.realtimeSinceStartup < respawnDeadline)
                 await Awaitable.NextFrameAsync(Application.exitCancellationToken);
             Require(restoredSlot.active && restoredSlot.generation == 1, "The collected slot did not respawn once.");
+            world.RequestSeabedSalvageCollection(id);
+            await Frames(5);
+            Require(world.Team.Treasury.Equals(expectedTreasury) && restoredSlot.active,
+                "A request for the previous generation affected the respawned slot.");
+            Vector3 respawnPosition = restoredSlot.position;
+            world.SeabedTrialTravel(2);
+            Require(SeabedSalvageActor.Spawned.Count == 0, "Shelf resources remained on the second depth.");
+            await Awaitable.WaitForSecondsAsync(1f, Application.exitCancellationToken);
+            world.SeabedTrialTravel(1);
+            Require(SeabedSalvageActor.Spawned.Count == tuning.targetCount
+                && SeabedSalvageActor.Spawned.Select(item => item.StableId).Distinct(StringComparer.Ordinal).Count() == tuning.targetCount
+                && restoredSlot.generation == 1 && restoredSlot.position == respawnPosition,
+                "The depth round trip changed or duplicated the shelf roster.");
             WriteSignal(Path.Combine(output, "respawnTarget.txt"), restoredSlot.InstanceId(world.WorldSeed));
             Require(TeamSave.Load(save).seabedSalvageSlots.Any(slot => slot.active && slot.generation == 1),
                 "Respawned slot was not saved.");
@@ -184,6 +198,15 @@ namespace Raid
         static async Awaitable Frames(int count)
         {
             for (int i = 0; i < count; i++) await Awaitable.NextFrameAsync(Application.exitCancellationToken);
+        }
+    }
+
+    public sealed partial class RaidWorld
+    {
+        internal void SeabedTrialTravel(int targetDepth)
+        {
+            pendingDepth = targetDepth;
+            CompleteTravel();
         }
     }
 }
