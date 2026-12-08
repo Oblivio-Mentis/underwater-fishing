@@ -56,7 +56,7 @@ namespace Raid
     [Serializable]
     public sealed partial class TeamProgress
     {
-        public const int CurrentSchema = 15;
+        public const int CurrentSchema = 16;
         public int schemaVersion = CurrentSchema;
         public string tutorialCampaignId = Guid.NewGuid().ToString("N");
         public bool r2Tutorial = true;
@@ -68,6 +68,7 @@ namespace Raid
         public int expeditionDepth = 1;
         // The first location is generated from this. 0 in older saves: a seed is minted on load.
         public int worldSeed;
+        public List<string> collectedSeabedSalvage = new List<string>();
         public int highestDepth => HasTeamLine(SkillLine.DeepVessel) ? 2 : 1;
         public int rationCyclesUntilReady;
         public float hungerRemaining = 300f;
@@ -325,6 +326,7 @@ namespace Raid
             ValidateTechInventory();
             ValidateTechRigs();
             ValidateGoshaDen();
+            ValidateSeabedSalvage();
             HashSet<long> delivered = new HashSet<long>();
             foreach (long id in deliveredIds) if (id <= 0 || !delivered.Add(id)) throw new InvalidOperationException("Invalid delivery ledger.");
             HashSet<long> stock = new HashSet<long>();

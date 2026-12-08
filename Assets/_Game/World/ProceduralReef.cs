@@ -600,6 +600,13 @@ namespace Raid.Nereid
 
         // ---- Drawing distance ---------------------------------------------------------------
 
+        internal void RegisterSalvageRenderer(Renderer renderer)
+        {
+            if (renderer && !detail.Contains(renderer)) detail.Add(renderer);
+        }
+
+        internal void UnregisterSalvageRenderer(Renderer renderer) => detail.Remove(renderer);
+
         void LateUpdate()
         {
             if (!region || !region.activeInHierarchy) return;
