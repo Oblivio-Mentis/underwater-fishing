@@ -24,14 +24,14 @@ namespace Raid.World
     public sealed class SeabedSalvageTuning : ScriptableObject
     {
         [Header("Population for the 224 m first location")]
-        [Min(0)] public int targetCount = 80;
-        [Min(1)] public int maximumCount = 100;
-        [Min(4)] public float cellSize = 20f;
-        [Min(2)] public float independentGroupDistance = 12f;
+        [Min(0)] public int targetCount = 240;
+        [Min(1)] public int maximumCount = 300;
+        [Min(4)] public float cellSize = 12f;
+        [Min(2)] public float independentGroupDistance = 8f;
         public Vector2 groupedPileDistance = new(1.8f, 4f);
         [Range(2, 3)] public int maximumGroupSize = 3;
         [Range(0, 1)] public float singleFraction = .60f, groupedFraction = .30f;
-        [Min(1)] public int maximumCandidatePasses = 6;
+        [Min(1)] public int maximumCandidatePasses = 64;
 
         [Header("Contact")]
         [Range(0, 60)] public float maximumSlope = 30f;
@@ -41,6 +41,17 @@ namespace Raid.World
         [Min(.5f)] public float interactionDistance = 2.2f;
         [Min(1)] public float cargoClearance = 8f;
         [Min(1)] public float hullClearance = 12f;
+
+        [Header("Respawn")]
+        public bool respawnEnabled = true;
+        [Min(1)] public float respawnDelayMin = 120f, respawnDelayMax = 180f;
+        [Min(.1f)] public float respawnCheckInterval = 2f;
+        [Min(1)] public float respawnMinPlayerDistance = 35f;
+        [Min(1)] public float respawnVisibilityDistance = 60f;
+        [Min(0)] public float respawnMinPreviousPositionDistance = 12f;
+        [Min(.1f)] public float respawnRetryDelay = 10f;
+        [Range(1, 8)] public int respawnMaxPerTick = 2;
+        [Range(1, 100)] public int respawnPlacementAttempts = 20;
 
         [Header("Terrain pigment weights")]
         public SeabedSalvageWeights open = SeabedSalvageWeights.Of(30, 30, 25, 15);

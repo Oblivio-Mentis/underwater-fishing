@@ -11,6 +11,8 @@ namespace Raid.World
         {
             public string id;
             public Mesh mesh;
+            [Tooltip("Optional model-local points used to verify contact with the seabed.")]
+            public Vector3[] groundContacts;
         }
 
         public SeabedSalvageTuning tuning;

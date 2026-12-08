@@ -353,6 +353,18 @@ namespace Raid
         {
             if(IsDead)return;
             if (!Finite(axes.x) || !Finite(axes.y) || !Finite(axes.z) || !Finite(yaw) || !Finite(pitch)) return;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (IsServerInitialized && Time.unscaledTime < qaAimUntil)
+            {
+                var direction = qaAimPoint - (transform.position + Vector3.up * .6f);
+                if (direction.sqrMagnitude > .001f)
+                {
+                    var angles = Quaternion.LookRotation(direction).eulerAngles;
+                    yaw = Mathf.Repeat(angles.y, 360f);
+                    pitch = Mathf.Clamp(Mathf.DeltaAngle(0, angles.x), -85f, 85f);
+                }
+            }
+#endif
             if(!CheatNoclip && UsesIndoorWalking(transform.position))
             {
                 // A jump request must not normalize away forward/strafe speed.

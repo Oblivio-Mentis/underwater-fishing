@@ -183,6 +183,7 @@ namespace Raid
         public override void OnStartClient()
         {
             StartSeabedSalvage();
+            WatchSeabedRecords();
             depth.OnChange += OnSeabedDepthChanged;
             Sounds = WorldSoundPool.Create(transform);
             if(Nereid.NereidAirlock.Active!=null)Nereid.NereidAirlock.Active.ApplyDoors(airlock.Value);
@@ -218,6 +219,7 @@ namespace Raid
             }
             ClearVendingAim();ClearRackParcelViews();StopTechPresentation();StopCrabViews();StopDroppedViews();HideGosha();snapshot.OnChange-=OnSnapshot; depth.OnChange-=OnSeabedDepthChanged; UnwatchWorldSeed(); interact?.Dispose(); interact=null; localDiver=null; LocalProgress=null; TutorialProfileReceived=false;
             StopSeabedSalvage();
+            World.SeabedSalvageVfxPool.Stop();
         }
         private void OnSnapshot(string oldValue,string newValue,bool server)
         {
@@ -225,7 +227,6 @@ namespace Raid
             // its earlier serialized value back through the local client callback.
             if ((!server && IsServerInitialized) || string.IsNullOrEmpty(newValue)) return;
             view=JsonUtility.FromJson<TeamProgress>(newValue);
-            ReconcileSeabedSalvage();
             if(rackDisplay)rackDisplay.RefreshLabels(view);
             ApplyLocalTuning();
         }
@@ -238,6 +239,7 @@ namespace Raid
         private void Update()
         {
             if(!IsClientInitialized) return;
+            World.SeabedSalvageVfxPool.Tick();
             if(localDiver==null && ClientManager.Connection.FirstObject!=null)
             {
                 localDiver=ClientManager.Connection.FirstObject.GetComponent<DiverMotor>();
@@ -275,6 +277,7 @@ namespace Raid
             TickGosha();
             TickRouteClock();
             TickCoastSalvage();
+            TickSeabedSalvageRespawn();
             AbsorbCageDrops();
             var beforeHoist=team.Treasury;
             var previousHoist=team.hoistPhase;

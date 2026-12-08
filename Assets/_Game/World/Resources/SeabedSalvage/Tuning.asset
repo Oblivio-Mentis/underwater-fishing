@@ -12,15 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c499398c8128bf843ab23024332c2fb0, type: 3}
   m_Name: Tuning
   m_EditorClassIdentifier: Raid.Progression::Raid.World.SeabedSalvageTuning
-  targetCount: 80
-  maximumCount: 100
-  cellSize: 20
-  independentGroupDistance: 12
+  targetCount: 240
+  maximumCount: 300
+  cellSize: 12
+  independentGroupDistance: 8
   groupedPileDistance: {x: 1.8, y: 4}
   maximumGroupSize: 3
   singleFraction: 0.6
   groupedFraction: 0.3
-  maximumCandidatePasses: 6
+  maximumCandidatePasses: 64
   maximumSlope: 30
   uniformScale: {x: 0.85, y: 1.2}
   burialDepth: {x: 0.02, y: 0.07}
@@ -28,6 +28,16 @@ MonoBehaviour:
   interactionDistance: 2.2
   cargoClearance: 8
   hullClearance: 12
+  respawnEnabled: 1
+  respawnDelayMin: 120
+  respawnDelayMax: 180
+  respawnCheckInterval: 2
+  respawnMinPlayerDistance: 35
+  respawnVisibilityDistance: 60
+  respawnMinPreviousPositionDistance: 12
+  respawnRetryDelay: 10
+  respawnMaxPerTick: 2
+  respawnPlacementAttempts: 20
   open:
     biomass: 30
     chitin: 30

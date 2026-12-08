@@ -17,36 +17,52 @@ MonoBehaviour:
   biomass:
   - id: BM-01 Tangled Kelp
     mesh: {fileID: 4300000, guid: 96fbebe4f100bb14a9677e08e7702c6c, type: 2}
+    groundContacts: []
   - id: BM-02 Organic Deposits
     mesh: {fileID: 4300000, guid: e4e406ea7285cf145b4ce69054221438, type: 2}
+    groundContacts: []
   - id: BM-03 Dead Marine Growth
     mesh: {fileID: 4300000, guid: 401c82afb9dc8494fb40d5ed3064d2dc, type: 2}
+    groundContacts: []
   - id: BM-04 Organic Remains
     mesh: {fileID: 4300000, guid: ceb71566759d9d34b8813f6449fd9f30, type: 2}
+    groundContacts: []
   chitin:
   - id: CH-01 Broken Crab Shell
     mesh: {fileID: 4300000, guid: dcaaf969cbf00df48aa8819c351508ca, type: 2}
+    groundContacts: []
   - id: CH-02 Shell Cluster
     mesh: {fileID: 4300000, guid: ed3fde1e794629b4a89256b3e44289cf, type: 2}
+    groundContacts: []
   - id: CH-03 Shed Carapace
     mesh: {fileID: 4300000, guid: d502e5beaab18064f921359b2d8e798e, type: 2}
+    groundContacts: []
   - id: CH-04 Chitin Plates
     mesh: {fileID: 4300000, guid: 42fcdbf1044081b4d9969f70f21f527d, type: 2}
+    groundContacts: []
   scrap:
   - id: MT-01 Twisted Metal Plates
     mesh: {fileID: 4300000, guid: b0daa3eac8ad5f44fb43d527beaa3f30, type: 2}
+    groundContacts: []
   - id: MT-02 Broken Pipes
     mesh: {fileID: 4300000, guid: 7a3d14b8b8c9eb04b87c993290eb852f, type: 2}
+    groundContacts: []
   - id: MT-03 Mechanical Components
     mesh: {fileID: 4300000, guid: 0e9c1ca34ae59414d9a2198eeb29e565, type: 2}
+    groundContacts: []
   - id: MT-04 Structural Debris
     mesh: {fileID: 4300000, guid: 01fd033dfde890d4eb1b3739974bb5f0, type: 2}
+    groundContacts: []
   electronics:
   - id: EL-01 Broken Circuit Board
     mesh: {fileID: 4300000, guid: d4a12c2507217c0468c9eb745221e94c, type: 2}
+    groundContacts: []
   - id: EL-02 Damaged Sensor
     mesh: {fileID: 4300000, guid: 7b29ccaac3678fd4eb47b62edb532cc4, type: 2}
+    groundContacts: []
   - id: EL-03 Electronic Module
     mesh: {fileID: 4300000, guid: 10f864f363c19424f9b7324d3da73389, type: 2}
+    groundContacts: []
   - id: EL-04 Control Panel Fragment
     mesh: {fileID: 4300000, guid: ca3ac67e5b9f62c48a93f2e45257ed3c, type: 2}
+    groundContacts: []

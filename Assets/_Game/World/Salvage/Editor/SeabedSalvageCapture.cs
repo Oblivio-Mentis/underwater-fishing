@@ -69,6 +69,7 @@ namespace Raid.Editor
                 }
                 var diver = DiverMotor.ServerDivers.FirstOrDefault(item => item.IsOwner);
                 if (!diver) throw new TimeoutException("The WORLD-01 host did not produce a diver and seabed salvage.");
+                UI.UiRoot.Instance?.LoadingForReview.Hide();
                 UI.UiRoot.Instance?.ShowPage(UI.UiPage.None);
                 var report = new StringBuilder();
                 report.AppendLine("seed=" + seed).AppendLine("spawned=" + SeabedSalvageActor.Spawned.Count);
@@ -196,10 +197,12 @@ namespace Raid.Editor
             actor.RequestCollect();
             await Frames(18);
             Require(world.Team.Treasury.Equals(before.Add(reward)), "Simultaneous RPCs did not credit exactly one resource.");
-            Require(world.Team.collectedSeabedSalvage.Contains(id), "Collected ID is missing from the team ledger.");
+            Require(world.Team.seabedSalvageSlots.Any(slot => !slot.active && slot.InstanceId(world.WorldSeed) == id),
+                "Collected ID is missing from the team slots.");
             Require(world.Team.lifetimeCatch == lifetime && world.Team.offeringPoints == food && world.Team.tank.Count == fish,
                 "Collection changed fish or feeding state.");
-            Require(TeamSave.Load(campaign).collectedSeabedSalvage.Contains(id), "Collected ID was not saved.");
+            Require(TeamSave.Load(campaign).seabedSalvageSlots.Any(slot => !slot.active && slot.InstanceId(world.WorldSeed) == id),
+                "Collected ID was not saved.");
             report.AppendLine("PASS single credit, duplicate RPC, unchanged catch/feeding, immediate save");
 
             actor = SeabedSalvageActor.Spawned.OrderBy(item => item.StableId, StringComparer.Ordinal).First();

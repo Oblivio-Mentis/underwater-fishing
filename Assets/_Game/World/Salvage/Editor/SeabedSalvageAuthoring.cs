@@ -63,6 +63,7 @@ namespace Raid.Editor
 
             AuthorActor(material);
             AuthorAudio();
+            AuthorCollectionVfx();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             AssetDatabase.SaveAssets();
@@ -81,11 +82,20 @@ namespace Raid.Editor
                 string id = Ids[index];
                 string file = id.Split(' ')[0];
                 string meshPath = Root + "/Meshes/" + file + ".asset";
-                AssetDatabase.DeleteAsset(meshPath);
                 var builder = new MeshBuilder(9109 + index * 137);
                 Build(index, builder);
-                var mesh = builder.Finish(id, .74f + (index % 4) * .035f);
-                AssetDatabase.CreateAsset(mesh, meshPath);
+                var generated = builder.Finish(id, .74f + (index % 4) * .035f);
+                var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+                if (mesh)
+                {
+                    EditorUtility.CopySerialized(generated, mesh);
+                    Object.DestroyImmediate(generated);
+                }
+                else
+                {
+                    mesh = generated;
+                    AssetDatabase.CreateAsset(mesh, meshPath);
+                }
                 result[i] = new SeabedSalvageDefinition.Variant { id = id, mesh = mesh };
 
                 string prefabPath = folder + "/" + file + ".prefab";
@@ -156,122 +166,151 @@ namespace Raid.Editor
 
         static void BrokenCrab(MeshBuilder g)
         {
-            g.Shell(new Vector3(-.08f, .02f, 0), .31f, .22f, 12, Shell, Pearl);
+            g.Shell(new Vector3(-.08f, .025f, .02f), .32f, .22f, 14, Shell, Pearl);
+            for (int rib = 0; rib < 6; rib++)
+                g.Tube(new[] { new Vector3(-.28f + rib * .065f, .03f, -.16f), new Vector3(-.25f + rib * .065f, .12f, .15f) },
+                    new[] { .012f, .008f }, rib % 2 == 0 ? Pearl : ShellDark, 5);
+            g.Claw(new Vector3(-.29f, .045f, -.24f), -.45f, Shell, ShellDark);
             for (int i = 0; i < 4; i++)
-                g.Plate(new Vector3(.18f + i * .045f, .025f + i * .008f, -.20f + i * .11f), new Vector2(.13f, .085f), .025f,
-                    6, Quaternion.Euler(i * 9, i * 43, i * 7), i % 2 == 0 ? Shell : Pearl);
-            g.Tube(new[] { new Vector3(-.28f, .04f, -.22f), new Vector3(-.37f, .08f, -.31f), new Vector3(-.29f, .12f, -.39f) },
-                new[] { .055f, .045f, .025f }, ShellDark, 7);
-            g.Tube(new[] { new Vector3(-.29f, .12f, -.39f), new Vector3(-.20f, .10f, -.36f) }, new[] { .035f, .012f }, Shell, 6);
+                g.Tube(new[] { new Vector3(.12f + i * .055f, .025f, -.24f + i * .07f), new Vector3(.20f + i * .045f, .04f, -.18f + i * .07f) },
+                    new[] { .034f - i * .004f, .028f - i * .004f }, i % 2 == 0 ? Shell : ShellDark, 7, true);
+            for (int i = 0; i < 7; i++)
+                g.CurvedPlate(new Vector3(g.Range(-.24f, .25f), .02f, g.Range(-.26f, .26f)),
+                    new Vector2(g.Range(.07f, .14f), g.Range(.06f, .11f)), .012f, g.Range(-.025f, .035f),
+                    Quaternion.Euler(g.Range(-12, 12), g.Range(0, 360), g.Range(-9, 9)), Shell);
             for (int i = 0; i < 5; i++)
-                g.Shard(new Vector3(g.Range(-.35f, .32f), .018f, g.Range(-.33f, .30f)), g.Range(.035f, .075f), Shell);
+                g.Shard(new Vector3(g.Range(-.34f, .31f), .014f, g.Range(-.33f, .29f)), g.Range(.025f, .055f), ShellDark);
         }
 
         static void ShellCluster(MeshBuilder g)
         {
-            g.Shell(new Vector3(-.19f, .015f, -.05f), .25f, -.35f, 10, Shell, Pearl);
-            g.Shell(new Vector3(.17f, .035f, .10f), .22f, 1.6f, 9, ShellDark, Shell);
-            g.Shell(new Vector3(.10f, .015f, -.22f), .15f, 2.8f, 8, Shell, Pearl);
-            for (int i = 0; i < 12; i++)
-                g.Shard(new Vector3(g.Range(-.36f, .36f), .012f, g.Range(-.31f, .31f)), g.Range(.025f, .065f), i % 3 == 0 ? Pearl : Shell);
+            g.Shell(new Vector3(-.19f, .012f, -.04f), .26f, -.35f, 11, Shell, Pearl);
+            g.Shell(new Vector3(.17f, .025f, .11f), .22f, 1.6f, 10, ShellDark, Shell);
+            g.Shell(new Vector3(.09f, .012f, -.24f), .15f, 2.8f, 8, Shell, Pearl);
+            for (int i = 0; i < 9; i++)
+            {
+                float angle = i * .72f;
+                g.Tube(new[] { new Vector3(-.28f, .025f, -.12f + i * .022f), new Vector3(-.08f, .08f, -.10f + i * .024f) },
+                    new[] { .008f, .005f }, i % 3 == 0 ? Pearl : ShellDark, 5);
+            }
+            for (int i = 0; i < 16; i++)
+                g.CurvedPlate(new Vector3(g.Range(-.34f, .34f), .012f, g.Range(-.30f, .30f)),
+                    new Vector2(g.Range(.035f, .08f), g.Range(.025f, .07f)), .009f, g.Range(-.01f, .025f),
+                    Quaternion.Euler(g.Range(-8, 8), g.Range(0, 360), g.Range(-8, 8)), i % 3 == 0 ? Pearl : Shell);
         }
 
         static void ShedCarapace(MeshBuilder g)
         {
-            g.Shell(new Vector3(0, .045f, .03f), .32f, .1f, 12, ShellDark, Shell);
-            for (int i = 0; i < 5; i++)
+            g.Shell(new Vector3(0, .035f, .02f), .33f, .1f, 14, ShellDark, Shell);
+            for (int i = 0; i < 6; i++)
             {
-                var at = new Vector3(-.28f + i * .13f, .025f, -.28f - i * .018f);
-                g.Tube(new[] { at, at + new Vector3(.07f, .035f, -.08f) }, new[] { .055f - i * .005f, .045f - i * .004f },
-                    i % 2 == 0 ? Shell : ShellDark, 7, true);
+                var at = new Vector3(-.27f + i * .105f, .022f, -.25f - i * .012f);
+                g.Tube(new[] { at, at + new Vector3(.065f, .025f, -.07f) }, new[] { .052f - i * .004f, .041f - i * .004f },
+                    i % 2 == 0 ? Shell : ShellDark, 8, true);
             }
             for (int side = -1; side <= 1; side += 2)
-            for (int i = 0; i < 3; i++)
-                g.Tube(new[] { new Vector3(side * .15f, .04f, -.08f + i * .11f), new Vector3(side * .34f, .025f, -.15f + i * .13f) },
-                    new[] { .025f, .012f }, ShellDark, 5);
+            for (int i = 0; i < 4; i++)
+                g.Tube(new[] { new Vector3(side * .13f, .035f, -.12f + i * .09f), new Vector3(side * .29f, .025f, -.17f + i * .09f),
+                    new Vector3(side * .35f, .014f, -.20f + i * .08f) }, new[] { .022f, .014f, .007f }, ShellDark, 6, true);
+            for (int i = 0; i < 5; i++)
+                g.CurvedPlate(new Vector3(-.20f + i * .09f, .015f, .17f + (i % 2) * .045f), new Vector2(.07f, .10f), .009f,
+                    .035f, Quaternion.Euler(0, i * 31, 0), Shell);
         }
 
         static void ChitinPlates(MeshBuilder g)
         {
-            for (int i = 0; i < 9; i++)
-                g.Plate(new Vector3(g.Range(-.28f, .28f), .018f + i * .009f, g.Range(-.25f, .25f)),
-                    new Vector2(g.Range(.12f, .25f), g.Range(.08f, .17f)), g.Range(.018f, .035f), 5 + i % 3,
+            for (int i = 0; i < 11; i++)
+                g.CurvedPlate(new Vector3(g.Range(-.25f, .25f), .015f + i * .006f, g.Range(-.23f, .23f)),
+                    new Vector2(g.Range(.10f, .21f), g.Range(.07f, .15f)), g.Range(.009f, .020f), g.Range(.025f, .075f),
                     Quaternion.Euler(g.Range(-14, 14), g.Range(0, 360), g.Range(-12, 12)), i % 3 == 0 ? Pearl : Shell);
+            for (int i = 0; i < 10; i++)
+                g.Tube(new[] { new Vector3(g.Range(-.25f, .25f), .025f, g.Range(-.24f, .24f)), new Vector3(g.Range(-.25f, .25f), .045f, g.Range(-.24f, .24f)) },
+                    new[] { .006f, .003f }, i % 2 == 0 ? ShellDark : Pearl, 5);
             for (int i = 0; i < 9; i++)
-                g.Shard(new Vector3(g.Range(-.36f, .36f), .01f, g.Range(-.32f, .32f)), g.Range(.035f, .08f), ShellDark);
+                g.Shard(new Vector3(g.Range(-.34f, .34f), .01f, g.Range(-.30f, .30f)), g.Range(.025f, .06f), ShellDark);
         }
 
         static void TangledKelp(MeshBuilder g)
         {
-            for (int i = 0; i < 11; i++)
-                g.Blade(new Vector3(g.Range(-.22f, .22f), .015f, g.Range(-.20f, .20f)), g.Range(.22f, .43f), g.Range(.055f, .105f),
-                    g.Range(0, 360), g.Range(.08f, .24f), i % 3 == 0 ? KelpLight : Kelp);
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 14; i++)
+                g.Blade(new Vector3(g.Range(-.20f, .20f), .012f + (i % 3) * .009f, g.Range(-.18f, .18f)), g.Range(.25f, .48f),
+                    g.Range(.07f, .13f), g.Range(0, 360), g.Range(.04f, .15f), i % 3 == 0 ? KelpLight : Kelp);
+            for (int i = 0; i < 6; i++)
             {
-                float yaw = i * 1.7f;
+                float yaw = i * 1.13f;
                 g.Tube(new[]
                 {
-                    new Vector3(Mathf.Cos(yaw) * .25f, .025f, Mathf.Sin(yaw) * .22f),
-                    new Vector3(-Mathf.Sin(yaw) * .18f, .08f, Mathf.Cos(yaw) * .19f),
-                    new Vector3(-Mathf.Cos(yaw) * .22f, .035f, -Mathf.Sin(yaw) * .20f)
-                }, new[] { .018f, .025f, .012f }, KelpLight, 6);
+                    new Vector3(Mathf.Cos(yaw) * .25f, .025f, Mathf.Sin(yaw) * .21f),
+                    new Vector3(-Mathf.Sin(yaw) * .18f, .055f, Mathf.Cos(yaw) * .19f),
+                    new Vector3(-Mathf.Cos(yaw) * .23f, .025f, -Mathf.Sin(yaw) * .19f)
+                }, new[] { .018f, .023f, .010f }, i % 2 == 0 ? KelpLight : Kelp, 6);
             }
+            for (int i = 0; i < 3; i++)
+                g.Blade(new Vector3(-.18f + i * .14f, .025f, -.14f + i * .08f), .31f, .09f, i * 87f, .07f, KelpLight);
         }
 
         static void OrganicDeposits(MeshBuilder g)
         {
-            for (int i = 0; i < 6; i++)
-                g.Ellipsoid(new Vector3(g.Range(-.23f, .23f), .07f + i * .018f, g.Range(-.21f, .21f)),
-                    new Vector3(g.Range(.10f, .18f), g.Range(.07f, .15f), g.Range(.09f, .17f)),
-                    Quaternion.Euler(g.Range(-15, 15), g.Range(0, 360), 0), i % 2 == 0 ? Organic : Kelp, 7, 4);
-            for (int i = 0; i < 5; i++)
-                g.Plate(new Vector3(g.Range(-.28f, .28f), .015f, g.Range(-.26f, .26f)), new Vector2(.13f, .09f), .025f,
-                    6, Quaternion.Euler(0, g.Range(0, 360), 0), KelpLight);
+            g.PorousGrowth(new Vector3(-.16f, .02f, -.03f), new Vector3(.20f, .15f, .17f), Organic);
+            g.PorousGrowth(new Vector3(.13f, .025f, .10f), new Vector3(.17f, .20f, .14f), Kelp);
+            for (int i = 0; i < 3; i++)
+                g.CurvedPlate(new Vector3(g.Range(-.27f, .27f), .012f, g.Range(-.25f, .25f)), new Vector2(.11f, .08f), .012f,
+                    .025f, Quaternion.Euler(0, g.Range(0, 360), 0), Organic);
         }
 
         static void DeadGrowth(MeshBuilder g)
         {
-            for (int i = 0; i < 9; i++)
+            for (int i = 0; i < 11; i++)
             {
-                var root = new Vector3(g.Range(-.25f, .25f), .01f, g.Range(-.22f, .22f));
-                var tip = root + new Vector3(g.Range(-.16f, .16f), g.Range(.12f, .34f), g.Range(-.15f, .15f));
-                g.Tube(new[] { root, Vector3.Lerp(root, tip, .55f) + new Vector3(.025f, 0, -.02f), tip },
-                    new[] { .025f, .020f, .009f }, i % 2 == 0 ? Kelp : KelpLight, 6);
+                var root = new Vector3(g.Range(-.24f, .24f), .012f, g.Range(-.21f, .21f));
+                var middle = root + new Vector3(g.Range(-.14f, .14f), g.Range(.05f, .16f), g.Range(-.12f, .12f));
+                var tip = middle + new Vector3(g.Range(-.16f, .16f), g.Range(-.01f, .09f), g.Range(-.16f, .16f));
+                g.Tube(new[] { root, middle, tip }, new[] { .024f, .017f, .007f }, i % 2 == 0 ? Kelp : KelpLight, 6);
             }
-            for (int i = 0; i < 5; i++)
-                g.Blade(new Vector3(g.Range(-.25f, .25f), .015f, g.Range(-.22f, .22f)), g.Range(.18f, .30f), .07f,
-                    g.Range(0, 360), .19f, Kelp);
+            for (int i = 0; i < 8; i++)
+                g.Blade(new Vector3(g.Range(-.25f, .25f), .012f, g.Range(-.22f, .22f)), g.Range(.20f, .34f), g.Range(.055f, .095f),
+                    g.Range(0, 360), .055f, i % 3 == 0 ? KelpLight : Kelp);
             for (int i = 0; i < 4; i++)
-                g.Ellipsoid(new Vector3(g.Range(-.25f, .25f), .035f, g.Range(-.22f, .22f)), new Vector3(.08f, .04f, .07f),
+                g.Ellipsoid(new Vector3(g.Range(-.23f, .23f), .03f, g.Range(-.21f, .21f)), new Vector3(.07f, .035f, .06f),
                     Quaternion.identity, Organic, 6, 3);
         }
 
         static void OrganicRemains(MeshBuilder g)
         {
             for (int i = 0; i < 4; i++)
-                g.Ellipsoid(new Vector3(-.20f + i * .13f, .055f + (i % 2) * .025f, g.Range(-.13f, .13f)),
-                    new Vector3(.14f, .08f + i * .012f, .11f), Quaternion.Euler(0, i * 47, i * 9), Organic, 7, 4);
-            for (int i = 0; i < 8; i++)
+                g.Ellipsoid(new Vector3(-.20f + i * .12f, .045f + (i % 2) * .02f, g.Range(-.12f, .12f)),
+                    new Vector3(.13f, .065f + i * .009f, .10f), Quaternion.Euler(0, i * 47, i * 7), Organic, 7, 4);
+            for (int i = 0; i < 10; i++)
             {
-                var root = new Vector3(g.Range(-.25f, .25f), .025f, g.Range(-.20f, .20f));
-                g.Tube(new[] { root, root + new Vector3(g.Range(-.14f, .14f), .07f, g.Range(-.14f, .14f)),
-                    root + new Vector3(g.Range(-.22f, .22f), .035f, g.Range(-.22f, .22f)) },
-                    new[] { .018f, .014f, .004f }, i % 2 == 0 ? KelpLight : Kelp, 5);
+                var root = new Vector3(g.Range(-.24f, .24f), .02f, g.Range(-.19f, .19f));
+                g.Tube(new[] { root, root + new Vector3(g.Range(-.12f, .12f), .055f, g.Range(-.12f, .12f)),
+                    root + new Vector3(g.Range(-.19f, .19f), .022f, g.Range(-.19f, .19f)) },
+                    new[] { .015f, .011f, .003f }, i % 2 == 0 ? KelpLight : Kelp, 5);
             }
+            for (int i = 0; i < 6; i++)
+                g.CurvedPlate(new Vector3(-.20f + i * .075f, .015f, .15f + (i % 2) * .035f), new Vector2(.065f, .09f), .009f,
+                    .035f, Quaternion.Euler(0, i * 41, 0), Organic);
         }
 
         static void CircuitBoard(MeshBuilder g)
         {
-            g.Plate(Vector3.zero, new Vector2(.58f, .40f), .025f, 7, Quaternion.Euler(0, 12, 0), Board);
-            for (int i = 0; i < 10; i++)
-                g.Box(new Vector3(g.Range(-.22f, .22f), .045f, g.Range(-.14f, .14f)),
-                    new Vector3(g.Range(.035f, .09f), g.Range(.025f, .07f), g.Range(.03f, .07f)),
-                    Quaternion.Euler(0, i * 31, 0), i % 4 == 0 ? Metal : Graphite);
-            for (int i = 0; i < 7; i++)
+            g.CurvedPlate(Vector3.zero, new Vector2(.58f, .40f), .025f, .015f, Quaternion.Euler(0, 12, 0), Board);
+            for (int i = 0; i < 12; i++)
             {
-                var at = new Vector3(-.25f + i * .075f, .03f, -.17f);
-                g.Tube(new[] { at, at + new Vector3(.025f, .07f, -.09f), at + new Vector3(.06f, .025f, -.17f) },
-                    new[] { .008f, .008f, .004f }, i % 2 == 0 ? MetalLight : Graphite, 5);
+                float x = -.21f + (i % 4) * .13f, z = -.13f + (i / 4) * .12f;
+                g.Box(new Vector3(x, .045f, z), new Vector3(.065f, .035f + (i % 3) * .012f, .048f), Quaternion.identity,
+                    i % 4 == 0 ? Metal : Graphite);
+                for (int pin = -1; pin <= 1; pin += 2)
+                    g.Box(new Vector3(x + pin * .041f, .035f, z), new Vector3(.012f, .012f, .055f), Quaternion.identity, MetalLight);
+            }
+            for (int i = 0; i < 16; i++)
+                g.Box(new Vector3(-.24f + (i % 6) * .082f, .029f, -.16f + (i / 6) * .10f), new Vector3(.055f, .006f, .008f),
+                    Quaternion.Euler(0, (i % 3) * 45, 0), i % 4 == 0 ? Pearl : MetalLight);
+            for (int i = 0; i < 6; i++)
+            {
+                var at = new Vector3(-.25f + i * .085f, .03f, -.17f);
+                g.Tube(new[] { at, at + new Vector3(.025f, .065f, -.09f), at + new Vector3(.06f, .025f, -.17f) },
+                    new[] { .007f, .006f, .003f }, i % 2 == 0 ? MetalLight : Graphite, 5);
             }
             for (int i = 0; i < 6; i++)
                 g.Box(new Vector3(-.22f + i * .085f, .035f, .15f), new Vector3(.025f, .035f, .05f), Quaternion.identity, MetalLight);
@@ -281,14 +320,18 @@ namespace Raid.Editor
         static void DamagedSensor(MeshBuilder g)
         {
             g.Box(new Vector3(-.08f, .10f, 0), new Vector3(.34f, .18f, .28f), Quaternion.Euler(0, -14, 0), Graphite);
-            g.Tube(new[] { new Vector3(.08f, .12f, 0), new Vector3(.23f, .13f, 0) }, new[] { .14f, .12f }, Metal, 9, true);
-            g.Tube(new[] { new Vector3(.225f, .13f, 0), new Vector3(.235f, .13f, 0) }, new[] { .088f, .065f }, Indicator, 9, true);
+            g.Tube(new[] { new Vector3(.08f, .12f, 0), new Vector3(.23f, .13f, 0) }, new[] { .14f, .12f }, Metal, 10, true);
+            g.Tube(new[] { new Vector3(.225f, .13f, 0), new Vector3(.235f, .13f, 0) }, new[] { .09f, .062f }, Indicator, 10, true);
+            for (int i = 0; i < 4; i++)
+                g.Box(new Vector3(-.18f + (i % 2) * .17f, .025f, -.12f + (i / 2) * .24f), new Vector3(.055f, .05f, .045f),
+                    Quaternion.Euler(0, -14, 0), Metal);
+            g.Tube(new[] { new Vector3(-.24f, .08f, -.05f), new Vector3(-.36f, .04f, -.14f), new Vector3(-.29f, .02f, -.29f),
+                new Vector3(-.34f, .015f, -.35f) }, new[] { .025f, .018f, .011f, .004f }, Graphite, 7);
+            for (int i = 0; i < 7; i++)
+                g.CurvedPlate(new Vector3(g.Range(-.29f, .27f), .012f, g.Range(-.25f, .25f)), new Vector2(.08f, .06f), .014f,
+                    g.Range(-.015f, .025f), Quaternion.Euler(g.Range(-8, 8), g.Range(0, 360), 0), Metal);
             g.Shard(new Vector3(.24f, .06f, .10f), .07f, Indicator);
-            g.Tube(new[] { new Vector3(-.24f, .08f, -.05f), new Vector3(-.36f, .04f, -.14f), new Vector3(-.29f, .02f, -.29f) },
-                new[] { .025f, .018f, .009f }, Graphite, 7);
-            for (int i = 0; i < 5; i++)
-                g.Plate(new Vector3(g.Range(-.31f, .28f), .015f, g.Range(-.25f, .25f)), new Vector2(.10f, .07f), .018f,
-                    5, Quaternion.Euler(0, g.Range(0, 360), 0), Metal);
+            g.Shard(new Vector3(.22f, .04f, -.08f), .045f, Indicator);
         }
 
         static void ElectronicModule(MeshBuilder g)
@@ -303,87 +346,98 @@ namespace Raid.Editor
             {
                 g.Plate(new Vector3(-.12f + i * .12f, .07f + i * .025f, 0), new Vector2(.10f, .28f), .018f, 6,
                     Quaternion.Euler(0, 0, -12 + i * 11), Board);
-                for (int j = 0; j < 3; j++)
-                    g.Box(new Vector3(-.12f + i * .12f, .10f + i * .025f, -.09f + j * .08f),
-                        new Vector3(.055f, .035f, .035f), Quaternion.identity, Graphite);
+                for (int j = 0; j < 5; j++)
+                    g.Box(new Vector3(-.12f + i * .12f, .10f + i * .025f, -.11f + j * .052f),
+                        new Vector3(.055f, .035f, .025f), Quaternion.identity, j % 3 == 0 ? Metal : Graphite);
             }
-            for (int i = 0; i < 5; i++)
-                g.Tube(new[] { new Vector3(-.20f + i * .08f, .10f, -.12f), new Vector3(-.16f + i * .07f, .18f, .02f),
-                    new Vector3(-.20f + i * .09f, .06f, .19f) }, new[] { .008f, .008f, .004f }, i == 0 ? Indicator : MetalLight, 5);
-            g.Plate(new Vector3(.29f, .035f, -.19f), new Vector2(.18f, .14f), .025f, 5, Quaternion.Euler(11, 23, 18), Metal);
+            for (int i = 0; i < 8; i++)
+                g.Box(new Vector3(-.21f + i * .055f, .16f, -.16f), new Vector3(.018f, .12f, .07f), Quaternion.identity, MetalLight);
+            for (int i = 0; i < 7; i++)
+                g.Tube(new[] { new Vector3(-.20f + i * .06f, .10f, -.12f), new Vector3(-.16f + i * .05f, .18f, .02f),
+                    new Vector3(-.20f + i * .06f, .06f, .19f) }, new[] { .007f, .006f, .003f }, i == 0 ? Indicator : MetalLight, 5);
+            g.CurvedPlate(new Vector3(.29f, .035f, -.19f), new Vector2(.18f, .14f), .025f, .07f, Quaternion.Euler(11, 23, 18), Metal);
         }
 
         static void ControlPanel(MeshBuilder g)
         {
-            g.Plate(new Vector3(0, .035f, 0), new Vector2(.54f, .38f), .055f, 7, Quaternion.Euler(4, -9, 3), Metal);
-            for (int i = 0; i < 8; i++)
+            g.CurvedPlate(new Vector3(0, .035f, 0), new Vector2(.54f, .38f), .055f, .025f, Quaternion.Euler(4, -9, 3), Metal);
+            for (int i = 0; i < 10; i++)
             {
-                var at = new Vector3(-.18f + (i % 4) * .10f, .08f, -.09f + (i / 4) * .10f);
-                g.Tube(new[] { at, at + Vector3.up * .025f }, new[] { .025f, .022f }, i == 6 ? Indicator : Graphite, 7);
+                var at = new Vector3(-.20f + (i % 5) * .085f, .08f, -.10f + (i / 5) * .10f);
+                g.Tube(new[] { at, at + Vector3.up * .025f }, new[] { .023f, .020f }, i == 6 ? Indicator : Graphite, 7);
             }
             g.Box(new Vector3(.15f, .075f, .09f), new Vector3(.14f, .025f, .08f), Quaternion.identity, Graphite);
-            g.Shard(new Vector3(.16f, .092f, .09f), .045f, Indicator);
-            for (int i = 0; i < 7; i++)
-                g.Plate(new Vector3(g.Range(-.32f, .32f), .012f, g.Range(-.26f, .26f)), new Vector2(.08f, .06f), .02f,
-                    5, Quaternion.Euler(0, g.Range(0, 360), 0), i % 2 == 0 ? Metal : Graphite);
+            for (int i = 0; i < 5; i++)
+                g.Box(new Vector3(.10f + i * .023f, .091f, .09f), new Vector3(.012f, .006f, .055f), Quaternion.identity, Indicator);
+            for (int i = 0; i < 8; i++)
+                g.CurvedPlate(new Vector3(g.Range(-.30f, .30f), .012f, g.Range(-.25f, .25f)), new Vector2(.07f, .055f), .016f,
+                    g.Range(-.015f, .025f), Quaternion.Euler(0, g.Range(0, 360), 0), i % 2 == 0 ? Metal : Graphite);
             g.Tube(new[] { new Vector3(-.22f, .04f, -.12f), new Vector3(-.35f, .03f, -.21f), new Vector3(-.28f, .015f, -.30f) },
                 new[] { .012f, .009f, .004f }, Graphite, 5);
         }
 
         static void TwistedPlates(MeshBuilder g)
         {
-            for (int i = 0; i < 6; i++)
-                g.Plate(new Vector3(g.Range(-.20f, .20f), .025f + i * .025f, g.Range(-.18f, .18f)),
-                    new Vector2(g.Range(.22f, .38f), g.Range(.12f, .24f)), .022f, 5 + i % 3,
+            for (int i = 0; i < 7; i++)
+                g.CurvedPlate(new Vector3(g.Range(-.18f, .18f), .02f + i * .018f, g.Range(-.17f, .17f)),
+                    new Vector2(g.Range(.22f, .36f), g.Range(.13f, .23f)), .018f, g.Range(.04f, .11f),
                     Quaternion.Euler(g.Range(-18, 18), g.Range(0, 360), g.Range(-18, 18)), i % 3 == 0 ? Corrosion : Metal);
-            for (int i = 0; i < 8; i++)
-                g.Shard(new Vector3(g.Range(-.34f, .34f), .012f, g.Range(-.30f, .30f)), g.Range(.035f, .08f), MetalLight);
+            for (int i = 0; i < 14; i++)
+                g.Shard(new Vector3(g.Range(-.33f, .33f), .012f, g.Range(-.29f, .29f)), g.Range(.025f, .065f), MetalLight);
             g.Tube(new[] { new Vector3(-.28f, .05f, -.22f), new Vector3(-.08f, .07f, -.28f) }, new[] { .055f, .045f }, Metal, 8, true);
+            for (int i = 0; i < 5; i++)
+                g.Box(new Vector3(-.20f + i * .09f, .035f, .18f), new Vector3(.045f, .012f, .025f), Quaternion.Euler(0, i * 37, 0), Corrosion);
         }
 
         static void BrokenPipes(MeshBuilder g)
         {
-            g.Tube(new[] { new Vector3(-.30f, .075f, -.14f), new Vector3(.04f, .09f, -.08f) }, new[] { .075f, .065f }, Metal, 9, true);
-            g.Tube(new[] { new Vector3(-.10f, .06f, .18f), new Vector3(.22f, .11f, .24f) }, new[] { .055f, .07f }, Corrosion, 8, true);
-            g.Tube(new[] { new Vector3(.17f, .05f, -.26f), new Vector3(.31f, .06f, -.06f) }, new[] { .045f, .04f }, MetalLight, 7, true);
-            g.Tube(new[] { new Vector3(-.04f, .09f, -.08f), new Vector3(.02f, .09f, -.07f) }, new[] { .10f, .10f }, Graphite, 8, true);
-            for (int i = 0; i < 5; i++)
-                g.Plate(new Vector3(g.Range(-.28f, .28f), .015f, g.Range(-.28f, .28f)), new Vector2(.10f, .06f), .025f,
-                    6, Quaternion.Euler(0, g.Range(0, 360), 0), Metal);
-            for (int i = 0; i < 4; i++)
-                g.Tube(new[] { new Vector3(-.25f + i * .15f, .025f, .30f), new Vector3(-.22f + i * .15f, .025f, .30f) },
+            g.Tube(new[] { new Vector3(-.30f, .075f, -.14f), new Vector3(.04f, .09f, -.08f) }, new[] { .075f, .065f }, Metal, 10, true);
+            g.Tube(new[] { new Vector3(-.10f, .06f, .18f), new Vector3(.22f, .11f, .24f) }, new[] { .055f, .07f }, Corrosion, 9, true);
+            g.Tube(new[] { new Vector3(.17f, .05f, -.26f), new Vector3(.31f, .06f, -.06f) }, new[] { .045f, .04f }, MetalLight, 8, true);
+            g.Tube(new[] { new Vector3(-.04f, .09f, -.08f), new Vector3(.02f, .09f, -.07f) }, new[] { .10f, .10f }, Graphite, 9, true);
+            g.Tube(new[] { new Vector3(-.27f, .075f, -.14f), new Vector3(-.23f, .08f, -.13f) }, new[] { .105f, .105f }, MetalLight, 10, true);
+            for (int i = 0; i < 7; i++)
+                g.CurvedPlate(new Vector3(g.Range(-.28f, .28f), .015f, g.Range(-.28f, .28f)), new Vector2(.09f, .06f), .02f,
+                    g.Range(-.015f, .025f), Quaternion.Euler(0, g.Range(0, 360), 0), Metal);
+            for (int i = 0; i < 6; i++)
+                g.Tube(new[] { new Vector3(-.25f + i * .095f, .025f, .30f), new Vector3(-.22f + i * .095f, .025f, .30f) },
                     new[] { .025f, .025f }, MetalLight, 6);
         }
 
         static void MechanicalComponents(MeshBuilder g)
         {
-            g.Gear(new Vector3(-.12f, .065f, 0), .23f, .10f, 10, Metal);
+            g.Gear(new Vector3(-.12f, .065f, 0), .23f, .10f, 12, Metal);
             g.Box(new Vector3(.19f, .08f, -.05f), new Vector3(.24f, .14f, .30f), Quaternion.Euler(0, 18, 0), Graphite);
-            g.Plate(new Vector3(.20f, .16f, -.04f), new Vector2(.19f, .23f), .025f, 6, Quaternion.Euler(12, 18, 9), Corrosion);
-            for (int i = 0; i < 7; i++)
+            g.CurvedPlate(new Vector3(.20f, .16f, -.04f), new Vector2(.19f, .23f), .025f, .055f, Quaternion.Euler(12, 18, 9), Corrosion);
+            g.Tube(new[] { new Vector3(-.12f, .05f, 0), new Vector3(.03f, .09f, .02f), new Vector3(.16f, .10f, .06f) },
+                new[] { .055f, .045f, .025f }, MetalLight, 8);
+            for (int i = 0; i < 8; i++)
             {
-                float angle = i * Mathf.PI * 2 / 7;
+                float angle = i * Mathf.PI * 2 / 8;
                 g.Tube(new[] { new Vector3(Mathf.Cos(angle) * .29f, .03f, Mathf.Sin(angle) * .25f),
                     new Vector3(Mathf.Cos(angle) * .29f + .035f, .03f, Mathf.Sin(angle) * .25f) }, new[] { .028f, .028f }, MetalLight, 6);
             }
-            for (int i = 0; i < 5; i++)
-                g.Shard(new Vector3(g.Range(-.32f, .32f), .015f, g.Range(-.28f, .28f)), g.Range(.04f, .075f), Metal);
+            for (int i = 0; i < 7; i++)
+                g.CurvedPlate(new Vector3(g.Range(-.30f, .30f), .015f, g.Range(-.26f, .26f)), new Vector2(.075f, .06f), .018f,
+                    g.Range(-.015f, .025f), Quaternion.Euler(0, g.Range(0, 360), 0), Metal);
         }
 
         static void StructuralDebris(MeshBuilder g)
         {
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 6; i++)
             {
-                var a = new Vector3(-.30f + i * .13f, .035f, -.25f + i * .10f);
-                var b = a + new Vector3(.26f, .08f + i * .02f, .16f);
-                g.Tube(new[] { a, b }, new[] { .035f, .028f }, i % 2 == 0 ? Metal : Corrosion, 5);
+                var a = new Vector3(-.30f + i * .10f, .03f, -.25f + i * .075f);
+                var b = a + new Vector3(.23f, .07f + i * .012f, .15f);
+                g.Tube(new[] { a, (a + b) * .5f + new Vector3(.025f, .02f, -.015f), b }, new[] { .035f, .030f, .022f },
+                    i % 2 == 0 ? Metal : Corrosion, 5);
             }
-            for (int i = 0; i < 5; i++)
-                g.Box(new Vector3(g.Range(-.25f, .25f), .035f + i * .012f, g.Range(-.22f, .22f)),
-                    new Vector3(.28f, .035f, .055f), Quaternion.Euler(g.Range(-9, 9), g.Range(0, 360), g.Range(-8, 8)), Metal);
+            for (int i = 0; i < 7; i++)
+                g.CurvedPlate(new Vector3(g.Range(-.25f, .25f), .025f + i * .008f, g.Range(-.22f, .22f)),
+                    new Vector2(.20f, .065f), .025f, g.Range(.02f, .06f), Quaternion.Euler(g.Range(-9, 9), g.Range(0, 360), g.Range(-8, 8)), Metal);
             for (int i = 0; i < 12; i++)
-                g.Shard(new Vector3(g.Range(-.35f, .35f), .012f, g.Range(-.30f, .30f)), g.Range(.035f, .075f), MetalLight);
-            g.Plate(new Vector3(.23f, .04f, -.20f), new Vector2(.18f, .12f), .025f, 5, Quaternion.Euler(12, 32, 7), Graphite);
+                g.Shard(new Vector3(g.Range(-.34f, .34f), .012f, g.Range(-.30f, .30f)), g.Range(.025f, .065f), MetalLight);
+            for (int i = 0; i < 4; i++)
+                g.Box(new Vector3(-.20f + i * .12f, .035f, .18f), new Vector3(.06f, .035f, .08f), Quaternion.Euler(0, i * 29, 0), Graphite);
         }
 
         sealed class MeshBuilder
@@ -586,6 +640,70 @@ namespace Raid.Editor
                 Face(a, b, c, colour); Face(a, c, d, colour * .72f); Face(b, d, c, colour * .88f); Face(a, d, b, colour * .64f);
             }
 
+            public void CurvedPlate(Vector3 centre, Vector2 size, float thickness, float bend, Quaternion rotation, Color colour)
+            {
+                const int width = 4, depth = 3;
+                var top = new Vector3[width, depth];
+                var bottom = new Vector3[width, depth];
+                for (int x = 0; x < width; x++)
+                for (int z = 0; z < depth; z++)
+                {
+                    float u = x / (float)(width - 1) - .5f, v = z / (float)(depth - 1) - .5f;
+                    float edge = x == 0 || x == width - 1 || z == 0 || z == depth - 1 ? Range(-.035f, .035f) : 0;
+                    var local = new Vector3(u * size.x + edge, bend * (u * u * 1.8f + v * .35f) + Range(-.006f, .006f), v * size.y + edge * .6f);
+                    top[x, z] = centre + rotation * (local + Vector3.up * thickness * .5f);
+                    bottom[x, z] = centre + rotation * (local - Vector3.up * thickness * .5f);
+                }
+                for (int x = 0; x < width; x++)
+                for (int z = 0; z < depth; z++)
+                {
+                    if (x > 0 && z > 0)
+                    {
+                        Quad(bottom[x - 1, z - 1], bottom[x, z - 1], bottom[x, z], bottom[x - 1, z], colour * .68f);
+                        Quad(top[x - 1, z - 1], top[x - 1, z], top[x, z], top[x, z - 1], colour);
+                    }
+                    if (x > 0 && (z == 0 || z == depth - 1))
+                        Quad(bottom[x - 1, z], top[x - 1, z], top[x, z], bottom[x, z], colour * .82f);
+                    if (z > 0 && (x == 0 || x == width - 1))
+                        Quad(bottom[x, z - 1], top[x, z - 1], top[x, z], bottom[x, z], colour * .78f);
+                }
+            }
+
+            public void Claw(Vector3 root, float yaw, Color outer, Color inner)
+            {
+                var rotation = Quaternion.Euler(0, yaw * Mathf.Rad2Deg, 0);
+                Vector3 Point(float x, float y, float z) => root + rotation * new Vector3(x, y, z);
+                Tube(new[] { Point(0, 0, 0), Point(-.08f, .035f, -.10f), Point(-.02f, .06f, -.19f) },
+                    new[] { .06f, .048f, .034f }, outer, 8, true);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Tube(new[] { Point(-.02f, .06f, -.19f), Point(side * .07f, .07f, -.27f), Point(side * .055f, .045f, -.36f) },
+                        new[] { .037f, .024f, .007f }, outer, 7);
+                    Tube(new[] { Point(side * .035f, .045f, -.20f), Point(side * .035f, .03f, -.29f) },
+                        new[] { .018f, .008f }, inner, 6, true);
+                }
+                for (int i = 0; i < 3; i++)
+                    CurvedPlate(Point(-.07f + i * .035f, .045f + i * .01f, -.08f - i * .04f), new Vector2(.07f, .06f), .012f,
+                        .02f, rotation, outer);
+            }
+
+            public void PorousGrowth(Vector3 root, Vector3 radii, Color colour)
+            {
+                Ellipsoid(root + Vector3.up * radii.y * .55f, radii, Quaternion.Euler(4, 19, -7), colour, 8, 5);
+                for (int i = 0; i < 4; i++)
+                {
+                    float angle = i * Mathf.PI * 2 / 4;
+                    var at = root + new Vector3(Mathf.Cos(angle) * radii.x * .72f, radii.y * .8f, Mathf.Sin(angle) * radii.z * .72f);
+                    Tube(new[] { at, at + Vector3.up * (radii.y * .55f) }, new[] { radii.x * .17f, radii.x * .12f }, colour * .55f, 5, true);
+                }
+                for (int i = 0; i < 3; i++)
+                {
+                    var at = root + new Vector3(Range(-radii.x, radii.x), radii.y * .45f, Range(-radii.z, radii.z));
+                    Tube(new[] { at, at + new Vector3(Range(-.06f, .06f), radii.y * .65f, Range(-.05f, .05f)) },
+                        new[] { radii.x * .12f, radii.x * .05f }, colour * 1.08f, 6);
+                }
+            }
+
             public void Gear(Vector3 centre, float radius, float hole, int teeth, Color colour)
             {
                 for (int i = 0; i < teeth; i++)
@@ -623,6 +741,106 @@ namespace Raid.Editor
                 mesh.RecalculateBounds();
                 return mesh;
             }
+        }
+
+        static void AuthorCollectionVfx()
+        {
+            EnsureFolder(Root + "/VFX");
+            const int side = 128;
+            var texture = new Texture2D(side, side, TextureFormat.RGBA32, true);
+            var random = new System.Random(7719);
+            var pixels = new Color[side * side];
+            float noise = random.Next(1000) * .001f;
+            for (int y = 0; y < side; y++)
+            for (int x = 0; x < side; x++)
+            {
+                float nx = (x + .5f) / side * 2 - 1, ny = (y + .5f) / side * 2 - 1;
+                float radius = Mathf.Sqrt(nx * nx + ny * ny);
+                float wisps = Mathf.PerlinNoise(x * .071f + noise, y * .083f - noise) * .24f;
+                float alpha = Mathf.Clamp01((1 - radius + wisps) * 1.25f);
+                alpha = alpha * alpha * (3 - 2 * alpha);
+                pixels[y * side + x] = new Color(1, 1, 1, alpha);
+            }
+            texture.SetPixels(pixels);
+            texture.Apply();
+            string texturePath = Root + "/VFX/Sediment cloud.png";
+            File.WriteAllBytes(texturePath, texture.EncodeToPNG());
+            Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(texturePath, ImportAssetOptions.ForceSynchronousImport);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(texturePath);
+            importer.alphaSource = TextureImporterAlphaSource.FromInput;
+            importer.alphaIsTransparency = true;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.SaveAndReimport();
+
+            string materialPath = Root + "/VFX/Sediment.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+            if (!material)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+                AssetDatabase.CreateAsset(material, materialPath);
+            }
+            material.shader = Shader.Find("Raid/Seabed Sediment");
+            material.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+            material.renderQueue = 3000;
+
+            var root = new GameObject("CollectVFX");
+            ConfigureVfxSystem(root.AddComponent<ParticleSystem>(), material, false);
+            var sediment = new GameObject("Sediment", typeof(ParticleSystem));
+            sediment.transform.SetParent(root.transform, false);
+            ConfigureVfxSystem(sediment.GetComponent<ParticleSystem>(), material, true);
+            PrefabUtility.SaveAsPrefabAsset(root, ResourceRoot + "/CollectVFX.prefab");
+            Object.DestroyImmediate(root);
+            EditorUtility.SetDirty(material);
+        }
+
+        static void ConfigureVfxSystem(ParticleSystem system, Material material, bool sediment)
+        {
+            var main = system.main;
+            main.duration = .8f;
+            main.loop = false;
+            main.playOnAwake = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = sediment ? new ParticleSystem.MinMaxCurve(.25f, .5f) : new ParticleSystem.MinMaxCurve(.35f, .65f);
+            main.startSpeed = sediment ? new ParticleSystem.MinMaxCurve(.55f, 1.15f) : new ParticleSystem.MinMaxCurve(.4f, .9f);
+            main.startSize = sediment ? new ParticleSystem.MinMaxCurve(.012f, .028f) : new ParticleSystem.MinMaxCurve(.12f, .22f);
+            main.startColor = Color.white;
+            main.maxParticles = 32;
+            var emission = system.emission;
+            emission.enabled = true;
+            emission.rateOverTime = 0;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0, (short)(sediment ? 14 : 8)) });
+            var shape = system.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = sediment ? .14f : .07f;
+            var velocity = system.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.space = ParticleSystemSimulationSpace.World;
+            velocity.x = new ParticleSystem.MinMaxCurve(-.06f, .06f);
+            velocity.y = new ParticleSystem.MinMaxCurve(sediment ? -.05f : .08f, sediment ? .12f : .28f);
+            velocity.z = new ParticleSystem.MinMaxCurve(-.06f, .06f);
+            var drag = system.limitVelocityOverLifetime;
+            drag.enabled = true;
+            drag.limit = sediment ? .25f : .45f;
+            drag.dampen = .6f;
+            var colours = system.colorOverLifetime;
+            colours.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+                new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, .08f), new GradientAlphaKey(0, 1) });
+            colours.color = gradient;
+            var size = system.sizeOverLifetime;
+            size.enabled = true;
+            size.size = sediment ? new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, .7f), new Keyframe(1, 0))) :
+                new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, .45f), new Keyframe(.25f, 1.15f), new Keyframe(1, 2.35f)));
+            var rotation = system.rotationOverLifetime;
+            rotation.enabled = true;
+            rotation.z = new ParticleSystem.MinMaxCurve(-1.4f, 1.4f);
+            var renderer = system.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.sharedMaterial = material;
+            renderer.sortMode = ParticleSystemSortMode.OldestInFront;
         }
 
         static void AuthorAudio()

@@ -128,7 +128,7 @@ namespace Raid
             bool inRange = (eye - InteractionPoint).sqrMagnitude <= (range + .35f) * (range + .35f);
             bool hitPile = Physics.Raycast(eye, diver.AimDirection, out var hit, range, mask, QueryTriggerInteraction.Ignore) &&
                 hit.collider.GetComponentInParent<SeabedSalvageActor>() == this;
-#if UNITY_EDITOR
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (!inRange || !hitPile)
                 Debug.Log($"[WORLD-01 QA] server reject id={StableId} range={inRange} hit={hitPile} eye={eye} target={InteractionPoint} " +
                     $"aim={diver.AimDirection} hitName={(hit.collider ? hit.collider.name : "none")} hitDistance={hit.distance}");
