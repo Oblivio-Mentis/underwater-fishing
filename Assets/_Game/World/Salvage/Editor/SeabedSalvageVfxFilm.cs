@@ -115,11 +115,13 @@ namespace Raid.Editor
             for (int i = 0; i < 8; i++)
             {
                 var direction = Quaternion.Euler(0, i * 45f, 0) * Vector3.forward;
-                diver.Teleport(target + direction * 1.45f + Vector3.up * .72f);
+                diver.Teleport(target + direction * 1.05f + Vector3.up * .55f);
                 diver.QaAimAt(target);
                 for (int frame = 0; frame < 3; frame++)
                     await Awaitable.NextFrameAsync(Application.exitCancellationToken);
-                if (SeabedSalvageActor.TryAim(diver, diver.GetComponentInChildren<Camera>(), out var aimed) && aimed == actor) return;
+                diver.QaAimAt(target);
+                if (SeabedSalvageActor.TryAim(diver, diver.GetComponentInChildren<Camera>(), out var aimed)
+                    && aimed == actor && actor.ServerCanCollect(diver)) return;
             }
             throw new InvalidOperationException("No VFX viewpoint for " + actor.StableId);
         }
