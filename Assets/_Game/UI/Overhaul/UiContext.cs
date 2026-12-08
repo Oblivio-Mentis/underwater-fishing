@@ -36,6 +36,7 @@ namespace Raid.UI
         internal bool RescueVisible { get; private set; }
         internal Vector3 FishContact { get; private set; }
         internal Vector3 LootContact { get; private set; }
+        internal Vector3 SalvageContact { get; private set; }
         public UiInteraction Interaction {get;private set;}
         float nextRoster;
         public void Refresh()
@@ -48,6 +49,11 @@ namespace Raid.UI
                 Loot.Clear();Loot.AddRange(Object.FindObjectsByType<LootActor>());
             }
             Player=Players.FirstOrDefault(p=>p.IsOwner);Harpoon=Player==null?null:Player.GetComponent<HarpoonTool>();Rescue=Player==null?null:Player.GetComponent<RescueTool>();
+            RefreshInteraction();
+        }
+
+        internal void RefreshInteraction()
+        {
             RescueTarget=null;AssistTarget=null;AimedLoot=null;AimedSalvage=null;AimedFish=null;AimedConsole=null;AimedDrop=default;Interaction=UiInteraction.None;
             if(!Connected)return;
             float range=2.5f;
@@ -71,8 +77,8 @@ namespace Raid.UI
             if(camera!=null && Physics.Raycast(camera.transform.position,camera.transform.forward,out hit,Harpoon.tuning.maxRange,Harpoon.tuning.hitMask,QueryTriggerInteraction.Ignore))
             {
                 AimedLoot=hit.collider.GetComponentInParent<LootActor>();AimedFish=hit.collider.GetComponentInParent<FishActor>();
-                AimedSalvage=hit.collider.GetComponentInParent<SeabedSalvageActor>();
-                if(AimedSalvage && SeabedSalvageActor.TryAim(Player,camera,out _)){Interaction=UiInteraction.SeabedSalvage;return;}
+                AimedSalvage=SeabedSalvageActor.ResolveAim(Player,hit);
+                if(AimedSalvage){SalvageContact=hit.point;Interaction=UiInteraction.SeabedSalvage;return;}
                 if(AimedFish)FishContact=AimedFish.transform.InverseTransformPoint(hit.point);
                 if(AimedLoot)LootContact=AimedLoot.transform.InverseTransformPoint(hit.point);
                 if(hit.distance<=3 && AimedLoot?.CanPickUp(Harpoon)==true){Interaction=UiInteraction.Loot;return;}

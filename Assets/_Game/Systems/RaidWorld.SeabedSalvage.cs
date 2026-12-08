@@ -222,14 +222,22 @@ namespace Raid
             Destroy(actor.gameObject);
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal void RequestSeabedSalvageCollection(string stableId)
+        {
+            var contact = seabedSalvage.TryGetValue(stableId, out var actor) && actor ? actor.InteractionPoint : default;
+            RequestSeabedSalvageCollection(stableId, contact);
+        }
+#endif
+
         [ServerRpc(RequireOwnership = false)]
-        internal void RequestSeabedSalvageCollection(string stableId, NetworkConnection sender = null)
+        internal void RequestSeabedSalvageCollection(string stableId, Vector3 contact, NetworkConnection sender = null)
         {
             if (string.IsNullOrEmpty(stableId) || !seabedSalvage.TryGetValue(stableId, out var actor)) return;
-            CollectSeabedSalvage(actor, sender);
+            CollectSeabedSalvage(actor, contact, sender);
         }
 
-        internal void CollectSeabedSalvage(SeabedSalvageActor actor, NetworkConnection sender)
+        void CollectSeabedSalvage(SeabedSalvageActor actor, Vector3 contact, NetworkConnection sender)
         {
             if (!IsServerInitialized || team == null || sender?.IsAuthenticated != true || !actor ||
                 sender.FirstObject == null || pendingDepth != 1 || CurrentDepth != 1 || transitionRemaining > 0) return;
@@ -246,7 +254,7 @@ namespace Raid
                 return;
             }
             var diver = sender.FirstObject.GetComponent<DiverMotor>();
-            if (!actor.ServerCanCollect(diver)) return;
+            if (!actor.ServerCanCollect(diver, contact)) return;
             var tuning = SeabedSalvageActor.Definition.tuning;
             int stream = ReefRandom.Combine(9137, StableSeabedSlotHash(slot.slotId), slot.generation);
             float delay = tuning.respawnEnabled ? new ReefRandom(worldSeed.Value, stream).Range(

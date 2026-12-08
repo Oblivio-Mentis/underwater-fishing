@@ -153,7 +153,7 @@ namespace Raid
         void PickupServer(long id)
         {
             var world = RaidWorld.Instance;
-            if (!MayHandleItems || !world.TryAimDrop(Motor, out var item) || item.id != id) return;
+            if (!MayHandleItems || !world.TryAimDropOnServer(Motor, out var item) || item.id != id) return;
             if(item.kind==DroppedKind.Invention)
             {
                 int pocket=world.TakeLooseInvention(this,item);
