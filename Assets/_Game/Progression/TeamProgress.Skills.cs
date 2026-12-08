@@ -200,6 +200,8 @@ namespace Raid
             projection.ongoingDefense=null;
             projection.rigs=rigs.ConvertAll(r=>r.PublicCopy());
             projection.goshaDen=new List<GoshaJunkKind>(goshaDen);
+            projection.collectedSeabedSalvage=new List<string>(collectedSeabedSalvage);
+            projection.seabedSalvageSlots=new List<SeabedSalvageSlotState>();
             projection.tank=tank.ConvertAll(item=>item.PublicCopy());
             projection.cargo=cargo.ConvertAll(item=>item.PublicCopy());
             projection.reservoirSelection=reservoirSelection.ConvertAll(item=>new ReservoirSpeciesSelection{species=item.species,count=item.count});

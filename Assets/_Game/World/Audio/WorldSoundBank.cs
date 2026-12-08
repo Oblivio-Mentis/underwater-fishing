@@ -14,7 +14,8 @@ namespace Raid
         FishCaught, FishFlee, LineSlack, EelSwim, EelLunge, FeedGulp, FeedEnd,
         LockDoorDrive, LockSwitch, FieldHum, FieldBreak, FieldRestore, StockStolen,
         GoshaStep, GoshaSetDown, GoshaHarvest, NetSpread, NetStrain, CageClose,
-        CageTug, DryCabinBed, Processing, FishDeposit
+        CageTug, DryCabinBed, Processing, FishDeposit,
+        SalvageBiomass, SalvageChitin, SalvageScrap, SalvageElectronics
     }
 
     [CreateAssetMenu(menuName = "RAID/World sound bank")]

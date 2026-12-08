@@ -1,0 +1,14 @@
+seed=424242
+spawned=240
+Biomass=77
+Chitin=45
+Scrap=59
+Electronics=59
+captured Biomass world01.v2:424242:1:world01.v1:424242:1:g:15:1:111:2:0
+captured Chitin world01.v2:424242:1:world01.v1:424242:1:g:6:-4:65:0:0
+captured Scrap world01.v2:424242:1:world01.v1:424242:1:t:-20:120:8:0
+captured Electronics world01.v2:424242:1:world01.v1:424242:1:t:-108:89:22:0
+captured two distribution views
+PASS single credit, duplicate RPC, unchanged catch/feeding, immediate save
+PASS distant collection rejected
+PASS occluded collection rejected

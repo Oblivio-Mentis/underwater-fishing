@@ -5,6 +5,23 @@ namespace Raid
 {
     public sealed partial class DiverMotor
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        Vector3 qaAimPoint;
+        float qaAimUntil;
+        internal void QaAimAt(Vector3 point)
+        {
+            qaAimPoint = point;
+            qaAimUntil = Time.unscaledTime + 5f;
+            var eye = transform.position + Vector3.up * .6f;
+            var direction = point - eye;
+            if (direction.sqrMagnitude < .001f) return;
+            var angles = Quaternion.LookRotation(direction).eulerAngles;
+            _serverYaw = _yaw = Mathf.Repeat(angles.y, 360f);
+            _serverPitch = _pitch = Mathf.Clamp(Mathf.DeltaAngle(0, angles.x), -85f, 85f);
+            _lastInputTime = Time.unscaledTime;
+            if (_camera && IsOwner) _camera.transform.SetPositionAndRotation(eye, Quaternion.Euler(_pitch, _yaw, 0));
+        }
+#endif
         const float FastMovementScale = 4f;
         readonly Collider[] flightOverlaps = new Collider[32];
         Vector3? flightOrigin, lastClearFlightPosition;

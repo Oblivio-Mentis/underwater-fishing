@@ -164,6 +164,16 @@ namespace Raid
                     }
                     progress.schemaVersion = 15;
                 }
+                if (progress.schemaVersion == 15)
+                {
+                    progress.collectedSeabedSalvage = new System.Collections.Generic.List<string>();
+                    progress.schemaVersion = 16;
+                }
+                if (progress.schemaVersion == 16)
+                {
+                    progress.seabedSalvageSlots = new System.Collections.Generic.List<TeamProgress.SeabedSalvageSlotState>();
+                    progress.schemaVersion = 17;
+                }
                 // Unity's inline serialization materializes an absent class as an empty object.
                 if(progress.ongoingDefense is {seed:0,budget:0,appetite:0,spent:0,lost:0} idle &&
                     (idle.inTransit==null || idle.inTransit.Count==0))progress.ongoingDefense=null;

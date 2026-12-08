@@ -119,6 +119,9 @@ namespace Raid.UI
             {
                 case UiInteraction.PetGosha:return new HudHint(Mark.Glove,new(Key.E,"Взять и погладить Гошу")).At(world.PetPromptAnchor(false));
                 case UiInteraction.PickUpBall:return new HudHint(Mark.Ball,new(Key.E,"Поднять мяч")).At(world.PetPromptAnchor(true));
+                case UiInteraction.SeabedSalvage:
+                    return new HudHint(Mark.Glove,new(Key.E,"Собрать "+World.SeabedSalvageDefinition.ResourceName(c.AimedSalvage.Resource)))
+                        .At(c.AimedSalvage.transform,Vector3.up*.18f);
                 case UiInteraction.Loot when !tool.HandsFull:
                     return new HudHint(Mark.Crate,new(Key.E,"Взять обеими руками")).At(c.AimedLoot.transform,c.LootContact);
                 case UiInteraction.Assist:

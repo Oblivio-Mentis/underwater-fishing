@@ -46,7 +46,9 @@ namespace Raid
         void OnWorldSeed(int previous, int next, bool asServer)
         {
             if (asServer || IsServerInitialized || next == 0) return;
+            ClearSeabedSalvageActorsOnly();
             Nereid.ProceduralReef.Active?.RequestBuild(next);
+            RefreshSeabedClientActors();
         }
     }
 }
