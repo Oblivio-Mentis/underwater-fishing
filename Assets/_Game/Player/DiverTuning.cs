@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Raid
 {
@@ -28,7 +29,11 @@ namespace Raid
         [Min(0)] public float onboardHealingPerSecond = 5f;
         public float safeDepth = 35f;
         public float inputTimeout = 0.3f;
-        public float sendInterval = 0.05f;
+        [Header("Network replication")]
+        [Min(1)] public int inputSendRate = 30, movementSnapshotRate = 30;
+        [FormerlySerializedAs("sendInterval"), Min(.02f)]
+        public float gameplayStateSendInterval = .05f;
+        [Header("Survival")]
         public float helplessWindow = 45f;
         public float rescueOxygen = 30f;
         public float rescueSeconds = 3f;
@@ -36,5 +41,9 @@ namespace Raid
         public float stressWarning = 50f;
         public float stressDanger = 85f;
         public float stressOxygenDrain = 6f;
+        [Header("Network interpolation")]
+        [Min(2)] public int snapshotBufferCapacity = 16;
+        [Min(.01f)] public float snapshotInterpolationDelay = .12f;
+        [Range(0, .10f)] public float snapshotExtrapolationLimit = .05f;
     }
 }

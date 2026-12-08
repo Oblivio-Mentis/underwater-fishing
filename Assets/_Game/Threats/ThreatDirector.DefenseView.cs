@@ -284,7 +284,7 @@ namespace Raid
                     var point=attacker.position;
                     if(attacker.urgency==DefenseUrgency.Rescue && visibleAttackers.TryGetValue(attacker.id,out var view) &&
                         view.tongueVictim && view.tongueVictim.OwnerId==attacker.victim)
-                        point=CaptiveChest(view.tongueVictim);
+                        point=view.tongueVictim.PresentedPosition+Vector3.up*.62f;
                     if((primary-point).sqrMagnitude<2.25f)continue;
                     float separation=1f-Vector3.Dot(bearing,(point-center).normalized);
                     float score=(int)attacker.urgency*3f+separation+(trackedFlank==attacker.id?.22f:0);
@@ -548,7 +548,7 @@ namespace Raid
                 {
                     if(!diver || diver.OwnerId!=snapshot.victim || diver.IsDead)continue;
                     var aim=diver.ViewHeading*Vector3.forward;
-                    var eye=CaptiveChest(diver);
+                    var eye=diver.PresentedPosition+Vector3.up*.62f;
                     var snout=ShieldSnout(DefenseSpecies.Remora)*snapshot.scale;
                     if(view.faceVictim!=snapshot.victim)
                     {

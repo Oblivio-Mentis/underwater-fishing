@@ -45,6 +45,7 @@ namespace Raid
         {
             var state = _state.Value;
             if (state.Dead) return;
+            bool relocated = false;
             if (state.FastMovement && !fast) swimVelocity /= FastMovementScale;
             state.FastMovement = fast;
             if (state.Noclip != noclip)
@@ -67,9 +68,10 @@ namespace Raid
                         return;
                     }
                     transform.position = exit;
+                    VisualPoseRevision++;
                     _controller.enabled = true;
-                    state.Position = exit;
                     state.Inside = IsSealedInterior(exit);
+                    relocated = true;
                 }
                 state.Noclip = noclip;
                 _previousPosition = transform.position;
@@ -77,6 +79,7 @@ namespace Raid
                 ResetIndoorMovement();
             }
             _state.Value = state;
+            if (relocated) PublishMovementDiscontinuity();
         }
 
         CollisionFlags MoveSwimmer(Vector3 displacement)

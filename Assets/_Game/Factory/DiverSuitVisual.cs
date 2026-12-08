@@ -3,7 +3,7 @@ using Action = Raid.DiverAvatarRig.Action;
 
 namespace Raid
 {
-    // Observer rig driven solely by the replicated player transform, equipment and accepted actions.
+    // Observer rig driven by the player's presented pose, equipment and accepted actions.
     [DisallowMultipleComponent,DefaultExecutionOrder(260)]
     public sealed partial class DiverSuitVisual : MonoBehaviour
     {
@@ -16,6 +16,7 @@ namespace Raid
         bool weaponBuilt;
         DiverMotor diver;
         HarpoonTool tool;
+        Transform visualRoot;
         Transform body,head,gun,fishAnchor;
         HeldInvention invention;
         Vector3 leftShoulderRest;
@@ -25,7 +26,9 @@ namespace Raid
         long visibleCatchId;
         int shotSequence,useSequence,displaySlot,targetSlot;
         internal bool BallVisible { get; private set; }
-        internal Vector3 BallCenter { get; private set; }
+        Vector3 ballCenter;
+        internal Vector3 WorldBallCenter => visualRoot.TransformPoint(ballCenter);
+        internal Quaternion VisualRotation => visualRoot.rotation;
         internal bool Visible => body!=null && body.gameObject.activeSelf;
         internal Transform RegulatorHead => Visible && avatar ? avatar.head : null;
         internal Transform AssistingGlove => Visible ? arms[1]?.End : null;
@@ -36,6 +39,20 @@ namespace Raid
         Renderer legacyVisor,legacyCapsule;
         DefenseSignal raidSignal;
 
+        struct PhysicsPose
+        {
+            public Vector3 Position;
+            public Quaternion Rotation;
+            public double Time;
+        }
+
+        PhysicsPose previousPose, currentPose;
+        bool hasPose;
+        uint poseRevision;
+        bool InterpolatesHostPose => diver.IsClientInitialized && diver.IsServerInitialized && !diver.IsOwner;
+        internal Transform InterpolatedRoot => isActiveAndEnabled && diver
+            && (diver.HasPresentedMotion || hasPose && InterpolatesHostPose) ? visualRoot : null;
+
         static Vector3 V(float x,float y,float z)=>new Vector3(x,y,z);
 
         public void Initialize(HarpoonPresentation source)
@@ -45,7 +62,9 @@ namespace Raid
             legacyVisor=transform.Find("Visor")?.GetComponent<Renderer>();
             legacyCapsule=transform.Find("Diver body")?.GetComponent<Renderer>();
             if(legacyVisor!=null)legacyVisor.enabled=false;if(legacyCapsule!=null)legacyCapsule.enabled=false;
-            body=DiveOutfit.Pivot(transform,"Expedition suit",Vector3.zero);
+            visualRoot=DiveOutfit.Pivot(transform,"VisualRoot",Vector3.zero);
+            diver.ObserverSuit=this;
+            body=DiveOutfit.Pivot(visualRoot,"Expedition suit",Vector3.zero);
             avatar=Instantiate(diver.crewAppearance,body,false);
             avatar.Prepare();
             diver.ObserverLampLens = avatar.helmetLens;
@@ -78,10 +97,75 @@ namespace Raid
             return limb;
         }
 
+        void CapturePhysicsPose()
+        {
+            if (!diver || !InterpolatesHostPose)
+            {
+                hasPose = false;
+                return;
+            }
+
+            var pose = ReadPhysicsPose();
+            if (!hasPose || poseRevision != diver.VisualPoseRevision)
+                ResetPoseHistory(pose);
+            else
+            {
+                previousPose = currentPose;
+                currentPose = pose;
+            }
+        }
+
+        PhysicsPose ReadPhysicsPose() => new PhysicsPose
+        {
+            Position = transform.position,
+            Rotation = transform.rotation,
+            Time = Time.fixedTimeAsDouble
+        };
+
+        void ResetPoseHistory(PhysicsPose pose)
+        {
+            previousPose = currentPose = pose;
+            poseRevision = diver.VisualPoseRevision;
+            hasPose = true;
+            gait.Reset();
+            EndBlastPose();
+        }
+
+        void PresentRootPose()
+        {
+            if (!InterpolatesHostPose)
+            {
+                hasPose = false;
+                if (diver.UsesRemoteSnapshots && poseRevision != diver.VisualPoseRevision)
+                {
+                    poseRevision = diver.VisualPoseRevision;
+                    gait.Reset();
+                    EndBlastPose();
+                }
+                if (diver.HasPresentedMotion)
+                    visualRoot.SetPositionAndRotation(diver.PresentedPosition, diver.PresentedRotation);
+                else
+                    visualRoot.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                return;
+            }
+
+            // A teleport can occur after the last physics step of this frame.
+            if (!hasPose || poseRevision != diver.VisualPoseRevision)
+                ResetPoseHistory(ReadPhysicsPose());
+
+            double duration = currentPose.Time - previousPose.Time;
+            double renderTime = Time.timeAsDouble - Time.fixedDeltaTime;
+            float alpha = duration > 0 ? Mathf.Clamp01((float)((renderTime - previousPose.Time) / duration)) : 1f;
+            visualRoot.SetPositionAndRotation(
+                Vector3.Lerp(previousPose.Position, currentPose.Position, alpha),
+                Quaternion.Slerp(previousPose.Rotation, currentPose.Rotation, alpha));
+        }
+
         float fall;
         void LateUpdate()
         {
             if(body==null||diver==null||tool==null)return;
+            PresentRootPose();
             // FishNet can reuse the diver object between sessions, and the motor restores the prefab renderers on pool return.
             if(legacyVisor!=null&&legacyVisor.enabled)legacyVisor.enabled=false;
             if(legacyCapsule!=null&&legacyCapsule.enabled)legacyCapsule.enabled=false;
@@ -89,7 +173,7 @@ namespace Raid
             bool visible=diver.IsClientInitialized&&!diver.IsConsumed&&local!=null&&local.Spectating!=diver&&(!diver.IsOwner||local.Spectating!=null);
             if(body.gameObject.activeSelf!=visible)body.gameObject.SetActive(visible);
             float dt=Mathf.Clamp(Time.deltaTime,0,.06f);
-            gait.Advance(diver,Time.deltaTime);
+            gait.Advance(diver,visualRoot,Time.deltaTime);
             if(tool.ShotSequence!=shotSequence){kick=diver.HandsInRaidGrip?0:1;shotSequence=tool.ShotSequence;}
             if(diver.HandsInRaidGrip)kick=0;
             if(diver.InteractionSequence!=useSequence){reach=1;useSequence=diver.InteractionSequence;}
@@ -131,9 +215,10 @@ namespace Raid
             bool cuddling=world?.IsHoldingGosha(diver)==true;
             bool ball=BallVisible=showHeld && !held && !cuddling && world?.HasGoshaBall(diver)==true && tool.HasBallInSlot(displaySlot);
             float wind=shownWind=ball ? displaySlot==tool.ActiveSlot?GoshaBallGrip.Charge(diver):shownWind : 0;
-            var look=diver.ViewHeading;
+            var look=InterpolatesHostPose ? Quaternion.Euler(diver.ViewPitch,visualRoot.eulerAngles.y,0) : diver.ViewHeading;
             float cast=world!=null && ball?GoshaBallGrip.Stroke(world,world.Gosha):0f;
-            BallCenter=transform.InverseTransformPoint(GoshaBallGrip.WorldCenter(diver,look*Vector3.forward,wind,cast))+
+            var ballAt=GoshaBallGrip.WorldCenter(diver,look*Vector3.forward,wind,cast,visualRoot.position);
+            ballCenter=visualRoot.InverseTransformPoint(ballAt)+
                 GoshaBallGrip.Lower(GoshaBallGrip.Stow(draw));
             if(world && lastBallLaunch!=world.Gosha.BallLaunch && world.Gosha.Thrower==diver.OwnerId)throwFollow=GoshaBallGrip.FollowThrough;
             if(world)lastBallLaunch=world.Gosha.BallLaunch;
@@ -166,7 +251,7 @@ namespace Raid
             fall=Mathf.MoveTowards(fall,(RaidWorld.Instance?.GoshaKnocked(diver)??false)?1:0,dt*5.5f);
             body.localRotation=Quaternion.Euler(lean-fall*79,beat*run*4f,fall*13+beat*stride*(1-swimming)*2.5f-gait.Lateral*run*4f);
             body.localPosition=V(0,-fall*.53f+(1-swimming)*Mathf.Abs(beat)*(.025f+.045f*run)*stride+idle*.006f,0);
-            head.localRotation=Quaternion.Euler(Mathf.Clamp(diver.ViewPitch-lean*.68f,-48,46),0,0);
+            head.localRotation=Quaternion.Euler(Mathf.Clamp(diver.PresentedPitch-lean*.68f,-48,46),0,0);
             for(int i=0;i<2;i++)
             {
                 int s=i==0?-1:1;float cycle=s*beat;
@@ -212,15 +297,15 @@ namespace Raid
             }
             else if(ball || cuddling || salvage!=null)
             {
-                var center=ball?BallCenter:salvage!=null?LootActor.ObserverCenter:new Vector3(0,.18f,.48f);
+                var center=ball?ballCenter:salvage!=null?LootActor.ObserverCenter:new Vector3(0,.18f,.48f);
                 for(int i=0;i<2;i++)
                 {
                     int side=i==0?-1:1;
                     var grip=ball?GoshaBallGrip.GloveOffset(side,wind):salvage!=null
                         ?salvage.GloveOffset(side,salvage.transform.lossyScale):new Vector3(side*.19f,-.04f,-.035f);
                     if(cuddling && side>0)grip+=new Vector3(-.075f,.13f,.07f)*(.5f+.5f*Mathf.Sin(Time.time*5.6f));
-                    ReachGrip(arms[i],transform.TransformPoint(center+grip),transform.rotation*Quaternion.Euler(-16,side*24,-side*48),
-                        transform.rotation*new Vector3(side*.8f,-.65f,-.3f));
+                    ReachGrip(arms[i],visualRoot.TransformPoint(center+grip),visualRoot.rotation*Quaternion.Euler(-16,side*24,-side*48),
+                        visualRoot.rotation*new Vector3(side*.8f,-.65f,-.3f));
                 }
             }
             else if(throwFollow>0f)
@@ -228,8 +313,8 @@ namespace Raid
                 float t=1f-throwFollow/GoshaBallGrip.FollowThrough;
                 var rig=diver.firstPersonAppearance;
                 var grip=Vector3.Lerp(rig.ballRelease+rig.ballThrowWrist,rig.restingWrist,Mathf.SmoothStep(0,1,t));
-                ReachGrip(arms[1],diver.transform.position+Vector3.up*.6f+look*grip,look*Quaternion.Euler(rig.ballThrowAngles),
-                    transform.TransformDirection(new Vector3(.55f,-1,-.22f)));
+                ReachGrip(arms[1],visualRoot.position+Vector3.up*.6f+look*grip,look*Quaternion.Euler(rig.ballThrowAngles),
+                    visualRoot.TransformDirection(new Vector3(.55f,-1,-.22f)));
             }
             else if(gun.gameObject.activeSelf && weaponBuilt)
             {
@@ -265,7 +350,7 @@ namespace Raid
                 if(diver.FaceGripPose)
                 {
                     diver.FaceGripWrist(avatar,side,brace,null,out var wrist,out var rotation);
-                    Vector3 grip=diver.transform.position+Vector3.up*.62f+look*wrist;
+                    Vector3 grip=visualRoot.position+Vector3.up*.62f+look*wrist;
                     ReachGrip(arms[i],Vector3.Lerp(arms[i].End.position,grip,amount),
                         Quaternion.Slerp(arms[i].End.rotation,look*rotation,amount),look*V(side*.8f,-.8f,-.32f),true);
                 }
@@ -297,10 +382,10 @@ namespace Raid
 
         void HoldHarpoon(float beat,float idle)
         {
-            var yaw=Quaternion.Euler(0,diver.transform.eulerAngles.y,0);
+            var yaw=Quaternion.Euler(0,visualRoot.eulerAngles.y,0);
             float run=gait.Running*(1-swimming);
             float lowered=GoshaBallGrip.Stow(draw)*32+run*13f;
-            var aim=yaw*Quaternion.Euler(Mathf.Clamp(diver.ViewPitch,-80,80)+lowered-kick*5,run*-16f,run*(8f+beat*3f));
+            var aim=yaw*Quaternion.Euler(Mathf.Clamp(diver.PresentedPitch,-80,80)+lowered-kick*5,run*-16f,run*(8f+beat*3f));
             var shoulders=(arms[0].Upper.position+arms[1].Upper.position)*.5f;
             bool supporting=reach<.015f;
             if (supporting) arms[0].Upper.position+=yaw*(avatar.movingSupportShoulder*stride);
@@ -357,7 +442,7 @@ namespace Raid
         void OnDestroy()
         {
             EndBlastPose();
-            if(body!=null)Destroy(body.gameObject);
+            if(visualRoot!=null)Destroy(visualRoot.gameObject);
             foreach(var mesh in weaponMeshes)if(mesh!=null)Destroy(mesh);
         }
     }

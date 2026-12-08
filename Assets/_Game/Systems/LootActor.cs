@@ -32,6 +32,8 @@ namespace Raid
         private MeshFilter model;
         private Renderer body;
         private Collider shape;
+        Transform carriedVisual;
+        DiverSuitVisual carrierSuit;
         private Vector3 spawn;
         bool inGoshaBerth;
         [SerializeField] bool stationSupply;
@@ -68,6 +70,12 @@ namespace Raid
         private static long NewId()=>BitConverter.ToInt64(Guid.NewGuid().ToByteArray(),0)&long.MaxValue;
 
         public override void OnStartServer() => ResetStock(false);
+
+        public override void OnStopClient()
+        {
+            if(carriedVisual)carriedVisual.gameObject.SetActive(false);
+            carrierSuit=null;
+        }
 
         public void SetDepth(int depth)
         {
@@ -288,7 +296,7 @@ namespace Raid
         {
             if(!IsClientInitialized)return;
             var diver=carrier.Value==null ? null : carrier.Value.GetComponent<DiverMotor>();
-            body.enabled=IsVisible && (diver==null || HarpoonPresentation.ActiveModel?.HasCameraOn(diver)!=true);
+            bool showModel=IsVisible && (diver==null || HarpoonPresentation.ActiveModel?.HasCameraOn(diver)!=true);
             shape.enabled=IsVisible && carrier.Value==null && !goshaCarried.Value;
             if(diver!=null)
             {
@@ -296,6 +304,25 @@ namespace Raid
             }
             else if(!IsServerInitialized)
                 transform.position=Vector3.Lerp(transform.position,position.Value,1-Mathf.Exp(-Time.deltaTime*12));
+
+            Transform pose=null;
+            if(showModel && diver!=null)
+            {
+                if(!carrierSuit || carrierSuit.transform!=diver.transform)
+                    diver.TryGetComponent(out carrierSuit);
+                if(carrierSuit && carrierSuit.Visible)pose=carrierSuit.InterpolatedRoot;
+            }
+            if(pose && !carriedVisual)
+            {
+                // Keep the loot actor's own pose available to gameplay while drawing the carried model.
+                carriedVisual=CopyModel(transform,"Carried salvage presentation");
+                carriedVisual.gameObject.layer=gameObject.layer;
+            }
+            body.enabled=showModel && !pose;
+            if(carriedVisual && carriedVisual.gameObject.activeSelf!=(pose!=null))
+                carriedVisual.gameObject.SetActive(pose!=null);
+            if(pose)
+                carriedVisual.SetPositionAndRotation(pose.TransformPoint(ObserverCenter),pose.rotation);
         }
     }
 }

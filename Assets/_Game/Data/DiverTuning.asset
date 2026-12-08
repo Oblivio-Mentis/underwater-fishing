@@ -27,4 +27,9 @@ MonoBehaviour:
   oxygenRecovery: 20
   safeDepth: 35
   inputTimeout: 0.3
-  sendInterval: 0.05
+  inputSendRate: 30
+  movementSnapshotRate: 30
+  gameplayStateSendInterval: 0.05
+  snapshotBufferCapacity: 16
+  snapshotInterpolationDelay: 0.12
+  snapshotExtrapolationLimit: 0.05

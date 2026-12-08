@@ -18,10 +18,9 @@ namespace Raid
         private float _helplessTime, _trappedTime;
         private DepartureAir departureAir;
 
+        // Reliable gameplay state. Continuous movement is replicated separately.
         public struct DiverState
         {
-            public Vector3 Position;
-            public float Yaw;
             public float Oxygen;
             public float Health, HypoxicSeconds;
             public float AirCapacity, ReserveAir;
@@ -30,8 +29,6 @@ namespace Raid
             public float Stress;
             public bool Inside;
             public bool Trapped;
-            public float Pitch;
-            public Quaternion BodyRotation;
             public bool Dead, Consumed, SwallowedByVessel, Sprinting, MayReturn;
             public bool Noclip, FastMovement;
             public bool Lamp;
@@ -50,7 +47,7 @@ namespace Raid
         private bool _serverSprint, _ownsTuning;
         private Vector3 _previousPosition;
         private float _indoorVerticalVelocity;
-        private bool _serverJumpHeld, _serverJumpQueued, _localJumpQueued, _wasWalking;
+        private bool _serverJumpQueued, _wasWalking;
 
         public float Oxygen => _state.Value.Oxygen;
         public float AirCapacity => _state.Value.AirCapacity > 0 ? _state.Value.AirCapacity : Mathf.Max(1f,tuning.oxygenCapacity*OxygenMultiplier);
@@ -97,10 +94,10 @@ namespace Raid
         public static bool PressureEnabled => false;
         public float PressureStress => PressureEnabled?_state.Value.Stress:0;
         public bool IsInside => _state.Value.Inside;
-        public bool IsWalking => !CheatNoclip && UsesIndoorWalking(_state.Value.Position);
+        public bool IsWalking => !CheatNoclip && UsesIndoorWalking(AuthoritativePosition);
         // Ground contacts are authoritative on the server; remote replicas do not run a CharacterController.
         public bool IsGrounded => NetworkObject!=null && IsServerInitialized && _controller!=null && _controller.enabled && _controller.isGrounded;
-        public float Depth => Mathf.Max(0f, DepthOffset - _state.Value.Position.y);
+        public float Depth => Mathf.Max(0f, DepthOffset - AuthoritativePosition.y);
         public float Health => _state.Value.Health;
         public bool IsHypoxic => !IsDead && _state.Value.HypoxicSeconds>0;
         public float HypoxiaSeverity => IsHypoxic?Mathf.Clamp01(.12f+_state.Value.HypoxicSeconds/20f):0;
@@ -109,8 +106,9 @@ namespace Raid
         // The helmet lamp state every client needs for water and equipment lighting.
         public bool LampOn => _state.Value.Lamp;
         internal Renderer ObserverLampLens { get; set; }
-        public Vector3 HelmetLampOrigin => transform.position + Vector3.up * .6f;
-        public Quaternion ViewRotation => Quaternion.Euler(_state.Value.Pitch, _state.Value.Yaw, 0f);
+        public Vector3 HelmetLampOrigin => PresentedPosition + Vector3.up * .6f;
+        public Quaternion ViewRotation => HasPresentedMotion
+            ? ViewHeading : Quaternion.Euler(AuthoritativePitch, AuthoritativeYaw, 0f);
 
         public void SetLamp(bool on)
         {
@@ -139,12 +137,13 @@ namespace Raid
                 tuning = ScriptableObject.CreateInstance<DiverTuning>();
                 _ownsTuning = true;
             }
-            _state.UpdateSettings(new SyncTypeSettings(Mathf.Max(0.02f, tuning.sendInterval)));
+            _state.UpdateSettings(new SyncTypeSettings(Mathf.Max(0.02f, tuning.gameplayStateSendInterval)));
             raidGripView.OnChange+=RaidGripChanged;
         }
 
         readonly SyncVar<ulong> voiceIdentity = new();
         internal ulong VoiceIdentity => voiceIdentity.Value;
+        internal uint VisualPoseRevision { get; private set; }
 
         public override void OnStartServer()
         {
@@ -158,25 +157,25 @@ namespace Raid
             _controller.enabled = true;
             _previousPosition = transform.position;
             _serverYaw = transform.eulerAngles.y;
+            _serverPitch = _bodyPitch = 0;
             _lastInputTime = float.NegativeInfinity;
             ResetIndoorMovement();
             _wasWalking=UsesIndoorWalking(transform.position);
             _state.Value = new DiverState
             {
-                Position = transform.position,
-                Yaw = _serverYaw,
-                BodyRotation = transform.rotation,
                 Oxygen = tuning.oxygenCapacity,
                 AirCapacity = tuning.oxygenCapacity,
                 Health = 100f,
                 Inside = IsSealedInterior(transform.position),
                 Lamp = true
             };
+            StartServerMovement();
         }
 
         public override void OnStopServer()
         {
             ServerDivers.Remove(this);
+            StopServerMovement();
             RemoveDeathBody();
             _controller.enabled = false;
             _serverInput = Vector3.zero;
@@ -185,6 +184,7 @@ namespace Raid
 
         public override void OnStartClient()
         {
+            VisualPoseRevision++;
             observedHealth = -1;
             audioTravel = 0;
             ClientCrew.Add(this);
@@ -198,16 +198,12 @@ namespace Raid
             }
             RaidHandBlend=0;
             FaceGripPose=false;
-            if (!IsServerInitialized)
-            {
-                transform.SetPositionAndRotation(_state.Value.Position, Quaternion.Euler(0f, _state.Value.Yaw, 0f));
-            }
+            StartClientMovement();
             if (!IsOwner) return;
-            _yaw = _state.Value.Yaw;
-            _pitch = _state.Value.Pitch;
+            _yaw = AuthoritativeYaw;
+            _pitch = AuthoritativePitch;
             SetCameraGrip(0);
             eyeFollowing=false;
-            _localJumpQueued=false;
             var view = new GameObject("Diver Camera", typeof(Camera));
             view.transform.SetParent(transform, false);
             view.transform.localPosition = Vector3.up * 0.6f;
@@ -231,12 +227,12 @@ namespace Raid
 
         public override void OnStopClient()
         {
+            StopClientMovement();
             ClientCrew.Remove(this);
             Spectating=null;
             mouthSubject=null;
             mouthView=null;
             if(deathShade!=null)Destroy(deathShade.transform.parent.gameObject);
-            _localJumpQueued=false;
             if (_camera == null) return;
             _actions?.Disable();
             _actions?.Dispose();
@@ -270,6 +266,7 @@ namespace Raid
 
         private void Update()
         {
+            if (UsesRemoteSnapshots) PresentRemoteMotion();
             if (!IsClientInitialized || !IsOwner || _actions == null) return;
             if (!UI.UiInputGate.Active && _release.WasPressedThisFrame()) SetCursor(false);
             bool pointer = UI.CheatPanel.PointerActive;
@@ -285,12 +282,11 @@ namespace Raid
             if(controlling && _hydro.WasPressedThisFrame())StartHydroDash();
             if(controlling && _scan.WasPressedThisFrame())ScanWater();
             bool walking=!CheatNoclip && UsesIndoorWalking(transform.position);
-            if(!controlling||!walking)_localJumpQueued=false;
-            else if(_rise.WasPressedThisFrame())_localJumpQueued=true;
+            if (walking && controlling && _rise.WasPressedThisFrame() && CanSendMovement)
+                RequestJump(InputEpoch);
             if (Time.unscaledTime < _nextSend) return;
-            _nextSend = Time.unscaledTime + Mathf.Max(0.02f, tuning.sendInterval);
             Vector2 move = controlling ? _move.ReadValue<Vector2>() : Vector2.zero;
-            float vertical = walking ? (controlling&&_localJumpQueued?1f:0f) : controlling ? _rise.ReadValue<float>() - _sink.ReadValue<float>() : 0f;
+            float vertical = !walking && controlling ? _rise.ReadValue<float>() - _sink.ReadValue<float>() : 0f;
             bool sprint = walking && controlling && _sprint.IsPressed();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (!walking && !UI.UiInputGate.Blocked && Time.unscaledTime < qaMoveUntil) move = qaMove;
@@ -306,7 +302,6 @@ namespace Raid
             }
 #endif
             SubmitInput(new Vector3(move.x, vertical, move.y), _yaw, _pitch, sprint);
-            _localJumpQueued=false;
         }
 
         int lastLookFrame=-1;
@@ -348,43 +343,6 @@ namespace Raid
                 Quaternion.Euler(_pitch,_yaw,0));
         }
 
-        [ServerRpc]
-        private void SubmitInput(Vector3 axes, float yaw, float pitch, bool sprint)
-        {
-            if(IsDead)return;
-            if (!Finite(axes.x) || !Finite(axes.y) || !Finite(axes.z) || !Finite(yaw) || !Finite(pitch)) return;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if (IsServerInitialized && Time.unscaledTime < qaAimUntil)
-            {
-                var direction = qaAimPoint - (transform.position + Vector3.up * .6f);
-                if (direction.sqrMagnitude > .001f)
-                {
-                    var angles = Quaternion.LookRotation(direction).eulerAngles;
-                    yaw = Mathf.Repeat(angles.y, 360f);
-                    pitch = Mathf.Clamp(Mathf.DeltaAngle(0, angles.x), -85f, 85f);
-                }
-            }
-#endif
-            if(!CheatNoclip && UsesIndoorWalking(transform.position))
-            {
-                // A jump request must not normalize away forward/strafe speed.
-                Vector2 planar=Vector2.ClampMagnitude(new Vector2(axes.x,axes.z),1);
-                _serverInput=new Vector3(planar.x,Mathf.Clamp(axes.y,-1,1),planar.y);
-                bool jump=axes.y>.5f;
-                if(jump&&!_serverJumpHeld)_serverJumpQueued=true;
-                _serverJumpHeld=jump;
-            }
-            else
-            {
-                _serverInput = Vector3.ClampMagnitude(axes, 1f);
-                _serverJumpQueued=false;_serverJumpHeld=axes.y>.5f;
-            }
-            _serverYaw = Mathf.Repeat(yaw, 360f);
-            _serverPitch = Mathf.Clamp(pitch, -85f, 85f);
-            _serverSprint = sprint;
-            _lastInputTime = Time.unscaledTime;
-        }
-
         private void FixedUpdate()
         {
             if (!IsServerInitialized) return;
@@ -401,12 +359,12 @@ namespace Raid
             {
                 swimVelocity=Vector3.zero;
                 var vessel=Nereid.NereidVessel.Active;
-                if(!_wasWalking){_indoorVerticalVelocity=0;_serverJumpQueued=false;_serverJumpHeld=_serverInput.y>.5f;}
+                if(!_wasWalking){_indoorVerticalVelocity=0;_serverJumpQueued=false;}
                 bool grounded=_controller.isGrounded;
                 if(grounded&&_indoorVerticalVelocity<0)_indoorVerticalVelocity=-2;
-                if(_serverJumpQueued&&active&&!IsHelpless&&!IsTrapped&&grounded)
+                if(_serverJumpQueued&&Time.unscaledTime<jumpExpiresAt&&active&&!IsHelpless&&!IsTrapped&&grounded)
                     _indoorVerticalVelocity=Mathf.Sqrt(2*Mathf.Max(.1f,vessel.indoorGravity)*Mathf.Max(0,vessel.indoorJumpHeight));
-                _serverJumpQueued=false;
+                if (active || Time.unscaledTime >= jumpExpiresAt) _serverJumpQueued=false;
                 _indoorVerticalVelocity-=Mathf.Max(.1f,vessel.indoorGravity)*Time.fixedDeltaTime;
                 Vector3 direction=Quaternion.Euler(0,_serverYaw,0)*new Vector3(axes.x,0,axes.z);
                 float speed=Mathf.Max(0,vessel.indoorWalkSpeed)*equipmentPace*SpeedMultiplier*speedScale*(_serverSprint?Mathf.Max(1,tuning.sprintMultiplier):1);
@@ -488,16 +446,14 @@ namespace Raid
             _wasWalking=walking;
             transform.rotation = Quaternion.Euler(0f, _serverYaw, 0f);
 
-            state.Position = transform.position;
-            state.Yaw = _serverYaw;
-            state.Pitch = _serverPitch;
-            state.BodyRotation=transform.rotation;
-            state.Sprinting=walking && _serverSprint && active && axes.sqrMagnitude>.04f && (state.Position-_previousPosition).sqrMagnitude>.000001f;
-            state.Inside = IsSealedInterior(state.Position);
+            _bodyPitch = _serverPitch;
+            Vector3 position = transform.position;
+            state.Sprinting=walking && _serverSprint && active && axes.sqrMagnitude>.04f && (position-_previousPosition).sqrMagnitude>.000001f;
+            state.Inside = IsSealedInterior(position);
             state.Trapped = IsTrapped;
             TickExpeditionSkills(state.Inside,Time.fixedDeltaTime);
             var lockRoom = Nereid.NereidAirlock.Active;
-            bool wetInLock = !state.Inside && lockRoom != null && world != null && lockRoom.Contains(state.Position);
+            bool wetInLock = !state.Inside && lockRoom != null && world != null && lockRoom.Contains(position);
             float drainSeconds = departureAir.DrainSeconds(Time.fixedDeltaTime, wetInLock,
                 wetInLock ? world.Airlock : default, tuning.airlockBreathingWindow);
             float expeditionRecovery=world?.TeamSkillFactor(SkillLine.DeepVessel)??0;
@@ -508,15 +464,15 @@ namespace Raid
                 0f, state.AirCapacity);
             if(PressureEnabled)
             {
-                float depthExcess = state.Inside ? 0f : Mathf.Max(0f, DepthOffset - state.Position.y - tuning.safeDepth - SafeDepthBonus);
-                float verticalExcess = walking?0:Mathf.Max(0f, Mathf.Abs(state.Position.y - _previousPosition.y) / Time.fixedDeltaTime - verticalLimit - 0.01f);
+                float depthExcess = state.Inside ? 0f : Mathf.Max(0f, DepthOffset - position.y - tuning.safeDepth - SafeDepthBonus);
+                float verticalExcess = walking?0:Mathf.Max(0f, Mathf.Abs(position.y - _previousPosition.y) / Time.fixedDeltaTime - verticalLimit - 0.01f);
                 float stressChange = state.Inside ? -1f : (depthExcess + verticalExcess)*(1-Mathf.Clamp(Personal(SkillLine.ExpeditionSuit),0,.55f));
                 state.Stress = Mathf.Clamp(state.Stress + stressChange * Time.fixedDeltaTime, 0f, 100f);
                 if(!state.Inside && state.Stress>=tuning.stressDanger)
                     state.Oxygen=Mathf.Max(0,state.Oxygen-tuning.stressOxygenDrain*drainSeconds*(1-Mathf.Clamp(Personal(SkillLine.Seal),0,.75f)));
             }
             else state.Stress=0;
-            _previousPosition = state.Position;
+            _previousPosition = position;
             var vesselHere=Nereid.NereidVessel.Active;
             if(vesselHere!=null)
             {
@@ -535,7 +491,7 @@ namespace Raid
                 state.ReserveSpent=usedReserve;
                 state.ReserveCooldown=usedReserve?Mathf.CeilToInt(Mathf.Max(0,reserveReadyAt-Time.time)):0;
                 _state.Value=state;
-                bool swallowed=vesselHere.InsideJaws(state.Position+Vector3.up*.35f);
+                bool swallowed=vesselHere.InsideJaws(position+Vector3.up*.35f);
                 if(swallowed || state.Health<=0f){BeginDeath(swallowed, swallowedByVessel: swallowed);return;}
             }
             else _state.Value=state;
@@ -567,12 +523,16 @@ namespace Raid
         {
             if (!IsServerInitialized || IsDead) return;
             _controller.enabled=false; transform.position=position; _controller.enabled=!CheatNoclip;
+            VisualPoseRevision++;
             if(CheatNoclip)RememberFlightOrigin(position);
             _previousPosition=position;
             swimVelocity=Vector3.zero;blastVelocity=Vector3.zero;dashUntil=0;
             ResetIndoorMovement();_wasWalking=!CheatNoclip && UsesIndoorWalking(position);
             _serverInput=Vector3.zero;_lastInputTime=float.NegativeInfinity;
-            var state=_state.Value; state.Position=position; state.Inside=IsSealedInterior(position); _state.Value=state;
+            var state=_state.Value;
+            state.Inside=IsSealedInterior(position);
+            _state.Value=state;
+            PublishMovementDiscontinuity();
         }
 
         public void DamageOxygen(float amount)
@@ -611,29 +571,24 @@ namespace Raid
         {
             if (!IsClientInitialized) return;
             UpdateRaidHands();
-            if (!IsServerInitialized)
-            {
-                float blend = 1f - Mathf.Exp(-Time.deltaTime / Mathf.Max(0.02f, tuning.sendInterval));
-                transform.position = Vector3.Lerp(transform.position, _state.Value.Position, blend);
-                Quaternion rotation=IsDead?_state.Value.BodyRotation:Quaternion.Euler(0f,_state.Value.Yaw,0f);
-                transform.rotation = Quaternion.Slerp(transform.rotation, rotation, blend);
-            }
+            if (!IsServerInitialized && IsOwner && receivedMovement) AdvanceOwnerMotion();
+            Vector3 position = PresentedPosition;
             float health=Health;
             float loss=observedHealth<0?0:Mathf.Max(0,observedHealth-health);
             if (observedHealth >= 0)
             {
                 var sounds = RaidWorld.Instance?.Sounds;
-                if (IsDead && !audioDead) sounds?.Shot(WorldSound.DiverDeath, transform.position);
-                else if (loss > .05f) sounds?.Shot(WorldSound.DiverHurt, transform.position);
-                float travel = Vector3.Distance(transform.position, audioPosition);
+                if (IsDead && !audioDead) sounds?.Shot(WorldSound.DiverDeath, position);
+                else if (loss > .05f) sounds?.Shot(WorldSound.DiverHurt, position);
+                float travel = Vector3.Distance(position, audioPosition);
                 if (IsHelpless || audioInside != IsInside || travel > 2.8f) audioTravel = 0;
                 else if ((audioTravel += travel) >= (IsInside ? .92f : 2.4f))
                 {
-                    sounds?.Shot(IsInside ? WorldSound.DeckStep : WorldSound.DiverKick, transform.position);
+                    sounds?.Shot(IsInside ? WorldSound.DeckStep : WorldSound.DiverKick, position);
                     audioTravel = 0;
                 }
             }
-            audioPosition=transform.position;audioDead=IsDead;audioInside=IsInside;
+            audioPosition=position;audioDead=IsDead;audioInside=IsInside;
             observedHealth=health;
             if(IsInside)pendingBlood=0;
             else
@@ -641,9 +596,10 @@ namespace Raid
                 pendingBlood+=loss;
                 if(pendingBlood>.15f && Time.time>=nextDamagePlume)
                 {
-                    var side=transform.right*(IsOwner?.36f:.14f);
-                    var source=transform.position+side+transform.forward*.24f+Vector3.up*.32f;
-                    UnderwaterParticles.Blood(source,side+transform.forward*.12f,Mathf.Lerp(.37f,.86f,pendingBlood/13f),impact:pendingBlood>2.5f);
+                    var side=PresentedRotation*Vector3.right*(IsOwner?.36f:.14f);
+                    var forward=PresentedRotation*Vector3.forward;
+                    var source=position+side+forward*.24f+Vector3.up*.32f;
+                    UnderwaterParticles.Blood(source,side+forward*.12f,Mathf.Lerp(.37f,.86f,pendingBlood/13f),impact:pendingBlood>2.5f);
                     pendingBlood=0;
                     nextDamagePlume=Time.time+.43f;
                 }
@@ -669,7 +625,7 @@ namespace Raid
             : Mathf.Abs(p.x) < 6f && p.z > -8f && p.z < 8f && p.y > 0f && p.y < 4f;
         private static bool UsesIndoorWalking(Vector3 p) => Nereid.NereidVessel.Active!=null&&Nereid.NereidVessel.Active.ContainsWalkingDeck(p);
         private void ResetIndoorMovement()
-        {_indoorVerticalVelocity=0;_serverJumpHeld=false;_serverJumpQueued=false;_localJumpQueued=false;_wasWalking=false;}
+        {_indoorVerticalVelocity=0;_serverJumpQueued=false;_wasWalking=false;}
         private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 
         private static void SetCursor(bool captured)

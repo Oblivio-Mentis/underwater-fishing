@@ -32,9 +32,11 @@ namespace Raid
             phase = weight = run = side = Speed = 0;
         }
 
-        public void Advance(DiverMotor actor, float dt)
+        public void Advance(DiverMotor actor, float dt) => Advance(actor, actor.transform, dt);
+
+        public void Advance(DiverMotor actor, Transform pose, float dt)
         {
-            Vector3 position = actor.transform.position;
+            Vector3 position = pose.position;
             Vector3 delta = position - lastPosition;
             lastPosition = position;
             bool onDeck = actor.IsWalking;
@@ -46,8 +48,7 @@ namespace Raid
                 return;
             }
 
-            // A host moves in physics steps, a client receives snapshots. Preserve the
-            // entire distance first, then filter before reading speed on a render frame.
+            // Preserve the entire distance before filtering speed on a render frame.
             float follow = 1f - Mathf.Exp(-dt * 18f);
             sampledVelocity = Vector3.Lerp(sampledVelocity, delta / dt, follow);
             velocity = Vector3.Lerp(velocity, sampledVelocity, follow);
@@ -58,11 +59,11 @@ namespace Raid
             float pace = speed / Mathf.Max(.1f, cruise);
             weight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.025f, .85f, pace));
             run = Mathf.Lerp(run, actor.IsSprinting ? weight : 0f, blend);
-            side = Mathf.Clamp(Vector3.Dot(velocity, actor.transform.right) / Mathf.Max(1f, cruise), -1f, 1f);
+            side = Mathf.Clamp(Vector3.Dot(velocity, pose.right) / Mathf.Max(1f, cruise), -1f, 1f);
 
             // Phase is a full left/right cycle. Swimming uses a longer pull and glide.
             float cycles = Mathf.Lerp(.93f + run * .60f, .51f + run * .17f, water);
-            float forward = Vector3.Dot(velocity, actor.transform.forward);
+            float forward = Vector3.Dot(velocity, pose.forward);
             float direction = onDeck && forward < -speed*.5f ? -1f : 1f;
             phase = Mathf.Repeat(phase + direction*dt*cycles*Mathf.Clamp01(pace), 1f);
             float shift = Mathf.Sin(phase * 2f * Mathf.PI);
