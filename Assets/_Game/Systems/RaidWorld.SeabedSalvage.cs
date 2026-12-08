@@ -221,7 +221,8 @@ namespace Raid
             var diver = sender.FirstObject.GetComponent<DiverMotor>();
             if (!actor.ServerCanCollect(diver)) return;
             var tuning = SeabedSalvageActor.Definition.tuning;
-            float delay = tuning.respawnEnabled ? new ReefRandom(worldSeed.Value, slot.generation + 9137).Range(
+            float delay = tuning.respawnEnabled ? new ReefRandom(worldSeed.Value,
+                ReefRandom.Combine(slot.generation + 9137, SeabedSlotHash(slot.slotId))).Range(
                 tuning.respawnDelayMin, tuning.respawnDelayMax) : -1f;
             var reward = SeabedSalvageDefinition.Reward(actor.Resource);
             if (!team.TryCollectSeabedSalvageSlot(slot, actor.StableId, worldSeed.Value, reward, delay, SaveTransaction, out string reason))
@@ -276,7 +277,7 @@ namespace Raid
                 if (slot.active) continue;
                 slot.respawnRemaining = Mathf.Max(0, slot.respawnRemaining - tuning.respawnCheckInterval);
                 if (slot.respawnRemaining > 0) continue;
-                if (spawned >= tuning.respawnMaxPerTick) break;
+                if (spawned >= tuning.respawnMaxPerTick) continue;
                 if (TryRespawnSeabedSlot(slot)) spawned++;
                 else slot.respawnRemaining = tuning.respawnRetryDelay;
             }
@@ -352,10 +353,19 @@ namespace Raid
                 if (Vector3.Angle(diver.AimDirection, delta) > 70) continue;
                 var tool = diver.GetComponent<HarpoonTool>();
                 int mask = tool && tool.tuning ? tool.tuning.hitMask : Physics.DefaultRaycastLayers;
-                if (!Physics.Linecast(eye, at, out var obstruction, mask, QueryTriggerInteraction.Ignore) ||
-                    obstruction.collider.GetComponentInParent<DiverMotor>() == diver) return false;
+                if (!WorldAcoustics.Obstructed(eye, at, seabedGround, mask)) return false;
             }
             return ReefHabitats.CanArrive(at, tuning.respawnMinPlayerDistance, tuning.respawnVisibilityDistance);
+        }
+
+        static int SeabedSlotHash(string slotId)
+        {
+            unchecked
+            {
+                uint hash = 2166136261;
+                for (int i = 0; i < slotId.Length; i++) hash = (hash ^ slotId[i]) * 16777619;
+                return (int)hash;
+            }
         }
 
         void PlaySeabedSalvageVfx(SeabedSalvageResource resource, Vector3 ground, Quaternion rotation, float scale)

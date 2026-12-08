@@ -19,10 +19,6 @@ namespace Raid
             _serverYaw = _yaw = Mathf.Repeat(angles.y, 360f);
             _serverPitch = _pitch = Mathf.Clamp(Mathf.DeltaAngle(0, angles.x), -85f, 85f);
             _lastInputTime = Time.unscaledTime;
-            var state = _state.Value;
-            state.Yaw = _serverYaw;
-            state.Pitch = _serverPitch;
-            _state.Value = state;
             if (_camera && IsOwner) _camera.transform.SetPositionAndRotation(eye, Quaternion.Euler(_pitch, _yaw, 0));
         }
 #endif
