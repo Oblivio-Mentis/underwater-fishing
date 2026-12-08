@@ -29,7 +29,7 @@ namespace Raid
             if(!IndustryUnlocked(cable,"remote") && cable.operatorId==owner.OwnerId)return;
             var target=ClosestIndustryRig(cable,owner.transform.position,3f,r=>r.kind!="winch" && r.kind!="robot" && r.baitId<0 && !RigAlreadyTowed(r));
             if(target!=null)cable.targetSerial=target.serial;
-            else if(TryAimDrop(owner,out var droppedItem) && droppedItem.kind==DroppedKind.Catch && CloseToPayload(owner.transform.position,droppedItem.position))
+            else if(TryAimDropOnServer(owner,out var droppedItem) && droppedItem.kind==DroppedKind.Catch && CloseToPayload(owner.transform.position,droppedItem.position))
                 {if(team.rigs.Exists(other=>other.towCargo==droppedItem.id))return;cable.towCargo=droppedItem.id;}
             else {if(team.rigs.Exists(other=>other.towDiver==owner.OwnerId))return;cable.towDiver=owner.OwnerId;} // A diver hooks their own harness. Others cannot attach it remotely.
             if(IndustryUnlocked(cable,"remote"))cable.operatorId=owner.OwnerId;

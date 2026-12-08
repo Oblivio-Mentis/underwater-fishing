@@ -166,11 +166,25 @@ namespace Raid
         public bool TryAimDrop(DiverMotor diver, out DroppedItem item)
         {
             item = default;
-            if (diver == null || !diver.TryGetComponent<HarpoonTool>(out var tool)) return false;
+            if (!diver) return false;
+            if (diver.IsOwner && diver.GetComponentInChildren<Camera>() is Camera camera)
+                return TryAimDrop(diver, camera.transform.position, camera.transform.forward, out item);
             var eye = diver.transform.position + Vector3.up * .6f;
-            var aim = diver.AimDirection;
-            if (!IsServerInitialized && diver.IsOwner && diver.GetComponentInChildren<Camera>() is Camera camera)
-                aim = camera.transform.forward;
+            return TryAimDrop(diver, eye, diver.AimDirection, out item);
+        }
+
+        internal bool TryAimDropOnServer(DiverMotor diver, out DroppedItem item)
+        {
+            item = default;
+            if (!IsServerInitialized || !diver) return false;
+            var eye = diver.transform.position + Vector3.up * .6f;
+            return TryAimDrop(diver, eye, diver.AimDirection, out item);
+        }
+
+        bool TryAimDrop(DiverMotor diver, Vector3 eye, Vector3 aim, out DroppedItem item)
+        {
+            item = default;
+            if (!diver.TryGetComponent<HarpoonTool>(out var tool)) return false;
             float best = float.PositiveInfinity;
             DroppedItem closest=default;
             void Consider(DroppedItem candidate)
