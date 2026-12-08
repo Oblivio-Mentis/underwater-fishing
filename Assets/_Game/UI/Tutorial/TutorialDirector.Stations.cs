@@ -273,7 +273,7 @@ namespace Raid.UI
             bool reservoir = ui.Page == UiPage.Terminal && Ctx.SelectedConsole?.kind == ShipConsoleKind.Reservoir;
             var feeding = FirstFeedingHint(reservoir);
             if (feeding.Id != null) return feeding;
-            if (ui.Page == UiPage.SkillTree && !Done("22") && ui.skills.TutorialBranchOpen)
+            if (CanSuggestUpgrade && ui.Page == UiPage.SkillTree && !Done("22") && ui.skills.TutorialBranchOpen)
             {
                 var affordable = ui.skills.TutorialUpgrade(true);
                 if (affordable) return Aim("22.buy","Удерживайте {primary} на карточке выбранного улучшения до заполнения рамки.",affordable.button.transform);
@@ -308,7 +308,7 @@ namespace Raid.UI
 
         TutorialHint AvailableUpgrade()
         {
-            if (!Player.IsInside || Done("22") || World.LocalProgress?.skills == null) return default;
+            if (!CanSuggestUpgrade || !Player.IsInside || Done("22") || World.LocalProgress?.skills == null) return default;
             var view = Ctx.View;
             if (ui.Page is not (UiPage.None or UiPage.SkillTree)) return default;
             foreach (var node in SkillTreeDefinition.All)

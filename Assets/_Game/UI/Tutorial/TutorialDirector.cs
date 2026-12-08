@@ -26,6 +26,7 @@ namespace Raid.UI
         bool? sentOption;
         bool MandatoryCourse => World && World.View != null && World.View.r2Tutorial && !World.View.tutorialFirstAttemptResolved;
         bool MandatoryFeedPipe => World && World.View is { r2Tutorial: true, tutorialFed: true } && !Done("tour.feedpipe");
+        bool CanSuggestUpgrade => !MandatoryCourse && !MandatoryFeedPipe;
         internal bool MandatoryTour => MandatoryCourse && !World.View.tutorialStockReady && !Done("tour.hud");
         readonly System.Collections.Generic.Dictionary<string, (string text, float seconds)> readingProgress = new();
         UiRoot ui;

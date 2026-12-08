@@ -470,8 +470,7 @@ namespace Raid.UI
             cargoHoldSeen=false;
             hud.ShowCargoHold(hud.SpatialCargoHold ? 0 : CargoHoldProgress);
             skills.Animate(Time.unscaledDeltaTime);
-            if(interact && !consumed && !UiInputGate.Blocked && Context.Connected && Page==UiPage.None &&
-               (Context.Interaction==UiInteraction.DroppedItem || Context.World?.AimingAtVendingMachine!=true))Interact();
+            if(interact && !consumed && !UiInputGate.Blocked && Context.Connected && Page==UiPage.None)Interact();
             if(Time.unscaledTime<nextRefresh && CanPresentInteraction &&
                (previousPad!=aimedPad || previousCargo!=CargoButton || previousStation!=PhysicalStation))
                 hud.RefreshPrompt(Context,null);
@@ -765,6 +764,8 @@ namespace Raid.UI
         void Interact()
         {
             if(Context.Player.IsHelpless)return;
+            Context.RefreshInteraction();
+            if(Context.Interaction!=UiInteraction.DroppedItem && Context.World?.AimingAtVendingMachine==true)return;
             switch(Context.Interaction)
             {
                 case UiInteraction.Terminal:
@@ -779,7 +780,7 @@ namespace Raid.UI
                 case UiInteraction.PickUpBall: Context.World.RequestGosha(GoshaAction.PickUp);break;
                 case UiInteraction.DroppedItem: Context.Harpoon.RequestPickup(Context.AimedDrop.id);break;
                 case UiInteraction.Loot: Send(WorldAction.Collect); break;
-                case UiInteraction.SeabedSalvage: Context.AimedSalvage?.RequestCollect(); break;
+                case UiInteraction.SeabedSalvage: Context.AimedSalvage?.RequestCollect(Context.SalvageContact); break;
             }
         }
         public void UseConsole(ShipConsole station)

@@ -253,8 +253,10 @@ namespace Raid
                 PointAtVendingMachine(localDiver,Application.isFocused && Mouse.current?.leftButton.wasPressedThisFrame==true);
             if(!UI.UiInputGate.Active && localDiver!=null && !AimingAtVendingMachine && interact!=null && interact.WasPressedThisFrame())
             {
-                if(SeabedSalvageActor.TryAim(localDiver, localDiver.GetComponentInChildren<Camera>(), out var seabed)) seabed.RequestCollect();
-                else if(TryAimDrop(localDiver, out var item)) localDiver.GetComponent<HarpoonTool>()?.RequestPickup(item.id);
+                localDiver.ApplyLookInputForFrame();
+                if(TryAimDrop(localDiver, out var item)) localDiver.GetComponent<HarpoonTool>()?.RequestPickup(item.id);
+                else if(SeabedSalvageActor.TryAim(localDiver, localDiver.GetComponentInChildren<Camera>(), out var seabed, out var contact))
+                    seabed.RequestCollect(contact);
                 else if(CanUseTerminal)
                 { ToggleTerminal(); }
                 else if(Vector3.Distance(localDiver.transform.position,CargoLoadingPosition)<tuning.interactionRange)
