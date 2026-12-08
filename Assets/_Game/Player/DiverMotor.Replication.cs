@@ -181,6 +181,18 @@ namespace Raid
                 return;
 
             lastServerInputSequence = sequence;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (IsServerInitialized && Time.unscaledTime < qaAimUntil)
+            {
+                var direction = qaAimPoint - (transform.position + Vector3.up * .6f);
+                if (direction.sqrMagnitude > .001f)
+                {
+                    var angles = Quaternion.LookRotation(direction).eulerAngles;
+                    yaw = Mathf.Repeat(angles.y, 360f);
+                    pitch = Mathf.Clamp(Mathf.DeltaAngle(0, angles.x), -85f, 85f);
+                }
+            }
+#endif
             if (!CheatNoclip && UsesIndoorWalking(transform.position))
             {
                 Vector2 planar = Vector2.ClampMagnitude(new Vector2(axes.x, axes.z), 1f);

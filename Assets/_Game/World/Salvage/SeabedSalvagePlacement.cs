@@ -20,19 +20,25 @@ namespace Raid.World
             }
             float scale = candidate.scale;
             var bounds = variant.mesh.bounds;
-            float footprint = Mathf.Max(bounds.extents.x, bounds.extents.z) * scale * .72f;
-            Vector2[] samples =
+            var yaw = Quaternion.Euler(0, candidate.yaw, 0);
+            float footprintX = bounds.extents.x * scale * .72f, footprintZ = bounds.extents.z * scale * .72f;
+            Vector2 right = new((yaw * Vector3.right).x, (yaw * Vector3.right).z);
+            Vector2 forward = new((yaw * Vector3.forward).x, (yaw * Vector3.forward).z);
+            var samples = new System.Collections.Generic.List<Vector2> { candidate.position.XZ() };
+            if (variant.groundContacts != null && variant.groundContacts.Length > 0)
+                foreach (var contact in variant.groundContacts)
+                    samples.Add(candidate.position.XZ() + (yaw * contact * scale).XZ());
+            else
             {
-                candidate.position.XZ(),
-                candidate.position.XZ() + new Vector2(footprint, 0),
-                candidate.position.XZ() + new Vector2(-footprint, 0),
-                candidate.position.XZ() + new Vector2(0, footprint),
-                candidate.position.XZ() + new Vector2(0, -footprint)
-            };
+                samples.Add(candidate.position.XZ() + right * footprintX);
+                samples.Add(candidate.position.XZ() - right * footprintX);
+                samples.Add(candidate.position.XZ() + forward * footprintZ);
+                samples.Add(candidate.position.XZ() - forward * footprintZ);
+            }
             var normal = Vector3.zero;
             float low = float.PositiveInfinity, high = float.NegativeInfinity;
             RaycastHit centre = default;
-            for (int i = 0; i < samples.Length; i++)
+            for (int i = 0; i < samples.Count; i++)
             {
                 float y = reef.Layout.Height(samples[i].x, samples[i].y);
                 Array.Clear(ground, 0, ground.Length);

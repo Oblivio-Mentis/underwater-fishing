@@ -12,7 +12,7 @@ namespace Raid.World
         public int variant;
         public Vector3 position;
         public float yaw, scale, burial;
-        public bool thematic;
+        public bool thematic, grouped;
     }
 
     public struct SeabedSalvagePlacement
@@ -49,25 +49,29 @@ namespace Raid.World
             var anchors = new List<Anchor>();
             var random = new ReefRandom(seed, Stream);
 
-            AddSingles(seed, depth, layout, tuning, singles, anchors, result, ref random);
             AddGroups(seed, depth, layout, tuning, grouped, anchors, result, ref random);
             AddThematic(seed, depth, layout, tuning, thematic, anchors, result, random);
+            AddSingles(seed, depth, layout, tuning, singles, anchors, result, ref random);
+            if (result.Count < tuning.targetCount)
+                AddSingles(seed, depth, layout, tuning, tuning.targetCount - result.Count,
+                    new List<Anchor>(), result, ref random);
             return result;
         }
 
         static void AddSingles(int seed, int depth, ReefLayout layout, SeabedSalvageTuning tuning, int target,
             List<Anchor> anchors, List<SeabedSalvageCandidate> result, ref ReefRandom random)
         {
-            int serial = 0;
+            int serial = 0, produced = 0;
             var local = random;
             ForEachCell(layout, tuning, (cell, at) =>
             {
-                if (result.Count >= target || !Eligible(layout, tuning, at) || !FarFromGroups(anchors, at, tuning)) return;
+                if (produced >= target || !Eligible(layout, tuning, at) || !FarFromGroups(anchors, at, tuning)) return;
                 float density = Density(layout, at, false);
                 if (!local.Chance(density)) return;
                 string id = Id(seed, depth, "s", cell, serial++);
                 anchors.Add(new Anchor { at = at, id = id });
                 result.Add(Make(layout, at, id, false, ref local, tuning));
+                produced++;
             });
             random = local;
         }
@@ -97,7 +101,9 @@ namespace Raid.World
                     foreach (var other in members)
                         if (Vector2.Distance(other.position.XZ(), p) < tuning.groupedPileDistance.x) separated = false;
                     if (!separated) return;
-                    members.Add(Make(layout, p, id + ":" + member, false, ref local, tuning));
+                    var candidate = Make(layout, p, id + ":" + member, false, ref local, tuning);
+                    candidate.grouped = true;
+                    members.Add(candidate);
                 }
                 anchors.Add(new Anchor { at = at, id = id });
                 result.AddRange(members);
@@ -123,7 +129,7 @@ namespace Raid.World
 
             void TrySite(Vector3 centre, float radius, bool station)
             {
-                for (int attempt = 0; attempt < 12; attempt++)
+                for (int attempt = 0; attempt < 32 && produced < target; attempt++)
                 {
                     var at = centre.XZ() + random.InCircle(radius + 7f);
                     if (!Eligible(layout, tuning, at) || !FarFromGroups(anchors, at, tuning)) continue;
@@ -133,7 +139,6 @@ namespace Raid.World
                     candidate.resource = Choose(layout, at, ref random, tuning, station ? 2 : 1);
                     result.Add(candidate);
                     produced++;
-                    return;
                 }
             }
         }

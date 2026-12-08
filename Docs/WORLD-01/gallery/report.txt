@@ -1,0 +1,53 @@
+seed=424242
+spawned=240
+singles=134
+groups=83
+thematic=23
+biomass-1 2m world01.v2:424242:1:world01.v1:424242:1:s:9:-13:7:0
+biomass-1 5m world01.v2:424242:1:world01.v1:424242:1:s:9:-13:7:0
+biomass-1 10m world01.v2:424242:1:world01.v1:424242:1:s:9:-13:7:0
+biomass-2 2m world01.v2:424242:1:world01.v1:424242:1:s:0:4:57:0
+biomass-2 5m world01.v2:424242:1:world01.v1:424242:1:s:0:4:57:0
+biomass-2 10m world01.v2:424242:1:world01.v1:424242:1:s:0:4:57:0
+biomass-3 2m world01.v2:424242:1:world01.v1:424242:1:s:3:-7:21:0
+biomass-3 5m world01.v2:424242:1:world01.v1:424242:1:s:3:-7:21:0
+biomass-3 10m world01.v2:424242:1:world01.v1:424242:1:s:3:-7:21:0
+biomass-4 2m world01.v2:424242:1:world01.v1:424242:1:g:1:-7:40:2:0
+biomass-4 5m world01.v2:424242:1:world01.v1:424242:1:g:1:-7:40:2:0
+biomass-4 10m world01.v2:424242:1:world01.v1:424242:1:g:1:-7:40:2:0
+chitin-1 2m world01.v2:424242:1:world01.v1:424242:1:g:6:-4:65:0:0
+chitin-1 5m world01.v2:424242:1:world01.v1:424242:1:g:6:-4:65:0:0
+chitin-1 10m world01.v2:424242:1:world01.v1:424242:1:g:6:-4:65:0:0
+chitin-2 2m world01.v2:424242:1:world01.v1:424242:1:s:11:-5:29:0
+chitin-2 5m world01.v2:424242:1:world01.v1:424242:1:s:11:-5:29:0
+chitin-2 10m world01.v2:424242:1:world01.v1:424242:1:s:11:-5:29:0
+chitin-3 2m world01.v2:424242:1:world01.v1:424242:1:s:12:-6:26:0
+chitin-3 5m world01.v2:424242:1:world01.v1:424242:1:s:12:-6:26:0
+chitin-3 10m world01.v2:424242:1:world01.v1:424242:1:s:12:-6:26:0
+chitin-4 2m world01.v2:424242:1:world01.v1:424242:1:s:-2:-5:28:0
+chitin-4 5m world01.v2:424242:1:world01.v1:424242:1:s:-2:-5:28:0
+chitin-4 10m world01.v2:424242:1:world01.v1:424242:1:s:-2:-5:28:0
+scrap-1 2m world01.v2:424242:1:world01.v1:424242:1:t:-75:-135:29:0
+scrap-1 5m world01.v2:424242:1:world01.v1:424242:1:t:-75:-135:29:0
+scrap-1 10m world01.v2:424242:1:world01.v1:424242:1:t:-75:-135:29:0
+scrap-2 2m world01.v2:424242:1:world01.v1:424242:1:t:-20:120:8:0
+scrap-2 5m world01.v2:424242:1:world01.v1:424242:1:t:-20:120:8:0
+scrap-2 10m world01.v2:424242:1:world01.v1:424242:1:t:-20:120:8:0
+scrap-3 2m world01.v2:424242:1:world01.v1:424242:1:t:132:-102:56:0
+scrap-3 5m world01.v2:424242:1:world01.v1:424242:1:t:132:-102:56:0
+scrap-3 10m world01.v2:424242:1:world01.v1:424242:1:t:132:-102:56:0
+scrap-4 2m world01.v2:424242:1:world01.v1:424242:1:s:-6:1:114:0
+scrap-4 5m world01.v2:424242:1:world01.v1:424242:1:s:-6:1:114:0
+scrap-4 10m world01.v2:424242:1:world01.v1:424242:1:s:-6:1:114:0
+electronics-1 2m world01.v2:424242:1:world01.v1:424242:1:t:-75:-135:26:0
+electronics-1 5m world01.v2:424242:1:world01.v1:424242:1:t:-75:-135:26:0
+electronics-1 10m world01.v2:424242:1:world01.v1:424242:1:t:-75:-135:26:0
+electronics-2 2m world01.v2:424242:1:world01.v1:424242:1:t:53:-149:67:0
+electronics-2 5m world01.v2:424242:1:world01.v1:424242:1:t:53:-149:67:0
+electronics-2 10m world01.v2:424242:1:world01.v1:424242:1:t:53:-149:67:0
+electronics-3 2m world01.v2:424242:1:world01.v1:424242:1:t:-108:89:22:0
+electronics-3 5m world01.v2:424242:1:world01.v1:424242:1:t:-108:89:22:0
+electronics-3 10m world01.v2:424242:1:world01.v1:424242:1:t:-108:89:22:0
+electronics-4 2m world01.v2:424242:1:world01.v1:424242:1:t:92:179:39:0
+electronics-4 5m world01.v2:424242:1:world01.v1:424242:1:t:92:179:39:0
+electronics-4 10m world01.v2:424242:1:world01.v1:424242:1:t:92:179:39:0

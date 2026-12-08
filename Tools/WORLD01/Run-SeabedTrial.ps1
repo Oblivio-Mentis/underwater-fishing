@@ -18,6 +18,8 @@ function Start-Player([string[]] $Options) {
 function Wait-File([string] $Path, [int] $Seconds, [string] $Description) {
     $deadline = (Get-Date).AddSeconds($Seconds)
     while (!(Test-Path -LiteralPath $Path)) {
+        $failure = Get-ChildItem -LiteralPath $run -Filter '*-error.txt' | Select-Object -First 1
+        if ($failure) { throw (Get-Content -Raw -LiteralPath $failure.FullName) }
         if ((Get-Date) -ge $deadline) { throw "Timed out: $Description" }
         Start-Sleep -Milliseconds 500
     }

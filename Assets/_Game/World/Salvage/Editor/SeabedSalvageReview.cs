@@ -55,7 +55,7 @@ namespace Raid.Editor
                     if (!variant.mesh) throw new InvalidOperationException("Missing mesh " + variant.id);
                     int triangles = variant.mesh.triangles.Length / 3;
                     var size = variant.mesh.bounds.size;
-                    if (triangles < 200 || triangles > 1000) throw new InvalidOperationException(variant.id + " triangles=" + triangles);
+                    if (triangles < 500 || triangles > 1500) throw new InvalidOperationException(variant.id + " triangles=" + triangles);
                     if (size.x < .45f || size.x > .91f || size.z < .40f || size.z > .91f || size.y < .10f || size.y > .55f)
                         throw new InvalidOperationException(variant.id + " invalid bounds " + size);
                     if (variant.mesh.bounds.min.y < 0) throw new InvalidOperationException(variant.id + " has an underground pivot.");
