@@ -3,7 +3,7 @@ using System.Linq;
 using UnityEngine;
 namespace Raid.UI
 {
-    public enum UiInteraction { None, Rescue, Terminal, Cargo, Loot, Assist, Fish, PetGosha, PickUpBall, DroppedItem }
+    public enum UiInteraction { None, Rescue, Terminal, Cargo, Loot, Assist, Fish, PetGosha, PickUpBall, DroppedItem, SeabedSalvage }
     // Reads spawned client state; never mutates TeamProgress or server SyncVars.
     public sealed class UiContext
     {
@@ -30,6 +30,7 @@ namespace Raid.UI
         public DiverMotor RescueTarget {get;private set;}
         public HarpoonTool AssistTarget {get;private set;}
         public LootActor AimedLoot {get;private set;}
+        public SeabedSalvageActor AimedSalvage {get;private set;}
         public FishActor AimedFish {get;private set;}
         public DroppedItem AimedDrop {get;private set;}
         internal bool RescueVisible { get; private set; }
@@ -47,7 +48,7 @@ namespace Raid.UI
                 Loot.Clear();Loot.AddRange(Object.FindObjectsByType<LootActor>());
             }
             Player=Players.FirstOrDefault(p=>p.IsOwner);Harpoon=Player==null?null:Player.GetComponent<HarpoonTool>();Rescue=Player==null?null:Player.GetComponent<RescueTool>();
-            RescueTarget=null;AssistTarget=null;AimedLoot=null;AimedFish=null;AimedConsole=null;AimedDrop=default;Interaction=UiInteraction.None;
+            RescueTarget=null;AssistTarget=null;AimedLoot=null;AimedSalvage=null;AimedFish=null;AimedConsole=null;AimedDrop=default;Interaction=UiInteraction.None;
             if(!Connected)return;
             float range=2.5f;
             foreach(var other in Players)if(other!=Player && other.CanBeRescued)
@@ -70,6 +71,8 @@ namespace Raid.UI
             if(camera!=null && Physics.Raycast(camera.transform.position,camera.transform.forward,out hit,Harpoon.tuning.maxRange,Harpoon.tuning.hitMask,QueryTriggerInteraction.Ignore))
             {
                 AimedLoot=hit.collider.GetComponentInParent<LootActor>();AimedFish=hit.collider.GetComponentInParent<FishActor>();
+                AimedSalvage=hit.collider.GetComponentInParent<SeabedSalvageActor>();
+                if(AimedSalvage && SeabedSalvageActor.TryAim(Player,camera,out _)){Interaction=UiInteraction.SeabedSalvage;return;}
                 if(AimedFish)FishContact=AimedFish.transform.InverseTransformPoint(hit.point);
                 if(AimedLoot)LootContact=AimedLoot.transform.InverseTransformPoint(hit.point);
                 if(hit.distance<=3 && AimedLoot?.CanPickUp(Harpoon)==true){Interaction=UiInteraction.Loot;return;}

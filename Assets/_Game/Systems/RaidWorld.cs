@@ -128,6 +128,7 @@ namespace Raid
             if (startupCampaign != null) team = startupCampaign.Progress;
             else team = LoadImplicitCampaign(out restarted);
             ResetAirlock();
+            StartSeabedSalvage();
             bool seeded=StartWorld();
             pendingDepth=team.expeditionDepth;
             feedingRandom=MarineSpawn.NewStream(271828);
@@ -181,6 +182,8 @@ namespace Raid
         }
         public override void OnStartClient()
         {
+            StartSeabedSalvage();
+            depth.OnChange += OnSeabedDepthChanged;
             Sounds = WorldSoundPool.Create(transform);
             if(Nereid.NereidAirlock.Active!=null)Nereid.NereidAirlock.Active.ApplyDoors(airlock.Value);
             StartDroppedViews();
@@ -192,6 +195,7 @@ namespace Raid
         }
         public override void OnStopServer()
         {
+            StopSeabedSalvage();
             Nereid.ProceduralReef.Active?.CancelBuild();
             ServerManager.OnRemoteConnectionState-=UnbindProfile;
             StopGosha();
@@ -212,7 +216,8 @@ namespace Raid
                 Destroy(Sounds.gameObject);
                 Sounds = null;
             }
-            ClearVendingAim();ClearRackParcelViews();StopTechPresentation();StopCrabViews();StopDroppedViews();HideGosha();snapshot.OnChange-=OnSnapshot; UnwatchWorldSeed(); interact?.Dispose(); interact=null; localDiver=null; LocalProgress=null; TutorialProfileReceived=false;
+            ClearVendingAim();ClearRackParcelViews();StopTechPresentation();StopCrabViews();StopDroppedViews();HideGosha();snapshot.OnChange-=OnSnapshot; depth.OnChange-=OnSeabedDepthChanged; UnwatchWorldSeed(); interact?.Dispose(); interact=null; localDiver=null; LocalProgress=null; TutorialProfileReceived=false;
+            StopSeabedSalvage();
         }
         private void OnSnapshot(string oldValue,string newValue,bool server)
         {
@@ -220,6 +225,7 @@ namespace Raid
             // its earlier serialized value back through the local client callback.
             if ((!server && IsServerInitialized) || string.IsNullOrEmpty(newValue)) return;
             view=JsonUtility.FromJson<TeamProgress>(newValue);
+            ReconcileSeabedSalvage();
             if(rackDisplay)rackDisplay.RefreshLabels(view);
             ApplyLocalTuning();
         }
@@ -245,7 +251,8 @@ namespace Raid
                 PointAtVendingMachine(localDiver,Application.isFocused && Mouse.current?.leftButton.wasPressedThisFrame==true);
             if(!UI.UiInputGate.Active && localDiver!=null && !AimingAtVendingMachine && interact!=null && interact.WasPressedThisFrame())
             {
-                if(TryAimDrop(localDiver, out var item)) localDiver.GetComponent<HarpoonTool>()?.RequestPickup(item.id);
+                if(SeabedSalvageActor.TryAim(localDiver, localDiver.GetComponentInChildren<Camera>(), out var seabed)) seabed.RequestCollect();
+                else if(TryAimDrop(localDiver, out var item)) localDiver.GetComponent<HarpoonTool>()?.RequestPickup(item.id);
                 else if(CanUseTerminal)
                 { ToggleTerminal(); }
                 else if(Vector3.Distance(localDiver.transform.position,CargoLoadingPosition)<tuning.interactionRange)
@@ -505,6 +512,7 @@ namespace Raid
         private bool AllInside() { foreach(var diver in DiverMotor.ServerDivers) if(!diver.IsInside) return false; return true; }
         private void CompleteTravel()
         {
+            if (depth.Value != pendingDepth) ClearSeabedSalvage();
             ResetKrakenBreath();
             ResetCrabs();
             ResetGosha();
@@ -523,6 +531,7 @@ namespace Raid
             foreach(var fish in FishActor.FindObjectsByType<FishActor>()) fish.EnterHabitat(fish.depthTier==pendingDepth);
             ApplyCycleToHabitat();
             LayOutCoastSalvage();
+            RebuildSeabedSalvage();
             foreach(var loot in FindObjectsByType<LootActor>()) loot.SetDepth(pendingDepth);
             if(threats!=null){threats.SetDepth(pendingDepth);threats.ResumeDefense(team.ongoingDefense);}
             publishedDepth.Value=depth.Value;

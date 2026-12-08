@@ -779,6 +779,7 @@ namespace Raid.UI
                 case UiInteraction.PickUpBall: Context.World.RequestGosha(GoshaAction.PickUp);break;
                 case UiInteraction.DroppedItem: Context.Harpoon.RequestPickup(Context.AimedDrop.id);break;
                 case UiInteraction.Loot: Send(WorldAction.Collect); break;
+                case UiInteraction.SeabedSalvage: Context.AimedSalvage?.RequestCollect(); break;
             }
         }
         public void UseConsole(ShipConsole station)

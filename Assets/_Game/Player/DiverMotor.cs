@@ -308,6 +308,22 @@ namespace Raid
 
         internal void ApplyLookInputForFrame()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (IsOwner && Time.unscaledTime < qaAimUntil)
+            {
+                var direction = qaAimPoint - (transform.position + Vector3.up * .6f);
+                if (direction.sqrMagnitude > .001f)
+                {
+                    var angles = Quaternion.LookRotation(direction).eulerAngles;
+                    _yaw = Mathf.Repeat(angles.y, 360f);
+                    _pitch = Mathf.Clamp(Mathf.DeltaAngle(0, angles.x), -85f, 85f);
+                    if (_camera) _camera.transform.SetPositionAndRotation(transform.position + Vector3.up * .6f,
+                        Quaternion.Euler(_pitch, _yaw, 0));
+                    SubmitInput(Vector3.zero, _yaw, _pitch, false);
+                    return;
+                }
+            }
+#endif
             if(lastLookFrame==Time.frameCount || !IsClientInitialized || !IsOwner || IsDead || _look==null ||
                !Application.isFocused || Cursor.lockState!=CursorLockMode.Locked || UI.CheatPanel.PointerActive ||
                UI.UiInputGate.Blocked && !UI.UiInputGate.MonitorLook)return;

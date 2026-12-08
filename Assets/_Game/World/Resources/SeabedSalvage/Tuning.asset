@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c499398c8128bf843ab23024332c2fb0, type: 3}
+  m_Name: Tuning
+  m_EditorClassIdentifier: Raid.Progression::Raid.World.SeabedSalvageTuning
+  targetCount: 80
+  maximumCount: 100
+  cellSize: 20
+  independentGroupDistance: 12
+  groupedPileDistance: {x: 1.8, y: 4}
+  maximumGroupSize: 3
+  singleFraction: 0.6
+  groupedFraction: 0.3
+  maximumCandidatePasses: 6
+  maximumSlope: 30
+  uniformScale: {x: 0.85, y: 1.2}
+  burialDepth: {x: 0.02, y: 0.07}
+  footprintHeightTolerance: 0.24
+  interactionDistance: 2.2
+  cargoClearance: 8
+  hullClearance: 12
+  open:
+    biomass: 30
+    chitin: 30
+    scrap: 25
+    electronics: 15
+  kelp:
+    biomass: 65
+    chitin: 25
+    scrap: 5
+    electronics: 5
+  rock:
+    biomass: 25
+    chitin: 45
+    scrap: 20
+    electronics: 10
+  shells:
+    biomass: 20
+    chitin: 65
+    scrap: 10
+    electronics: 5
+  wreck:
+    biomass: 5
+    chitin: 10
+    scrap: 50
+    electronics: 35
+  station:
+    biomass: 10
+    chitin: 10
+    scrap: 35
+    electronics: 45
