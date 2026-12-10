@@ -59,22 +59,8 @@ namespace Raid
             if(!bowFactory)bowFactory=FindAnyObjectByType<Factory.FactoryVisuals>();
             var mouth=bowFactory && bowFactory.upperJaw?bowFactory.upperJaw.parent:null;
             if(!mouth)return false;
-            var aperture=expeditionLayout?expeditionLayout.chargeAperture:null;
             var outlet=expeditionLayout?expeditionLayout.flameOutlet:null;
-            Quaternion rotation=aperture?aperture.rotation:mouth.rotation;
-            Vector3 entrance=aperture?aperture.position:mouth.TransformPoint(new Vector3(0,-.12f,-.84f));
-            var inverse=Quaternion.Inverse(rotation);
-            Vector3 localStart=inverse*(charge.position-entrance);
-            Vector3 localTravel=inverse*travel;
-            float margin=ThrownChargeRadius*.40f;
-            float width=(expeditionLayout?expeditionLayout.apertureHalfWidth:1.04f)+margin;
-            float height=(expeditionLayout?expeditionLayout.apertureHalfHeight:.49f)+margin;
-            float depth=expeditionLayout?expeditionLayout.apertureDepth:.85f;
-            if(!SweptMouthEntry(localStart,localTravel,width,height,depth,out float fraction))return false;
-            float contactDistance=travel.magnitude*fraction;
-            if(obstacle.collider && obstacle.distance+.008f<contactDistance &&
-                (!obstacle.collider.transform.IsChildOf(mouth) || obstacle.distance+ThrownChargeRadius*1.45f<contactDistance))
-                return false;
+            if (!MouthContact(mouth, charge.position, travel, ThrownChargeRadius, obstacle, out float fraction)) return false;
 
             charge.mode="spent";
             if(!SaveTransaction()){charge.mode="fuse";return false;}
@@ -89,6 +75,24 @@ namespace Raid
                 forward=outlet?outlet.forward:(-mouth.forward-mouth.up*.25f).normalized
             };
             return true;
+        }
+
+        bool MouthContact(Transform mouth, Vector3 start, Vector3 travel, float radius, RaycastHit obstacle, out float fraction)
+        {
+            var aperture = expeditionLayout ? expeditionLayout.chargeAperture : null;
+            Vector3 entrance = aperture ? aperture.position : mouth.TransformPoint(new Vector3(0, -.12f, -.84f));
+            var inverse = Quaternion.Inverse(aperture ? aperture.rotation : mouth.rotation);
+            // The marker has unit world scale. Its enclosing lips scale with the factory.
+            Vector3 scale = mouth.lossyScale;
+            float width = (expeditionLayout ? expeditionLayout.apertureHalfWidth : 1.04f) * Mathf.Abs(scale.x) + radius;
+            float height = (expeditionLayout ? expeditionLayout.apertureHalfHeight : .49f) * Mathf.Abs(scale.y) + radius;
+            float depth = expeditionLayout ? expeditionLayout.apertureDepth : .85f;
+            Vector3 localStart = inverse * (start - entrance), localTravel = inverse * travel;
+            localStart.z /= Mathf.Max(.001f, Mathf.Abs(scale.z));
+            localTravel.z /= Mathf.Max(.001f, Mathf.Abs(scale.z));
+            if (!SweptMouthEntry(localStart, localTravel, width, height, depth, out fraction)) return false;
+            return !obstacle.collider || obstacle.distance + .008f >= travel.magnitude * fraction ||
+                obstacle.collider.transform.IsChildOf(mouth) && obstacle.distance + radius * 2 >= travel.magnitude * fraction;
         }
 
         internal static bool SweptMouthEntry(Vector3 start,Vector3 travel,float halfWidth,float halfHeight,float depth,out float entry)

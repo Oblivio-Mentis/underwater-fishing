@@ -100,7 +100,8 @@ namespace Raid
                 releaseStroke=GoshaBallGrip.FollowThrough;
             if(world!=null)lastLaunch=world.Gosha.BallLaunch;
             releaseStroke=Mathf.Max(0,releaseStroke-dt);
-            releaseStroke=Mathf.Max(releaseStroke,equipment.ChargeFollowThroughUntil-Time.unscaledTime);
+            releaseStroke=Mathf.Max(releaseStroke,Mathf.Max(equipment.ChargeFollowThroughUntil,
+                equipment.FishFollowThroughUntil)-Time.unscaledTime);
             bool cuddling=world?.IsHoldingGosha(actor)==true;
             bool showHeld=struggle<.78f && !actor.IsHelpless;
             bool ball=BallVisible=showHeld && !cuddling && !displayedHeavy && world?.HasGoshaBall(actor)==true && equipment.HasBallInSlot(displaySlot);
@@ -115,7 +116,7 @@ namespace Raid
             string heldKind=!showHeld||ball||cuddling||displayedHeavy||grip||panelPress||releaseStroke>0||inventionStack.count<=0
                 ?null:inventionStack.kind;
             var caught=displayedHeavy ? (equipment.HoldingHeavyCatch ? equipment.HeavySpeciesKey : null) : equipment.CatchSpeciesInSlot(displaySlot);
-            if(!showHeld || ball || cuddling || salvage!=null || heldKind!=null) caught=null;
+            if(!showHeld || releaseStroke>0 || ball || cuddling || salvage!=null || heldKind!=null) caught=null;
             long nextId=caught==null?0:displayedHeavy?equipment.HeldCargoId:equipment.CatchIdInSlot(displaySlot);
             UpdateFish(caught,nextId,equipment.CatchIsDead(displaySlot,displayedHeavy));
             stride.Advance(actor,Time.deltaTime);
@@ -143,7 +144,8 @@ namespace Raid
             }
             gun.localPosition+=captureStow;
             gun.localRotation*=Quaternion.Euler(37*struggle,0,-12*struggle);
-            Vector3 fishPos=new Vector3(displayedHeavy?0:.11f,displayedHeavy?-.245f:-.207f,displayedHeavy?.47f:.39f)+stride.Offset*.55f+lower+captureStow;
+            var fishRest=new Vector3(displayedHeavy?0:.11f,displayedHeavy?-.245f:-.207f,displayedHeavy?.47f:.39f);
+            Vector3 fishPos=Vector3.Lerp(fishRest, avatar.ballWind, equipment.FishWind)+stride.Offset*.55f+lower+captureStow;
             fishAnchor.localPosition=fishPos;
             fishAnchor.localRotation=Quaternion.Euler(-8,displayedHeavy?77:57,displayedHeavy?-8:-19);
             fishAnchor.localScale=Vector3.one*(displayedHeavy?.63f:.29f);
@@ -254,7 +256,7 @@ namespace Raid
             var motion=keyPress||push>0||panelPress?Action.PressPanel:releaseStroke>0?Action.Throw:switchTime>0?Action.SwapEquipment:
                 cuddling?Action.PetGosha:ball?(wind>.01f?Action.WindThrow:Action.HoldBall):
                 heldKind!=null?(chargeWind>.01f?Action.WindThrow:Action.CarryFish):
-                salvage!=null?Action.CarrySalvage:caught!=null?Action.CarryFish:
+                salvage!=null?Action.CarrySalvage:caught!=null?(equipment.WindingFish?Action.WindThrow:Action.CarryFish):
                 shot>0?Action.Shoot:grip?Action.CarrySalvage:ranged && equipment.WindingLine?Action.Reel:ranged?(aim>.1f?Action.Aim:Action.Harpoon):
                 !actor.IsWalking?Action.Swim:stride.Running>.15f?Action.Sprint:
                 stride.Moving?Action.Walk:Action.Idle;

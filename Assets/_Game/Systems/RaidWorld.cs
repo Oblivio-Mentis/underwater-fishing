@@ -47,7 +47,7 @@ namespace Raid
         private TeamProgress team,view;
         private DiverMotor localDiver;
         private InputAction interact;
-        private float nextSnapshot,nextSave,transitionRemaining;
+        private float nextSnapshot,nextSave,transitionRemaining,nextProfileRequest;
         private int pendingDepth;
         private readonly System.Collections.Generic.Dictionary<int,float> commandTimes=new();
         private string savePath;
@@ -96,6 +96,7 @@ namespace Raid
             tutorialGuests.Clear();
             ServerManager.OnRemoteConnectionState+=UnbindProfile;
             catchOwners.Clear();
+            flyingFish.Clear();
             looseFishMotion.Clear();
             blastCatches.Clear();
             defenseLoot.Clear();defenseSpecimen=null;
@@ -191,7 +192,7 @@ namespace Raid
             Sounds = WorldSoundPool.Create(transform);
             if(Nereid.NereidAirlock.Active!=null)Nereid.NereidAirlock.Active.ApplyDoors(airlock.Value);
             StartDroppedViews();
-            WetCargoShoal.Attach(this);
+            if (container) container.gameObject.SetActive(false);
             snapshot.OnChange+=OnSnapshot;
             WatchWorldSeed();
             OnSnapshot("",snapshot.Value,IsServerInitialized);
@@ -220,7 +221,7 @@ namespace Raid
                 Destroy(Sounds.gameObject);
                 Sounds = null;
             }
-            ClearVendingAim();ClearRackParcelViews();StopTechPresentation();StopCrabViews();StopDroppedViews();HideGosha();snapshot.OnChange-=OnSnapshot; depth.OnChange-=OnSeabedDepthChanged; UnwatchWorldSeed(); interact?.Dispose(); interact=null; localDiver=null; LocalProgress=null; TutorialProfileReceived=false;
+            ClearVendingAim();ClearRackParcelViews();StopTechPresentation();StopCrabViews();StopDroppedViews();HideGosha();snapshot.OnChange-=OnSnapshot; depth.OnChange-=OnSeabedDepthChanged; UnwatchWorldSeed(); interact?.Dispose(); interact=null; localDiver=null; LocalProgress=null; TutorialProfileReceived=false; nextProfileRequest=0; view=null;
             if (!IsServerInitialized) StopSeabedSalvage();
             World.SeabedSalvageVfxPool.Stop();
         }
@@ -246,7 +247,11 @@ namespace Raid
             if(localDiver==null && ClientManager.Connection.FirstObject!=null)
             {
                 localDiver=ClientManager.Connection.FirstObject.GetComponent<DiverMotor>();
-                if(localDiver!=null)ConnectProfile();
+            }
+            if (localDiver && !TutorialProfileReceived && Time.unscaledTime >= nextProfileRequest)
+            {
+                nextProfileRequest = Time.unscaledTime + 1f;
+                ConnectProfile();
             }
             ApplyLocalTuning();
             EnsureInventionRack();
@@ -279,6 +284,7 @@ namespace Raid
             SyncCrewPresence(crewProfiles.Count > 0 ? Time.fixedDeltaTime : 0);
             EnsureInventionRack();
             TickRackOrders(Time.fixedDeltaTime);
+            TickThrownFish(Time.fixedDeltaTime);
             TickLooseFish(Time.fixedDeltaTime);
             TickCrabs();
             TickAirlock();

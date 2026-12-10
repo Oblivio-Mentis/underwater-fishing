@@ -126,6 +126,12 @@ namespace Raid.Nereid
             var state=world.IsServerInitialized?world.Team:world.View;
             bool hasRail=authoredRail && authoredRail.Ready;
             if(state==null || world.container==null || (!hasRail && (cargoRail==null || cargoRail.Length<2)))return;
+            if (state.rulesetId == TeamProgress.CurrentRuleset)
+            {
+                if (world.container.gameObject.activeSelf) world.container.gameObject.SetActive(false);
+                if (hoistCable && hoistCable.enabled) hoistCable.enabled = false;
+                return;
+            }
             if(basket==null)
             {
                 basket=CargoBasket.Install(world);

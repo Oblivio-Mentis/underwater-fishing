@@ -17,7 +17,7 @@ namespace Raid
         public string FeedingDebug => feedingDebug;
         public bool IsNight => false;
         internal bool PauseTutorialSeaSpawns => false;
-        internal bool KrakenAngry => (IsServerInitialized ? team : view)?.manualCycle.krakenAngry == true;
+        internal bool KrakenAngry => (team ?? view)?.manualCycle.krakenAngry == true;
         double CycleNetworkTime => BreathClock;
 
         internal float DisplayCycleSeconds(TeamProgress progress)
@@ -129,7 +129,7 @@ namespace Raid
             }
             nextCyclePending = null;
             nextCycleSaveRetry = 0;
-            message.Value = expired.satisfied ? "Начался новый цикл кормления" : "Кракен зол. Цель кормления обновлена.";
+            message.Value = expired.satisfied ? "Начался новый цикл кормления" : "";
             Publish();
         }
 

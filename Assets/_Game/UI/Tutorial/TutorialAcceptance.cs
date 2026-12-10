@@ -47,7 +47,8 @@ namespace Raid.UI
                 play = true;
                 Log("ready owner=" + diver.OwnerId + " players=" + ui.Context.Players.Count);
                 File.WriteAllText(Path.Combine(directory,"ready"), "ok");
-                if (mode=="tut02-r2-fleet") await R2FleetProof();
+                if (mode=="manual-pair") await ManualPairProof();
+                else if (mode=="tut02-r2-fleet") await R2FleetProof();
                 else if (mode=="tut02-r2-line") await GuidedCatchProof();
                 else if (mode=="tut02-r2-haul") await R2HaulCheckpointProof();
                 else if (mode=="tut02-r2") await R2CampaignProof();
@@ -97,6 +98,69 @@ namespace Raid.UI
             float end = Time.realtimeSinceStartup + seconds;
             do { await Awaitable.NextFrameAsync(); } while (Time.realtimeSinceStartup < end);
         }
+        // Run both instances with the same isolated LAN profile to cover the guest regression.
+        async Awaitable ManualPairProof()
+        {
+            string shared = Arg("-tut-shared");
+            Directory.CreateDirectory(shared);
+            await Wait(() => world.TutorialProfileReceived && ui.Context.Players.Count == 2, 90);
+            ui.ShowPage(UiPage.None);
+            await Wait(() => ui.Tutorial.VisibleId == "manual.exit", 20);
+            Check(!world.View.manualCycle.started && !ui.hud.instruments.normalFeeding.gameObject.activeSelf &&
+                !world.container.gameObject.activeInHierarchy, "first departure hint, hidden timer and retired cargo cage");
+            if (!world.IsServerInitialized)
+            {
+                File.WriteAllText(Path.Combine(shared, "client-ready"), "ok");
+                await Wait(() => ui.Tutorial.Done("fish.solo"), 30);
+                ui.Tutorial.EnableHints(false);
+                ui.Tutorial.ResetProgress();
+                await Wait(() => ui.Tutorial.HintsEnabled && !ui.Tutorial.Done("fish.solo") &&
+                    world.LocalProgress.tutorialSteps.Contains("guide.replay") && ui.Tutorial.VisibleId == "manual.exit", 25);
+                Check(true, "client restarted its personal lesson");
+                File.WriteAllText(Path.Combine(shared, "client-reset"), "ok");
+                await Wait(() => world.View.manualCycle.started && ui.Tutorial.VisibleId == "manual.feedingClock", 30);
+                File.WriteAllText(Path.Combine(shared, "client-clock"), "ok");
+                await Wait(() => ui.Tutorial.VisibleId == "manual.missed.1", 45);
+                Check(ui.Tutorial.ReviewHint.Text.Contains("не докормили"), "client reads partial feeding warning");
+                File.WriteAllText(Path.Combine(shared, "client-finished"), "ok");
+                return;
+            }
+            await Wait(() => File.Exists(Path.Combine(shared, "client-ready")), 60);
+            var peer = DiverMotor.ServerDivers.Single(d => d && d != diver);
+            var hostProfile = world.Team.Player(world.ProgressKey(diver));
+            var peerProfile = world.Team.Player(world.ProgressKey(peer));
+            Check(hostProfile != null && peerProfile != null && hostProfile != peerProfile, "separate campaign owners");
+            Check(world.FirstPractice && !world.threats.Reef.Active, "first outing has no reef encounters");
+            world.LearnTutorial(diver, "fish.solo");
+            world.LearnTutorial(peer, "fish.solo");
+            await Wait(() => File.Exists(Path.Combine(shared, "client-reset")), 35);
+            Check(hostProfile.tutorialSteps.Contains("fish.solo") && !peerProfile.tutorialSteps.Contains("fish.solo"),
+                "client reset preserves host lesson");
+            // Arrange a returning diver. The normal server motor records the dry-side return and starts the clock.
+            world.LearnTutorial(diver, TutorialMilestones.Exit);
+            await Wait(() => File.Exists(Path.Combine(shared, "client-clock")), 40);
+            var belt = world.TutorialCatchSink(false, diver.transform.position);
+            var mouth = world.TutorialCatchSink(true, diver.transform.position);
+            Check(belt && mouth && world.Team.manualCycle.requiredFish == 2, "two-player quota and authored receivers");
+            void Launch(long id, Vector3 start, Vector3 velocity)
+            {
+                var loose = new LooseCatch { fish = new CatchItem(id, 2, 0, 1, 1, 1, species:"Lanternfish"),
+                    position=start, depth=world.CurrentDepth, handDropped=true };
+                world.Team.looseCatches.Add(loose);
+                world.ProjectLooseCatch(loose);
+                world.LaunchFish(peer.GetComponent<HarpoonTool>(), id, velocity, Guid.NewGuid().ToString("N"));
+            }
+            Launch(71001, belt.position + Vector3.up, Vector3.down * 4);
+            Launch(71002, mouth.position - mouth.forward * 1.4f, mouth.forward * 9);
+            await Wait(() => world.Team.deliveredIds.Contains(71001) && world.Team.deliveredIds.Contains(71002), 8);
+            Check(peerProfile.tutorialSteps.Contains("guide." + TutorialMilestones.Processed) &&
+                world.Team.manualCycle.fedFish == 1, "physical belt and mouth hits credited to throwing client");
+            world.Team.manualCycle.remainingSeconds = .05f;
+            await Wait(() => File.Exists(Path.Combine(shared, "client-finished")), 45);
+            Check(world.Team.manualCycle.lastQuotaPartiallyFed && world.Team.manualCycle.krakenAngry,
+                "partial team quota increases danger");
+        }
+
         async Awaitable Resume()
         {
             await Delay(3);

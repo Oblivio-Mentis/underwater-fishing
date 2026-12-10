@@ -19,7 +19,6 @@ namespace Raid
         {
             if(state.ConnectionState==FishNet.Transporting.RemoteConnectionState.Stopped)
             {
-                firstCatchProtection.Remove(sender.ClientId);
                 if (team == null) return;
                 ReleaseTechOwner(sender.ClientId);
                 ClearTrainingChoice(sender,TutorialPlayer(sender));
@@ -127,13 +126,13 @@ namespace Raid
                 if(!Guid.TryParseExact(localKey,"N",out var lanId)){StartGuestPockets(sender);return;}
                 key="lan:"+lanId.ToString("N");
             }
-            foreach(var pair in crewProfiles)
-                if(pair.Value==key && pair.Key!=sender && pair.Key.IsActive && pair.Key.FirstObject!=null)
-                {
-                    StartGuestPockets(sender);
-                    SkillReply(sender,false,"Этот профиль уже в экспедиции");
-                    return;
-                }
+            if (sender.TransportIndex != 1)
+            {
+                string installation = key;
+                for (int seat = 2; crewProfiles.ContainsValue(key); seat++)
+                    key = installation + "." + seat;
+            }
+            else if (crewProfiles.ContainsValue(key)) { StartGuestPockets(sender); return; }
             crewProfiles.Add(sender,key);
             var profile = team.RegisterPlayer(key);
             SyncCrewPresence(0);

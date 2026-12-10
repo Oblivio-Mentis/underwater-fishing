@@ -104,7 +104,7 @@ namespace Raid
             heldRevision.Value = CatchOwner.catchRevision;
         }
 
-        bool MoveHeldCatch(int slot, bool heavy, long id, List<CatchItem> destination, bool drop)
+        bool MoveHeldCatch(int slot, bool heavy, long id, List<CatchItem> destination, bool drop, Vector3? launch = null)
         {
             var world = RaidWorld.Instance;
             var owner = CatchOwner;
@@ -112,7 +112,7 @@ namespace Raid
             if (row == null || row.fish.id != id || owner.catchRevision == long.MaxValue) return false;
             int index = owner.carriedCatch.IndexOf(row);
             LooseCatch loose = drop ? new LooseCatch { fish = row.fish, yaw = transform.eulerAngles.y,
-                position = world.PlaceItem(Motor), depth = world.CurrentDepth, handDropped = true } : null;
+                position = launch ?? world.PlaceItem(Motor), depth = world.CurrentDepth, handDropped = true } : null;
             owner.carriedCatch.RemoveAt(index);
             if (drop) world.Team.looseCatches.Add(loose);
             destination?.Add(row.fish);
@@ -198,13 +198,77 @@ namespace Raid
             if (!MayHandleItems || world.View == null || !CatchSource(world.View, out _, out int serial, out _, out bool salvage, true)) return false;
             var camera = Motor.GetComponentInChildren<Camera>();
             if (!camera || !world.FindCatchSink(camera.transform.position, camera.transform.forward, salvage, out target, out anchor)) return false;
-            label = serial > 0 ? "Выгрузить улов" : target == 0 ? "Бросить рыбу" : salvage ? "Сдать материалы" : "Положить рыбу";
+            label = serial > 0 ? "Выгрузить улов" : salvage ? "Сдать материалы" : "Бросить рыбу";
             return true;
+        }
+
+        long windingFish, serverWindingFish;
+        float serverFishWindStart, fishWindStart;
+        internal float FishFollowThroughUntil { get; private set; }
+        internal float FishWind => WindingFish ? Mathf.Clamp01((Time.unscaledTime - fishWindStart) /
+            Mathf.Max(.1f, RaidWorld.Instance.tuning.ballWindSeconds)) : 0f;
+        internal bool WindingFish => windingFish > 0;
+        internal bool CanThrowFish => MayHandleItems && RaidWorld.Instance.View != null &&
+            CatchSource(RaidWorld.Instance.View, out _, out int serial, out _, out bool salvage) && serial == 0 && !salvage;
+
+        [ServerRpc(RequireOwnership=true)]
+        void BeginFishThrow(long id, int slot)
+        {
+            serverWindingFish = 0;
+            if (!MayHandleItems || serverCatchBlocked || ActiveSlot != slot || HeldCargoId != id || id <= 0) return;
+            serverWindingFish = id;
+            serverFishWindStart = Time.time;
+        }
+
+        void UpdateFishThrow(bool allowed)
+        {
+            if (windingFish == 0) return;
+            long id = windingFish;
+            if (!allowed || !CanThrowFish || HeldCargoId != id) { windingFish = 0; return; }
+            if (!_fire.WasReleasedThisFrame() && _fire.IsPressed()) return;
+            windingFish = 0;
+            FishFollowThroughUntil = Time.unscaledTime + GoshaBallGrip.FollowThrough;
+            pendingCatch = Guid.NewGuid().ToString("N");
+            ReleaseFishThrow(id, ActiveSlot, heldRevision.Value, Motor.GetComponentInChildren<Camera>().transform.forward, pendingCatch);
+        }
+
+        [ServerRpc(RequireOwnership=true)]
+        void ReleaseFishThrow(long id, int slot, long revision, Vector3 aim, string request)
+        {
+            string reason = "Бросок отменён";
+            var world = RaidWorld.Instance;
+            var owner = CatchOwner;
+            if (serverWindingFish == id && owner != null && !serverCatchBlocked && MayHandleItems &&
+                ActiveSlot == slot && CatchSource(world.Team, out long selected, out int serial, out long current, out bool salvage) &&
+                selected == id && current == revision && serial == 0 && !salvage &&
+                aim.sqrMagnitude is > .99f and < 1.01f && Vector3.Dot(aim, Motor.AimDirection) > .65f)
+            {
+                float wind = Mathf.Clamp01((Time.time - serverFishWindStart) / Mathf.Max(.1f, world.tuning.ballWindSeconds));
+                Vector3 hand = GoshaBallGrip.WorldCenter(Motor, aim, wind, 1);
+                var eye = Motor.transform.position + Vector3.up * .6f;
+                if (!world.FishThrowClear(Motor, eye, hand)) reason = "Перед рукой препятствие";
+                else if (MoveHeldCatch(slot, HoldingHeavyCatch, id, null, true, hand))
+                {
+                    world.LaunchFish(this, id, aim * Mathf.Lerp(world.tuning.ballShortThrow, world.tuning.ballThrowSpeed, wind) +
+                        Vector3.up * world.tuning.ballThrowLift * Mathf.Lerp(.6f, 1f, wind), request);
+                    Motor.ConfirmInteraction();
+                    reason = null;
+                }
+            }
+            serverWindingFish = 0;
+            CatchReply(Owner, request, reason, slot, 0, false, 0, 0);
         }
 
         bool SubmitDirectCatch()
         {
             if (pendingCatch != null) return true;
+            if (CanThrowFish)
+            {
+                windingFish = HeldCargoId;
+                fishWindStart = Time.unscaledTime;
+                BeginFishThrow(windingFish, ActiveSlot);
+                return true;
+            }
             if (!DirectTarget(out int target, out _, out _)) return false;
             var world = RaidWorld.Instance;
             CatchSource(world.View, out long id, out int serial, out long revision, out _, true);
@@ -228,7 +292,8 @@ namespace Raid
             {
                 var net = serial == 0 ? null : SelectedNet(world.Team);
                 var row = net == null && !salvage ? world.Team.HeldCatch(owner, slot, HoldingHeavyCatch) : null;
-                if (!world.CanSubmitCatch(Motor, aim, ref target, salvage)) reason = "Подойдите ближе";
+                if (row != null) reason = "Бросьте рыбу в приёмник";
+                else if (!world.CanSubmitCatch(Motor, aim, ref target, salvage)) reason = "Подойдите ближе";
                 else if (salvage) reason = world.ProcessHeldSalvage(this, target, id);
                 else if (world.AcceptManualCatch(this, owner, row, net, slot, id, revision, target, cycleId, request, out reason))
                 {

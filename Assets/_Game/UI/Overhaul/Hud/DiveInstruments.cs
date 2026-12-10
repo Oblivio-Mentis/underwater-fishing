@@ -215,7 +215,7 @@ namespace Raid.UI
         {
             var view = context.View;
             bool visible = view != null && context.Tuning != null;
-            Active(normalFeeding, visible);
+            Active(normalFeeding, visible && view.manualCycle.started);
             Active(urgentFeeding, false);
             Active(defense, false);
             Active(stock, visible && tourStock);

@@ -319,6 +319,7 @@ namespace Raid
         public override void OnStopClient()
         {
             chargeSlot=-1;
+            windingFish=0; pendingCatch=null;
             fireNeedsRelease=false;
             _actions?.Dispose();
             _actions = null;
@@ -352,6 +353,7 @@ namespace Raid
             if(!_fire.IsPressed())_primaryConsumedUntilRelease=fireNeedsRelease=false;
             else if(!Motor.CanDrawAfterRaidGrip || Motor.IsHelpless)fireNeedsRelease=true;
             bool primaryPressed=controlling && _fire.WasPressedThisFrame();
+            UpdateFishThrow(gameplay && !UI.UiInputGate.MonitorLook && !UI.CheatPanel.PointerActive);
             bool itemConsumed = pendingCatch != null || primaryPressed && ConsumeCargoPrimaryInput();
             if (!itemConsumed && !UI.UiInputGate.Active && controlling)
                 itemConsumed = HandleInventionPointer(primaryPressed, _fire.WasReleasedThisFrame());

@@ -14,7 +14,6 @@ namespace Raid
         void ResetAirlock()
         {
             airlock.UpdateSettings(new SyncTypeSettings(.06f));
-            firstCatchProtection.Clear();
             airlock.Value=AirlockSnapshot.Dry;
             if(NereidAirlock.Active!=null)NereidAirlock.Active.ApplyDoors(airlock.Value);
         }

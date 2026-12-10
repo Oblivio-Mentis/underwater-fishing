@@ -91,7 +91,7 @@ namespace Raid
         internal void ReleaseCageAnimal(string id, Vector3 point)
         {
             if (!IsServerInitialized || !WorldReady || !reefState.Value.Active || !PredatorClear(point,point+Vector3.up*.1f,0) ||
-                (RaidWorld.Instance && RaidWorld.Instance.PauseTutorialSeaSpawns)) return;
+                (RaidWorld.Instance && (RaidWorld.Instance.CrewOnFirstDive || RaidWorld.Instance.PauseTutorialSeaSpawns))) return;
             var kind = OceanCageSpecies(id);
             if (Nereid.NereidVessel.Active && kind.HasValue)
             {

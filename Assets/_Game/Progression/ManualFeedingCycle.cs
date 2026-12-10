@@ -11,7 +11,7 @@ namespace Raid
         public long cycleId, lastCompletedCycleId, revision;
         public int quotaTier, crewSizeAtStart, requiredFish, fedFish, processedFishThisCycle;
         public double remainingSeconds;
-        public bool started, satisfied, krakenAngry;
+        public bool started, satisfied, krakenAngry, lastQuotaMissed, lastQuotaPartiallyFed;
 
         internal static ManualFeedingCycle New => new()
         {
@@ -32,6 +32,8 @@ namespace Raid
             if (!CanClose) throw new InvalidOperationException("The feeding cycle has not expired.");
             long opportunity = (long)fedFish + processedFishThisCycle + available;
             if (opportunity >= requiredFish && quotaTier < int.MaxValue) quotaTier++;
+            lastQuotaMissed = !satisfied;
+            lastQuotaPartiallyFed = fedFish > 0 && !satisfied;
             krakenAngry = !satisfied;
             lastCompletedCycleId = cycleId;
             cycleId = checked(cycleId + 1);

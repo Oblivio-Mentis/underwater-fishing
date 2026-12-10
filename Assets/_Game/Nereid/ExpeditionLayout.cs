@@ -33,7 +33,7 @@ namespace Raid.Nereid
 
         [Header("Bow creature")]
         public Transform chargeAperture, flameOutlet;
-        [Tooltip("Radius of the projectile entrance in world metres. Marker scale is ignored.")]
+        [Tooltip("Radius of the projectile entrance in mouth-local metres. Marker scale is ignored.")]
         [Min(.01f)] public float apertureHalfWidth=1.04f, apertureHalfHeight=.49f;
         [Min(.16f)] public float apertureDepth=.85f;
 
@@ -41,7 +41,8 @@ namespace Raid.Nereid
         {
             if(!chargeAperture)return;
             var saved=Gizmos.matrix;
-            Gizmos.matrix=Matrix4x4.TRS(chargeAperture.position,chargeAperture.rotation,Vector3.one);
+            var scale = chargeAperture.parent ? chargeAperture.parent.lossyScale : Vector3.one;
+            Gizmos.matrix=Matrix4x4.TRS(chargeAperture.position,chargeAperture.rotation,scale);
             Gizmos.color=new Color(1,.51f,.23f,.9f);
             for(int i=0;i<24;i++)
             {

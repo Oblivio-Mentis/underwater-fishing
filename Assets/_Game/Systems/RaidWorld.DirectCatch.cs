@@ -76,16 +76,17 @@ namespace Raid
         }
 
         internal bool AcceptManualCatch(HarpoonTool tool, PlayerProgress owner, PocketCatch row, TechRig net,
-            int slot, long firstId, long revision, int target, long expectedCycle, string request, out string reason)
+            int slot, long firstId, long revision, int target, long expectedCycle, string request, out string reason, LooseCatch thrown = null)
         {
             RefreshManualCycle();
             reason = "Предмет уже перемещён";
-            var fish = net == null ? row?.fish : target == 0 ? net.contents.Find(ManualFeedingCycle.IsEdible) : net.contents[0];
+            var fish = thrown?.fish ?? (net == null ? row?.fish : target == 0 ? net.contents.Find(ManualFeedingCycle.IsEdible) : net.contents[0]);
             if (fish == null) return false;
             var destination = target == 0 ? CatchDestination.Feed : CatchDestination.Process;
             var before = team.Treasury;
             if (!team.TryAcceptCatchBatch(owner, slot, row?.heavy == true, net, firstId, revision, destination,
-                expectedCycle, request, SaveTransaction, out var earned, out int count, out reason)) return false;
+                expectedCycle, request, SaveTransaction, out var earned, out int count, out reason, thrown)) return false;
+            if (thrown != null) RemoveDropProjection(thrown.fish.id);
             if (destination == CatchDestination.Process)
             {
                 foreach (var binding in crewProfiles)
@@ -97,14 +98,14 @@ namespace Raid
             }
             SendTutorialProfile(tool.Owner, owner);
             Publish();
-            PresentCatchReceipt(team.catchReceipt, tool.OwnerId, target, tool.HandAnchor, fish.species, count,
-                earned, before, team.Treasury, team.manualCycle.satisfied, team.manualCycle.requiredFish);
+            PresentCatchReceipt(team.catchReceipt, tool.OwnerId, target, thrown?.position ?? tool.HandAnchor, fish.species, count,
+                earned, before, team.Treasury, team.manualCycle.satisfied, team.manualCycle.requiredFish, thrown != null);
             return true;
         }
 
         [ObserversRpc]
         void PresentCatchReceipt(long receipt, int operatorId, int target, Vector3 hand, string species, int count,
-            MaterialCost earned, MaterialCost before, MaterialCost after, bool satisfied, int required)
+            MaterialCost earned, MaterialCost before, MaterialCost after, bool satisfied, int required, bool arrived)
         {
             if (receipt <= shownCatchReceipt) return;
             shownCatchReceipt = receipt;
@@ -114,7 +115,12 @@ namespace Raid
             if (!bowFactory) bowFactory = FindAnyObjectByType<Factory.FactoryVisuals>();
             if (!bowFactory) return;
             var aperture = expeditionLayout ? expeditionLayout.chargeAperture : null;
-            bowFactory.PresentHandCatch(target, hand, species, aperture);
+            if (!arrived || target != 0) bowFactory.PresentHandCatch(target, hand, species, aperture, arrived);
+            if (target == 0 && arrived)
+            {
+                FindAnyObjectByType<Nereid.NereidFeedingReaction>()?.ManualMeal(count, satisfied, required);
+                return;
+            }
             if (target == 0) StartCoroutine(PlaySwallowOnArrival(count, satisfied, required));
         }
 

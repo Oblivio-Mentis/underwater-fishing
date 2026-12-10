@@ -440,6 +440,8 @@ namespace Raid
             Vector3 position = transform.position;
             state.Sprinting=walking && _serverSprint && active && axes.sqrMagnitude>.04f && (position-_previousPosition).sqrMagnitude>.000001f;
             state.Inside = IsSealedInterior(position);
+            if (world && state.Inside && chamber && !chamber.Contains(position) && !IsHelpless)
+                world.RecordFirstReturn(this);
             state.Trapped = IsTrapped;
             TickExpeditionSkills(state.Inside,Time.fixedDeltaTime);
             var lockRoom = Nereid.NereidAirlock.Active;
@@ -609,6 +611,9 @@ namespace Raid
             GUI.Label(new Rect(28f, Screen.height - 52f, 400f, 24f), "WASD / Space / Ctrl / Shift   Esc: cursor   RMB: look");
             GUI.Label(new Rect(Screen.width * 0.5f - 5f, Screen.height * 0.5f - 10f, 20f, 20f), "+");
         }
+
+        internal Bounds BodyBounds => _controller.bounds;
+        internal float BodySkin => _controller.skinWidth;
 
         internal static bool IsSealedInterior(Vector3 p) => Nereid.NereidVessel.Active!=null
             ? Nereid.NereidVessel.Active.ContainsSealed(p)

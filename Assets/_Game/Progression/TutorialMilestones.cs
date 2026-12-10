@@ -5,6 +5,7 @@ namespace Raid
     public static class TutorialMilestones
     {
         public const string Exit = "practice.exit";
+        public const string Return = "practice.firstReturn";
         public const string Landing = "practice.landing";
         public const string Processed = "practice.processed";
         public const string Fed = "practice.feed";

@@ -33,7 +33,7 @@ namespace Raid.UI
         string profileId;
         string installationId;
         Camera eye;
-        bool usingSteam, profileSelectedForSession;
+        bool resetPending;
         static readonly Unity.Profiling.ProfilerMarker updateCost = new("RAID.Tutorial.Update");
         TutorialHint desired;
         UiContext Ctx => ui.Context;
@@ -75,7 +75,11 @@ namespace Raid.UI
 
         internal void ResetProgress()
         {
+            profile.SetEnabled(true);
             profile.Clear();
+            resetPending = true;
+            PlayerPrefs.SetInt("RAID.Tutorial.Reset." + installationId, 1);
+            PlayerPrefs.Save();
             ResetSession();
         }
 
@@ -90,6 +94,9 @@ namespace Raid.UI
         internal bool Done(string id)
         {
             if (id == "manual.wallet" && World && World.LocalProgress?.starter.purchaseDone == true) return true;
+            var steps = World ? World.LocalProgress?.tutorialSteps : null;
+            if (steps?.Contains("guide.replay") == true && (id == TutorialMilestones.Processed || id == TutorialMilestones.Fed))
+                return steps.Contains("guide." + id);
             return profile.Done(id) || World && World.LocalProgress?.tutorialSteps?.Contains(id) == true;
         }
 
@@ -130,6 +137,22 @@ namespace Raid.UI
             var critical = CriticalHint();
             if (critical.Id != null || Player.IsHelpless || Player.IsTrapped || Player.IsHypoxic) return critical;
             if (ui.Page == UiPage.SkillTree) return ShopHint();
+            var cycle = Ctx.View.manualCycle;
+            if (cycle.lastQuotaMissed || cycle.krakenAngry)
+            {
+                string alert = "manual.missed." + cycle.lastCompletedCycleId;
+                if (!Done(alert)) return Note(alert, cycle.lastQuotaPartiallyFed
+                    ? "Вы не докормили кракена. В воде стало опаснее."
+                    : "Вы не покормили кракена. В воде стало опаснее.", true, 5f);
+            }
+            if (cycle.started && !Done("manual.feedingClock"))
+            {
+                var timer = ui.hud?.instruments?.minimum;
+                const string explanation = "До конца таймера бросьте в пасть кракена столько рыб, сколько указано рядом. Иначе в воде станет опаснее.";
+                return timer && timer.gameObject.activeInHierarchy
+                    ? Aim("manual.feedingClock", explanation, timer.transform, true, 6f)
+                    : Note("manual.feedingClock", explanation, true, 6f);
+            }
             var fight = PracticeFightHint();
             if (fight.Id != null) return fight;
             var tool = Ctx.Harpoon;
@@ -140,10 +163,8 @@ namespace Raid.UI
             bool income = Done(TutorialMilestones.Processed) && !Done("manual.income");
             if (income && ui.processingReceipt && ui.processingReceipt.Visible && ui.processingReceipt.ResourceAmount(0))
                 return Aim("manual.income", "Ресурсы общие", ui.processingReceipt.ResourceAmount(0), true, 2f);
-            var upgrade = AvailableUpgrade();
+            var upgrade = Done(TutorialMilestones.Processed) ? AvailableUpgrade() : default;
             if (upgrade.Id != null) return upgrade;
-            if (Ctx.View.manualCycle.krakenAngry && !Done("manual.angry"))
-                return Note("manual.angry", "Кракен зол. Покормите его", true, 3f);
             if (income)
                 return Note("manual.income", "Ресурсы общие", true, 2f);
             var encounter = PredatorEncounterHint();
@@ -165,19 +186,15 @@ namespace Raid.UI
                 observedWorld = World;
                 eye = owner ? owner.GetComponentInChildren<Camera>() : null;
             }
-            bool onSteam = player && Ctx.Session.SteamMode;
-            if (!player) profileSelectedForSession = false;
-            else if ((!profileSelectedForSession || usingSteam != onSteam) &&
-                     (!onSteam || Ctx.Session.lobby && Ctx.Session.lobby.IsOnline))
+            string identity = player && World ? World.LocalProgress?.key : null;
+            if (!string.IsNullOrEmpty(identity))
             {
-                usingSteam = onSteam;
-                profileSelectedForSession = true;
-                string activeId = onSteam ? "steam." + Steamworks.SteamUser.GetSteamID().m_SteamID : installationId;
+                string activeId = identity.StartsWith("lan:") ? identity.Substring(4) : identity.Replace("steam:", "steam.");
                 if (activeId != profileId)
                 {
                     SelectProfile(activeId);
                     PlayerPrefs.SetString("RAID.Tutorial.LastProfile." + installationId, activeId);
-                    PlayerPrefs.Save();
+                    sentOption = null;
                     ResetSession();
                 }
             }
@@ -190,13 +207,24 @@ namespace Raid.UI
                 sentOption=null;
                 ResetSession();
             }
+            if (player && World && World.TutorialProfileReceived && !string.IsNullOrEmpty(campaign) &&
+                (resetPending || PlayerPrefs.GetInt("RAID.Tutorial.Reset." + installationId) != 0))
+            {
+                profile.SetEnabled(true);
+                profile.Clear();
+                World.RestartPersonalTutorial();
+                resetPending = false;
+                PlayerPrefs.DeleteKey("RAID.Tutorial.Reset." + installationId);
+                PlayerPrefs.Save();
+                ResetSession();
+            }
             if (player && World && World.TutorialProfileReceived && sentOption!=profile.Enabled)
             {
                 World.SetTutorialOption(profile.Enabled);
                 sentOption=profile.Enabled;
             }
             bool presenting = owner && World && World.View?.rulesetId == TeamProgress.CurrentRuleset &&
-                World.TutorialProfileReceived && profile.Enabled && !owner.IsDead && Application.isFocused &&
+                World.TutorialProfileReceived && profile.Enabled && !owner.IsDead &&
                 ui.hudCanvas && ui.hudCanvas.isActiveAndEnabled &&
                 ui.Page is (UiPage.None or UiPage.SkillTree) && !ui.HasDialog && !ui.CheatsOpen &&
                 !UiInputGate.WorldLoading && !(Ctx.Session.lobby && Ctx.Session.lobby.OverlayActive);
@@ -207,7 +235,7 @@ namespace Raid.UI
             desired = Choose();
             if (desired.Timed && !ReadableTarget(desired)) desired = default;
             display.Draw(desired, eye, ui.Settings.reduceInterfaceMotion);
-            if (desired.Timed)
+            if (desired.Timed && Application.isFocused)
                 profile.ReadVisible(desired.Id, display.ReadableDelta, desired.Duration);
         }
 

@@ -24,7 +24,13 @@ namespace Raid.UI
                     : new HudHint(Mark.Glove,note:"Нужен напарник");
             }
             if (tool.DirectTarget(out _, out var sink, out var action))
-                return new HudHint(Mark.Glove, new(Key.Left, action, tool.FireBinding)).At(sink);
+                return tool.CanThrowFish
+                    ? new HudHint(Mark.Glove, new(tool.WindingFish ? Key.LiftLeft : Key.Left,
+                        tool.WindingFish ? "Отпустите для броска" : "Удерживайте для замаха", tool.FireBinding)).At(sink)
+                    : new HudHint(Mark.Glove, new(Key.Left, action, tool.FireBinding)).At(sink);
+            if (tool.CanThrowFish && c.Interaction == UiInteraction.None)
+                return new HudHint(Mark.Glove, new(tool.WindingFish ? Key.LiftLeft : Key.Left,
+                    tool.WindingFish ? "Отпустите для броска" : "Удерживайте для замаха", tool.FireBinding));
             if(world.LookAtOwnParcel(player,out int parcel))return new HudHint(Mark.Glove,new(Key.E,"Забрать выданный предмет")).At(world.ParcelAnchor(parcel));
             if(world.AimingAtVendingMachine && c.Interaction!=UiInteraction.DroppedItem)
             {

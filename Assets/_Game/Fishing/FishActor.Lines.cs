@@ -192,11 +192,29 @@ namespace Raid
             foreach (var line in lines)
             {
                 if (line.BlockedTime > 0 || (!RequiresPartner && !line.Tool.CanStowCatch(this))) continue;
-                if (line.Distance > tuning.captureRange && !WithinHandReach(line.Tool.FishingAnchor)) continue;
+                if (line.Distance > tuning.captureRange && !WithinHandReach(line.Tool.FishingAnchor) && !TouchesDiver(line.Tool.Motor)) continue;
                 landingTool = line.Tool;
                 DesiredState = FishMode.Captured;
                 return true;
             }
+            return false;
+        }
+
+        static readonly Collider[] nearbySurfaces = new Collider[32];
+        bool TouchesDiver(DiverMotor diver)
+        {
+            if (_colliders.Length == 0) return false;
+            var bounds = diver.BodyBounds;
+            float radius = Mathf.Min(bounds.extents.x, bounds.extents.z);
+            Vector3 axis = Vector3.up * Mathf.Max(0, bounds.extents.y - radius);
+            Vector3 a = bounds.center - axis, b = bounds.center + axis;
+            int mask = 1 << _colliders[0].gameObject.layer;
+            // Controller.Move keeps a skin between the capsule and solid fish meshes.
+            radius += diver.BodySkin;
+            int count = Physics.OverlapCapsuleNonAlloc(a, b, radius, nearbySurfaces, mask, QueryTriggerInteraction.Collide);
+            var hits = count < nearbySurfaces.Length ? nearbySurfaces : Physics.OverlapCapsule(a, b, radius, mask, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < (hits == nearbySurfaces ? count : hits.Length); i++)
+                if (System.Array.IndexOf(_colliders, hits[i]) >= 0) return true;
             return false;
         }
 

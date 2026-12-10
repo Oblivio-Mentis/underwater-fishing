@@ -68,8 +68,7 @@ namespace Raid
             {
                 if (!line.Tool || line.BlockedTime != 0 || !RequiresPartner && line.Tool != landingTool) continue;
                 credit(line.Tool, TutorialMilestones.Landing);
-                if (lesson != null && line.Learner && (!RequiresPartner ||
-                    lesson.Stage == FishLessonStage.Reeling && line.LessonActions == 15))
+                if (!RequiresPartner || lesson != null && line.Learner)
                     credit(line.Tool, LessonKey);
             }
         }

@@ -156,6 +156,15 @@ namespace Raid
         private void FixedUpdate()
         {
             if (!IsServerInitialized || !WorldReady) return;
+            if (RaidWorld.Instance.CrewOnFirstDive)
+            {
+                if (reefState.Value.Active)
+                {
+                    ClearOceanPredators();
+                    ResetReef();
+                }
+                return;
+            }
             ThreatSnapshot next = state.Value;
             float dt = Time.fixedDeltaTime;
             TickDefense(dt);

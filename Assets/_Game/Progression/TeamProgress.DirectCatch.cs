@@ -59,7 +59,7 @@ namespace Raid
         // Every caller supplies a server-resolved source. No values from the client enter the reward.
         public bool TryAcceptCatchBatch(PlayerProgress actor, int slot, bool heavy, TechRig net, long firstId,
             long sourceRevision, CatchDestination destination, long expectedCycleId, string requestId,
-            Func<bool> persist, out MaterialCost earned, out int accepted, out string reason)
+            Func<bool> persist, out MaterialCost earned, out int accepted, out string reason, LooseCatch thrown = null)
         {
             earned = default;
             accepted = 0;
@@ -68,7 +68,9 @@ namespace Raid
                 string.IsNullOrEmpty(requestId) || requestId.Length > 40 || manualCycle.CanClose ||
                 teamRevision == int.MaxValue || catchReceipt == long.MaxValue || sourceRevision == long.MaxValue ||
                 manualCycle.revision == long.MaxValue || persist == null || destination is not (CatchDestination.Feed or CatchDestination.Process)) return false;
-            var row = net == null ? HeldCatch(actor, slot, heavy) : null;
+            int looseIndex = thrown == null ? -1 : looseCatches.IndexOf(thrown);
+            if (thrown != null && (net != null || looseIndex < 0)) return false;
+            var row = net == null && thrown == null ? HeldCatch(actor, slot, heavy) : null;
             if (net != null)
             {
                 int index = slot - TechSlot.FirstPocket;
@@ -77,7 +79,7 @@ namespace Raid
                 if (link.kind != "net" || link.count != 1 || link.serial != net.serial ||
                     !rigs.Contains(net) || net.mode != "stored" || net.kind != "net" || net.contents.Count == 0) return false;
             }
-            var fish = net != null ? net.contents[0] : row?.fish;
+            var fish = thrown?.fish ?? (net != null ? net.contents[0] : row?.fish);
             if (fish == null || fish.id != firstId || sourceRevision != (net == null ? actor.catchRevision : net.catchRevision)) return false;
             if (destination == CatchDestination.Feed && (manualCycle.cycleId != expectedCycleId || !manualCycle.started || manualCycle.satisfied))
             {
@@ -121,15 +123,19 @@ namespace Raid
             int oldReserved = totalReserved;
             string milestone = destination == CatchDestination.Feed ? TutorialMilestones.Fed : TutorialMilestones.Processed;
             bool newStep = !actor.tutorialSteps.Contains(milestone);
+            string guide = "guide." + milestone;
+            bool newGuide = actor.tutorialSteps.Contains("guide.replay") && !actor.tutorialSteps.Contains(guide);
             bool saved = false;
             try
             {
+                if (newGuide) actor.tutorialSteps.Add(guide);
                 foreach (var item in batch) deliveredIds.Add(item.id);
                 manualCycle = cycle;
                 Treasury = Treasury.Add(sum);
                 teamRevision = checked(teamRevision + 1);
                 catchReceipt = checked(catchReceipt + 1);
-                if (net == null) { actor.carriedCatch.RemoveAt(rowIndex); actor.catchRevision = checked(sourceRevision + 1); }
+                if (thrown != null) looseCatches.RemoveAt(looseIndex);
+                else if (net == null) { actor.carriedCatch.RemoveAt(rowIndex); actor.catchRevision = checked(sourceRevision + 1); }
                 else
                 {
                     net.contents = oldManifest.FindAll(item => !batch.Contains(item));
@@ -153,7 +159,8 @@ namespace Raid
                 {
                     deliveredIds.RemoveRange(oldLedgerCount,deliveredIds.Count-oldLedgerCount);
                     manualCycle = oldCycle; Treasury = oldMoney; teamRevision = oldRevision; catchReceipt = oldReceipt;
-                    if (net == null)
+                    if (thrown != null) looseCatches.Insert(looseIndex, thrown);
+                    else if (net == null)
                     {
                         if (!actor.carriedCatch.Contains(row)) actor.carriedCatch.Insert(rowIndex, row);
                         actor.catchRevision = oldSourceRevision;
@@ -163,6 +170,7 @@ namespace Raid
                     for (int i = 0; i < players.Count; i++) players[i].starter = claims[i];
                     actor.lastCatchRequests = oldRequests;
                     if (newStep) actor.tutorialSteps.Remove(milestone);
+                    if (newGuide) actor.tutorialSteps.Remove(guide);
                 }
             }
             if (!saved) { reason = "Не удалось сохранить сдачу"; return false; }

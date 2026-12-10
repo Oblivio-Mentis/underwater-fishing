@@ -10,12 +10,11 @@ namespace Raid
     {
         // Guests sharing one LAN identity still participate independently for this connection.
         readonly Dictionary<NetworkConnection,PlayerProgress> tutorialGuests = new();
-        readonly Dictionary<int,float> firstCatchProtection = new();
         internal bool TutorialProfileReceived { get; private set; }
         internal DiverMotor LocalTutorialDiver => localDiver;
         internal float DoorBlockedUntil { get; private set; }
 
-        internal bool FirstPractice => (IsServerInitialized ? team : View)?.manualCycle.started == false;
+        internal bool FirstPractice => (team ?? View)?.manualCycle.started == false;
 
         PlayerProgress TutorialPlayer(NetworkConnection sender)
         {
@@ -42,7 +41,7 @@ namespace Raid
 
         internal void SendTutorialProfile(NetworkConnection target,PlayerProgress player)
         {
-            ReceiveTutorial(target,player.tutorialSteps,player.optionalTutorial,player.starter);
+            ReceiveTutorial(target,player.key,player.tutorialSteps,player.optionalTutorial,player.starter);
         }
 
         [TargetRpc]
@@ -53,10 +52,11 @@ namespace Raid
         }
 
         [TargetRpc]
-        void ReceiveTutorial(NetworkConnection target,List<string> steps,bool enabled,StarterClaim starter)
+        void ReceiveTutorial(NetworkConnection target,string identity,List<string> steps,bool enabled,StarterClaim starter)
         {
             LocalProgress ??= new PlayerProgress { pocketStacks=null };
             LocalProgress.starter = starter;
+            LocalProgress.key=identity;
             LocalProgress.tutorialSteps=new List<string>(steps);
             LocalProgress.optionalTutorial=enabled;
             TutorialProfileReceived=true;
@@ -75,6 +75,20 @@ namespace Raid
             Save();
         }
 
+        [ServerRpc(RequireOwnership=false)]
+        internal void RestartPersonalTutorial(NetworkConnection sender=null)
+        {
+            var player = TutorialPlayer(sender);
+            if (player == null) return;
+            var old = player.tutorialSteps;
+            bool enabled = player.optionalTutorial;
+            player.tutorialSteps = old.FindAll(id => id != "fish.solo" && id != "fish.crew" && !id.StartsWith("guide."));
+            player.tutorialSteps.Add("guide.replay");
+            player.optionalTutorial = true;
+            if (!SaveTransaction()) { player.tutorialSteps = old; player.optionalTutorial = enabled; }
+            SendTutorialProfile(sender, player);
+        }
+
         bool TryCampaignDiver(NetworkConnection connection, out DiverMotor diver)
         {
             diver = connection?.IsAuthenticated == true && connection.FirstObject
@@ -84,36 +98,39 @@ namespace Raid
 
         internal void RecordTutorialSeaExit(DiverMotor diver)
         {
-            if (!IsServerInitialized || team == null || !diver || diver.IsHelpless || airlock.Value.Outer <= .95f ||
-                !TryCampaignDiver(diver.Owner, out var participant) || participant != diver) return;
+            if (airlock.Value.Outer > .95f && !diver.IsHelpless)
+                LearnTutorial(diver, TutorialMilestones.Exit);
+        }
+
+        internal void RecordFirstReturn(DiverMotor diver)
+        {
             var player = TutorialPlayer(diver.Owner);
-            bool firstPersonalExit = player != null && !player.tutorialSteps.Contains(TutorialMilestones.Exit);
-            if (firstPersonalExit) player.tutorialSteps.Add(TutorialMilestones.Exit);
-            bool start = !team.manualCycle.started;
-            if (!firstPersonalExit && !start) return;
-            if (!(start ? StartManualCycle() : SaveTransaction()))
+            if (player == null || !player.tutorialSteps.Contains(TutorialMilestones.Exit) ||
+                player.tutorialSteps.Contains(TutorialMilestones.Return)) return;
+            player.tutorialSteps.Add(TutorialMilestones.Return);
+            if (!(team.manualCycle.started ? SaveTransaction() : StartManualCycle()))
             {
-                if (firstPersonalExit) player.tutorialSteps.Remove(TutorialMilestones.Exit);
+                player.tutorialSteps.Remove(TutorialMilestones.Return);
                 return;
             }
-            if (firstPersonalExit)
+            SendTutorialProfile(diver.Owner, player);
+        }
+
+        internal bool CrewOnFirstDive
+        {
+            get
             {
-                firstCatchProtection.TryAdd(diver.OwnerId, Time.time + progression.manualFeeding.firstCatchProtectionSeconds);
-                SendTutorialProfile(diver.Owner, player);
+                if (FirstPractice) return true;
+                foreach (var diver in DiverMotor.ServerDivers)
+                    if (diver && !diver.IsInside && !diver.IsDead && OnProtectedFirstDive(diver)) return true;
+                return false;
             }
         }
 
         internal bool OnProtectedFirstDive(DiverMotor diver)
         {
-            if (!firstCatchProtection.TryGetValue(diver.OwnerId, out float until)) return false;
-            if (Time.time >= until || TutorialPlayer(diver.Owner)?.tutorialSteps.Contains(TutorialMilestones.Landing) == true)
-            {
-                firstCatchProtection.Remove(diver.OwnerId);
-                return false;
-            }
-            var chamber = NereidAirlock.Active;
-            float radius = progression.manualFeeding.firstCatchProtectionRadius;
-            return chamber && (chamber.PassagePoint(true, true) - diver.transform.position).sqrMagnitude <= radius * radius;
+            var player = TutorialPlayer(diver.Owner);
+            return FirstPractice || player != null && !player.tutorialSteps.Contains(TutorialMilestones.Return);
         }
 
         [TargetRpc]

@@ -17,7 +17,7 @@ namespace Raid.Factory
         int nextHandTransfer;
         readonly float[] manualLaneUntil = new float[LaneCount];
 
-        internal void PresentHandCatch(int target, Vector3 origin, string species, Transform aperture)
+        internal void PresentHandCatch(int target, Vector3 origin, string species, Transform aperture, bool arrived = false)
         {
             Transform landing, intake = null, cutter = null;
             if (target == 0) landing = aperture ? aperture : feedThroat;
@@ -40,7 +40,7 @@ namespace Raid.Factory
                 motion.species = species;
             }
             motion.lane = target - 1;
-            motion.start = Time.time; motion.origin = origin; motion.landing = landing;
+            motion.start = Time.time - (arrived ? .22f * 1.55f : 0f); motion.origin = origin; motion.landing = landing;
             motion.intake = intake; motion.cutter = cutter;
             motion.model.gameObject.SetActive(true);
             AnimateHandTransfers();

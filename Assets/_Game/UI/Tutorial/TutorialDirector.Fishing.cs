@@ -31,6 +31,7 @@ namespace Raid.UI
                 Note("fish.lesson.lost", "Рыба сорвалась") : default;
             if (fish.Mode < FishMode.Hooked || fish.Mode > FishMode.Tired) return default;
 
+            if (Done(fish.RequiresPartner ? "fish.crew" : "fish.solo")) return default;
             var phase = fish.LessonStage;
             var reel = ui.hud.reel;
             if (phase == FishLessonStage.RedFailure) return Note("fish.lesson.red", "Отпустите {primary}");
@@ -73,10 +74,15 @@ namespace Raid.UI
                 bool feed = processed && !Ctx.View.manualCycle.satisfied;
                 string id = feed ? "manual.mouth" : "manual.belt";
                 string text = feed ? "Покормите Кракена" : "Рыбу можно переработать";
+                if (!Player.IsInside || InLock)
+                    return PassageHint("manual.return.catch", feed ? "Вернитесь через шлюз, чтобы покормить кракена" :
+                        "Рыбу можно переработать. Вернитесь с уловом через шлюз", true);
                 var target = World.TutorialCatchSink(feed, Player.transform.position);
                 return target ? Aim(id, text, target) : Note(id, text);
             }
             if (Player.IsInside || InLock) return PassageHint("manual.exit", "Выходите в море", false);
+            if (Done("fish.solo")) return processed && !fed && !Ctx.View.manualCycle.satisfied
+                ? Note("manual.catchForKraken", "Принесите рыбу для кракена") : default;
             if (tool.HandsFull || !eye || !tool.tuning) return default;
             var from = eye.transform.position;
             if (!SuitableFish(firstFish, tool, from, float.PositiveInfinity)) firstFish = null;

@@ -166,6 +166,7 @@ namespace Raid
 
         internal void RemoveDropProjection(long id)
         {
+            flyingFish.Remove(id);
             int index = DropIndex(id);
             if (index < 0)return;
             dropped.RemoveAt(index);
@@ -176,7 +177,7 @@ namespace Raid
         {
             int index=DropIndex(id);
             item=index<0?default:dropped[index];
-            return item.id>0 && item.kind==DroppedKind.Catch && item.handDropped && !item.spoiled &&
+            return item.id>0 && !flyingFish.ContainsKey(id) && item.kind==DroppedKind.Catch && item.handDropped && !item.spoiled &&
                 !item.crabCarried && item.depth==CurrentDepth && !string.IsNullOrEmpty(item.SpeciesKey) && !CargoDispatch.ContainsDrop(this,item.position) &&
                 !(Nereid.NereidVessel.Active?.ContainsSealed(item.position)??false);
         }
@@ -243,7 +244,7 @@ namespace Raid
             DroppedItem closest=default;
             void Consider(DroppedItem candidate)
             {
-                if(candidate.spoiled || candidate.crabCarried || candidate.depth!=0 && candidate.depth!=CurrentDepth)return;
+                if(flyingFish.ContainsKey(candidate.id) || candidate.spoiled || candidate.crabCarried || candidate.depth!=0 && candidate.depth!=CurrentDepth)return;
                 Vector3 offset = candidate.position - eye;
                 float distance = offset.magnitude;
                 if (distance > 3 || distance < .02f || !tool.CanPickUp(candidate)) return;
