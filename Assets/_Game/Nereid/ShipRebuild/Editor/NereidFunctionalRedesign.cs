@@ -85,7 +85,6 @@ namespace Raid.Nereid.Editor
             {
                 Bulkhead(root.transform, PassageId.Research, 1.40f, -12.42f);
                 Bulkhead(root.transform, PassageId.Separation, -1.40f, -15.86f);
-                BuildSleepButton(root.transform);
                 var saved = PrefabUtility.SaveAsPrefabAsset(root, PartitionPrefab);
                 if (!saved) throw new InvalidOperationException("Could not save room partitions.");
                 return saved;
@@ -135,38 +134,6 @@ namespace Raid.Nereid.Editor
                 if (sign < 0) { door.portLeaf = leaf; door.portSeal = seal; }
                 else { door.starboardLeaf = leaf; door.starboardSeal = seal; }
             }
-        }
-
-        public static void InstallRestSwitch()
-        {
-            using var prefab = new PrefabUtility.EditPrefabContentsScope(PartitionPrefab);
-            var station = prefab.prefabContentsRoot.GetComponentsInChildren<ShipConsole>(true)
-                .Single(s => s.kind == ShipConsoleKind.Sleep);
-            NereidDispatchAuthoring.FitRestKey(station);
-        }
-
-        static void BuildSleepButton(Transform root)
-        {
-            var button = Node(root, "Crew rest request", new(4.54f, 0, -11.77f));
-            button.localRotation = Quaternion.Euler(0, 90, 0);
-            var graphite = Finish("Graphite forged frames");
-            var steel = Finish("Atlantic blue pressure steel");
-            var amber = Finish("Feed key amber");
-            Box(button, "Plinth", new(0, .054f, .12f), new(.55f, .108f, .47f), graphite);
-            Box(button, "Service pedestal", new(0, .47f, .12f), new(.31f, .84f, .27f), steel);
-            Box(button, "Protected switch case", new(0, .87f, .05f), new(.50f, .29f, .21f), graphite);
-            var key = Box(button, "Rest key", new(0, .85f, -.09f), new(.22f, .115f, .08f), amber);
-            var label = Node(button, "Switch engraving", new(0, 1.0f, -.059f));
-            var lettering = label.gameObject.AddComponent<TextMeshPro>();
-            lettering.text = "СОН";
-            lettering.fontSize = 1;
-            lettering.alignment = TextAlignmentOptions.Center;
-            lettering.rectTransform.sizeDelta = new(.46f, .13f);
-            lettering.color = new Color(.86f,.91f,.84f);
-            var station = button.gameObject.AddComponent<ShipConsole>();
-            station.kind = ShipConsoleKind.Sleep;
-            station.screenAnchor = key;
-            NereidDispatchAuthoring.FitRestKey(station);
         }
 
         static Material Finish(string name)

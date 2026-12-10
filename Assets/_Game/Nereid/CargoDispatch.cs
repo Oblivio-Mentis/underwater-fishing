@@ -35,7 +35,7 @@ namespace Raid
             var button=hit.collider.GetComponent<CargoDispatch>();
             if(button==null || button.World==null || button.gameObject.scene!=player.gameObject.scene) return null;
             var manifest=button.World.IsServerInitialized?button.World.Team:button.World.View;
-            return manifest!=null && manifest.hoistPhase==HoistPhase.Loading ? button:null;
+            return manifest!=null && manifest.rulesetId != TeamProgress.CurrentRuleset && manifest.hoistPhase==HoistPhase.Loading ? button:null;
         }
 
         public static bool ContainsDrop(RaidWorld world,Vector3 point)
@@ -73,7 +73,7 @@ namespace Raid
 
         static bool Opening(RaidWorld world,DiverMotor player,Vector3 eye,Vector3 direction)
         {
-            if(!world || player.IsInside || player.IsHelpless || !world.container)return false;
+            if(!world || (world.IsServerInitialized ? world.Team : world.View)?.rulesetId == TeamProgress.CurrentRuleset || player.IsInside || player.IsHelpless || !world.container)return false;
             var basket=world.container.GetComponentInChildren<Nereid.CargoBasket>();
             if(!basket)return false;
             Vector3 release=eye+direction*.68f-Vector3.up*.18f;

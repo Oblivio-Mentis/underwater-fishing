@@ -18,7 +18,9 @@ namespace Raid.UI
         [Range(.85f, 2.5f)] public float arrowGlowMaximum = 2.5f;
         [Range(.5f, 2f)] public float pipeTurnSeconds = .95f;
         [Range(1f, 3f)] public float pipeHoldSeconds = 1.75f;
-        [Range(12, 38)] public float textSize = 23;
+        [Range(12, 38)] public float textSize = 32;
+        [Range(32, 48)] public float actionTextSize = 36;
+        [Range(.1f, .3f)] public float captionTopFraction = .18f;
         [Range(25, 160)] public float edgeInset = 64;
         [Serializable] public struct Entry
         {

@@ -6,27 +6,6 @@ namespace Raid.Nereid.Editor
 {
     internal static class NereidHoistSwitchAuthoring
     {
-        internal static void Upgrade(string path)
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if (!prefab || prefab.GetComponent<NereidDispatchButton>()) return;
-            using var edit = new PrefabUtility.EditPrefabContentsScope(path);
-            var root = edit.prefabContentsRoot.transform;
-            // Remove only the former factory readout and its fittings. Keep the prefab root,
-            // station component and any independently added children and scene bindings.
-            for (int i = root.childCount - 1; i >= 0; i--)
-            {
-                var part = root.GetChild(i);
-                if (part.name is "Display plane" or "Pressure casing" or "Recessed display" or
-                    "Machined vertical edge" or "Edge guard" or "Display seal" or "Cable pedestal" or
-                    "Mounting plinth" or "Sloping operator deck" or "Line indicator")
-                    Object.DestroyImmediate(part.gameObject);
-            }
-            var readout = root.GetComponent<NereidInstrument>();
-            if (readout) Object.DestroyImmediate(readout);
-            Build(root.GetComponent<ShipConsole>());
-        }
-
         internal static void Build(ShipConsole station)
         {
             var root = station.transform;

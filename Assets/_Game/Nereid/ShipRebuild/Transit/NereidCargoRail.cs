@@ -116,7 +116,7 @@ namespace Raid.Nereid
         {
             if(!Ready) return;
             Vector3 at=Point(fraction);
-            float opening=DoorAmount(at);
+            const float opening = 0f;
             if(leftDoor) leftDoor.localPosition=DoorPosition(true,opening);
             if(rightDoor) rightDoor.localPosition=DoorPosition(false,opening);
             if(traveller) traveller.position=TrolleyPoint(at);

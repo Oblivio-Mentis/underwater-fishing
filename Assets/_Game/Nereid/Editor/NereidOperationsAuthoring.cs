@@ -31,11 +31,7 @@ namespace Raid.Nereid.Editor
             InstallNavigation(vessel,layout);
             Directory.CreateDirectory(Stations);
             AssetDatabase.Refresh();
-            Fit(layout, NereidRoomRole.Reservoir, ShipConsoleKind.Reservoir);
-            Fit(layout, NereidRoomRole.Command, ShipConsoleKind.Depths);
             Fit(layout, NereidRoomRole.Equipment, ShipConsoleKind.SkillTree);
-            Fit(layout, NereidRoomRole.Cargo, ShipConsoleKind.CargoControl);
-            NereidDispatchAuthoring.Install();
             AlignOperatorStations(layout);
             foreach (var station in Object.FindObjectsByType<ShipConsole>())
                 if (station.kind != ShipConsoleKind.Sleep && !station.dispatchButton && !station.GetComponent<NereidInstrument>()) station.gameObject.SetActive(false);
@@ -100,7 +96,6 @@ namespace Raid.Nereid.Editor
 
         static bool AlignOperatorStations(NereidShipLayout layout)
         {
-            NereidHoistSwitchAuthoring.Upgrade(Stations + "/CargoControl.prefab");
             bool changed = false;
             // The original mouth lamps were mounted on the old bulkhead. Their loose
             // covers sit in the operator's sightline to the new containment-room jaws.

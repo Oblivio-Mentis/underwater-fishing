@@ -265,6 +265,7 @@ GameObject:
   - component: {fileID: 7319276677365713508}
   - component: {fileID: 1412387573892831320}
   - component: {fileID: 1457090339874638712}
+  - component: {fileID: 7394000000000000011}
   m_Layer: 0
   m_Name: Port formed closure
   m_TagString: Untagged
@@ -748,6 +749,7 @@ GameObject:
   - component: {fileID: 2385707806295349644}
   - component: {fileID: 2097675445096994806}
   - component: {fileID: 8328129691709706771}
+  - component: {fileID: 7394000000000000012}
   m_Layer: 0
   m_Name: Starboard formed closure
   m_TagString: Untagged
@@ -1069,3 +1071,45 @@ Transform:
   m_Children: []
   m_Father: {fileID: 8732184601716082855}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &7394000000000000011
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2764459096168594114}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.38, y: 0.187, z: 4.78}
+  m_Center: {x: 0, y: 0.004, z: 0}
+--- !u!65 &7394000000000000012
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7808585965790585435}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.38, y: 0.187, z: 4.78}
+  m_Center: {x: 0, y: 0.004, z: 0}

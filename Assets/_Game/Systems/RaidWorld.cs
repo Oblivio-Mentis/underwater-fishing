@@ -47,7 +47,6 @@ namespace Raid
         private TeamProgress team,view;
         private DiverMotor localDiver;
         private InputAction interact;
-        private bool showTerminal;
         private float nextSnapshot,nextSave,transitionRemaining;
         private int pendingDepth;
         private readonly System.Collections.Generic.Dictionary<int,float> commandTimes=new();
@@ -62,14 +61,8 @@ namespace Raid
         public int CurrentDepth=>depth.Value;
         public TeamProgress View=>view;
         public string Message=>message.Value;
-        public bool CanUseTerminal=>localDiver!=null && localDiver.IsInside && Vector3.Distance(localDiver.transform.position,tuning.terminalPosition)<tuning.interactionRange;
-        public void ToggleTerminal()
-        {
-            if(UI.UiInputGate.Active) return;
-            if(!CanUseTerminal) return;
-            showTerminal=!showTerminal;
-            Cursor.lockState=showTerminal?CursorLockMode.None:CursorLockMode.Locked; Cursor.visible=showTerminal;
-        }
+        public bool CanUseTerminal => false;
+
         private void Awake() { Instance=this; }
 
         internal static bool UsesSeparateCliCampaign => Array.IndexOf(Environment.GetCommandLineArgs(), "-raid-new-campaign") >= 0;
@@ -267,8 +260,6 @@ namespace Raid
                 if(TryAimDrop(localDiver, out var item)) localDiver.GetComponent<HarpoonTool>()?.RequestPickup(item.id);
                 else if(SeabedSalvageActor.TryAim(localDiver, localDiver.GetComponentInChildren<Camera>(), out var seabed, out var contact))
                     seabed.RequestCollect(contact);
-                else if(CanUseTerminal)
-                { ToggleTerminal(); }
                 else Command(WorldAction.Collect,0);
             }
         }
@@ -474,17 +465,6 @@ namespace Raid
             GUILayout.Label(message.Value);
             GUILayout.Label("B "+view.biomass+" · Chitin "+view.chitin+" · Scrap "+view.scrap+" · Electronics "+view.electronics);
             GUILayout.Label("Кормление " + view.manualCycle.fedFish + "/" + view.manualCycle.requiredFish);
-            bool nearTerminal = CanUseTerminal;
-            if(nearTerminal) GUILayout.Label("[E] Навигация");
-            if(nearTerminal && showTerminal)
-            {
-                GUI.enabled=CurrentDepth!=1;
-                if(GUILayout.Button("Depth 1 · Biomass / Scrap · light threats")) Command(WorldAction.DiveOne,0);
-                GUI.enabled=CurrentDepth!=2 && view.CanVisitDepth(2);
-                if(GUILayout.Button("Depth 2 · Chitin / Electronics · dangerous predator")) Command(WorldAction.DiveTwo,0);
-                GUI.enabled=true;
-                if(!view.CanVisitDepth(2)) GUILayout.Label("Depth 2 requires Hull I");
-            }
             GUILayout.EndArea();
         }
     }

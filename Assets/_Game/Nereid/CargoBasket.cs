@@ -26,7 +26,6 @@ namespace Raid.Nereid
         [SerializeField] TMP_Text meterText;
         Mesh cube;
         int previousUsed=-1,previousLimit=-1;
-        float buttonDepth;
         bool ownsMaterials;
         static readonly int BaseColor=Shader.PropertyToID("_BaseColor"), Emission=Shader.PropertyToID("_EmissionColor");
         static readonly Color Green=new(.20f,.91f,.56f), Loaded=new(.62f,.76f,.96f), Red=new(1f,.12f,.18f);
@@ -117,28 +116,6 @@ namespace Raid.Nereid
                 touching.Add(hatch.gameObject.AddComponent<BoxCollider>());
             }
 
-            var panel=Pivot(transform,"Physical dispatch console",new Vector3(Side+.105f,.67f,.93f));
-            Box(panel,"Recessed control housing",Vector3.zero,new Vector3(.25f,.54f,1.29f),frame);
-            Box(panel,"Contrasting control fascia",new Vector3(.127f,.012f,0),new Vector3(.027f,.45f,1.19f),fascia,false);
-            Box(panel,"Padded push collar",new Vector3(.155f,-.02f,.43f),new Vector3(.115f,.32f,.30f),ochre);
-            buttonStem=Pivot(panel,"Dispatch push rod",new Vector3(.215f,-.02f,.43f));
-            var button=Box(buttonStem,"Physical cargo dispatch button",Vector3.zero,new Vector3(.09f,.188f,.188f),signal,false);
-            buttonLens=button;
-            dispatch=button.gameObject.AddComponent<CargoDispatch>();
-            dispatch.Initialize(world,transform);
-            button.gameObject.AddComponent<BoxCollider>();
-            Box(panel,"Capacity bar recess",new Vector3(.151f,-.107f,-.20f),new Vector3(.025f,.110f,.72f),fascia,false);
-            for(int i=0;i<meter.Length;i++)
-                meter[i]=Box(panel,"Capacity cell",new Vector3(.170f,-.107f,.142f-i*.0298f),new Vector3(.022f,.063f,.022f),signal,false);
-            var font=Raid.UI.UiRoot.Instance?.font;
-            if(font==null)font=TMP_Settings.defaultFontAsset;
-            if(font!=null)
-            {
-                meterText=Label(panel,font,"Capacity readout",new Vector3(.169f,.097f,-.20f),.155f,new Vector2(.74f,.16f));
-                var label=Label(panel,font,"Button engraving",new Vector3(.169f,.177f,.405f),.080f,new Vector2(.29f,.09f));
-                label.text="ПОДЪЁМ";
-            }
-
             if(world)
             {
                 CombineShell(transform);
@@ -157,7 +134,7 @@ namespace Raid.Nereid
             foreach(var renderer in root.GetComponentsInChildren<MeshRenderer>())
             {
                 var part=renderer.transform;
-                if(renderer.sharedMaterial==signal || part==shockRail || part==buttonStem || part.IsChildOf(buttonStem) ||
+                if(renderer.sharedMaterial==signal || part==shockRail || part==buttonStem ||
                     MovesIndependently(root,part))continue;
                 if(!renderer.TryGetComponent<MeshFilter>(out var source))continue;
                 if(!finishes.TryGetValue(renderer.sharedMaterial,out var group))
@@ -274,17 +251,12 @@ namespace Raid.Nereid
         {
             bool atField=state.hoistPhase==HoistPhase.Loading;
             PoseMechanism(state.hoistPhase,progress);
-            foreach(var part in touching)if(part.enabled!=atField)part.enabled=atField;
-            float pressDepth=state.hoistPhase==HoistPhase.Raising?.092f*(1-Ease(progress/.075f)):0;
-            buttonDepth=Mathf.Lerp(buttonDepth,pressDepth,1-Mathf.Exp(-Time.deltaTime*18));
-            buttonStem.localPosition=new Vector3(.215f-buttonDepth,-.02f,.43f);
-            var ready=state.CargoUsed>0?Loaded:Green;
-            Tint(buttonLens,atField?ready:new Color(.14f,.28f,.33f),atField?.96f:.59f);
+            foreach(var part in touching)if(part && part.enabled!=atField)part.enabled=atField;
         }
 
         internal void Meter(int used,int limit)
         {
-            if(used==previousUsed && limit==previousLimit)return;
+            if (!meterText || used==previousUsed && limit==previousLimit)return;
             previousUsed=used;previousLimit=limit;
             float fraction=Mathf.Clamp01((float)used/Mathf.Max(1,limit));
             Color color=fraction<=.58f?Color.Lerp(Green,Loaded,fraction/.58f):Color.Lerp(Loaded,Red,(fraction-.58f)/.42f);

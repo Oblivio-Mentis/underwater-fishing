@@ -96,7 +96,7 @@ namespace Raid.UI
         void Complete(string id) => profile.Complete(id);
 
         TutorialHint Note(string id, string text, bool timed = false, float seconds = 0) =>
-            new() { Id = id, Text = text, Timed = timed, Duration = seconds > 0 ? seconds : config.informationSeconds };
+            new() { Id = id, Text = config.Lookup(id, out var entry) && !string.IsNullOrEmpty(entry.text) ? entry.text : text, Timed = timed, Duration = seconds > 0 ? seconds : config.informationSeconds };
 
         TutorialHint Point(string id, string text, Vector3 position, bool timed = false, float seconds = 0)
         {
@@ -135,7 +135,7 @@ namespace Raid.UI
             var tool = Ctx.Harpoon;
             if (tool && (tool.NetInputContext || tool.AssistTarget || tool.HasDefenseLine || tool.HookedFish && !tool.HoldingHeavyCatch)) return default;
             if (tool && !tool.CarriedSalvage && tool.DirectTarget(out int sink, out var anchor, out string action))
-                return Aim(sink == 0 ? "manual.feed" : "manual.process", "{primary} " + action, anchor);
+                return Aim(action == "Выгрузить улов" ? "manual.unload" : sink == 0 ? "manual.feed" : "manual.process", "{primary} " + action, anchor);
 
             bool income = Done(TutorialMilestones.Processed) && !Done("manual.income");
             if (income && ui.processingReceipt && ui.processingReceipt.Visible && ui.processingReceipt.ResourceAmount(0))

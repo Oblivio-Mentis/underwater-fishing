@@ -155,7 +155,10 @@ namespace Raid.Nereid.Editor
                     var leaf=host.transform.Find(s<0?"Port pressure door":"Starboard pressure door");
                     room=leaf;
                     var lid=Part(s<0?"Port formed closure":"Starboard formed closure",Vector3.zero);
-                    lid.Box(hull,new(0,.004f,0),new(2.38f,.187f,4.78f),default,.17f);
+                    var seal = lid.node.gameObject.AddComponent<BoxCollider>();
+                    seal.center = new(0,.004f,0);
+                    seal.size = new(2.38f,.187f,4.78f);
+                    lid.Box(hull,seal.center,seal.size,default,.17f);
                     for(int j=0;j<3;j++)
                     {
                         var at=new Vector3(s*.06f,.105f,(j-1)*1.48f);

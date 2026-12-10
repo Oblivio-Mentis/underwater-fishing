@@ -15,7 +15,6 @@ namespace Raid.Nereid.Editor
 
         public static void Install(Transform vessel)
         {
-            NereidFunctionalRedesign.InstallRestSwitch();
             var scene = vessel.gameObject.scene;
             var layout = Object.FindObjectsByType<ExpeditionLayout>().Single(x => x.gameObject.scene == scene);
             var vendor = layout.dispenser;

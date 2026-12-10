@@ -82,10 +82,11 @@ namespace Raid.UI
                     slot.token=token; slot.key=key; slot.action=action; slot.path=Path(action);
                     float width=slot.glyph.Set(key,action);
                     slot.glyph.rectTransform.sizeDelta=new Vector2(width,30);
-                    result.Append("<mspace=").Append(width.ToString("0.#",CultureInfo.InvariantCulture)).Append("><color=#FFFFFF00>");
+                    slot.glyph.rectTransform.localScale = Vector3.one * 1.45f;
+                    result.Append("<mspace=").Append((width * 1.45f).ToString("0.#",CultureInfo.InvariantCulture)).Append("><color=#FFFFFF00>");
                     slot.sourceIndex=result.Length;
                     result.Append("M</color></mspace>");
-                    if ((slot.path!=null ? HudKeyLabel.MouseControl(slot.path) : key)==Key.Left) result.Append(" LKM");
+                    if ((slot.path!=null ? HudKeyLabel.MouseControl(slot.path) : key)==Key.Left) result.Append(" ЛКМ");
                 }
                 caption.text=result.ToString();
             }

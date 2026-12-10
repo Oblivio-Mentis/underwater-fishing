@@ -40,7 +40,6 @@ namespace Raid.Nereid.Editor
             FitGuard(vessel.transform, inlet);
             FitGuard(vessel.transform, receiver.ServicePipe);
             FitVendor(layout.dispenser);
-            FitRestStand();
 
             Undo.CollapseUndoOperations(group);
             EditorSceneManager.MarkSceneDirty(scene);
@@ -102,47 +101,6 @@ namespace Raid.Nereid.Editor
                     AssetDatabase.SaveAssetIfDirty(mesh);
                 }
             }
-        }
-
-        static void FitRestStand()
-        {
-            string path = Root + "Prefabs/PlayableLayout/Research and separation bulkheads.prefab";
-            var prefab = PrefabUtility.LoadPrefabContents(path);
-            try
-            {
-                var station = prefab.GetComponentsInChildren<ShipConsole>(true).Single(s => s.kind == ShipConsoleKind.Sleep);
-                var post = station.transform;
-                bool newIcon = NereidDispatchAuthoring.FitRestIcon(station);
-                if (post.Find(StandName))
-                {
-                    if (newIcon) PrefabUtility.SaveAsPrefabAsset(prefab, path);
-                    return;
-                }
-                var button = station.dispatchButton;
-                var control = button.cap.parent;
-                var template = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Stations/Aquarium dispatch post.prefab");
-                var stand = ((GameObject)PrefabUtility.InstantiatePrefab(template, post)).transform;
-                stand.name = StandName;
-                stand.localPosition = Vector3.zero;
-                stand.localRotation = Quaternion.identity;
-                stand.localScale = Vector3.one * .5f;
-
-                foreach (string old in new[] { "Plinth", "Service pedestal", "Protected switch case", "Rest key", "Switch engraving" })
-                    if (post.Find(old) is Transform piece && piece) piece.gameObject.SetActive(false);
-
-                var head = stand.Find("Paired valve head");
-                var feed = head.Find("Food pipe control");
-                var process = head.Find("Processor pipe control");
-                feed.gameObject.SetActive(false);
-                process.gameObject.SetActive(false);
-                control.SetParent(head, false);
-                var key = feed.localPosition;
-                control.localPosition = new Vector3(0, key.y + .025f, key.z - .008f);
-                control.localRotation = feed.localRotation;
-                control.localScale = feed.localScale;
-                PrefabUtility.SaveAsPrefabAsset(prefab, path);
-            }
-            finally { PrefabUtility.UnloadPrefabContents(prefab); }
         }
 
         static GameObject Box(Transform parent, string name, Vector3 center, Vector3 size, Material material, bool solid)
@@ -253,13 +211,6 @@ namespace Raid.Nereid.Editor
             var width = layout.dispenser.TransformVector(Vector3.right * vendor.size.x).magnitude;
             if (width < VendorDimensions.x - .01f) throw new InvalidOperationException("Vending width");
             report.Add($"Cabinet width {width:F3} m");
-            var sleeper = Object.FindObjectsByType<ShipConsole>().Single(s => s.kind == ShipConsoleKind.Sleep);
-            if (!sleeper.transform.Find(StandName) || !sleeper.dispatchButton.hitFace ||
-                !sleeper.dispatchButton.hitFace.Raycast(new Ray(sleeper.screenAnchor.position - sleeper.screenAnchor.forward, sleeper.screenAnchor.forward), out _, 1.1f))
-                throw new InvalidOperationException("Rest plunger stroke check");
-            if (!sleeper.screenAnchor.Find("Crescent and star")?.GetComponent<MeshFilter>())
-                throw new InvalidOperationException("No rest pictogram on the physical cap");
-            report.Add("Rest plunger: collision ray, matching stand and baked moon");
             var receiver = vessel.GetComponentInChildren<GoshaReceiver>(true);
             foreach (var route in new[] { vessel.authoredRail.inlet, receiver.ServicePipe })
             {

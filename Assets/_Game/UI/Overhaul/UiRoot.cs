@@ -259,7 +259,7 @@ namespace Raid.UI
         }
         public void ShowPage(UiPage value)
         {
-            if (value == UiPage.Cargo) return;
+            if (value is UiPage.Cargo or UiPage.Terminal) value = UiPage.None;
             pauseExit?.Dismiss();
             if(menu.exitDialog && menu.exitDialog.Visible)menu.exitDialog.DismissForNavigation();
             if(Page==UiPage.Terminal&&value!=UiPage.Terminal)terminal.Close();
@@ -748,7 +748,6 @@ namespace Raid.UI
             switch(Context.Interaction)
             {
                 case UiInteraction.Terminal:
-                    if(ShipConsole.Stations.Count==0)UseConsole(null);
                     break;
                 case UiInteraction.Cargo: break;
                 case UiInteraction.PetGosha: Context.World.RequestGosha(GoshaAction.Pet);break;
@@ -760,27 +759,17 @@ namespace Raid.UI
         }
         public void UseConsole(ShipConsole station)
         {
-            if (station && station.kind is not (ShipConsoleKind.Depths or ShipConsoleKind.SkillTree)) return;
+            if (!station || station.kind != ShipConsoleKind.SkillTree) return;
             if(!Context.Connected || Context.Player.IsHelpless || confirmAction!=null)return;
-            if(station?.IsMonitor!=true && (CommandPending || Context.World.TravelRemaining>0))return;
-            if(station?.kind==ShipConsoleKind.SkillTree)
-            {
-                if(!station.InRange(Context.Player)){Toast(UiText.NeedTerminal,true);return;}
-                Context.SelectedConsole=station;
-                if(activeSkillStation!=station || skillStationPlayer!=Context.Player)
-                {
-                    skills.Open();
-                    activeSkillStation=station;
-                    skillStationPlayer=Context.Player;
-                }
-                ShowPage(UiPage.SkillTree);
-                return;
-            }
-            if(station!=null&&!station.InRange(Context.Player)){Toast(UiText.NeedTerminal,true);return;}
-            if(station==null&&ShipConsole.Stations.Count>0)return;
+            if(!station.InRange(Context.Player)){Toast(UiText.NeedTerminal,true);return;}
             Context.SelectedConsole=station;
-            terminal.SelectTab("depths");
-            ShowPage(UiPage.Terminal);
+            if(activeSkillStation!=station || skillStationPlayer!=Context.Player)
+            {
+                skills.Open();
+                activeSkillStation=station;
+                skillStationPlayer=Context.Player;
+            }
+            ShowPage(UiPage.SkillTree);
         }
 
         public void Send(WorldAction action,long id=0)

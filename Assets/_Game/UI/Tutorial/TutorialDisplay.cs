@@ -78,7 +78,7 @@ namespace Raid.UI
             backing.enabled=false;
             caption = UiKit.Label(area, "Подсказка", "", config.textSize, Color.white);
             caption.alignment = TextAlignmentOptions.Center;
-            caption.fontSizeMin = Mathf.Min(config.textSize, 17);
+            caption.fontSizeMin = 28;
             caption.richText = true;
             inline = new TutorialInlineKeys(caption);
             caption.raycastTarget = false;
@@ -157,7 +157,12 @@ namespace Raid.UI
                 ReadableDelta = sameHint && VisibleTime > 0 ? dt : 0;
                 VisibleTime += dt;
             }
-            bool textChanged = inline.Update(shown.Text);
+            bool action = shown.Id is "manual.hold" or "manual.reel" or "manual.stamina" or "fish.lesson.yellow" or "fish.lesson.red";
+            float size = action ? config.actionTextSize : config.textSize;
+            bool sizeChanged = caption.fontSizeMax != size;
+            if (sizeChanged) caption.fontSize = caption.fontSizeMax = size;
+            caption.fontSizeMin = action ? 32 : 28;
+            bool textChanged = inline.Update(shown.Text) || sizeChanged;
             var safe = Screen.safeArea;
             Vector2 min = ScreenToCanvas(area, safe.min);
             Vector2 max = ScreenToCanvas(area, safe.max);
@@ -179,7 +184,7 @@ namespace Raid.UI
                 lastWidth=width;
             }
             var topCentre=new Vector2(.5f,1);
-            float margin=Mathf.Clamp(half.y*.065f,14,30);
+            float margin=2 * half.y * config.captionTopFraction;
             UiKit.Place(textRect,topCentre,topCentre,
                 new Vector2(centre.x-area.rect.center.x,max.y-area.rect.yMax-margin),new Vector2(width,textHeight));
             if (textChanged || resized)
@@ -218,12 +223,39 @@ namespace Raid.UI
                 Vector2 target = centre + delta;
                 float gap = Mathf.Max(config.arrowSize * fit, glowRadius + 14);
                 dest = target + Vector2.up * gap;
-                if (dest.y + glowRadius > max.y - margin - textHeight - 22) dest = target - Vector2.up * gap;
                 if (dest.y < centre.y - bounds.y)
                     dest = target + (delta.x <= 0 ? Vector2.right : Vector2.left) * gap;
                 dest = centre + Vector2.Max(-bounds, Vector2.Min(bounds, dest - centre));
                 direction = target - dest;
                 if (direction.sqrMagnitude < 1) direction = Vector2.down;
+            }
+            // Keep the entire chevron clear of the caption, the reticle and the indicated control.
+            var shade = backing.rectTransform;
+            Rect label = shade.rect;
+            label.position += (Vector2)shade.localPosition;
+            var targetPixel = centre + delta;
+            bool Clear(Vector2 at)
+            {
+                if (backing.enabled && (new Vector2(Mathf.Clamp(at.x,label.xMin,label.xMax), Mathf.Clamp(at.y,label.yMin,label.yMax)) - at).sqrMagnitude < glowRadius * glowRadius) return false;
+                if ((at - centre).sqrMagnitude < (glowRadius + 16) * (glowRadius + 16)) return false;
+                return behind || (at - targetPixel).sqrMagnitude >= (glowRadius + 20) * (glowRadius + 20);
+            }
+            if (!Clear(dest))
+            {
+                bool placed = false;
+                for (int i = 0; i < 8; i++)
+                {
+                    float radians = i * Mathf.PI / 4f;
+                    Vector2 candidate = targetPixel + new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)) * (glowRadius + 80);
+                    candidate = centre + Vector2.Max(-bounds, Vector2.Min(bounds, candidate - centre));
+                    if (!Clear(candidate)) continue;
+                    dest = candidate;
+                    direction = targetPixel - dest;
+                    positioned = false;
+                    placed = true;
+                    break;
+                }
+                if (!placed) { arrow.gameObject.SetActive(false); return; }
             }
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90;
             arrow.anchoredPosition = positioned && !reducedMotion ?

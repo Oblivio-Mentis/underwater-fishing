@@ -14,31 +14,6 @@ namespace Raid.Nereid.Editor
         const string Hall = Root+"Prefabs/Rooms/ObservationHall.prefab";
         const string Post = Stations+"Aquarium dispatch post.prefab";
 
-        [MenuItem("Tools/NEREID/Fit aquarium dispatch post")]
-        public static void Install()
-        {
-            var post=AssetDatabase.LoadAssetAtPath<GameObject>(Post);
-            if (!post)
-            {
-                var model=BuildPost();
-                try { post=PrefabUtility.SaveAsPrefabAsset(model,Post); }
-                finally { Object.DestroyImmediate(model); }
-            }
-            using (var prefab=new PrefabUtility.EditPrefabContentsScope(Hall))
-            {
-                var hall=prefab.prefabContentsRoot.transform;
-                if (!hall.GetComponentInChildren<NereidDispatchButton>(true))
-                {
-                    var installed=((GameObject)PrefabUtility.InstantiatePrefab(post,hall)).transform;
-                    // The hall origin is two vessel units aft of the vessel origin. All controls are built in metres.
-                    installed.SetLocalPositionAndRotation(new Vector3(3.12f,0,2.52f),Quaternion.Euler(0,107f,0));
-                    installed.localScale=Vector3.one*.5f;
-                    PrefabUtility.RecordPrefabInstancePropertyModifications(installed);
-                }
-            }
-            AssetDatabase.SaveAssets();
-        }
-
         static GameObject BuildPost()
         {
             var root=new GameObject("Aquarium dispatch post");

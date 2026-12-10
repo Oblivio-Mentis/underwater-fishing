@@ -26,7 +26,7 @@ namespace Raid
         }
         public static readonly List<ShipConsole> Stations=new List<ShipConsole>();
         public string Caption => kind==ShipConsoleKind.Sleep?"Закончить ночь":kind==ShipConsoleKind.CargoControl?"Грузовой подъёмник":kind==ShipConsoleKind.SkillTree?"Дерево навыков":kind==ShipConsoleKind.Process?"Переработчик":kind==ShipConsoleKind.Feed?"Кормление":kind==ShipConsoleKind.Workshop?"Сервисный пульт":kind==ShipConsoleKind.Depths?"Навигация":"Резервуар";
-        void OnEnable() { if(kind!=ShipConsoleKind.Workshop && !Stations.Contains(this))Stations.Add(this); if (displayLight) displayLight.enabled = true; }
+        void OnEnable() { if(!Retired && kind!=ShipConsoleKind.Workshop && !Stations.Contains(this))Stations.Add(this); if (displayLight) displayLight.enabled = true; }
         [Header("Display spill")]
         [SerializeField, Range(0, 2)] float displayIntensity = .55f;
         [SerializeField, Range(.4f, 1.4f)] float displayReach = 1.05f;
@@ -58,7 +58,7 @@ namespace Raid
 
         void OnDisable() { Stations.Remove(this); if (displayLight) displayLight.enabled = false; }
         public bool InRange(DiverMotor diver) => diver!=null && (diver.transform.position-transform.position).sqrMagnitude<=range*range;
-        internal bool Retired => kind is ShipConsoleKind.Reservoir or ShipConsoleKind.Process or ShipConsoleKind.Feed or ShipConsoleKind.CargoControl or ShipConsoleKind.Sleep;
+        internal bool Retired => kind is ShipConsoleKind.Depths or ShipConsoleKind.Reservoir or ShipConsoleKind.Process or ShipConsoleKind.Feed or ShipConsoleKind.CargoControl or ShipConsoleKind.Sleep;
         public bool IsMonitor => kind==ShipConsoleKind.Depths || kind==ShipConsoleKind.Reservoir || kind==ShipConsoleKind.SkillTree;
 
         // Use the physical face collider and its actual world-space display plane. Hull props occlude the ray.
@@ -108,14 +108,7 @@ namespace Raid
             return station && station.kind==kind && station.gameObject.scene==diver.gameObject.scene;
         }
 
-        public bool Supports(WorldAction action)
-        {
-            if(action is WorldAction.ProcessAll or WorldAction.StopProcessing or WorldAction.SendProcessingDraft)return kind==ShipConsoleKind.Process;
-            if(action is WorldAction.FeedAll or WorldAction.StopFeeding or WorldAction.SendFeedingDraft)return kind==ShipConsoleKind.Feed;
-            if(kind==ShipConsoleKind.Workshop || kind==ShipConsoleKind.SkillTree)return false;
-            if(action==WorldAction.DiveOne || action==WorldAction.DiveTwo)return kind==ShipConsoleKind.Depths;
-            return kind==ShipConsoleKind.Reservoir;
-        }
+        public bool Supports(WorldAction action) => false;
         public static bool CanUse(DiverMotor diver,WorldAction action)
         {
             foreach(var station in Stations)

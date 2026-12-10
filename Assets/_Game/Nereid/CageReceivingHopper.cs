@@ -68,6 +68,8 @@ namespace Raid.Nereid
 
             irisA=Box(transform,"Sliding pressure shutter",new Vector3(.28f,4.60f,0),new Vector3(.61f,.072f,1.13f),dark).transform;
             irisB=Box(transform,"Sliding pressure shutter",new Vector3(-.28f,4.60f,0),new Vector3(.61f,.072f,1.13f),dark).transform;
+            irisA.gameObject.AddComponent<BoxCollider>();
+            irisB.gameObject.AddComponent<BoxCollider>();
             cableSocket=world.container.GetComponentInChildren<CargoBasket>().CableSocket;
             trolley=Pivot(transform,"Rail traveller",Vector3.zero);
             Box(trolley,"Traveller frame",Vector3.zero,new Vector3(.65f,.23f,.65f),pressure);
@@ -89,7 +91,7 @@ namespace Raid.Nereid
 
         internal void Present(TeamProgress state,float progress)
         {
-            bool unload=state.hoistPhase==HoistPhase.Unloading;
+            bool unload=state.rulesetId != TeamProgress.CurrentRuleset && state.hoistPhase==HoistPhase.Unloading;
             float valve=unload?CargoBasket.Ease(Mathf.InverseLerp(.055f,.27f,progress))*
                 (1-CargoBasket.Ease(Mathf.InverseLerp(.84f,1,progress))):0;
             irisA.localPosition=new Vector3(.28f+.54f*valve,4.60f,0);
