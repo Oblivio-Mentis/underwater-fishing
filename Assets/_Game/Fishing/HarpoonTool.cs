@@ -126,7 +126,7 @@ namespace Raid
         public DiverMotor AssistingDiver => MotorOf(_assistant.Value);
         public LootActor CarriedSalvage => LootActor.HeldBy(Motor);
         public bool HoldingHeavyCatch => _liftedHeavy.Value.id > 0 || _fish != null && _fish.RequiresPartner && _fish.Mode == FishMode.Captured;
-        public bool HandsFull => HoldingHeavyCatch || CarriedSalvage != null || (RaidWorld.Instance?.HaulingEquipment(Motor)??false);
+        public bool HandsFull => OpenNet != null || HoldingHeavyCatch || CarriedSalvage != null || (RaidWorld.Instance?.HaulingEquipment(Motor)??false);
         public int CatchCount => PocketCount+(HoldingHeavyCatch?1:0);
         int PocketCount
         {
@@ -200,13 +200,14 @@ namespace Raid
             return true;
         }
 
-        private bool CanSelect(int slot) => slot >= 0 && slot < SlotCount && !Motor.IsHelpless && !HandsFull
+        private bool CanSelect(int slot) => slot >= 0 && slot < SlotCount && !Motor.IsHelpless && (!HandsFull || OpenNet != null)
             && !TetherActive && AssistTarget == null;
 
         [ServerRpc(RequireOwnership = true)]
         private void SelectSlotServer(int slot)
         {
             if (!CanSelect(slot) || slot == ActiveSlot) return;
+            if (OpenNet is TechRig open && !RaidWorld.Instance.FoldNet(open)) return;
             ReleaseBallLineOnServer();
             DetachDefenseLine();
             if (_fish != null) _fish.ReleaseHook(this);
@@ -335,7 +336,13 @@ namespace Raid
             UpdateCatchInputGate(!gameplay || UI.UiInputGate.MonitorLook || UI.CheatPanel.PointerActive);
             if(!gameplay || UI.CheatPanel.PointerActive || UI.UiInputGate.MonitorLook)
                 CancelInventionGesture();
-            if(gameplay && !UI.UiInputGate.MonitorLook && Keyboard.current?.qKey.wasPressedThisFrame==true)
+            if (gameplay && !UI.UiInputGate.MonitorLook && !UI.CheatPanel.PointerActive && NetInputContext)
+            {
+                if (OpenNet != null && (_release.WasPressedThisFrame() || Keyboard.current?.qKey.wasPressedThisFrame == true))
+                    RequestFoldNet(OpenNet.serial,OpenNet.catchRevision);
+                else if (OpenNet == null && _assist.WasPressedThisFrame()) TryOpenSelectedNet();
+            }
+            if(OpenNet == null && gameplay && !UI.UiInputGate.MonitorLook && Keyboard.current?.qKey.wasPressedThisFrame==true)
             {
                 CancelInventionGesture();
                 RequestDropSelected();
@@ -362,7 +369,7 @@ namespace Raid
             if(primaryPressed && !itemConsumed && !fireNeedsRelease && CanStartHarpoonShot)
                 FireServer(Motor.LastRaidCaptureAt);
             bool keyboardControls = controlling || (gameplay && cheatPointer);
-            if (Application.isFocused && _release.WasPressedThisFrame())
+            if (OpenNet == null && Application.isFocused && _release.WasPressedThisFrame())
             {
                 var carried=CarriedInvention;
                 if(carried!=null && gameplay)TryStowCarriedInvention(carried);
@@ -389,7 +396,7 @@ namespace Raid
             if (Time.unscaledTime < _nextHeartbeat && !(lessonInput && (reel != lastSentReel || releaseEdge))) return;
             _nextHeartbeat = Time.unscaledTime + Mathf.Max(0.02f, tuning.heartbeatInterval);
             lastSentReel = reel;
-            SetControlsServer(reel, assist, releaseEdge);
+            SetControlsServer(reel, assist && !NetInputContext, releaseEdge);
         }
 
         [ServerRpc(RequireOwnership = true)]

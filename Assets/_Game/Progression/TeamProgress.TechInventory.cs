@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Raid
@@ -190,6 +191,7 @@ namespace Raid
             if(slot.count<=0 || definition==null || TechRank(slot.kind,"unlock")==0){reason="В кармане нет изобретения";return false;}
             if(owner<0 || !FiniteRig(position) || rigs.Exists(r=>r.operatorId==owner || r.helperId==owner || r.baitId==owner))
             {reason="Сначала освободите руки";return false;}
+            if (slot.kind == "net") { reason="Нужен напарник"; return false; }
             if (slot.serial > 0)
                 return ReleaseStoredDevice(profile,index,position,0,owner,configure,persist,out reason);
             if(slot.kind=="vacuum" && !CanPlaceVacuum(0,out reason))return false;
@@ -249,7 +251,7 @@ namespace Raid
             bool ownCarry=rig.mode=="carried" && rig.operatorId==owner;
             bool parked=(rig.mode=="placed" || rig.mode=="dropped") && rig.operatorId<0;
             if(!(ownCarry || parked) || rig.helperId>=0 || rig.baitId>=0 || rig.towDiver>=0 || rig.towCargo!=0 ||
-                rig.targetSerial!=0 || !string.IsNullOrEmpty(rig.flight) || rig.health<1 ||
+                rig.targetSerial!=0 || !string.IsNullOrEmpty(rig.flight) || rig.kind!="net" && rig.health<1 ||
                 rig.kind != "net" && rig.contents.Count>0 || rig.brood.Count>0 || rigs.Exists(other=>other.targetSerial==rig.serial))
             {reason="Освободите, разгрузите и отремонтируйте оборудование";return false;}
             reason=null;
@@ -289,6 +291,91 @@ namespace Raid
             finally{if(!committed)rigs.Insert(row,rig);}
         }
 
+        public bool OpenNetPair(PlayerProgress owner,int pocket,TechRig rig,long revision,int first,int second,
+            string helperKey,Vector3 position,string request,Func<bool> persist)
+        {
+            if (rig==null || !rigs.Contains(rig) || rig.kind!="net" || rig.mode!="stored" || rig.contents.Count!=0 ||
+                !Guid.TryParseExact(request,"N",out _) || rig.lastNetRequest==request || rig.catchRevision!=revision || revision>=long.MaxValue-1 || owner==null || owner!=Player(owner.key) ||
+                owner.starter.offline || Player(helperKey) is not PlayerProgress helper || helper.starter.offline || helperKey==owner.key || first<0 || second<0 || first==second ||
+                pocket<0 || pocket>=owner.pocketStacks.Length || owner.pocketStacks[pocket].kind!="net" ||
+                owner.pocketStacks[pocket].count!=1 || owner.pocketStacks[pocket].serial!=rig.serial ||
+                TechRank("net","unlock")==0 || rigs.Exists(r=>r.NetOpen)) return false;
+            var oldPosition=rig.position;
+            string previousRequest=rig.lastNetRequest;
+            bool ticket=netIntroductionStarted, saved=false;
+            try
+            {
+                rig.netOwnerKey=owner.key; rig.netHelperKey=helperKey; rig.netPocket=pocket;
+                rig.position=position; rig.mode="netting"; rig.operatorId=first; rig.helperId=second;
+                rig.lastNetRequest=request;
+                rig.netOpenedRevision=++rig.catchRevision;
+                netIntroductionStarted=true;
+                return saved=persist();
+            }
+            finally
+            {
+                if (!saved)
+                {
+                    rig.position=oldPosition; rig.mode="stored"; rig.operatorId=rig.helperId=-1;
+                    rig.netOwnerKey=rig.netHelperKey=null; rig.netPocket=-1; rig.netOpenedRevision=0;
+                    rig.lastNetRequest=previousRequest; rig.catchRevision=revision; netIntroductionStarted=ticket;
+                }
+            }
+        }
+
+        public bool CloseNetPair(TechRig rig,bool drop,Vector3 at,Func<bool> persist)
+        {
+            if (rig==null || !rigs.Contains(rig) || !rig.NetOpen || rig.catchRevision==long.MaxValue) return false;
+            var owner=Player(rig.netOwnerKey);
+            int index=owner?.pocketStacks==null ? -1 : Array.FindIndex(owner.pocketStacks,s=>s.kind=="net" && s.serial==rig.serial);
+            var old=(rig.netOwnerKey,rig.netHelperKey,rig.netPocket,rig.operatorId,rig.helperId,rig.position,rig.anchor,rig.netOpenedRevision);
+            var slot=index>=0 ? owner.pocketStacks[index] : default;
+            if (drop && index>=0 && owner.revision==int.MaxValue) return false;
+            bool saved=false;
+            try
+            {
+                rig.catchRevision++;
+                rig.mode=drop ? "dropped" : index<0 ? "pending" : "stored";
+                if (drop)
+                {
+                    rig.position=rig.anchor=at;
+                    if (index>=0) { owner.pocketStacks[index]=default; owner.revision++; }
+                }
+                rig.operatorId=rig.helperId=rig.netPocket=-1;
+                rig.netOwnerKey=rig.netHelperKey=null; rig.netOpenedRevision=0;
+                return saved=persist();
+            }
+            finally
+            {
+                if (!saved)
+                {
+                    if (drop && index>=0) { owner.pocketStacks[index]=slot; owner.revision--; }
+                    (rig.netOwnerKey,rig.netHelperKey,rig.netPocket,rig.operatorId,rig.helperId,rig.position,rig.anchor,rig.netOpenedRevision)=old;
+                    rig.catchRevision--; rig.mode="netting";
+                }
+            }
+        }
+
+        public bool AppendSeineCatch(TechRig rig,List<CatchItem> fish,Func<bool> persist)
+        {
+            if (rig==null || !rigs.Contains(rig) || !rig.NetOpen || fish==null || fish.Count==0 || rig.contents.Count+fish.Count>TechUnitCapacity("net") ||
+                rig.catchRevision>=long.MaxValue-1) return false;
+            var ids=new HashSet<long>();
+            foreach (var existing in rig.contents) ids.Add(existing.id);
+            foreach (var item in fish) if (item==null || !item.IsValid || item.IsSalvage || deliveredIds.Contains(item.id) || !ids.Add(item.id)) return false;
+            int start=rig.contents.Count;
+            var crew=new[]{rig.netOwnerKey,rig.netHelperKey};
+            foreach (var item in fish)
+            {
+                var captured=item.Copy();
+                captured.caughtBy=crew;
+                rig.contents.Add(captured);
+            }
+            rig.catchRevision++;
+            bool saved=false;
+            try { return saved=persist(); }
+            finally { if (!saved) { rig.contents.RemoveRange(start,fish.Count); rig.catchRevision--; } }
+        }
         void ValidateTechInventory()
         {
             foreach(var player in players)

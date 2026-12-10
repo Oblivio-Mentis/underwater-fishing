@@ -52,7 +52,7 @@ namespace Raid
             CancelRackOrder(owner);
             foreach(var r in team.rigs)
             {
-                if(r.mode=="netting" && (r.operatorId==owner || r.helperId==owner)){DropNet(r);continue;}
+                if(r.HoldsNetEdge(owner)){FoldNet(r);continue;}
                 if(r.baitId==owner){r.Detach();r.mode="placed";r.progress=r.timer=0;}
                 if(r.helperId==owner)r.helperId=-1;
                 if(r.towDiver==owner)r.towDiver=-1;
@@ -112,7 +112,7 @@ namespace Raid
         {
             if(!RigRequest(diver))return;
             var r=team.rigs.Find(x=>x.serial==serial);
-            if(r==null || r.depth!=CurrentDepth || r.mode is "dropped" or "stored" or "pending" ||
+            if(r==null || r.kind=="net" || r.depth!=CurrentDepth || r.mode is "dropped" or "stored" or "pending" ||
                 team.TechRank(r.kind,"unlock")==0)return;
             int who=diver.OwnerId;
             bool carried=r.Carrying(who), bound=carried || r.baitId==who || r.operatorId==who || r.helperId==who;
@@ -169,9 +169,10 @@ namespace Raid
         void StartTech()
         {
             rigRequests.Clear();
-            netSweeps.Clear();
+            ResetNetSession();
             foreach(var r in team.rigs)
             {
+                if (r.NetOpen) { FoldNet(r,recover:true); continue; }
                 bool lostBait=r.baitId>=0 && r.kind=="cage";
                 bool armedLure=r.baitId<0 && r.kind=="cage" && r.mode=="armed";
                 r.Detach();
@@ -186,6 +187,7 @@ namespace Raid
             for(int i=team.rigs.Count-1;i>=0;i--)
             {
                 var r=team.rigs[i];
+                if(r.NetOpen) { TickFishingNet(r,dt); continue; }
                 if(r.mode is "dropped" or "stored" or "pending" || team.TechRank(r.kind,"unlock")==0)continue;
                 var carrier=TechDiver(r.operatorId);
                 var helper=TechDiver(r.helperId);
@@ -231,6 +233,7 @@ namespace Raid
                 TickIndustrialRig(r,dt);
                 if(r.mode=="spent")team.rigs.RemoveAt(i);
             }
+            TickNetSchools();
             SendChargeMotion();
         }
     }

@@ -234,6 +234,8 @@ namespace Raid.Nereid
                     float flee = pressure * (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(1,7,fromWake.magnitude)));
                     Vector3 veer = fromWake.normalized;
                     position += veer * flee * ((procedural?1.55f:2.5f)+.35f*Mathf.Sin(fish.phase));
+                    // Leave the entire playable water column to the server's catchable schools.
+                    if (MarineSpawn.WithinExpedition(position,-fish.length)) continue;
                     // Keep the small background silhouettes out of the diver's workspace.
                     float eyeDistance=(position-eye).sqrMagnitude;
                     float silhouette=procedural ? Mathf.SmoothStep(0,1,Mathf.InverseLerp(6f*6f,12f*12f,eyeDistance)) : 1;

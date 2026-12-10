@@ -247,6 +247,7 @@ namespace Raid
         void SetDepthActive(bool active, Vector3 position, Quaternion rotation)
         {
             if (!IsServerInitialized) return;
+            formation=null;
             if(nightSuppressed)active=false;
             goshaCarried=false;goshaRespawn=0;
             ClearFishing();
@@ -280,6 +281,7 @@ namespace Raid
         public void EnterState(FishMode mode)
         {
             _elapsed = 0f;
+            if (mode!=FishMode.Roam) formation=null;
             DesiredState = mode;
             var state = _snapshot.Value;
             state.Mode = mode;
@@ -360,7 +362,7 @@ namespace Raid
                 return;
             }
             if(goshaRespawn>0){TickGoshaRespawn();return;}
-            if(arrivalPending)TryArrive();
+            if(arrivalPending && !schoolReserve)TryArrive();
             if(!_depthActive)return;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if(Mode==FishMode.Roam && HookCount==0 && Time.unscaledTime<artPoseUntil)return;
@@ -389,6 +391,7 @@ namespace Raid
             if(!(mode is FishMode.Roam or FishMode.Escaped) || !FollowSuction(dt,ref state))switch (mode)
             {
                 case FishMode.Roam:
+                    if(FollowSchool(dt,ref state))break;
                     if(Nereid.NereidVessel.Active!=null || fleeRemaining>0){SwimReef(dt,ref state);break;}
                     state.Startled=false;
                     state.Behaviour=FishBehaviour.Cruise;

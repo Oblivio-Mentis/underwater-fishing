@@ -173,7 +173,7 @@ namespace Raid
             p.Box(new(0,-h,0),new(2*x,.065f,2*z),0);
         }
         internal static Material[] ArtPalette {get{Materials();return palette;}}
-        internal static Mesh[] AuthoredParts(string kind)=>ExpeditionEquipmentArt.Current?.Find(kind)??Design(kind);
+        internal static Mesh[] AuthoredParts(string kind)=>kind=="net" ? Design(kind) : ExpeditionEquipmentArt.Current?.Find(kind)??Design(kind);
 
         internal static Mesh[] Design(string kind)
         {
@@ -199,11 +199,19 @@ namespace Raid
                      p.Tube(c+Vector3.back*.18f,c+Vector3.forward*.15f,.064f,.064f,5);}
                     foreach(float z in new[]{-.1f,.095f})p.Rod(new(0,0,z-.018f),new(0,0,z+.018f),.116f,0);
                     p.Box(new(0,.10f,0),new(.095f,.052f,.20f),2);break;
-                case "net":case "winch":
+                case "net":
+                    for (int coil=0;coil<14;coil++)
+                    {
+                        float t=coil/13f;
+                        var center=new Vector3(0, .018f*coil,0);
+                        p.Ring(center,.29f+.04f*Mathf.Sin(7*t),.17f+.035f*Mathf.Cos(9*t),.016f,3);
+                        p.Rod(center+Vector3.left*.27f,center+Vector3.right*.24f+Vector3.forward*.09f,.012f,2);
+                    }
+                    break;
+                case "winch":
                     Skids(p,.35f,.38f);Drum(d,.04f,0,.32f,.2f);
                     foreach(int i in new[]{-1,1}){p.Box(new(i*.32f,-.06f,0),new(.06f,.4f,.48f),2);}
-                    if(kind=="net")Enclosure(p,.34f,.22f,.14f,10);
-                    else p.Rod(new(-.36f,.05f,0),new(-.42f,.28f,.1f),.036f,1);
+                    p.Rod(new(-.36f,.05f,0),new(-.42f,.28f,.1f),.036f,1);
                     break;
                 case "oxygen":case "lure":case "bubbles":
                     Skids(p,.27f,.30f);
@@ -265,7 +273,7 @@ namespace Raid
                     break;
                 default:p.Box(Vector3.zero,new(.36f,.25f,.48f),3);break;
             }
-            l.Box(Vector3.zero,new(.095f,.039f,.065f),4);
+            if (kind!="net") l.Box(Vector3.zero,new(.095f,.039f,.065f),4);
             var main=p.Bake(kind+" корпус");var motor=d.Bake(kind+" привод");var light=l.Bake("Маяк");
             if(kind!="cage")return new[]{main,motor,light};
             var eel=new Press();
@@ -313,12 +321,12 @@ namespace Raid
                 transform.position = snap ? mounted : Vector3.Lerp(transform.position,mounted,1-Mathf.Exp(-Time.deltaTime*14));
                 transform.rotation=Quaternion.Euler(0,rig.yaw,model=="cage" && rig.contents.Count>0?Mathf.Sin(Time.time*7)*2:0);
             }
-            PresentWaterAtPorts(rig,snap);
-            if (model == "net" && rig.mode == "netting")
+            if (model=="net")
             {
-                if (!snap && lastMode != rig.mode) RaidWorld.Instance?.Sounds?.Shot(WorldSound.NetSpread, rig.position);
-                if (rig.progress > .15f) RaidWorld.Instance?.Sounds?.Loop(WorldSound.NetStrain, transform, rig.progress);
+                for (int i=0;i<3;i++) transform.GetChild(i).gameObject.SetActive(!rig.NetOpen && i==0);
+                return;
             }
+            PresentWaterAtPorts(rig,snap);
             lastMode=rig.mode;
             bool busy=rig.mode is not ("placed" or "carried" or "damaged");
             int light=rig.health<.36f?3:rig.mode is "armed" or "closing" or "fuse"?2:rig.contents.Count>0?1:0;

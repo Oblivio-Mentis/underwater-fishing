@@ -83,6 +83,7 @@ namespace Raid
             if (pendingCatch != null) return true;
             if(!pressed && !released && chargeSlot<0)return false;
             var stack=InventionInSlot(ActiveSlot);
+            if (OpenNet != null || stack.kind == "net") return true;
             bool available=stack.count>0 && CanDrawPocketInvention;
             var held=CarriedInvention;
             bool carrying=held!=null && held.operatorId==OwnerId && MayHandleItems && !Motor.IsTrapped;

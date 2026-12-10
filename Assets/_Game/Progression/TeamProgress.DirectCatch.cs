@@ -95,7 +95,7 @@ namespace Raid
             for (int i = 0; i < count && batch.Count < limit; i++)
             {
                 var item = source == null ? fish : source[i];
-                if (item == null || !item.IsValid || item.IsSalvage || !selectedIds.Add(item.id)) return false;
+                if (item == null || !item.IsValid || item.IsSalvage || deliveredIds.Contains(item.id) || !selectedIds.Add(item.id)) return false;
                 if (destination == CatchDestination.Feed && !ManualFeedingCycle.IsEdible(item)) continue;
                 if (destination == CatchDestination.Process)
                 {
@@ -111,6 +111,7 @@ namespace Raid
             var oldCycle = manualCycle;
             var oldMoney = Treasury;
             var oldRevision = teamRevision;
+            int oldLedgerCount=deliveredIds.Count;
             var oldReceipt = catchReceipt;
             var oldSourceRevision = sourceRevision;
             var oldRequests = actor.lastCatchRequests;
@@ -123,6 +124,7 @@ namespace Raid
             bool saved = false;
             try
             {
+                foreach (var item in batch) deliveredIds.Add(item.id);
                 manualCycle = cycle;
                 Treasury = Treasury.Add(sum);
                 teamRevision = checked(teamRevision + 1);
@@ -149,6 +151,7 @@ namespace Raid
             {
                 if (!saved)
                 {
+                    deliveredIds.RemoveRange(oldLedgerCount,deliveredIds.Count-oldLedgerCount);
                     manualCycle = oldCycle; Treasury = oldMoney; teamRevision = oldRevision; catchReceipt = oldReceipt;
                     if (net == null)
                     {
@@ -222,8 +225,9 @@ namespace Raid
                     {
                         if (slots[i].serial == 0) continue;
                         var rig = rigs.Find(r => r.serial == slots[i].serial && r.mode == "stored");
-                        if (rig == null) return false;
+                        if (rig == null || rig.catchRevision == long.MaxValue) return false;
                         returned.Add(rig);
+                        rig.catchRevision++;
                         rig.mode = "pending";
                         player.pocketStacks[i] = default;
                     }
@@ -245,7 +249,7 @@ namespace Raid
                     if (reclaim)
                     {
                         player.pocketStacks = slots;
-                        foreach (var rig in returned) rig.mode = "stored";
+                        foreach (var rig in returned) { rig.mode = "stored"; rig.catchRevision--; }
                     }
                 }
             }
@@ -277,7 +281,9 @@ namespace Raid
                 {
                     if (slot.serial == 0) continue;
                     if (slot.kind is not ("net" or "vacuum") || slot.count != 1 || !linkedNets.Add(slot.serial) ||
-                        !rigs.Exists(r => r.serial == slot.serial && r.kind == slot.kind && r.mode == "stored"))
+                        !rigs.Exists(r => r.serial == slot.serial && r.kind == slot.kind && (r.mode == "stored" ||
+                            r.NetOpen && r.netOwnerKey == profile.key && r.netPocket >= 0 && r.netPocket < profile.pocketStacks.Length &&
+                            profile.pocketStacks[r.netPocket].serial == slot.serial)))
                         throw new InvalidOperationException("Invalid stored net link.");
                 }
                 bool heavy = false;
@@ -297,7 +303,7 @@ namespace Raid
                 reserved += profile.starter.reserveAmount;
             }
             foreach (var rig in rigs)
-                if (rig.catchRevision < 0 || rig.mode == "stored" && !linkedNets.Contains(rig.serial))
+                if (rig.catchRevision < 0 || (rig.mode == "stored" || rig.NetOpen) && !linkedNets.Contains(rig.serial))
                     throw new InvalidOperationException("Invalid stored catch manifest.");
             looseCatches ??= new();
             foreach (var drop in looseCatches)

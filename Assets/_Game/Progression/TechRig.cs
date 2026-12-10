@@ -8,6 +8,17 @@ namespace Raid
     public sealed class TechRig
     {
         public long catchRevision;
+        public string netOwnerKey, netHelperKey, lastNetRequest;
+        public long netOpenedRevision;
+        public int netPocket = -1;
+        public bool NetOpen => kind == "net" && mode == "netting";
+        public bool HoldsNetEdge(int owner) => owner >= 0 && NetOpen && (operatorId == owner || helperId == owner);
+        public static string NetCatchCount(int count)
+        {
+            int last=count%10, lastTwo=count%100;
+            string noun=lastTwo is >=11 and <=14 ? "рыб" : last==1 ? "рыба" : last is >=2 and <=4 ? "рыбы" : "рыб";
+            return count+" "+noun;
+        }
         public int serial, depth=1, operatorId=-1, helperId=-1, baitId=-1;
         public string kind, mode="placed", flight="";
         public Vector3 position, anchor, destination;
@@ -29,6 +40,7 @@ namespace Raid
         }
         public void Detach()
         {
+            if (NetOpen) return; // Closing must reconcile the reserved pocket in the same save.
             operatorId=helperId=baitId=towDiver=-1;
             if(mode=="carried" || mode=="netting" || mode=="pumping" || mode=="armed")
                 mode=kind=="net"?"dropped":kind=="cage" && contents.Count>0?"captured":"placed";
@@ -39,6 +51,7 @@ namespace Raid
             var r=(TechRig)MemberwiseClone();
             r.contents=contents.ConvertAll(x=>x.PublicCopy());
             r.brood=brood.ConvertAll(x=>x.PublicCopy());
+            r.netOwnerKey=r.netHelperKey=r.lastNetRequest=null; r.netPocket=-1;
             r.localStock=null;
             return r;
         }
@@ -47,6 +60,10 @@ namespace Raid
     public sealed partial class TeamProgress
     {
         public List<TechRig> rigs=new();
+        public bool netIntroductionStarted;
+        public int netSchoolsIssued;
+        public List<Vector3> netIntroSites = new();
+        public float nextNetSchoolSeconds;
         public long techCatchSequence;
         public int lastRigSerial;
         const long TechIdPrefix=1L<<60;
@@ -98,6 +115,10 @@ namespace Raid
         void ValidateTechRigs()
         {
             rigs??=new List<TechRig>();
+            netIntroSites ??= new List<Vector3>();
+            if (netIntroSites.Count>netSchoolsIssued || netIntroSites.Exists(p=>!FiniteRig(p)) || netSchoolsIssued<0 || !netIntroductionStarted && netSchoolsIssued!=0 ||
+                !float.IsFinite(nextNetSchoolSeconds) || nextNetSchoolSeconds<0)
+                throw new InvalidOperationException("Invalid fishing school ticket.");
             if(rigs.Count>400 || techCatchSequence<0 || techCatchSequence>=TechIdPrefix || lastRigSerial<0)
                 throw new InvalidOperationException("Invalid equipment ledger.");
             var serials=new HashSet<int>();
@@ -112,6 +133,11 @@ namespace Raid
                     !float.IsFinite(rig.care) || !float.IsFinite(rig.air) || !float.IsFinite(rig.yaw) ||
                     rig.contents==null || rig.brood==null)
                     throw new InvalidOperationException("Invalid installation.");
+                if (rig.kind=="net" && (rig.contents.Count>TechUnitCapacity("net") || rig.NetOpen &&
+                    (rig.operatorId<0 || rig.helperId<0 || rig.helperId==rig.operatorId ||
+                     rig.netOpenedRevision<=0 || rig.netOpenedRevision>rig.catchRevision ||
+                     rig.netOwnerKey==rig.netHelperKey || Player(rig.netHelperKey)==null)))
+                    throw new InvalidOperationException("Invalid seine manifest or crew.");
                 lastRigSerial=Math.Max(lastRigSerial,rig.serial);
                 foreach(var group in new[]{rig.contents,rig.brood})
                     foreach(var fish in group)

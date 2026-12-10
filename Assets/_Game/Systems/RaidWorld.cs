@@ -262,7 +262,7 @@ namespace Raid
             PresentCrabs();
             if(!UI.UiInputGate.Active && localDiver!=null)
                 PointAtVendingMachine(localDiver,Application.isFocused && Mouse.current?.leftButton.wasPressedThisFrame==true);
-            if(!UI.UiInputGate.Active && localDiver!=null && !AimingAtVendingMachine && interact!=null && interact.WasPressedThisFrame())
+            if(!UI.UiInputGate.Active && localDiver!=null && !AimingAtVendingMachine && localDiver.GetComponent<HarpoonTool>()?.NetInputContext!=true && interact!=null && interact.WasPressedThisFrame())
             {
                 localDiver.ApplyLookInputForFrame();
                 if(TryAimDrop(localDiver, out var item)) localDiver.GetComponent<HarpoonTool>()?.RequestPickup(item.id);
@@ -310,7 +310,13 @@ namespace Raid
                 diver.SafeDepthBonus=team.TeamValue(SkillLine.Hull)+SkillValue(diver,SkillLine.Pressure);
                 diver.DepthOffset=tuning.DepthMetres(depth.Value);
                 var tool=diver.GetComponent<HarpoonTool>();
-                if(tool!=null) { tool.ReelMultiplier=1+SkillFactor(diver,SkillLine.Reel); tool.SetPocketCapacity(TechSlot.BasePocketCount+SkillValue(diver,SkillLine.Pockets)); if(diver.IsHelpless) tool.DropCargo(); }
+                if (tool)
+                {
+                    tool.ReelMultiplier=1+SkillFactor(diver,SkillLine.Reel);
+                    tool.SetPocketCapacity(TechSlot.BasePocketCount+SkillValue(diver,SkillLine.Pockets));
+                    if (diver.IsDead) DropPackedNetOnDeath(diver);
+                    if (diver.IsHelpless) tool.DropCargo();
+                }
             }
             if(Time.unscaledTime>=nextSnapshot) { nextSnapshot=Time.unscaledTime+tuning.snapshotInterval; Publish(); }
             if(Time.unscaledTime>=nextSave) { nextSave=Time.unscaledTime+tuning.autoSaveInterval; Save(); }

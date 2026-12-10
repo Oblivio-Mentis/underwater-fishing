@@ -1,107 +1,189 @@
+using System;
 using System.Collections.Generic;
+using FishNet.Object;
 using UnityEngine;
 
 namespace Raid
 {
+    public sealed partial class HarpoonTool
+    {
+        internal TechRig OpenNet => RaidWorld.Instance?.NetHeldBy(Motor);
+        internal bool NetInputContext => OpenNet != null || Motor && !Motor.IsInside && InventionInSlot(ActiveSlot).kind == "net" &&
+            SelectedNet(RaidWorld.Instance?.View) == null;
+
+        internal bool FreeNetHands(bool initiator) => CanDrawPocketInvention && !HasDefenseLine && !AssistingDiver &&
+            !Motor.IsInside && !Motor.HandsInRaidGrip && !Motor.RemoraOnFace && !Motor.ThiefHolding &&
+            GetComponent<RescueTool>()?.DisplayTargetOwnerId is not >= 0 &&
+            (initiator || ActiveSlot == 0 || EmptySlotSelected);
+
+        internal DiverMotor NetPartner(Vector3 direction,bool server)
+        {
+            DiverMotor best=null;
+            float bestError=.62f;
+            Vector3 eye=transform.position+Vector3.up*.6f;
+            IReadOnlyList<DiverMotor> crew=server ? DiverMotor.ServerDivers : DiverMotor.VisibleCrew;
+            foreach (var other in crew)
+            {
+                if (!other || other==Motor) continue;
+                var delta=other.transform.position+Vector3.up*.45f-eye;
+                float along=Vector3.Dot(delta,direction);
+                float error=(delta-direction*along).magnitude;
+                if (along<=0 || delta.sqrMagnitude>tuning.assistRange*tuning.assistRange || error>=bestError ||
+                    !FriendLineVisible(other.GetComponent<HarpoonTool>())) continue;
+                best=other; bestError=error;
+            }
+            return best;
+        }
+
+        internal Vector3 NetAim => Motor.GetComponentInChildren<Camera>() is Camera camera ? camera.transform.forward : Motor.AimDirection;
+
+        void TryOpenSelectedNet()
+        {
+            var partner=NetPartner(NetAim,false);
+            var stack=InventionInSlot(ActiveSlot);
+            var rig=RaidWorld.Instance?.View?.rigs.Find(r=>r.serial==stack.serial && r.kind=="net");
+            if (!partner || rig==null) { UI.UiRoot.Instance?.Toast("Нужен напарник"); return; }
+            RequestNet(stack.serial,ActiveSlot,rig.catchRevision,partner.OwnerId,NetAim,Guid.NewGuid().ToString("N"));
+        }
+
+        [ServerRpc(RequireOwnership=true)]
+        void RequestNet(int serial,int slot,long revision,int partner,Vector3 aim,string request) =>
+            RaidWorld.Instance?.OpenFishingNet(this,serial,slot,revision,partner,aim,request);
+
+        [ServerRpc(RequireOwnership=true)]
+        void RequestFoldNet(int serial,long revision)
+        {
+            var rig=OpenNet;
+            if (rig!=null && rig.serial==serial && revision>=rig.netOpenedRevision && revision<=rig.catchRevision)
+                RaidWorld.Instance.FoldNet(rig);
+        }
+    }
+
     public sealed partial class RaidWorld
     {
-        // Closed seine volume is bounded by the two paths traced by its ends, not by a radius from the operator.
-        sealed class SeineSweep
+        internal TechRig NetHeldBy(DiverMotor member)
         {
-            public readonly List<Vector3> left = new(), right = new();
-            public bool stretched;
-            public void Sample(Vector3 a,Vector3 b)
+            if (!member || !NetworkObject || member.OwnerId<0) return null;
+            var state=IsServerInitialized ? team : view;
+            if (state?.rigs!=null) foreach (var rig in state.rigs) if (rig.HoldsNetEdge(member.OwnerId)) return rig;
+            return null;
+        }
+
+        internal void OpenFishingNet(HarpoonTool tool,int serial,int slot,long revision,int partner,Vector3 aim,string request)
+        {
+            var owner=tool.Motor;
+            if (!RigRequest(owner) || !Guid.TryParseExact(request,"N",out _) || slot!=tool.ActiveSlot ||
+                slot<FirstCargoSlot || slot>=tool.SlotCount || !tool.FreeNetHands(true) || tool.InventionInSlot(slot).serial!=serial ||
+                !(aim.sqrMagnitude is >.99f and <1.01f) || Vector3.Dot(owner.AimDirection,aim)<.85f) return;
+            var helper=tool.NetPartner(aim,true);
+            if (!helper || helper.OwnerId!=partner || !helper.GetComponent<HarpoonTool>().FreeNetHands(false) ||
+                !RigRequest(helper,false) || Engaged(helper.OwnerId) || Engaged(owner.OwnerId))
+            { SkillReply(owner.Owner,false,"Напарник занят"); return; }
+            var rig=team.rigs.Find(r=>r.serial==serial);
+            if (!team.OpenNetPair(team.Player(ProgressKey(owner)),slot-FirstCargoSlot,rig,revision,owner.OwnerId,partner,
+                ProgressKey(helper),tool.HandAnchor,request,SaveTransaction))
+            { SkillReply(owner.Owner,false,"Сеть недоступна"); return; }
+            ResetNetSweep();
+            Publish();
+        }
+
+        void DropPackedNetOnDeath(DiverMotor diver)
+        {
+            var owner=team.Player(ProgressKey(diver));
+            if (owner==null) return;
+            for (int i=0;i<owner.pocketStacks.Length;i++)
             {
-                if (left.Count > 0 && (left[^1]-a).sqrMagnitude < .64f && (right[^1]-b).sqrMagnitude < .64f) return;
-                if (left.Count >= 80) { left.RemoveAt(1); right.RemoveAt(1); }
-                left.Add(a); right.Add(b);
-            }
-            public bool Contains(Vector3 p, float verticalReach)
-            {
-                int sides = left.Count;
-                if (sides < 3) return false;
-                Vector3 At(int i) => i < sides ? left[i] : right[2*sides-i-1];
-                bool inside = false;
-                float minY = float.PositiveInfinity, maxY = float.NegativeInfinity;
-                for (int i=0,j=2*sides-1;i<2*sides;j=i++)
+                var slot=owner.pocketStacks[i];
+                if (slot.kind!="net" || slot.serial<=0) continue;
+                if (team.DropPocketInvention(owner,i,"net",PlaceItem(diver),0,SaveTransaction,out _))
                 {
-                    var a=At(i); var b=At(j);
-                    minY=Mathf.Min(minY,a.y); maxY=Mathf.Max(maxY,a.y);
-                    if ((a.z>p.z)!=(b.z>p.z) && p.x<(b.x-a.x)*(p.z-a.z)/(b.z-a.z)+a.x) inside=!inside;
+                    dropsDirty=true; SendProfile(diver.Owner,owner); Publish();
                 }
-                return inside && p.y >= minY-verticalReach && p.y <= maxY+verticalReach;
+                return;
             }
         }
-        readonly Dictionary<int,SeineSweep> netSweeps = new();
 
-        bool UseFishingNet(TechRig rig,DiverMotor diver,string action)
+        DiverMotor EdgeDiver(int id,string key)
         {
-            if (rig.mode == "carried" && action == "use" && rig.operatorId == diver.OwnerId &&
-                RigUser(rig.helperId) && RigUser(rig.operatorId))
-            {
-                rig.mode = "netting";
-                rig.anchor = rig.position;
-                netSweeps[rig.serial] = new SeineSweep();
-                return true;
-            }
-            if (rig.mode != "netting") return false;
-            if (rig.operatorId == diver.OwnerId || rig.helperId == diver.OwnerId)
-            {
-                if (action=="alternate") return FinishNet(rig);
-                DropNet(rig);return true;
-            }
-            if (rig.helperId>=0 || action!="use")return false;
-            rig.helperId=diver.OwnerId;return true;
+            foreach(var d in DiverMotor.ServerDivers)
+                if (d && d.OwnerId==id && key!=null && ProgressKey(d)==key) return d;
+            return null;
         }
 
-        void DropNet(TechRig r)
+        bool foldRequested;
+        internal bool FoldNet(TechRig rig,bool recover=false)
         {
-            netSweeps.Remove(r.serial); ClearGearHands(r); r.mode=r.health>0?"dropped":"damaged"; r.progress=r.timer=0;
+            foldRequested=true;
+            var a=recover ? null : EdgeDiver(rig.operatorId,rig.netOwnerKey);
+            var b=recover ? null : EdgeDiver(rig.helperId,rig.netHelperKey);
+            bool drop=a && a.IsDead;
+            if (!team.CloseNetPair(rig,drop,drop ? PlaceItem(a) : rig.position,SaveTransaction)) return false;
+            ResetNetSweep();
+            if (recover) return true;
+            if (drop) { dropsDirty=true; SendProfile(a.Owner,team.Player(ProgressKey(a))); }
+            Publish();
+            string caught="Поймано неводом: "+TechRig.NetCatchCount(rig.contents.Count);
+            if (a && a.Owner.IsActive) SkillReply(a.Owner,true,caught);
+            if (b && b.Owner.IsActive) SkillReply(b.Owner,true,caught);
+            return true;
         }
 
-        bool FinishNet(TechRig r)
+        SeinePanel previousPanel=new(), currentPanel=new();
+        readonly Dictionary<long,Vector3> previousFish=new();
+        readonly Dictionary<long,Vector3> currentFish=new();
+        readonly List<FishActor> claimedActors=new();
+        readonly List<CatchItem> claimedItems=new();
+        CatchableSchool lastCaughtSchool;
+        bool sampled;
+        float overstretched;
+        void ResetNetSweep() { previousFish.Clear(); currentFish.Clear(); lastCaughtSchool=null; sampled=foldRequested=false; overstretched=0; }
+
+        void TickFishingNet(TechRig rig,float dt)
         {
-            var a=RigUser(r.operatorId);var b=RigUser(r.helperId);
-            if (r.catchRevision == long.MaxValue || !a || !b || !netSweeps.TryGetValue(r.serial,out var sweep) || !sweep.stretched ||
-                Vector3.Distance(a.transform.position,b.transform.position)>Fishery.netCloseDistance) return false;
-            int before = r.contents.Count;
+            var a=EdgeDiver(rig.operatorId,rig.netOwnerKey);
+            var b=EdgeDiver(rig.helperId,rig.netHelperKey);
+            if (foldRequested || !a || !b || !CanHoldEdge(a) || !CanHoldEdge(b) || rig.contents.Count>=GearSlots(rig) ||
+                lastCaughtSchool!=null && !lastCaughtSchool.HasWildFish())
+            { FoldNet(rig); return; }
+            var left=a.GetComponent<HarpoonTool>().HandAnchor;
+            var right=b.GetComponent<HarpoonTool>().HandAnchor;
+            float width=Vector3.Distance(left,right);
+            float limit=TechCatalog.Find("net").range;
+            overstretched=width>limit ? overstretched+dt : 0;
+            if (overstretched>=Fishery.netOverstretchSeconds) { FoldNet(rig); return; }
+            if (width>Fishery.netComfortMax)
+                a.equipmentPace=b.equipmentPace=Mathf.Lerp(1,.55f,Mathf.InverseLerp(Fishery.netComfortMax,limit,width));
+            rig.position=(left+right)*.5f;
+            currentPanel.Sample(left,right);
+            currentFish.Clear(); claimedActors.Clear(); claimedItems.Clear();
             foreach (var fish in FishActor.ServerSchool)
             {
-                if (r.contents.Count >= GearSlots(r)) break;
-                if (!fish || !fish.CanHarvestRig(true) || !sweep.Contains(fish.transform.position,Fishery.netThickness) ||
-                    !ClearGearPath(r.position,fish.transform.position)) continue;
-                if (fish.RequiresPartner)
-                {
-                    r.health = Mathf.Max(0,r.health-Fishery.netDamage/GearScale(r,"reinforced"));
-                    if (r.health<=0) break;
-                    continue;
-                }
-                var item=fish.HarvestRig(false);
-                if (item!=null) r.contents.Add(item);
+                if (!fish || !fish.AvailableToSeine || fish.depthTier!=CurrentDepth) continue;
+                long id=fish.CargoId;
+                Vector3 point=fish.transform.position;
+                currentFish[id]=point;
+                if (!sampled || !previousFish.TryGetValue(id,out var before) ||
+                    claimedItems.Count+rig.contents.Count>=GearSlots(rig) ||
+                    !currentPanel.Crossed(previousPanel,before,point,limit)) continue;
+                var item=fish.ToCargo(id);
+                claimedActors.Add(fish); claimedItems.Add(item);
             }
-            if (r.contents.Count != before) r.catchRevision++;
-            DropNet(r);AnnounceRigPulse(r.position,2);return true;
+            if (claimedItems.Count>0 && team.AppendSeineCatch(rig,claimedItems,SaveTransaction))
+            {
+                foreach(var fish in claimedActors)
+                {
+                    if (fish.CurrentSchool!=null) lastCaughtSchool=fish.CurrentSchool;
+                    fish.FinishSeineCatch();
+                }
+                if (rig.contents.Count==GearSlots(rig)) { FoldNet(rig); return; }
+                Publish();
+            }
+            previousFish.Clear();
+            foreach(var pair in currentFish) previousFish.Add(pair.Key,pair.Value);
+            (previousPanel,currentPanel)=(currentPanel,previousPanel); sampled=true;
         }
 
-        void TickFishingNet(TechRig r,float dt)
-        {
-            if(r.mode!="netting") return;
-            var first=RigUser(r.operatorId); var second=RigUser(r.helperId);
-            if(!first || (r.helperId>=0 && !second) || !netSweeps.TryGetValue(r.serial,out var sweep))
-            {DropNet(r);return;}
-            var a=first.transform.position;var b=second?second.transform.position:r.anchor;
-            float distance=Vector3.Distance(a,b),limit=Mathf.Max(1,TechCatalog.Find(r.kind).range*Mathf.Sqrt(GearScale(r,"range")));
-            if(distance>limit || !ClearGearPath(a,b))
-            {DropNet(r);return;}
-            r.position=(a+b)*.5f;
-            r.progress=Mathf.Clamp01(distance/limit);
-            if(!second)return;
-            r.anchor=b;
-            sweep.Sample(a,b);
-            if (distance>=Fishery.netMinimumSpan) sweep.stretched=true;
-            if (sweep.stretched && sweep.left.Count>=3 && distance<Fishery.netCloseDistance && GearFeature(r,"auto"))
-                FinishNet(r);
-        }
-
+        static bool CanHoldEdge(DiverMotor d) => !d.IsInside && !d.IsHelpless && !d.IsTrapped &&
+            !d.HandsInRaidGrip && !d.RemoraOnFace && !d.ThiefHolding;
     }
 }

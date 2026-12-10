@@ -45,6 +45,7 @@ namespace Raid
 
         public void EnterHabitat(bool available)
         {
+            if (schoolReserve) { staggered=true; ScheduleAt(Time.time); return; }
             staggered=available && Nereid.NereidVessel.Active!=null;
             if(!staggered){SetDepthActive(available);return;}
             ScheduleAt(Time.time+Profile.arrivalDelay*Rand(.65f,1.15f)+Rand(0,2.5f));
@@ -106,7 +107,7 @@ namespace Raid
                 int count=0;
                 foreach(var fish in ServerSchool)
                 {
-                    if(!fish || fish.depthTier!=1 || !fish.IsFreeSwimming || fish.RequiresPartner ||
+                    if(!fish || fish.schoolReserve || fish.depthTier!=1 || !fish.IsFreeSwimming || fish.RequiresPartner ||
                         fish.lines.Count>0 || fish.leaving)continue;
                     if((fish.transform.position-diver.transform.position).sqrMagnitude<46f*46f && ++count>=least)break;
                 }
@@ -148,7 +149,7 @@ namespace Raid
             if(Time.time<arrivalAt)return;
             int budget = 0;
             foreach (var other in ServerSchool)
-                if (other != this && other.depthTier == depthTier && other.IsWildInHabitat) budget++;
+                if (other != this && !other.schoolReserve && other.depthTier == depthTier && other.IsWildInHabitat) budget++;
             int limit = HabitatPopulationLimit;
             var world = RaidWorld.Instance;
             if (world && world.KrakenAngry)
@@ -272,7 +273,7 @@ namespace Raid
         bool HasRoamingReplacement()
         {
             foreach(var other in ServerSchool)
-                if(other!=this && other.depthTier==depthTier && other._depthActive &&
+                if(other!=this && !other.schoolReserve && other.depthTier==depthTier && other._depthActive &&
                     other.Mode==FishMode.Roam && other.DesiredState==FishMode.Roam &&
                     (RequiresPartner || !other.RequiresPartner))return true;
             return false;
@@ -280,7 +281,7 @@ namespace Raid
 
         bool TryMigrate()
         {
-            if (!staggered || habitat == null || Mode != FishMode.Roam || DesiredState != FishMode.Roam || lines.Count > 0)
+            if (schoolReserve || !staggered || habitat == null || Mode != FishMode.Roam || DesiredState != FishMode.Roam || lines.Count > 0)
                 return false;
             if(OnGeneratedCoast && Time.time>=nextCrewSurvey)
             {
@@ -291,7 +292,7 @@ namespace Raid
                     float farthest=64f*64f;
                     foreach(var fish in ServerSchool)
                     {
-                        if(!fish || fish.depthTier!=1 || !fish.IsFreeSwimming || fish.RequiresPartner || fish.leaving ||
+                        if(!fish || fish.schoolReserve || fish.depthTier!=1 || !fish.IsFreeSwimming || fish.RequiresPartner || fish.leaving ||
                             fish.lines.Count>0 || fish.fleeRemaining>0 || fish.habitat==null)continue;
                         float nearest=float.MaxValue;
                         foreach(var diver in DiverMotor.ServerDivers)

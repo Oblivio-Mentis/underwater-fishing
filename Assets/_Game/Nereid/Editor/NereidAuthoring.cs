@@ -297,6 +297,7 @@ namespace Raid.Nereid.Editor
             var counters=new Dictionary<int,int>();
             foreach(var fish in Object.FindObjectsByType<FishActor>().OrderBy(f=>f.transform.GetSiblingIndex()))
             {
+                if (fish.schoolReserve) continue;
                 counters.TryGetValue(fish.depthTier,out int i);
                 int shoal = i % positions.Length;
                 fish.transform.position = positions[shoal];

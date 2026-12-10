@@ -58,7 +58,7 @@ namespace Raid
         }
 
         bool MayHandleItems => RaidWorld.Instance != null && Motor != null && !Motor.IsHelpless
-            && !RaidWorld.Instance.GoshaKnocked(Motor);
+            && OpenNet == null && !RaidWorld.Instance.GoshaKnocked(Motor);
 
         public bool RequestDropSelected()
         {
@@ -73,7 +73,7 @@ namespace Raid
         [ServerRpc(RequireOwnership = true)]
         void DropSelectedServer(DroppedKind expectedKind,long expectedId,string expectedInvention)
         {
-            if (!MayHandleItems || SelectedItem(out long id) != expectedKind || id != expectedId) return;
+            if (OpenNet != null || !MayHandleItems || SelectedItem(out long id) != expectedKind || id != expectedId) return;
             var world = RaidWorld.Instance;
             var at = expectedKind==DroppedKind.Salvage ? default : world.PlaceItem(Motor);
             bool placed = false;

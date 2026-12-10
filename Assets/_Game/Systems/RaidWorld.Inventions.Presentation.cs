@@ -49,7 +49,7 @@ namespace Raid
                     rigShells[r.serial]=shell=go.AddComponent<TechRigShell>();shell.Build(r.kind);
                 }
                 shell.Display(r,fresh);
-                shell.DisplayCatchMeter(r,view);
+                if (r.kind!="net") shell.DisplayCatchMeter(r,view);
                 if(r.kind=="charge" && r.mode=="fuse")
                 {
                     PresentCharge(r,shell,fresh);
@@ -72,14 +72,19 @@ namespace Raid
             }
             foreach(var serial in oldShells)
             {
-                if(rigShells[serial])Destroy(rigShells[serial].gameObject);
+                if(rigShells[serial])
+                {
+                    if (rigShells[serial].TryGetComponent<RigFishingLines>(out var web))
+                        web.Fold(view.rigs.Find(r=>r.serial==serial));
+                    else Destroy(rigShells[serial].gameObject);
+                }
                 rigShells.Remove(serial);
                 chargePoses.Remove(serial);
             }
             PresentInstallation(localDiver,camera,tool,held);
             if(!tool || localDiver.IsHelpless || UI.UiInputGate.Blocked || UI.UiInputGate.PointerReserved)return;
             var selected=bait??held??target??handset;
-            if(selected==null)return;
+            if(selected==null || selected.kind=="net")return;
             AimedInvention=selected;
             var k=Keyboard.current;
             if(k==null || !Application.isFocused)return;

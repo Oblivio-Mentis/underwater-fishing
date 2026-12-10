@@ -791,12 +791,13 @@ MonoBehaviour:
   presentationProfile: {fileID: 11400000, guid: 82711cdf0f18d6b429056840dd1cffa1, type: 2}
   speciesProfile: {fileID: 11400000, guid: 6069ed789c774022a27deb9a55bc6d77, type: 2}
   fishId: Lanternfish
-  biomass: 6
+  biomass: 3
   chitin: 1
   offering: 3
   cargoSize: 1
-  depthTier: 2
-  power: 2
+  depthTier: 1
+  schoolReserve: 1
+  power: 1
 --- !u!114 &9373346
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7341,12 +7342,13 @@ MonoBehaviour:
   presentationProfile: {fileID: 11400000, guid: 82711cdf0f18d6b429056840dd1cffa1, type: 2}
   speciesProfile: {fileID: 11400000, guid: 94d0680131a24b8898f8ed0adc8c2cdb, type: 2}
   fishId: Needlefish
-  biomass: 8
+  biomass: 4
   chitin: 1
   offering: 2
   cargoSize: 1
-  depthTier: 2
-  power: 1.6
+  depthTier: 1
+  schoolReserve: 1
+  power: 0.8
 --- !u!114 &91622878
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8610,12 +8612,13 @@ MonoBehaviour:
   presentationProfile: {fileID: 11400000, guid: 82711cdf0f18d6b429056840dd1cffa1, type: 2}
   speciesProfile: {fileID: 11400000, guid: 94d0680131a24b8898f8ed0adc8c2cdb, type: 2}
   fishId: Needlefish
-  biomass: 8
+  biomass: 4
   chitin: 1
   offering: 2
   cargoSize: 1
-  depthTier: 2
-  power: 1.6
+  depthTier: 1
+  schoolReserve: 1
+  power: 0.8
 --- !u!114 &108442729
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19217,12 +19220,13 @@ MonoBehaviour:
   presentationProfile: {fileID: 11400000, guid: 82711cdf0f18d6b429056840dd1cffa1, type: 2}
   speciesProfile: {fileID: 11400000, guid: 6069ed789c774022a27deb9a55bc6d77, type: 2}
   fishId: Lanternfish
-  biomass: 6
+  biomass: 3
   chitin: 1
   offering: 3
   cargoSize: 1
-  depthTier: 2
-  power: 2
+  depthTier: 1
+  schoolReserve: 1
+  power: 1
 --- !u!114 &225406263
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -39615,12 +39619,13 @@ MonoBehaviour:
   presentationProfile: {fileID: 11400000, guid: 82711cdf0f18d6b429056840dd1cffa1, type: 2}
   speciesProfile: {fileID: 11400000, guid: 94d0680131a24b8898f8ed0adc8c2cdb, type: 2}
   fishId: Needlefish
-  biomass: 8
+  biomass: 4
   chitin: 1
   offering: 2
   cargoSize: 1
-  depthTier: 2
-  power: 1.6
+  depthTier: 1
+  schoolReserve: 1
+  power: 0.8
 --- !u!114 &428366780
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -60979,12 +60984,13 @@ MonoBehaviour:
   presentationProfile: {fileID: 11400000, guid: 82711cdf0f18d6b429056840dd1cffa1, type: 2}
   speciesProfile: {fileID: 11400000, guid: 94d0680131a24b8898f8ed0adc8c2cdb, type: 2}
   fishId: Needlefish
-  biomass: 8
+  biomass: 4
   chitin: 1
   offering: 2
   cargoSize: 1
-  depthTier: 2
-  power: 1.6
+  depthTier: 1
+  schoolReserve: 1
+  power: 0.8
 --- !u!114 &652888913
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -62230,12 +62236,13 @@ MonoBehaviour:
   presentationProfile: {fileID: 11400000, guid: 82711cdf0f18d6b429056840dd1cffa1, type: 2}
   speciesProfile: {fileID: 11400000, guid: 94d0680131a24b8898f8ed0adc8c2cdb, type: 2}
   fishId: Needlefish
-  biomass: 8
+  biomass: 4
   chitin: 1
   offering: 2
   cargoSize: 1
-  depthTier: 2
-  power: 1.6
+  depthTier: 1
+  schoolReserve: 1
+  power: 0.8
 --- !u!114 &667032390
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -68291,12 +68298,13 @@ MonoBehaviour:
   presentationProfile: {fileID: 11400000, guid: 82711cdf0f18d6b429056840dd1cffa1, type: 2}
   speciesProfile: {fileID: 11400000, guid: 94d0680131a24b8898f8ed0adc8c2cdb, type: 2}
   fishId: Needlefish
-  biomass: 8
+  biomass: 4
   chitin: 1
   offering: 2
   cargoSize: 1
-  depthTier: 2
-  power: 1.6
+  depthTier: 1
+  schoolReserve: 1
+  power: 0.8
 --- !u!114 &749048614
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -69101,12 +69109,13 @@ MonoBehaviour:
   presentationProfile: {fileID: 11400000, guid: 82711cdf0f18d6b429056840dd1cffa1, type: 2}
   speciesProfile: {fileID: 11400000, guid: 6069ed789c774022a27deb9a55bc6d77, type: 2}
   fishId: Lanternfish
-  biomass: 6
+  biomass: 3
   chitin: 1
   offering: 3
   cargoSize: 1
-  depthTier: 2
-  power: 2
+  depthTier: 1
+  schoolReserve: 1
+  power: 1
 --- !u!114 &759896310
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -93473,12 +93482,13 @@ MonoBehaviour:
   presentationProfile: {fileID: 11400000, guid: 82711cdf0f18d6b429056840dd1cffa1, type: 2}
   speciesProfile: {fileID: 11400000, guid: 6069ed789c774022a27deb9a55bc6d77, type: 2}
   fishId: Lanternfish
-  biomass: 6
+  biomass: 3
   chitin: 1
   offering: 3
   cargoSize: 1
-  depthTier: 2
-  power: 2
+  depthTier: 1
+  schoolReserve: 1
+  power: 1
 --- !u!114 &1040788862
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -128177,12 +128187,13 @@ MonoBehaviour:
   presentationProfile: {fileID: 11400000, guid: 82711cdf0f18d6b429056840dd1cffa1, type: 2}
   speciesProfile: {fileID: 11400000, guid: 6069ed789c774022a27deb9a55bc6d77, type: 2}
   fishId: Lanternfish
-  biomass: 6
+  biomass: 3
   chitin: 1
   offering: 3
   cargoSize: 1
-  depthTier: 2
-  power: 2
+  depthTier: 1
+  schoolReserve: 1
+  power: 1
 --- !u!114 &1448942772
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -128294,12 +128305,13 @@ MonoBehaviour:
   presentationProfile: {fileID: 11400000, guid: 82711cdf0f18d6b429056840dd1cffa1, type: 2}
   speciesProfile: {fileID: 11400000, guid: 6069ed789c774022a27deb9a55bc6d77, type: 2}
   fishId: Lanternfish
-  biomass: 6
+  biomass: 3
   chitin: 1
   offering: 3
   cargoSize: 1
-  depthTier: 2
-  power: 2
+  depthTier: 1
+  schoolReserve: 1
+  power: 1
 --- !u!114 &1449243093
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -132064,12 +132076,13 @@ MonoBehaviour:
   presentationProfile: {fileID: 11400000, guid: 82711cdf0f18d6b429056840dd1cffa1, type: 2}
   speciesProfile: {fileID: 11400000, guid: 94d0680131a24b8898f8ed0adc8c2cdb, type: 2}
   fishId: Needlefish
-  biomass: 8
+  biomass: 4
   chitin: 1
   offering: 2
   cargoSize: 1
-  depthTier: 2
-  power: 1.6
+  depthTier: 1
+  schoolReserve: 1
+  power: 0.8
 --- !u!114 &1491141453
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -135741,12 +135754,13 @@ MonoBehaviour:
   presentationProfile: {fileID: 11400000, guid: 82711cdf0f18d6b429056840dd1cffa1, type: 2}
   speciesProfile: {fileID: 11400000, guid: 6069ed789c774022a27deb9a55bc6d77, type: 2}
   fishId: Lanternfish
-  biomass: 6
+  biomass: 3
   chitin: 1
   offering: 3
   cargoSize: 1
-  depthTier: 2
-  power: 2
+  depthTier: 1
+  schoolReserve: 1
+  power: 1
 --- !u!114 &1539033216
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -150643,12 +150657,13 @@ MonoBehaviour:
   presentationProfile: {fileID: 11400000, guid: 82711cdf0f18d6b429056840dd1cffa1, type: 2}
   speciesProfile: {fileID: 11400000, guid: 94d0680131a24b8898f8ed0adc8c2cdb, type: 2}
   fishId: Needlefish
-  biomass: 8
+  biomass: 4
   chitin: 1
   offering: 2
   cargoSize: 1
-  depthTier: 2
-  power: 1.6
+  depthTier: 1
+  schoolReserve: 1
+  power: 0.8
 --- !u!114 &1705836807
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -164864,12 +164879,13 @@ MonoBehaviour:
   presentationProfile: {fileID: 11400000, guid: 82711cdf0f18d6b429056840dd1cffa1, type: 2}
   speciesProfile: {fileID: 11400000, guid: 94d0680131a24b8898f8ed0adc8c2cdb, type: 2}
   fishId: Needlefish
-  biomass: 8
+  biomass: 4
   chitin: 1
   offering: 2
   cargoSize: 1
-  depthTier: 2
-  power: 1.6
+  depthTier: 1
+  schoolReserve: 1
+  power: 0.8
 --- !u!114 &1867388390
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -169243,12 +169259,13 @@ MonoBehaviour:
   presentationProfile: {fileID: 11400000, guid: 82711cdf0f18d6b429056840dd1cffa1, type: 2}
   speciesProfile: {fileID: 11400000, guid: 6069ed789c774022a27deb9a55bc6d77, type: 2}
   fishId: Lanternfish
-  biomass: 6
+  biomass: 3
   chitin: 1
   offering: 3
   cargoSize: 1
-  depthTier: 2
-  power: 2
+  depthTier: 1
+  schoolReserve: 1
+  power: 1
 --- !u!114 &1909217389
 MonoBehaviour:
   m_ObjectHideFlags: 0

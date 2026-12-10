@@ -33,7 +33,6 @@ namespace Raid
             switch (rig.kind)
             {
                 case "cage": return UseMonsterCage(rig, diver, action);
-                case "net": return UseFishingNet(rig, diver, action);
                 case "trap":
                     if (rig.mode != "placed" && rig.mode != "working" && rig.mode != "paused") return false;
                     rig.mode = rig.mode == "paused" ? "working" : "paused";
@@ -51,7 +50,6 @@ namespace Raid
             switch (rig.kind)
             {
                 case "cage": TickMonsterCage(rig, dt); break;
-                case "net": TickFishingNet(rig, dt); break;
             }
         }
 
@@ -133,7 +131,7 @@ namespace Raid
                 diver.TakeRigImpact(Fishery.chargeDamage*Mathf.Pow(intensity,1.35f));
             }
             foreach (var other in team.rigs)
-                if (other != rig && other.depth == rig.depth && (other.position-rig.position).sqrMagnitude < impactRadius*impactRadius &&
+                if (other != rig && other.kind != "net" && other.depth == rig.depth && (other.position-rig.position).sqrMagnitude < impactRadius*impactRadius &&
                     ClearGearPath(rig.position,other.position))
                     other.health = Mathf.Clamp01(other.health - Fishery.cageNearbyDamage);
             ThreatDirector.ReportStruggle(rig.position);

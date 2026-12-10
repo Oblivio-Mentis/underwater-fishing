@@ -13,6 +13,16 @@ namespace Raid.UI
             var player=c.Player;var world=c.World;var tool=c.Harpoon;var ui=UiRoot.Instance;
             if(!player || !world || !tool)return default;
             if(player.IsHelpless || player.RaidGripVisual!=0)return default;
+            if (tool.OpenNet!=null)
+                return new HudHint(Mark.Glove,new(Key.R,"Отпустить край",tool.ReleaseBinding));
+            if (tool.NetInputContext)
+            {
+                var partner=tool.NetPartner(tool.NetAim,false);
+                if (partner && partner.GetComponent<HarpoonTool>() is HarpoonTool candidate && !candidate.FreeNetHands(false))
+                    return new HudHint(Mark.Glove,note:"Напарник занят").At(partner.transform);
+                return partner ? new HudHint(Mark.Glove,new(Key.E,"Растянуть сеть с напарником",tool.AssistBinding)).At(partner.transform)
+                    : new HudHint(Mark.Glove,note:"Нужен напарник");
+            }
             if (tool.DirectTarget(out _, out var sink, out var action))
                 return new HudHint(Mark.Glove, new(Key.Left, action, tool.FireBinding)).At(sink);
             if(world.LookAtOwnParcel(player,out int parcel))return new HudHint(Mark.Glove,new(Key.E,"Забрать выданный предмет")).At(world.ParcelAnchor(parcel));
@@ -52,7 +62,6 @@ namespace Raid.UI
                 string label=TechCatalog.Find(rig.kind)?.title ?? "Корзина улова";
                 var place=rig.operatorId!=player.OwnerId?default:rig.kind=="charge"
                     ?new HudBinding(Key.Left,"Бросить")
-                    :rig.kind=="net" ? (rig.helperId >= 0 ? new HudBinding(Key.Left,"Растянуть невод") : default)
                     :new HudBinding(Key.Left,world.PlacementHint??"Установить");
                 return new(Mark.Wrench,place,stow,new(Key.Q,"Отпустить"),note:label){caution=world.PlacementHint!=null};
             }
@@ -100,7 +109,7 @@ namespace Raid.UI
                     return new(Mark.Wrench,new(tool.WindingCharge?Key.LiftLeft:Key.Left,
                         tool.WindingCharge?"Отпустите для броска":"Бросить · удерживайте для замаха"),new(Key.Q,"Выложить 1 шт."),note:note);
                 if (stack.kind=="net")
-                    return new(Mark.Wrench,new(Key.Left,"Взять невод"),new(Key.Q,"Выложить невод"),note:note);
+                    return new(Mark.Wrench,new(Key.Q,"Выложить невод"),note:note);
                 bool available=world.PlacementHint==null;
                 return new(Mark.Wrench,new(available?Key.Left:Key.None,world.PlacementHint??"Установить"),new(Key.Q,"Выложить 1 шт."),note:note){caution=!available};
             }
@@ -161,7 +170,6 @@ namespace Raid.UI
             {
                 "trap"=>new HudBinding(Key.Y,"Переключить ловушку"),
                 "cage"=>c.Player.IsTrapped?new(Key.U,"Аварийный выход"):new(Key.Y,"Закрыть / открыть клеть"),
-                "net"=>rig.mode=="netting"?new(Key.U,"Стянуть невод"):new(Key.Y,"Взять кромку"),
                 "oxygen"=>new(Key.Y,"Подключить кислород"),
                 "lure"=>new(Key.Y,"Подать сигнал"),
                 "bubbles"=>new(Key.Y,"Переключить питание"),

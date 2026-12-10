@@ -71,6 +71,15 @@ namespace Raid
                 // Unity's inline serialization materializes an absent class as an empty object.
                 if(progress.ongoingDefense is {seed:0,budget:0,appetite:0,spent:0,lost:0} idle &&
                     (idle.inTransit==null || idle.inTransit.Count==0))progress.ongoingDefense=null;
+                // A server restart ends both transient grips. Prefer the actual saved link;
+                // if its pocket was reused, the rack holds the same paid serial and manifest.
+                if (progress.rigs!=null && progress.players!=null)
+                    foreach (var rig in progress.rigs)
+                        if (rig?.NetOpen==true)
+                        {
+                            if (!progress.CloseNetPair(rig,false,rig.position,()=>true))
+                                throw new InvalidDataException("Unable to recover open net.");
+                        }
                 progress.Validate();
                 return progress;
             }

@@ -51,7 +51,7 @@ namespace Raid
         {
             if(!IsServerInitialized) return;
             float holdTimeout=motor.CanBreakRaidGrip?.45f:.25f;
-            if(motor.IsHelpless || Time.unscaledTime-heldAt>holdTimeout) { progress=0; target=null; PublishDisplay(); return; }
+            if(RaidWorld.Instance?.NetHeldBy(motor) != null || motor.IsHelpless || Time.unscaledTime-heldAt>holdTimeout) { progress=0; target=null; PublishDisplay(); return; }
             if(motor.CanBreakRaidGrip)
             {
                 if(target!=motor){target=motor;progress=0;}

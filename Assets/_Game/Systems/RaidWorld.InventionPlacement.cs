@@ -89,13 +89,7 @@ namespace Raid
             if(!tool || slot!=tool.ActiveSlot || !tool.CanDrawPocketInvention || kind=="charge" ||
                team.TechRank(kind,"unlock")==0 || tool.InventionInSlot(slot).kind!=kind ||
                !(direction.sqrMagnitude>.99f && direction.sqrMagnitude<1.01f))return;
-            if (kind == "net")
-            {
-                bool equipped = team.DeployTechFromSlot(profile,slot-FirstCargoSlot,diver.transform.position,diver.OwnerId,SaveTransaction,out var issue);
-                if (equipped) Publish();
-                InventoryReceipt(diver,profile,equipped,issue);
-                return;
-            }
+            if (kind == "net") return;
             Physics.SyncTransforms();
             if(!FindInstallationSite(diver,kind,0,direction,team,out var position,out float yaw,out var reason))
             {InventoryReceipt(diver,profile,false,reason);return;}

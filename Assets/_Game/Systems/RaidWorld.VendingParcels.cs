@@ -331,7 +331,7 @@ namespace Raid
                 parcelModels.Remove(id);
             }
             if(!UI.UiInputGate.Blocked && !UI.CheatPanel.PointerActive && Keyboard.current?.eKey.wasPressedThisFrame==true &&
-                LookAtOwnParcel(localDiver,out int claim))localDiver.CmdCollectRackParcel(claim);
+                localDiver?.GetComponent<HarpoonTool>()?.NetInputContext!=true && LookAtOwnParcel(localDiver,out int claim))localDiver.CmdCollectRackParcel(claim);
         }
         void ClearRackParcelViews()
         {

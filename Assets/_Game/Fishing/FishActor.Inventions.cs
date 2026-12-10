@@ -15,6 +15,7 @@ namespace Raid
         {
             if(suctionAt==Time.fixedTime &&
                (transform.position-suctionInlet).sqrMagnitude<=(transform.position-inlet).sqrMagnitude)return;
+            formation=null;
             suctionAt=Time.fixedTime;
             suctionInlet=inlet;
             suctionSpeed=speed;
@@ -64,6 +65,10 @@ namespace Raid
         }
 
         static float SuctionEase(float t) => t*(.16f+t*(.22f+.62f*t));
+
+        internal bool AvailableToSeine => CanHarvestRig(false) && !onSuctionPath && Time.fixedTime-suctionAt>.08f &&
+            !DefenseCreatureAssets.ReadKey(SpeciesId,out _);
+        internal void FinishSeineCatch() => RetireGoshaCatch(null);
 
         internal bool CanHarvestRig(bool allowHeavy)
         {

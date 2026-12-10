@@ -11,7 +11,7 @@ namespace Raid
             bool export = rig.kind switch
             {
                 "vacuum" or "magnet" => GearFeature(rig, "auto"),
-                "trap" or "net" or "cage" => GearFeature(rig, "delivery"),
+                "trap" or "cage" => GearFeature(rig, "delivery"),
                 _ => false
             };
             if (!export || rig.kind == "cage" && (rig.baitId >= 0 || rig.mode != "captured")) return;

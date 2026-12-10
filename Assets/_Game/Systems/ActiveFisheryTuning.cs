@@ -21,7 +21,9 @@ namespace Raid
         public int chargeCap;
         public float trapPredatorLoss, trapPredatorDistance, trapIdleYield, trapActiveDepthBonus;
         public float vacuumReachCone, vacuumInlet, vacuumPull, vacuumPush, vacuumJamTime;
-        public float netMinimumSpan, netCloseDistance, netThickness, netDamage;
+        public float netMinimumSpan, netComfortMin, netComfortMax, netThickness, netHeight, netOverstretchSeconds, netFoldSeconds;
+        public float schoolMinDistance, schoolMaxDistance, schoolIntroSpeed, schoolSpeed, schoolCooldown, schoolLifetime, schoolIntroInterval, schoolSearchInterval, schoolSeparation;
+        public int schoolIntroCount, schoolSize, schoolBudget, schoolSearchAttempts;
         public float cageTetherHeight, cageTetherSpeed, cageSafeLeash, cageLureRadius, cageLurePulse;
         public float cageLatchCooldown, cageEscapeSeconds, cageStrugglePeriod, cageRepair, cageNearbyDamage;
         public CageSpecies[] monsters;

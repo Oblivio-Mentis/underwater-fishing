@@ -432,7 +432,7 @@ namespace Raid.UI
             Context.Player?.ApplyLookInputForFrame();
             var mouse=Application.isFocused?Mouse.current:null;
             bool pointerAllowed=!UiInputGate.Blocked || UiInputGate.MonitorLook && mouse!=null && !overlayBefore;
-            bool interact=Application.isFocused && Keyboard.current?.eKey.wasPressedThisFrame==true &&
+            bool interact=Context.Harpoon?.NetInputContext != true && Application.isFocused && Keyboard.current?.eKey.wasPressedThisFrame==true &&
                 Context.World?.LookAtOwnParcel(Context.Player,out _)!=true;
             bool held=mouse?.leftButton.isPressed==true;
             bool pressed=mouse?.leftButton.wasPressedThisFrame==true;

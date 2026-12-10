@@ -89,6 +89,100 @@ namespace Raid.Tests
             Assert.That(actor.pocketStacks[0].serial, Is.EqualTo(net.serial));
         }
 
+        TechRig BuySeine(PlayerProgress helper)
+        {
+            team.biomass=10;
+            Assert.That(team.TryPurchase(actor,SkillTreeDefinition.Id(SkillLine.TechNetUnlock,1),team.teamRevision,
+                actor.revision,tuning,()=>true,out _,0),Is.True);
+            Assert.That(helper.pocketStacks[0].count,Is.Zero);
+            return team.rigs[0];
+        }
+
+        [Test]
+        public void OpenSeineRejectsAThirdEdgeAndKeepsPartialCatchOnHelperDeparture()
+        {
+            var helper=team.RegisterPlayer("lan:helper");
+            var third=team.RegisterPlayer("lan:third");
+            var net=BuySeine(helper);
+            int serial=net.serial;
+            string request=Guid.NewGuid().ToString("N");
+            bool Open(string key,int id,Func<bool> save) =>
+                team.OpenNetPair(actor,0,net,net.catchRevision,1,id,key,Vector3.zero,request,save);
+            string before=JsonUtility.ToJson(team);
+            Assert.That(Open(helper.key,2,()=>false),Is.False);
+            Assert.That(JsonUtility.ToJson(team),Is.EqualTo(before));
+            Assert.That(Open(helper.key,2,()=>true),Is.True);
+            Assert.That(Open(third.key,3,()=>true),Is.False);
+            Assert.That(net.helperId,Is.EqualTo(2));
+            Assert.That(actor.pocketStacks[0].serial,Is.EqualTo(serial));
+            var fish=new System.Collections.Generic.List<CatchItem>{Fish(90)};
+            before=JsonUtility.ToJson(team);
+            Assert.That(team.AppendSeineCatch(net,fish,()=>false),Is.False);
+            Assert.That(JsonUtility.ToJson(team),Is.EqualTo(before));
+            Assert.That(team.AppendSeineCatch(net,fish,()=>true),Is.True);
+            Assert.That(team.AppendSeineCatch(net,fish,()=>true),Is.False);
+            Assert.That(team.SyncPresence(helper,false,0,()=>true,out _),Is.True);
+            before=JsonUtility.ToJson(team);
+            Assert.That(team.CloseNetPair(net,false,net.position,()=>false),Is.False);
+            Assert.That(JsonUtility.ToJson(team),Is.EqualTo(before));
+            Assert.That(team.CloseNetPair(net,false,net.position,()=>true),Is.True);
+            Assert.That(net.mode,Is.EqualTo("stored"));
+            Assert.That(net.helperId,Is.EqualTo(-1));
+            Assert.That(helper.pocketStacks[0].count,Is.Zero);
+            Assert.That(net.contents[0].id,Is.EqualTo(90));
+            Assert.That(net.serial,Is.EqualTo(serial));
+            Assert.That(Submit(90,net.catchRevision,CatchDestination.Process,"settle",()=>true,net:net),Is.True);
+            Assert.That(team.AppendSeineCatch(net,fish,()=>true),Is.False);
+            Assert.That(Open(third.key,3,()=>true),Is.False);
+            Assert.That(team.OpenNetPair(actor,0,net,net.catchRevision,1,3,third.key,Vector3.zero,
+                Guid.NewGuid().ToString("N"),()=>true),Is.True);
+            Assert.That(team.AppendSeineCatch(net,fish,()=>true),Is.False);
+            Assert.That(team.CloseNetPair(net,true,Vector3.left,()=>true),Is.True);
+            Assert.That(net.mode,Is.EqualTo("dropped"));
+            Assert.That(net.position,Is.EqualTo(Vector3.left));
+            Assert.That(actor.pocketStacks[0].count,Is.Zero);
+            Assert.That(team.rigs,Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void HostReloadFoldsTenRealIdsIntoReservedPocketBeforePartialFeedAndProcess()
+        {
+            var helper=team.RegisterPlayer("lan:helper");
+            var net=BuySeine(helper);
+            int serial=net.serial;
+            Assert.That(team.OpenNetPair(actor,0,net,net.catchRevision,1,2,helper.key,Vector3.zero,
+                Guid.NewGuid().ToString("N"),()=>true),Is.True);
+            var fish=new System.Collections.Generic.List<CatchItem>();
+            for(int i=1;i<=10;i++) fish.Add(Fish(i));
+            Assert.That(team.AppendSeineCatch(net,fish,()=>true),Is.True);
+            string path=Path.Combine(Path.GetTempPath(),$"raid-seine-{Guid.NewGuid():N}.json");
+            try
+            {
+                TeamSave.Save(path,team);
+                team=TeamSave.Load(path,tuning);
+                actor=team.Player(actor.key);
+                net=team.rigs[0];
+                Assert.That(team.netIntroductionStarted,Is.True);
+                Assert.That(net.serial,Is.EqualTo(serial));
+                Assert.That(net.mode,Is.EqualTo("stored"));
+                Assert.That(net.operatorId,Is.EqualTo(-1));
+                Assert.That(actor.pocketStacks[0].serial,Is.EqualTo(serial));
+                Assert.That(net.contents.ConvertAll(item=>item.id),Is.EqualTo(fish.ConvertAll(item=>item.id)));
+                Assert.That(net.contents[0].caughtBy,Is.EqualTo(new[]{actor.key,helper.key}));
+                team.manualCycle.requiredFish=4;
+                Assert.That(Submit(1,net.catchRevision,CatchDestination.Feed,"feed",()=>true,net:net),Is.True);
+                Assert.That(net.contents,Has.Count.EqualTo(6));
+                long revision=net.catchRevision;
+                Assert.That(Submit(5,revision,CatchDestination.Process,"process",()=>true,net:net),Is.True);
+                Assert.That(Submit(5,revision,CatchDestination.Process,"retry",()=>true,net:net),Is.False);
+                Assert.That(team.deliveredIds,Is.EqualTo(fish.ConvertAll(item=>item.id)));
+                Assert.That(team.biomass,Is.EqualTo(12));
+                Assert.That(net.contents,Is.Empty);
+                Assert.That(actor.pocketStacks[0].serial,Is.EqualTo(serial));
+            }
+            finally { File.Delete(path); }
+        }
+
         [Test]
         public void StoredManifestRoundTripsAndRetainsItsSerialWhenDropped()
         {

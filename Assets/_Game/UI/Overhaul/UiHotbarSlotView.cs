@@ -10,7 +10,7 @@ namespace Raid.UI
         public InstrumentFrame selectionFrame;
         public Image rim, well, icon;
         public TMP_Text key, amount;
-        bool selected, initialized;
+        bool selected, initialized, displayedNet;
         float light=-1, reveal=1;
         int previousCount=-1;
         string displayedPath;
@@ -52,7 +52,7 @@ namespace Raid.UI
             amount.rectTransform.anchoredPosition=new Vector2(10,-21);
             amount.fontSize=16;
         }
-        internal void Present(int index,InputAction binding,bool active,Sprite item,Color tint,int count,bool showCount)
+        internal void Present(int index,InputAction binding,bool active,Sprite item,Color tint,int count,bool showCount,bool net=false)
         {
             selected=active;
             string path=binding != null && binding.bindings.Count > 0 ? binding.bindings[0].effectivePath : null;
@@ -78,15 +78,15 @@ namespace Raid.UI
                 icon.canvasRenderer.SetAlpha(reveal);
             }
             iconInk=tint;
-            if (count!=previousCount || showCount && !amount.gameObject.activeSelf)
+            if (count!=previousCount || net!=displayedNet || showCount && !amount.gameObject.activeSelf)
             {
-                if(showCount) amount.text="×"+count;
+                if(showCount) amount.text=net ? TechRig.NetCatchCount(count) : "×"+count;
                 if(initialized && showCount && !MotionOff)
                 {
                     amount.canvasRenderer.SetColor(new Color(.62f,.88f,.83f));
                     amount.CrossFadeColor(Color.white,.2f,true,false);
                 }
-                previousCount=count;
+                previousCount=count; displayedNet=net;
             }
             if(amount.gameObject.activeSelf!=showCount)amount.gameObject.SetActive(showCount);
             initialized=true;

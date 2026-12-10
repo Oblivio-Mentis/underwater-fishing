@@ -209,7 +209,8 @@ namespace Raid
             float phase=Mathf.LerpAngle(gait.Phase*Mathf.Rad2Deg,movingPhase*Mathf.Rad2Deg,swimming)*Mathf.Deg2Rad;
             float beat=Mathf.Sin(phase);
             float idle=Mathf.Sin(Time.time*1.85f+diver.OwnerId*.7f);
-            bool held=tool.HandsFull,helper=tool.AssistTarget!=null;
+            bool netGrip=tool.OpenNet!=null;
+            bool held=tool.HandsFull,helper=netGrip || tool.AssistTarget!=null;
             var salvage=showHeld?tool.CarriedSalvage:null;
             var world=RaidWorld.Instance;
             bool cuddling=world?.IsHoldingGosha(diver)==true;
@@ -285,7 +286,12 @@ namespace Raid
                 if(swimming>.01f&&(held||helper||gun.gameObject.activeSelf||pocket!=null||heldKind!=null))shoulder-=lean*.73f;
                 Pose(arms[i],shoulder,yaw,roll,elbow,0,wrist);
             }
-            if(heldKind!=null)
+            if(netGrip)
+            {
+                ReachGrip(arms[1],tool.HandAnchor,look*Quaternion.Euler(-15,-25,-55),
+                    visualRoot.TransformDirection(new Vector3(.8f,-.65f,-.3f)));
+            }
+            else if(heldKind!=null)
             {
                 for(int i=0;i<2;i++)
                 {

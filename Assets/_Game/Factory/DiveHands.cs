@@ -92,7 +92,8 @@ namespace Raid
             if(switchTime<GoshaBallGrip.SwapDuration*.5f){displaySlot=targetSlot;displayedHeavy=targetHeavy;}
             float stow=GoshaBallGrip.Stow(switchTime);
             float push=Mathf.Pow(Mathf.Max(0,Mathf.Sin(press/.46f*Mathf.PI)),.7f);
-            bool grip=equipment.AssistTarget!=null;
+            bool netGrip=equipment.OpenNet!=null;
+            bool grip=netGrip || equipment.AssistTarget!=null;
             var world=RaidWorld.Instance;
             bool selectedBall=world?.GoshaBallInHands(actor)==true;
             if(world!=null && world.Gosha.BallLaunch!=lastLaunch && world.Gosha.Thrower==actor.OwnerId)
@@ -157,7 +158,12 @@ namespace Raid
                 (i==0?avatar.leftSleeve:avatar.rightSleeve).enabled=visible;
                 if(!visible)continue;
                 Vector3 wrist,angles;
-                if(ranged)
+                if(netGrip && s>0)
+                {
+                    wrist=root.InverseTransformPoint(equipment.HandAnchor);
+                    angles=new Vector3(-15,-25,-55);
+                }
+                else if(ranged)
                 {
                     // Both textured gloves track the moving receiver, including its recoil and line tension.
                     Vector3 socket=s<0?avatar.supportWrist:avatar.triggerWrist;

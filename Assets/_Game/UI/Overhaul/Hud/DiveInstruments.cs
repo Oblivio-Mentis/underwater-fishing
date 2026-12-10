@@ -205,7 +205,9 @@ namespace Raid.UI
                 else { item = hand; empty = true; }
 
                 int count = carrying ? 0 : stack.count > 0 ? stack.count : tool.FishCountInSlot(i);
-                slot.Present(i, context.Harpoon?.SlotBinding(i), selected, item, empty && !selected ? Quiet : Pearl, count, stack.count > 0 || count > 1);
+                var net=stack.kind=="net" ? context.View?.rigs.Find(r=>r.serial==stack.serial) : null;
+                if (net!=null) count=net.contents.Count;
+                slot.Present(i, context.Harpoon?.SlotBinding(i), selected, item, empty && !selected ? Quiet : Pearl, count, net!=null ? count>0 : stack.count > 0 || count > 1,net!=null);
             }
         }
 
