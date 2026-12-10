@@ -16,7 +16,7 @@ namespace Raid
         {
             var world=RaidWorld.Instance;
             if(world==null || IsHelpless || IsTrapped || IsInside || world.TravelRemaining>0 || Time.time<scanReadyAt)return;
-            int rank=world.SkillRank(this,SkillLine.Scanner);
+            bool upgraded=world.HasSkill(this,SkillLine.Scanner);
             float radius=world.SkillValue(this,SkillLine.Scanner) + world.progression.wristScannerBaseRange;
             if(radius<=0)return;
             scanReadyAt=Time.time+world.progression.scanCooldown;
@@ -31,35 +31,27 @@ namespace Raid
                 var at=fish.transform.position;
                 if(!ScanSight(eye,aim,at,radius,fish.transform,ref score))continue;
                 point=at;
-                if(rank>=2)
+                if(upgraded)
                 {
-                    label=UI.UiText.CargoName(fish.ToCargo(fish.CargoId))+" · "+
-                        (fish.RequiresPartner?"2 гарпуна":"1 гарпун")+" · "+fish.biomass+" Б / "+fish.chitin+" Х";
+                    var cargo = fish.ToCargo(fish.CargoId);
+                    label=UI.UiText.CargoName(cargo)+" · "+
+                        (fish.RequiresPartner?"2 гарпуна":"1 гарпун")+" · "+cargo.biomass+" Б / "+cargo.chitin+" Х / "+cargo.scrap+" Л / "+cargo.electronics+" Э";
                 }
                 else label="Рыба";
             }
-            if(rank>=3)
+            if (upgraded)
             {
-                foreach(var loot in LootActor.VisibleStock)
+                foreach (var loot in LootActor.VisibleStock)
                 {
-                    if(!loot.IsVisible || loot.CarrierOwnerId>=0)continue;
-                    var at=loot.transform.position;
-                    if(!ScanSight(eye,aim,at,radius,loot.transform,ref score))continue;
-                    point=at;
-                    label="Утиль · "+loot.scrap+" Л / "+loot.electronics+" Э";
+                    if (!loot.IsVisible || loot.CarrierOwnerId >= 0 ||
+                        !ScanSight(eye,aim,loot.transform.position,radius,loot.transform,ref score)) continue;
+                    point = loot.transform.position;
+                    label = "Утиль · " + loot.scrap + " Л / " + loot.electronics + " Э";
                 }
             }
-            if(world.Team.TechRank("trap","beacon")>0)
-                foreach(var rig in world.Team.rigs)
-                {
-                    if(rig.depth!=world.CurrentDepth || !RaidWorld.TrapAlarm(world.Team,rig) ||
-                        !ScanSight(eye,aim,rig.position,radius,null,ref score))continue;
-                    point=rig.position;
-                    label="Маяк ловушки №"+rig.serial+" · "+RaidWorld.EquipmentReadout(rig,world.Team);
-                }
-            float duration=world.progression.scanSeconds*(rank>=5?1.5f:1f);
+            float duration = world.progression.scanSeconds;
             if(label==null){LocalMarker(Owner,eye,"Сканер · сигнала нет",1.5f);return;}
-            if(rank>=4 && Time.time>=beaconReadyAt)
+            if(upgraded && Time.time>=beaconReadyAt)
             {
                 beaconReadyAt=Time.time+2f*world.progression.scanCooldown;
                 foreach(var diver in ServerDivers)

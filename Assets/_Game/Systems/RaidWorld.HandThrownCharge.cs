@@ -80,7 +80,7 @@ namespace Raid
 
         internal bool CanWindPocketCharge(DiverMotor diver,HarpoonTool tool,int serial)
         {
-            if(!IsServerInitialized || team==null || saveFailed || transitionRemaining>0 ||
+            if(!IsServerInitialized || team==null || team.TechRank("charge","unlock")==0 || saveFailed || transitionRemaining>0 ||
                 serial<0 || diver.IsHelpless || diver.IsTrapped || GoshaKnocked(diver) ||
                 diver.Owner?.IsAuthenticated!=true || diver.Owner.FirstObject!=diver.NetworkObject)return false;
             if(serial>0)

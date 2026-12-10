@@ -43,10 +43,13 @@ namespace Raid.UI.Editor
             n.wash.raycastTarget = false;
             CardType(n.caption, 32, 54, 236, 56, 27, left, pale, FontWeight.SemiBold);
             n.caption.textWrappingMode = TextWrappingModes.Normal;
-            n.rankLabel = CardLabel(root, "Learned rank", "", 26, 83, 225, 21, 15, pale, left);
+            n.rankLabel = CardLabel(root, "Purchase status", "", 26, 83, 225, 21, 15, pale, left);
             CardType(n.effect, 0, 0, 307, 52, 23, left, pale);
+            n.effect.enableAutoSizing = true;
+            n.effect.fontSizeMin = 14;
+            n.effect.fontSizeMax = 23;
             n.effect.textWrappingMode = TextWrappingModes.Normal;
-            n.metric = CardLabel(root,"Rank effect","", -102, -1, 106, 52, 33, pale, left);
+            n.metric = CardLabel(root,"Effect value","", -102, -1, 106, 52, 33, pale, left);
             n.metric.fontWeight = FontWeight.SemiBold;
             n.effect.overflowMode = TextOverflowModes.Ellipsis;
             Place(n.structuralIcon, -68, 0, 45, 45);

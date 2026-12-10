@@ -1,6 +1,6 @@
 namespace Raid
 {
-    internal enum VendorAction { Idle, Locked, Full, Ready, TeamLimit }
+    internal enum VendorAction { Idle, Locked, Full, Ready, TeamLimit, Insufficient }
 
     public sealed partial class RaidWorld
     {
@@ -33,8 +33,11 @@ namespace Raid
         VendorAction VendingAction(DiverMotor diver,TechItem product)
         {
             if(product==null || view==null || LocalProgress==null || TravelRemaining>0)return VendorAction.Idle;
+            if(!SkillTreeDefinition.ActiveDevice(product.id))return VendorAction.Idle;
             if(view.TechRank(product.id,"unlock")==0)return VendorAction.Locked;
-            if(TechRig.HasTeamLimit(product.id) && VendorIssuedCount(product.id)>=TechRig.TotalLimit(view,product))return VendorAction.TeamLimit;
+            bool paid = view.rigs.Exists(r => r.kind == product.id && r.mode == "pending");
+            if(!paid && TechRig.HasTeamLimit(product.id) && VendorIssuedCount(product.id)>=TechRig.TotalLimit(view,product))return VendorAction.TeamLimit;
+            if (!paid && (product.id != "charge" || view.Spendable(null,false).biomass < SkillTreeDefinition.ChargePrice)) return VendorAction.Insufficient;
             return HasRoomForRackOrder(diver,view,product.id)?VendorAction.Ready:VendorAction.Full;
         }
     }

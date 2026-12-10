@@ -39,12 +39,14 @@ namespace Raid
         {
             var asset = Resources.Load<TextAsset>("Technology/catalog");
             var rows = asset ? JsonUtility.FromJson<Document>(asset.text)?.items : null;
-            if (rows == null || rows.Length != 9) throw new InvalidOperationException("Expected nine V6 equipment definitions.");
+            if (rows == null || rows.Length == 0 || rows.Any(row => row == null || string.IsNullOrWhiteSpace(row.id) ||
+                row.limit <= 0 || row.stackBase <= 0 || row.capacity < 0) || rows.Select(row => row.id).Distinct().Count() != rows.Length)
+                throw new InvalidOperationException("Invalid equipment catalog.");
             foreach (var item in rows)
             {
                 item.upgrades = SkillTreeDefinition.Perks.Where(definition => definition.item == item.id)
                     .Select(definition => new TechUpgrade(definition)).ToArray();
-                var unlock = item.Upgrade("unlock") ?? throw new InvalidOperationException($"Missing V6 unlock for {item.id}.");
+                var unlock = item.Upgrade("unlock") ?? throw new InvalidOperationException($"Missing equipment unlock for {item.id}.");
                 item.title = unlock.title;
                 item.purpose = unlock.description;
             }

@@ -270,6 +270,10 @@ namespace Raid
                 message.Value = reason;
                 return;
             }
+            if (reward.biomass > 0)
+                foreach (var binding in crewProfiles)
+                    if (binding.Key.IsActive && team.Player(binding.Value) is PlayerProgress owner)
+                        ReceiveStarter(binding.Key,owner.starter);
             string id = actor.StableId;
             var at = actor.InteractionPoint;
             var ground = actor.transform.position;

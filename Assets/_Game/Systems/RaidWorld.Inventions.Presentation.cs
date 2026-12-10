@@ -40,7 +40,7 @@ namespace Raid
             float best=9999;
             foreach(var r in view.rigs)
             {
-                if(r.depth!=CurrentDepth || r.mode is "dropped" or "stored")continue;
+                if(r.depth!=CurrentDepth || r.mode is "dropped" or "stored" or "pending")continue;
                 oldShells.Remove(r.serial);
                 bool fresh=!rigShells.TryGetValue(r.serial,out var shell);
                 if(fresh)
@@ -88,7 +88,7 @@ namespace Raid
             {localDiver.CmdTechStore(selected.serial);return;}
             if(held==null && selected==target && tool.InventionInSlot(tool.ActiveSlot).count>0 && tool.CanDrawPocketInvention)return;
             string action=k.tKey.wasPressedThisFrame?(k.shiftKey.isPressed?"release":"carry"):k.yKey.wasPressedThisFrame?"use":
-                k.uKey.wasPressedThisFrame?"alternate":k.iKey.wasPressedThisFrame?"unload":k.oKey.wasPressedThisFrame?"repair":null;
+                k.uKey.wasPressedThisFrame?"alternate":k.oKey.wasPressedThisFrame?"repair":null;
             if(action!=null)localDiver.CmdTechUse(selected.serial,action);
         }
     }

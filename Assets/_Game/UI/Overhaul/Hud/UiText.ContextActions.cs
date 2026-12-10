@@ -52,6 +52,7 @@ namespace Raid.UI
                 string label=TechCatalog.Find(rig.kind)?.title ?? "Корзина улова";
                 var place=rig.operatorId!=player.OwnerId?default:rig.kind=="charge"
                     ?new HudBinding(Key.Left,"Бросить")
+                    :rig.kind=="net" ? (rig.helperId >= 0 ? new HudBinding(Key.Left,"Растянуть невод") : default)
                     :new HudBinding(Key.Left,world.PlacementHint??"Установить");
                 return new(Mark.Wrench,place,stow,new(Key.Q,"Отпустить"),note:label){caution=world.PlacementHint!=null};
             }
@@ -98,6 +99,8 @@ namespace Raid.UI
                 if(stack.kind=="charge")
                     return new(Mark.Wrench,new(tool.WindingCharge?Key.LiftLeft:Key.Left,
                         tool.WindingCharge?"Отпустите для броска":"Бросить · удерживайте для замаха"),new(Key.Q,"Выложить 1 шт."),note:note);
+                if (stack.kind=="net")
+                    return new(Mark.Wrench,new(Key.Left,"Взять невод"),new(Key.Q,"Выложить невод"),note:note);
                 bool available=world.PlacementHint==null;
                 return new(Mark.Wrench,new(available?Key.Left:Key.None,world.PlacementHint??"Установить"),new(Key.Q,"Выложить 1 шт."),note:note){caution=!available};
             }
@@ -169,7 +172,7 @@ namespace Raid.UI
                 "magnet"=>new(Key.Y,"Переключить магнит"),
                 _=>default
             };
-            var unload=rig.contents.Count>0?new HudBinding(Key.I,"Разгрузить"):default;
+            HudBinding unload=default;
             if(RaidWorld.HasCatchOutlet(rig) && rig.contents.Count>0)
             {
                 unload=primary;

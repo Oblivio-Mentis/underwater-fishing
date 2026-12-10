@@ -20,7 +20,7 @@ namespace Raid
         {
             var definition = TechCatalog.Find(item);
             var node = definition?.Upgrade(upgrade);
-            if (node == null) return 0;
+            if (node == null || !string.IsNullOrEmpty(node.Perk.blocker)) return 0;
             if (!node.Perk.IsUnlock && SkillTreeDefinition.Rank(teamSkills, definition.Upgrade("unlock").Perk.Line) == 0) return 0;
             return SkillTreeDefinition.Rank(teamSkills, node.Perk.Line);
         }
@@ -43,9 +43,10 @@ namespace Raid
         public string TechRequirement(TechItem item, TechUpgrade node)
         {
             if (item == null || node == null) return "Неизвестный чертёж";
+            if (!string.IsNullOrEmpty(node.Perk.blocker)) return node.Perk.blocker;
             int rank = TechRank(item.id, node.id);
             if (rank >= node.Perk.MaxRank) return "Приобретено";
-            var id = SkillTreeDefinition.Id(node.Perk.Line, rank + 1);
+            var id = SkillTreeDefinition.Id(node.Perk.Line, 1);
             if (SkillTreeDefinition.IsAvailable(id, teamSkills)) return null;
             return "Требуется: " + string.Join(", ", node.Perk.Inputs
                 .Select(SkillTreeDefinition.Find).Where(parent => TeamRank(parent.Line) < parent.MaxRank)
@@ -59,9 +60,9 @@ namespace Raid
         {
             var node = TechCatalog.Find(item)?.Upgrade(upgrade);
             if (node == null) { reason = "Неизвестный чертёж"; return false; }
-            if (TechRank(item, upgrade) != expectedRank)
-            { reason = "Ранг изменился. Обновите выбор"; return false; }
-            return CommitPerk(null, SkillTreeDefinition.Get(SkillTreeDefinition.Id(node.Perk.Line, expectedRank + 1)),
+            if (expectedRank != 0 || TechRank(item, upgrade) != 0)
+            { reason = "Покупка недоступна. Обновите выбор"; return false; }
+            return CommitPerk(null, SkillTreeDefinition.Get(SkillTreeDefinition.Id(node.Perk.Line, 1)),
                 revision, 0, null, persist, out reason);
         }
 

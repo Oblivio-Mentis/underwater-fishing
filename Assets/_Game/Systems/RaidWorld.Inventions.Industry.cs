@@ -44,7 +44,7 @@ namespace Raid
             return null;
         }
 
-        bool IndustryPresent(TechRig rig) => rig.mode!="carried" && rig.mode!="stored" && rig.mode!="damaged" && rig.health>0;
+        bool IndustryPresent(TechRig rig) => rig.mode!="carried" && rig.mode!="stored" && rig.mode!="pending" && rig.mode!="damaged" && rig.health>0;
         TechRig IndustryRig(int serial)
         {
             if (serial<=0) return null;

@@ -141,7 +141,7 @@ namespace Raid
             if (reset)
             {
                 // Repeat instruction before departure; never revoke a physical delivery or permit a second dispatch.
-                player.tutorialSteps.RemoveAll(step => !step.StartsWith("practice.", System.StringComparison.Ordinal) &&
+                player.tutorialSteps.RemoveAll(step => step != "22" && !step.StartsWith("practice.", System.StringComparison.Ordinal) &&
                     (!team.shipOnboardingReleased || !TutorialMilestones.IsTour(step)));
             }
             SendTutorialProfile(sender,player);

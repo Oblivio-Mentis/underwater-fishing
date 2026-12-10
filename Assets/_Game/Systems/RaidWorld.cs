@@ -286,6 +286,7 @@ namespace Raid
             if (team == null) return;
             if (publishedDepth.Value==0 && (GeneratingWorld || FishActor.ServerSchool.Exists(fish=>fish && fish.PreparingRuntime))) return;
             RefreshManualCycle();
+            SyncCrewPresence(crewProfiles.Count > 0 ? Time.fixedDeltaTime : 0);
             EnsureInventionRack();
             TickRackOrders(Time.fixedDeltaTime);
             TickLooseFish(Time.fixedDeltaTime);
@@ -358,7 +359,7 @@ namespace Raid
         {
             if(sender==null || sender.FirstObject==null || team==null || !Enum.IsDefined(typeof(WorldAction),action)) return;
             if(transitionRemaining>0) { Respond(sender,requestId,false,"travel"); return; }
-            if (action is not (WorldAction.Collect or WorldAction.DiveOne or WorldAction.DiveTwo))
+            if (action != WorldAction.Collect)
             {
                 Respond(sender, requestId, false, "unavailable");
                 return;
@@ -367,29 +368,9 @@ namespace Raid
             if(diver==null || diver.IsHelpless) { Respond(sender,requestId,false,"helpless"); return; }
             if(commandTimes.TryGetValue(sender.ClientId,out float last) && Time.unscaledTime-last<.15f) { Respond(sender,requestId,false,"cooldown"); return; }
             commandTimes[sender.ClientId]=Time.unscaledTime;
-            if(action==WorldAction.Collect)
-            {
-                if(Physics.Raycast(diver.transform.position+Vector3.up*.6f,diver.AimDirection,out var hit,3f))
-                { bool picked=hit.collider.GetComponent<LootActor>()?.Pickup(diver)??false; Respond(sender,requestId,picked,picked?"ok":"unavailable"); }
-                else Respond(sender,requestId,false,"range");
-                return;
-            }
-            if (!diver.IsInside || (ShipConsole.Stations.Count > 0 ? !ShipConsole.CanUse(diver,action) :
-                Vector3.Distance(diver.transform.position,tuning.terminalPosition) > tuning.interactionRange))
-            { Respond(sender, requestId, false, "range"); return; }
-            if (!team.shipOnboardingReleased || FirstPractice)
-            { Respond(sender, requestId, false, "onboarding"); return; }
-            int chosen = action == WorldAction.DiveOne ? 1 : 2;
-            if (chosen == CurrentDepth || !team.CanVisitDepth(chosen) || !AllInside() || threats && threats.WaveActive)
-            { Respond(sender, requestId, false, "unavailable"); return; }
-            publishedDepth.Value = 0;
-            pendingDepth = chosen;
-            transitionRemaining = tuning.transitionSeconds;
-            message.Value = "Changing depth…";
-            diver.ConfirmInteraction();
-            Publish();
-            Save();
-            Respond(sender, requestId, true, "ok");
+            if(Physics.Raycast(diver.transform.position+Vector3.up*.6f,diver.AimDirection,out var hit,3f))
+            { bool picked=hit.collider.GetComponent<LootActor>()?.Pickup(diver)??false; Respond(sender,requestId,picked,picked?"ok":"unavailable"); }
+            else Respond(sender,requestId,false,"range");
         }
         [ObserversRpc]
         private void ShowDispatchPress(ShipConsoleKind kind,int operatorId)

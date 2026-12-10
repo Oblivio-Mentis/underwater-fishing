@@ -44,6 +44,10 @@ namespace Raid
             slot.active = false;
             slot.respawnRemaining = respawnDelay;
             Treasury = before.Add(reward);
+            var claims = reward.biomass > 0 ? players.ConvertAll(player => player.starter) : null;
+            int reserved = totalReserved;
+            if (claims != null)
+                foreach (var player in players) if (player.starter.pendingClaim) FundStarter(player);
             teamRevision++;
             bool committed = false;
             try { committed = persist == null || persist(); }
@@ -53,6 +57,9 @@ namespace Raid
                 {
                     slot.active = true;
                     slot.respawnRemaining = -1f;
+                    totalReserved = reserved;
+                    if (claims != null)
+                        for (int i = 0; i < players.Count; i++) players[i].starter = claims[i];
                     Treasury = before;
                     teamRevision = revision;
                 }
@@ -89,6 +96,10 @@ namespace Raid
             int revision = teamRevision;
             collectedSeabedSalvage.Add(stableId);
             Treasury = before.Add(reward);
+            var claims = reward.biomass > 0 ? players.ConvertAll(player => player.starter) : null;
+            int reserved = totalReserved;
+            if (claims != null)
+                foreach (var player in players) if (player.starter.pendingClaim) FundStarter(player);
             teamRevision++;
             bool committed = false;
             try { committed = persist == null || persist(); }
@@ -97,6 +108,9 @@ namespace Raid
                 if (!committed)
                 {
                     collectedSeabedSalvage.RemoveAt(collectedSeabedSalvage.Count - 1);
+                    totalReserved = reserved;
+                    if (claims != null)
+                        for (int i = 0; i < players.Count; i++) players[i].starter = claims[i];
                     Treasury = before;
                     teamRevision = revision;
                 }

@@ -27,10 +27,12 @@ namespace Raid
 
         internal void BuyTechnology(DiverMotor diver,string id,string upgrade,int rank,int revision)
         {
-            if(!RigRequest(diver) || team.Player(ProgressKey(diver))==null || !ShipConsole.CanUseKind(diver,ShipConsoleKind.SkillTree))return;
-            bool ok=team.TryBuyTech(id,upgrade,rank,revision,SaveTransaction,out var reason);
-            if(ok){Publish();diver.ConfirmInteraction();}
-            SkillReply(diver.Owner,ok,reason,purchased:ok);
+            if (!RigRequest(diver)) return;
+            var player = team.Player(ProgressKey(diver));
+            var perk = TechCatalog.Find(id)?.Upgrade(upgrade)?.Perk;
+            if (player == null) return;
+            PurchaseSkill(rank == 0 && perk != null ? SkillTreeDefinition.Id(perk.Line,1) : SkillId.None,
+                revision,player.revision,diver.Owner);
         }
 
         bool Engaged(int owner) => team.rigs.Exists(r=>r.operatorId==owner || r.helperId==owner || r.baitId==owner);
@@ -110,8 +112,8 @@ namespace Raid
         {
             if(!RigRequest(diver))return;
             var r=team.rigs.Find(x=>x.serial==serial);
-            if(r==null || r.depth!=CurrentDepth || r.mode is "dropped" or "stored" ||
-                r.kind!="basket" && team.TechRank(r.kind,"unlock")==0)return;
+            if(r==null || r.depth!=CurrentDepth || r.mode is "dropped" or "stored" or "pending" ||
+                team.TechRank(r.kind,"unlock")==0)return;
             int who=diver.OwnerId;
             bool carried=r.Carrying(who), bound=carried || r.baitId==who || r.operatorId==who || r.helperId==who;
             bool remote=r.kind=="cage" && r.baitId>=0 ||
@@ -131,7 +133,7 @@ namespace Raid
                     if(r.helperId==who){r.helperId=-1;}
                     else
                     {
-                        if(r.kind=="charge")return;
+                        if(r.kind is "charge" or "net")return;
                         if(!FindInstallationSite(diver,r.kind,r.serial,diver.AimDirection,team,out var at,out var yaw,out var reason))
                         {SkillReply(diver.Owner,false,reason);return;}
                         r.Detach();r.position=r.anchor=at;r.yaw=yaw;r.localStock=null;r.timer=0;r.progress=0;
@@ -148,24 +150,6 @@ namespace Raid
                 if(r.operatorId==who && r.helperId>=0){r.operatorId=r.helperId;r.helperId=-1;}
                 else if(r.helperId==who)r.helperId=-1;
                 else r.Detach();
-            }
-            else if(action=="unload")
-            {
-                if(r.contents.Count==0)return;
-                bool onboard=Vector3.Distance(r.position,CargoLoadingPosition)<=tuning.interactionRange;
-                if(onboard)
-                {
-                    int moved=team.SettleRigCargo(r,progression,false,SaveTransaction);
-                    if(moved==0){SkillReply(diver.Owner,false,"Разгрузка не завершена. Проверьте грузовую клеть и сохранение");return;}
-                    if(r.contents.Count>0){SkillReply(diver.Owner,false,"Клеть занята или заполнена");}
-                }
-                else if(r.kind!="cage" && r.kind!="basket" && !Engaged(who) && diver.GetComponent<HarpoonTool>()?.HandsFull!=true &&
-                    team.rigs.FindAll(x=>x.kind=="basket").Count<tuning.maxSampleBaskets)
-                {
-                    if(!team.PackRigBasket(r,tuning.sampleBasketCapacity,diver.transform.position,who,SaveTransaction))
-                    {SkillReply(diver.Owner,false,"Не удалось записать передачу улова");return;}
-                }else return;
-                Publish();return;
             }
             else if(action=="repair")
             {
@@ -202,7 +186,7 @@ namespace Raid
             for(int i=team.rigs.Count-1;i>=0;i--)
             {
                 var r=team.rigs[i];
-                if(r.mode is "dropped" or "stored" || r.kind!="basket" && team.TechRank(r.kind,"unlock")==0)continue;
+                if(r.mode is "dropped" or "stored" or "pending" || team.TechRank(r.kind,"unlock")==0)continue;
                 var carrier=TechDiver(r.operatorId);
                 var helper=TechDiver(r.helperId);
                 if(r.baitId>=0 && !TechDiver(r.baitId)){r.baitId=-1;if(r.mode=="armed")r.mode="placed";}

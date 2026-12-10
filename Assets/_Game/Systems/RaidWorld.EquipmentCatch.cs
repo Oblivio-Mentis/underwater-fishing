@@ -12,7 +12,7 @@ namespace Raid
 
     public sealed partial class RaidWorld
     {
-        internal static bool HasCatchOutlet(TechRig rig) => rig.kind is "vacuum" or "trap" or "net" or "farm";
+        internal static bool HasCatchOutlet(TechRig rig) => rig.kind == "vacuum";
 
         TechRig SightCatchOutlet(DiverMotor diver,Vector3 aim,TeamProgress state)
         {
@@ -21,8 +21,8 @@ namespace Raid
             float best=tuning.interactionRange;
             foreach(var rig in state.rigs)
             {
-                if(rig.depth!=CurrentDepth || !HasCatchOutlet(rig) ||
-                   rig.mode is "carried" or "dropped" or "spent" or "stored" or "netting")continue;
+                if(rig.depth!=CurrentDepth || !HasCatchOutlet(rig) || state.TechRank(rig.kind,"unlock")==0 ||
+                   rig.mode is "carried" or "dropped" or "spent" or "stored" or "pending" or "netting")continue;
                 if(rig.kind!="vacuum" && rig.contents.Count==0)continue;
                 var outlet=rig.kind=="vacuum"?TechRigShell.VacuumPoint(Vector3.up*.17f):Vector3.up*.17f;
                 var point=rig.position+TechRigShell.MountedOffset(rig.kind, outlet);

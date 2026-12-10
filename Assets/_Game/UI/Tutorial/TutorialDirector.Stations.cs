@@ -67,7 +67,7 @@ namespace Raid.UI
             if (ui && ui.terminal) ui.terminal.ResetStationPage();
         }
 
-        void OnLocalUpgradePurchased() { if (HintsEnabled) Complete("22"); }
+        void OnLocalUpgradePurchased() => nextPoll = 0;
         void ObserveStations()
         {
             if (stationWorld != World)
@@ -313,7 +313,7 @@ namespace Raid.UI
             if (ui.Page is not (UiPage.None or UiPage.SkillTree)) return default;
             foreach (var node in SkillTreeDefinition.All)
             {
-                if (!view.Treasury.Covers(node.Cost) || !SkillTreeDefinition.IsAvailable(node.Id,
+                if (node.Team || !view.Spendable(World.LocalProgress,true).Covers(node.Cost) || !SkillTreeDefinition.IsAvailable(node.Id,
                     node.Team ? view.teamSkills : World.LocalProgress.skills)) continue;
                 if (ui.Page == UiPage.None && Done("22.station")) return default;
                 if (ui.Page == UiPage.None)

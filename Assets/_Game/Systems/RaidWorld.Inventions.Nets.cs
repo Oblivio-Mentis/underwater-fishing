@@ -36,15 +36,12 @@ namespace Raid
 
         bool UseFishingNet(TechRig rig,DiverMotor diver,string action)
         {
-            if (rig.mode == "placed" && action == "alternate" && GearFeature(rig,"compact"))
+            if (rig.mode == "carried" && action == "use" && rig.operatorId == diver.OwnerId &&
+                RigUser(rig.helperId) && RigUser(rig.operatorId))
             {
-                rig.mode="working"; rig.timer=0; return true;
-            }
-            if (rig.mode=="working" && action=="alternate") { rig.mode="placed"; return true; }
-            if (rig.mode == "placed" && action == "use")
-            {
-                rig.operatorId=diver.OwnerId;rig.helperId=-1;rig.mode="netting";rig.anchor=rig.position;
-                netSweeps[rig.serial]=new SeineSweep();
+                rig.mode = "netting";
+                rig.anchor = rig.position;
+                netSweeps[rig.serial] = new SeineSweep();
                 return true;
             }
             if (rig.mode != "netting") return false;
@@ -59,7 +56,7 @@ namespace Raid
 
         void DropNet(TechRig r)
         {
-            netSweeps.Remove(r.serial); ClearGearHands(r); r.mode=r.health>0?"placed":"damaged"; r.progress=r.timer=0;
+            netSweeps.Remove(r.serial); ClearGearHands(r); r.mode=r.health>0?"dropped":"damaged"; r.progress=r.timer=0;
         }
 
         bool FinishNet(TechRig r)
@@ -88,23 +85,6 @@ namespace Raid
 
         void TickFishingNet(TechRig r,float dt)
         {
-            if (r.mode=="working" && GearFeature(r,"compact"))
-            {
-                if (r.catchRevision == long.MaxValue || r.contents.Count>=GearSlots(r)) return;
-                r.timer+=dt;
-                if (r.timer<GearPeriod(r))return;
-                r.timer=0;
-                float radiusSquared=GearRange(r)*GearRange(r)/GearScale(r,"range");
-                foreach (var f in FishActor.ServerSchool)
-                {
-                    if (!f || !f.CanHarvestRig(false) || (f.transform.position-r.position).sqrMagnitude>radiusSquared ||
-                        !ClearGearPath(r.position,f.transform.position))continue;
-                    var item=f.HarvestRig(false);
-                    if(item!=null){ r.contents.Add(item); r.catchRevision++; }
-                    break;
-                }
-                return;
-            }
             if(r.mode!="netting") return;
             var first=RigUser(r.operatorId); var second=RigUser(r.helperId);
             if(!first || (r.helperId>=0 && !second) || !netSweeps.TryGetValue(r.serial,out var sweep))

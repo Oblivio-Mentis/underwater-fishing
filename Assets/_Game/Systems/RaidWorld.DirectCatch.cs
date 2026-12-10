@@ -62,6 +62,7 @@ namespace Raid
             reason = "Предмет уже перемещён";
             var fish = net == null ? row?.fish : target == 0 ? net.contents.Find(ManualFeedingCycle.IsEdible) : net.contents[0];
             if (fish == null) return false;
+            bool firstIncome = !owner.starter.incomeSeen;
             var destination = target == 0 ? CatchDestination.Feed : CatchDestination.Process;
             var before = team.Treasury;
             if (!team.TryAcceptCatchBatch(owner, slot, row?.heavy == true, net, firstId, revision, destination,
@@ -78,16 +79,18 @@ namespace Raid
             SendTutorialProfile(tool.Owner, owner);
             Publish();
             PresentCatchReceipt(team.catchReceipt, tool.OwnerId, target, tool.HandAnchor, fish.species, count,
-                earned, before, team.Treasury, team.manualCycle.satisfied, team.manualCycle.requiredFish);
+                earned, before, team.Treasury, team.manualCycle.satisfied, team.manualCycle.requiredFish,firstIncome && target > 0);
             return true;
         }
 
         [ObserversRpc]
         void PresentCatchReceipt(long receipt, int operatorId, int target, Vector3 hand, string species, int count,
-            MaterialCost earned, MaterialCost before, MaterialCost after, bool satisfied, int required)
+            MaterialCost earned, MaterialCost before, MaterialCost after, bool satisfied, int required,bool firstIncome)
         {
             if (receipt <= shownCatchReceipt) return;
             shownCatchReceipt = receipt;
+            if (firstIncome && localDiver && localDiver.OwnerId == operatorId)
+                UI.UiRoot.Instance?.Toast("Ресурсы общие на весь экипаж");
             CatchAccepted?.Invoke(receipt,operatorId,target == 0 ? CatchDestination.Feed : CatchDestination.Process,
                 count,earned,target == 0 ? 0 : 1 + (target - 1) / 2);
             if (target > 0) ProcessingFinished?.Invoke(earned, before, after, false);

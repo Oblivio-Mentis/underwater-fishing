@@ -38,7 +38,7 @@ namespace Raid.UI
         int branch = -1, shownPlayer = -1, shownTeam = -1;
         readonly List<SkillId> displayedOwned = new();
         MaterialCost shownTreasury;
-        bool canAct => !TutorialTour && App?.Context.Player && !App.Context.Player.IsHelpless && App.Context.NearTerminal &&
+        bool canAct => App?.Context.Player && !App.Context.Player.IsHelpless && App.Context.NearTerminal &&
             App.Context.World?.LocalProgress!=null && App.Context.View!=null;
         public CanvasGroup hubContent, branchContent;
         public SkillScreenSweep pageSweep;
@@ -152,7 +152,7 @@ namespace Raid.UI
             if (!canAct || pending!=SkillId.None) return false;
             var team=App.Context.View;
             var node=SkillTreeDefinition.Get(view.skill);
-            return node!=null && node.Branch==branch && SkillTreeDefinition.IsAvailable(node.Id,Owned(branch)) && team.Treasury.Covers(node.Cost);
+            return node!=null && node.Branch==branch && SkillTreeDefinition.IsAvailable(node.Id,Owned(branch)) && team.Spendable(subscribed?.LocalProgress,!node.Team).Covers(node.Cost);
         }
         bool shownBuying;
         SkillId pending;
@@ -165,7 +165,6 @@ namespace Raid.UI
         internal bool TutorialScope(string section) => !technologyMode && branch < 0 && scope == section;
         internal bool TutorialTechnologyHub => TechnologyOpen && branch < 0 && technologyCategory < 0;
         internal Transform TutorialBack => branch >= 0 ? backButton.transform : hubBack.transform;
-        bool TutorialTour => App && App.Tutorial && App.Tutorial.Touring(ShipConsoleKind.SkillTree);
         internal Transform TutorialBranchTarget(SkillNode node)
         {
             if (node == null || node.Branch < 0 || node.Branch >= BranchSections.Length) return null;
@@ -393,7 +392,7 @@ namespace Raid.UI
             var owned = Owned(branch);
             string item = selectedTechnology?.id;
             var perks = SkillTreeDefinition.Perks.Where(definition =>
-                branch == definition.branch && (!technologyMode || definition.item == item)).ToArray();
+                branch == definition.branch && (!technologyMode || definition.item == item && definition.IsUnlock)).ToArray();
             if (perks.Length == 0) return;
             var byKey = perks.ToDictionary(definition => definition.key);
             var gates = SkillTreeDefinition.Gates.Where(gate => gate.branch == branch).ToDictionary(gate => gate.key);
@@ -401,6 +400,15 @@ namespace Raid.UI
             var levels = new Dictionary<string, int>();
             var connections = new List<SkillWires.Link>();
             var sprite = technologyMode ? TechnologySprite(selectedTechnology) : marks.For(BranchSections[branch], CategorySprite(branch));
+            if (perks.All(perk => !string.IsNullOrEmpty(perk.blocker)))
+            {
+                AddStructural("COMING SOON",sprite,new Vector2(0,rootHeight));
+                displayedOwned.Clear();
+                displayedOwned.AddRange(owned);
+                built = true;
+                UpdateDetail();
+                return;
+            }
             var cardSize = ((RectTransform)nodePrefab.transform).sizeDelta;
             float horizontal = Mathf.Max(columnSpacing, cardSize.x + 38);
             float vertical = Mathf.Max(rowSpacing, cardSize.y + 46);
@@ -447,11 +455,7 @@ namespace Raid.UI
             }
 
             var root = new Vector2(0, rootHeight + cardSize.y * .5f + 84);
-            if (!technologyMode)
-            {
-                int studied = perks.Sum(perk => SkillTreeDefinition.Rank(owned, perk.Line));
-                AddStructural($"Ранги   {studied} / {perks.Sum(perk => perk.MaxRank)}", sprite, root);
-            }
+            if (!technologyMode) AddStructural(SkillTreeDefinition.Branches[branch].Name,sprite,root);
 
             foreach (var gate in gates.Values)
             {
@@ -518,33 +522,25 @@ namespace Raid.UI
         {
             var view = RentNode();
             bool complete = rank >= definition.MaxRank;
-            var id = SkillTreeDefinition.Id(definition.Line, complete ? rank : rank + 1);
+            var id = SkillTreeDefinition.Id(definition.Line, 1);
             view.skill = id;
             view.name = definition.key;
             view.technology = definition.IsTechnology ? selectedTechnology : null;
             view.upgrade = selectedTechnology?.Upgrade(definition.upgrade);
             view.rank = rank;
             view.caption.text = definition.title;
-            view.rankLabel.text = definition.IsUnlock ? (complete ? "ИЗУЧЕНО" : "ОТКРЫТИЕ") :
-                $"РАНГ   {rank} / {definition.MaxRank}";
-            string description = definition.rankDescriptions[complete ? rank - 1 : rank];
-            int split = description.IndexOf(" к ", StringComparison.Ordinal);
-            bool metric = split > 0 && split <= 10 && description.Substring(0, split).Any(char.IsDigit);
-            view.metric.text = metric ? description.Substring(0, split) : "";
-            view.effect.text = metric ? description.Substring(split + 1) : description;
-            if (definition.Line is SkillLine.ProcessingSpeed or SkillLine.ProcessorRepair)
-            {
-                float current = rank == 0 ? definition.baseValue : definition.values[rank - 1];
-                view.metric.text = complete ? $"{current:0}" : $"{current:0} → {definition.values[rank]:0}";
-                metric = true;
-            }
-            view.effect.rectTransform.anchoredPosition = new Vector2(metric ? 56 : 0, 0);
-            view.effect.rectTransform.sizeDelta = new Vector2(metric ? 193 : 307, 52);
+            if (view.metric) view.metric.text = "";
+            view.effect.text = definition.rankDescriptions[0] == definition.blocker ? "" : definition.rankDescriptions[0];
+            view.effect.enableAutoSizing = true;
+            view.effect.fontSizeMin = 14;
+            view.effect.fontSizeMax = 23;
+            view.effect.rectTransform.anchoredPosition = Vector2.zero;
+            view.effect.rectTransform.sizeDelta = new Vector2(307,52);
 
             view.icon.sprite = marks.Perk(definition.key,icon);
             view.RootPosition(position);
             view.SetStructural(false);
-            view.Purchase = complete ? null : () => Buy(id);
+            view.Purchase = complete || !string.IsNullOrEmpty(definition.blocker) ? null : () => Buy(id);
             PresentNode(view, complete, !complete && SkillTreeDefinition.IsAvailable(id, Owned(branch)),
                 complete ? default : SkillTreeDefinition.Get(id).Cost);
             return view;
@@ -552,22 +548,25 @@ namespace Raid.UI
 
         void PresentNode(UiSkillNodeView view, bool owned, bool available, MaterialCost cost)
         {
-            var money = App.Context.View.Treasury;
             var def = SkillTreeDefinition.Get(view.skill).Definition;
+            var money = App.Context.View.Spendable(subscribed?.LocalProgress,!def.team);
+            bool closed = !string.IsNullOrEmpty(def.blocker);
             Color accent = PerkAccent(def.Line);
             bool learned = view.rank > 0;
             view.background.color = Color.Lerp(new Color(.105f,.205f,.23f), accent, learned ? .29f : .045f);
             view.icon.color = Color.Lerp(accent, Color.white, learned ? .59f : .22f);
-            view.rankLabel.color = Color.Lerp(accent, UiTheme.Text, learned ? .47f : .29f);
+            if (view.rankLabel) view.rankLabel.color = Color.Lerp(accent, UiTheme.Text, learned ? .47f : .29f);
             view.button.charge.color=Color.Lerp(accent,Color.white,.22f);
             view.effect.color = new Color(.82f,.90f,.89f);
             view.outline.color = owned ? Color.Lerp(accent, UiTheme.Text, .52f) : Color.Lerp(UiTheme.Panel,accent,available && money.Covers(cost) && canAct ? .48f : .24f);
             view.frame.color = view.outline.color;
             view.frame.fill = learned ? .16f : .025f;
-            string state=owned ? "МАКС." : !canAct ? "ПАУЗА" : !money.Covers(cost) ? "ДЕФИЦИТ" : learned ? "ИЗУЧЕНО" : "ДОСТУПНО";
-            view.rankLabel.text = $"{state}   {view.rank} / {def.MaxRank}";
+            string state = closed ? "COMING SOON" : owned ? "Приобретено" :
+                money.Covers(cost) ? "Купить" : "Недостаточно ресурсов";
+            if (view.rankLabel) view.rankLabel.text = state;
+            else view.caption.text = def.title + " · " + state;
             view.wash.color = new Color(accent.r, accent.g, accent.b, learned ? .32f : .14f);
-            view.metric.color = learned ? Color.Lerp(accent, Color.white, .76f) : UiTheme.Text;
+            if (view.metric) view.metric.color = learned ? Color.Lerp(accent, Color.white, .76f) : UiTheme.Text;
             view.frame.SetVerticesDirty();
             view.button.interactable = available && !owned && money.Covers(cost) && canAct;
             var colors = view.button.colors;
@@ -585,7 +584,7 @@ namespace Raid.UI
                     new Vector2(-78 + 155 * (slot % 2), -49 - 27 * (slot / 2));
                 slot++;
                 int current = MaterialStrip.Amount(money, i);
-                view.costs[i].text = UiNumber.Integer(current) + " / " + UiNumber.Grams(required);
+                view.costs[i].text = UiNumber.Grams(required);
                 view.costs[i].color = current < required && !owned ? UiTheme.Amber : UiTheme.Text;
                 view.costIcons[i].sprite = i==0 ? marks.For("process.bio1") : resourceMarks[i];
             }
@@ -619,11 +618,11 @@ namespace Raid.UI
             var profile = context.World?.LocalProgress;
             var team = context.View;
             var node = SkillTreeDefinition.Get(id);
-            if (TutorialTour || pending != SkillId.None || profile == null || team == null || context.Player == null ||
+            if (pending != SkillId.None || profile == null || team == null || context.Player == null ||
                 context.Player.IsHelpless || !context.NearTerminal || node?.Branch != branch) return;
             var owned = Owned(branch);
             if (owned.Contains(id) || !SkillTreeDefinition.IsAvailable(id, owned)) return;
-            if (!team.Treasury.Covers(node.Cost)) { ShowResponse("Не хватает ресурсов для улучшения"); return; }
+            if (!team.Spendable(subscribed?.LocalProgress,!node.Team).Covers(node.Cost)) { ShowResponse("Не хватает ресурсов для улучшения"); return; }
             pending = id;
             pendingAccepted = false;
             deadline = Time.unscaledTime + 7;
@@ -664,7 +663,7 @@ namespace Raid.UI
                     pending = SkillId.None; pendingAccepted = false; }
                 else if (Time.unscaledTime > deadline) { pending = SkillId.None; pendingAccepted = false; ShowResponse("Хост не ответил"); }
             }
-            var stock = App.Context.View.Treasury;
+            var stock = App.Context.View.Spendable(subscribed?.LocalProgress,branch >= 0 && branch < 3);
             bool buying = canAct;
             bool priceChanged = buying!=shownBuying || !stock.Equals(shownTreasury);
             shownBuying=buying; shownTreasury=stock;
@@ -692,9 +691,12 @@ namespace Raid.UI
         {
             if (App?.Context.View == null) return;
             var money = App.Context.View.Treasury;
+            int protectedForOthers = App.Context.View.totalReserved - (subscribed?.LocalProgress?.starter.reserveAmount ?? 0);
             for (int i = 0; i < treasury.Length; i++)
             {
-                treasury[i].caption.text = ReservoirCardArt.ResourceNames[i];
+                treasury[i].caption.text = i == 0 && protectedForOthers > 0
+                    ? ReservoirCardArt.ResourceNames[i] + " · " + protectedForOthers + " в резерве экипажа"
+                    : ReservoirCardArt.ResourceNames[i];
                 treasury[i].icon.sprite = i==0 ? marks.For("process.bio1") : resourceMarks[i];
                 treasury[i].SetBalance(MaterialStrip.Amount(money, i));
             }
@@ -882,13 +884,13 @@ namespace Raid.UI
                 view.structuralIcon.gameObject.SetActive(structural);
                 view.structuralCaption.gameObject.SetActive(structural);
                 view.icon.gameObject.SetActive(!structural);
-                view.rankLabel.gameObject.SetActive(!structural);
-                view.metric.gameObject.SetActive(!structural);
+                if (view.rankLabel) view.rankLabel.gameObject.SetActive(!structural);
+                if (view.metric) view.metric.gameObject.SetActive(!structural);
                 view.wash.enabled = !structural;
                 view.caption.margin = Vector4.zero;
                 view.caption.gameObject.SetActive(!structural);
             }
-            view.transform.Find("Cost divider")?.gameObject.SetActive(!structural && view.rank < (SkillTreeDefinition.Get(view.skill)?.Definition.MaxRank ?? 0));
+            view.transform.Find("Cost divider")?.gameObject.SetActive(!structural && view.rank == 0 && string.IsNullOrEmpty(SkillTreeDefinition.Get(view.skill)?.Definition.blocker));
             view.effect.gameObject.SetActive(!structural);
             foreach (var cost in view.costs) cost.transform.parent.gameObject.SetActive(!structural);
         }

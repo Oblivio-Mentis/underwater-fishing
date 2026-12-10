@@ -77,17 +77,20 @@ namespace Raid
         float until;
         int lastRevision=-1, lastPurchaseCount=-1;
         TechItem aimed,dispatching;
+        bool paidCharge;
         internal Transform PromptAnchor => aimed!=null && products.TryGetValue(aimed.id,out var target) ? target : null;
         internal VendorAction PromptAction => action;
         internal string PromptReason => action switch {
-            VendorAction.Locked => TeamProgress.TechnologyNotResearched, VendorAction.Full => "Нет места",
-            VendorAction.TeamLimit => RaidWorld.VendorTeamLimitReason, _ => null
+            VendorAction.Insufficient => "Недостаточно свободной биомассы", VendorAction.Locked => TeamProgress.TechnologyNotResearched, VendorAction.Full => "Нет места",
+            VendorAction.TeamLimit => RaidWorld.VendorTeamLimitReason,
+            VendorAction.Ready when aimed?.id == "charge" && !paidCharge => $"Заряд · {SkillTreeDefinition.ChargePrice} биомассы", _ => null
         };
         VendorAction action;
 
         internal void RefreshLabels(TeamProgress team)
         {
             if(team==null || (team.teamRevision==lastRevision && team.techPurchases.Count==lastPurchaseCount))return;
+            paidCharge = team.rigs.Exists(r => r.kind == "charge" && r.mode == "pending");
             lastRevision=team.teamRevision;
             lastPurchaseCount=team.techPurchases.Count;
             foreach(var entry in labels)
@@ -98,6 +101,7 @@ namespace Raid
                 label.color=color;
                 label.text=codes[entry.Key]+(available?" +":" −");
             }
+            if (aimed != null) RefreshReadout();
         }
 
         internal void PresentAim(TechItem product,VendorAction next)
@@ -123,8 +127,9 @@ namespace Raid
             title.text=product?.title??ReadyTitle;
             purpose.text=product?.purpose??"";
             status.text=receipt?"Выдача началась":action switch {
+                VendorAction.Ready when product?.id == "charge" && !paidCharge => $"Заряд · {SkillTreeDefinition.ChargePrice} биомассы",
                 VendorAction.Ready => UI.UiRoot.Instance ? "Готов к выдаче" : "ЛКМ · Получить",
-                VendorAction.Locked => TeamProgress.TechnologyNotResearched,
+                VendorAction.Insufficient => "Недостаточно свободной биомассы", VendorAction.Locked => TeamProgress.TechnologyNotResearched,
                 VendorAction.Full => "Нет места",
                 VendorAction.TeamLimit => RaidWorld.VendorTeamLimitReason,
                 _ => product==null?ReadyHint:"Ожидание"
@@ -134,7 +139,7 @@ namespace Raid
         }
         Color ActionColor() => action switch {
             VendorAction.Ready => Available,
-            VendorAction.Full or VendorAction.TeamLimit => Full,
+            VendorAction.Insufficient or VendorAction.Full or VendorAction.TeamLimit => Full,
             VendorAction.Locked => Locked,
             _ => Color.white
         };

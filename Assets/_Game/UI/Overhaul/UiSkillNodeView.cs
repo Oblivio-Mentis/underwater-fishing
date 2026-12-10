@@ -38,6 +38,7 @@ namespace Raid.UI
             icon.rectTransform.localScale=Vector3.one*Mathf.Lerp(1.48f,1,amount);
             caption.rectTransform.anchoredPosition=Vector2.Lerp(new Vector2(43,6),new Vector2(32,54),amount);
             caption.rectTransform.localScale=Vector3.one*Mathf.Lerp(1.15f,1,amount);
+            if (!rankLabel) return;
             rankLabel.rectTransform.anchoredPosition=Vector2.Lerp(new Vector2(43,-55),new Vector2(26,83),amount);
             rankLabel.rectTransform.localScale=Vector3.one*Mathf.Lerp(1.38f,1,amount);
         }

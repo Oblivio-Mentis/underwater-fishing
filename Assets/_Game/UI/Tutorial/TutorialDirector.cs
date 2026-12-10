@@ -26,7 +26,7 @@ namespace Raid.UI
         bool? sentOption;
         bool MandatoryCourse => World && World.View != null && World.View.r2Tutorial && !World.View.tutorialFirstAttemptResolved;
         bool MandatoryFeedPipe => World && World.View is { r2Tutorial: true, tutorialFed: true } && !Done("tour.feedpipe");
-        bool CanSuggestUpgrade => !MandatoryCourse && !MandatoryFeedPipe;
+        bool CanSuggestUpgrade => World?.LocalProgress != null && !World.LocalProgress.starter.purchaseDone;
         internal bool MandatoryTour => MandatoryCourse && !World.View.tutorialStockReady && !Done("tour.hud");
         readonly System.Collections.Generic.Dictionary<string, (string text, float seconds)> readingProgress = new();
         UiRoot ui;
@@ -216,6 +216,11 @@ namespace Raid.UI
                 return Aim("feeding.alert","Кракен проголодался. Таймер показывает, сколько осталось на запуск подачи корма.",
                     ui.hud.instruments.urgentValue.transform,true,2f);
 
+            if (HintsEnabled)
+            {
+                hint = AvailableUpgrade();
+                if (hint.Id != null) return hint;
+            }
             hint = NavigationTour();
             if (hint.Id != null) return hint;
 
@@ -282,8 +287,7 @@ namespace Raid.UI
                 else hint = FishingHint();
                 if (hint.Id != null) return hint;
             }
-            hint = AvailableUpgrade();
-            return hint.Id != null ? hint : SituationalHint();
+            return SituationalHint();
         }
 
         void LateUpdate()

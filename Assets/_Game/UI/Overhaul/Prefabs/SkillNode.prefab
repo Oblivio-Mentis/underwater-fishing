@@ -997,7 +997,7 @@ GameObject:
   - component: {fileID: 2158945555450607000}
   - component: {fileID: 4690099851771798832}
   m_Layer: 0
-  m_Name: Learned rank
+  m_Name: Purchase status
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1134,7 +1134,7 @@ GameObject:
   - component: {fileID: 4454243124238623619}
   - component: {fileID: 7318741449938798835}
   m_Layer: 0
-  m_Name: Rank effect
+  m_Name: Effect value
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2307,7 +2307,7 @@ GameObject:
   - component: {fileID: 5309963684480141325}
   - component: {fileID: 5071351206806969624}
   m_Layer: 0
-  m_Name: Rank effect
+  m_Name: Effect value
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2612,7 +2612,7 @@ GameObject:
   - component: {fileID: 8268754450635654539}
   - component: {fileID: 2822809171676549216}
   m_Layer: 0
-  m_Name: Rank effect
+  m_Name: Effect value
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

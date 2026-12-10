@@ -107,7 +107,7 @@ namespace Raid
                 Motor.CmdChargeGesture(chargeSerial,ChargeThrowAction.WindUp);
                 if(released)ReleasePocketCharge();
             }
-            else if(carrying)Motor.CmdTechUse(held.serial,"carry");
+            else if(carrying)Motor.CmdTechUse(held.serial,held.kind == "net" ? "use" : "carry");
             else Motor.PlaceSelectedInvention(ActiveSlot,stack.kind);
             return true;
         }

@@ -182,6 +182,12 @@ namespace Raid
             set { biomass=value.biomass; chitin=value.chitin; scrap=value.scrap; electronics=value.electronics; }
         }
 
+        public MaterialCost Spendable(PlayerProgress profile, bool personal)
+        {
+            int own = personal && profile != null && !profile.starter.purchaseDone ? profile.starter.reserveAmount : 0;
+            return new MaterialCost(Math.Max(0, biomass - totalReserved + own), chitin, scrap, electronics);
+        }
+
         public PlayerProgress Player(string key) =>
             string.IsNullOrEmpty(key) ? null : players.Find(player => player.key == key);
 
@@ -225,49 +231,68 @@ namespace Raid
         }
 
         public bool TryPurchase(PlayerProgress buyer, SkillId id, int treasuryRevision, int personalRevision,
-            ProgressionTuning tuning, Func<bool> persist, out string reason)
+            ProgressionTuning tuning, Func<bool> persist, out string reason, int giftSlot = -1)
         {
-            if (buyer == null || Player(buyer.key) != buyer) { reason = "Профиль не подключён"; return false; }
-            return CommitPerk(buyer, SkillTreeDefinition.Get(id), treasuryRevision, personalRevision, tuning, persist, out reason);
+            if (buyer == null || buyer.starter.offline || Player(buyer.key) != buyer) { reason = "Профиль не подключён"; return false; }
+            return CommitPerk(buyer, SkillTreeDefinition.Get(id), treasuryRevision, personalRevision, tuning, persist, out reason, giftSlot);
         }
 
         bool CommitPerk(PlayerProgress buyer, SkillNode perk, int treasuryRevision, int personalRevision,
-            ProgressionTuning tuning, Func<bool> persist, out string reason)
+            ProgressionTuning tuning, Func<bool> persist, out string reason, int giftSlot = -1)
         {
-            if(perk==null || (!perk.Team && buyer==null)){reason="Неизвестный узел или достигнут максимум";return false;}
-            if (perk.Line is SkillLine.ProcessingSpeed or SkillLine.ProcessorRepair)
-            { reason = "Оба переработчика уже готовы"; return false; }
+            if(perk==null || (!perk.Team && buyer==null)){reason="Улучшение недоступно";return false;}
             if (!string.IsNullOrEmpty(perk.Definition.blocker)) { reason=perk.Definition.blocker; return false; }
             var id=perk.Id;
             var owned=perk.Team ? teamSkills : buyer.skills;
-            if(owned.Contains(id)){reason="Ранг уже куплен";return false;}
+            if(owned.Contains(id)){reason="Уже приобретено";return false;}
             if(treasuryRevision!=teamRevision || (buyer!=null && personalRevision!=buyer.revision))
             {reason="Баланс обновился. Повторите покупку";return false;}
-            if(!SkillTreeDefinition.IsAvailable(id,owned)){reason="Сначала купите предыдущий ранг";return false;}
-            if(!Treasury.Covers(perk.Cost) || biomass - totalReserved + (perk.Team ? 0 : buyer.starter.reserveAmount) < perk.Cost.biomass){reason="Не хватает материалов";return false;}
+            if(!SkillTreeDefinition.IsAvailable(id,owned)){reason="Сначала приобретите связанное улучшение";return false;}
+            if(!Spendable(buyer,!perk.Team).Covers(perk.Cost)){reason="Не хватает материалов";return false;}
             if(teamRevision==int.MaxValue || buyer?.revision==int.MaxValue){reason="Достигнут предел ревизий";return false;}
 
             var before=Treasury;
-            float oldHunger=hungerRemaining, oldHoist=hoistRemaining;
-            bool adjustHoist = tuning != null && hoistPhase != HoistPhase.Loading &&
-                (perk.Line is SkillLine.Winch or SkillLine.Industrial);
-            float hoistCycle = adjustHoist ? HoistDuration(hoistPhase,tuning) : 1;
+            string gift = perk.Definition.IsUnlock ? perk.Definition.item : null;
+            int previousSerial = lastRigSerial;
+            TechRig issued = null;
+            var oldSlot = default(TechSlot);
+            if (gift != null && (IssuedDevices(gift) != 0 || lastRigSerial == int.MaxValue || rigs.Count >= 400))
+            { reason = "Нет места для оборудования"; return false; }
+            bool first = !perk.Team && !buyer.starter.purchaseDone;
+            bool addMilestone = first && !buyer.tutorialSteps.Contains("22");
             var priorStarter = buyer?.starter ?? default;
             int priorReserved = totalReserved;
-            if (!perk.Team)
+            bool fits = false, committed = false;
+            try
             {
-                totalReserved -= buyer.starter.reserveAmount;
-                buyer.starter.reserveAmount = 0;
-                buyer.starter.pendingClaim = false;
-                buyer.starter.purchaseDone = true;
+                if (!perk.Team)
+                {
+                    totalReserved -= buyer.starter.reserveAmount;
+                    buyer.starter.reserveAmount = 0;
+                    buyer.starter.pendingClaim = false;
+                    buyer.starter.purchaseDone = true;
+                }
+                owned.Add(id);
+                Treasury=before.Subtract(perk.Cost);
+                teamRevision++;
+                fits = gift != null && buyer != null && CanFitTechInSlot(buyer,gift,giftSlot,out _);
+                if (gift != null)
+                {
+                    if (!fits || gift != "charge")
+                    {
+                        issued = AddRig(gift,UnityEngine.Vector3.zero,-1);
+                        issued.mode = fits ? "stored" : "pending";
+                    }
+                    if (fits)
+                    {
+                        oldSlot = buyer.pocketStacks[giftSlot];
+                        buyer.pocketStacks[giftSlot] = new TechSlot { kind=gift, count=oldSlot.count+1, serial=issued?.serial ?? 0 };
+                    }
+                }
+                if (addMilestone) buyer.tutorialSteps.Add("22");
+                if (!perk.Team || fits) buyer.revision++;
+                committed = persist == null || persist();
             }
-            owned.Add(id);
-            Treasury=before.Subtract(perk.Cost);
-            teamRevision++;
-            if(!perk.Team)buyer.revision++;
-            if(adjustHoist)hoistRemaining=oldHoist*HoistDuration(hoistPhase,tuning)/hoistCycle;
-            bool committed = false;
-            try { committed = persist == null || persist(); }
             finally
             {
                 if (!committed)
@@ -278,12 +303,14 @@ namespace Raid
                     Treasury=before;
                     teamRevision=treasuryRevision;
                     if (buyer != null) buyer.revision=personalRevision;
-                    hungerRemaining=oldHunger;
-                    hoistRemaining=oldHoist;
+                    if (addMilestone) buyer.tutorialSteps.Remove("22");
+                    if (fits) buyer.pocketStacks[giftSlot] = oldSlot;
+                    if (issued != null) { rigs.Remove(issued); lastRigSerial = previousSerial; }
                 }
             }
             if (!committed) { reason="Ошибка записи. Материалы остались в казне"; return false; }
-            reason=perk.Name;
+            reason = gift != null && !fits ? "Освободите слот — заберите " + perk.Name.ToLowerInvariant() :
+                first ? perk.Name + ". Ресурсы общие на весь экипаж" : perk.Name;
             return true;
         }
 
@@ -355,7 +382,7 @@ namespace Raid
             foreach(var id in nodes)
             {
                 var node=SkillTreeDefinition.Get(id);
-                if(node==null || node.Team!=team || !unique.Add(id))
+                if(node==null || node.Team!=team || !string.IsNullOrEmpty(node.Definition.blocker) || !unique.Add(id))
                     throw new InvalidOperationException("Invalid or duplicated skill.");
             }
             foreach(var id in unique)

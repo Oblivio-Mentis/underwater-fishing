@@ -99,7 +99,7 @@ namespace Raid
             if(!IsServerInitialized || Time.time<stabilizerReadyAt)return false;
             var world=RaidWorld.Instance;
             int cooldown=world?.SkillValue(Motor,SkillLine.ReleaseCooldown)??0;
-            resetTension=world?.SkillFactor(Motor,SkillLine.ReleaseTension)??0;
+            resetTension=cooldown > 0 ? SkillTreeDefinition.Find("harpoon.release.cooldown").secondary[0] * .01f : 0;
             if(cooldown<=0 || resetTension<=0)return false;
             stabilizerReadyAt=Time.time+cooldown;
             return true;

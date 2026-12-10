@@ -290,14 +290,15 @@ namespace Raid
                 // Credit the lesson after the ordinary capture path accepts this specimen.
                 state.Lesson = FishLessonStage.None;
                 if(_carrier!=null && RaidWorld.Instance!=null)
-                {
                     RaidWorld.Instance.RecordCatch(_cargoId,LandingOwners(_carrier));
-                    float bonus = RaidWorld.Instance.SkillFactor(_carrier.Motor, SkillLine.SecondWind);
-                    if (bonus > 0) _carrier.Motor.TakeStationAir(_carrier.Motor.AirCapacity * bonus);
-                }
                 state.CaptureId = _cargoId;
                 state.Holder = _carrier != null ? _carrier.OwnerId : -1;
                 state.Stowed = _carrier != null && _carrier.StowCapture(this);
+                if (state.Stowed)
+                {
+                    float bonus = RaidWorld.Instance.SkillFactor(_carrier.Motor, SkillLine.SecondWind);
+                    if (bonus > 0) _carrier.Motor.TakeStationAir(_carrier.Motor.AirCapacity * bonus);
+                }
                 if (_carrier && (state.Stowed || RequiresPartner))
                 {
                     CreditLesson();

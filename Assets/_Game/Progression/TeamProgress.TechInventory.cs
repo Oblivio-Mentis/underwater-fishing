@@ -32,7 +32,7 @@ namespace Raid
 
         bool InventoryPocket(PlayerProgress profile,int index,out string reason)
         {
-            if(profile==null || Player(profile.key)!=profile){reason="Профиль не подключён";return false;}
+            if(profile==null || profile.starter.offline || Player(profile.key)!=profile){reason="Профиль не подключён";return false;}
             if(index<0 || index>=TechSlot.PocketCount || profile.pocketStacks?.Length!=TechSlot.PocketCount)
             {reason="Выберите обычный карман";return false;}
             if(profile.revision==int.MaxValue){reason="Достигнут предел ревизий";return false;}
@@ -42,6 +42,9 @@ namespace Raid
         bool CanFitTechInSlot(PlayerProgress profile, string kind, int slot, out string reason)
         {
             if(!InventoryPocket(profile,slot,out reason))return false;
+            int capacity = Math.Max(TechSlot.BasePocketCount + SkillTreeDefinition.Value(profile.skills,SkillLine.Pockets),
+                profile.OccupiedPocketExtent);
+            if (slot >= capacity) { reason="Карман недоступен"; return false; }
             int limit=TechStackLimit(kind);
             if(limit==0 || TechRank(kind,"unlock")==0){reason=TechnologyNotResearched;return false;}
             var current=profile.pocketStacks[slot];
@@ -53,15 +56,25 @@ namespace Raid
         public bool CanTakeTechFromRack(PlayerProgress profile, string kind, int slot, out string reason)
         {
             if (!CanFitTechInSlot(profile,kind,slot,out reason)) return false;
+            if (teamRevision == int.MaxValue) { reason="Достигнут предел ревизий"; return false; }
+            if (rigs.Exists(rig => rig.kind == kind && rig.mode == "pending")) return true;
+            if (kind != "charge") { reason="Прибор уже выдан экипажу"; return false; }
+            if (Spendable(null,false).biomass < SkillTreeDefinition.ChargePrice)
+            { reason="Не хватает свободной биомассы"; return false; }
+            if (IssuedDevices(kind) >= TechRig.TotalLimit(this, TechCatalog.Find(kind)))
+            {reason="Команда достигла лимита оборудования";return false;}
+            return true;
+        }
+
+        int IssuedDevices(string kind)
+        {
             int issued = 0;
             foreach (var rig in rigs)
                 if (rig.kind == kind && rig.mode != "spent") issued++;
             foreach (var owner in players)
                 foreach (var stored in owner.pocketStacks)
                     if (stored.kind == kind && stored.serial == 0) issued += stored.count;
-            if (issued >= TechRig.TotalLimit(this, TechCatalog.Find(kind)))
-            {reason="Команда достигла лимита оборудования";return false;}
-            return true;
+            return issued;
         }
 
         // Persist the private inventory change and any caller's staged world mutation as one team snapshot.
@@ -83,7 +96,28 @@ namespace Raid
         public bool TakeTechFromRack(PlayerProgress profile,string kind,int preferredSlot,Func<bool> persist,out string reason)
         {
             if(!CanTakeTechFromRack(profile,kind,preferredSlot,out reason))return false;
-            bool ok=ChangePocketStack(profile,preferredSlot,kind,1,persist);
+            int index = rigs.FindIndex(rig => rig.kind == kind && rig.mode == "pending");
+            var paid = index >= 0 ? rigs[index] : null;
+            int balance = biomass, revision = teamRevision;
+            bool ok = false;
+            try
+            {
+                if (paid == null) biomass -= SkillTreeDefinition.ChargePrice;
+                else if (kind == "charge") rigs.RemoveAt(index);
+                else paid.mode = "stored";
+                teamRevision++;
+                ok = ChangePocketStack(profile,preferredSlot,kind,1,persist,kind == "charge" ? 0 : paid.serial);
+            }
+            finally
+            {
+                if (!ok)
+                {
+                    biomass = balance;
+                    teamRevision = revision;
+                    if (paid != null && kind == "charge") rigs.Insert(index,paid);
+                    else if (paid != null) paid.mode = "pending";
+                }
+            }
             reason=ok?"Оборудование в кармане":"Не удалось записать выдачу";
             return ok;
         }
@@ -96,10 +130,10 @@ namespace Raid
         {
             if(!InventoryPocket(profile,index,out reason))return false;
             var stack=profile.pocketStacks[index];
-            if(stack.count<=0 || stack.kind!=kind || TechCatalog.Find(kind)==null || !FiniteRig(position) || !float.IsFinite(yaw))
+            if(stack.count<=0 || stack.kind!=kind || TechRank(kind,"unlock")==0 || !FiniteRig(position) || !float.IsFinite(yaw))
             {reason="Предмет уже перемещён";return false;}
             if (stack.serial > 0)
-                return ReleaseStoredNet(profile,index,position,yaw,-1,null,persist,out reason);
+                return ReleaseStoredDevice(profile,index,position,yaw,-1,null,persist,out reason);
             if(lastRigSerial==int.MaxValue || rigs.Count>=400){reason="Нет места для предмета в мире";return false;}
             int previous=lastRigSerial;
             var loose=AddRig(kind,position,-1);
@@ -117,7 +151,7 @@ namespace Raid
 
         public bool DropCarriedInvention(TechRig rig,int owner,Vector3 position,float yaw,Func<bool> persist,out string reason)
         {
-            if(owner<0 || rig==null || !rigs.Contains(rig) || !rig.Carrying(owner) || !FiniteRig(position) || !float.IsFinite(yaw))
+            if(owner<0 || rig==null || TechRank(rig.kind,"unlock")==0 || !rigs.Contains(rig) || !rig.Carrying(owner) || !FiniteRig(position) || !float.IsFinite(yaw))
             {reason="Предмет уже перемещён";return false;}
             var before=(rig.operatorId,rig.helperId,rig.mode,rig.position,rig.anchor,rig.yaw);
             if(rig.helperId>=0)
@@ -157,7 +191,7 @@ namespace Raid
             if(owner<0 || !FiniteRig(position) || rigs.Exists(r=>r.operatorId==owner || r.helperId==owner || r.baitId==owner))
             {reason="Сначала освободите руки";return false;}
             if (slot.serial > 0)
-                return ReleaseStoredNet(profile,index,position,0,owner,configure,persist,out reason);
+                return ReleaseStoredDevice(profile,index,position,0,owner,configure,persist,out reason);
             if(slot.kind=="vacuum" && !CanPlaceVacuum(0,out reason))return false;
             if(lastRigSerial==int.MaxValue || slot.kind!="vacuum" && TechRig.HasTeamLimit(slot.kind) &&
                 rigs.FindAll(r=>r.kind==slot.kind && r.mode is not ("dropped" or "spent")).Count>=TechRig.TotalLimit(this,definition))
@@ -178,12 +212,12 @@ namespace Raid
             }
         }
 
-        bool ReleaseStoredNet(PlayerProgress profile, int index, Vector3 position, float yaw, int owner,
+        bool ReleaseStoredDevice(PlayerProgress profile, int index, Vector3 position, float yaw, int owner,
             Action<TechRig> configure, Func<bool> persist, out string reason)
         {
             var slot = profile.pocketStacks[index];
-            var rig = rigs.Find(r => r.serial == slot.serial && r.kind == "net" && r.mode == "stored");
-            if (rig == null || rig.catchRevision == long.MaxValue || slot.kind != "net" || slot.count != 1)
+            var rig = rigs.Find(r => r.serial == slot.serial && r.kind == slot.kind && r.mode == "stored");
+            if (rig == null || rig.catchRevision == long.MaxValue || slot.kind is not ("net" or "vacuum") || slot.count != 1)
             { reason = "Предмет уже перемещён"; return false; }
             var before = (rig.position,rig.anchor,rig.depth,rig.operatorId,rig.mode,rig.yaw,rig.catchRevision);
             bool saved = false;
@@ -196,8 +230,8 @@ namespace Raid
                 rig.mode = owner < 0 ? "dropped" : "carried";
                 rig.yaw = yaw;
                 configure?.Invoke(rig);
-                saved = ChangePocketStack(profile,index,"net",-1,persist);
-                reason = saved ? "Сеть перемещена" : "Не удалось сохранить сеть";
+                saved = ChangePocketStack(profile,index,slot.kind,-1,persist);
+                reason = saved ? "Снаряжение перемещено" : "Не удалось сохранить снаряжение";
                 return saved;
             }
             finally
@@ -208,7 +242,7 @@ namespace Raid
 
         public bool CanPackInvention(TechRig rig,int owner,out string reason)
         {
-            if(rig==null || owner<0 || !rigs.Contains(rig) || TechCatalog.Find(rig.kind)==null)
+            if(rig==null || owner<0 || !rigs.Contains(rig) || TechRank(rig.kind,"unlock")==0)
             {reason="Оборудование недоступно";return false;}
             if(rig.kind=="oxygen" && rig.air>=0 && rig.air<TechUnitCapacity(rig.kind))
             {reason="Перед упаковкой заправьте кислородную станцию у корабля";return false;}
@@ -228,7 +262,7 @@ namespace Raid
             if(row<0){reason="Оборудование недоступно";return false;}
             var rig=rigs[row];
             if(!CanPackInvention(rig,owner,out reason) || !CanFitTechInSlot(profile,rig.kind,preferredSlot,out reason))return false;
-            if (rig.kind == "net")
+            if (rig.kind is "net" or "vacuum")
             {
                 if (rig.catchRevision == long.MaxValue) { reason = "Предмет недоступен"; return false; }
                 var old = (rig.mode,rig.operatorId,rig.catchRevision);
@@ -238,8 +272,8 @@ namespace Raid
                     rig.catchRevision++;
                     rig.mode = "stored";
                     rig.operatorId = -1;
-                    saved = ChangePocketStack(profile,preferredSlot,"net",1,persist,rig.serial);
-                    reason = saved ? "Сеть в кармане" : "Не удалось сохранить сеть";
+                    saved = ChangePocketStack(profile,preferredSlot,rig.kind,1,persist,rig.serial);
+                    reason = saved ? "Снаряжение в кармане" : "Не удалось сохранить снаряжение";
                     return saved;
                 }
                 finally { if (!saved) (rig.mode,rig.operatorId,rig.catchRevision) = old; }
@@ -263,9 +297,18 @@ namespace Raid
                 foreach(var slot in player.pocketStacks)
                 {
                     if(slot.count==0 && string.IsNullOrEmpty(slot.kind))continue;
+                    if ((slot.kind is "net" or "vacuum") && slot.serial <= 0 || slot.kind == "charge" && slot.serial != 0)
+                        throw new InvalidOperationException("Invalid device identity.");
                     if(slot.count<=0 || string.IsNullOrEmpty(slot.kind) || TechRank(slot.kind,"unlock")==0 || slot.count>TechStackLimit(slot.kind))
                         throw new InvalidOperationException("Invalid pocket stack.");
                 }
+            }
+            foreach (var item in TechCatalog.Items)
+            {
+                int issued = IssuedDevices(item.id);
+                if (issued > TechRig.TotalLimit(this,item) ||
+                    (item.id is "net" or "vacuum") && TechRank(item.id,"unlock") > 0 && issued != 1)
+                    throw new InvalidOperationException("Invalid team equipment count.");
             }
         }
     }

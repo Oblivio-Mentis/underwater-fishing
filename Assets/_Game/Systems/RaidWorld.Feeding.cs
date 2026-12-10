@@ -54,7 +54,7 @@ namespace Raid
                 }
             foreach (var rig in team.rigs)
             {
-                if (rig.kind is not ("net" or "vacuum") || rig.depth != CurrentDepth || rig.mode is "stored" or "spent" ||
+                if (rig.kind is not ("net" or "vacuum") || rig.depth != CurrentDepth || rig.mode is "pending" or "stored" or "spent" ||
                     rig.mode == "carried" && !TechDiver(rig.operatorId)) continue;
                 if (rig.mode == "dropped" && !MarineSpawn.WithinExpedition(rig.position)) continue;
                 foreach (var fish in rig.contents) Add(fish);

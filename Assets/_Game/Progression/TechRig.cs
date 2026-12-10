@@ -31,7 +31,7 @@ namespace Raid
         {
             operatorId=helperId=baitId=towDiver=-1;
             if(mode=="carried" || mode=="netting" || mode=="pumping" || mode=="armed")
-                mode=kind=="cage" && contents.Count>0?"captured":"placed";
+                mode=kind=="net"?"dropped":kind=="cage" && contents.Count>0?"captured":"placed";
         }
 
         public TechRig PublicCopy()
@@ -75,7 +75,7 @@ namespace Raid
             int placed=0;
             foreach(var rig in rigs)
             {
-                if(rig.serial==existingSerial || rig.kind!="vacuum" || rig.mode is "carried" or "stored" or "dropped")continue;
+                if(rig.serial==existingSerial || rig.kind!="vacuum" || rig.mode is "carried" or "stored" or "pending" or "dropped")continue;
                 placed++;
             }
             if(placed>=limit)
@@ -106,7 +106,7 @@ namespace Raid
             foreach(var rig in rigs)
             {
                 if(rig==null || rig.serial<=0 || !serials.Add(rig.serial) || rig.depth<1 || rig.depth>2 ||
-                    (rig.kind!="basket" && TechCatalog.Find(rig.kind)==null) || string.IsNullOrEmpty(rig.mode) ||
+                    (TechRank(rig.kind,"unlock")==0 || rig.mode == "pending" && (rig.operatorId >= 0 || rig.helperId >= 0)) || string.IsNullOrEmpty(rig.mode) ||
                     !FiniteRig(rig.position) || !FiniteRig(rig.anchor) || !FiniteRig(rig.destination) ||
                     !float.IsFinite(rig.health) || !float.IsFinite(rig.timer) || !float.IsFinite(rig.progress) ||
                     !float.IsFinite(rig.care) || !float.IsFinite(rig.air) || !float.IsFinite(rig.yaw) ||

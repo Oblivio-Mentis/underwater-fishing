@@ -96,6 +96,7 @@ namespace Raid
         sealed class Document
         {
             public string version;
+            public int firstPurchaseBiomass, offlineGraceSeconds, chargeRefillBiomass;
             public ProgressionSection[] sections;
             public ProgressionGate[] gates;
             public PerkDefinition[] nodes;
@@ -113,13 +114,17 @@ namespace Raid
 
         static Catalog cached;
         static Catalog Data => cached ??= Load();
+        public static int StarterMinimum => Data.Document.firstPurchaseBiomass;
+        public static int OfflineGrace => Data.Document.offlineGraceSeconds;
+        public static int ChargePrice => Data.Document.chargeRefillBiomass;
+        public static bool ActiveDevice(string kind) => TechCatalog.Find(kind)?.Upgrade("unlock")?.Perk is { } perk && string.IsNullOrEmpty(perk.blocker);
         public static IReadOnlyList<PerkDefinition> Perks => Data.Document.nodes;
         public static IReadOnlyList<ProgressionSection> Sections => Data.Document.sections;
         public static IReadOnlyList<ProgressionGate> Gates => Data.Document.gates;
         public static IReadOnlyList<SkillBranch> Branches => Data.Branches;
         public static IReadOnlyList<SkillNode> All => Data.Nodes;
         public static int MaxRank(SkillLine line) => Data.Lines.TryGetValue(line, out var node) ? node.MaxRank : 0;
-        public static PerkDefinition Find(string key) => Data.Keys.TryGetValue(key, out var perk) ? perk : null;
+        public static PerkDefinition Find(string key) => key != null && Data.Keys.TryGetValue(key, out var perk) ? perk : null;
         static SkillId WireId(SkillLine line, int rank) => (SkillId)(V6Base + (int)line * IdStride + rank);
         public static SkillId Id(SkillLine line, int rank) => rank > 0 && rank <= MaxRank(line) ? WireId(line, rank) : SkillId.None;
         public static SkillNode Get(SkillId id) => Data.Purchases.TryGetValue(id, out var node) ? node : null;
@@ -128,7 +133,7 @@ namespace Raid
         public static bool IsAvailable(SkillId id, IReadOnlyCollection<SkillId> owned)
         {
             var node = Get(id);
-            if (node == null || owned == null || node.Line is SkillLine.ProcessingSpeed or SkillLine.ProcessorRepair || !string.IsNullOrEmpty(node.Definition.blocker) || owned.Contains(id)) return false;
+            if (node == null || owned == null || !string.IsNullOrEmpty(node.Definition.blocker) || owned.Contains(id)) return false;
             foreach (var requirement in node.Requirements)
                 if (!owned.Contains(requirement)) return false;
             return true;
@@ -136,14 +141,10 @@ namespace Raid
 
         public static int Rank(IReadOnlyList<SkillId> owned, SkillLine line)
         {
-            if (owned == null || !Data.Lines.TryGetValue(line, out var definition)) return 0;
-            int baseId = (int)WireId(line, 0), highest = 0;
-            foreach (var id in owned)
-            {
-                int rank = (int)id - baseId;
-                if (rank > highest && rank <= definition.MaxRank) highest = rank;
-            }
-            return highest;
+            if (owned == null || !Data.Lines.TryGetValue(line, out var definition) || !string.IsNullOrEmpty(definition.blocker)) return 0;
+            var purchase = WireId(line,1);
+            foreach (var id in owned) if (id == purchase) return 1;
+            return 0;
         }
 
         public static float Amount(IReadOnlyList<SkillId> owned, SkillLine line)
@@ -164,7 +165,7 @@ namespace Raid
                 "secondsPerFish" => $"{value} с/рыба",
                 "reduction" => $"−{value}%", "bonus" => $"+{value}%",
                 "percent" => $"{value}%", "percentPerMinute" => $"{value}%/мин",
-                "count" => $"{value}", _ => "ранг " + Roman(value)
+                "count" => $"{value}", _ => value.ToString()
             };
         }
 
@@ -172,9 +173,9 @@ namespace Raid
         {
             var asset = Resources.Load<TextAsset>("ProgressionV6");
             var document = asset ? JsonUtility.FromJson<Document>(asset.text) : null;
-            if (document?.version != "V6" || document.sections.Length != 16 || document.gates.Length != 17 ||
-                document.nodes.Length != 99 || document.nodes.Count(node => node.IsUnlock) != 9)
-                throw new InvalidOperationException("The progression catalog must contain the complete V6 graph.");
+            if (document?.version != "manual-coop-1" || document.sections == null || document.gates == null || document.nodes == null ||
+                document.firstPurchaseBiomass <= 0 || document.offlineGraceSeconds <= 0 || document.chargeRefillBiomass <= 0)
+                throw new InvalidOperationException("Invalid manual progression catalog.");
 
             var catalog = new Catalog { Document = document };
             var sections = document.sections.ToDictionary(section => section.key, StringComparer.Ordinal);
@@ -184,10 +185,13 @@ namespace Raid
                 if (!unique.Add(gate.key)) throw new InvalidOperationException($"Duplicated gate {gate.key}.");
             foreach (var node in document.nodes)
             {
-                if (!unique.Add(node.key) || !Enum.TryParse(node.line, out SkillLine line) || node.MaxRank < 1 ||
+                if (!unique.Add(node.key) || !Enum.TryParse(node.line, out SkillLine line) || !Enum.IsDefined(typeof(SkillLine),line) ||
+                    node.values?.Length != 1 || node.prices == null || node.rankDescriptions == null ||
+                    node.secondary == null || node.requires == null ||
                     node.MaxRank >= IdStride || node.prices.Length != node.MaxRank || node.rankDescriptions.Length != node.MaxRank ||
-                    node.prices.Any(price => !price.IsValid || price.IsEmpty) ||
-                    node.values.Any(value => !float.IsFinite(value)) ||
+                    node.prices.Any(price => !price.IsValid || price.IsEmpty && string.IsNullOrEmpty(node.blocker)) ||
+                    node.rankDescriptions.Any(string.IsNullOrWhiteSpace) || node.secondary.Any(value => !float.IsFinite(value)) ||
+                    node.values.Any(value => !float.IsFinite(value) || string.IsNullOrEmpty(node.blocker) && value <= 0) ||
                     (node.secondary.Length != 0 && node.secondary.Length != node.MaxRank))
                     throw new InvalidOperationException($"Invalid progression definition {node.key}.");
                 node.Line = line;
@@ -202,18 +206,15 @@ namespace Raid
                 var prerequisites = new List<SkillId>();
                 foreach (string key in node.Inputs)
                 {
-                    if (!catalog.Keys.TryGetValue(key, out var parent) || parent.branch != node.branch || parent.team != node.team)
+                    if (!catalog.Keys.TryGetValue(key, out var parent) || parent.branch != node.branch || parent.team != node.team ||
+                        string.IsNullOrEmpty(node.blocker) && !string.IsNullOrEmpty(parent.blocker))
                         throw new InvalidOperationException($"Invalid prerequisite {key} for {node.key}.");
                     prerequisites.Add(WireId(parent.Line, parent.MaxRank));
                 }
-                for (int rank = 1; rank <= node.MaxRank; rank++)
-                {
-                    var id = WireId(node.Line, rank);
-                    var required = rank == 1 ? prerequisites.ToArray() : new[] { WireId(node.Line, rank - 1) };
-                    var purchase = new SkillNode(node, rank, id, required);
-                    catalog.Purchases.Add(id, purchase);
-                    purchases.Add(purchase);
-                }
+                var id = WireId(node.Line,1);
+                var purchase = new SkillNode(node,1,id,prerequisites.ToArray());
+                catalog.Purchases.Add(id,purchase);
+                purchases.Add(purchase);
             }
 
             var available = new HashSet<SkillId>();

@@ -9,10 +9,13 @@ namespace Raid
         {
             if(!NetworkObject || !IsClientInitialized || !IsOwner || !_camera)return;
             // The click can precede the next periodic movement/aim packet.
-            RequestRackProduct(kind,_camera.ViewportPointToRay(new Vector3(.5f,.5f)).direction);
+            var world = RaidWorld.Instance;
+            if (world?.LocalProgress == null || world.View == null) return;
+            RequestRackProduct(kind,world.View.teamRevision,world.LocalProgress.revision,_camera.ViewportPointToRay(new Vector3(.5f,.5f)).direction);
         }
         [ServerRpc(RequireOwnership=true)]
-        void RequestRackProduct(string kind,Vector3 direction) => RaidWorld.Instance?.TakeRackItem(this,kind,direction);
+        void RequestRackProduct(string kind,int revision,int personalRevision,Vector3 direction) =>
+            RaidWorld.Instance?.TakeRackItem(this,kind,direction,revision,personalRevision);
         [ServerRpc] public void CmdCollectRackParcel(int serial) => RaidWorld.Instance?.CollectRackParcel(this,serial);
         [ServerRpc] public void CmdTechEquipSlot(int slot) => RaidWorld.Instance?.EquipRackItem(this,slot);
         [ServerRpc] public void CmdTechStore(int serial) => RaidWorld.Instance?.StowRackItem(this,serial);
@@ -104,6 +107,7 @@ namespace Raid
                 var local=inventionRack.InverseTransformPoint(hit.point);
                 if(rackDisplay)rackDisplay.TryProduct(local,out product);
                 else TechRigShell.TryVendorCell(local,out product);
+                if (product != null && !SkillTreeDefinition.ActiveDevice(product.id)) product = null;
             }
             return true;
         }
@@ -148,12 +152,21 @@ namespace Raid
                 reason = "В инвентаре нет места";
                 return false;
             }
-            return team.CanTakeTechFromRack(profile,kind,slot-FirstCargoSlot,out reason);
+            reason = null;
+            return true;
         }
 
-        internal void TakeRackItem(DiverMotor diver,string kind,Vector3 direction)
+        internal void TakeRackItem(DiverMotor diver,string kind,Vector3 direction,int? revision=null,int? personalRevision=null)
         {
             if(!InventoryRequest(diver,out var profile,false))return;
+            RefreshManualCycle();
+            if (!SyncCrewPresence(0)) { InventoryReceipt(diver,profile,false,"Не удалось сохранить состояние экипажа"); return; }
+            if (revision.HasValue && (revision.Value != team.teamRevision || personalRevision != profile.revision))
+            {
+                Publish();
+                InventoryReceipt(diver,profile,false,"Баланс обновился. Повторите покупку");
+                return;
+            }
             // The server supplies origin, reach, occlusion and cell geometry. Ignore stale backwards clicks.
             float length=direction.sqrMagnitude;
             Physics.SyncTransforms();
@@ -161,13 +174,10 @@ namespace Raid
                 !NearInventionRack(diver) || !HitRack(new Ray(diver.transform.position+Vector3.up*.6f,direction),out var product) ||
                 product==null || product.id!=kind)
             {InventoryReceipt(diver,profile,false,"Наведитесь на товар за стеклом");return;}
-            RefreshVendorStock();
-            if(TechRig.HasTeamLimit(kind) && team.TechRank(kind,"unlock")>0 && VendorIssuedCount(kind)>=TechRig.TotalLimit(team,product))
-            {InventoryReceipt(diver,profile,false,VendorTeamLimitReason);return;}
-            if(!FindStoragePocket(diver.GetComponent<HarpoonTool>(),profile,kind,out _,out var reason)){InventoryReceipt(diver,profile,false,reason);return;}
-            if(!HasRoomForRackOrder(diver,team,kind))
-            {InventoryReceipt(diver,profile,false,"Свободное место занято заказами в пути");return;}
-            LaunchRackParcel(diver,kind);
+            bool ok = FindStoragePocket(diver.GetComponent<HarpoonTool>(),profile,kind,out int slot,out var reason) &&
+                team.TakeTechFromRack(profile,kind,slot-FirstCargoSlot,SaveTransaction,out reason);
+            if (ok) Publish();
+            InventoryReceipt(diver,profile,ok,reason);
         }
         internal void EquipRackItem(DiverMotor diver,int slot)
         {

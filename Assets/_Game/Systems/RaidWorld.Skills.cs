@@ -25,6 +25,7 @@ namespace Raid
                 ClearTrainingChoice(sender,TutorialPlayer(sender));
                 crewProfiles.Remove(sender);
                 tutorialGuests.Remove(sender);
+                SyncCrewPresence(0);
             }
         }
 
@@ -135,6 +136,7 @@ namespace Raid
                 }
             crewProfiles.Add(sender,key);
             var profile = team.RegisterPlayer(key);
+            SyncCrewPresence(0);
             JoinCurrentTutorial(profile);
             if (team.players.Count == 1) team.MigratePlayerDrafts();
             ClearTrainingChoice(sender,profile);
@@ -182,6 +184,25 @@ namespace Raid
         internal void RefreshCrewProfilesForTrial()=>PublishProfiles();
 #endif
 
+        bool SyncCrewPresence(float elapsed)
+        {
+            bool publish = false, ready = true;
+            foreach (var profile in team.players)
+            {
+                bool online = crewProfiles.ContainsValue(profile.key);
+                ready &= team.SyncPresence(profile,online,elapsed,SaveTransaction,out bool changed);
+                publish |= changed;
+            }
+            if (publish)
+            {
+                Publish();
+                foreach (var binding in crewProfiles)
+                    if (binding.Key.IsActive && team.Player(binding.Value) is PlayerProgress owner)
+                        ReceiveStarter(binding.Key,owner.starter);
+            }
+            return ready;
+        }
+
         void PublishProfiles()
         {
             foreach(var pair in crewProfiles)
@@ -191,14 +212,25 @@ namespace Raid
         [ServerRpc(RequireOwnership=false)]
         public void RequestSkill(SkillId id,int revision,int profileRevision,NetworkConnection sender=null)
         {
+            PurchaseSkill(id,revision,profileRevision,sender);
+        }
+
+        void PurchaseSkill(SkillId id,int revision,int profileRevision,NetworkConnection sender)
+        {
             if(sender?.IsAuthenticated!=true)return;
             var diver=sender.FirstObject==null?null:sender.FirstObject.GetComponent<DiverMotor>();
             var player=team?.Player(ProgressKey(diver));
             if(player==null || diver.IsHelpless || transitionRemaining>0 ||
                 !ShipConsole.CanUseKind(diver,ShipConsoleKind.SkillTree))
             {SkillReply(sender,false,"Подойдите к монитору прокачки");return;}
-            if(!team.TryPurchase(player,id,revision,profileRevision,progression,SaveTransaction,out var reason))
+            RefreshManualCycle();
+            if (!SyncCrewPresence(0)) { SkillReply(sender,false,"Не удалось сохранить состояние экипажа"); return; }
+            var perk = SkillTreeDefinition.Get(id)?.Definition;
+            var tool = diver.GetComponent<HarpoonTool>();
+            int giftSlot = perk?.IsUnlock == true && tool ? tool.FindInventionPocket(perk.item,team.TechStackLimit(perk.item)) - FirstCargoSlot : -1;
+            if(!team.TryPurchase(player,id,revision,profileRevision,progression,SaveTransaction,out var reason,giftSlot))
             {
+                Publish();
                 SendProfile(sender,player);
                 SkillReply(sender,false,reason);
                 return;
@@ -223,6 +255,7 @@ namespace Raid
         [TargetRpc]
         void SkillReply(NetworkConnection target,bool accepted,string explanation,bool purchased=false)
         {
+            UI.UiRoot.Instance?.Toast(explanation);
             SkillResponded?.Invoke(accepted,explanation);
             if (accepted && purchased) LocalUpgradePurchased?.Invoke();
         }

@@ -27,7 +27,6 @@ namespace Raid.UI
         public Image[] rowIcons;
         public UiNavigationDepthView[] depths;
         public Button diveButton;
-        int selectedDepth;
         public UiSoundFeedback sound;
         readonly List<UiFishTileView> tiles = new();
         string selectedSpecies;
@@ -46,9 +45,9 @@ namespace Raid.UI
         public override void Bind(UiRoot app)
         {
             base.Bind(app);
-            foreach (var card in depths)
-                card.button.onClick.AddListener(() => SelectDepth(card.depth));
-            diveButton.onClick.AddListener(Dive);
+            var travelCaption = diveButton.GetComponentInChildren<TMP_Text>();
+            if (travelCaption) travelCaption.text = "COMING SOON";
+            diveButton.interactable = false;
             backButton.onClick.RemoveListener(BackToCatalog);
             backButton.onClick.AddListener(BackToCatalog);
             quantitySlider.onValueChanged.RemoveListener(ChangeQuantity);
@@ -267,50 +266,16 @@ namespace Raid.UI
             FlushSelection();
             dragging = false;
             selectedSpecies = null;
-            if (!App || !App.Tutorial || !App.Tutorial.BeforeFirstDive) selectedDepth = 0;
         }
 
         void RefreshNavigation()
         {
-            var view = App.Context.View;
-            if (!view.CanVisitDepth(selectedDepth)) selectedDepth = App.Context.World.CurrentDepth;
             foreach (var card in depths)
             {
-                bool open = card.depth > 0 && view.CanVisitDepth(card.depth);
-                card.Present(open, open && card.depth == selectedDepth);
+                bool current = card.depth == App.Context.World.CurrentDepth;
+                card.Present(current,current);
+                card.button.interactable = false;
             }
-            diveButton.interactable = !NavigationLocked && string.IsNullOrEmpty(TravelReason(selectedDepth));
-        }
-
-        bool NavigationLocked => App.Context.View?.shipOnboardingReleased == false;
-        void SelectDepth(int destination)
-        {
-            if (NavigationLocked || destination <= 0 || !App.Context.View.CanVisitDepth(destination)) return;
-            selectedDepth = destination;
-            RefreshNavigation();
-        }
-
-        string TravelReason(int destination)
-        {
-            string reason = TerminalParts.BaseReason(App);
-            if (!string.IsNullOrEmpty(reason)) return reason;
-            var context = App.Context;
-            if (context.DefendingReservoir) return UiText.CommandReason("defense");
-            if (destination == context.World.CurrentDepth) return UiText.AlreadyHere;
-            if (!context.View.CanVisitDepth(destination)) return UiText.DepthLocked;
-            if (context.World.HasFishDispatch) return UiText.RouteBusy;
-            if (!context.AllInside) return UiText.NotAllInside;
-            if (context.View.hoistPhase != HoistPhase.Loading) return UiText.FinishCargoCycle;
-            if (context.View.cargo.Count > 0) return UiText.EmptyCargoBeforeTravel;
-            return "";
-        }
-
-        void Dive()
-        {
-            if (NavigationLocked) return;
-            int target = selectedDepth;
-            if (target != 1 && target != 2) return;
-            TerminalParts.Execute(App, () => TravelReason(target), target == 1 ? WorldAction.DiveOne : WorldAction.DiveTwo);
         }
     }
 }

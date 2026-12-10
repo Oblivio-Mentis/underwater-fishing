@@ -96,7 +96,7 @@ namespace Raid
         public int Capacity(ProgressionTuning tuning) => checked(tuning.cargoCapacity + TeamValue(SkillLine.Cage));
         public int ReservoirCapacity(ProgressionTuning tuning=null) =>
             checked((tuning!=null ? tuning.reservoirCapacity : 24) + TeamValue(SkillLine.Reservoir));
-        public bool CanVisitDepth(int depth) => depth >= 1 && depth <= highestDepth;
+        public bool CanVisitDepth(int depth) => depth == 1;
 
         public float HungerInterval(ProgressionTuning tuning) => Math.Max(1f, tuning.hungerInterval + TeamValue(SkillLine.Satiety));
 
@@ -341,8 +341,8 @@ namespace Raid
             ValidateSkills();
             ValidateReservoirSelection();
             ValidateTechnologies();
-            ValidateTechInventory();
             ValidateTechRigs();
+            ValidateTechInventory();
             ValidateCatchSources();
             ValidateGoshaDen();
             ValidateSeabedSalvage();

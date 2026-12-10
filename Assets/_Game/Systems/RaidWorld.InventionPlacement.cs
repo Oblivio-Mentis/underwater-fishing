@@ -66,7 +66,7 @@ namespace Raid
             {reason="Для установки мало места";return false;}
             foreach(var other in state.rigs)
             {
-                if(other.serial==movingSerial || other.depth!=CurrentDepth || other.mode is "carried" or "spent" or "dropped" or "stored")continue;
+                if(other.serial==movingSerial || other.depth!=CurrentDepth || other.mode is "carried" or "spent" or "dropped" or "stored" or "pending")continue;
                 var spacing=new Vector2(bounds.extents.x,bounds.extents.z).magnitude+Footprint(other.kind);
                 var offset=other.position-point;
                 if(Mathf.Abs(offset.y)<bounds.size.y+Footprint(other.kind) &&
@@ -75,7 +75,7 @@ namespace Raid
             }
             if(kind=="vacuum" && !state.CanPlaceVacuum(movingSerial,out reason))return false;
             if(movingSerial==0 && kind!="vacuum" &&
-               state.rigs.FindAll(r=>r.kind==kind && r.mode is not ("dropped" or "spent" or "stored")).Count>=
+               state.rigs.FindAll(r=>r.kind==kind && r.mode is not ("dropped" or "spent" or "stored" or "pending")).Count>=
                TechRig.TotalLimit(state,TechCatalog.Find(kind)))
             {reason="Достигнут лимит установок экипажа";return false;}
             reason=null;
@@ -89,6 +89,13 @@ namespace Raid
             if(!tool || slot!=tool.ActiveSlot || !tool.CanDrawPocketInvention || kind=="charge" ||
                team.TechRank(kind,"unlock")==0 || tool.InventionInSlot(slot).kind!=kind ||
                !(direction.sqrMagnitude>.99f && direction.sqrMagnitude<1.01f))return;
+            if (kind == "net")
+            {
+                bool equipped = team.DeployTechFromSlot(profile,slot-FirstCargoSlot,diver.transform.position,diver.OwnerId,SaveTransaction,out var issue);
+                if (equipped) Publish();
+                InventoryReceipt(diver,profile,equipped,issue);
+                return;
+            }
             Physics.SyncTransforms();
             if(!FindInstallationSite(diver,kind,0,direction,team,out var position,out float yaw,out var reason))
             {InventoryReceipt(diver,profile,false,reason);return;}
@@ -108,7 +115,7 @@ namespace Raid
             {if(placementProjection)placementProjection.SetActive(false);return;}
             var stack=tool.InventionInSlot(tool.ActiveSlot);
             string kind=held?.kind ?? (tool.CanDrawPocketInvention && stack.count>0?stack.kind:null);
-            if(string.IsNullOrEmpty(kind) || kind=="charge" || held!=null && held.operatorId!=diver.OwnerId)
+            if(string.IsNullOrEmpty(kind) || kind is "charge" or "net" || held!=null && held.operatorId!=diver.OwnerId)
             {if(placementProjection)placementProjection.SetActive(false);return;}
             bool valid=FindInstallationSite(diver,kind,held?.serial??0,camera.transform.forward,view,
                 out var at,out float yaw,out var reason,out bool hasSurface);

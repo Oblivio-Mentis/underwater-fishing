@@ -105,7 +105,7 @@ namespace Raid.UI
         void RefreshEquipment(TeamProgress team)
         {
             if (team == null || selectedTechnology == null || technologyCategory < 0) return;
-            var rigs = team.rigs?.FindAll(rig => rig.kind == selectedTechnology.id && rig.mode is not ("dropped" or "spent"));
+            var rigs = team.rigs?.FindAll(rig => rig.kind == selectedTechnology.id && rig.mode is not ("dropped" or "spent" or "pending" or "stored"));
             int count = rigs?.Count ?? 0;
             rigIndex = Mathf.Clamp(rigIndex, 0, Math.Max(0, count - 1));
             var rig = count == 0 ? null : rigs[rigIndex];

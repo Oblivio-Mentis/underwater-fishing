@@ -27,7 +27,9 @@ namespace Raid
     {
         public bool incomeSeen, purchaseDone, pendingClaim;
         public int reserveAmount;
+        public bool offline;
         public float graceRemaining;
+        public long disconnectCycle;
     }
 
     public sealed partial class TeamProgress
@@ -62,7 +64,7 @@ namespace Raid
             earned = default;
             accepted = 0;
             reason = "Предмет уже перемещён";
-            if (actor == null || Player(actor.key) != actor || actor.lastCatchRequests.Contains(requestId) ||
+            if (actor == null || actor.starter.offline || Player(actor.key) != actor || actor.lastCatchRequests.Contains(requestId) ||
                 string.IsNullOrEmpty(requestId) || requestId.Length > 40 || manualCycle.CanClose ||
                 teamRevision == int.MaxValue || catchReceipt == long.MaxValue || sourceRevision == long.MaxValue ||
                 manualCycle.revision == long.MaxValue || persist == null || destination is not (CatchDestination.Feed or CatchDestination.Process)) return false;
@@ -138,7 +140,6 @@ namespace Raid
                 if (destination == CatchDestination.Process)
                 {
                     actor.starter.incomeSeen = true;
-                    if (actor.skills.Count != 0) actor.starter.purchaseDone = true;
                     FundStarter(actor);
                     foreach (var other in players) if (other != actor && other.starter.pendingClaim) FundStarter(other);
                 }
@@ -170,11 +171,84 @@ namespace Raid
 
         void FundStarter(PlayerProgress player)
         {
-            if (player.starter.purchaseDone || !player.starter.incomeSeen) return;
-            int amount = Math.Min(2 - player.starter.reserveAmount, biomass - totalReserved);
+            if (player.starter.offline || player.starter.purchaseDone || !player.starter.incomeSeen) return;
+            int amount = Math.Min(SkillTreeDefinition.StarterMinimum - player.starter.reserveAmount, biomass - totalReserved);
             player.starter.reserveAmount += amount;
             totalReserved += amount;
-            player.starter.pendingClaim = player.starter.reserveAmount < 2;
+            player.starter.pendingClaim = player.starter.reserveAmount < SkillTreeDefinition.StarterMinimum;
+        }
+
+        // Advance only while the campaign is running. A cycle boundary releases the wallet
+        // reservation early, but equipment stays in the owner's pocket for the full grace.
+        public bool SyncPresence(PlayerProgress player, bool online, float elapsed, Func<bool> persist, out bool changed)
+        {
+            changed = false;
+            var previous = player.starter;
+            var next = previous;
+            bool transition = next.offline == online;
+            if (transition)
+            {
+                next.offline = !online;
+                next.graceRemaining = online ? 0 : SkillTreeDefinition.OfflineGrace;
+                next.disconnectCycle = manualCycle.cycleId;
+            }
+            if (!online) next.graceRemaining = Math.Max(0,next.graceRemaining - elapsed);
+            bool release = !online && (next.graceRemaining <= 0 || next.disconnectCycle != manualCycle.cycleId)
+                && (next.reserveAmount > 0 || next.pendingClaim);
+            bool reclaim = !online && next.graceRemaining <= 0 && Array.Exists(player.pocketStacks, slot => slot.serial > 0);
+            if (!transition && !release && !reclaim)
+            {
+                player.starter = next;
+                return true;
+            }
+            if (teamRevision == int.MaxValue || reclaim && player.revision == int.MaxValue) return false;
+            int reserved = totalReserved, revision = teamRevision, personalRevision = player.revision;
+            var slots = reclaim ? (TechSlot[])player.pocketStacks.Clone() : null;
+            var returned = reclaim ? new List<TechRig>() : null;
+            bool saved = false;
+            try
+            {
+                player.starter = next;
+                if (release)
+                {
+                    totalReserved -= next.reserveAmount;
+                    player.starter.reserveAmount = 0;
+                    player.starter.pendingClaim = false;
+                }
+                if (online) FundStarter(player);
+                if (reclaim)
+                {
+                    for (int i = 0; i < slots.Length; i++)
+                    {
+                        if (slots[i].serial == 0) continue;
+                        var rig = rigs.Find(r => r.serial == slots[i].serial && r.mode == "stored");
+                        if (rig == null) return false;
+                        returned.Add(rig);
+                        rig.mode = "pending";
+                        player.pocketStacks[i] = default;
+                    }
+                    player.revision++;
+                }
+                teamRevision++;
+                saved = persist();
+                changed = saved;
+                return saved;
+            }
+            finally
+            {
+                if (!saved)
+                {
+                    player.starter = previous;
+                    totalReserved = reserved;
+                    teamRevision = revision;
+                    player.revision = personalRevision;
+                    if (reclaim)
+                    {
+                        player.pocketStacks = slots;
+                        foreach (var rig in returned) rig.mode = "stored";
+                    }
+                }
+            }
         }
 
         void ValidateCatchSources()
@@ -202,8 +276,8 @@ namespace Raid
                 foreach (var slot in profile.pocketStacks)
                 {
                     if (slot.serial == 0) continue;
-                    if (slot.kind != "net" || slot.count != 1 || !linkedNets.Add(slot.serial) ||
-                        !rigs.Exists(r => r.serial == slot.serial && r.kind == "net" && r.mode == "stored"))
+                    if (slot.kind is not ("net" or "vacuum") || slot.count != 1 || !linkedNets.Add(slot.serial) ||
+                        !rigs.Exists(r => r.serial == slot.serial && r.kind == slot.kind && r.mode == "stored"))
                         throw new InvalidOperationException("Invalid stored net link.");
                 }
                 bool heavy = false;
@@ -216,12 +290,14 @@ namespace Raid
                     heavy |= entry.heavy;
                     Check(entry.fish);
                 }
-                if (profile.starter.reserveAmount is < 0 or > 2 || profile.lastCatchRequests.Count > 16 || profile.catchRevision < 0)
+                if (!float.IsFinite(profile.starter.graceRemaining) || profile.starter.graceRemaining < 0 ||
+                    profile.starter.purchaseDone && (profile.starter.pendingClaim || profile.starter.reserveAmount != 0) ||
+                    profile.starter.reserveAmount < 0 || profile.starter.reserveAmount > SkillTreeDefinition.StarterMinimum || profile.lastCatchRequests.Count > 16 || profile.catchRevision < 0)
                     throw new InvalidOperationException("Invalid catch profile.");
                 reserved += profile.starter.reserveAmount;
             }
             foreach (var rig in rigs)
-                if (rig.catchRevision < 0 || rig.mode == "stored" && rig.kind == "net" && !linkedNets.Contains(rig.serial))
+                if (rig.catchRevision < 0 || rig.mode == "stored" && !linkedNets.Contains(rig.serial))
                     throw new InvalidOperationException("Invalid stored catch manifest.");
             looseCatches ??= new();
             foreach (var drop in looseCatches)
