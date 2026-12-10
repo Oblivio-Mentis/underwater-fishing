@@ -137,7 +137,7 @@ namespace Raid
             crewProfiles.Add(sender,key);
             var profile = team.RegisterPlayer(key);
             SyncCrewPresence(0);
-            JoinCurrentTutorial(profile);
+
             if (team.players.Count == 1) team.MigratePlayerDrafts();
             ClearTrainingChoice(sender,profile);
             SendProfile(sender,profile);
@@ -148,7 +148,7 @@ namespace Raid
         {
             crewProfiles.Add(connection,null);
             tutorialGuests[connection]=new PlayerProgress { key="guest:"+Guid.NewGuid().ToString("N") };
-            JoinCurrentTutorial(tutorialGuests[connection]);
+
             SendReservoirDraft(connection,tutorialGuests[connection]);
             SendTutorialProfile(connection,tutorialGuests[connection]);
             connection.FirstObject.GetComponent<HarpoonTool>()?.SyncInventionPockets(Array.Empty<TechSlot>());

@@ -119,7 +119,7 @@ namespace Raid
             var oldManifest = net?.contents;
             var claims = players.ConvertAll(player => player.starter);
             int oldReserved = totalReserved;
-            string milestone = destination == CatchDestination.Feed ? "practice.feed" : "practice.processed";
+            string milestone = destination == CatchDestination.Feed ? TutorialMilestones.Fed : TutorialMilestones.Processed;
             bool newStep = !actor.tutorialSteps.Contains(milestone);
             bool saved = false;
             try

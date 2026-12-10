@@ -62,18 +62,16 @@ namespace Raid
             }
         }
 
-        void CreditLesson()
+        internal void VisitLandingParticipants(System.Action<HarpoonTool, string> credit)
         {
-            if (lesson == null || !landingTool || !RaidWorld.Instance) return;
-            if (!RequiresPartner && RaidWorld.Instance.Team.r2Tutorial)
-            {
-                RaidWorld.Instance.LearnTutorial(landingTool.Motor, LessonKey);
-                return;
-            }
-            if (lesson.Stage != FishLessonStage.Reeling) return;
             foreach (var line in lines)
-                if (line.Learner && line.LessonActions == 15 && line.Tool && line.BlockedTime == 0)
-                    RaidWorld.Instance.LearnTutorial(line.Tool.Motor, LessonKey);
+            {
+                if (!line.Tool || line.BlockedTime != 0 || !RequiresPartner && line.Tool != landingTool) continue;
+                credit(line.Tool, TutorialMilestones.Landing);
+                if (lesson != null && line.Learner && (!RequiresPartner ||
+                    lesson.Stage == FishLessonStage.Reeling && line.LessonActions == 15))
+                    credit(line.Tool, LessonKey);
+            }
         }
 
         bool TickLesson(ref FishSnapshot state, float dt)
@@ -89,7 +87,7 @@ namespace Raid
                 return false;
             }
 
-            if (RaidWorld.Instance.Team.r2Tutorial && LandWithinReach()) return true;
+            if (LandWithinReach()) return true;
             var previous = lesson.Stage;
             int winding = 0;
             bool missingRelease = false;

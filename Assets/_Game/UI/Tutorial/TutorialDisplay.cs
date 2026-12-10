@@ -139,17 +139,10 @@ namespace Raid.UI
             ReadableDelta = 0;
             float dt = Time.unscaledDeltaTime;
             float step = dt / Mathf.Max(.05f, config.fadeSeconds);
-            if (desired.Id != shown.Id)
+            bool sameHint = desired.Id == shown.Id;
+            if (!sameHint) Hide();
+            else if (shown.Target != desired.Target)
             {
-                bool urgent = Urgent(desired.Id) || Urgent(shown.Id);
-                group.alpha = urgent ? 0 : Mathf.MoveTowards(group.alpha, 0, step);
-                if ((!desired.HasPosition && !desired.HasTarget) || desired.FocusOnly)
-                    arrow.gameObject.SetActive(false);
-                highlights.Draw(desired,0);
-                if (shown.FocusOnly) focus.Clear();
-                else focus.Present(default,eye,reducedMotion);
-                VisibleTime = 0;
-                if (group.alpha > 0) return;
                 positioned = false;
                 velocity = Vector2.zero;
                 headingSpeed = 0;
@@ -161,7 +154,7 @@ namespace Raid.UI
             group.alpha = critical ? 1 : Mathf.MoveTowards(group.alpha, 1, step);
             if (group.alpha >= .999f)
             {
-                ReadableDelta = dt;
+                ReadableDelta = sameHint && VisibleTime > 0 ? dt : 0;
                 VisibleTime += dt;
             }
             bool textChanged = inline.Update(shown.Text);

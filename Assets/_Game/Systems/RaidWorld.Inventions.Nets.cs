@@ -170,6 +170,10 @@ namespace Raid
             }
             if (claimedItems.Count>0)
             {
+                var owner = TutorialPlayer(a.Owner);
+                var helper = TutorialPlayer(b.Owner);
+                bool notifyOwner = owner != null && !owner.tutorialSteps.Contains(TutorialMilestones.Landing);
+                bool notifyHelper = helper != null && !helper.tutorialSteps.Contains(TutorialMilestones.Landing);
                 bool saved=false;
                 try { saved=team.AppendSeineCatch(rig,claimedItems,SaveTransaction); }
                 finally
@@ -181,6 +185,8 @@ namespace Raid
                         fish.EndGearClaim(rig.serial,claimedItems[i].id,saved);
                     }
                 }
+                if (saved && notifyOwner) SendTutorialProfile(a.Owner, owner);
+                if (saved && notifyHelper) SendTutorialProfile(b.Owner, helper);
                 if (saved && rig.contents.Count==GearSlots(rig)) { FoldNet(rig); return; }
                 if (saved) Publish();
             }

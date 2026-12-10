@@ -135,6 +135,9 @@ namespace Raid.UI
             Animate();
         }
 
+        internal bool ShowsStamina(FishActor fish) => Visible && lastFish == fish && opacity >= .99f &&
+            staminaArc && staminaArc.isActiveAndEnabled && staminaArc.Load > 0;
+
         float FishStamina() => Mathf.Clamp01(lastFish.Stamina / Mathf.Max(.01f, lastFish.tuning.initialStamina * lastFish.power));
         bool SharedCatch => lastFish && lastFish.RequiresPartner;
         bool ShowCrewResistance => SharedCatch && lastFish.LessonStage == FishLessonStage.None;
@@ -215,7 +218,11 @@ namespace Raid.UI
             bool held = tracking && lineOwner.WindingLine;
             float redDuration = phase == FishLessonStage.RedFailure ? lastFish.tuning.lesson.redWarning : 0f;
             tensionArc.ShowLesson(phase, held, dt, reduce, redDuration);
-            staminaArc.ShowLesson(phase, held, dt, reduce, redDuration);
+            bool explaining = tracking && lastFish && lastFish.Stamina > 0 &&
+                (phase is FishLessonStage.None or FishLessonStage.StaminaFocus) &&
+                TutorialDirector.Instance && TutorialDirector.Instance.VisibleId == "manual.stamina";
+            staminaArc.ShowLesson(explaining ? FishLessonStage.StaminaFocus : FishLessonStage.None,
+                explaining, dt, reduce, redDuration);
             tensionArc.ShowMotion(reveal, dangerAccent);
             staminaArc.ShowMotion(reveal, 0f);
 

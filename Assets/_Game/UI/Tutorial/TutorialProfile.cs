@@ -4,63 +4,87 @@ using UnityEngine;
 
 namespace Raid.UI
 {
-    // One small preference record per local player. The campaign save belongs to the host.
     internal sealed class TutorialProfile
     {
+        [Serializable] sealed class Reading
+        {
+            public string id;
+            public float seconds;
+        }
         [Serializable] sealed class Record
         {
             public bool enabled = true;
-            public string[] learned = Array.Empty<string>();
-            public long lastCatch, lastCargo;
+            public List<string> learned = new();
+            public List<Reading> readingProgress = new();
         }
+
         readonly string key, preferenceKey;
-        readonly HashSet<string> learned = new(StringComparer.Ordinal);
+        readonly Record record;
         bool dirty;
+        float nextSave;
         public bool Enabled { get; private set; }
-        public long LastCatch { get; private set; }
-        public long LastCargo { get; private set; }
-        public TutorialProfile(string identity,string campaign=null)
+
+        static Record Load(string name)
         {
-            preferenceKey = "RAID.Tutorial.v1." + identity;
-            key = string.IsNullOrEmpty(campaign) ? preferenceKey : preferenceKey + "." + campaign;
-            Record record = null;
-            try { if (PlayerPrefs.HasKey(key)) record = JsonUtility.FromJson<Record>(PlayerPrefs.GetString(key)); }
-            catch (ArgumentException) { Debug.LogWarning("Cannot read saved tutorial progress."); }
-            Enabled = record?.enabled ?? true;
-            if (key!=preferenceKey && PlayerPrefs.HasKey(preferenceKey))
-            {
-                try { Enabled = JsonUtility.FromJson<Record>(PlayerPrefs.GetString(preferenceKey))?.enabled ?? true; }
-                catch (ArgumentException) { }
-            }
-            LastCatch = record?.lastCatch ?? 0;
-            LastCargo = record?.lastCargo ?? 0;
-            if (record?.learned != null) learned.UnionWith(record.learned);
+            if (!PlayerPrefs.HasKey(name)) return null;
+            try { return JsonUtility.FromJson<Record>(PlayerPrefs.GetString(name)); }
+            catch (ArgumentException) { return null; }
         }
-        public bool Done(string id) => learned.Contains(id);
-        public void Complete(string id) { dirty |= learned.Add(id); }
+
+        public TutorialProfile(string identity, string campaign = null)
+        {
+            preferenceKey = "RAID.Tutorial.Enabled." + identity;
+            key = "RAID.Tutorial.v" + TeamProgress.CurrentTutorialVersion + "." + identity + "." + campaign;
+            record = Load(key) ?? new Record();
+            record.learned ??= new();
+            record.readingProgress ??= new();
+            Enabled = PlayerPrefs.HasKey(preferenceKey) ? PlayerPrefs.GetInt(preferenceKey) != 0 :
+                Load("RAID.Tutorial.v1." + identity)?.enabled ?? true;
+        }
+
+        public bool Done(string id) => record.learned.Contains(id);
+        public void Complete(string id)
+        {
+            if (Done(id)) return;
+            record.learned.Add(id);
+            record.readingProgress.RemoveAll(item => item.id == id);
+            dirty = true;
+        }
+
+        public void ReadVisible(string id, float delta, float duration)
+        {
+            if (delta <= 0 || Done(id)) return;
+            var progress = record.readingProgress.Find(item => item.id == id);
+            if (progress == null) record.readingProgress.Add(progress = new Reading { id = id });
+            progress.seconds += delta;
+            dirty = true;
+            if (progress.seconds >= duration) Complete(id);
+        }
+
         public void SetEnabled(bool value)
         {
-            if (Enabled==value) return;
-            Enabled=value;
-            if (key!=preferenceKey)
-            {
-                var defaults=new TutorialProfile(preferenceKey.Substring("RAID.Tutorial.v1.".Length));
-                defaults.SetEnabled(value);
-            }
-            dirty=true;
+            Enabled = value;
+            PlayerPrefs.SetInt(preferenceKey, value ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+        public void Clear()
+        {
+            record.learned.Clear();
+            record.readingProgress.Clear();
+            dirty = true;
             Flush();
         }
-        public void RememberCatch(long id) { dirty |= LastCatch != id; LastCatch = id; }
-        public void RememberCargo(long id) { dirty |= LastCargo != id; LastCargo = id; }
-        public void Clear() { learned.Clear(); LastCatch = LastCargo = 0; dirty = true; Flush(); }
+        public void FlushIfDue()
+        {
+            if (dirty && Time.unscaledTime >= nextSave) Flush();
+        }
         public void Flush()
         {
             if (!dirty) return;
-            var ids = new string[learned.Count];
-            learned.CopyTo(ids);
-            Array.Sort(ids, StringComparer.Ordinal);
-            PlayerPrefs.SetString(key, JsonUtility.ToJson(new Record { enabled = Enabled, learned = ids, lastCatch = LastCatch, lastCargo = LastCargo }));
+            PlayerPrefs.SetString(key, JsonUtility.ToJson(record));
             PlayerPrefs.Save();
+            nextSave = Time.unscaledTime + 1f;
             dirty = false;
         }
     }

@@ -58,16 +58,32 @@ namespace Raid
             var owner = CatchOwner;
             if (owner == null || owner.catchRevision == long.MaxValue || slot < 0 || fish == null || !fish.IsValid || fish.IsSalvage) return false;
             var row = new PocketCatch { slot = slot, heavy = heavy, fish = fish.Copy() };
-            bool milestone = landed && !owner.tutorialSteps.Contains("practice.landing");
-            if (milestone) owner.tutorialSteps.Add("practice.landing");
+            var changes = new List<(HarpoonTool tool, PlayerProgress player, string step)>();
+            void Credit(HarpoonTool tool, string step)
+            {
+                var player = tool.CatchOwner;
+                if (player == null || player.tutorialSteps.Contains(step)) return;
+                player.tutorialSteps.Add(step);
+                changes.Add((tool, player, step));
+            }
+            if (landed)
+            {
+                Credit(this, TutorialMilestones.Landing);
+                template.VisitLandingParticipants(Credit);
+            }
             owner.carriedCatch.Add(row);
             if (!RaidWorld.Instance.Team.SaveCatchMove(owner, commit ?? RaidWorld.Instance.PersistCatch,
                 () =>
                 {
                     owner.carriedCatch.Remove(row);
-                    if (milestone) owner.tutorialSteps.Remove("practice.landing");
+                    foreach (var change in changes) change.player.tutorialSteps.Remove(change.step);
                 })) return false;
-            if (milestone) RaidWorld.Instance.SendTutorialProfile(Owner,owner);
+            if (changes.Count > 0)
+            {
+                var notified = new HashSet<PlayerProgress>();
+                foreach (var change in changes)
+                    if (notified.Add(change.player)) RaidWorld.Instance.SendTutorialProfile(change.tool.Owner, change.player);
+            }
             ProjectReceivedCatch(fish,slot,heavy,template);
             return true;
         }
@@ -138,6 +154,17 @@ namespace Raid
                 for (int slot = TechSlot.FirstPocket; slot < SlotCount; slot++)
                     if (CatchSpeciesInSlot(slot) == species && FishCountInSlot(slot) < LocalCatchStack) return slot;
             return FreePocket();
+        }
+
+        internal bool HasPackedFish(TeamProgress state)
+        {
+            for (int i = TechSlot.FirstPocket; i < SlotCount; i++)
+            {
+                var slot = InventionInSlot(i);
+                if (slot.kind == "net" && state.rigs.Exists(rig => rig.serial == slot.serial &&
+                    rig.mode == "stored" && rig.contents.Count > 0)) return true;
+            }
+            return false;
         }
 
         TechRig SelectedNet(TeamProgress state)

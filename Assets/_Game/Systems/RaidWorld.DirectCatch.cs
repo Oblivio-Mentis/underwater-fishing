@@ -10,6 +10,26 @@ namespace Raid
         long shownCatchReceipt;
         internal bool PersistCatch() => SaveTransaction();
 
+        internal Transform TutorialCatchSink(bool feed, Vector3 from)
+        {
+            if (!bowFactory) bowFactory = FindAnyObjectByType<Factory.FactoryVisuals>();
+            if (!bowFactory) return null;
+            if (feed) return expeditionLayout && expeditionLayout.chargeAperture ? expeditionLayout.chargeAperture :
+                bowFactory.upperJaw ? bowFactory.upperJaw.parent : null;
+            Transform nearest = null;
+            float best = float.PositiveInfinity;
+            foreach (var lane in bowFactory.processingLanes)
+            {
+                var landing = lane.landing;
+                if (!landing || !landing.gameObject.activeInHierarchy) continue;
+                float distance = (from - landing.position).sqrMagnitude;
+                if (distance >= best) continue;
+                nearest = landing;
+                best = distance;
+            }
+            return nearest;
+        }
+
         internal bool FindCatchSink(Vector3 eye, Vector3 aim, bool salvage, out int target, out Transform anchor)
         {
             if (!bowFactory) bowFactory = FindAnyObjectByType<Factory.FactoryVisuals>();
@@ -62,7 +82,6 @@ namespace Raid
             reason = "Предмет уже перемещён";
             var fish = net == null ? row?.fish : target == 0 ? net.contents.Find(ManualFeedingCycle.IsEdible) : net.contents[0];
             if (fish == null) return false;
-            bool firstIncome = !owner.starter.incomeSeen;
             var destination = target == 0 ? CatchDestination.Feed : CatchDestination.Process;
             var before = team.Treasury;
             if (!team.TryAcceptCatchBatch(owner, slot, row?.heavy == true, net, firstId, revision, destination,
@@ -79,18 +98,16 @@ namespace Raid
             SendTutorialProfile(tool.Owner, owner);
             Publish();
             PresentCatchReceipt(team.catchReceipt, tool.OwnerId, target, tool.HandAnchor, fish.species, count,
-                earned, before, team.Treasury, team.manualCycle.satisfied, team.manualCycle.requiredFish,firstIncome && target > 0);
+                earned, before, team.Treasury, team.manualCycle.satisfied, team.manualCycle.requiredFish);
             return true;
         }
 
         [ObserversRpc]
         void PresentCatchReceipt(long receipt, int operatorId, int target, Vector3 hand, string species, int count,
-            MaterialCost earned, MaterialCost before, MaterialCost after, bool satisfied, int required,bool firstIncome)
+            MaterialCost earned, MaterialCost before, MaterialCost after, bool satisfied, int required)
         {
             if (receipt <= shownCatchReceipt) return;
             shownCatchReceipt = receipt;
-            if (firstIncome && localDiver && localDiver.OwnerId == operatorId)
-                UI.UiRoot.Instance?.Toast("Ресурсы общие на весь экипаж");
             CatchAccepted?.Invoke(receipt,operatorId,target == 0 ? CatchDestination.Feed : CatchDestination.Process,
                 count,earned,target == 0 ? 0 : 1 + (target - 1) / 2);
             if (target > 0) ProcessingFinished?.Invoke(earned, before, after, false);

@@ -4,6 +4,12 @@ namespace Raid
 {
     public static class TutorialMilestones
     {
+        public const string Exit = "practice.exit";
+        public const string Landing = "practice.landing";
+        public const string Processed = "practice.processed";
+        public const string Fed = "practice.feed";
+        public const string PersonalUpgrade = "22";
+
         static readonly string[] Stations = { "tour.stock", "tour.skills" };
         static readonly string[] Skills = { "tour.U01", "tour.U02", "tour.U03", "tour.U04.back", "tour.U04", "tour.U05", "tour.U06", "tour.U07" };
         static readonly string[] Depths = { "tour.N01", "tour.N02", "tour.N03", "tour.N04" };

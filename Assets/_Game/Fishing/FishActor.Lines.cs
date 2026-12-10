@@ -86,13 +86,11 @@ namespace Raid
 
         IEnumerable<string> LandingOwners(HarpoonTool winner)
         {
-            RaidWorld.Instance.LearnTutorial(winner.Motor, "practice.landing");
             yield return RaidWorld.Instance.ProgressKey(winner.Motor);
             if (RequiresPartner)
                 foreach (var line in lines)
                     if (line.Tool != winner && line.BlockedTime == 0)
                     {
-                        RaidWorld.Instance.LearnTutorial(line.Tool.Motor, "practice.landing");
                         yield return RaidWorld.Instance.ProgressKey(line.Tool.Motor);
                     }
         }

@@ -16,7 +16,7 @@ namespace Raid
         public bool optionalTutorial = true;
         public bool ShipIntroCompleted => tutorialSteps != null && tutorialSteps.Contains("tour.hud");
         public bool FirstFishingCycleComplete => tutorialSteps != null && tutorialSteps.Contains("practice.exit") &&
-            tutorialSteps.Contains("practice.landing") && tutorialSteps.Contains("practice.processed");
+            tutorialSteps.Contains(TutorialMilestones.Landing) && tutorialSteps.Contains(TutorialMilestones.Processed);
         public List<SkillId> skills = new();
         public int revision;
         // Exact identities allow two crew members to preview the same catch independently.
@@ -237,20 +237,29 @@ namespace Raid
             return CommitPerk(buyer, SkillTreeDefinition.Get(id), treasuryRevision, personalRevision, tuning, persist, out reason, giftSlot);
         }
 
-        bool CommitPerk(PlayerProgress buyer, SkillNode perk, int treasuryRevision, int personalRevision,
-            ProgressionTuning tuning, Func<bool> persist, out string reason, int giftSlot = -1)
+        public bool CanPurchasePerk(PlayerProgress buyer, SkillNode perk, out string reason)
         {
             if(perk==null || (!perk.Team && buyer==null)){reason="Улучшение недоступно";return false;}
             if (!string.IsNullOrEmpty(perk.Definition.blocker)) { reason=perk.Definition.blocker; return false; }
             var id=perk.Id;
             var owned=perk.Team ? teamSkills : buyer.skills;
             if(owned.Contains(id)){reason="Уже приобретено";return false;}
-            if(treasuryRevision!=teamRevision || (buyer!=null && personalRevision!=buyer.revision))
-            {reason="Баланс обновился. Повторите покупку";return false;}
             if(!SkillTreeDefinition.IsAvailable(id,owned)){reason="Сначала приобретите связанное улучшение";return false;}
             if(!Spendable(buyer,!perk.Team).Covers(perk.Cost)){reason="Не хватает материалов";return false;}
             if(teamRevision==int.MaxValue || buyer?.revision==int.MaxValue){reason="Достигнут предел ревизий";return false;}
 
+            reason = null;
+            return true;
+        }
+
+        bool CommitPerk(PlayerProgress buyer, SkillNode perk, int treasuryRevision, int personalRevision,
+            ProgressionTuning tuning, Func<bool> persist, out string reason, int giftSlot = -1)
+        {
+            if (!CanPurchasePerk(buyer, perk, out reason)) return false;
+            if (treasuryRevision != teamRevision || buyer != null && personalRevision != buyer.revision)
+            { reason = "Баланс обновился. Повторите покупку"; return false; }
+            var id = perk.Id;
+            var owned = perk.Team ? teamSkills : buyer.skills;
             var before=Treasury;
             string gift = perk.Definition.IsUnlock ? perk.Definition.item : null;
             int previousSerial = lastRigSerial;
@@ -259,7 +268,7 @@ namespace Raid
             if (gift != null && (IssuedDevices(gift) != 0 || lastRigSerial == int.MaxValue || rigs.Count >= 400))
             { reason = "Нет места для оборудования"; return false; }
             bool first = !perk.Team && !buyer.starter.purchaseDone;
-            bool addMilestone = first && !buyer.tutorialSteps.Contains("22");
+            bool addMilestone = first && !buyer.tutorialSteps.Contains(TutorialMilestones.PersonalUpgrade);
             var priorStarter = buyer?.starter ?? default;
             int priorReserved = totalReserved;
             bool fits = false, committed = false;
@@ -289,7 +298,7 @@ namespace Raid
                         buyer.pocketStacks[giftSlot] = new TechSlot { kind=gift, count=oldSlot.count+1, serial=issued?.serial ?? 0 };
                     }
                 }
-                if (addMilestone) buyer.tutorialSteps.Add("22");
+                if (addMilestone) buyer.tutorialSteps.Add(TutorialMilestones.PersonalUpgrade);
                 if (!perk.Team || fits) buyer.revision++;
                 committed = persist == null || persist();
             }
@@ -303,7 +312,7 @@ namespace Raid
                     Treasury=before;
                     teamRevision=treasuryRevision;
                     if (buyer != null) buyer.revision=personalRevision;
-                    if (addMilestone) buyer.tutorialSteps.Remove("22");
+                    if (addMilestone) buyer.tutorialSteps.Remove(TutorialMilestones.PersonalUpgrade);
                     if (fits) buyer.pocketStacks[giftSlot] = oldSlot;
                     if (issued != null) { rigs.Remove(issued); lastRigSerial = previousSerial; }
                 }

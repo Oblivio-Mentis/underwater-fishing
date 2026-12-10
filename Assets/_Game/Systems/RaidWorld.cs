@@ -142,7 +142,6 @@ namespace Raid
             pendingDepth=team.expeditionDepth;
             team.MigrateReservoirSelection();
             team.MigratePlayerDrafts();
-            if (team.r2Tutorial && !team.tutorialStockReady) team.RestoreFirstDiveCatchHistory();
             StartTech();
             ClearRackOrders();
             StartGosha();

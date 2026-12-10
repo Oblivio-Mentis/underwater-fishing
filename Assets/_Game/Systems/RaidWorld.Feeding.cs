@@ -70,18 +70,19 @@ namespace Raid
             return foodIds.Count;
         }
 
-        void StartManualCycle()
+        bool StartManualCycle()
         {
-            if (team.manualCycle.started) return;
             int crew = PlayingCrewCount();
-            if (crew == 0) return;
+            if (team.manualCycle.started || crew == 0) return false;
+            var before = team.manualCycle;
             team.manualCycle.SetCrew(crew, progression);
             team.manualCycle.started = true;
             team.manualCycle.revision++;
+            if (!SaveTransaction()) { team.manualCycle = before; return false; }
             lastCycleUpdate = Time.timeAsDouble;
             cycleClockRunning = true;
-            Save();
             Publish();
+            return true;
         }
 
         // Catch transactions refresh this clock before validating the client's cycle ID.

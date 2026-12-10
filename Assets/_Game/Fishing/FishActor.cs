@@ -301,11 +301,6 @@ namespace Raid
                     float bonus = RaidWorld.Instance.SkillFactor(_carrier.Motor, SkillLine.SecondWind);
                     if (bonus > 0) _carrier.Motor.TakeStationAir(_carrier.Motor.AirCapacity * bonus);
                 }
-                if (_carrier && (state.Stowed || RequiresPartner))
-                {
-                    CreditLesson();
-                    RaidWorld.Instance?.CreditTutorialLanding(_carrier.Motor, _cargoId);
-                }
                 EndLesson();
                 foreach (var line in lines)
                 {

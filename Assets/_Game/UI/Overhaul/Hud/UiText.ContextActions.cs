@@ -236,6 +236,9 @@ namespace Raid.UI
         static HudHint Station(UiContext c,ShipConsole console)
         {
             if(!console)return new(Mark.Submarine,new(Key.E,"Открыть терминал"));
+            if (c.View?.rulesetId == TeamProgress.CurrentRuleset &&
+                console.kind is ShipConsoleKind.CargoControl or ShipConsoleKind.Feed or ShipConsoleKind.Process or ShipConsoleKind.Sleep)
+                return default;
             if(console.kind==ShipConsoleKind.CargoControl)return Dispatch(c);
             if(console.kind==ShipConsoleKind.Sleep)
                 return c.View?.gamePhase==GameCyclePhase.Night
@@ -256,17 +259,7 @@ namespace Raid.UI
         {
             var world = context.World;
             var team = context.View;
-            if (team != null && team.r2Tutorial && !team.firstFeedingClockStarted && !team.tutorialProcessingReleased)
-            {
-                if (feed || !team.tutorialStockReady || world.LocalAllocationLimit(1) == 0)
-                {
-                    label = "Экипаж осваивает распределение улова";
-                    return null;
-                }
-                bool selected = team.tank.Exists(world.InLocalDraft);
-                label = selected ? "Отправить одну рыбу на переработку" : "Выберите одну рыбу на мониторе";
-                return selected ? WorldAction.SendProcessingDraft : null;
-            }
+            if (team?.rulesetId == TeamProgress.CurrentRuleset) { label = ""; return null; }
             if (feed && world.FeedingRoute.active)
             {
                 label = world.FeedingRoute.stopping ? "Клапан закрывается" : "Остановить кормовую подачу";

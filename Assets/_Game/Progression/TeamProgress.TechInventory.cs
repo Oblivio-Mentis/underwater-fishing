@@ -428,10 +428,26 @@ namespace Raid
                 captured.caughtBy=crew;
                 rig.contents.Add(captured);
             }
+            var newLandings = new List<PlayerProgress>(2);
+            foreach (var key in crew)
+            {
+                var participant = Player(key);
+                if (participant == null || participant.tutorialSteps.Contains(TutorialMilestones.Landing)) continue;
+                participant.tutorialSteps.Add(TutorialMilestones.Landing);
+                newLandings.Add(participant);
+            }
             rig.catchRevision++;
             bool saved=false;
             try { return saved=persist(); }
-            finally { if (!saved) { rig.contents.RemoveRange(start,fish.Count); rig.catchRevision--; } }
+            finally
+            {
+                if (!saved)
+                {
+                    rig.contents.RemoveRange(start,fish.Count);
+                    rig.catchRevision--;
+                    foreach (var participant in newLandings) participant.tutorialSteps.Remove(TutorialMilestones.Landing);
+                }
+            }
         }
         void ValidateTechInventory()
         {

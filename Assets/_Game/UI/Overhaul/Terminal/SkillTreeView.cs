@@ -152,7 +152,7 @@ namespace Raid.UI
             if (!canAct || pending!=SkillId.None) return false;
             var team=App.Context.View;
             var node=SkillTreeDefinition.Get(view.skill);
-            return node!=null && node.Branch==branch && SkillTreeDefinition.IsAvailable(node.Id,Owned(branch)) && team.Spendable(subscribed?.LocalProgress,!node.Team).Covers(node.Cost);
+            return node!=null && node.Branch==branch && team.CanPurchasePerk(subscribed?.LocalProgress, node, out _);
         }
         bool shownBuying;
         SkillId pending;
@@ -161,6 +161,7 @@ namespace Raid.UI
         Vector2 pan, targetPan;
         bool built;
         internal bool TechnologyOpen => technologyMode && gameObject.activeInHierarchy;
+        internal bool TutorialPersonalPage => !technologyMode && (scope == "" || scope == "personal");
         internal bool TutorialBranchOpen => branch >= 0;
         internal bool TutorialScope(string section) => !technologyMode && branch < 0 && scope == section;
         internal bool TutorialTechnologyHub => TechnologyOpen && branch < 0 && technologyCategory < 0;
@@ -241,13 +242,8 @@ namespace Raid.UI
             }
         }
 
-        PlayerProgress preservedMonitorProfile;
         internal void Open()
         {
-            var player = App.Context.World.LocalProgress;
-            bool remember = App.Tutorial && App.Tutorial.BeforeFirstDive;
-            if (remember && player != null && preservedMonitorProfile == player) return;
-            preservedMonitorProfile = remember ? player : null;
             pending = SkillId.None;
             pendingAccepted = false;
             response.text = "";
@@ -282,10 +278,8 @@ namespace Raid.UI
             if (technologyMode) technologyMode = false;
             else if (scope.Length != 0)
             {
-                bool wasPersonal = scope == "personal";
                 scope = "";
                 ShowHub();
-                if (wasPersonal && fromButton) App.Tutorial?.SkillTourAction("tour.U04.back");
                 return true;
             }
             else return false;
@@ -344,15 +338,12 @@ namespace Raid.UI
             {
                 scope = key;
                 ShowHub();
-                if (key == "personal") App.Tutorial?.SkillTourAction("tour.U02");
-                else if (key == "team") App.Tutorial?.SkillTourAction("tour.U04");
                 return;
             }
             if (key == "technology")
             {
                 technologyMode = true;
                 ShowTechnologyCategories();
-                App.Tutorial?.SkillTourAction("tour.U06");
                 return;
             }
             selectedTechnology = null;
