@@ -112,8 +112,9 @@ namespace Raid
         {
             if(!RigRequest(diver))return;
             var r=team.rigs.Find(x=>x.serial==serial);
-            if(r==null || r.kind=="net" || r.depth!=CurrentDepth || r.mode is "dropped" or "stored" or "pending" ||
+            if(r==null || !SkillTreeDefinition.ActiveDevice(r.kind) || r.kind=="net" || r.depth!=CurrentDepth || r.mode is "dropped" or "stored" or "pending" ||
                 team.TechRank(r.kind,"unlock")==0)return;
+            if (r.kind=="vacuum" && action is not ("carry" or "release" or "repair")) return;
             int who=diver.OwnerId;
             bool carried=r.Carrying(who), bound=carried || r.baitId==who || r.operatorId==who || r.helperId==who;
             bool remote=r.kind=="cage" && r.baitId>=0 ||
@@ -187,6 +188,7 @@ namespace Raid
             for(int i=team.rigs.Count-1;i>=0;i--)
             {
                 var r=team.rigs[i];
+                if (!SkillTreeDefinition.ActiveDevice(r.kind)) continue;
                 if(r.NetOpen) { TickFishingNet(r,dt); continue; }
                 if(r.mode is "dropped" or "stored" or "pending" || team.TechRank(r.kind,"unlock")==0)continue;
                 var carrier=TechDiver(r.operatorId);

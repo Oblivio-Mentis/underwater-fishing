@@ -30,15 +30,18 @@ namespace Raid
                 };
         }
 
-        void RegisterBlastedFish(long id,FishActor fish,Vector3 position,float yaw,Vector3 origin,float radius,bool spoiled)
+        bool RegisterBlastedFish(CatchItem caught,FishActor fish,Vector3 position,float yaw,Vector3 origin,float radius,bool spoiled)
         {
             var corpse=new DroppedItem
             {
-                id=id, species=fish.NetworkObject, kind=DroppedKind.Catch, position=position, yaw=yaw,
+                id=caught.id, species=fish.NetworkObject, kind=DroppedKind.Catch, position=position, yaw=yaw,
                 dead=true, spoiled=spoiled
             };
             StartFishDrift(ref corpse,origin,radius);
-            RegisterDrop(corpse);
+            if (RegisterDrop(corpse,caught)) return true;
+            looseFishMotion.Remove(caught.id);
+            blastCatches.Remove(caught.id);
+            return false;
         }
 
         void PushLooseFish(Vector3 origin,float radius)

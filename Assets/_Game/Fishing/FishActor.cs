@@ -247,7 +247,7 @@ namespace Raid
         void SetDepthActive(bool active, Vector3 position, Quaternion rotation)
         {
             if (!IsServerInitialized) return;
-            formation=null;
+            formation=null; ReleaseSuction(); retrySuctionAt=0; claimSerial=0;
             if(nightSuppressed)active=false;
             goshaCarried=false;goshaRespawn=0;
             ClearFishing();

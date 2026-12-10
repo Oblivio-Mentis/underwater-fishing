@@ -107,7 +107,7 @@ namespace Raid
         }
 
         internal bool CanRegisterDrop(long id) => IsServerInitialized && id > 0 && DropIndex(id) < 0;
-        internal void RegisterDrop(DroppedItem item)
+        internal bool RegisterDrop(DroppedItem item,CatchItem caught=null)
         {
             item.depth=CurrentDepth;
             if(defenseLoot.TryGetValue(item.id,out var specimen) && DefenseCreatureAssets.ReadKey(specimen.species,out var kind))
@@ -121,19 +121,21 @@ namespace Raid
             }
             if (item.kind == DroppedKind.Catch)
             {
-                if (!item.Fish || !CanRegisterDrop(item.id)) return;
-                var fish = AttributeCatch(item.Fish.ToCargo(item.id));
+                if (!item.Fish || !CanRegisterDrop(item.id)) return false;
+                var fish = AttributeCatch(caught ?? item.Fish.ToCargo(item.id));
+                if (item.spoiled) fish.offering=0;
                 fish.dead = item.dead;
                 item.size = fish.cargoSize;
                 item.speciesKey = fish.species;
                 var loose = new LooseCatch { fish = fish, position = item.position, yaw = item.yaw,
                     depth = item.depth, spoiled = item.spoiled, handDropped = item.handDropped };
                 team.looseCatches.Add(loose);
-                if (!SaveTransaction()) { team.looseCatches.Remove(loose); looseFishMotion.Remove(item.id); return; }
+                if (!SaveTransaction()) { team.looseCatches.Remove(loose); looseFishMotion.Remove(item.id); return false; }
                 ReleaseLoadedCatchOwner(item.id);
             }
             dropped.Add(item);
             TrackDeadFish(item);
+            return true;
         }
         internal bool RemoveDrop(long id)
         {

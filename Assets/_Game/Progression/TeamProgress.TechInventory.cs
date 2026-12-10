@@ -56,6 +56,7 @@ namespace Raid
 
         public bool CanTakeTechFromRack(PlayerProgress profile, string kind, int slot, out string reason)
         {
+            if (!SkillTreeDefinition.ActiveDevice(kind)) { reason=TechnologyNotResearched; return false; }
             if (!CanFitTechInSlot(profile,kind,slot,out reason)) return false;
             if (teamRevision == int.MaxValue) { reason="Достигнут предел ревизий"; return false; }
             if (rigs.Exists(rig => rig.kind == kind && rig.mode == "pending")) return true;
@@ -252,7 +253,7 @@ namespace Raid
             bool parked=(rig.mode=="placed" || rig.mode=="dropped") && rig.operatorId<0;
             if(!(ownCarry || parked) || rig.helperId>=0 || rig.baitId>=0 || rig.towDiver>=0 || rig.towCargo!=0 ||
                 rig.targetSerial!=0 || !string.IsNullOrEmpty(rig.flight) || rig.kind!="net" && rig.health<1 ||
-                rig.kind != "net" && rig.contents.Count>0 || rig.brood.Count>0 || rigs.Exists(other=>other.targetSerial==rig.serial))
+                rig.kind is not ("net" or "vacuum") && rig.contents.Count>0 || rig.brood.Count>0 || rigs.Exists(other=>other.targetSerial==rig.serial))
             {reason="Освободите, разгрузите и отремонтируйте оборудование";return false;}
             reason=null;
             return true;
@@ -356,13 +357,69 @@ namespace Raid
             }
         }
 
+        public bool TakeVacuumCatch(PlayerProgress owner,TechRig rig,long id,int slot,Func<bool> persist,out CatchItem taken)
+        {
+            taken=null;
+            int index=slot-TechSlot.FirstPocket;
+            if (owner==null || owner!=Player(owner.key) || owner.starter.offline || owner.catchRevision==long.MaxValue ||
+                rig==null || !rigs.Contains(rig) || rig.kind!="vacuum" || rig.mode!="placed" || rig.catchRevision==long.MaxValue ||
+                index<0 || index>=owner.pocketStacks.Length || index>=Math.Max(owner.OccupiedPocketExtent,
+                    TechSlot.BasePocketCount+SkillTreeDefinition.Value(owner.skills,SkillLine.Pockets)) ||
+                owner.pocketStacks[index].count!=0) return false;
+            int row=rig.contents.FindIndex(f=>f.id==id);
+            if (row<0) return false;
+            var fish=rig.contents[row];
+            int stack=0;
+            foreach (var held in owner.carriedCatch)
+            {
+                if (held.heavy) return false;
+                if (held.slot!=slot) continue;
+                if (fish.cargoSize!=1 || held.fish.species!=fish.species || held.fish.cargoSize!=1) return false;
+                stack++;
+            }
+            if (stack>=1+SkillTreeDefinition.Value(owner.skills,SkillLine.CatchStack)) return false;
+            var entry=new PocketCatch{slot=slot,fish=fish};
+            rig.contents.RemoveAt(row);
+            rig.catchRevision++;
+            owner.carriedCatch.Add(entry);
+            if (!SaveCatchMove(owner,persist,()=>
+            {
+                owner.carriedCatch.Remove(entry);
+                rig.catchRevision--;
+                rig.contents.Insert(row,fish);
+            })) return false;
+            taken=fish;
+            return true;
+        }
+
+        bool CatchAlreadyStored(long id) => deliveredIds.Contains(id) || cargo.Exists(f=>f.id==id) ||
+            looseCatches.Exists(drop=>drop.fish.id==id) || players.Exists(p=>p.carriedCatch.Exists(row=>row.fish.id==id)) ||
+            rigs.Exists(r=>r.contents.Exists(f=>f.id==id) || r.brood.Exists(f=>f.id==id));
+
+        public bool AppendVacuumCatch(TechRig rig,CatchItem item,Func<bool> persist)
+        {
+            if (rig==null || !rigs.Contains(rig) || rig.kind!="vacuum" || rig.mode!="placed" || rig.health<=0 ||
+                rig.contents.Count>=TechUnitCapacity("vacuum") || rig.catchRevision==long.MaxValue ||
+                item==null || !item.IsValid || item.IsSalvage || item.cargoSize!=1 || string.IsNullOrEmpty(item.species) ||
+                CatchAlreadyStored(item.id)) return false;
+            float previousTimer=rig.timer;
+            rig.contents.Add(item);
+            rig.catchRevision++;
+            rig.timer=TechCatalog.Find("vacuum").interval;
+            bool saved=false;
+            try { return saved=persist(); }
+            finally
+            {
+                if (!saved) { rig.contents.RemoveAt(rig.contents.Count-1); rig.catchRevision--; rig.timer=previousTimer; }
+            }
+        }
+
         public bool AppendSeineCatch(TechRig rig,List<CatchItem> fish,Func<bool> persist)
         {
             if (rig==null || !rigs.Contains(rig) || !rig.NetOpen || fish==null || fish.Count==0 || rig.contents.Count+fish.Count>TechUnitCapacity("net") ||
                 rig.catchRevision>=long.MaxValue-1) return false;
             var ids=new HashSet<long>();
-            foreach (var existing in rig.contents) ids.Add(existing.id);
-            foreach (var item in fish) if (item==null || !item.IsValid || item.IsSalvage || deliveredIds.Contains(item.id) || !ids.Add(item.id)) return false;
+            foreach (var item in fish) if (item==null || !item.IsValid || item.IsSalvage || CatchAlreadyStored(item.id) || !ids.Add(item.id)) return false;
             int start=rig.contents.Count;
             var crew=new[]{rig.netOwnerKey,rig.netHelperKey};
             foreach (var item in fish)

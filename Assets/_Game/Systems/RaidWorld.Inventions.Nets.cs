@@ -165,18 +165,24 @@ namespace Raid
                 if (!sampled || !previousFish.TryGetValue(id,out var before) ||
                     claimedItems.Count+rig.contents.Count>=GearSlots(rig) ||
                     !currentPanel.Crossed(previousPanel,before,point,limit)) continue;
-                var item=fish.ToCargo(id);
+                if (!fish.ClaimGearCatch(rig.serial,out var item)) continue;
                 claimedActors.Add(fish); claimedItems.Add(item);
             }
-            if (claimedItems.Count>0 && team.AppendSeineCatch(rig,claimedItems,SaveTransaction))
+            if (claimedItems.Count>0)
             {
-                foreach(var fish in claimedActors)
+                bool saved=false;
+                try { saved=team.AppendSeineCatch(rig,claimedItems,SaveTransaction); }
+                finally
                 {
-                    if (fish.CurrentSchool!=null) lastCaughtSchool=fish.CurrentSchool;
-                    fish.FinishSeineCatch();
+                    for (int i=0;i<claimedActors.Count;i++)
+                    {
+                        var fish=claimedActors[i];
+                        if (saved && fish.CurrentSchool!=null) lastCaughtSchool=fish.CurrentSchool;
+                        fish.EndGearClaim(rig.serial,claimedItems[i].id,saved);
+                    }
                 }
-                if (rig.contents.Count==GearSlots(rig)) { FoldNet(rig); return; }
-                Publish();
+                if (saved && rig.contents.Count==GearSlots(rig)) { FoldNet(rig); return; }
+                if (saved) Publish();
             }
             previousFish.Clear();
             foreach(var pair in currentFish) previousFish.Add(pair.Key,pair.Value);

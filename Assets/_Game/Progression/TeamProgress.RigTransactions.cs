@@ -10,6 +10,7 @@ namespace Raid
         // A failed/throwing save restores the original IDs and every balance affected by Deposit.
         public int SettleRigCargo(TechRig source,ProgressionTuning tuning,bool direct,Func<bool> persist)
         {
+            if (rulesetId==CurrentRuleset) return 0;
             int slot=rigs.IndexOf(source);
             if(slot<0 || source.contents.Count==0)return 0;
             int cargoStart=cargo.Count, tankStart=tank.Count, ledgerStart=deliveredIds.Count;

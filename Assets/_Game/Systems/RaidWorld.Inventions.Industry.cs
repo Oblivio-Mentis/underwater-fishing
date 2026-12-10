@@ -212,40 +212,42 @@ namespace Raid
 
         void TickAutonomousVacuum(TechRig rig,float dt)
         {
-            // Old saves may contain the removed handheld or jammed pump modes.
-            if(rig.mode is "pumping" or "working" or "jammed")
-            {
-                rig.mode="placed";
-                rig.operatorId=rig.helperId=rig.baitId=-1;
-                rig.timer=0;
-            }
-            if(rig.mode!="placed"){rig.progress=0;return;}
-            int remaining=IndustryFree(rig);
-            if(remaining<=0){rig.progress=0;return;}
+            int free=IndustryFree(rig);
+            if (rig.mode!="placed" || free<=0) { rig.progress=0; return; }
             rig.timer=Mathf.Max(0,rig.timer-dt);
             var inlet=VacuumInlet(rig);
-            float radius=IndustryRadius(rig);
-            float catchRadius=Fishery.vacuumInlet*IndustryValue(rig,"compact");
-            float pull=Fishery.vacuumPull*IndustryValue(rig,"speed");
-            bool allowHeavy=IndustryUnlocked(rig,"range");
+            var settings=TechCatalog.Find("vacuum");
             int drawing=0;
-            foreach(var fish in FishActor.ServerSchool)
+            // Keep active trajectories before reserving any new space.
+            for (int pass=0;pass<2 && drawing<free;pass++)
             {
-                if(!fish || fish.depthTier!=rig.depth || !fish.CanHarvestRig(allowHeavy))continue;
-                var position=fish.transform.position;
-                float distance=(position-inlet).sqrMagnitude;
-                if(distance>radius*radius || !IndustryCanPull(position,inlet,.06f))continue;
-                drawing++;
-                fish.PullIntoVacuum(inlet,pull);
-                if(distance>catchRadius*catchRadius || rig.timer>0)continue;
-                var item=fish.HarvestRig(allowHeavy);
-                if(item==null)continue;
-                rig.contents.Add(item);
-                remaining--;
-                rig.timer=IndustryPeriod(rig);
-                if(remaining<=0)break;
+                foreach (var fish in FishActor.ServerSchool)
+                {
+                    if (!fish || fish.depthTier!=rig.depth || (fish.VacuumOwner==rig.serial)!=(pass==0) ||
+                        !fish.CanDrawInto(rig.serial)) continue;
+                    var point=fish.transform.position;
+                    var offset=point-inlet;
+                    bool underHousing=fish.VacuumOwner==0 && offset.y<0 &&
+                        Vector3.ProjectOnPlane(offset,Vector3.up).magnitude<Footprint("vacuum");
+                    if (underHousing || offset.sqrMagnitude>settings.radius*settings.radius || !IndustryCanPull(point,inlet,.06f))
+                    {
+                        if (fish.VacuumOwner==rig.serial) fish.ReleaseSuction();
+                        continue;
+                    }
+                    drawing++;
+                    fish.PullIntoVacuum(rig.serial,inlet,Fishery.vacuumPull);
+                    if (rig.timer<=0 && fish.AtVacuumMouth(rig.serial,Fishery.vacuumInlet) &&
+                        fish.ClaimGearCatch(rig.serial,out var item))
+                    {
+                        bool saved=false;
+                        try { saved=team.AppendVacuumCatch(rig,item,SaveTransaction); }
+                        finally { fish.EndGearClaim(rig.serial,item.id,saved); }
+                        if (saved) Publish();
+                    }
+                    if (drawing>=free) break;
+                }
             }
-            rig.progress=Mathf.MoveTowards(rig.progress,Mathf.Clamp01(drawing*.38f),dt*3);
+            rig.progress=IndustryFree(rig)==0 ? 0 : Mathf.MoveTowards(rig.progress,Mathf.Clamp01(drawing*.38f),dt*3);
         }
 
         void SoundAndBubbles(TechRig rig, float dt)

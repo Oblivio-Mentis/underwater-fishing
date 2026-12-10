@@ -68,12 +68,17 @@ namespace Raid
                     if (milestone) owner.tutorialSteps.Remove("practice.landing");
                 })) return false;
             if (milestone) RaidWorld.Instance.SendTutorialProfile(Owner,owner);
+            ProjectReceivedCatch(fish,slot,heavy,template);
+            return true;
+        }
+
+        void ProjectReceivedCatch(CatchItem fish,int slot,bool heavy,FishActor template)
+        {
             RaidWorld.Instance.ReleaseLoadedCatchOwner(fish.id);
             var item = ProjectCatch(fish, template);
             if (heavy) _liftedHeavy.Value = item;
             else PushCatch(slot, item);
-            heldRevision.Value = owner.catchRevision;
-            return true;
+            heldRevision.Value = CatchOwner.catchRevision;
         }
 
         void RemoveCatchProjection(PocketCatch row)

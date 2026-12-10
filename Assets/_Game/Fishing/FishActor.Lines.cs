@@ -54,7 +54,7 @@ namespace Raid
                 || goshaCarried || tool.Owner == null || !tool.Owner.IsActive || tool.HookedFish != null || _carrier != null
                 || contact.target != NetworkObject || !contact.Resolve(out _, out var point, out _, out _)) return false;
             bool first = lines.Count == 0;
-            if (first && (Mode != FishMode.Roam || DesiredState != FishMode.Roam || Time.time < hookAvailableAt)) return false;
+            if (first && (claimSerial!=0 || VacuumOwner!=0 || Mode != FishMode.Roam || DesiredState != FishMode.Roam || Time.time < hookAvailableAt)) return false;
             if (!first && (!RequiresPartner || DesiredState < FishMode.Hooked || DesiredState > FishMode.Tired)) return false;
             float length = Vector3.Distance(tool.FishingAnchor, point);
             if (!lines.Attach(new HookLine { OwnerId = tool.OwnerId, Tool = tool, Contact = contact,

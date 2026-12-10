@@ -6,7 +6,7 @@ namespace Raid
     {
         void TickV6EquipmentDelivery(TechRig rig, float dt)
         {
-            if (rig.depth != CurrentDepth || rig.mode is "carried" or "dropped" or "spent" ||
+            if (team.rulesetId==TeamProgress.CurrentRuleset || rig.depth != CurrentDepth || rig.mode is "carried" or "dropped" or "spent" ||
                 rig.contents.Count == 0) return;
             bool export = rig.kind switch
             {

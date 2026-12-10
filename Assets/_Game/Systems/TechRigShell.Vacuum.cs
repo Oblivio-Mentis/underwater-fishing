@@ -7,9 +7,13 @@ namespace Raid
     {
         internal const float VacuumScale=1.84f;
         const float VacuumFloor=-.326f;
-        internal const float VacuumInletHeight=VacuumFloor+(1.16f-VacuumFloor)*VacuumScale;
+        const float VacuumLip=1.108f;
+        internal const float VacuumInletHeight=VacuumFloor+(VacuumLip-VacuumFloor)*VacuumScale;
         internal static Vector3 VacuumPoint(Vector3 point) =>
             Vector3.up*VacuumFloor+(point-Vector3.up*VacuumFloor)*VacuumScale;
+        internal static Vector3 VacuumOutletCenter => VacuumPoint(Vector3.up*.10f);
+        internal static Vector3 VacuumOutletRadii => new Vector3(.68f,.39f,.68f)*VacuumScale;
+
         readonly Dictionary<long,Transform> vacuumFish=new();
         readonly List<long> departedFish=new();
 
@@ -39,7 +43,7 @@ namespace Raid
             housing.Tube(new(0,.75f,0),new(0,1.10f,0),.41f,.53f,3,24,false);
             housing.Tube(new(0,.77f,0),new(0,1.098f,0),.356f,.456f,0,24,false);
             housing.Ring(new(0,1.06f,0),.53f,.53f,.049f,1,32);
-            housing.Ring(new(0,1.108f,0),.442f,.442f,.027f,4,32);
+            housing.Ring(new(0,VacuumLip,0),.442f,.442f,.027f,4,32);
             housing.Ring(new(0,.76f,0),.438f,.438f,.035f,2,24);
             for(int vane=0;vane<12;vane++)
             {

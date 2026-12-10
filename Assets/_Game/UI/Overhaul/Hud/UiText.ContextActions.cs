@@ -99,8 +99,8 @@ namespace Raid.UI
                 return (item.kind==DroppedKind.Harpoon && tool.OwnsHarpoon?new HudHint(Mark.Spear,new(Key.E,"Обменять гарпун")):
                     new HudHint(Icon(item.kind),new(Key.E,"Поднять"))).At(world.DropAnchor(item.id));
             }
-            if(world.AimedInvention is TechRig outlet && RaidWorld.HasCatchOutlet(outlet) &&
-               outlet.contents.Count>0 && !UiInputGate.PointerReserved)return InstalledEquipment(c,outlet).At(world.RigAnchor(outlet.serial));
+            if(!UiInputGate.PointerReserved && world.AimedCatchOutlet(player,player.GetComponentInChildren<Camera>()) is TechRig outlet &&
+               outlet.contents.Count>0)return InstalledEquipment(c,outlet,true).At(world.RigAnchor(outlet.serial));
             var stack=tool.InventionInSlot(tool.ActiveSlot);
             if(stack.count>0 && tool.CanDrawPocketInvention && (!UiInputGate.PointerReserved || tool.WindingCharge))
             {
@@ -111,7 +111,7 @@ namespace Raid.UI
                 if (stack.kind=="net")
                     return new(Mark.Wrench,new(Key.Q,"Выложить невод"),note:note);
                 bool available=world.PlacementHint==null;
-                return new(Mark.Wrench,new(available?Key.Left:Key.None,world.PlacementHint??"Установить"),new(Key.Q,"Выложить 1 шт."),note:note){caution=!available};
+                return new(Mark.Wrench,new(available?Key.Left:Key.None,world.PlacementHint??"Поставьте на пути рыбы",tool.FireBinding),new(Key.Q,"Выложить 1 шт."),note:note){caution=!available};
             }
             if(world.AimedInvention!=null && !UiInputGate.PointerReserved)return InstalledEquipment(c,world.AimedInvention).At(world.RigAnchor(world.AimedInvention.serial));
             if(ui.PhysicalStation)
@@ -164,7 +164,7 @@ namespace Raid.UI
             return player.IsOwner ? GoshaWorkHint(world) : default;
         }
 
-        static HudHint InstalledEquipment(UiContext c,TechRig rig)
+        static HudHint InstalledEquipment(UiContext c,TechRig rig,bool atOutlet=false)
         {
             var primary=rig.kind switch
             {
@@ -181,10 +181,10 @@ namespace Raid.UI
                 _=>default
             };
             HudBinding unload=default;
-            if(RaidWorld.HasCatchOutlet(rig) && rig.contents.Count>0)
+            if(atOutlet)
             {
                 unload=primary;
-                primary=new HudBinding(Key.Left,"Забрать одну рыбу");
+                primary=new HudBinding(Key.Left,"Забрать рыбу",c.Harpoon.FireBinding);
             }
             var move=rig.health<.99f?new HudBinding(Key.O,"Ремонт"):
                 c.Harpoon.CanDrawPocketInvention && c.View.CanPackInvention(rig,c.Player.OwnerId,out _)

@@ -105,11 +105,11 @@ namespace Raid
                     (fish.transform.position-rig.position).sqrMagnitude > radius*radius || !ClearGearPath(rig.position,fish.transform.position)) continue;
                 Vector3 point = fish.transform.position;
                 float yaw = fish.transform.eulerAngles.y;
-                var item = fish.HarvestRig(false);
-                if (item == null) continue;
-                bool spoiled=Random.value>keep;
-                if(CanRegisterDrop(item.id))
-                    RegisterBlastedFish(item.id,fish,point,yaw,rig.position,radius,spoiled);
+                if (!CanRegisterDrop(fish.CargoId) || !fish.ClaimGearCatch(rig.serial,out var item)) continue;
+                bool saved=false;
+                try { saved=RegisterBlastedFish(item,fish,point,yaw,rig.position,radius,Random.value>keep); }
+                finally { fish.EndGearClaim(rig.serial,item.id,saved); }
+                if (!saved) continue;
                 if (++affected >= fishLimit) break;
             }
             pulseBodies.Clear();

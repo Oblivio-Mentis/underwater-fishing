@@ -65,10 +65,17 @@ namespace Raid
                     if (stack.serial == 0) Count(stack.kind,stack.count);
             foreach(var rig in team.rigs)
                 if(rig.mode!="spent")Count(rig.kind,1);
-            foreach(var order in orders)Count(order.parcel.kind,1);
             foreach(var product in TechCatalog.Items)
             {
                 countedInventions.TryGetValue(product.id,out int total);
+                if (orders.Count>0)
+                {
+                    int parcels=0, pending=0;
+                    foreach (var order in orders) if (order.parcel.kind==product.id) parcels++;
+                    foreach (var rig in team.rigs) if (rig.kind==product.id && rig.mode=="pending") pending++;
+                    // A case fulfilling a paid serial replaces its pending entitlement.
+                    total+=Mathf.Max(0,parcels-pending);
+                }
                 if(VendorIssuedCount(product.id)!=total)issuedInventions[product.id]=total;
             }
         }
