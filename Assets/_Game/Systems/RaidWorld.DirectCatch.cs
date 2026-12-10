@@ -58,7 +58,22 @@ namespace Raid
             }
             var lanes = bowFactory.processingLanes;
             for (int i = 0; i < lanes.Length; i++)
-                Consider(lanes[i].landing, Vector3.up * .15f, 1 + i);
+            {
+                var lane = lanes[i];
+                if (!lane.landing || !lane.intake || !lane.landing.gameObject.activeInHierarchy) continue;
+                var belt = lane.landing.parent;
+                var volume = ProcessorVolume(lane, belt);
+                Vector3 contact = belt.TransformPoint(volume.ClosestPoint(belt.InverseTransformPoint(eye)));
+                Vector3 delta = contact - eye;
+                float distance = delta.magnitude;
+                if (distance > Mathf.Min(tuning.interactionRange, 2.5f) || !ClearGearPath(eye, contact, belt)) continue;
+                // Prefer the lane in front of the player when two working zones overlap.
+                float score = distance * .1f + 1f - Vector3.Dot(delta.normalized, aim);
+                if (score >= best) continue;
+                selected = lane.landing;
+                candidate = i + 1;
+                best = score;
+            }
             target = candidate; anchor = selected;
             return target >= 0;
         }
@@ -70,7 +85,7 @@ namespace Raid
                 TryCampaignDiver(diver.Owner, out var participant) && participant == diver &&
                 aim.sqrMagnitude is > .99f and < 1.01f && Vector3.Dot(aim, diver.AimDirection) > .65f &&
                 FindCatchSink(diver.transform.position + Vector3.up * .6f, aim, salvage, out int visible, out _) &&
-                (visible == target || visible > 0 && target > 0 && (visible - 1) / 2 == (target - 1) / 2))) return false;
+                (visible == target || visible > 0 && target > 0))) return false;
             target = visible;
             return true;
         }

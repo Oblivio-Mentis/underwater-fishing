@@ -9,6 +9,12 @@ namespace Raid.UI
 {
     public sealed partial class TutorialDirector
     {
+        internal void ReadBackgroundReviewFrame()
+        {
+            if (!Application.isFocused && desired.Timed)
+                profile.ReadVisible(desired.Id, display.ReadableDelta, desired.Duration);
+        }
+
         internal void StagePreviouslyLearnedRoute()
         {
             for (int i = 1; i <= 25; i++) Complete(i.ToString("00"));

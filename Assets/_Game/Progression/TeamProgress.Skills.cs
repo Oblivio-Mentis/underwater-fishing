@@ -274,6 +274,7 @@ namespace Raid
             bool fits = false, committed = false;
             try
             {
+                if (buyer != null) buyer.starter.boughtUpgrade = true;
                 if (!perk.Team)
                 {
                     totalReserved -= buyer.starter.reserveAmount;

@@ -215,7 +215,7 @@ namespace Raid.UI
         {
             var view = context.View;
             bool visible = view != null && context.Tuning != null;
-            Active(normalFeeding, visible && view.manualCycle.started);
+            Active(normalFeeding, visible && tourFeeding && view.manualCycle.started);
             Active(urgentFeeding, false);
             Active(defense, false);
             Active(stock, visible && tourStock);
@@ -229,16 +229,14 @@ namespace Raid.UI
                 Set(minimum, FeedingCycleText.Time(seconds));
                 previousMinimum = seconds;
             }
-            int currentStock = view.ReservoirCount;
-            int capacity = view.ReservoirCapacity(context.Tuning);
-            bool resizeCounts = currentStock != previousStock || capacity != previousCapacity;
+            int currentStock = view.crewHeldFish;
+            bool resizeCounts = currentStock != previousStock;
             if (resizeCounts)
             {
-                var value = UiNumber.Integer(currentStock) + " / " + UiNumber.Integer(capacity);
+                var value = UiNumber.Integer(currentStock);
                 if (previousStock >= 0) SetAccented(stock, value);
                 else Set(stock, value);
                 previousStock = currentStock;
-                previousCapacity = capacity;
             }
             if (progress.fedFish != previousFood || progress.requiredFish != previousRequirement)
             {

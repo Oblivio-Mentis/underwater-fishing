@@ -146,7 +146,7 @@ namespace Raid
                 Publish();
                 ChargeMotion(launched.serial,launched.position,launched.anchor,Channel.Reliable);
             }
-            InventoryReceipt(diver,profile,ok,ok?"Динамит брошен":reason);
+            InventoryReceipt(diver,profile,ok,ok?null:reason);
         }
 
         bool ChargePathOpen(Vector3 origin,Vector3 segment,DiverMotor owner)

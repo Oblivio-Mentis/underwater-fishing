@@ -23,8 +23,8 @@ namespace Raid.UI
                 return partner ? new HudHint(Mark.Glove,new(Key.E,"Растянуть сеть с напарником",tool.AssistBinding)).At(partner.transform)
                     : new HudHint(Mark.Glove,note:"Нужен напарник");
             }
-            if (tool.DirectTarget(out _, out var sink, out var action))
-                return tool.CanThrowFish
+            if (tool.DirectTarget(out int destination, out var sink, out var action))
+                return destination == 0 && tool.CanThrowFish
                     ? new HudHint(Mark.Glove, new(tool.WindingFish ? Key.LiftLeft : Key.Left,
                         tool.WindingFish ? "Отпустите для броска" : "Удерживайте для замаха", tool.FireBinding)).At(sink)
                     : new HudHint(Mark.Glove, new(Key.Left, action, tool.FireBinding)).At(sink);

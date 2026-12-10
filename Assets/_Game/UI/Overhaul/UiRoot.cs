@@ -673,7 +673,7 @@ namespace Raid.UI
             PointerHit=pointerHit;
             if (allowed && Page == UiPage.None && tool && tool.DirectTarget(out _,out _,out _))
             {
-                bool submitted = tool.ConsumeCargoPrimaryInput();
+                bool submitted = tool.ConsumeCargoPrimaryInput(clicked);
                 UiInputGate.PointerReserved = true;
                 return clicked || submitted;
             }

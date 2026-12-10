@@ -176,7 +176,11 @@ namespace Raid
             {InventoryReceipt(diver,profile,false,"Наведитесь на товар за стеклом");return;}
             bool ok = FindStoragePocket(diver.GetComponent<HarpoonTool>(),profile,kind,out int slot,out var reason) &&
                 team.TakeTechFromRack(profile,kind,slot-FirstCargoSlot,SaveTransaction,out reason);
-            if (ok) Publish();
+            if (ok)
+            {
+                PresentIssuedRackParcel(diver, kind);
+                Publish();
+            }
             InventoryReceipt(diver,profile,ok,reason);
         }
         internal void EquipRackItem(DiverMotor diver,int slot)

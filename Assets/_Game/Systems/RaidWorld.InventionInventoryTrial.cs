@@ -652,6 +652,20 @@ namespace Raid
             try{UiInputGate.Active=false;return action();}
             finally{UiInputGate.Active=previous;}
         }
+        internal bool QaPressCargoAtReticle()
+        {
+            if (Application.isFocused) return UiRoot.Instance.QaClickReticle();
+            return QaBackgroundPocketAction(() =>
+            {
+                bool wasBlocked = sentCatchBlocked;
+                try
+                {
+                    UpdateCatchInputGate(false);
+                    return UiRoot.Instance.QaClickReticle();
+                }
+                finally { UpdateCatchInputGate(wasBlocked); }
+            });
+        }
         internal bool QaBackgroundPocketSelect(int slot) => QaBackgroundPocketAction(()=>SelectSlot(slot));
         internal bool QaBackgroundPocketStow(int serial) => QaBackgroundPocketAction(()=>
         {

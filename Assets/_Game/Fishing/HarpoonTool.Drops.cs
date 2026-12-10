@@ -204,12 +204,12 @@ namespace Raid
         static HarpoonTool cargoInputTool;
         static bool cargoInputConsumed;
 
-        internal bool ConsumeCargoPrimaryInput()
+        internal bool ConsumeCargoPrimaryInput(bool pointerPressed = false)
         {
+            if (!pointerPressed && (_fire == null || !_fire.WasPressedThisFrame())) return false;
             if(cargoInputFrame==Time.frameCount && cargoInputTool==this)return cargoInputConsumed;
             cargoInputFrame=Time.frameCount;cargoInputTool=this;cargoInputConsumed=false;
             if(!IsClientInitialized || !IsOwner || !MayHandleItems || UI.UiInputGate.Blocked || UI.UiInputGate.MonitorLook || UI.CheatPanel.PointerActive)return false;
-            if (_fire == null || !_fire.WasPressedThisFrame()) return false;
             cargoInputConsumed = SubmitDirectCatch();
             if (cargoInputConsumed) _primaryConsumedUntilRelease = true;
             return cargoInputConsumed;

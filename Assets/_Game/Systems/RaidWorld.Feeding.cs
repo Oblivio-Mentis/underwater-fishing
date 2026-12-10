@@ -34,6 +34,29 @@ namespace Raid
             return count;
         }
 
+        int CountCrewHeldFish()
+        {
+            int held = 0;
+            foreach (var binding in crewProfiles)
+            {
+                if (!binding.Key.IsActive || TutorialPlayer(binding.Key) is not PlayerProgress profile) continue;
+                held += profile.carriedCatch.Count;
+                if (profile.pocketStacks == null) continue;
+                foreach (var slot in profile.pocketStacks)
+                {
+                    if (slot.serial <= 0) continue;
+                    var stored = team.rigs.Find(r => r.serial == slot.serial && r.mode == "stored");
+                    if (stored != null) held += stored.contents.Count;
+                }
+            }
+            // An open net has two holders but only one cargo manifest.
+            foreach (var rig in team.rigs)
+                if ((rig.NetOpen || rig.mode == "carried") && rig.operatorId >= 0 &&
+                    ServerManager.Clients.ContainsKey(rig.operatorId))
+                    held += rig.contents.Count;
+            return held;
+        }
+
         int CountAvailableCatch()
         {
             foodIds.Clear();

@@ -71,7 +71,7 @@ namespace Raid.UI
             if (processed && fed) return default;
             if (tool.CatchCount > 0 || tool.HoldingHeavyCatch || tool.HasPackedFish(Ctx.View))
             {
-                bool feed = processed && !Ctx.View.manualCycle.satisfied;
+                bool feed = processed && ShowTourFeeding && Ctx.View.manualCycle.started && !Ctx.View.manualCycle.satisfied;
                 string id = feed ? "manual.mouth" : "manual.belt";
                 string text = feed ? "Покормите Кракена" : "Рыбу можно переработать";
                 if (!Player.IsInside || InLock)
@@ -81,7 +81,7 @@ namespace Raid.UI
                 return target ? Aim(id, text, target) : Note(id, text);
             }
             if (Player.IsInside || InLock) return PassageHint("manual.exit", "Выходите в море", false);
-            if (Done("fish.solo")) return processed && !fed && !Ctx.View.manualCycle.satisfied
+            if (Done("fish.solo")) return processed && !fed && ShowTourFeeding && Ctx.View.manualCycle.started && !Ctx.View.manualCycle.satisfied
                 ? Note("manual.catchForKraken", "Принесите рыбу для кракена") : default;
             if (tool.HandsFull || !eye || !tool.tuning) return default;
             var from = eye.transform.position;

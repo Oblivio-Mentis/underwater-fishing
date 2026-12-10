@@ -198,7 +198,7 @@ namespace Raid
             if (!MayHandleItems || world.View == null || !CatchSource(world.View, out _, out int serial, out _, out bool salvage, true)) return false;
             var camera = Motor.GetComponentInChildren<Camera>();
             if (!camera || !world.FindCatchSink(camera.transform.position, camera.transform.forward, salvage, out target, out anchor)) return false;
-            label = serial > 0 ? "Выгрузить улов" : salvage ? "Сдать материалы" : "Бросить рыбу";
+            label = serial > 0 ? "Выгрузить улов" : salvage ? "Сдать материалы" : target > 0 ? "Положить рыбу" : "Бросить рыбу";
             return true;
         }
 
@@ -262,14 +262,15 @@ namespace Raid
         bool SubmitDirectCatch()
         {
             if (pendingCatch != null) return true;
-            if (CanThrowFish)
+            bool receiver = DirectTarget(out int target, out _, out _);
+            if ((!receiver || target == 0) && CanThrowFish)
             {
                 windingFish = HeldCargoId;
                 fishWindStart = Time.unscaledTime;
                 BeginFishThrow(windingFish, ActiveSlot);
                 return true;
             }
-            if (!DirectTarget(out int target, out _, out _)) return false;
+            if (!receiver) return false;
             var world = RaidWorld.Instance;
             CatchSource(world.View, out long id, out int serial, out long revision, out _, true);
             pendingCatch = Guid.NewGuid().ToString("N");
@@ -292,8 +293,8 @@ namespace Raid
             {
                 var net = serial == 0 ? null : SelectedNet(world.Team);
                 var row = net == null && !salvage ? world.Team.HeldCatch(owner, slot, HoldingHeavyCatch) : null;
-                if (row != null) reason = "Бросьте рыбу в приёмник";
-                else if (!world.CanSubmitCatch(Motor, aim, ref target, salvage)) reason = "Подойдите ближе";
+                if (!world.CanSubmitCatch(Motor, aim, ref target, salvage)) reason = "Подойдите ближе";
+                else if (row != null && target == 0) reason = "Бросьте рыбу в пасть";
                 else if (salvage) reason = world.ProcessHeldSalvage(this, target, id);
                 else if (world.AcceptManualCatch(this, owner, row, net, slot, id, revision, target, cycleId, request, out reason))
                 {

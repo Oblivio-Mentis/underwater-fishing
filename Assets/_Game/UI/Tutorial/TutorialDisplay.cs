@@ -200,7 +200,7 @@ namespace Raid.UI
             float pulse = reducedMotion ? .3f : .5f - .5f*cycle;
             highlights.Draw(shown,pulse);
             bool hudStep=shown.Id is "H01" or "H02" or "H.Stock" or "H.Kraken" or "H.Window";
-            focus.Present(hudStep || shown.FocusOnly ? shown : default,eye,reducedMotion);
+            focus.Present(hudStep || shown.FocusOnly || shown.SpotlightUI ? shown : default,eye,reducedMotion);
             arrow.localScale=Vector3.one * fit * (reducedMotion ? 1f : 1f + config.arrowScalePulse * (2*pulse-1));
             chevron.Glow(Mathf.Lerp(config.arrowGlowMinimum,config.arrowGlowMaximum,reducedMotion ? .6f : pulse));
             bool projected = Project(shown, eye, out var pixel, out bool behind);

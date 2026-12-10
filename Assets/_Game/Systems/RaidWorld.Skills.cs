@@ -234,6 +234,9 @@ namespace Raid
                 SkillReply(sender,false,reason);
                 return;
             }
+            if (perk?.IsUnlock == true && giftSlot >= 0 && giftSlot < player.pocketStacks.Length &&
+                player.pocketStacks[giftSlot].kind == perk.item && player.pocketStacks[giftSlot].count > 0)
+                PresentIssuedRackParcel(diver, perk.item);
             Publish();
             SendProfile(sender,player);
             diver.ConfirmInteraction();
@@ -254,7 +257,7 @@ namespace Raid
         [TargetRpc]
         void SkillReply(NetworkConnection target,bool accepted,string explanation,bool purchased=false)
         {
-            UI.UiRoot.Instance?.Toast(explanation);
+            if (!string.IsNullOrEmpty(explanation)) UI.UiRoot.Instance?.Toast(explanation);
             SkillResponded?.Invoke(accepted,explanation);
             if (accepted && purchased) LocalUpgradePurchased?.Invoke();
         }

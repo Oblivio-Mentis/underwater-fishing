@@ -53,7 +53,7 @@ namespace Raid
             }
         }
 
-        bool ClearGearPath(Vector3 start, Vector3 end)
+        bool ClearGearPath(Vector3 start, Vector3 end, Transform receiver = null)
         {
             Vector3 offset = end - start;
             if (offset.sqrMagnitude < .0001f) return true;
@@ -62,6 +62,7 @@ namespace Raid
             for (int i = 0; i < hits; i++)
             {
                 var c = gearHits[i].collider;
+                if (receiver && c.transform.IsChildOf(receiver)) continue;
                 if (c.GetComponentInParent<FishActor>() || c.GetComponentInParent<DiverMotor>()) continue;
                 return false;
             }

@@ -94,6 +94,14 @@ namespace Raid
             }
         }
 
+        static Bounds ProcessorVolume(Factory.FactoryVisuals.ProcessorLane lane, Transform belt)
+        {
+            var first = belt.InverseTransformPoint(lane.landing.position);
+            var last = belt.InverseTransformPoint(lane.intake.position);
+            return new Bounds((first + last) * .5f + Vector3.up * .09f,
+                new Vector3(.84f, .34f, Mathf.Abs(last.z - first.z) + .36f));
+        }
+
         bool ThrownFishSink(Vector3 start, Vector3 travel, RaycastHit obstacle, out int target, out float fraction)
         {
             target = -1;
@@ -111,12 +119,8 @@ namespace Raid
             {
                 var lane = bowFactory.processingLanes[i];
                 if (!lane.landing || !lane.intake || !lane.landing.gameObject.activeInHierarchy) continue;
-                // Enclose the working tread from the landing marker to the rollers in belt-local space.
                 var belt = lane.landing.parent;
-                var first = belt.InverseTransformPoint(lane.landing.position);
-                var last = belt.InverseTransformPoint(lane.intake.position);
-                var volume = new Bounds((first + last) * .5f + Vector3.up * .09f,
-                    new Vector3(.84f, .34f, Mathf.Abs(last.z - first.z) + .36f));
+                var volume = ProcessorVolume(lane, belt);
                 var local = belt.InverseTransformPoint(start);
                 var step = belt.InverseTransformVector(travel);
                 float t = 0;

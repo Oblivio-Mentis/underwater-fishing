@@ -436,6 +436,7 @@ namespace Raid
                 publishedFish = fish;
             }
             var projection = team.PublicView();
+            projection.crewHeldFish = CountCrewHeldFish();
             projection.cycleSampleTime = cycleClockRunning ? CycleNetworkTime : 0;
             projection.cycleRunning = cycleClockRunning;
             snapshot.Value=JsonUtility.ToJson(projection);

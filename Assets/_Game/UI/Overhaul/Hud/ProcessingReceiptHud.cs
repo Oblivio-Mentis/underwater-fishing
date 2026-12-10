@@ -26,10 +26,16 @@ namespace Raid.UI
         float minimumWidth;
 
         internal bool Visible => gameObject.activeInHierarchy && HasReceipt;
-        internal Transform ResourceAmount(int material)
+        readonly RectTransform[] materialFields = new RectTransform[FoodRow];
+        internal RectTransform[] MaterialFields => materialFields;
+        internal RectTransform FirstVisibleMaterial
         {
-            var row = material >= 0 && material < FoodRow ? rows[material] : null;
-            return row && row.isActiveAndEnabled ? row.amount.transform : null;
+            get
+            {
+                foreach (var field in materialFields)
+                    if (field && field.gameObject.activeInHierarchy) return field;
+                return null;
+            }
         }
         internal bool HasReceipt
         {
@@ -57,6 +63,7 @@ namespace Raid.UI
                     DiveInstruments.Art(i == FoodRow ? DiveInstruments.Mark.Crate : MaterialStrip.Icon(i));
                 row.name = i == FishLossRow ? "Потеря улова" : i == FoodRow ? "Пища" : MaterialStrip.Label(i);
                 row.Initialize(icon, i == FoodRow, i == FishLossRow);
+                if (i < FoodRow) materialFields[i] = row.Root;
                 Active(row, false);
             }
             Active(lifeStatus, false);

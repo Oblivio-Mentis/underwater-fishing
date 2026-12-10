@@ -120,7 +120,7 @@ namespace Raid
                     else if (paid != null) paid.mode = "pending";
                 }
             }
-            reason=ok?"Оборудование в кармане":"Не удалось записать выдачу";
+            reason=ok?null:"Не удалось записать выдачу";
             return ok;
         }
 
@@ -276,7 +276,7 @@ namespace Raid
                     rig.mode = "stored";
                     rig.operatorId = -1;
                     saved = ChangePocketStack(profile,preferredSlot,rig.kind,1,persist,rig.serial);
-                    reason = saved ? "Снаряжение в кармане" : "Не удалось сохранить снаряжение";
+                    reason = saved ? null : "Не удалось сохранить снаряжение";
                     return saved;
                 }
                 finally { if (!saved) (rig.mode,rig.operatorId,rig.catchRevision) = old; }

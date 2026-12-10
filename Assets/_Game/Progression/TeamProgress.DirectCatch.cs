@@ -25,7 +25,8 @@ namespace Raid
     [Serializable]
     public struct StarterClaim
     {
-        public bool incomeSeen, purchaseDone, pendingClaim;
+        public bool incomeSeen, purchaseDone, pendingClaim, boughtUpgrade;
+        public bool HasBoughtUpgrade => boughtUpgrade || purchaseDone;
         public int reserveAmount;
         public bool offline;
         public float graceRemaining;

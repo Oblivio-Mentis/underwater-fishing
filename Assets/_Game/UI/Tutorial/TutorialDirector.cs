@@ -13,7 +13,7 @@ namespace Raid.UI
         internal bool SpotlightWorld;
         internal Vector3 Position;
         internal Vector2 Offset;
-        internal bool HasPosition, HasTarget, Timed, FocusOnly;
+        internal bool HasPosition, HasTarget, Timed, FocusOnly, SpotlightUI;
         internal float Duration;
     }
 
@@ -132,37 +132,58 @@ namespace Raid.UI
             return hint;
         }
 
+        TutorialHint InstrumentHint(string id, string text, Transform target, float seconds, RectTransform end = null)
+        {
+            var hint = Aim(id, text, target, true, seconds);
+            hint.SpotlightUI = true;
+            hint.FocusEnd = end;
+            return hint;
+        }
+
         TutorialHint Choose()
         {
             var critical = CriticalHint();
             if (critical.Id != null || Player.IsHelpless || Player.IsTrapped || Player.IsHypoxic) return critical;
             if (ui.Page == UiPage.SkillTree) return ShopHint();
             var cycle = Ctx.View.manualCycle;
-            if (cycle.lastQuotaMissed || cycle.krakenAngry)
+            var instruments = ui.hud.instruments;
+            if ((Player.IsInside || InLock) && !Done(TutorialMilestones.Exit) && !Done("manual.oxygenIntro"))
+                return InstrumentHint("manual.oxygenIntro", "Следите за запасом кислорода под водой. Возвращайтесь в шлюз, пока шкала не опустела.",
+                    instruments.oxygenValue.rectTransform.parent, 5f);
+            bool feeding = cycle.started && ShowTourFeeding;
+            if (feeding && !Done("manual.feedingIntro"))
+                return InstrumentHint("manual.feedingIntro", "До конца таймера накормите кракена. Бросайте рыбу ему в пасть, иначе в воде станет опаснее.",
+                    instruments.minimum.transform, 5f);
+            if (feeding && !Done("manual.feedingQuota"))
+            {
+                int remaining = Mathf.Max(0, cycle.requiredFish - cycle.fedFish);
+                string need = remaining == 0 ? "Кракен уже сыт." : remaining == 1
+                    ? "Поймайте одну рыбу для кракена." : "Поймайте " + TechRig.NetCatchCount(remaining) + " для кракена.";
+                return InstrumentHint("manual.feedingQuota", need + " Рядом с осьминогом — сколько рыб уже скормлено и сколько нужно.",
+                    instruments.foodReserve.transform, 6f, instruments.foodIcon.rectTransform);
+            }
+            if (feeding && (cycle.lastQuotaMissed || cycle.krakenAngry))
             {
                 string alert = "manual.missed." + cycle.lastCompletedCycleId;
                 if (!Done(alert)) return Note(alert, cycle.lastQuotaPartiallyFed
                     ? "Вы не докормили кракена. В воде стало опаснее."
                     : "Вы не покормили кракена. В воде стало опаснее.", true, 5f);
             }
-            if (cycle.started && !Done("manual.feedingClock"))
-            {
-                var timer = ui.hud?.instruments?.minimum;
-                const string explanation = "До конца таймера бросьте в пасть кракена столько рыб, сколько указано рядом. Иначе в воде станет опаснее.";
-                return timer && timer.gameObject.activeInHierarchy
-                    ? Aim("manual.feedingClock", explanation, timer.transform, true, 6f)
-                    : Note("manual.feedingClock", explanation, true, 6f);
-            }
             var fight = PracticeFightHint();
             if (fight.Id != null) return fight;
             var tool = Ctx.Harpoon;
             if (tool && (tool.NetInputContext || tool.AssistTarget || tool.HasDefenseLine || tool.HookedFish && !tool.HoldingHeavyCatch)) return default;
-            if (tool && !tool.CarriedSalvage && tool.DirectTarget(out int sink, out var anchor, out string action))
+            if (tool && !tool.CarriedSalvage && tool.DirectTarget(out int sink, out var anchor, out string action) && (sink > 0 || feeding))
                 return Aim(action == "Выгрузить улов" ? "manual.unload" : sink == 0 ? "manual.feed" : "manual.process", "{primary} " + action, anchor);
 
             bool income = Done(TutorialMilestones.Processed) && !Done("manual.income");
-            if (income && ui.processingReceipt && ui.processingReceipt.Visible && ui.processingReceipt.ResourceAmount(0))
-                return Aim("manual.income", "Ресурсы общие", ui.processingReceipt.ResourceAmount(0), true, 2f);
+            var receipt = ui.processingReceipt;
+            if (income && receipt && receipt.Visible && receipt.FirstVisibleMaterial is RectTransform material)
+            {
+                var hint = InstrumentHint("manual.income", "Ресурсы общие", material, 3f);
+                hint.FocusGroup = receipt.MaterialFields;
+                return hint;
+            }
             var upgrade = Done(TutorialMilestones.Processed) ? AvailableUpgrade() : default;
             if (upgrade.Id != null) return upgrade;
             if (income)

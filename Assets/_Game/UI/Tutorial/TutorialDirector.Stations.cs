@@ -41,7 +41,7 @@ namespace Raid.UI
         SkillNode FirstAffordableUpgrade()
         {
             var buyer = World.LocalProgress;
-            if (buyer?.skills == null || buyer.starter.purchaseDone) return null;
+            if (buyer?.skills == null || buyer.starter.HasBoughtUpgrade) return null;
             var view = Ctx.View;
             var money = view.Spendable(buyer, true);
             if (previousBuyer == buyer && previousMarket == view && previousTeamRevision == view.teamRevision &&
@@ -63,6 +63,8 @@ namespace Raid.UI
             return AtStation("manual.upgrade", "Доступно улучшение", ShipConsoleKind.SkillTree);
         }
 
+        RectTransform[] treasuryFields;
+
         TutorialHint ShopHint()
         {
             var station = Ctx.SelectedConsole;
@@ -70,13 +72,16 @@ namespace Raid.UI
             if (!shop || !station || station.kind != ShipConsoleKind.SkillTree ||
                 !Examining(station, UiPage.SkillTree)) return default;
             Complete("manual.shopOpened");
-            if (World.LocalProgress.starter.purchaseDone || !shop.TutorialPersonalPage) return default;
+            if (World.LocalProgress.starter.HasBoughtUpgrade) return default;
             if (!Done("manual.wallet") && shop.treasury is { Length: > 0 } && shop.treasury[0])
             {
-                var wallet = Aim("manual.wallet", "Ресурсы общие на весь экипаж", shop.treasury[0].transform, true, 3f);
-                wallet.FocusOnly = true;
+                if (treasuryFields == null || treasuryFields.Length != shop.treasury.Length || treasuryFields[0] != shop.treasury[0].transform)
+                    treasuryFields = System.Array.ConvertAll(shop.treasury, field => (RectTransform)field.transform);
+                var wallet = InstrumentHint("manual.wallet", "Ресурсы общие на весь экипаж", treasuryFields[0], 4f);
+                wallet.FocusGroup = treasuryFields;
                 if (wallet.HasTarget && display.CanFocus(wallet, eye)) return wallet;
             }
+            if (!shop.TutorialPersonalPage) return default;
             var node = FirstAffordableUpgrade();
             if (node == null) return default;
             if (shop.TutorialBranchOpen)

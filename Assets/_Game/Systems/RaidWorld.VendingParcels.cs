@@ -12,7 +12,7 @@ namespace Raid
         public string kind;
         public Vector3 position,velocity;
         public double sampledAt;
-        public bool resting;
+        public bool resting, issued;
     }
 
     public sealed partial class RaidWorld
@@ -71,7 +71,7 @@ namespace Raid
                 if (orders.Count>0)
                 {
                     int parcels=0, pending=0;
-                    foreach (var order in orders) if (order.parcel.kind==product.id) parcels++;
+                    foreach (var order in orders) if (!order.parcel.issued && order.parcel.kind==product.id) parcels++;
                     foreach (var rig in team.rigs) if (rig.kind==product.id && rig.mode=="pending") pending++;
                     // A case fulfilling a paid serial replaces its pending entitlement.
                     total+=Mathf.Max(0,parcels-pending);
@@ -122,7 +122,7 @@ namespace Raid
             // stack occupies the same pockets as collected stock, even for mixed purchases.
             foreach(var parcel in vendingParcels)
             {
-                if(parcel.owner!=diver.OwnerId)continue;
+                if(parcel.issued || parcel.owner!=diver.OwnerId)continue;
                 int reserved=FindPlannedRackPocket(slots,parcel.kind,state.TechStackLimit(parcel.kind));
                 if(reserved>=0)
                     plannedRackPockets[reserved]=new TechSlot{kind=parcel.kind,count=plannedRackPockets[reserved].count+1};
@@ -142,8 +142,10 @@ namespace Raid
             return empty;
         }
 
-        void LaunchRackParcel(DiverMotor diver,string kind)
+        void PresentIssuedRackParcel(DiverMotor diver,string kind)
         {
+            EnsureInventionRack();
+            if (!inventionRack) return;
             float lane=(vendingSequence%3-1)*.055f;
             var start=inventionRack.TransformPoint(new Vector3(-.12f+lane,-.55f,.34f));
             var target=RackHand(diver)+diver.transform.right*lane;
@@ -152,7 +154,7 @@ namespace Raid
             {
                 parcel=new RackParcel
                 {
-                    serial=++vendingSequence,owner=diver.OwnerId,kind=kind,position=start,sampledAt=ParcelClock,
+                    serial=++vendingSequence,owner=diver.OwnerId,kind=kind,position=start,sampledAt=ParcelClock,issued=true,
                     velocity=(target-start)/flight-ParcelGravity*(flight*.5f)
                 }
             };
@@ -208,6 +210,24 @@ namespace Raid
                 order.parcel.velocity+=ParcelGravity*dt;
                 float length=step.magnitude;
                 Vector3 destination=from+step;
+                // The inventory transaction has already committed. This parcel only presents the delivery.
+                if (order.parcel.issued)
+                {
+                    if (order.age >= Mathf.Max(.45f, tuning.dispenserFlightSeconds))
+                    {
+                        RackParcelCaught(order.parcel.serial, diver.OwnerId, RackHand(diver));
+                        RemoveOrder(i);
+                        continue;
+                    }
+                    order.parcel.position = destination;
+                    if (order.age >= order.sendAt)
+                    {
+                        order.sendAt = order.age + .08f;
+                        order.parcel.sampledAt = ParcelClock;
+                        vendingParcels[i] = order.parcel;
+                    }
+                    continue;
+                }
                 bool blocked=false;RaycastHit nearest=default;
                 if(length>.0001f)
                 {

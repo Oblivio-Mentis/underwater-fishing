@@ -64,6 +64,7 @@ namespace Raid
         public int tutorialVersion = CurrentTutorialVersion;
         public ManualFeedingCycle manualCycle = ManualFeedingCycle.New;
         // Populated only in the public snapshot so clients can interpolate the published time.
+        public int crewHeldFish;
         public double cycleSampleTime;
         public bool cycleRunning;
         public string tutorialCampaignId = Guid.NewGuid().ToString("N");

@@ -15,7 +15,7 @@ namespace Raid.UI
         float healingStart,healingUntil;
         Canvas hudCanvas;
         float trailUntil;
-        int previousStock=-1,previousCapacity=-1,previousMinimum=-1,previousDepth=int.MinValue;
+        int previousStock=-1,previousMinimum=-1,previousDepth=int.MinValue;
         long previousFood=-1;
         int previousRequirement=-1;
         int previousHealth=-1,previousAir=-1,previousPressure=-1;
@@ -177,7 +177,7 @@ namespace Raid.UI
         void ResetReadings()
         {
             previousFood=previousRequirement=-1;
-            previousStock=previousCapacity=previousMinimum=-1;
+            previousStock=previousMinimum=-1;
             cycleHadGoal=cycleWasSatisfied=false;
             previousHealth=previousAir=previousPressure=-1;
             previousDepth=int.MinValue;
