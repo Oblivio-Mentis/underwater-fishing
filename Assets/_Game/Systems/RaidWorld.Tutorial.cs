@@ -51,9 +51,9 @@ namespace Raid
             Save();
         }
 
-        void SendTutorialProfile(NetworkConnection target,PlayerProgress player)
+        internal void SendTutorialProfile(NetworkConnection target,PlayerProgress player)
         {
-            ReceiveTutorial(target,player.tutorialSteps,player.optionalTutorial);
+            ReceiveTutorial(target,player.tutorialSteps,player.optionalTutorial,player.starter);
             SendFirstHaul(target,player);
         }
 
@@ -72,9 +72,17 @@ namespace Raid
         }
 
         [TargetRpc]
-        void ReceiveTutorial(NetworkConnection target,List<string> steps,bool enabled)
+        void ReceiveStarter(NetworkConnection target, StarterClaim starter)
+        {
+            LocalProgress ??= new PlayerProgress { pocketStacks = null };
+            LocalProgress.starter = starter;
+        }
+
+        [TargetRpc]
+        void ReceiveTutorial(NetworkConnection target,List<string> steps,bool enabled,StarterClaim starter)
         {
             LocalProgress ??= new PlayerProgress { pocketStacks=null };
+            LocalProgress.starter = starter;
             LocalProgress.tutorialSteps=new List<string>(steps);
             LocalProgress.optionalTutorial=enabled;
             TutorialProfileReceived=true;

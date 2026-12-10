@@ -48,6 +48,8 @@ namespace Raid
         public struct PocketItem
         {
             public NetworkObject species;
+            public string speciesKey;
+            public int size;
             public long id;
             public bool ball, dead;
             public byte defenseSpecies;
@@ -137,7 +139,7 @@ namespace Raid
         }
 
         public bool HasFullCreel => FreePocket()<0;
-        public int SmallestCatchSize => HoldingHeavyCatch?HeavySpecies.cargoSize:PocketCount>0?1:0;
+        public int SmallestCatchSize => HoldingHeavyCatch?(_liftedHeavy.Value.id > 0 ? _liftedHeavy.Value.size : HeavySpecies.cargoSize):PocketCount>0?1:0;
         public FishActor CarriedFish => HoldingHeavyCatch?HeavySpecies:FishInSlot(FirstOccupiedPocket());
 
         PocketItem Pocket(int slot) => slot>=TechSlot.FirstPocket && slot-TechSlot.FirstPocket<pockets.Count ? pockets[slot-TechSlot.FirstPocket] : default;
@@ -145,7 +147,9 @@ namespace Raid
         // A pocketed fish can already be torn down when the scene unloads: a destroyed object reads as empty.
         public string CatchSpeciesInSlot(int slot)
         {
-            byte kind=Pocket(slot).defenseSpecies;
+            var item = Pocket(slot);
+            if (!string.IsNullOrEmpty(item.speciesKey)) return item.speciesKey;
+            byte kind=item.defenseSpecies;
             return kind>0?DefenseCreatureAssets.Key((DefenseSpecies)(kind-1)):FishInSlot(slot)?.SpeciesId;
         }
         public FishActor FishInSlot(int slot) { var species = Pocket(slot).species; return species != null ? species.GetComponent<FishActor>() : null; }
@@ -253,6 +257,7 @@ namespace Raid
 
         public override void OnStartServer()
         {
+            serverCatchBlocked = false;
             pockets.Clear();
             stackedCatch.Clear();
             lastLandedCatch.Value = lastLoadedCatch.Value = 0;
@@ -284,6 +289,9 @@ namespace Raid
         internal InputAction FirstSlotBinding => SlotBinding(0);
         public override void OnStartClient()
         {
+            pendingCatch = null;
+            replyRevision = 0;
+            sentCatchBlocked = false;
             _fish = _fishObject.Value == null ? null : _fishObject.Value.GetComponent<FishActor>();
             var rope = new GameObject("Harpoon line");
             rope.transform.SetParent(transform, false);
@@ -324,6 +332,7 @@ namespace Raid
                 RaidWorld.Instance?.Sounds?.Loop(WorldSound.LineStrain, transform, Mathf.Clamp01(LineTension));
             if (!IsClientInitialized || !IsOwner || _actions == null || tuning == null) return;
             bool gameplay = Application.isFocused && !UI.UiInputGate.Blocked;
+            UpdateCatchInputGate(!gameplay || UI.UiInputGate.MonitorLook || UI.CheatPanel.PointerActive);
             if(!gameplay || UI.CheatPanel.PointerActive || UI.UiInputGate.MonitorLook)
                 CancelInventionGesture();
             if(gameplay && !UI.UiInputGate.MonitorLook && Keyboard.current?.qKey.wasPressedThisFrame==true)
@@ -336,9 +345,9 @@ namespace Raid
             if(!_fire.IsPressed())_primaryConsumedUntilRelease=fireNeedsRelease=false;
             else if(!Motor.CanDrawAfterRaidGrip || Motor.IsHelpless)fireNeedsRelease=true;
             bool primaryPressed=controlling && _fire.WasPressedThisFrame();
-            bool itemConsumed=!UI.UiInputGate.Active && controlling &&
-                HandleInventionPointer(primaryPressed,_fire.WasReleasedThisFrame());
-            itemConsumed|=primaryPressed && !itemConsumed && ConsumeCargoPrimaryInput();
+            bool itemConsumed = pendingCatch != null || primaryPressed && ConsumeCargoPrimaryInput();
+            if (!itemConsumed && !UI.UiInputGate.Active && controlling)
+                itemConsumed = HandleInventionPointer(primaryPressed, _fire.WasReleasedThisFrame());
             // The ball owns LMB for throwing. Number keys and the wheel can still stow it.
             bool cheatPointer = UI.CheatPanel.PointerActive;
             bool maySelect=gameplay && (cheatPointer || WindingCharge || !UI.UiInputGate.PointerReserved ||
@@ -492,6 +501,7 @@ namespace Raid
             if (OwnsFriendTether) { ReleaseOutgoingFriend(); return; }
             if (AssistTarget != null) { DetachGrip(); _assistHeld = false; return; }
             if (_fish != null) _fish.ReleaseHook(this);
+            else if (_liftedHeavy.Value.id > 0) MoveHeldCatch(ActiveSlot,true,HeavyId,null,true);
             else EmptyPocket(ActiveSlot, true);
         }
 
@@ -565,20 +575,24 @@ namespace Raid
         {
             ReleaseBallLineOnServer();
             DetachDefenseLine();
-            _liftedHeavy.Value = default;
+            if (showDrops && _liftedHeavy.Value.id > 0)
+                MoveHeldCatch(ActiveSlot, true, _liftedHeavy.Value.id, null, true);
+            else _liftedHeavy.Value = default;
             ReleaseOutgoingFriend();
             ReleaseIncomingFriend();
             DetachGrip();
             ToolOf(_assistant.Value)?.DetachGrip();
             if (_fish != null) _fish.ReleaseHook(this);
             for (int slot = TechSlot.FirstPocket; slot < SlotCount; slot++)
-                while (EmptyPocket(slot, showDrops)) { }
+                if (showDrops) { while (EmptyPocket(slot, true)) { } }
+                else if (CatchIdInSlot(slot) > 0) SetPocket(slot, default);
+            if (!showDrops) stackedCatch.Clear();
         }
 
         public bool DropOneCatch()
         {
             if (!IsServerInitialized) return false;
-            if (_liftedHeavy.Value.id > 0) { _liftedHeavy.Value = default; return true; }
+            if (_liftedHeavy.Value.id > 0) return MoveHeldCatch(ActiveSlot, true, HeavyId, null, true);
             if (HoldingHeavyCatch) { _fish.ReleaseHook(this); return true; }
             return DropPocketCatch();
         }
@@ -593,65 +607,21 @@ namespace Raid
             return -1;
         }
 
-        private bool EmptyPocket(int slot, bool showEscape)
-        {
-            if(CatchIdInSlot(slot)==0)return false;
-            var item=Pocket(slot);
-            var fish=FishInSlot(slot);
-            PopCatch(slot);
-            if(showEscape && item.defenseSpecies>0 && RaidWorld.Instance && RaidWorld.Instance.CanRegisterDrop(item.id))
-                RaidWorld.Instance.RegisterDrop(new DroppedItem{id=item.id,kind=DroppedKind.Catch,species=item.species,
-                    position=transform.position,yaw=transform.eulerAngles.y,dead=true,roll=78,defenseSpecies=item.defenseSpecies});
-            else if (showEscape && fish != null && !Motor.IsInside)
-                FishReleasedObservers(fish.SpeciesId, transform.position, transform.rotation);
-            return true;
-        }
+        private bool EmptyPocket(int slot, bool showEscape) =>
+            CatchIdInSlot(slot) > 0 && MoveHeldCatch(slot, false, CatchIdInSlot(slot), null, showEscape);
 
-        [ObserversRpc]
-        private void FishReleasedObservers(string species, Vector3 position, Quaternion rotation) =>
-            CatchFishModel.Release(species, position, rotation);
+        public bool TakeCargo() => false;
 
-        public bool TakeCargo()
-        {
-            if (!IsServerInitialized) return false;
-            return HoldingHeavyCatch ? RemoveHeavy() : EmptyPocket(FirstOccupiedPocket(), false);
-        }
-
-        internal bool UnloadCatches(TeamProgress team, ProgressionTuning progression)
-        {
-            if (!IsServerInitialized) return false;
-            bool loaded = false;
-            if (HoldingHeavyCatch)
-            {
-                var item = HeavySpecies.ToCargo(HeavyId);
-                if (team.LoadCargo(item, progression))
-                {
-                    loaded = RemoveHeavy();
-                    if (!loaded) team.cargo.RemoveAll(entry => entry.id == item.id);
-                    else lastLoadedCatch.Value = item.id;
-                }
-            }
-            for (int slot = TechSlot.FirstPocket; slot < SlotCount; slot++)
-            {
-                while (FishInSlot(slot) is FishActor species && species &&
-                    team.LoadCargo(species.ToCargo(CatchIdInSlot(slot)), progression))
-                {
-                    lastLoadedCatch.Value = CatchIdInSlot(slot);
-                    EmptyPocket(slot, false);
-                    loaded = true;
-                }
-            }
-            return loaded;
-        }
+        internal bool UnloadCatches(TeamProgress team, ProgressionTuning progression) => false;
 
         internal bool StowCapture(FishActor fish)
         {
-            if (!IsServerInitialized || _fish != fish || fish.RequiresPartner &&
-                RaidWorld.Instance?.HasSkill(Motor,SkillLine.UniversalPocket)!=true) return false;
-            int slot=CatchPocket(fish);
-            if(slot<0)return false;
-            // The scene actor repopulates the shoal; the immutable captured ID travels with its owner.
-            PushCatch(slot,new PocketItem { species = fish.NetworkObject, id = fish.CargoId });
+            if (!IsServerInitialized || _fish != fish) return false;
+            var world = RaidWorld.Instance;
+            bool heavy = fish.RequiresPartner && !world.HasSkill(Motor, SkillLine.UniversalPocket);
+            int slot = heavy ? SlotForHeavyCargo() : CatchPocket(fish);
+            if (!ReceiveCatch(world.AttributeCatch(fish.ToCargo(fish.CargoId)), slot, heavy, fish, landed:true)) return false;
+            if (heavy) EquipSlot(slot);
             lastLandedCatch.Value = fish.CargoId;
             _fish = null;
             _fishObject.Value = null;

@@ -134,7 +134,7 @@ namespace Raid
             if(pet.Knocked>=0 && !OnDeck(CrewMember(pet.Knocked))){pet.Knocked=-1;knockTime=0;}
             TickBall(dt);
             if(!team.goshaTamed)TickMeeting(dt);
-            else if(!TickServiceTransit(dt) && !TickOrder(dt))TickPetDeck(dt);
+            else if(!TickServiceTransit(dt))TickPetDeck(dt);
             PlaceCarried();
             if(pet.Ball==GoshaBallMode.Carried)
                 pet.BallPosition=pet.Position+pet.Heading*(GoshaView.JawSocket.z*tuning.petScale)+Vector3.up*(GoshaView.JawSocket.y*tuning.petScale-GoshaView.DeckOffset);

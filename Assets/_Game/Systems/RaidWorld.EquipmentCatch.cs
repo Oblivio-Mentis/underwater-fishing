@@ -56,17 +56,18 @@ namespace Raid
             var rig=SightCatchOutlet(diver,aim,team);
             if(rig==null || rig.serial!=serial || !diver.TryGetComponent<HarpoonTool>(out var tool))return;
             int row=rig.contents.FindIndex(item=>item.id==catchId);
-            if(row<0){SkillReply(diver.Owner,false,"Этот экземпляр уже забрали");return;}
+            if(row<0 || rig.catchRevision == long.MaxValue){SkillReply(diver.Owner,false,"Этот экземпляр уже забрали");return;}
             var catchItem=rig.contents[row];
             bool saveFailedForCatch=false;
             bool CommitCatch()
             {
                 rig.contents.RemoveAt(row);
+                rig.catchRevision++;
                 bool saved=false;
                 try{return saved=SaveTransaction();}
                 finally
                 {
-                    if(!saved){rig.contents.Insert(row,catchItem);saveFailedForCatch=true;}
+                    if(!saved){rig.catchRevision--; rig.contents.Insert(row,catchItem);saveFailedForCatch=true;}
                 }
             }
             if(!tool.TakeEquipmentCatch(catchItem,CommitCatch,true))

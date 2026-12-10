@@ -70,24 +70,10 @@ namespace Raid.UI
         public void Refresh()
         {
             if (!gameObject.activeInHierarchy || App?.Context.View == null) return;
-            var context = App.Context;
-            bool navigation = context.SelectedConsole?.kind == ShipConsoleKind.Depths;
-            if (!navigation && App.Tutorial && App.Tutorial.ReservoirIntroOnly)
-            {
-                selectedSpecies = null;
-                dragging = editing = false;
-            }
-            Active(navigationPage, navigation);
-            Active(catalogPage, !navigation && string.IsNullOrEmpty(selectedSpecies));
-            Active(cardPage, !navigation && !string.IsNullOrEmpty(selectedSpecies));
-            if (navigation)
-            {
-                RefreshNavigation();
-                return;
-            }
-            RefreshMaterials();
-            if (string.IsNullOrEmpty(selectedSpecies)) RefreshCatalog();
-            else RefreshCard();
+            Active(navigationPage, true);
+            Active(catalogPage, false);
+            Active(cardPage, false);
+            RefreshNavigation();
         }
 
         void RefreshMaterials()

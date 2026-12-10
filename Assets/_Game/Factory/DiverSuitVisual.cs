@@ -228,11 +228,11 @@ namespace Raid
             var inventionCenter=new Vector3(.04f,.08f,.48f)+GoshaBallGrip.Lower(GoshaBallGrip.Stow(draw));
             var inventionGrip=Quaternion.Euler(-8,heldKind=="charge"?-37:-14,-6);
             invention.Present(heldKind,inventionCenter,inventionGrip);
-            var pocket=!ball&&!cuddling&&!held?tool.FishInSlot(displaySlot):null;
+            var pocket=!ball&&!cuddling&&!held?tool.CatchSpeciesInSlot(displaySlot):null;
             gun.gameObject.SetActive(!diver.IsHelpless && struggle<.90f && !cuddling && !held && !helper && throwFollow<=0 && tool.OwnsHarpoon && displaySlot==0);
-            var shownFish=tool.HoldingHeavyCatch?tool.LiftedHeavy:pocket;
+            var shownFish=tool.HoldingHeavyCatch?tool.HeavySpeciesKey:pocket;
             long shownId=tool.HoldingHeavyCatch?tool.HeldCargoId:tool.CatchIdInSlot(displaySlot);
-            UpdateFish(showHeld && shownFish?tool.HoldingHeavyCatch?shownFish.SpeciesId:tool.CatchSpeciesInSlot(displaySlot):null,showHeld && shownFish?shownId:0,tool.CatchIsDead(displaySlot,tool.HoldingHeavyCatch));
+            UpdateFish(showHeld ? shownFish : null,showHeld && shownFish != null ? shownId : 0,tool.CatchIsDead(displaySlot,tool.HoldingHeavyCatch));
             avatar.BeginPose();
             arms[0].Upper.localPosition=leftShoulderRest;
             if(diver.IsDead)

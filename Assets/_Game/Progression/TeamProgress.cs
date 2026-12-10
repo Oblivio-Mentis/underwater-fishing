@@ -117,6 +117,7 @@ namespace Raid
 
         public bool LoadCargo(CatchItem item, ProgressionTuning tuning)
         {
+            if (rulesetId == CurrentRuleset) return false;
             if (item == null || !item.IsValid || hoistPhase != HoistPhase.Loading || deliveredIds.Contains(item.id) ||
                 cargo.Exists(f => f.id == item.id) || (long)CargoUsed + item.cargoSize > Capacity(tuning)) return false;
             cargo.Add(item.Copy());
@@ -145,6 +146,7 @@ namespace Raid
 
         public bool BeginHoist(ProgressionTuning tuning)
         {
+            if (rulesetId == CurrentRuleset) return false;
             if(hoistPhase!=HoistPhase.Loading || (HoistFishCount(tuning)==0 && !CanUnloadSalvage()))return false;
             hoistPhase=HoistPhase.Raising;
             hoistRemaining=HoistDuration(HoistPhase.Raising,tuning);
@@ -193,6 +195,7 @@ namespace Raid
 
         public MaterialCost TickHoist(float dt, ProgressionTuning tuning)
         {
+            if (rulesetId == CurrentRuleset) return default;
             if (float.IsNaN(dt) || float.IsInfinity(dt) || dt < 0f) throw new ArgumentOutOfRangeException(nameof(dt));
             MaterialCost recovered=default;
             while (hoistPhase != HoistPhase.Loading && dt >= hoistRemaining)
@@ -218,6 +221,7 @@ namespace Raid
         /// <summary>Direct delivery for a server-authorized delivery point; cargo uses the timed hoist.</summary>
         public bool Deposit(CatchItem item, ProgressionTuning tuning=null)
         {
+            if (rulesetId == CurrentRuleset) return false;
             if (item == null || !item.IsValid || deliveredIds.Contains(item.id) || cargo.Exists(f => f.id == item.id) ||
                 (!item.IsSalvage && ReservoirRoom(tuning)==0)) return false;
             return TryDeliver(new[]{item},out _);
@@ -339,6 +343,7 @@ namespace Raid
             ValidateTechnologies();
             ValidateTechInventory();
             ValidateTechRigs();
+            ValidateCatchSources();
             ValidateGoshaDen();
             ValidateSeabedSalvage();
             HashSet<long> delivered = new HashSet<long>();

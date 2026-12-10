@@ -13,6 +13,8 @@ namespace Raid.UI
             var player=c.Player;var world=c.World;var tool=c.Harpoon;var ui=UiRoot.Instance;
             if(!player || !world || !tool)return default;
             if(player.IsHelpless || player.RaidGripVisual!=0)return default;
+            if (tool.DirectTarget(out _, out var sink, out var action))
+                return new HudHint(Mark.Glove, new(Key.Left, action, tool.FireBinding)).At(sink);
             if(world.LookAtOwnParcel(player,out int parcel))return new HudHint(Mark.Glove,new(Key.E,"Забрать выданный предмет")).At(world.ParcelAnchor(parcel));
             if(world.AimingAtVendingMachine && c.Interaction!=UiInteraction.DroppedItem)
             {
@@ -74,14 +76,7 @@ namespace Raid.UI
                         {caution=tool.LineTension>=LineTensionArc.Danger};
                 return new(Mark.Spear,new(Key.Left,"Подтягивать",tool.FireBinding),new(Key.R,"Освободить трос",tool.ReleaseBinding));
             }
-            if(ui && ui.AimedCargoDispatch)return Dispatch(c).At(ui.CargoButton.transform);
-            var kind=tool.SelectedItem(out _);
-            if(c.View!=null && c.Tuning && CargoDispatch.CanLoad(world,player))
-            {
-                if(kind==DroppedKind.Salvage)return Load(c,1,true).AtPoint(world.CargoLoadingPosition,-1);
-                if(tool.FishLoadTarget(out var fish,out _))return Load(c,fish.cargoSize,false).AtPoint(world.CargoLoadingPosition,-1).WithCargoHold();
-                if(kind!=DroppedKind.None)return new HudHint(Mark.Crate,note:"Этот предмет нельзя поместить в клеть"){caution=true}.AtPoint(world.CargoLoadingPosition,-1);
-            }
+            var kind = tool.SelectedItem(out _);
             if(ui && ui.AimedPad!=null)
             {
                 var pad=ui.AimedPad;
@@ -144,7 +139,7 @@ namespace Raid.UI
                     return new HudHint(Mark.Spear,note:"Рыба уже зацеплена").At(fish.transform,c.FishContact);
             }
             if(tool.HandsFull || kind==DroppedKind.Catch)
-                return new(Icon(kind),new(Key.Q,"Выбросить"),note:tool.CarriedSalvage!=null?tool.CarriedSalvage.DisplayName:ReelReadout.Species(tool.HoldingHeavyCatch?tool.CarriedFish?.SpeciesId:tool.CatchSpeciesInSlot(tool.ActiveSlot)));
+                return new(Icon(kind),new(Key.Q,"Выбросить"),note:tool.CarriedSalvage!=null?tool.CarriedSalvage.DisplayName:ReelReadout.Species(tool.HoldingHeavyCatch?tool.HeavySpeciesKey:tool.CatchSpeciesInSlot(tool.ActiveSlot)));
             var chamber=Nereid.NereidAirlock.Active;
             if(chamber && chamber.Contains(player.transform.position))
             {

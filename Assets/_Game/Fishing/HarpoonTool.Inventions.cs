@@ -16,7 +16,7 @@ namespace Raid
                 if(item.id!=0 || item.ball || item.species!=null)continue;
                 var stack=i<saved.Length?saved[i]:default;
                 if(stack.count<=0 || string.IsNullOrEmpty(stack.kind))stack=default;
-                if(item.invention.kind==stack.kind && item.invention.count==stack.count)continue;
+                if(item.invention.kind==stack.kind && item.invention.count==stack.count && item.invention.serial==stack.serial)continue;
                 item.invention=stack;
                 pockets[i]=item;
             }
@@ -80,6 +80,7 @@ namespace Raid
 
         internal bool HandleInventionPointer(bool pressed,bool released)
         {
+            if (pendingCatch != null) return true;
             if(!pressed && !released && chargeSlot<0)return false;
             var stack=InventionInSlot(ActiveSlot);
             bool available=stack.count>0 && CanDrawPocketInvention;

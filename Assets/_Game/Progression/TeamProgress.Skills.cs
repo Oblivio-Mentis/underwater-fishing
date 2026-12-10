@@ -7,6 +7,10 @@ namespace Raid
     [Serializable]
     public sealed class PlayerProgress
     {
+        public List<PocketCatch> carriedCatch = new();
+        public List<string> lastCatchRequests = new();
+        public long catchRevision;
+        public StarterClaim starter;
         public string key;
         public List<string> tutorialSteps = new();
         public bool optionalTutorial = true;
@@ -197,6 +201,7 @@ namespace Raid
             projection.feedingFish=new List<long>(feedingFish);
             projection.processorLanes=(ProcessorLaneState[])processorLanes.Clone();
             projection.players=new List<PlayerProgress>();
+            projection.looseCatches = new List<LooseCatch>();
             projection.ongoingDefense=null;
             projection.rigs=rigs.ConvertAll(r=>r.PublicCopy());
             projection.goshaDen=new List<GoshaJunkKind>(goshaDen);
@@ -230,6 +235,8 @@ namespace Raid
             ProgressionTuning tuning, Func<bool> persist, out string reason)
         {
             if(perk==null || (!perk.Team && buyer==null)){reason="Неизвестный узел или достигнут максимум";return false;}
+            if (perk.Line is SkillLine.ProcessingSpeed or SkillLine.ProcessorRepair)
+            { reason = "Оба переработчика уже готовы"; return false; }
             if (!string.IsNullOrEmpty(perk.Definition.blocker)) { reason=perk.Definition.blocker; return false; }
             var id=perk.Id;
             var owned=perk.Team ? teamSkills : buyer.skills;
@@ -237,7 +244,7 @@ namespace Raid
             if(treasuryRevision!=teamRevision || (buyer!=null && personalRevision!=buyer.revision))
             {reason="Баланс обновился. Повторите покупку";return false;}
             if(!SkillTreeDefinition.IsAvailable(id,owned)){reason="Сначала купите предыдущий ранг";return false;}
-            if(!Treasury.Covers(perk.Cost)){reason="Не хватает материалов";return false;}
+            if(!Treasury.Covers(perk.Cost) || biomass - totalReserved + (perk.Team ? 0 : buyer.starter.reserveAmount) < perk.Cost.biomass){reason="Не хватает материалов";return false;}
             if(teamRevision==int.MaxValue || buyer?.revision==int.MaxValue){reason="Достигнут предел ревизий";return false;}
 
             var before=Treasury;
@@ -245,6 +252,15 @@ namespace Raid
             bool adjustHoist = tuning != null && hoistPhase != HoistPhase.Loading &&
                 (perk.Line is SkillLine.Winch or SkillLine.Industrial);
             float hoistCycle = adjustHoist ? HoistDuration(hoistPhase,tuning) : 1;
+            var priorStarter = buyer?.starter ?? default;
+            int priorReserved = totalReserved;
+            if (!perk.Team)
+            {
+                totalReserved -= buyer.starter.reserveAmount;
+                buyer.starter.reserveAmount = 0;
+                buyer.starter.pendingClaim = false;
+                buyer.starter.purchaseDone = true;
+            }
             owned.Add(id);
             Treasury=before.Subtract(perk.Cost);
             teamRevision++;
@@ -257,6 +273,8 @@ namespace Raid
                 if (!committed)
                 {
                     owned.Remove(id);
+                    totalReserved = priorReserved;
+                    if (buyer != null) buyer.starter = priorStarter;
                     Treasury=before;
                     teamRevision=treasuryRevision;
                     if (buyer != null) buyer.revision=personalRevision;
@@ -272,7 +290,7 @@ namespace Raid
         bool QuoteProcessedCatch(CatchItem fish, ProgressionTuning tuning, out MaterialCost total, out MaterialCost remainder)
         {
             total = remainder = default;
-            if (fish == null || teamRevision == int.MaxValue) return false;
+            if (rulesetId == CurrentRuleset || fish == null || teamRevision == int.MaxValue) return false;
             try
             {
                 var points = ProcessPreview(fish, tuning);

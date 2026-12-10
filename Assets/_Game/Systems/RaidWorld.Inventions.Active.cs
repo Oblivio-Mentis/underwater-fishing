@@ -60,6 +60,7 @@ namespace Raid
             Vector3 offset = end - start;
             if (offset.sqrMagnitude < .0001f) return true;
             int hits = Physics.RaycastNonAlloc(start,offset.normalized,gearHits,offset.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            if (hits == gearHits.Length) return false;
             for (int i = 0; i < hits; i++)
             {
                 var c = gearHits[i].collider;

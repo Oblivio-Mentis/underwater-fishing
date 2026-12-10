@@ -187,6 +187,18 @@ namespace Raid.Nereid
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public void BeginBackgroundCameraQa(float seconds){CameraImpulse?.BeginBackgroundQa(seconds);}
 #endif
+        internal void ManualMeal(int count, bool satisfied, int required)
+        {
+            if (!ready && !TryBind()) return;
+            Swallow(count);
+            if (!satisfied) return;
+            foodPeak = foodRequired = required;
+            pendingSequence = BurpCount + 1;
+            burpAt = Time.time + burpDelay;
+            creature?.PrepareBurp(burpDelay);
+            CameraImpulse?.Anticipate(mouth.position, burpDelay);
+        }
+
         void Swallow(int count)
         {
             SwallowedFishObserved+=count;
@@ -219,7 +231,7 @@ namespace Raid.Nereid
         void Burp()
         {
             RaidWorld.Instance?.Sounds?.Shot(WorldSound.FeedEnd, mouth.position);
-            ObserveFood(observedWorld);LastBurpFood=foodPeak;LastBurpRequired=Mathf.Max(1,foodRequired);
+            LastBurpFood=foodPeak;LastBurpRequired=Mathf.Max(1,foodRequired);
             LastBurpHungerRemaining=observedWorld!=null&&observedWorld.View!=null?observedWorld.View.hungerRemaining:0;
             float surplus=Mathf.Clamp01((LastBurpFood-LastBurpRequired)/(float)LastBurpRequired);
             LastBurpSeverity=1+1.35f*Mathf.Sqrt(surplus);float visualGain=Mathf.Lerp(1,1.55f,(LastBurpSeverity-1)/1.35f);

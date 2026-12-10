@@ -158,6 +158,7 @@ namespace Raid
             var tool=connection.FirstObject ? connection.FirstObject.GetComponent<HarpoonTool>() : null;
             if(tool)
             {
+                tool.RestoreCatch(profile);
                 tool.SyncInventionPockets(profile.pocketStacks);
                 tool.SetPocketCapacity(TechSlot.BasePocketCount+SkillTreeDefinition.Value(profile.skills,SkillLine.Pockets));
             }
@@ -211,7 +212,7 @@ namespace Raid
         bool SaveTransaction()
         {
             if(!CanSave)return false;
-            try { TeamSave.Save(savePath,team);return true; }
+            try { SnapshotLoosePositions(); TeamSave.Save(savePath,team);return true; }
             catch(Exception error)
             {
                 Debug.LogError("[RAID Save] "+error.Message);

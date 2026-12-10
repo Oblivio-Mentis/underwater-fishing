@@ -25,7 +25,7 @@ namespace Raid.Factory
             return -1;
         }
 
-        bool LaneBusy(int i) => laneStates[i].stage == ProcessorStage.Processing ||
+        bool LaneBusy(int i) => manualLaneUntil[i] > Time.time || laneStates[i].stage == ProcessorStage.Processing ||
             laneStates[i].stage == ProcessorStage.Transport;
         bool BankBusy(int bank) => LaneBusy(bank * 2) || LaneBusy(bank * 2 + 1);
 
@@ -53,7 +53,7 @@ namespace Raid.Factory
         {
             var world = RaidWorld.Instance;
             var team = world && world.NetworkObject && world.IsClientInitialized ? world.View : null;
-            int repaired = team == null ? 1 : team.WorkingProcessorLanes;
+            int repaired = LaneCount;
             processingSeconds = team == null ? 60 : team.ProcessingSeconds;
             busyLanes = occupiedLanes = transportLanes = 0;
             for (int i = 0; i < LaneCount; i++)
@@ -95,6 +95,7 @@ namespace Raid.Factory
 
         void AnimateLaneHardware()
         {
+            AnimateHandTransfers();
             for (int i = 0; i < LaneCount; i++)
             {
                 if (!LaneBusy(i)) continue;

@@ -7,6 +7,7 @@ namespace Raid
     [Serializable]
     public sealed class TechRig
     {
+        public long catchRevision;
         public int serial, depth=1, operatorId=-1, helperId=-1, baitId=-1;
         public string kind, mode="placed", flight="";
         public Vector3 position, anchor, destination;

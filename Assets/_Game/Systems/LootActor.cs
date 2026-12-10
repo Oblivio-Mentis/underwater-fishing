@@ -244,16 +244,13 @@ namespace Raid
 
         public bool IsCarriedBy(DiverMotor diver) => diver!=null && carrier.Value==diver.NetworkObject;
 
-        internal bool LoadInto(HarpoonTool tool,TeamProgress team,ProgressionTuning tuning,long expectedId)
+        internal bool LoadInto(HarpoonTool tool,TeamProgress team,ProgressionTuning tuning,long expectedId) => false;
+
+        internal void FinishManualDelivery()
         {
-            if(!IsVisible || !IsServerInitialized || CargoId!=expectedId || !IsCarriedBy(tool.Motor))return false;
-            var cargo=CatchItem.Salvage(CargoId,tier,scrap,electronics);
-            if(Collector!=null)cargo.caughtBy=new[]{Collector};
-            if(!team.LoadCargo(cargo,tuning))return false;
-            visible.Value=false;
-            carrier.Value=null;
-            shape.enabled=false;
-            return true;
+            visible.Value = false;
+            carrier.Value = null;
+            shape.enabled = false;
         }
 
         internal static readonly Vector3 CameraCenter=new(0,-.25f,.48f);

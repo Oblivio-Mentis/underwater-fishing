@@ -135,7 +135,15 @@ namespace Raid
                     if(IndustryStock(rig,diver,false)) return true;
                     if(rig.contents.Count==0 || !diver.TryGetComponent<HarpoonTool>(out var hands)) return false;
                     var item=rig.contents[0];
-                    bool received=hands.TakeEquipmentCatch(item);
+                    if (!item.IsSalvage)
+                        return hands.TakeEquipmentCatch(item, () =>
+                        {
+                            rig.contents.RemoveAt(0);
+                            if (SaveTransaction()) return true;
+                            rig.contents.Insert(0,item);
+                            return false;
+                        });
+                    bool received=false;
                     if(!received && item.IsSalvage)
                         foreach(var stock in LootActor.VisibleStock)
                             if(stock && stock.FromEquipmentToHands(item,diver)){received=true;break;}

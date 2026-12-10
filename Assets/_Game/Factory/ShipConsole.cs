@@ -58,6 +58,7 @@ namespace Raid
 
         void OnDisable() { Stations.Remove(this); if (displayLight) displayLight.enabled = false; }
         public bool InRange(DiverMotor diver) => diver!=null && (diver.transform.position-transform.position).sqrMagnitude<=range*range;
+        internal bool Retired => kind is ShipConsoleKind.Reservoir or ShipConsoleKind.Process or ShipConsoleKind.Feed or ShipConsoleKind.CargoControl or ShipConsoleKind.Sleep;
         public bool IsMonitor => kind==ShipConsoleKind.Depths || kind==ShipConsoleKind.Reservoir || kind==ShipConsoleKind.SkillTree;
 
         // Use the physical face collider and its actual world-space display plane. Hull props occlude the ray.
@@ -72,7 +73,7 @@ namespace Raid
         {
             if(!Physics.Raycast(ray,out var hit,4f,~0,QueryTriggerInteraction.Ignore))return null;
             var station=hit.collider.GetComponentInParent<ShipConsole>();
-            if(station==null || station.kind==ShipConsoleKind.Workshop || !station.isActiveAndEnabled || !station.InRange(player))return null;
+            if(station==null || station.Retired || station.kind==ShipConsoleKind.Workshop || !station.isActiveAndEnabled || !station.InRange(player))return null;
             if(station.dispatchButton)
                 return hit.collider==station.dispatchButton.hitFace && Vector3.Dot(ray.direction,station.screenAnchor.forward)>.12f ? station : null;
             if(!station.IsMonitor)return station;

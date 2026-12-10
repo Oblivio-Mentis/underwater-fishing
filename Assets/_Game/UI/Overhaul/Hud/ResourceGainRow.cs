@@ -28,7 +28,7 @@ namespace Raid.UI
             icon.sprite = sprite;
             food = isFood;
             loss = isLoss;
-            deltaPrefix = "  <color=#" + ColorUtility.ToHtmlStringRGB(loss ? lossColor : gainColor) + (loss ? ">−" : ">+");
+            deltaPrefix = "  <color=#" + ColorUtility.ToHtmlStringRGB(loss ? lossColor : Color.white) + (loss ? ">−" : ">+");
         }
 
         internal void Apply(int current, int amountToAnimate, float preview, float transfer)

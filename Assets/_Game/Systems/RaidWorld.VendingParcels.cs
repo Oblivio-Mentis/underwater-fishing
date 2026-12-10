@@ -61,7 +61,8 @@ namespace Raid
             }
             // Disconnected crew keep their saved pockets. Publish only a per-product total.
             foreach(var player in team.players)
-                foreach(var stack in player.pocketStacks)Count(stack.kind,stack.count);
+                foreach(var stack in player.pocketStacks)
+                    if (stack.serial == 0) Count(stack.kind,stack.count);
             foreach(var rig in team.rigs)
                 if(rig.mode!="spent")Count(rig.kind,1);
             foreach(var order in orders)Count(order.parcel.kind,1);

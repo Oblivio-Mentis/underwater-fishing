@@ -185,7 +185,7 @@ namespace Raid.UI
                 bool selected = i == tool.ActiveSlot;
                 bool carrying = selected && (heavy || salvage || carriedRig != null);
                 var stack = carrying ? default : tool.InventionInSlot(i);
-                var fish = carrying ? null : tool.FishInSlot(i);
+                bool fish = !carrying && tool.CatchIdInSlot(i) > 0;
                 Sprite item;
                 bool empty = false;
                 if ((carrying && carriedRig != null) || stack.count > 0)

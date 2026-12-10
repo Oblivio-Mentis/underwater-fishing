@@ -132,11 +132,11 @@ namespace Raid
 
         void TakeThiefBait(DefenseAttacker a,DiverMotor victim,DroppedItem bait,RaidWorld world)
         {
-            world.RemoveDrop(bait.id);
+            world.RemoveDropProjection(bait.id);
             a.oceanCatch=bait;
             a.data.stolenId=bait.id;
             a.data.stolenSpecies=bait.defenseSpecies>0
-                ?DefenseCreatureAssets.Key((DefenseSpecies)(bait.defenseSpecies-1)):bait.Fish.SpeciesId;
+                ?DefenseCreatureAssets.Key((DefenseSpecies)(bait.defenseSpecies-1)):bait.SpeciesKey;
             a.data.stolenAt=DefenseClock;
             a.data.snatchPoint=bait.position;
             victim.PresentRaidReleasePose();

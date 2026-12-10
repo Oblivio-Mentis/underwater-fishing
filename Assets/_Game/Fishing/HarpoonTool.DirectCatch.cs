@@ -1,0 +1,226 @@
+using System;
+using System.Collections.Generic;
+using FishNet.Connection;
+using FishNet.Object;
+using FishNet.Object.Synchronizing;
+using UnityEngine;
+
+namespace Raid
+{
+    public sealed partial class HarpoonTool
+    {
+        readonly SyncVar<long> heldRevision = new();
+        string pendingCatch;
+        bool sentCatchBlocked, serverCatchBlocked;
+        // A reliable reply can precede the next SyncList tick. Keep subsequent button edges on the confirmed head.
+        int replySlot, replySerial;
+        long replyId, replyRevision;
+        bool replyHeavy;
+
+
+        void UpdateCatchInputGate(bool blocked)
+        {
+            if (sentCatchBlocked == blocked) return;
+            sentCatchBlocked = blocked;
+            SetCatchInputBlocked(blocked);
+        }
+
+        [ServerRpc(RequireOwnership = true)]
+        void SetCatchInputBlocked(bool blocked) => serverCatchBlocked = blocked;
+
+        PlayerProgress CatchOwner => RaidWorld.Instance?.Team?.Player(RaidWorld.Instance.ProgressKey(Motor));
+        internal string HeavySpeciesKey => _liftedHeavy.Value.speciesKey ?? HeavySpecies?.SpeciesId;
+
+        static PocketItem ProjectCatch(CatchItem fish, FishActor template)
+        {
+            byte kind = DefenseCreatureAssets.ReadKey(fish.species, out var defeated) ? (byte)((int)defeated + 1) : (byte)0;
+            return new PocketItem { id = fish.id, species = template ? template.NetworkObject : null,
+                speciesKey = fish.species, size = fish.cargoSize, dead = fish.dead, defenseSpecies = kind };
+        }
+
+        internal void RestoreCatch(PlayerProgress profile)
+        {
+            stackedCatch.Clear();
+            _liftedHeavy.Value = default;
+            for (int i = TechSlot.FirstPocket; i < MaximumSlots; i++)
+                if (Pocket(i).id > 0) SetPocket(i, default);
+            foreach (var row in profile.carriedCatch)
+            {
+                var item = ProjectCatch(row.fish, null);
+                if (row.heavy) { _liftedHeavy.Value = item; EquipSlot(row.slot); }
+                else PushCatch(row.slot, item);
+            }
+            heldRevision.Value = profile.catchRevision;
+        }
+
+        bool ReceiveCatch(CatchItem fish, int slot, bool heavy, FishActor template, Func<bool> commit = null, bool landed = false)
+        {
+            var owner = CatchOwner;
+            if (owner == null || owner.catchRevision == long.MaxValue || slot < 0 || fish == null || !fish.IsValid || fish.IsSalvage) return false;
+            var row = new PocketCatch { slot = slot, heavy = heavy, fish = fish.Copy() };
+            bool milestone = landed && !owner.tutorialSteps.Contains("practice.landing");
+            if (milestone) owner.tutorialSteps.Add("practice.landing");
+            owner.carriedCatch.Add(row);
+            if (!RaidWorld.Instance.Team.SaveCatchMove(owner, commit ?? RaidWorld.Instance.PersistCatch,
+                () =>
+                {
+                    owner.carriedCatch.Remove(row);
+                    if (milestone) owner.tutorialSteps.Remove("practice.landing");
+                })) return false;
+            if (milestone) RaidWorld.Instance.SendTutorialProfile(Owner,owner);
+            RaidWorld.Instance.ReleaseLoadedCatchOwner(fish.id);
+            var item = ProjectCatch(fish, template);
+            if (heavy) _liftedHeavy.Value = item;
+            else PushCatch(slot, item);
+            heldRevision.Value = owner.catchRevision;
+            return true;
+        }
+
+        void RemoveCatchProjection(PocketCatch row)
+        {
+            if (row.heavy) _liftedHeavy.Value = default;
+            else PopCatch(row.slot);
+            heldRevision.Value = CatchOwner.catchRevision;
+        }
+
+        bool MoveHeldCatch(int slot, bool heavy, long id, List<CatchItem> destination, bool drop)
+        {
+            var world = RaidWorld.Instance;
+            var owner = CatchOwner;
+            var row = world.Team.HeldCatch(owner, slot, heavy);
+            if (row == null || row.fish.id != id || owner.catchRevision == long.MaxValue) return false;
+            int index = owner.carriedCatch.IndexOf(row);
+            LooseCatch loose = drop ? new LooseCatch { fish = row.fish, yaw = transform.eulerAngles.y,
+                position = world.PlaceItem(Motor), depth = world.CurrentDepth, handDropped = true } : null;
+            owner.carriedCatch.RemoveAt(index);
+            if (drop) world.Team.looseCatches.Add(loose);
+            destination?.Add(row.fish);
+            if (!world.Team.SaveCatchMove(owner, world.PersistCatch, () =>
+            {
+                owner.carriedCatch.Insert(index, row);
+                if (drop) world.Team.looseCatches.Remove(loose);
+                destination?.Remove(row.fish);
+            })) return false;
+            RemoveCatchProjection(row);
+            if (drop) world.ProjectLooseCatch(loose);
+            return true;
+        }
+
+        internal bool TakeLooseFish(LooseCatch loose)
+        {
+            bool heavy = loose.fish.cargoSize > 1 && !RaidWorld.Instance.HasSkill(Motor,SkillLine.UniversalPocket);
+            int slot = heavy ? SlotForHeavyCargo() : SavedCatchPocket(loose.fish.species, loose.fish.cargoSize);
+            if (slot < 0) return false;
+            var world = RaidWorld.Instance;
+            bool Commit()
+            {
+                int index = world.Team.looseCatches.IndexOf(loose);
+                if (index < 0) return false;
+                world.Team.looseCatches.RemoveAt(index);
+                if (world.PersistCatch()) return true;
+                world.Team.looseCatches.Insert(index, loose);
+                return false;
+            }
+            if (!ReceiveCatch(loose.fish, slot, heavy, null, Commit)) return false;
+            world.RemoveDropProjection(loose.fish.id);
+            EquipSlot(slot);
+            return true;
+        }
+
+        int SavedCatchPocket(string species, int size)
+        {
+            if (size == 1 && LocalCatchStack > 1)
+                for (int slot = TechSlot.FirstPocket; slot < SlotCount; slot++)
+                    if (CatchSpeciesInSlot(slot) == species && FishCountInSlot(slot) < LocalCatchStack) return slot;
+            return FreePocket();
+        }
+
+        TechRig SelectedNet(TeamProgress state)
+        {
+            var slot = InventionInSlot(ActiveSlot);
+            if (state == null || slot.kind != "net" || slot.serial <= 0) return null;
+            return state.rigs.Find(r => r.serial == slot.serial && r.kind == "net" && r.mode == "stored" && r.contents.Count > 0);
+        }
+
+        bool CatchSource(TeamProgress state, out long id, out int serial, out long revision, out bool salvage, bool useReply = false)
+        {
+            var net = HandsFull ? null : SelectedNet(state);
+            serial = net?.serial ?? 0;
+            revision = net?.catchRevision ?? heldRevision.Value;
+            salvage = CarriedSalvage;
+            id = salvage ? CarriedSalvage.CargoId : net != null ? net.contents[0].id : HeldCargoId;
+            if (useReply && !salvage && ActiveSlot == replySlot && serial == replySerial &&
+                HoldingHeavyCatch == replyHeavy && revision < replyRevision)
+            {
+                id = replyId;
+                revision = replyRevision;
+            }
+            return id > 0 && !Motor.HandsInRaidGrip && !HasBallLine && !HasDefenseLine && !RaidWorld.Instance.IsHoldingGosha(Motor) && !Motor.IsTrapped && !TetherActive && !AssistTarget &&
+                CarriedInvention == null && (HoldingHeavyCatch || !HookedFish);
+        }
+
+        internal bool DirectTarget(out int target, out Transform anchor, out string label)
+        {
+            target = -1; anchor = null; label = null;
+            var world = RaidWorld.Instance;
+            if (!MayHandleItems || world.View == null || !CatchSource(world.View, out _, out int serial, out _, out bool salvage, true)) return false;
+            var camera = Motor.GetComponentInChildren<Camera>();
+            if (!camera || !world.FindCatchSink(camera.transform.position, camera.transform.forward, salvage, out target, out anchor)) return false;
+            label = serial > 0 ? "Выгрузить улов" : target == 0 ? "Бросить рыбу" : salvage ? "Сдать материалы" : "Положить рыбу";
+            return true;
+        }
+
+        bool SubmitDirectCatch()
+        {
+            if (pendingCatch != null) return true;
+            if (!DirectTarget(out int target, out _, out _)) return false;
+            var world = RaidWorld.Instance;
+            CatchSource(world.View, out long id, out int serial, out long revision, out _, true);
+            pendingCatch = Guid.NewGuid().ToString("N");
+            SubmitCatchServer(ActiveSlot, id, serial, revision, target, world.View.manualCycle.cycleId, pendingCatch,
+                Motor.GetComponentInChildren<Camera>().transform.forward);
+            return true;
+        }
+
+        [ServerRpc(RequireOwnership = true)]
+        void SubmitCatchServer(int slot, long id, int serial, long revision, int target, long cycleId, string request, Vector3 aim)
+        {
+            var world = RaidWorld.Instance;
+            var owner = CatchOwner;
+            string reason = "Предмет уже перемещён";
+            long nextId = 0, nextRevision = 0;
+            bool heavy = HoldingHeavyCatch;
+            if (Owner.IsAuthenticated && !serverCatchBlocked && MayHandleItems && owner != null && slot == ActiveSlot &&
+                CatchSource(world.Team, out long selected, out int rigId, out long current, out bool salvage) &&
+                selected == id && rigId == serial && revision == current)
+            {
+                var net = serial == 0 ? null : SelectedNet(world.Team);
+                var row = net == null && !salvage ? world.Team.HeldCatch(owner, slot, HoldingHeavyCatch) : null;
+                if (!world.CanSubmitCatch(Motor, aim, ref target, salvage)) reason = "Подойдите ближе";
+                else if (salvage) reason = world.ProcessHeldSalvage(this, target, id);
+                else if (world.AcceptManualCatch(this, owner, row, net, slot, id, revision, target, cycleId, request, out reason))
+                {
+                    if (row != null) RemoveCatchProjection(row);
+                    nextId = net != null ? (net.contents.Count == 0 ? 0 : net.contents[0].id) :
+                        heavy ? 0 : CatchIdInSlot(slot);
+                    nextRevision = net?.catchRevision ?? owner.catchRevision;
+                    Motor.ConfirmInteraction();
+                }
+            }
+            CatchReply(Owner, request, reason, slot, serial, heavy, nextId, nextRevision);
+        }
+
+        [TargetRpc]
+        void CatchReply(NetworkConnection recipient, string request, string reason, int slot, int serial, bool heavy, long nextId, long revision)
+        {
+            if (request != pendingCatch) return;
+            pendingCatch = null;
+            replySlot = slot;
+            replySerial = serial;
+            replyHeavy = heavy;
+            replyId = nextId;
+            replyRevision = revision;
+            if (!string.IsNullOrEmpty(reason)) UI.UiRoot.Instance?.Toast(reason);
+        }
+    }
+}

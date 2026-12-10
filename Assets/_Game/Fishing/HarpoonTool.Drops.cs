@@ -40,13 +40,6 @@ namespace Raid
             Motor.ConfirmInteraction();
         }
 
-        bool RemoveHeavy()
-        {
-            if (_liftedHeavy.Value.id == 0) return _fish != null && _fish.MarkTransported(this);
-            _liftedHeavy.Value = default;
-            return true;
-        }
-
         public DroppedKind SelectedItem(out long id)
         {
             id = 0;
@@ -69,7 +62,7 @@ namespace Raid
 
         public bool RequestDropSelected()
         {
-            if (!IsClientInitialized || !IsOwner || !MayHandleItems || UI.UiInputGate.Blocked) return false;
+            if (!IsClientInitialized || !IsOwner || !MayHandleItems || pendingCatch != null || UI.UiInputGate.Blocked) return false;
             var kind = SelectedItem(out var id);
             if (kind == DroppedKind.None) return false;
             var invention=kind==DroppedKind.Invention ? CarriedInvention?.kind ?? InventionInSlot(ActiveSlot).kind : null;
@@ -103,14 +96,8 @@ namespace Raid
                     placed = true;
                     break;
                 case DroppedKind.Catch:
-                    var fish = HoldingHeavyCatch ? HeavySpecies : FishInSlot(ActiveSlot);
-                    if (fish == null || !world.CanRegisterDrop(id)) break;
-                    var item = new DroppedItem { id = id, kind = DroppedKind.Catch, species = fish.NetworkObject,
-                        position = at, yaw = transform.eulerAngles.y, handDropped = true };
-                    if (HoldingHeavyCatch ? !RemoveHeavy() : !EmptyPocket(ActiveSlot, false)) break;
-                    world.RegisterDrop(item);
-                    world.threats?.OfferOceanBait(Motor,id);
-                    placed = true;
+                    placed = MoveHeldCatch(ActiveSlot, HoldingHeavyCatch, id, null, true);
+                    if (placed) world.threats?.OfferOceanBait(Motor, id);
                     break;
             }
             if (placed) Motor.ConfirmInteraction();
@@ -173,16 +160,8 @@ namespace Raid
             }
             else
             {
-                var fish = item.Fish;
-                if (fish == null) return;
-                bool heavy = fish.RequiresPartner && RaidWorld.Instance?.HasSkill(Motor, SkillLine.UniversalPocket)!=true;
-                int slot=heavy?SlotForHeavyCargo():CatchPocket(fish,item.defenseSpecies);
-                if(slot<0)return;
-                world.RemoveDrop(id);
-                var carried=new PocketItem {species=item.species,id=id,defenseSpecies=item.defenseSpecies,dead=item.dead};
-                if(heavy)_liftedHeavy.Value=carried;
-                else PushCatch(slot,carried);
-                EquipSlot(slot);
+                var loose = world.Team.looseCatches.Find(drop => drop.fish.id == id);
+                if (loose == null || loose.spoiled || !TakeLooseFish(loose)) return;
             }
             Motor.ConfirmInteraction();
         }
@@ -197,10 +176,12 @@ namespace Raid
                 var state=IsServerInitialized?world.Team:world.View;
                 return state!=null && FindInventionPocket(item.invention,state.TechStackLimit(item.invention))>=0;
             }
-            return item.kind == DroppedKind.Harpoon || item.Fish != null && (item.Fish.RequiresPartner || FreePocket() >= 0);
+            return item.kind == DroppedKind.Harpoon || item.kind == DroppedKind.Catch &&
+                (item.size > 1 && !RaidWorld.Instance.HasSkill(Motor, SkillLine.UniversalPocket) ||
+                 SavedCatchPocket(item.SpeciesKey, item.size) >= 0);
         }
 
-        internal string CargoSpeciesForLoad => HoldingHeavyCatch?HeavySpecies?.SpeciesId:CatchSpeciesInSlot(FirstOccupiedPocket());
+        internal string CargoSpeciesForLoad => HoldingHeavyCatch?HeavySpeciesKey:CatchSpeciesInSlot(ActiveSlot);
 
         public bool FishLoadTarget(out FishActor fish,out long cargoId)
         {
@@ -212,7 +193,7 @@ namespace Raid
             else
             {
                 if(HookedFish)return false;
-                int slot=FirstOccupiedPocket();
+                int slot=ActiveSlot;
                 if(slot<0)return false;
                 fish=FishInSlot(slot);cargoId=CatchIdInSlot(slot);
             }
@@ -227,142 +208,27 @@ namespace Raid
         {
             if(cargoInputFrame==Time.frameCount && cargoInputTool==this)return cargoInputConsumed;
             cargoInputFrame=Time.frameCount;cargoInputTool=this;cargoInputConsumed=false;
-            if(!IsClientInitialized || !IsOwner || !MayHandleItems || UI.UiInputGate.Blocked)return false;
-            if(CarriedInvention!=null || (!HandsFull && InventionInSlot(ActiveSlot).count>0))return false;
-            if(!CargoDispatch.TryLoadAim(RaidWorld.Instance,Motor,out var direction))return false;
-            cargoInputConsumed=true;
-            _primaryConsumedUntilRelease=true;
-            DispatchCargoLoad(direction);
-            return true;
+            if(!IsClientInitialized || !IsOwner || !MayHandleItems || UI.UiInputGate.Blocked || UI.UiInputGate.MonitorLook || UI.CheatPanel.PointerActive)return false;
+            if (_fire == null || !_fire.WasPressedThisFrame()) return false;
+            cargoInputConsumed = SubmitDirectCatch();
+            if (cargoInputConsumed) _primaryConsumedUntilRelease = true;
+            return cargoInputConsumed;
         }
 
-        void DispatchCargoLoad(Vector3 direction)
-        {
-            var salvage=CarriedSalvage;
-            if(salvage!=null){LoadSelectedServer(DroppedKind.Salvage,salvage.CargoId,direction);return;}
-            if(FishLoadTarget(out _,out long id)){LoadSelectedServer(DroppedKind.Catch,id,direction);return;}
-            UI.UiRoot.Instance?.Toast("Этот предмет нельзя поместить в клеть");
-        }
-
-        internal void RequestCargoBatch(Vector3 direction)
-        {
-            if(IsClientInitialized && IsOwner && MayHandleItems)LoadAllFishServer(direction);
-        }
-
+        // Retired cage requests retain their serialized entry points for older clients.
+        internal void RequestCargoBatch(Vector3 direction) { }
+        public bool RequestLoadSelected() => false;
+        public bool RequestLoadFish() => false;
         [ServerRpc(RequireOwnership=true)]
-        void LoadAllFishServer(Vector3 direction)
-        {
-            var world=RaidWorld.Instance;
-            if(!world || !MayHandleItems || !CargoDispatch.ServerSeesOpening(world,Motor,direction))return;
-            int moved=world.LoadAllCargo(this);
-            if(moved>0)Motor.ConfirmInteraction();
-            CargoLoadRejected(Owner,moved>0?$"В клеть загружено: {moved}":"Клеть заполнена или улова в карманах нет");
-        }
-
-        internal int LoadAllFish(TeamProgress team,ProgressionTuning tuning,System.Func<bool> persist)
-        {
-            var world=RaidWorld.Instance;
-            var loaded=new System.Collections.Generic.List<(int slot,long id)>();
-            int originalCount=team.cargo.Count;
-            bool Add(int slot,FishActor fish,long id)
-            {
-                if(!fish || !team.LoadCargo(world.AttributeCatch(fish.ToCargo(id)),tuning))return false;
-                loaded.Add((slot,id));
-                return true;
-            }
-            const int carriedInHands = -1;
-            if(HoldingHeavyCatch)Add(carriedInHands,HeavySpecies,HeavyId);
-            for(int slot=TechSlot.FirstPocket;slot<SlotCount;slot++)
-            {
-                if (!Add(slot,FishInSlot(slot),CatchIdInSlot(slot))) continue;
-                foreach (var extra in stackedCatch)
-                    if (extra.slot==slot && !Add(slot,FishInSlot(slot),extra.item.id)) break;
-            }
-            if(loaded.Count==0)return 0;
-            if(!persist())
-            {
-                team.cargo.RemoveRange(originalCount,team.cargo.Count-originalCount);
-                return 0;
-            }
-            foreach(var item in loaded)
-            {
-                if(item.slot==carriedInHands)RemoveHeavy();
-                else EmptyPocket(item.slot,false);
-                world.ReleaseLoadedCatchOwner(item.id);
-            }
-            lastLoadedCatch.Value = loaded[0].id;
-            return loaded.Count;
-        }
-
-        public bool RequestLoadSelected()
-        {
-            if(!IsClientInitialized || !IsOwner || !MayHandleItems || UI.UiInputGate.Blocked ||
-               !CargoDispatch.TryLoadAim(RaidWorld.Instance,Motor,out var direction))return false;
-            DispatchCargoLoad(direction);
-            return true;
-        }
-
-        public bool RequestLoadFish()
-        {
-            var world=RaidWorld.Instance;
-            if(!IsClientInitialized || !IsOwner || UI.UiInputGate.Blocked ||
-               !FishLoadTarget(out var fish,out var id) || !CargoDispatch.TryLoadAim(world,Motor,out var direction))return false;
-            var state=world.View;
-            if(state==null || state.hoistPhase!=HoistPhase.Loading || (long)state.CargoUsed+fish.cargoSize>state.Capacity(world.progression))return false;
-            LoadSelectedServer(DroppedKind.Catch,id,direction);
-            return true;
-        }
-
+        void LoadAllFishServer(Vector3 direction) { }
         [ServerRpc(RequireOwnership=true)]
-        void LoadSelectedServer(DroppedKind kind,long id,Vector3 direction)
-        {
-            var world=RaidWorld.Instance;
-            if(world==null || !MayHandleItems || kind!=DroppedKind.Catch && kind!=DroppedKind.Salvage)
-            {CargoLoadRejected(Owner,"Предмет недоступен");return;}
-            bool owned=kind==DroppedKind.Catch
-                ?FishLoadTarget(out _,out long ownedId) && ownedId==id
-                :CarriedSalvage!=null && CarriedSalvage.CargoId==id;
-            if(!owned){CargoLoadRejected(Owner,"Предмет уже перемещён или не принадлежит вам");return;}
-            if(!CargoDispatch.ServerSeesOpening(world,Motor,direction))
-            {CargoLoadRejected(Owner,"Проём клети недоступен");return;}
-            if(world.LoadSelectedCargo(this,kind,id))Motor.ConfirmInteraction();
-            else CargoLoadRejected(Owner,"Клеть не принимает предмет: фаза, вместимость или дубликат");
-        }
-
-        [FishNet.Object.TargetRpc]
-        void CargoLoadRejected(FishNet.Connection.NetworkConnection target,string reason) => UI.UiRoot.Instance?.Toast(reason);
-
-        internal bool PlaceSelectedCatch(TeamProgress team,ProgressionTuning tuning,long id)
-        {
-            if(!FishLoadTarget(out var fish,out var carriedId) || carriedId!=id ||
-               !team.LoadCargo(RaidWorld.Instance.AttributeCatch(fish.ToCargo(id)),tuning))return false;
-            if(HoldingHeavyCatch?RemoveHeavy():EmptyPocket(FirstOccupiedPocket(),false))
-            {
-                lastLoadedCatch.Value = id;
-                return true;
-            }
-            team.cargo.RemoveAll(item=>item.id==id);
-            return false;
-        }
-
-        internal bool AcceptGoshaCatch(FishActor fish)
-        {
-            int slot=CatchPocket(fish);
-            if(!IsServerInitialized || HandsFull || slot<0 || Motor.IsHelpless || Motor.IsTrapped)return false;
-            PushCatch(slot,new PocketItem { species=fish.NetworkObject,id=fish.CargoId });
-            return true;
-        }
+        void LoadSelectedServer(DroppedKind kind,long id,Vector3 direction) { }
+        internal bool AcceptGoshaCatch(FishActor fish) => false;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        internal bool TrialLoadSelectedCatch()
-        {
-            if(!FishLoadTarget(out _,out long id) || !CargoDispatch.TryLoadAim(RaidWorld.Instance,Motor,out var direction))return false;
-            LoadSelectedServer(DroppedKind.Catch,id,direction);
-            return true;
-        }
-
+        internal bool TrialLoadSelectedCatch() => false;
         internal void StageLiftedForTrial(FishActor fish,long id) => _liftedHeavy.Value=new PocketItem{species=fish.NetworkObject,id=id};
-        internal void StagePocketForTrial(FishActor fish,long id,int slot=TechSlot.FirstPocket) => SetPocket(slot,new PocketItem {species=fish.NetworkObject,id=id});
+        internal void StagePocketForTrial(FishActor fish,long id,int slot=TechSlot.FirstPocket) => SetPocket(slot,new PocketItem{species=fish.NetworkObject,id=id});
 #endif
         bool pocketTheftShieldUsed;
         internal void RearmPocketShield() => pocketTheftShieldUsed=false;

@@ -115,7 +115,7 @@ namespace Raid
 
         public bool LaunchProcessor(int index, ProgressionTuning tuning)
         {
-            if (index < 0 || index >= WorkingProcessorLanes || processorLanes[index].fishId != 0 ||
+            if (rulesetId == CurrentRuleset || index < 0 || index >= WorkingProcessorLanes || processorLanes[index].fishId != 0 ||
                 processingBlocked || launchCooldown > 0) return false;
             while (processingQueue.Count > 0)
             {

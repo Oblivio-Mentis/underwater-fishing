@@ -10,7 +10,9 @@ namespace Raid
         public long id;
         public DroppedKind kind;
         public NetworkObject species;
-        public string invention;
+        public string invention, speciesKey;
+        public int size;
+        public string SpeciesKey => string.IsNullOrEmpty(speciesKey) ? Fish?.SpeciesId : speciesKey;
         public bool handDropped,dead,spoiled,crabCarried;
         public byte defenseSpecies;
         public int depth;
@@ -18,7 +20,7 @@ namespace Raid
         public float yaw,pitch,roll;
         public FishActor Fish => species == null ? null : species.GetComponent<FishActor>();
         public string Label => kind==DroppedKind.Invention ? TechCatalog.Find(invention)?.title ?? invention :
-            kind==DroppedKind.Harpoon ? "гарпун" : defenseSpecies>0?DefenseCreatureAssets.Name((DefenseSpecies)(defenseSpecies-1)):UI.ReelReadout.Species(Fish?.SpeciesId);
+            kind==DroppedKind.Harpoon ? "гарпун" : defenseSpecies>0?DefenseCreatureAssets.Name((DefenseSpecies)(defenseSpecies-1)):UI.ReelReadout.Species(SpeciesKey);
         public static DroppedItem Gun(long id, Vector3 position, float yaw) =>
             new DroppedItem { kind = DroppedKind.Harpoon, id = id, position = position, yaw = yaw };
         // Normal gear and catches have positive instance IDs. A packed invention retains its unique rig serial.
@@ -117,10 +119,50 @@ namespace Raid
                 item.dead=true;
                 item.roll=90;
             }
+            if (item.kind == DroppedKind.Catch)
+            {
+                if (!item.Fish || !CanRegisterDrop(item.id)) return;
+                var fish = AttributeCatch(item.Fish.ToCargo(item.id));
+                fish.dead = item.dead;
+                item.size = fish.cargoSize;
+                item.speciesKey = fish.species;
+                var loose = new LooseCatch { fish = fish, position = item.position, yaw = item.yaw,
+                    depth = item.depth, spoiled = item.spoiled, handDropped = item.handDropped };
+                team.looseCatches.Add(loose);
+                if (!SaveTransaction()) { team.looseCatches.Remove(loose); looseFishMotion.Remove(item.id); return; }
+                ReleaseLoadedCatchOwner(item.id);
+            }
             dropped.Add(item);
             TrackDeadFish(item);
         }
-        internal void RemoveDrop(long id)
+        internal bool RemoveDrop(long id)
+        {
+            var index = team.looseCatches.FindIndex(entry => entry.fish.id == id);
+            if (index >= 0)
+            {
+                var old = team.looseCatches[index];
+                team.looseCatches.RemoveAt(index);
+                if (!SaveTransaction()) { team.looseCatches.Insert(index, old); return false; }
+            }
+            RemoveDropProjection(id);
+            return true;
+        }
+
+        void SnapshotLoosePositions()
+        {
+            foreach (var loose in team.looseCatches)
+            {
+                int index = DropIndex(loose.fish.id);
+                if (index < 0) continue;
+                var item = dropped[index];
+                loose.position = item.position;
+                loose.yaw = item.yaw;
+                loose.spoiled = item.spoiled;
+                loose.fish.dead = item.dead;
+            }
+        }
+
+        internal void RemoveDropProjection(long id)
         {
             int index = DropIndex(id);
             if (index < 0)return;
@@ -133,7 +175,7 @@ namespace Raid
             int index=DropIndex(id);
             item=index<0?default:dropped[index];
             return item.id>0 && item.kind==DroppedKind.Catch && item.handDropped && !item.spoiled &&
-                !item.crabCarried && item.depth==CurrentDepth && item.Fish && !CargoDispatch.ContainsDrop(this,item.position) &&
+                !item.crabCarried && item.depth==CurrentDepth && !string.IsNullOrEmpty(item.SpeciesKey) && !CargoDispatch.ContainsDrop(this,item.position) &&
                 !(Nereid.NereidVessel.Active?.ContainsSealed(item.position)??false);
         }
 
@@ -141,13 +183,23 @@ namespace Raid
         {
             if(lost || item.depth!=CurrentDepth)
             {
+                if (!RemoveDrop(item.id))
+                {
+                    var retained = team.looseCatches.Find(row => row.fish.id == item.id);
+                    if (retained != null && DropIndex(item.id) < 0) ProjectLooseCatch(retained);
+                    return;
+                }
                 ReleaseLoadedCatchOwner(item.id);
                 ForgetDefenseLoot(item.id);
                 return;
             }
             if(!CanRegisterDrop(item.id))return;
-            item.position=position;
-            RegisterDrop(item);
+            var loose = team.looseCatches.Find(entry => entry.fish.id == item.id);
+            if (loose == null) return;
+            Vector3 previous = loose.position;
+            loose.position = position;
+            if (!SaveTransaction()) loose.position = previous;
+            ProjectLooseCatch(loose);
         }
 
         internal Vector3 PlaceItem(DiverMotor diver,float radius=.17f,float clearance=.17f)
@@ -194,7 +246,7 @@ namespace Raid
                 float distance = offset.magnitude;
                 if (distance > 3 || distance < .02f || !tool.CanPickUp(candidate)) return;
                 float along = Vector3.Dot(offset, aim);
-                float radius = candidate.Fish != null && candidate.Fish.RequiresPartner ? .62f : .39f;
+                float radius = candidate.size > 1 ? .62f : .39f;
                 float cross = (offset - aim * along).magnitude;
                 if (along <= 0 || cross > radius) return;
                 float score = cross + distance * .1f;
@@ -298,10 +350,10 @@ namespace Raid
                 }
                 else
                 {
-                    if(!item.Fish)return false;
+                    if(string.IsNullOrEmpty(item.SpeciesKey))return false;
                     if(item.defenseSpecies>0)carcass=DefenseCreatureAssets.Model((DefenseSpecies)(item.defenseSpecies-1),transform);
-                    if(!carcass)fishModel=CatchFishModel.Create(transform,item.Fish.SpeciesId,item.dead?item.id:0).GetComponent<CatchFishModel>();
-                    transform.localScale=Vector3.one*(carcass?.82f*Nereid.DefenseAtmosphereView.Stock.bodyScale:item.Fish.RequiresPartner?2f:.68f);
+                    if(!carcass)fishModel=CatchFishModel.Create(transform,item.SpeciesKey,item.dead?item.id:0).GetComponent<CatchFishModel>();
+                    transform.localScale=Vector3.one*(carcass?.82f*Nereid.DefenseAtmosphereView.Stock.bodyScale:item.size>1?2f:.68f);
                 }
                 built=true;
             }

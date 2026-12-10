@@ -19,12 +19,8 @@ namespace Raid
 
         internal void VisitCarriedCatch(Action<CatchItem> visit)
         {
-            if (HoldingHeavyCatch && CarriedFish) visit(CarriedFish.ToCargo(HeldCargoId));
-            for (int slot = TechSlot.FirstPocket; slot < SlotCount; slot++)
-                if (FishInSlot(slot) is FishActor fish && fish) visit(fish.ToCargo(CatchIdInSlot(slot)));
-            foreach (var reserve in stackedCatch)
-                if (reserve.item.species && reserve.item.species.TryGetComponent<FishActor>(out var reserveFish))
-                    visit(reserveFish.ToCargo(reserve.item.id));
+            var profile = CatchOwner;
+            if (profile != null) foreach (var row in profile.carriedCatch) visit(row.fish);
         }
 
         internal int FindCatchSlot(long id)
@@ -55,7 +51,7 @@ namespace Raid
         {
             if (fish.RequiresPartner || defenseSpecies != 0 || LocalCatchStack <= 1) return FreePocket();
             for (int slot = TechSlot.FirstPocket; slot < SlotCount; slot++)
-                if (Pocket(slot).defenseSpecies == 0 && FishInSlot(slot)?.SpeciesId == fish.SpeciesId &&
+                if (Pocket(slot).defenseSpecies == 0 && CatchSpeciesInSlot(slot) == fish.SpeciesId &&
                     FishCountInSlot(slot) < LocalCatchStack)
                     return slot;
             return FreePocket();

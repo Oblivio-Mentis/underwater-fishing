@@ -105,34 +105,7 @@ namespace Raid
         [ServerRpc(RequireOwnership = false)]
         public void RequestGoshaOrder(GoshaOrder order, NetworkConnection sender = null)
         {
-            if (sender?.FirstObject == null || order is not (GoshaOrder.Work or GoshaOrder.Materials)) return;
-            var diver = sender.FirstObject.GetComponent<DiverMotor>();
-            if (diver == null || diver.Owner != sender || !Alive(diver) || diver.IsTrapped || transitionRemaining > 0) return;
-            if (!pet.Active || team?.goshaTamed != true) { OrderReply(sender, "Сначала подружитесь с Гошей и верните его на борт"); return; }
-            if (Autonomy == 0) { OrderReply(sender, "Гоша ещё не умеет работать · откройте «Самостоятельность»"); return; }
-            if (pet.Ball == GoshaBallMode.Carried || (pet.Ball == GoshaBallMode.Flying && pet.Thrower >= 0))
-            { OrderReply(sender, "Гоша занят мячом"); return; }
-            var mode = order == GoshaOrder.Materials ? GoshaWork.Materials : DeliveryRank > 0 ? GoshaWork.Balanced : GoshaWork.Fish;
-            if (mode == GoshaWork.Materials && DeliveryRank == 0) { OrderReply(sender, "Гоша ещё не ищет материалы · «Сборщик хлама»"); return; }
-            if (work == mode && Training(pet.Mode)) { StopWork(); OrderReply(sender, "Гоша закончил работу"); gosha.Value = pet; return; }
-            float remaining = work == GoshaWork.None ? OrderRemaining() : 0;
-            if (remaining > 0) { OrderReply(sender, "Гоша отдыхает · ещё " + Mathf.CeilToInt(remaining) + " с"); return; }
-            lastOrderAt = Time.time;
-            orderDiver = diver; orderProfile = ProgressKey(diver);
-            finishing = false;
-            work = mode;
-            continuous = Autonomy > 0;
-            orderEnds = Time.time + tuning.petOrderTimeout * (continuous ? 6f : 2f);
-            caution = 0; deliverWait = pocketWait = grabWait = 0; scanAt = 0;
-            swimRoute.Reset(); hunt.Configure(HuntStats);
-            SetMode(GoshaMode.Fishing);
-            OrderReply(sender, mode switch
-            {
-                GoshaWork.Materials => "Гоша пошёл за находками",
-                GoshaWork.Balanced => "Гоша вышел на промысел",
-                _ => "Гоша отправился на охоту"
-            });
-            gosha.Value = pet;
+            if (sender?.FirstObject != null) OrderReply(sender, "Гоша отдыхает");
         }
 
         void StopWork()

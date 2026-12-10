@@ -66,7 +66,7 @@ namespace Raid
             {reason="Для установки мало места";return false;}
             foreach(var other in state.rigs)
             {
-                if(other.serial==movingSerial || other.depth!=CurrentDepth || other.mode is "carried" or "spent" or "dropped")continue;
+                if(other.serial==movingSerial || other.depth!=CurrentDepth || other.mode is "carried" or "spent" or "dropped" or "stored")continue;
                 var spacing=new Vector2(bounds.extents.x,bounds.extents.z).magnitude+Footprint(other.kind);
                 var offset=other.position-point;
                 if(Mathf.Abs(offset.y)<bounds.size.y+Footprint(other.kind) &&
@@ -75,7 +75,7 @@ namespace Raid
             }
             if(kind=="vacuum" && !state.CanPlaceVacuum(movingSerial,out reason))return false;
             if(movingSerial==0 && kind!="vacuum" &&
-               state.rigs.FindAll(r=>r.kind==kind && r.mode is not ("dropped" or "spent")).Count>=
+               state.rigs.FindAll(r=>r.kind==kind && r.mode is not ("dropped" or "spent" or "stored")).Count>=
                TechRig.TotalLimit(state,TechCatalog.Find(kind)))
             {reason="Достигнут лимит установок экипажа";return false;}
             reason=null;

@@ -109,7 +109,7 @@ namespace Raid
             ResetKrakenBreath();
             ResetCrabs();
             ResetFishRoute();
-            message.Value="Depth 1: catch fish and deliver cargo";
+            message.Value="Доставьте улов к пасти или к переработчику";
             saveFailed=false;
             incompatibleStartup=false;
             cycleClockRunning=false;
@@ -134,6 +134,8 @@ namespace Raid
             if (startupCampaign != null) team = startupCampaign.Progress;
             else team = LoadImplicitCampaign(out restarted);
             if (team == null) return;
+            dropped.Clear();
+            foreach (var loose in team.looseCatches) ProjectLooseCatch(loose);
             ResetAirlock();
             StartSeabedSalvage();
             bool seeded=StartWorld();
@@ -190,6 +192,7 @@ namespace Raid
         }
         public override void OnStartClient()
         {
+            shownCatchReceipt = 0;
             StartSeabedSalvage();
             WatchSeabedRecords();
             depth.OnChange += OnSeabedDepthChanged;
@@ -267,8 +270,6 @@ namespace Raid
                     seabed.RequestCollect(contact);
                 else if(CanUseTerminal)
                 { ToggleTerminal(); }
-                else if(Vector3.Distance(localDiver.transform.position,CargoLoadingPosition)<tuning.interactionRange)
-                    Command(WorldAction.LoadCargo,0);
                 else Command(WorldAction.Collect,0);
             }
         }
@@ -293,26 +294,8 @@ namespace Raid
             TickTech(Time.fixedDeltaTime);
             TickKrakenBreath(Time.fixedDeltaTime);
             TickGosha();
-            if (!team.manualCycle.CanClose) TickRouteClock();
             TickCoastSalvage();
             TickSeabedSalvageRespawn();
-            AbsorbCageDrops();
-            var beforeHoist=team.Treasury;
-            var previousHoist=team.hoistPhase;
-            if (team.HasTeamLine(SkillLine.HoistAuto) && team.CargoUsed >= team.Capacity(progression))
-                team.BeginHoist(progression);
-            int priorDeliveries = team.deliveredIds.Count;
-            var salvageYield=team.TickHoist(Time.fixedDeltaTime,progression);
-            if (team.deliveredIds.Count > priorDeliveries) CreditTutorialHoist(priorDeliveries);
-            if(previousHoist!=team.hoistPhase)
-            {
-                if(team.hoistPhase==HoistPhase.Returning && team.cargo.Count>0)
-                    message.Value=$"Клеть возвращает остаток груза: {team.cargo.Count} шт.";
-                Publish();
-                Save();
-            }
-            if(!salvageYield.IsEmpty)
-                SendProcessingReceipt(salvageYield,beforeHoist,team.Treasury,fromSalvage:true);
             if(transitionRemaining>0)
             {
                 transitionRemaining-=Time.fixedDeltaTime;
@@ -375,7 +358,7 @@ namespace Raid
         {
             if(sender==null || sender.FirstObject==null || team==null || !Enum.IsDefined(typeof(WorldAction),action)) return;
             if(transitionRemaining>0) { Respond(sender,requestId,false,"travel"); return; }
-            if (action is WorldAction.Feed or WorldAction.FeedAll or WorldAction.SendFeedingDraft or WorldAction.StopFeeding)
+            if (action is not (WorldAction.Collect or WorldAction.DiveOne or WorldAction.DiveTwo))
             {
                 Respond(sender, requestId, false, "unavailable");
                 return;
@@ -391,84 +374,22 @@ namespace Raid
                 else Respond(sender,requestId,false,"range");
                 return;
             }
-            bool cargo=action==WorldAction.LoadCargo || action==WorldAction.Hoist;
-            if((action==WorldAction.ProcessAll || action==WorldAction.StopProcessing) && ShipConsole.Stations.Count==0)
-            {Respond(sender,requestId,false,"unavailable");return;}
-            Vector3 target=cargo?CargoLoadingPosition:tuning.terminalPosition;
-            bool factory=Nereid.NereidVessel.Active!=null;
-            if(factory && (action==WorldAction.LoadCargo || action==WorldAction.ProcessAll))
-            {Respond(sender,requestId,false,"unavailable");return;}
-            bool stationCommand=!cargo && ShipConsole.Stations.Count>0;
-            if(!cargo && !diver.IsInside) { Respond(sender,requestId,false,"onboard"); return; }
-            var switchKind=DispatchControl(action);
-            // A legacy hoist or the button on the submerged cage has no interior plunger to animate.
-            if(action==WorldAction.Hoist && (!factory || CargoDispatch.CanUse(diver))) switchKind=null;
-            if(switchKind.HasValue)
-            {
-                // Reliable click and its target travel together. Look/turn updates arrive on another tick.
-                if(!hasContact || !ShipConsole.CanPressAt(diver,switchKind.Value,pointedAt))
-                {Respond(sender,requestId,false,"range");return;}
-            }
-            else if(!(factory && action==WorldAction.Hoist) && (stationCommand?!ShipConsole.CanUse(diver,action):Vector3.Distance(diver.transform.position,target)>tuning.interactionRange))
-            { Respond(sender,requestId,false,"range"); return; }
-            bool dispatch=action is WorldAction.SendFish or WorldAction.SendProcessingDraft;
-            CatchDestination? dispatchDestination = action == WorldAction.SendProcessingDraft ? CatchDestination.Process : null;
-            if((!team.shipOnboardingReleased || FirstPractice) && action is (WorldAction.DiveOne or WorldAction.DiveTwo))
-            {Respond(sender,requestId,false,"onboarding");return;}
-            if(HasFishDispatch && action is (WorldAction.DiveOne or WorldAction.DiveTwo))
-            {Respond(sender,requestId,false,"route_busy");return;}
-            if (FirstAllocation(team) && action is (WorldAction.Process or WorldAction.HoldFish or
-                WorldAction.ProcessAll or WorldAction.SendFish or WorldAction.StopProcessing))
-            { Respond(sender,requestId,false,"onboarding"); return; }
-            if(dispatch && (!factory || id==0 || !dispatchDestination.HasValue || id!=PersonalQuote(dispatchDestination.Value,TutorialPlayer(sender),team)))
-            {Respond(sender,requestId,false,"changed");return;}
-            if(action==WorldAction.ProcessAll && id!=FishRouteQuote.Compute(team.tank,Mathf.Max(1,progression.foodRequired+(team.highestDepth-1)*progression.foodPerDepth)))
-            {Respond(sender,requestId,false,"changed");return;}
-            if(action==WorldAction.Hoist && team.cargo.Count>0 && team.HoistFishCount(progression)==0)
-            {
-                if(!team.HasHoistSalvage){Respond(sender,requestId,false,"reservoir_full");return;}
-                if(!team.CanCreditCargo()){Respond(sender,requestId,false,"resource_full");return;}
-            }
-            bool success=false;
-            switch(action)
-            {
-                case WorldAction.DiveOne: case WorldAction.DiveTwo:
-                    if(threats && threats.WaveActive){Respond(sender,requestId,false,"defense");return;}
-                    int chosen=action==WorldAction.DiveOne?1:2;
-                    if(chosen==CurrentDepth || !team.CanVisitDepth(chosen) || !AllInside() || team.hoistPhase!=HoistPhase.Loading || team.cargo.Count>0) break;
-                    publishedDepth.Value=0; pendingDepth=chosen; transitionRemaining=tuning.transitionSeconds; message.Value="Changing depth…"; success=true; break;
-                case WorldAction.Process: success=factory?ChoosePlayerFish(sender,id,CatchDestination.Process):DispatchSingleFish(id,CatchDestination.Process); break;
-                case WorldAction.HoldFish: success=ChoosePlayerFish(sender,id,CatchDestination.Hold);break;
-                case WorldAction.SendFish:
-                case WorldAction.SendProcessingDraft:
-                    success=DispatchPlayerDraft(dispatchDestination.Value,sender);break;
-                case WorldAction.ProcessAll: success=BeginFishRoute(false); break;
-                case WorldAction.StopProcessing: success=StopFishRoute(false,id); break;
-                case WorldAction.LoadCargo:
-                    var tool=diver.GetComponent<HarpoonTool>();
-                    if(tool==null || team.hoistPhase!=HoistPhase.Loading)break;
-                    var salvage=tool.CarriedSalvage;
-                    success=salvage!=null ? salvage.LoadInto(tool,team,progression,salvage.CargoId)
-                        : tool.UnloadCatches(team,progression);
-                    break;
-                case WorldAction.Hoist: success=team.BeginHoist(progression); break;
-            }
-            if(success)
-            {
-                diver.ConfirmInteraction();
-                if(action == WorldAction.SendProcessingDraft) LearnTutorial(diver,"practice.process");
-                if(action == WorldAction.Hoist) LearnCargoAction(diver,"practice.dispatch");
-                if(switchKind.HasValue) ShowDispatchPress(switchKind.Value,sender.ClientId);
-                Publish();
-                if (!dispatch && action is not (WorldAction.Process or WorldAction.HoldFish or
-                    WorldAction.ProcessAll or WorldAction.StopProcessing))
-                    Save();
-            }
-            else if(!factory && action==WorldAction.Process &&
-                team.tank.Exists(item=>item.id==id && CanRoute(item,CatchDestination.Process)))
-            {Respond(sender,requestId,false,"resource_full");return;}
-            else message.Value="Action unavailable: distance, team inside, resources, capacity or phase";
-            Respond(sender,requestId,success,success?"ok":"unavailable");
+            if (!diver.IsInside || (ShipConsole.Stations.Count > 0 ? !ShipConsole.CanUse(diver,action) :
+                Vector3.Distance(diver.transform.position,tuning.terminalPosition) > tuning.interactionRange))
+            { Respond(sender, requestId, false, "range"); return; }
+            if (!team.shipOnboardingReleased || FirstPractice)
+            { Respond(sender, requestId, false, "onboarding"); return; }
+            int chosen = action == WorldAction.DiveOne ? 1 : 2;
+            if (chosen == CurrentDepth || !team.CanVisitDepth(chosen) || !AllInside() || threats && threats.WaveActive)
+            { Respond(sender, requestId, false, "unavailable"); return; }
+            publishedDepth.Value = 0;
+            pendingDepth = chosen;
+            transitionRemaining = tuning.transitionSeconds;
+            message.Value = "Changing depth…";
+            diver.ConfirmInteraction();
+            Publish();
+            Save();
+            Respond(sender, requestId, true, "ok");
         }
         [ObserversRpc]
         private void ShowDispatchPress(ShipConsoleKind kind,int operatorId)
@@ -480,46 +401,9 @@ namespace Raid
                     station.GetComponent<Nereid.NereidDispatchButton>()?.Press(null);
         }
         [TargetRpc] private void Respond(NetworkConnection target,int requestId,bool success,string reason) { CommandResponded?.Invoke(requestId,success,reason); }
-        // A catch lying inside the recovery cage is part of the cage manifest: the count, the hoist
-        // and the tank must agree with every fish the crew sees in the basket.
-        private void AbsorbCageDrops()
-        {
-            if(team==null || team.hoistPhase!=HoistPhase.Loading) return;
-            for(int i=dropped.Count-1;i>=0;i--)
-            {
-                var item=dropped[i];
-                if(item.handDropped || item.spoiled || item.crabCarried || item.depth!=CurrentDepth || item.kind!=DroppedKind.Catch || item.Fish==null) continue;
-                if(!CargoDispatch.ContainsDrop(this,item.position)) continue;
-                if(!team.LoadCargo(AttributeCatch(item.Fish.ToCargo(item.id)),progression)) continue;
-                RemoveDrop(item.id);
-                Publish();
-                Save();
-            }
-        }
-        internal void ReleaseLoadedCatchOwner(long id)=>catchOwners.Remove(id);
-        internal int LoadAllCargo(HarpoonTool tool)
-        {
-            if(!IsServerInitialized || transitionRemaining>0 || team.hoistPhase!=HoistPhase.Loading)return 0;
-            int moved=tool.LoadAllFish(team,progression,SaveTransaction);
-            if(moved>0){ LearnCargoAction(tool.GetComponent<DiverMotor>(),"practice.cage"); Publish(); }
-            return moved;
-        }
-
-        internal bool LoadSelectedCargo(HarpoonTool tool,DroppedKind kind,long id)
-        {
-            if(!IsServerInitialized || transitionRemaining>0 || team.hoistPhase!=HoistPhase.Loading)return false;
-            if(kind==DroppedKind.Catch)
-            {
-                if(!tool.PlaceSelectedCatch(team,progression,id))return false;
-                catchOwners.Remove(id);
-                LearnCargoAction(tool.GetComponent<DiverMotor>(),"practice.cage");
-            }
-            else if(kind!=DroppedKind.Salvage || tool.CarriedSalvage?.LoadInto(tool,team,progression,id)!=true)
-                return false;
-            Publish();
-            Save();
-            return true;
-        }
+        internal void ReleaseLoadedCatchOwner(long id) => catchOwners.Remove(id);
+        internal int LoadAllCargo(HarpoonTool tool) => 0;
+        internal bool LoadSelectedCargo(HarpoonTool tool,DroppedKind kind,long id) => false;
         private bool AllInside() { foreach(var diver in DiverMotor.ServerDivers) if(!diver.IsInside) return false; return true; }
         private void CompleteTravel()
         {
@@ -545,7 +429,7 @@ namespace Raid
             foreach(var loot in FindObjectsByType<LootActor>()) loot.SetDepth(pendingDepth);
             if(threats!=null) threats.SetDepth(pendingDepth);
             publishedDepth.Value=depth.Value;
-            if(!saveFailed) message.Value="Depth "+depth.Value+": catch fish and deliver cargo";
+            if(!saveFailed) message.Value="Глубина " + depth.Value + " · доставьте улов к пасти или к переработчику";
         }
         private void Publish(int lostFish = 0)
         {
@@ -586,7 +470,7 @@ namespace Raid
         private void Save()
         {
             if(!CanSave) return;
-            try { TeamSave.Save(savePath,team); }
+            try { SnapshotLoosePositions(); TeamSave.Save(savePath,team); }
             catch(Exception e) { message.Value="Не удалось записать сохранение."; Debug.LogError("[RAID Save] "+e.Message); }
         }
         private void OnDestroy()
@@ -603,16 +487,9 @@ namespace Raid
             GUILayout.Label("DEPTH "+depth.Value);
             GUILayout.Label(message.Value);
             GUILayout.Label("B "+view.biomass+" · Chitin "+view.chitin+" · Scrap "+view.scrap+" · Electronics "+view.electronics);
-            GUILayout.Label("Lifetime "+view.lifetimeCatch+" · Tank "+view.tank.Count+" · Food "+view.offering+" · Hunger "+view.hungerRemaining.ToString("F0")+"s");
-            GUILayout.Label("Cargo "+view.CargoUsed+"/"+view.Capacity(progression)+" · "+view.hoistPhase+" "+view.hoistRemaining.ToString("F0"));
-            bool nearCargo=Vector3.Distance(localDiver.transform.position,CargoLoadingPosition)<tuning.interactionRange;
-            bool nearTerminal=CanUseTerminal;
-            if(nearCargo && Cursor.lockState!=CursorLockMode.Locked)
-            {
-                if(GUILayout.Button("Load carried catch [E]")) Command(WorldAction.LoadCargo,0);
-                if(GUILayout.Button("Start hoist")) Command(WorldAction.Hoist,0);
-            }
-            if(nearTerminal) GUILayout.Label("[E] Reservoir terminal · Esc opens cursor");
+            GUILayout.Label("Кормление " + view.manualCycle.fedFish + "/" + view.manualCycle.requiredFish);
+            bool nearTerminal = CanUseTerminal;
+            if(nearTerminal) GUILayout.Label("[E] Навигация");
             if(nearTerminal && showTerminal)
             {
                 GUI.enabled=CurrentDepth!=1;
@@ -621,14 +498,6 @@ namespace Raid
                 if(GUILayout.Button("Depth 2 · Chitin / Electronics · dangerous predator")) Command(WorldAction.DiveTwo,0);
                 GUI.enabled=true;
                 if(!view.CanVisitDepth(2)) GUILayout.Label("Depth 2 requires Hull I");
-                for(int i=0;i<Mathf.Min(view.tank.Count,8);i++)
-                {
-                    var fish=view.tank[i]; GUILayout.BeginHorizontal(); GUILayout.Label("Catch #"+fish.id+" ("+fish.biomass+"B / "+fish.offering+" food)");
-                    if(GUILayout.Button("Process")) Command(WorldAction.Process,fish.id);
-                    GUI.enabled=true;
-                    if(GUILayout.Button("Feed")) Command(WorldAction.Feed,fish.id);
-                    GUILayout.EndHorizontal();
-                }
             }
             GUILayout.EndArea();
         }

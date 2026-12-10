@@ -110,7 +110,7 @@ namespace Raid
         {
             if(!RigRequest(diver))return;
             var r=team.rigs.Find(x=>x.serial==serial);
-            if(r==null || r.depth!=CurrentDepth || r.mode=="dropped" ||
+            if(r==null || r.depth!=CurrentDepth || r.mode is "dropped" or "stored" ||
                 r.kind!="basket" && team.TechRank(r.kind,"unlock")==0)return;
             int who=diver.OwnerId;
             bool carried=r.Carrying(who), bound=carried || r.baitId==who || r.operatorId==who || r.helperId==who;
@@ -202,7 +202,7 @@ namespace Raid
             for(int i=team.rigs.Count-1;i>=0;i--)
             {
                 var r=team.rigs[i];
-                if(r.mode=="dropped" || r.kind!="basket" && team.TechRank(r.kind,"unlock")==0)continue;
+                if(r.mode is "dropped" or "stored" || r.kind!="basket" && team.TechRank(r.kind,"unlock")==0)continue;
                 var carrier=TechDiver(r.operatorId);
                 var helper=TechDiver(r.helperId);
                 if(r.baitId>=0 && !TechDiver(r.baitId)){r.baitId=-1;if(r.mode=="armed")r.mode="placed";}
@@ -245,7 +245,6 @@ namespace Raid
                 }
                 TickActiveRig(r,dt);
                 TickIndustrialRig(r,dt);
-                TickV6EquipmentDelivery(r,dt);
                 if(r.mode=="spent")team.rigs.RemoveAt(i);
             }
             SendChargeMotion();

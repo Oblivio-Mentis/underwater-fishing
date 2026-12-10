@@ -157,53 +157,6 @@ namespace Raid
                 team.tank.Where(f => f.processingOperator == player.key && team.processingQueue.Contains(f.id)).Select(f => f.id).ToArray());
         }
 
-        bool ChoosePlayerFish(NetworkConnection owner,long id,CatchDestination route)
-        {
-            var player=TutorialPlayer(owner);
-            var fish=team.tank.Find(f => f.id == id);
-            if (player == null || fish == null || fish.IsSalvage || !CanRoute(fish,route) || fish.dispatchCommitted &&
-                !(fish.processingOperator == player.key && team.processingQueue.Contains(id))) return false;
-            var prior=player.reservoirDraft ?? new List<long>();
-            bool removing=route==CatchDestination.Hold;
-            if (prior.Contains(id) == !removing && !fish.dispatchCommitted) return false;
-            var plan=new List<long>(prior);
-            if (removing) plan.Remove(id);
-            else if (!plan.Contains(id)) plan.Add(id);
-            var restoreQueue=fish.dispatchCommitted ? team.DispatchRollback() : null;
-            if (fish.dispatchCommitted) team.RemoveWaitingAssignment(fish);
-            bool saved = player.SaveDraft(plan,SaveTransaction,restoreQueue);
-            if (saved) SendReservoirDraft(owner,player);
-            return saved;
-        }
-
-        bool DispatchPlayerDraft(CatchDestination route, NetworkConnection owner)
-        {
-            var player = TutorialPlayer(owner);
-            if (player == null) return false;
-            var batch = PersonalBatch(player,team);
-            bool training = FirstAllocation(team);
-            if (training && (!CanAllocateFirst(player) || !team.tutorialStockReady || route != CatchDestination.Process ||
-                batch.Count != 1 || !trainingChoices.TryGetValue(owner.ClientId, out long chosen) || batch[0].id != chosen))
-                return false;
-            // Commit the receipt and fish together. A lost reply or restart cannot spend
-            // this learner's allowance twice.
-            if (training) player.tutorialSteps.Add("practice.process");
-            bool committed = false;
-            try { committed = player.SaveDraft(new List<long>(), () => CommitFishDispatch(route,batch,player.key)); }
-            finally { if (training && !committed) player.tutorialSteps.Remove("practice.process"); }
-            if (committed)
-            {
-                if (training)
-                {
-                    trainingChoices.Remove(owner.ClientId);
-                    SendTutorialProfile(owner,player);
-                    ShowFirstProcessing(owner);
-                }
-                SendReservoirDraft(owner,player);
-            }
-            return committed;
-        }
-
         bool DispatchSingleFish(long id, CatchDestination destination)
         {
             var item = team.tank.Find(f => f.id == id);
@@ -221,7 +174,7 @@ namespace Raid
 
         bool CommitFishDispatch(CatchDestination destination, List<CatchItem> batch,string operatorKey=null)
         {
-            if (destination != CatchDestination.Process || batch.Count == 0 ||
+            if (team.rulesetId == TeamProgress.CurrentRuleset || destination != CatchDestination.Process || batch.Count == 0 ||
                 batch.Exists(item => item.dispatchCommitted || !CanRoute(item,destination))) return false;
             var rollback = team.DispatchRollback();
             foreach (var item in batch)
@@ -375,36 +328,12 @@ namespace Raid
         internal void SetFishQuantity(string species, int previous, int requested, Vector3 contact, int requestId, int expectedRevision,
             FishNet.Connection.NetworkConnection sender=null)
         {
-            if(sender?.FirstObject==null || team==null)return;
-            if(transitionRemaining>0){Respond(sender,requestId,false,"travel");return;}
-            var diver=sender.FirstObject.GetComponent<DiverMotor>();
-            if(!diver || diver.IsHelpless){Respond(sender,requestId,false,"helpless");return;}
-            if(!diver.IsInside || !ShipConsole.CanPressAt(diver,ShipConsoleKind.Reservoir,contact))
-            {Respond(sender,requestId,false,"range");return;}
-            if(commandTimes.TryGetValue(sender.ClientId,out float last) && Time.unscaledTime-last<.15f)
-            {Respond(sender,requestId,false,"cooldown");return;}
-            commandTimes[sender.ClientId]=Time.unscaledTime;
-            var player = TutorialPlayer(sender);
-            bool training = FirstAllocation(team);
-            if (training && !CanAllocateFirst(player))
-            { Respond(sender, requestId, false, "onboarding"); return; }
-            System.Predicate<CatchItem> allowed = training ? fish => CanTrainWith(fish,sender.ClientId) : null;
-            if (!team.TryPlanForPlayer(player,species,previous,requested,expectedRevision,SaveTransaction,out string reason,allowed))
-            { Respond(sender, requestId, false, reason); return; }
-            if (training)
-            {
-                if (player.reservoirDraft.Count == 0) trainingChoices.Remove(sender.ClientId);
-                else trainingChoices[sender.ClientId] = player.reservoirDraft[0];
-            }
-            SendReservoirDraft(sender,player);
-            LearnTutorial(diver, "practice.reservoir");
-            diver.ConfirmInteraction();
-            Publish();
-            Respond(sender,requestId,true,"ok");
+            if (sender != null) Respond(sender, requestId, false, "unavailable");
         }
 
         bool ChooseFishRoute(long id,CatchDestination destination)
         {
+            if (team.rulesetId == TeamProgress.CurrentRuleset) return false;
             var item=team.tank.Find(item=>item.id==id);
             if(item==null || !AvailableForPlanning(item) || item.destination==destination || !CanRoute(item,destination))return false;
             var rollback = team.DispatchRollback();

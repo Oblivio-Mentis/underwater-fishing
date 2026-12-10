@@ -101,7 +101,9 @@ namespace Raid
             if(!IsServerInitialized || !template || HandsFull)return false;
             int slot=FreePocket();
             if(slot<0)return false;
-            SetPocket(slot,new PocketItem{species=template.NetworkObject,id=id,defenseSpecies=(byte)((int)kind+1)});
+            var fish = RaidWorld.Instance.AttributeCatch(template.ToCargo(id));
+            fish.dead = true;
+            if (!ReceiveCatch(fish, slot, false, template)) return false;
             Motor.ConfirmInteraction();
             return true;
         }

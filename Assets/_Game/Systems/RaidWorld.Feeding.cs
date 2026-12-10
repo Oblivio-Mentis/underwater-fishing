@@ -43,7 +43,15 @@ namespace Raid
             }
             foreach (var connection in ServerManager.Clients.Values)
                 if (TryCampaignDiver(connection, out var diver) && diver.TryGetComponent<HarpoonTool>(out var tool))
+                {
                     tool.VisitCarriedCatch(Add);
+                    var profile = team.Player(ProgressKey(diver));
+                    if (profile?.pocketStacks == null) continue;
+                    foreach (var slot in profile.pocketStacks)
+                        if (slot.kind == "net" && slot.serial > 0 &&
+                            team.rigs.Find(r => r.serial == slot.serial && r.kind == "net" && r.mode == "stored") is TechRig net)
+                            foreach (var fish in net.contents) Add(fish);
+                }
             foreach (var rig in team.rigs)
             {
                 if (rig.kind is not ("net" or "vacuum") || rig.depth != CurrentDepth || rig.mode is "stored" or "spent" ||
@@ -51,10 +59,14 @@ namespace Raid
                 if (rig.mode == "dropped" && !MarineSpawn.WithinExpedition(rig.position)) continue;
                 foreach (var fish in rig.contents) Add(fish);
             }
-            foreach (var item in dropped)
-                if (item.kind == DroppedKind.Catch && !item.spoiled && !item.crabCarried &&
-                    item.depth == CurrentDepth && item.Fish && MarineSpawn.WithinExpedition(item.position))
-                    Add(item.Fish.ToCargo(item.id));
+            foreach (var loose in team.looseCatches)
+            {
+                int index = DropIndex(loose.fish.id);
+                if (index < 0) continue;
+                var drop = dropped[index];
+                if (!drop.spoiled && !drop.crabCarried && drop.depth == CurrentDepth && MarineSpawn.WithinExpedition(drop.position))
+                    Add(loose.fish);
+            }
             return foodIds.Count;
         }
 
@@ -116,7 +128,7 @@ namespace Raid
             }
             nextCyclePending = null;
             nextCycleSaveRetry = 0;
-            message.Value = expired.satisfied ? "????? ???? ???????" : "?????? ???. ???? ?????????? ???????.";
+            message.Value = expired.satisfied ? "Начался новый цикл кормления" : "Кракен зол. Цель кормления обновлена.";
             Publish();
         }
 
@@ -136,9 +148,9 @@ namespace Raid
         {
             if (sender?.IsAuthenticated != true || sender.FirstObject == null || team == null) return;
             var cycle = team.manualCycle;
-            ReplyFeedingDebug(sender, $"???? {cycle.cycleId} ? {cycle.remainingSeconds:F1} ? ? ??????? {cycle.quotaTier}\n" +
-                $"?????? {cycle.crewSizeAtStart} ? ?????????? {cycle.fedFish}/{cycle.requiredFish} ? " +
-                $"???????????? {cycle.processedFishThisCycle} ? ???????? {CountAvailableCatch()}");
+            ReplyFeedingDebug(sender, $"Цикл {cycle.cycleId} · {cycle.remainingSeconds:F1} с · уровень {cycle.quotaTier}\n" +
+                $"Экипаж {cycle.crewSizeAtStart} · скормлено {cycle.fedFish}/{cycle.requiredFish} · " +
+                $"переработано {cycle.processedFishThisCycle} · доступно {CountAvailableCatch()}");
         }
 
         [TargetRpc]

@@ -68,7 +68,7 @@ namespace Raid
             Func<bool> persist, out string reason, Predicate<CatchItem> tutorialChoice = null)
         {
             reason = "changed";
-            if (player == null || revision != player.draftRevision || string.IsNullOrEmpty(species) ||
+            if (rulesetId == CurrentRuleset || player == null || revision != player.draftRevision || string.IsNullOrEmpty(species) ||
                 tutorialChoice != null && requested > 1) return false;
             var old = player.reservoirDraft ?? new List<long>();
             var available = tank.Where(f => !f.IsSalvage && f.species == species && (tutorialChoice == null || tutorialChoice(f)) && (!f.dispatchCommitted ||

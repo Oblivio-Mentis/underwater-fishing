@@ -128,7 +128,7 @@ namespace Raid
         public static bool IsAvailable(SkillId id, IReadOnlyCollection<SkillId> owned)
         {
             var node = Get(id);
-            if (node == null || owned == null || !string.IsNullOrEmpty(node.Definition.blocker) || owned.Contains(id)) return false;
+            if (node == null || owned == null || node.Line is SkillLine.ProcessingSpeed or SkillLine.ProcessorRepair || !string.IsNullOrEmpty(node.Definition.blocker) || owned.Contains(id)) return false;
             foreach (var requirement in node.Requirements)
                 if (!owned.Contains(requirement)) return false;
             return true;

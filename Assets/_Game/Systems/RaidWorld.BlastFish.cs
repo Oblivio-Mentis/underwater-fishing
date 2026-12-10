@@ -46,7 +46,7 @@ namespace Raid
             for(int i=0;i<dropped.Count;i++)
             {
                 var item=dropped[i];
-                if(item.kind!=DroppedKind.Catch || item.spoiled || item.crabCarried || item.depth!=CurrentDepth || !item.Fish ||
+                if(item.kind!=DroppedKind.Catch || item.spoiled || item.crabCarried || item.depth!=CurrentDepth || string.IsNullOrEmpty(item.SpeciesKey) ||
                     Vector3.Distance(item.position,origin)>radius || !ClearGearPath(origin,item.position))continue;
                 StartFishDrift(ref item,origin,radius);
                 dropped[i]=item;
@@ -84,7 +84,7 @@ namespace Raid
                     if(diver && !diver.IsDead && (diver.transform.position-motion.Position).sqrMagnitude<CorpseNoticeDistance*CorpseNoticeDistance)
                     {nearby=true;break;}
                 motion.Away=nearby?0:motion.Away+dt;
-                if(motion.Away>=CorpseCleanUpDelay)
+                if(!item.handDropped && item.depth == CurrentDepth && motion.Away>=CorpseCleanUpDelay)
                 {
                     RemoveDrop(item.id);
                     continue;

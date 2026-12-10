@@ -65,8 +65,9 @@ namespace Raid
         bool FinishNet(TechRig r)
         {
             var a=RigUser(r.operatorId);var b=RigUser(r.helperId);
-            if (!a || !b || !netSweeps.TryGetValue(r.serial,out var sweep) || !sweep.stretched ||
+            if (r.catchRevision == long.MaxValue || !a || !b || !netSweeps.TryGetValue(r.serial,out var sweep) || !sweep.stretched ||
                 Vector3.Distance(a.transform.position,b.transform.position)>Fishery.netCloseDistance) return false;
+            int before = r.contents.Count;
             foreach (var fish in FishActor.ServerSchool)
             {
                 if (r.contents.Count >= GearSlots(r)) break;
@@ -81,6 +82,7 @@ namespace Raid
                 var item=fish.HarvestRig(false);
                 if (item!=null) r.contents.Add(item);
             }
+            if (r.contents.Count != before) r.catchRevision++;
             DropNet(r);AnnounceRigPulse(r.position,2);return true;
         }
 
@@ -88,7 +90,7 @@ namespace Raid
         {
             if (r.mode=="working" && GearFeature(r,"compact"))
             {
-                if (r.contents.Count>=GearSlots(r)) return;
+                if (r.catchRevision == long.MaxValue || r.contents.Count>=GearSlots(r)) return;
                 r.timer+=dt;
                 if (r.timer<GearPeriod(r))return;
                 r.timer=0;
@@ -98,7 +100,7 @@ namespace Raid
                     if (!f || !f.CanHarvestRig(false) || (f.transform.position-r.position).sqrMagnitude>radiusSquared ||
                         !ClearGearPath(r.position,f.transform.position))continue;
                     var item=f.HarvestRig(false);
-                    if(item!=null)r.contents.Add(item);
+                    if(item!=null){ r.contents.Add(item); r.catchRevision++; }
                     break;
                 }
                 return;

@@ -259,6 +259,7 @@ namespace Raid.UI
         }
         public void ShowPage(UiPage value)
         {
+            if (value == UiPage.Cargo) return;
             pauseExit?.Dismiss();
             if(menu.exitDialog && menu.exitDialog.Visible)menu.exitDialog.DismissForNavigation();
             if(Page==UiPage.Terminal&&value!=UiPage.Terminal)terminal.Close();
@@ -670,33 +671,11 @@ namespace Raid.UI
             }
             aimedPad=Nereid.AirlockPad.Aimed(player,cam,out var pointerHit);
             PointerHit=pointerHit;
-            CargoButton=Page==UiPage.None?CargoDispatch.Aimed(player,cam):null;
-            if(CargoButton)
+            if (allowed && Page == UiPage.None && tool && tool.DirectTarget(out _,out _,out _))
             {
-                UiInputGate.PointerReserved=true;
-                bool ready=Context.View?.cargo.Count>0 && !CommandPending;
-                ClearCargoHold();
-                if (clicked && allowed && ready) Send(WorldAction.Hoist);
-                return clicked || released;
-            }
-            if(Page==UiPage.None && tool)
-            {
-                bool beginLoad=clicked && held && allowed && tool.FishLoadTarget(out _,out _) &&
-                    CargoDispatch.TryLoadAim(Context.World,player,out cargoLoadDirection);
-                if(beginLoad || cargoLoadHeld)
-                {
-                    bool opening=allowed && Context.View?.hoistPhase==HoistPhase.Loading &&
-                        CargoDispatch.ServerSeesOpening(Context.World,player,cargoLoadDirection);
-                    if(released && opening && !cargoHoldSent)tool.RequestLoadSelected();
-                    WatchCargoHold(clicked,released,held,opening,()=>tool.RequestCargoBatch(cargoLoadDirection));
-                    UiInputGate.PointerReserved=true;
-                    return clicked || released;
-                }
-            }
-            if(clicked && allowed && Page==UiPage.None && tool && tool.ConsumeCargoPrimaryInput())
-            {
-                UiInputGate.PointerReserved=true;
-                return true;
+                bool submitted = tool.ConsumeCargoPrimaryInput();
+                UiInputGate.PointerReserved = true;
+                return clicked || submitted;
             }
             if(Page==UiPage.None && allowed && station==null && aimedPad==null &&
                Context.World?.PointAtCatchOutlet(player,cam,clicked)==true)
@@ -771,11 +750,7 @@ namespace Raid.UI
                 case UiInteraction.Terminal:
                     if(ShipConsole.Stations.Count==0)UseConsole(null);
                     break;
-                case UiInteraction.Cargo:
-                    if(Nereid.NereidVessel.Active!=null)break;
-                    if(Context.View.hoistPhase!=HoistPhase.Loading)Toast(UiText.CargoLocked);
-                    else if(Context.HasCargo && Context.View.CargoUsed+Context.CarriedSize<=Context.View.Capacity(Context.Tuning))Send(WorldAction.LoadCargo);
-                    ShowPage(UiPage.Cargo);break;
+                case UiInteraction.Cargo: break;
                 case UiInteraction.PetGosha: Context.World.RequestGosha(GoshaAction.Pet);break;
                 case UiInteraction.PickUpBall: Context.World.RequestGosha(GoshaAction.PickUp);break;
                 case UiInteraction.DroppedItem: Context.Harpoon.RequestPickup(Context.AimedDrop.id);break;
@@ -785,6 +760,7 @@ namespace Raid.UI
         }
         public void UseConsole(ShipConsole station)
         {
+            if (station && station.kind is not (ShipConsoleKind.Depths or ShipConsoleKind.SkillTree)) return;
             if(!Context.Connected || Context.Player.IsHelpless || confirmAction!=null)return;
             if(station?.IsMonitor!=true && (CommandPending || Context.World.TravelRemaining>0))return;
             if(station?.kind==ShipConsoleKind.SkillTree)
@@ -802,36 +778,11 @@ namespace Raid.UI
             }
             if(station!=null&&!station.InRange(Context.Player)){Toast(UiText.NeedTerminal,true);return;}
             if(station==null&&ShipConsole.Stations.Count>0)return;
-            if(station!=null && !station.IsMonitor)
-            {
-                if (station.kind==ShipConsoleKind.Sleep && Context.View?.gamePhase!=GameCyclePhase.Night) return;
-                station.dispatchButton?.Press(Context.Player);
-                if(station.kind==ShipConsoleKind.Sleep)
-                    Context.World.RequestSleep();
-                else if(station.kind==ShipConsoleKind.CargoControl)
-                    Send(WorldAction.Hoist);
-                else ToggleFishRoute(station.kind==ShipConsoleKind.Feed);
-                return;
-            }
             Context.SelectedConsole=station;
-            terminal.SelectTab(station?.kind==ShipConsoleKind.Depths?"depths":"catch");
+            terminal.SelectTab("depths");
             ShowPage(UiPage.Terminal);
         }
-        void ToggleFishRoute(bool feeding)
-        {
-            if (Context.View == null) return;
-            var action = UiText.FishSwitchAction(Context, feeding, out string label);
-            if (!action.HasValue) { Toast(label); return; }
-            if (action == WorldAction.StopFeeding || action == WorldAction.StopProcessing)
-            {
-                var route = feeding ? Context.World.FeedingRoute : Context.World.ProcessingRoute;
-                Send(action.Value, route.sequence);
-                return;
-            }
-            long quote = Context.World.SelectionQuote(feeding ? CatchDestination.Feed : CatchDestination.Process);
-            if (quote != 0) Send(action.Value, quote);
-            else Toast(UiText.QuoteChanged);
-        }
+
         public void Send(WorldAction action,long id=0)
         {
             if(BeginCommand(action,id))Context.World.RequestCommand(action,id,pendingRequestId);
