@@ -236,7 +236,7 @@ namespace Raid
             }
             if (perk?.IsUnlock == true && giftSlot >= 0 && giftSlot < player.pocketStacks.Length &&
                 player.pocketStacks[giftSlot].kind == perk.item && player.pocketStacks[giftSlot].count > 0)
-                PresentIssuedRackParcel(diver, perk.item);
+                LaunchRackParcel(diver, perk.item, alreadyIssued:true);
             Publish();
             SendProfile(sender,player);
             diver.ConfirmInteraction();

@@ -199,6 +199,25 @@ namespace Raid.Nereid
             CameraImpulse?.Anticipate(mouth.position, burpDelay);
         }
 
+        internal void HoldSurplusMeal(float seconds)
+        {
+            if (!ready && !TryBind()) return;
+            // Delay the existing fullness reaction until the last fish of this volley.
+            burpAt = -1;
+            pendingSequence = int.MinValue;
+            PlaySwallow();
+            creature?.PrepareBurp(seconds);
+        }
+
+        internal void SpitSurplusMeal(int count)
+        {
+            if (!ready && !TryBind()) return;
+            foodRequired = Mathf.Max(1, foodRequired);
+            foodPeak = foodRequired + count;
+            pendingSequence = BurpCount + 1;
+            Burp();
+        }
+
         void Swallow(int count)
         {
             SwallowedFishObserved+=count;

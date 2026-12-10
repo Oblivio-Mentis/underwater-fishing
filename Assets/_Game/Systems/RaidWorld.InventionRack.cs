@@ -174,14 +174,18 @@ namespace Raid
                 !NearInventionRack(diver) || !HitRack(new Ray(diver.transform.position+Vector3.up*.6f,direction),out var product) ||
                 product==null || product.id!=kind)
             {InventoryReceipt(diver,profile,false,"Наведитесь на товар за стеклом");return;}
-            bool ok = FindStoragePocket(diver.GetComponent<HarpoonTool>(),profile,kind,out int slot,out var reason) &&
-                team.TakeTechFromRack(profile,kind,slot-FirstCargoSlot,SaveTransaction,out reason);
-            if (ok)
+            if (!FindStoragePocket(diver.GetComponent<HarpoonTool>(), profile, kind, out int slot, out var reason) ||
+                !team.CanTakeTechFromRack(profile, kind, slot - FirstCargoSlot, out reason))
             {
-                PresentIssuedRackParcel(diver, kind);
-                Publish();
+                InventoryReceipt(diver, profile, false, reason);
+                return;
             }
-            InventoryReceipt(diver,profile,ok,reason);
+            if (RackAvailability(diver, team, product) != VendorAction.Ready)
+            {
+                InventoryReceipt(diver, profile, false, "Дождитесь выдачи товара");
+                return;
+            }
+            LaunchRackParcel(diver, kind);
         }
         internal void EquipRackItem(DiverMotor diver,int slot)
         {

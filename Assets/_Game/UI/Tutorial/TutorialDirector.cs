@@ -147,27 +147,27 @@ namespace Raid.UI
             if (ui.Page == UiPage.SkillTree) return ShopHint();
             var cycle = Ctx.View.manualCycle;
             var instruments = ui.hud.instruments;
-            if ((Player.IsInside || InLock) && !Done(TutorialMilestones.Exit) && !Done("manual.oxygenIntro"))
-                return InstrumentHint("manual.oxygenIntro", "Следите за запасом кислорода под водой. Возвращайтесь в шлюз, пока шкала не опустела.",
+            if (!Player.IsInside && !InLock && Done(TutorialMilestones.Exit) &&
+                (!Done(TutorialMilestones.Return) || World.LocalProgress.tutorialSteps.Contains("guide.replay")) && !Done("manual.oxygenAtSea"))
+                return InstrumentHint("manual.oxygenAtSea", "Следите за запасом кислорода под водой. Возвращайтесь в шлюз, пока шкала не опустела.",
                     instruments.oxygenValue.rectTransform.parent, 5f);
             bool feeding = cycle.started && ShowTourFeeding;
             if (feeding && !Done("manual.feedingIntro"))
-                return InstrumentHint("manual.feedingIntro", "До конца таймера накормите кракена. Бросайте рыбу ему в пасть, иначе в воде станет опаснее.",
-                    instruments.minimum.transform, 5f);
+                return InstrumentHint("manual.feedingIntro", "Успейте покормить кракена",
+                    instruments.minimum.transform, 2f);
             if (feeding && !Done("manual.feedingQuota"))
             {
                 int remaining = Mathf.Max(0, cycle.requiredFish - cycle.fedFish);
-                string need = remaining == 0 ? "Кракен уже сыт." : remaining == 1
-                    ? "Поймайте одну рыбу для кракена." : "Поймайте " + TechRig.NetCatchCount(remaining) + " для кракена.";
-                return InstrumentHint("manual.feedingQuota", need + " Рядом с осьминогом — сколько рыб уже скормлено и сколько нужно.",
-                    instruments.foodReserve.transform, 6f, instruments.foodIcon.rectTransform);
+                string need = remaining == 0 ? "Кракен сыт" : remaining == 1
+                    ? "Скормите кракену одну рыбу" : "Скормите кракену " + TechRig.NetCatchCount(remaining);
+                return InstrumentHint("manual.feedingQuota", need, instruments.foodIcon.transform, 2f, instruments.foodReserve.rectTransform);
             }
             if (feeding && (cycle.lastQuotaMissed || cycle.krakenAngry))
             {
                 string alert = "manual.missed." + cycle.lastCompletedCycleId;
                 if (!Done(alert)) return Note(alert, cycle.lastQuotaPartiallyFed
                     ? "Вы не докормили кракена. В воде стало опаснее."
-                    : "Вы не покормили кракена. В воде стало опаснее.", true, 5f);
+                    : "Вы не покормили кракена. В воде стало опаснее.", true, 3f);
             }
             var fight = PracticeFightHint();
             if (fight.Id != null) return fight;

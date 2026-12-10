@@ -142,9 +142,13 @@ namespace Raid
         public static int Rank(IReadOnlyList<SkillId> owned, SkillLine line)
         {
             if (owned == null || !Data.Lines.TryGetValue(line, out var definition) || !string.IsNullOrEmpty(definition.blocker)) return 0;
-            var purchase = WireId(line,1);
-            foreach (var id in owned) if (id == purchase) return 1;
-            return 0;
+            int highest = 0, first = (int)WireId(line, 0);
+            foreach (var id in owned)
+            {
+                int rank = (int)id - first;
+                if (rank > highest && rank <= definition.MaxRank) highest = rank;
+            }
+            return highest;
         }
 
         public static float Amount(IReadOnlyList<SkillId> owned, SkillLine line)
@@ -186,7 +190,7 @@ namespace Raid
             foreach (var node in document.nodes)
             {
                 if (!unique.Add(node.key) || !Enum.TryParse(node.line, out SkillLine line) || !Enum.IsDefined(typeof(SkillLine),line) ||
-                    node.values?.Length != 1 || node.prices == null || node.rankDescriptions == null ||
+                    (node.values == null || node.values.Length != (string.IsNullOrEmpty(node.blocker) && node.unit != "ability" ? 3 : 1)) || node.prices == null || node.rankDescriptions == null ||
                     node.secondary == null || node.requires == null ||
                     node.MaxRank >= IdStride || node.prices.Length != node.MaxRank || node.rankDescriptions.Length != node.MaxRank ||
                     node.prices.Any(price => !price.IsValid || price.IsEmpty && string.IsNullOrEmpty(node.blocker)) ||
@@ -209,12 +213,16 @@ namespace Raid
                     if (!catalog.Keys.TryGetValue(key, out var parent) || parent.branch != node.branch || parent.team != node.team ||
                         string.IsNullOrEmpty(node.blocker) && !string.IsNullOrEmpty(parent.blocker))
                         throw new InvalidOperationException($"Invalid prerequisite {key} for {node.key}.");
-                    prerequisites.Add(WireId(parent.Line, parent.MaxRank));
+                    prerequisites.Add(WireId(parent.Line, 1));
                 }
-                var id = WireId(node.Line,1);
-                var purchase = new SkillNode(node,1,id,prerequisites.ToArray());
-                catalog.Purchases.Add(id,purchase);
-                purchases.Add(purchase);
+                for (int rank = 1; rank <= node.MaxRank; rank++)
+                {
+                    var id = WireId(node.Line, rank);
+                    var required = rank == 1 ? prerequisites.ToArray() : new[] { WireId(node.Line, rank - 1) };
+                    var purchase = new SkillNode(node, rank, id, required);
+                    catalog.Purchases.Add(id, purchase);
+                    purchases.Add(purchase);
+                }
             }
 
             var available = new HashSet<SkillId>();

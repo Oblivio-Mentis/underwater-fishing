@@ -16,7 +16,7 @@ MonoBehaviour:
     firstHold: 2.5
     reaction: 3
     secondHold: 1.5
-    exhaust: 2
+    exhaust: 3
     redWarning: 0.5
     failureNotice: 6
     transition: 0.35

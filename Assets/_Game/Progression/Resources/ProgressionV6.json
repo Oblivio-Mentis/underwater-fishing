@@ -95,12 +95,26 @@
       "gate": "",
       "unit": "bonus",
       "values": [
-        20
+        20,
+        30,
+        40
       ],
       "secondary": [],
       "prices": [
         {
           "biomass": 2,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 4,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 6,
           "chitin": 0,
           "scrap": 0,
           "electronics": 0
@@ -110,7 +124,9 @@
       "upgrade": "",
       "provisional": false,
       "rankDescriptions": [
-        "Смотка быстрее на 20%"
+        "Смотка быстрее на 20%",
+        "Смотка быстрее на 30%",
+        "Смотка быстрее на 40%"
       ]
     },
     {
@@ -126,7 +142,9 @@
       "gate": "",
       "unit": "reduction",
       "values": [
-        20
+        20,
+        30,
+        40
       ],
       "secondary": [],
       "prices": [
@@ -135,13 +153,27 @@
           "chitin": 1,
           "scrap": 0,
           "electronics": 0
+        },
+        {
+          "biomass": 8,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 12,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
         }
       ],
       "item": "",
       "upgrade": "",
       "provisional": false,
       "rankDescriptions": [
-        "Рост натяжения при смотке ниже на 20%"
+        "Рост натяжения при смотке ниже на 20%",
+        "Рост натяжения при смотке ниже на 30%",
+        "Рост натяжения при смотке ниже на 40%"
       ]
     },
     {
@@ -155,12 +187,26 @@
       "gate": "",
       "unit": "bonus",
       "values": [
-        20
+        20,
+        30,
+        40
       ],
       "secondary": [],
       "prices": [
         {
           "biomass": 4,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 8,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 12,
           "chitin": 0,
           "scrap": 0,
           "electronics": 0
@@ -170,7 +216,9 @@
       "upgrade": "",
       "provisional": false,
       "rankDescriptions": [
-        "Допустимая нагрузка на трос выше на 20%"
+        "Допустимая нагрузка на трос выше на 20%",
+        "Допустимая нагрузка на трос выше на 30%",
+        "Допустимая нагрузка на трос выше на 40%"
       ]
     },
     {
@@ -186,7 +234,9 @@
       "gate": "",
       "unit": "reduction",
       "values": [
-        25
+        25,
+        35,
+        45
       ],
       "secondary": [],
       "prices": [
@@ -195,13 +245,27 @@
           "chitin": 1,
           "scrap": 0,
           "electronics": 0
+        },
+        {
+          "biomass": 8,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 12,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
         }
       ],
       "item": "",
       "upgrade": "",
       "provisional": false,
       "rankDescriptions": [
-        "Смещение от рывков меньше на 25%"
+        "Смещение от рывков меньше на 25%",
+        "Смещение от рывков меньше на 35%",
+        "Смещение от рывков меньше на 45%"
       ]
     },
     {
@@ -218,9 +282,13 @@
       "gate": "",
       "unit": "seconds",
       "values": [
-        60
+        60,
+        45,
+        30
       ],
       "secondary": [
+        48,
+        48,
         48
       ],
       "prices": [
@@ -229,13 +297,27 @@
           "chitin": 2,
           "scrap": 1,
           "electronics": 0
+        },
+        {
+          "biomass": 16,
+          "chitin": 4,
+          "scrap": 2,
+          "electronics": 0
+        },
+        {
+          "biomass": 24,
+          "chitin": 6,
+          "scrap": 3,
+          "electronics": 0
         }
       ],
       "item": "",
       "upgrade": "",
       "provisional": true,
       "rankDescriptions": [
-        "Сбрасывает натяжение до 48%, перезарядка 60 с"
+        "Сбрасывает натяжение до 48%, перезарядка 60 с",
+        "Сбрасывает натяжение до 48%, перезарядка 45 с",
+        "Сбрасывает натяжение до 48%, перезарядка 30 с"
       ]
     },
     {
@@ -249,12 +331,26 @@
       "gate": "",
       "unit": "bonus",
       "values": [
-        25
+        25,
+        35,
+        45
       ],
       "secondary": [],
       "prices": [
         {
           "biomass": 4,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 8,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 12,
           "chitin": 0,
           "scrap": 0,
           "electronics": 0
@@ -264,7 +360,9 @@
       "upgrade": "",
       "provisional": false,
       "rankDescriptions": [
-        "Рыба устаёт на 25% быстрее"
+        "Рыба устаёт на 25% быстрее",
+        "Рыба устаёт на 35% быстрее",
+        "Рыба устаёт на 45% быстрее"
       ]
     },
     {
@@ -280,7 +378,9 @@
       "gate": "",
       "unit": "bonus",
       "values": [
-        25
+        25,
+        35,
+        45
       ],
       "secondary": [],
       "prices": [
@@ -289,13 +389,27 @@
           "chitin": 0,
           "scrap": 1,
           "electronics": 0
+        },
+        {
+          "biomass": 12,
+          "chitin": 0,
+          "scrap": 2,
+          "electronics": 0
+        },
+        {
+          "biomass": 18,
+          "chitin": 0,
+          "scrap": 3,
+          "electronics": 0
         }
       ],
       "item": "",
       "upgrade": "",
       "provisional": false,
       "rankDescriptions": [
-        "Дальность гарпуна больше на 25%"
+        "Дальность гарпуна больше на 25%",
+        "Дальность гарпуна больше на 35%",
+        "Дальность гарпуна больше на 45%"
       ]
     },
     {
@@ -311,7 +425,9 @@
       "gate": "",
       "unit": "reduction",
       "values": [
-        20
+        20,
+        30,
+        40
       ],
       "secondary": [],
       "prices": [
@@ -320,13 +436,27 @@
           "chitin": 1,
           "scrap": 0,
           "electronics": 0
+        },
+        {
+          "biomass": 12,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
         }
       ],
       "item": "",
       "upgrade": "",
       "provisional": true,
       "rankDescriptions": [
-        "Нагрузка от сопротивления рыбы ниже на 20%"
+        "Нагрузка от сопротивления рыбы ниже на 20%",
+        "Нагрузка от сопротивления рыбы ниже на 30%",
+        "Нагрузка от сопротивления рыбы ниже на 40%"
       ]
     },
     {
@@ -370,12 +500,26 @@
       "gate": "",
       "unit": "bonus",
       "values": [
-        25
+        25,
+        35,
+        45
       ],
       "secondary": [],
       "prices": [
         {
           "biomass": 2,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 4,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 6,
           "chitin": 0,
           "scrap": 0,
           "electronics": 0
@@ -385,7 +529,9 @@
       "upgrade": "",
       "provisional": false,
       "rankDescriptions": [
-        "Запас кислорода больше на 25%"
+        "Запас кислорода больше на 25%",
+        "Запас кислорода больше на 35%",
+        "Запас кислорода больше на 45%"
       ]
     },
     {
@@ -431,7 +577,9 @@
       "gate": "",
       "unit": "percent",
       "values": [
-        10
+        10,
+        15,
+        20
       ],
       "secondary": [],
       "prices": [
@@ -440,13 +588,27 @@
           "chitin": 1,
           "scrap": 0,
           "electronics": 0
+        },
+        {
+          "biomass": 12,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
         }
       ],
       "item": "",
       "upgrade": "",
       "provisional": false,
       "rankDescriptions": [
-        "Гарпунная поимка восстанавливает 10% запаса кислорода"
+        "Гарпунная поимка восстанавливает 10% запаса кислорода",
+        "Гарпунная поимка восстанавливает 15% запаса кислорода",
+        "Гарпунная поимка восстанавливает 20% запаса кислорода"
       ]
     },
     {
@@ -490,7 +652,9 @@
       "gate": "",
       "unit": "reduction",
       "values": [
-        20
+        20,
+        30,
+        40
       ],
       "secondary": [],
       "prices": [
@@ -499,13 +663,27 @@
           "chitin": 1,
           "scrap": 0,
           "electronics": 0
+        },
+        {
+          "biomass": 8,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 12,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
         }
       ],
       "item": "",
       "upgrade": "",
       "provisional": false,
       "rankDescriptions": [
-        "Потеря кислорода от атак меньше на 20%"
+        "Потеря кислорода от атак меньше на 20%",
+        "Потеря кислорода от атак меньше на 30%",
+        "Потеря кислорода от атак меньше на 40%"
       ]
     },
     {
@@ -521,9 +699,13 @@
       "gate": "",
       "unit": "seconds",
       "values": [
-        6
+        6,
+        9,
+        12
       ],
       "secondary": [
+        48,
+        48,
         48
       ],
       "prices": [
@@ -532,13 +714,27 @@
           "chitin": 1,
           "scrap": 0,
           "electronics": 1
+        },
+        {
+          "biomass": 16,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 2
+        },
+        {
+          "biomass": 24,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 3
         }
       ],
       "item": "",
       "upgrade": "",
       "provisional": true,
       "rankDescriptions": [
-        "При HP ≤15% маскирует на 6 с и снижает риск потери рыбы на 48%"
+        "При HP ≤15% маскирует на 6 с и снижает риск потери рыбы на 48%",
+        "При HP ≤15% маскирует на 9 с и снижает риск потери рыбы на 48%",
+        "При HP ≤15% маскирует на 12 с и снижает риск потери рыбы на 48%"
       ]
     },
     {
@@ -552,12 +748,26 @@
       "gate": "",
       "unit": "count",
       "values": [
-        1
+        1,
+        2,
+        3
       ],
       "secondary": [],
       "prices": [
         {
           "biomass": 4,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 8,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 12,
           "chitin": 0,
           "scrap": 0,
           "electronics": 0
@@ -567,7 +777,9 @@
       "upgrade": "",
       "provisional": false,
       "rankDescriptions": [
-        "Один дополнительный карман"
+        "Один дополнительный карман",
+        "Дополнительные карманы: 2",
+        "Дополнительные карманы: 3"
       ]
     },
     {
@@ -612,7 +824,9 @@
       "gate": "",
       "unit": "metres",
       "values": [
-        6
+        6,
+        9,
+        12
       ],
       "secondary": [],
       "prices": [
@@ -621,13 +835,27 @@
           "chitin": 0,
           "scrap": 0,
           "electronics": 1
+        },
+        {
+          "biomass": 12,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 2
+        },
+        {
+          "biomass": 18,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 3
         }
       ],
       "item": "",
       "upgrade": "",
       "provisional": true,
       "rankDescriptions": [
-        "Сканирует рыбу до 14 м, показывает ресурсы, число гарпунов и ставит метку экипажу"
+        "Сканирует рыбу до 14 м, показывает ресурсы, число гарпунов и ставит метку экипажу",
+        "Сканирует рыбу до 17 м, показывает ресурсы, число гарпунов и ставит метку экипажу",
+        "Сканирует рыбу до 20 м, показывает ресурсы, число гарпунов и ставит метку экипажу"
       ]
     },
     {
@@ -643,7 +871,9 @@
       "gate": "",
       "unit": "percent",
       "values": [
-        12
+        12,
+        18,
+        24
       ],
       "secondary": [],
       "prices": [
@@ -652,13 +882,27 @@
           "chitin": 1,
           "scrap": 0,
           "electronics": 0
+        },
+        {
+          "biomass": 12,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
         }
       ],
       "item": "",
       "upgrade": "",
       "provisional": true,
       "rankDescriptions": [
-        "Скорость выше на 20% при запасе кислорода до 12%"
+        "Скорость выше на 20% при запасе кислорода до 12%",
+        "Скорость выше на 20% при запасе кислорода до 18%",
+        "Скорость выше на 20% при запасе кислорода до 24%"
       ]
     },
     {
@@ -672,7 +916,9 @@
       "gate": "",
       "unit": "reduction",
       "values": [
-        20
+        20,
+        30,
+        40
       ],
       "secondary": [],
       "prices": [
@@ -681,13 +927,27 @@
           "chitin": 1,
           "scrap": 0,
           "electronics": 0
+        },
+        {
+          "biomass": 8,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 12,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
         }
       ],
       "item": "",
       "upgrade": "",
       "provisional": false,
       "rankDescriptions": [
-        "Урон здоровью от монстров меньше на 20%"
+        "Урон здоровью от монстров меньше на 20%",
+        "Урон здоровью от монстров меньше на 30%",
+        "Урон здоровью от монстров меньше на 40%"
       ]
     },
     {
@@ -703,7 +963,9 @@
       "gate": "",
       "unit": "count",
       "values": [
-        2
+        2,
+        3,
+        4
       ],
       "secondary": [],
       "prices": [
@@ -712,13 +974,27 @@
           "chitin": 1,
           "scrap": 0,
           "electronics": 0
+        },
+        {
+          "biomass": 12,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 18,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
         }
       ],
       "item": "",
       "upgrade": "",
       "provisional": false,
       "rankDescriptions": [
-        "До трёх обычных рыб одного вида в кармане"
+        "До трёх обычных рыб одного вида в кармане",
+        "До 4 обычных рыб одного вида в кармане",
+        "До 5 обычных рыб одного вида в кармане"
       ]
     },
     {
@@ -732,7 +1008,9 @@
       "gate": "",
       "unit": "metres",
       "values": [
-        6
+        6,
+        9,
+        12
       ],
       "secondary": [],
       "prices": [
@@ -741,13 +1019,27 @@
           "chitin": 0,
           "scrap": 1,
           "electronics": 0
+        },
+        {
+          "biomass": 8,
+          "chitin": 0,
+          "scrap": 2,
+          "electronics": 0
+        },
+        {
+          "biomass": 12,
+          "chitin": 0,
+          "scrap": 3,
+          "electronics": 0
         }
       ],
       "item": "",
       "upgrade": "",
       "provisional": false,
       "rankDescriptions": [
-        "Дальность фонаря больше на 6 м"
+        "Дальность фонаря больше на 6 м",
+        "Дальность фонаря больше на 9 м",
+        "Дальность фонаря больше на 12 м"
       ]
     },
     {
@@ -761,7 +1053,9 @@
       "gate": "",
       "unit": "metres",
       "values": [
-        4
+        4,
+        6,
+        8
       ],
       "secondary": [],
       "prices": [
@@ -770,13 +1064,27 @@
           "chitin": 0,
           "scrap": 1,
           "electronics": 0
+        },
+        {
+          "biomass": 8,
+          "chitin": 0,
+          "scrap": 2,
+          "electronics": 0
+        },
+        {
+          "biomass": 12,
+          "chitin": 0,
+          "scrap": 3,
+          "electronics": 0
         }
       ],
       "item": "",
       "upgrade": "",
       "provisional": false,
       "rankDescriptions": [
-        "Радиус дальнего края светового пятна больше на 4 м"
+        "Радиус дальнего края светового пятна больше на 4 м",
+        "Радиус дальнего края светового пятна больше на 6 м",
+        "Радиус дальнего края светового пятна больше на 8 м"
       ]
     },
     {
@@ -790,12 +1098,26 @@
       "gate": "",
       "unit": "bonus",
       "values": [
-        20
+        20,
+        30,
+        40
       ],
       "secondary": [],
       "prices": [
         {
           "biomass": 2,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 4,
+          "chitin": 0,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 6,
           "chitin": 0,
           "scrap": 0,
           "electronics": 0
@@ -805,7 +1127,9 @@
       "upgrade": "",
       "provisional": false,
       "rankDescriptions": [
-        "Скорость плавания выше на 20%"
+        "Скорость плавания выше на 20%",
+        "Скорость плавания выше на 30%",
+        "Скорость плавания выше на 40%"
       ]
     },
     {
@@ -821,7 +1145,9 @@
       "gate": "",
       "unit": "reduction",
       "values": [
-        25
+        25,
+        35,
+        45
       ],
       "secondary": [],
       "prices": [
@@ -830,13 +1156,27 @@
           "chitin": 1,
           "scrap": 0,
           "electronics": 0
+        },
+        {
+          "biomass": 8,
+          "chitin": 2,
+          "scrap": 0,
+          "electronics": 0
+        },
+        {
+          "biomass": 12,
+          "chitin": 3,
+          "scrap": 0,
+          "electronics": 0
         }
       ],
       "item": "",
       "upgrade": "",
       "provisional": false,
       "rankDescriptions": [
-        "Штраф к скорости с грузом меньше на 25%"
+        "Штраф к скорости с грузом меньше на 25%",
+        "Штраф к скорости с грузом меньше на 35%",
+        "Штраф к скорости с грузом меньше на 45%"
       ]
     },
     {
@@ -852,7 +1192,9 @@
       "gate": "",
       "unit": "metres",
       "values": [
-        2
+        2,
+        3,
+        4
       ],
       "secondary": [],
       "prices": [
@@ -861,13 +1203,27 @@
           "chitin": 0,
           "scrap": 1,
           "electronics": 1
+        },
+        {
+          "biomass": 12,
+          "chitin": 0,
+          "scrap": 2,
+          "electronics": 2
+        },
+        {
+          "biomass": 18,
+          "chitin": 0,
+          "scrap": 3,
+          "electronics": 3
         }
       ],
       "item": "",
       "upgrade": "",
       "provisional": false,
       "rankDescriptions": [
-        "Подтягивает выпавшие предметы в радиусе 2 м"
+        "Подтягивает выпавшие предметы в радиусе 2 м",
+        "Подтягивает выпавшие предметы в радиусе 3 м",
+        "Подтягивает выпавшие предметы в радиусе 4 м"
       ]
     },
     {

@@ -46,10 +46,10 @@ namespace Raid
             if (!string.IsNullOrEmpty(node.Perk.blocker)) return node.Perk.blocker;
             int rank = TechRank(item.id, node.id);
             if (rank >= node.Perk.MaxRank) return "Приобретено";
-            var id = SkillTreeDefinition.Id(node.Perk.Line, 1);
+            var id = SkillTreeDefinition.Id(node.Perk.Line, rank + 1);
             if (SkillTreeDefinition.IsAvailable(id, teamSkills)) return null;
             return "Требуется: " + string.Join(", ", node.Perk.Inputs
-                .Select(SkillTreeDefinition.Find).Where(parent => TeamRank(parent.Line) < parent.MaxRank)
+                .Select(SkillTreeDefinition.Find).Where(parent => TeamRank(parent.Line) == 0)
                 .Select(parent => parent.title));
         }
 
@@ -60,9 +60,9 @@ namespace Raid
         {
             var node = TechCatalog.Find(item)?.Upgrade(upgrade);
             if (node == null) { reason = "Неизвестный чертёж"; return false; }
-            if (expectedRank != 0 || TechRank(item, upgrade) != 0)
+            if (expectedRank < 0 || expectedRank >= node.Perk.MaxRank || TechRank(item, upgrade) != expectedRank)
             { reason = "Покупка недоступна. Обновите выбор"; return false; }
-            return CommitPerk(null, SkillTreeDefinition.Get(SkillTreeDefinition.Id(node.Perk.Line, 1)),
+            return CommitPerk(null, SkillTreeDefinition.Get(SkillTreeDefinition.Id(node.Perk.Line, expectedRank + 1)),
                 revision, 0, null, persist, out reason);
         }
 

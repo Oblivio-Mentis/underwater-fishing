@@ -39,14 +39,15 @@ namespace Raid.UI
                 phase == FishLessonStage.None && !fish.RequiresPartner && tool.LineTension >= LineTensionArc.Caution;
             if (yellow) return ArcHint("fish.lesson.yellow", "Отпустите {primary}", reel ? reel.tensionArc : null,
                 (LineTensionArc.Caution + LineTensionArc.Danger) * .5f);
-            if ((phase is FishLessonStage.None or FishLessonStage.StaminaFocus) &&
+            if ((phase is FishLessonStage.None or FishLessonStage.StaminaFocus ||
+                phase == FishLessonStage.Reeling && VisibleId == "manual.stamina") &&
                 (!fish.RequiresPartner || fish.HookCount >= 2) && !Done("manual.stamina") &&
-                reel && reel.ShowsStamina(fish) && eye && fish.Stamina > 0)
+                reel && reel.ShowsStamina(fish) && eye && (fish.Stamina > 0 || VisibleId == "manual.stamina"))
             {
                 var point = eye.WorldToViewportPoint(fish.transform.position);
                 if (point.z > eye.nearClipPlane && point.x is >= 0 and <= 1 && point.y is >= 0 and <= 1)
                     return ArcHint("manual.stamina", "Удерживайте {primary} — силы рыбы снижаются",
-                        reel.staminaArc, reel.staminaArc.Load * .5f, true, 4f);
+                        reel.staminaArc, reel.staminaArc.Load * .5f, true, 3f);
             }
             if (phase == FishLessonStage.None) return default;
             if (phase == FishLessonStage.Reeling) return Note("manual.reel", "{primary} Подтягивайте рыбу");

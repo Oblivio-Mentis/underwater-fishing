@@ -97,6 +97,7 @@ namespace Raid
             ServerManager.OnRemoteConnectionState+=UnbindProfile;
             catchOwners.Clear();
             flyingFish.Clear();
+            fishInMouth.Clear();
             looseFishMotion.Clear();
             blastCatches.Clear();
             defenseLoot.Clear();defenseSpecimen=null;

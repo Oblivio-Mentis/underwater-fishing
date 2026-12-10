@@ -69,7 +69,8 @@ namespace Raid
 
         void StartGosha()
         {
-            if(NereidVessel.Active==null)return;
+            if (ballBody || !NereidVessel.Active || team == null ||
+                !(team.goshaMet || team.goshaTamed || team.players.Exists(p => p.tutorialSteps.Contains("dive.third")))) return;
             var go=new GameObject("Gosha's ball (server physics)");go.transform.SetParent(transform,true);
             ballBody=go.AddComponent<GoshaBallBody>();ballBody.Initialize(this);
             gosha.UpdateSettings(new SyncTypeSettings(.05f));

@@ -35,10 +35,21 @@ namespace Raid
             if(product==null || view==null || LocalProgress==null || TravelRemaining>0)return VendorAction.Idle;
             if(!SkillTreeDefinition.ActiveDevice(product.id))return VendorAction.Idle;
             if(view.TechRank(product.id,"unlock")==0)return VendorAction.Locked;
-            bool paid = view.rigs.Exists(r => r.kind == product.id && r.mode == "pending");
-            if(!paid && TechRig.HasTeamLimit(product.id) && VendorIssuedCount(product.id)>=TechRig.TotalLimit(view,product))return VendorAction.TeamLimit;
-            if (!paid && (product.id != "charge" || view.Spendable(null,false).biomass < SkillTreeDefinition.ChargePrice)) return VendorAction.Insufficient;
-            return HasRoomForRackOrder(diver,view,product.id)?VendorAction.Ready:VendorAction.Full;
+            return RackAvailability(diver, view, product);
+        }
+
+        VendorAction RackAvailability(DiverMotor diver, TeamProgress state, TechItem product)
+        {
+            int flying = 0;
+            foreach (var parcel in vendingParcels)
+                if (!parcel.issued && parcel.kind == product.id) flying++;
+            int paidOrders = 0;
+            foreach (var rig in state.rigs)
+                if (rig.kind == product.id && rig.mode == "pending") paidOrders++;
+            bool paid = paidOrders > flying;
+            if(!paid && TechRig.HasTeamLimit(product.id) && VendorIssuedCount(product.id)>=TechRig.TotalLimit(state,product))return VendorAction.TeamLimit;
+            if (!paid && (product.id != "charge" || state.Spendable(null,false).biomass / SkillTreeDefinition.ChargePrice <= System.Math.Max(0, flying - paidOrders))) return VendorAction.Insufficient;
+            return HasRoomForRackOrder(diver,state,product.id)?VendorAction.Ready:VendorAction.Full;
         }
     }
 }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FishNet.Object;
 using UnityEngine;
 
 namespace Raid
@@ -19,6 +20,56 @@ namespace Raid
         const float FishThrowRadius = .16f;
         readonly Dictionary<long, FishThrow> flyingFish = new();
 
+        readonly List<LooseCatch> fishInMouth = new();
+        float spitAt;
+        const float SpitPause = 1.35f;
+
+        void HoldSurplusFish(FishThrow flight, Vector3 contact)
+        {
+            var mouth = bowFactory.upperJaw.parent;
+            var aperture = expeditionLayout && expeditionLayout.chargeAperture ? expeditionLayout.chargeAperture : mouth;
+            // Keep the original loose-catch record. If the session ends during the animation,
+            // it reloads on the accessible side of the lips rather than inside the creature.
+            flight.loose.position = aperture.position - aperture.forward * .9f;
+            RemoveDropProjection(flight.loose.fish.id);
+            fishInMouth.Add(flight.loose);
+            spitAt = Time.time + SpitPause;
+            ShowSurplusGulp(contact, flight.loose.fish.species);
+        }
+
+        [ObserversRpc]
+        void ShowSurplusGulp(Vector3 entry, string species)
+        {
+            if (!bowFactory) bowFactory = FindAnyObjectByType<Factory.FactoryVisuals>();
+            if (!bowFactory || !bowFactory.upperJaw) return;
+            bowFactory.PresentHandCatch(0, entry, species, bowFactory.feedThroat ? bowFactory.feedThroat : bowFactory.upperJaw.parent);
+            FindAnyObjectByType<Nereid.NereidFeedingReaction>()?.HoldSurplusMeal(SpitPause);
+        }
+
+        void SpitSurplusFish()
+        {
+            var mouth = bowFactory && bowFactory.upperJaw ? bowFactory.upperJaw.parent : null;
+            var aperture = expeditionLayout && expeditionLayout.chargeAperture ? expeditionLayout.chargeAperture : mouth;
+            Vector3 outward = aperture ? Vector3.ProjectOnPlane(-aperture.forward, Vector3.up).normalized : Vector3.back;
+            int count = fishInMouth.Count;
+            for (int i = 0; i < count; i++)
+            {
+                var loose = fishInMouth[i];
+                float angle = count == 1 ? 0f : Mathf.Lerp(-48f, 48f, i / (float)(count - 1));
+                var direction = Quaternion.AngleAxis(angle, Vector3.up) * outward;
+                if (aperture) loose.position = aperture.position + outward * .85f + direction * .2f;
+                ProjectLooseCatch(loose);
+                looseFishMotion.Remove(loose.fish.id);
+                flyingFish[loose.fish.id] = new FishThrow { loose = loose, attempted = true,
+                    velocity = direction * (4.4f + (i % 3) * .75f) + Vector3.up * (1.7f + .3f * (i % 2)) };
+            }
+            fishInMouth.Clear();
+            ShowSurplusSpit(count);
+        }
+
+        [ObserversRpc]
+        void ShowSurplusSpit(int count) => FindAnyObjectByType<Nereid.NereidFeedingReaction>()?.SpitSurplusMeal(count);
+
         internal bool FishThrowClear(DiverMotor diver, Vector3 eye, Vector3 hand) =>
             transitionRemaining <= 0 && ChargePathOpen(eye, hand - eye, diver);
 
@@ -31,6 +82,7 @@ namespace Raid
 
         void TickThrownFish(float dt)
         {
+            if (fishInMouth.Count > 0 && Time.time >= spitAt) SpitSurplusFish();
             if (flyingFish.Count == 0) return;
             for (int i = dropped.Count - 1; i >= 0; i--)
             {
@@ -62,6 +114,11 @@ namespace Raid
                     var owner = team.Player(ProgressKey(flight.tool.Motor));
                     flight.attempted = true;
                     flight.loose.position = item.position + travel * fraction;
+                    if (target == 0 && team.manualCycle.satisfied)
+                    {
+                        HoldSurplusFish(flight, flight.loose.position);
+                        continue;
+                    }
                     if (owner != null)
                     {
                         if (AcceptManualCatch(flight.tool, owner, null, null, 0, item.id,

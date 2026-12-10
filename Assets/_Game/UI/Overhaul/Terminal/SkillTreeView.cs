@@ -412,10 +412,10 @@ namespace Raid.UI
                 var inputs = gates.TryGetValue(key, out var gate) ? gate.requires : Parents(byKey[key]);
                 return levels[key] = inputs.Length == 0 ? 0 : inputs.Max(Level) + 1;
             }
-            bool IsFull(string key) => SkillTreeDefinition.Rank(owned, byKey[key].Line) == byKey[key].MaxRank;
+            bool IsFull(string key) => SkillTreeDefinition.Rank(owned, byKey[key].Line) > 0;
             bool Visible(PerkDefinition definition, IReadOnlyList<SkillId> skills) =>
                 SkillTreeDefinition.Rank(skills, definition.Line) > 0 ||
-                definition.Inputs.All(key => SkillTreeDefinition.Rank(skills, byKey[key].Line) >= byKey[key].MaxRank);
+                definition.Inputs.All(key => SkillTreeDefinition.Rank(skills, byKey[key].Line) > 0);
 
             foreach (var perk in perks) Level(perk.key);
             foreach (var row in levels.Keys.ToArray().GroupBy(Level).OrderBy(row => row.Key))
@@ -513,7 +513,8 @@ namespace Raid.UI
         {
             var view = RentNode();
             bool complete = rank >= definition.MaxRank;
-            var id = SkillTreeDefinition.Id(definition.Line, 1);
+            int shownRank = Mathf.Min(rank + 1, definition.MaxRank);
+            var id = SkillTreeDefinition.Id(definition.Line, shownRank);
             view.skill = id;
             view.name = definition.key;
             view.technology = definition.IsTechnology ? selectedTechnology : null;
@@ -521,7 +522,7 @@ namespace Raid.UI
             view.rank = rank;
             view.caption.text = definition.title;
             if (view.metric) view.metric.text = "";
-            view.effect.text = definition.rankDescriptions[0] == definition.blocker ? "" : definition.rankDescriptions[0];
+            view.effect.text = definition.rankDescriptions[shownRank - 1] == definition.blocker ? "" : definition.rankDescriptions[shownRank - 1];
             view.effect.enableAutoSizing = true;
             view.effect.fontSizeMin = 14;
             view.effect.fontSizeMax = 23;
@@ -554,6 +555,7 @@ namespace Raid.UI
             view.frame.fill = learned ? .16f : .025f;
             string state = closed ? "COMING SOON" : owned ? "Приобретено" :
                 money.Covers(cost) ? "Купить" : "Недостаточно ресурсов";
+            if (!closed && def.MaxRank > 1) state = view.rank + "/" + def.MaxRank + " · " + state;
             if (view.rankLabel) view.rankLabel.text = state;
             else view.caption.text = def.title + " · " + state;
             view.wash.color = new Color(accent.r, accent.g, accent.b, learned ? .32f : .14f);
@@ -881,7 +883,7 @@ namespace Raid.UI
                 view.caption.margin = Vector4.zero;
                 view.caption.gameObject.SetActive(!structural);
             }
-            view.transform.Find("Cost divider")?.gameObject.SetActive(!structural && view.rank == 0 && string.IsNullOrEmpty(SkillTreeDefinition.Get(view.skill)?.Definition.blocker));
+            view.transform.Find("Cost divider")?.gameObject.SetActive(!structural && SkillTreeDefinition.Get(view.skill) is SkillNode perk && view.rank < perk.Definition.MaxRank && string.IsNullOrEmpty(perk.Definition.blocker));
             view.effect.gameObject.SetActive(!structural);
             foreach (var cost in view.costs) cost.transform.parent.gameObject.SetActive(!structural);
         }

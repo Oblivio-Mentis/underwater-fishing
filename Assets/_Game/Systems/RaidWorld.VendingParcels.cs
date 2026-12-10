@@ -142,7 +142,7 @@ namespace Raid
             return empty;
         }
 
-        void PresentIssuedRackParcel(DiverMotor diver,string kind)
+        void LaunchRackParcel(DiverMotor diver,string kind, bool alreadyIssued = false)
         {
             EnsureInventionRack();
             if (!inventionRack) return;
@@ -154,7 +154,7 @@ namespace Raid
             {
                 parcel=new RackParcel
                 {
-                    serial=++vendingSequence,owner=diver.OwnerId,kind=kind,position=start,sampledAt=ParcelClock,issued=true,
+                    serial=++vendingSequence,owner=diver.OwnerId,kind=kind,position=start,sampledAt=ParcelClock,issued=alreadyIssued,
                     velocity=(target-start)/flight-ParcelGravity*(flight*.5f)
                 }
             };
@@ -173,6 +173,7 @@ namespace Raid
             {
                 if(!order.parcel.resting)RackParcelCaught(order.parcel.serial,diver.OwnerId,RackHand(diver));
                 RemoveOrder(index);
+                Publish();
             }
             InventoryReceipt(diver,profile,ok,reason);return ok;
         }
@@ -193,7 +194,7 @@ namespace Raid
             for(int i=0;i<n;i++)
             {
                 var collider=parcelHits[i].collider;
-                if(collider && collider.GetComponentInParent<DiverMotor>()!=diver)return false;
+                if(collider && !collider.transform.IsChildOf(inventionRack) && collider.GetComponentInParent<DiverMotor>()!=diver)return false;
             }
             return true;
         }
@@ -236,7 +237,7 @@ namespace Raid
                     for(int k=0;k<n;k++)
                     {
                         var hit=parcelHits[k];
-                        if(hit.collider==rackContact || hit.collider.GetComponentInParent<DiverMotor>() || (blocked && hit.distance>=nearest.distance))continue;
+                        if(hit.collider==rackContact || hit.collider.transform.IsChildOf(inventionRack) || hit.collider.GetComponentInParent<DiverMotor>() || (blocked && hit.distance>=nearest.distance))continue;
                         nearest=hit;blocked=true;
                     }
                 }

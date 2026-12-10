@@ -31,7 +31,7 @@ namespace Raid
             var player = team.Player(ProgressKey(diver));
             var perk = TechCatalog.Find(id)?.Upgrade(upgrade)?.Perk;
             if (player == null) return;
-            PurchaseSkill(rank == 0 && perk != null ? SkillTreeDefinition.Id(perk.Line,1) : SkillId.None,
+            PurchaseSkill(perk != null && rank >= 0 && rank < perk.MaxRank && team.TechRank(id,upgrade) == rank ? SkillTreeDefinition.Id(perk.Line,rank + 1) : SkillId.None,
                 revision,player.revision,diver.Owner);
         }
 

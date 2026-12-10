@@ -34,7 +34,7 @@ namespace Raid.Nereid.Editor
                     Mark(roof);
                     rolls.Add(Named(roof,"Knurled upper draw roll"));
                     wheels.Add(Named(roof,"Front flywheel with balance weights"));
-                    Sign(roof,"Separator plate","СЕП / 0"+(i+1),new(0,1.245f,.373f),Vector3.forward,.68f,.11f);
+                    Sign(roof,"Separator plate","Переработчик",new(0,1.245f,.373f),Vector3.forward,.68f,.11f);
                     var plate=roof.Find("Separator plate");
                     plate.localScale=new(side,1,1);Mark(plate);
 

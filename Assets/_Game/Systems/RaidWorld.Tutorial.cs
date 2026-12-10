@@ -98,15 +98,29 @@ namespace Raid
 
         internal void RecordTutorialSeaExit(DiverMotor diver)
         {
-            if (airlock.Value.Outer > .95f && !diver.IsHelpless)
-                LearnTutorial(diver, TutorialMilestones.Exit);
+            if (airlock.Value.Outer <= .95f || diver.IsHelpless) return;
+            var player = TutorialPlayer(diver.Owner);
+            if (player == null) return;
+            var steps = player.tutorialSteps;
+            if (!steps.Contains(TutorialMilestones.Exit)) LearnTutorial(diver, TutorialMilestones.Exit);
+            else if (steps.Contains("dive.secondReturn") && !steps.Contains("dive.third"))
+            {
+                LearnTutorial(diver, "dive.third");
+                if (steps.Contains("dive.third")) StartGosha();
+            }
+            else if (steps.Contains(TutorialMilestones.Return)) LearnTutorial(diver, "dive.second");
         }
 
         internal void RecordFirstReturn(DiverMotor diver)
         {
             var player = TutorialPlayer(diver.Owner);
-            if (player == null || !player.tutorialSteps.Contains(TutorialMilestones.Exit) ||
-                player.tutorialSteps.Contains(TutorialMilestones.Return)) return;
+            if (player == null || !player.tutorialSteps.Contains(TutorialMilestones.Exit)) return;
+            if (player.tutorialSteps.Contains(TutorialMilestones.Return))
+            {
+                if (player.tutorialSteps.Contains("dive.second") && !player.tutorialSteps.Contains("dive.secondReturn"))
+                    LearnTutorial(diver, "dive.secondReturn");
+                return;
+            }
             player.tutorialSteps.Add(TutorialMilestones.Return);
             if (!(team.manualCycle.started ? SaveTransaction() : StartManualCycle()))
             {

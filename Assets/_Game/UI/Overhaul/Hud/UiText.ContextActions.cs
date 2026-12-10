@@ -137,8 +137,6 @@ namespace Raid.UI
                         .At(c.AimedSalvage.transform,Vector3.up*.18f);
                 case UiInteraction.Loot when !tool.HandsFull:
                     return new HudHint(Mark.Crate,new(Key.E,"Взять обеими руками")).At(c.AimedLoot.transform,c.LootContact);
-                case UiInteraction.Assist:
-                    return new HudHint(Mark.Glove,new(tool.EmptySlotSelected?Key.Left:Key.E,"Удерживать напарника")).BoundTo(tool.EmptySlotSelected?tool.FireBinding:tool.AssistBinding).At(c.AssistTarget.transform,Vector3.up*.45f);
                 case UiInteraction.Cargo:
                     return new HudHint(Mark.Crate,new(Key.E,c.HasCargo && c.View?.hoistPhase==HoistPhase.Loading?"Загрузить и открыть клеть":"Осмотреть клеть")).AtPoint(world.CargoLoadingPosition,-2);
                 case UiInteraction.Terminal:
