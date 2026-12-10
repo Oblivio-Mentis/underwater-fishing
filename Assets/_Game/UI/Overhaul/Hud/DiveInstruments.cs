@@ -41,7 +41,8 @@ namespace Raid.UI
         int mapLevel;
         DiverMotor vitalsOwner;
         float targetHealth, targetAir;
-        int cycleStyle = -1;
+        TMP_Text feedingGoal;
+        bool cycleHadGoal, cycleWasSatisfied;
         void OnDisable()
         {
             receivedHudState=tourVitals=tourStock=tourFeeding=false;
@@ -51,7 +52,6 @@ namespace Raid.UI
             if (navigation) Active(navigation,false);
             ApplyCycleOpacity();
             vitalsOwner=null;
-            cycleStyle=-1;
             ResetReadings();
         }
 
@@ -96,7 +96,7 @@ namespace Raid.UI
             RefreshCrew(context, local);
             RefreshVitals(diver, air);
             RefreshHotbar(context, local, diver);
-            RefreshCycle(context, diver);
+            RefreshCycle(context);
             RefreshRadar(context, diver, unobstructed && !limited);
         }
 
@@ -209,82 +209,50 @@ namespace Raid.UI
             }
         }
 
-        void RefreshCycle(UiContext context, DiverMotor diver)
+        void RefreshCycle(UiContext context)
         {
             var view = context.View;
-            var threats = context.Threats;
-            bool hasView = view != null && context.Tuning != null;
-            bool defending = threats != null && threats.DefenseActive;
-            var field = threats != null ? threats.Defense : default;
-            bool combat = defending && field.wave > 0;
-            bool warning = defending && !combat;
-            bool urgent = hasView && !defending && view.gamePhase == GameCyclePhase.Feeding && !view.feedingStarted;
-            bool ordinary = hasView && !defending && view.gamePhase == GameCyclePhase.Day;
-            Active(normalFeeding, ordinary && tourFeeding);
-            Active(urgentFeeding, tourFeeding && (urgent || warning));
-            Active(defense, combat && tourFeeding);
-            Active(stock, hasView && !combat && tourStock);
-            Active(stockIcon, hasView && !combat && tourStock);
-            if (!hasView) { cycleStyle = -1; return; }
-            int style = combat ? 3 : warning ? 2 : urgent ? 1 : ordinary ? 0 : 4;
-            if (cycleStyle >= 0 && cycleStyle != style && style != 4 && !combat && !UiRoot.Instance.Settings.reduceInterfaceMotion)
-            {
-                var value = combat ? defenseWave : ordinary ? minimum : urgentCaption;
-                PulseNumber(value);
-            }
-            cycleStyle = style;
+            bool visible = view != null && context.Tuning != null;
+            Active(normalFeeding, visible);
+            Active(urgentFeeding, false);
+            Active(defense, false);
+            Active(stock, visible && tourStock);
+            Active(stockIcon, visible && tourStock);
+            if (!visible) return;
 
+            var progress = view.manualCycle;
+            int seconds = Mathf.CeilToInt(context.World.DisplayCycleSeconds(view));
+            if (previousMinimum != seconds)
+            {
+                Set(minimum, FeedingCycleText.Time(seconds));
+                previousMinimum = seconds;
+            }
             int currentStock = view.ReservoirCount;
-            long baseNutrition = 0;
-            foreach (var item in view.tank)
-            {
-                if (item == null || item.IsSalvage) continue;
-                if (item.destination == CatchDestination.Process && context.World.IsInFishPipe(item.id)) continue;
-                baseNutrition += item.offering;
-            }
-            int capacity=view.ReservoirCapacity(context.Tuning);
+            int capacity = view.ReservoirCapacity(context.Tuning);
             bool resizeCounts = currentStock != previousStock || capacity != previousCapacity;
-            if(resizeCounts)
+            if (resizeCounts)
             {
-                var value=UiNumber.Integer(currentStock)+" / "+UiNumber.Integer(capacity);
-                if(previousStock>=0) SetAccented(stock,value); else Set(stock,value);
-                previousStock=currentStock; previousCapacity=capacity;
+                var value = UiNumber.Integer(currentStock) + " / " + UiNumber.Integer(capacity);
+                if (previousStock >= 0) SetAccented(stock, value);
+                else Set(stock, value);
+                previousStock = currentStock;
+                previousCapacity = capacity;
             }
-            if (ordinary)
+            if (progress.fedFish != previousFood || progress.requiredFish != previousRequirement)
             {
-                int required = view.CurrentFoodRequirement(context.Tuning);
-                long available = view.TutorialFeedingPending ? view.SecondDiveFood(context.Tuning) :
-                    view.offeringPoints + baseNutrition * view.FoodValue(1);
-                if (available != previousFood || required != previousRequirement)
-                {
-                    Set(foodReserve, TeamProgress.FoodText(available) + " / " + TeamProgress.FoodText(required));
-                    foodReserve.color = available >= required ? UiTheme.Cyan : Pearl;
-                    foodIcon.color = available >= required ? UiTheme.Cyan : Quiet;
-                    resizeCounts = true;
-                    previousFood = available;
-                    previousRequirement = required;
-                }
-                int early=Mathf.CeilToInt(view.EarliestFeedingRemaining);
-                int late=Mathf.CeilToInt(view.LatestFeedingRemaining);
-                if(early!=previousMinimum){Set(minimum,UiNumber.CompactTime(early)+" –");previousMinimum=early;}
-                if(late!=previousMaximum){Set(maximum,UiNumber.CompactTime(late));previousMaximum=late;}
+                if (progress.satisfied && cycleHadGoal && !cycleWasSatisfied && !UiRoot.Instance.Settings.reduceInterfaceMotion)
+                    PulseNumber(minimum);
+                Set(feedingGoal, FeedingCycleText.Goal(progress));
+                Set(foodReserve, progress.fedFish + " / " + progress.requiredFish);
+                feedingGoal.color = foodReserve.color = progress.satisfied ? UiTheme.Cyan : Pearl;
+                foodIcon.color = progress.satisfied ? UiTheme.Cyan : Quiet;
+                previousFood = progress.fedFish;
+                previousRequirement = progress.requiredFish;
+                cycleHadGoal = true;
+                cycleWasSatisfied = progress.satisfied;
+                resizeCounts = true;
             }
-            if (resizeCounts || lastCountMode != ordinary) LayoutCycleCounts(ordinary);
-            if (urgent)
-            {
-                Set(urgentCaption, UiText.FeedTheKraken);
-                Set(urgentValue, UiNumber.CompactTime(view.feedingStartRemaining));
-                float window = view.tutorialExtendedWindow ? TeamProgress.TutorialFeedingSeconds : context.Tuning.feeding.feedingStartSeconds;
-                float fraction = 1 - Mathf.Clamp01(view.feedingStartRemaining / Mathf.Max(.01f, window));
-                urgentCaption.color = urgentValue.color = Color.Lerp(UiTheme.Amber, UiTheme.Red, fraction);
-            }
-            else if (warning)
-            {
-                Set(urgentCaption, UiText.DefenseCountdown);
-                Set(urgentValue, UiNumber.CompactTime(threats.DefenseCountdown));
-                urgentCaption.color = urgentValue.color = UiTheme.Amber;
-            }
-            PresentDefenseReadout(context,currentStock,combat);
+            if (resizeCounts) LayoutCycleCounts();
         }
 
         void RefreshRadar(UiContext context, DiverMotor diver, bool unobstructed)

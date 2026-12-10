@@ -1,3 +1,4 @@
+using System;
 using FishNet.Object.Synchronizing;
 
 namespace Raid
@@ -15,6 +16,16 @@ namespace Raid
         readonly SyncVar<long> lastLoadedCatch = new(new SyncTypeSettings(ReadPermission.OwnerOnly));
         internal long LastLandedCatch => lastLandedCatch.Value;
         internal long LastLoadedCatch => lastLoadedCatch.Value;
+
+        internal void VisitCarriedCatch(Action<CatchItem> visit)
+        {
+            if (HoldingHeavyCatch && CarriedFish) visit(CarriedFish.ToCargo(HeldCargoId));
+            for (int slot = TechSlot.FirstPocket; slot < SlotCount; slot++)
+                if (FishInSlot(slot) is FishActor fish && fish) visit(fish.ToCargo(CatchIdInSlot(slot)));
+            foreach (var reserve in stackedCatch)
+                if (reserve.item.species && reserve.item.species.TryGetComponent<FishActor>(out var reserveFish))
+                    visit(reserveFish.ToCargo(reserve.item.id));
+        }
 
         internal int FindCatchSlot(long id)
         {

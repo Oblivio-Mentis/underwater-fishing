@@ -41,7 +41,6 @@ namespace Raid.Nereid
             var world = RaidWorld.Instance;
             if (!world || !world.NetworkObject || !world.IsClientInitialized || world.View == null) return;
             var team = world.View;
-            var route = world.FeedingRoute;
             string heading, value, detail;
             float ratio;
             switch (Kind)
@@ -53,13 +52,11 @@ namespace Raid.Nereid
                     ratio = (float)UI.ProcessingReadout.Occupied(world) / team.WorkingProcessorLanes;
                     break;
                 case ShipConsoleKind.Feed:
-                    int count = team.tank.FindAll(world.InLocalDraft).Count;
-                    heading = "КОРМЛЕНИЕ";
-                    value = route.active ? $"Поток   {route.completed} / {route.total}" : $"Выбрано   {count}";
-                    detail = $"Рацион   {TeamProgress.FoodText(team.offeringPoints)} / {TeamProgress.FoodText(team.CurrentFoodRequirement(world.progression))}\n{UI.FeedingCycleText.Status(team)}";
-                    detail += route.active ? (route.stopping ? "\nКлапан закрыт" : "\nТрубопровод открыт") :
-                        (count > 0 ? "\nПартия выбрана" : "\nВыберите рыбу на мониторе");
-                    ratio = route.active ? (float)route.completed / Mathf.Max(1,route.total) : (float)count / Mathf.Max(1,team.ReservoirCount);
+                    var cycle = team.manualCycle;
+                    heading = UI.FeedingCycleText.Goal(cycle);
+                    value = $"{cycle.fedFish}/{cycle.requiredFish}";
+                    detail = UI.FeedingCycleText.Time(world.DisplayCycleSeconds(team));
+                    ratio = (float)cycle.fedFish / cycle.requiredFish;
                     break;
                 case ShipConsoleKind.CargoControl:
                     int cap = team.Capacity(world.progression);
@@ -82,16 +79,7 @@ namespace Raid.Nereid
                 default:
                     heading = "РЕЗЕРВУАР"; value = $"Рыба   {team.ReservoirCount} / {team.ReservoirCapacity(world.progression)}";
                     detail = UI.ProcessingReadout.Summary(world);
-                    if (route.active) detail += $"\nКормление   {route.completed} / {route.total}";
                     ratio = (float)team.ReservoirCount / Mathf.Max(1,team.ReservoirCapacity(world.progression));
-                    var raid=world.threats;
-                    if(raid && raid.DefenseActive)
-                    {
-                        var field=raid.Defense;
-                        detail=field.breached && field.phase==DefensePhase.Resolution?"Поле разрушено · перехватите улов":
-                            field.phase==DefensePhase.Recovery?"Генераторы восстанавливаются":"Прочность поля   "+Mathf.CeilToInt(field.Ratio*100)+"%";
-                        ratio=field.Ratio;
-                    }
                     break;
             }
             string label = heading;

@@ -221,27 +221,23 @@ namespace Raid
 
         bool CommitFishDispatch(CatchDestination destination, List<CatchItem> batch,string operatorKey=null)
         {
-            bool feeding = destination == CatchDestination.Feed;
-            if (batch.Count == 0 || feeding && (!CanBeginFeeding || team.feedingRoute.active) ||
+            if (destination != CatchDestination.Process || batch.Count == 0 ||
                 batch.Exists(item => item.dispatchCommitted || !CanRoute(item,destination))) return false;
             var rollback = team.DispatchRollback();
-            if (feeding && !team.TryStartFeeding(CountAvailableFood(), progression)) return false;
             foreach (var item in batch)
             {
                 item.destination = destination; item.dispatchCommitted = true;
-                item.processingOperator = feeding ? null : operatorKey;
-                (feeding ? team.feedingFish : team.processingQueue).Add(item.id);
+                item.processingOperator = operatorKey;
+                team.processingQueue.Add(item.id);
             }
-            if (feeding) team.feedingRoute = new FishRouteState { active = true, feeding = true,
-                sequence = team.feedingRoute.sequence + 1, total = batch.Count };
-            else team.processingSequence++;
+            team.processingSequence++;
             team.InvalidateSelection();
             if (!SaveTransaction())
             {
                 rollback();
                 return false;
             }
-            message.Value = feeding ? "Началась подача корма" : "Рыба добавлена в очередь";
+            message.Value = "Рыба добавлена в очередь";
             PublishDispatch();
             return true;
         }
@@ -276,7 +272,7 @@ namespace Raid
         {
             if (transitionRemaining > 0) return;
             float dt = Time.fixedDeltaTime;
-            bool changed = TickFeedPipe(dt, out bool needsCheckpoint);
+            bool changed = false, needsCheckpoint = false;
             team.launchCooldown = Mathf.Max(0, team.launchCooldown - dt);
             bool retry = Time.unscaledTime >= nextCreditRetry;
             bool blocked = team.processingBlocked && !retry;

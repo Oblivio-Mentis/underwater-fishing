@@ -8,7 +8,7 @@ namespace Raid
 {
     public sealed partial class RaidWorld
     {
-        internal void CheckWaitingDay(float duration) => TickAdaptiveFeeding(duration);
+        internal void CheckWaitingDay(float duration) => AdvanceManualCycle(duration);
     }
 }
 

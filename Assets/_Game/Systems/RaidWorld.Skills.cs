@@ -19,6 +19,8 @@ namespace Raid
         {
             if(state.ConnectionState==FishNet.Transporting.RemoteConnectionState.Stopped)
             {
+                firstCatchProtection.Remove(sender.ClientId);
+                if (team == null) return;
                 ReleaseTechOwner(sender.ClientId);
                 ClearTrainingChoice(sender,TutorialPlayer(sender));
                 crewProfiles.Remove(sender);

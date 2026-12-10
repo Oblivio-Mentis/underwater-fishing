@@ -190,13 +190,9 @@ namespace Raid
 
         internal bool StageBowTransfer(bool feeding)
         {
-            if(feeding && !CanBeginFeeding)
-            {
-                team.BeginFeedingDay(progression,FeedingRoll);
-                team.TickFeedingCycle(team.feedingTimer.hiddenFeedingTime+1,CountAvailableFood(),false,progression,FeedingRoll);
-            }
-            int first=feeding?81010:81000;
-            var destination=feeding?CatchDestination.Feed:CatchDestination.Process;
+            if (feeding) return false;
+            const int first = 81000;
+            const CatchDestination destination = CatchDestination.Process;
             for(int n=0;n<4;n++)
             {
                 var fish=new CatchItem(first+n,2,1,3,1,1,species:n%2==0?"Bristlefish":"Needlefish");

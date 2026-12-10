@@ -6,7 +6,7 @@ using System.Text;
 
 namespace Raid
 {
-    public enum CampaignSaveState { Missing, Valid, Invalid, IoError, Interrupted }
+    public enum CampaignSaveState { Missing, Valid, Invalid, IoError, Interrupted, Legacy }
 
     public sealed class CampaignSaveChangedException : IOException { }
 
@@ -24,7 +24,7 @@ namespace Raid
         public DateTime LastSavedUtc { get; }
         public string RecoveryLocation { get; }
         public bool HasArtifacts => fingerprints.Count > 0;
-        public bool CanStartNew => State is CampaignSaveState.Valid or CampaignSaveState.Missing or CampaignSaveState.Invalid;
+        public bool CanStartNew => State is CampaignSaveState.Valid or CampaignSaveState.Missing or CampaignSaveState.Invalid or CampaignSaveState.Legacy;
 
         CampaignSave(string path, CampaignSaveState state, Dictionary<string, string> fingerprints = null,
             string recoveryLocation = null, int depth = 0, DateTime lastSavedUtc = default)
@@ -89,6 +89,10 @@ namespace Raid
                     using var reader = new StreamReader(new MemoryStream(document), Encoding.UTF8, true);
                     progress = TeamSave.LoadDocument(reader.ReadToEnd(), path, tuning);
                     return new CampaignSave(path, CampaignSaveState.Valid, hashes, depth: progress.expeditionDepth, lastSavedUtc: savedAt);
+                }
+                catch (IncompatibleCampaignException)
+                {
+                    return new CampaignSave(path, CampaignSaveState.Legacy, hashes, lastSavedUtc: savedAt);
                 }
                 catch (InvalidDataException)
                 {

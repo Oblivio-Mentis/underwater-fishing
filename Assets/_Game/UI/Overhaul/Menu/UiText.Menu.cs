@@ -20,6 +20,7 @@ namespace Raid.UI
         public const string CampaignNew = "Начать новую игру", CampaignContinue = "Продолжить играть";
         public const string CampaignMissing = "Нет сохранённой игры";
         public const string CampaignInvalid = "Сохранение повреждено или несовместимо.";
+        public const string CampaignLegacy = "Сохранение предыдущей версии";
         public const string CampaignReadFailed = "Не удалось прочитать сохранение.";
         public const string CampaignCliUnavailable = "Выбор кампании недоступен при отдельном тестовом запуске.";
         public const string CampaignConfirmYes = "Начать";

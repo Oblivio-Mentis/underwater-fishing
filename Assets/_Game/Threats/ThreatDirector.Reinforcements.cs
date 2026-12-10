@@ -18,7 +18,7 @@ namespace Raid
 
         void TickReinforcements(double now)
         {
-            if(now<nextPressureSurvey)return;
+            if(!BaseRaidsEnabled || now<nextPressureSurvey)return;
             var vessel=NereidVessel.Active;
             if(!vessel)return;
             if(!DefenseActive)

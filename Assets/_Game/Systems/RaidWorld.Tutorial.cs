@@ -12,6 +12,7 @@ namespace Raid
         readonly Dictionary<NetworkConnection,PlayerProgress> tutorialGuests = new();
         readonly HashSet<DiverMotor> outerPassage = new();
         readonly HashSet<DiverMotor> returningPassage = new();
+        readonly Dictionary<int,float> firstCatchProtection = new();
         internal bool TutorialProfileReceived { get; private set; }
         internal DiverMotor LocalTutorialDiver => localDiver;
         internal float DoorBlockedUntil { get; private set; }
@@ -35,8 +36,8 @@ namespace Raid
         internal bool TutorialLearner(DiverMotor diver,string id)
         {
             var player=diver ? TutorialPlayer(diver.Owner) : null;
-            return team?.shipOnboardingReleased==true && player!=null && (FirstPractice || player.optionalTutorial) &&
-                (team.migratedOnboarding || player.ShipIntroCompleted) && !player.tutorialSteps.Contains(id);
+            return team?.shipOnboardingReleased==true && player!=null && player.optionalTutorial &&
+                !player.tutorialSteps.Contains(id);
         }
 
         internal void LearnTutorial(DiverMotor diver,string id)
@@ -172,26 +173,31 @@ namespace Raid
             diver && !diver.IsDead && !diver.IsHelpless && diver.gameObject.scene == gameObject.scene &&
             DiverMotor.IsSealedInterior(diver.transform.position) && (!chamber || !chamber.Contains(diver.transform.position));
 
-        internal bool CanLeaveTutorial(DiverMotor diver)
-        {
-            if (!FirstPractice) return true;
-            var player = TutorialPlayer(diver.Owner);
-            if (!team.shipOnboardingReleased || player == null) return false;
-            if (team.tutorialSecondExitReady) return player.tutorialSteps.Contains("H.Window") || player.tutorialSteps.Contains("practice.joinBrief");
-            return !team.tutorialStockReady && player.ShipIntroCompleted && !player.tutorialSteps.Contains("practice.return");
-        }
-
         internal void RecordTutorialSeaExit(DiverMotor diver)
         {
-            if (!IsServerInitialized || !team.r2Tutorial || team.tutorialFirstAttemptResolved || airlock.Value.Outer <= .95f ||
-                !CanLeaveTutorial(diver)) return;
+            if (!IsServerInitialized || team == null || !diver || diver.IsHelpless || airlock.Value.Outer <= .95f ||
+                !TryCampaignDiver(diver.Owner, out var participant) || participant != diver) return;
             outerPassage.Remove(diver);
+            var player = TutorialPlayer(diver.Owner);
+            if (player?.tutorialSteps.Contains("practice.exit") != true)
+                firstCatchProtection.TryAdd(diver.OwnerId, Time.time + progression.manualFeeding.firstCatchProtectionSeconds);
+            bool firstExit = !team.manualCycle.started;
+            StartManualCycle();
             LearnTutorial(diver, "practice.exit");
-            if (!team.tutorialSecondExitReady) return;
-            bool startClock = !team.firstFeedingClockStarted;
-            if (startClock) team.firstFeedingClockStarted = true;
-            LearnTutorial(diver, "practice.secondExit");
-            if (startClock) Publish();
+            if (!firstExit && team.tutorialSecondExitReady) LearnTutorial(diver, "practice.secondExit");
+        }
+
+        internal bool OnProtectedFirstDive(DiverMotor diver)
+        {
+            if (!firstCatchProtection.TryGetValue(diver.OwnerId, out float until)) return false;
+            if (Time.time >= until || TutorialPlayer(diver.Owner)?.tutorialSteps.Contains("practice.landing") == true)
+            {
+                firstCatchProtection.Remove(diver.OwnerId);
+                return false;
+            }
+            var chamber = NereidAirlock.Active;
+            float radius = progression.manualFeeding.firstCatchProtectionRadius;
+            return chamber && (chamber.PassagePoint(true, true) - diver.transform.position).sqrMagnitude <= radius * radius;
         }
 
         void TickCrewOnboarding(NereidAirlock chamber)
@@ -230,10 +236,7 @@ namespace Raid
                 }
                 var player = TutorialPlayer(diver.Owner);
                 if (player == null) continue;
-                bool unrecordedExit = !diver.IsInside && (team.tutorialSecondExitReady
-                    ? !player.tutorialSteps.Contains("practice.secondExit")
-                    : !player.tutorialSteps.Contains("practice.exit"));
-                if (chamber.BeyondSeaDoor(pos) && (outerPassage.Contains(diver) || unrecordedExit))
+                if (chamber.BeyondSeaDoor(pos) && outerPassage.Contains(diver))
                     RecordTutorialSeaExit(diver);
                 if (!TutorialDiverAboard(diver, chamber)) continue;
                 if (returningPassage.Remove(diver) && player.tutorialSteps.Contains("practice.exit"))

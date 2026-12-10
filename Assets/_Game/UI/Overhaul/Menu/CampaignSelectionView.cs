@@ -48,6 +48,7 @@ namespace Raid.UI
                 slotStatuses[i].text = saved.State switch
                 {
                     CampaignSaveState.Valid => UiText.CampaignSlotDetails(saved, app.Context.World?.tuning),
+                    CampaignSaveState.Legacy => UiText.CampaignLegacy,
                     CampaignSaveState.Missing => saved.HasArtifacts ? UiText.CampaignSlotRemnants : UiText.CampaignSlotEmpty,
                     _ => UiText.CampaignSlotUnavailable
                 };
@@ -94,6 +95,7 @@ namespace Raid.UI
                 CampaignSaveState.Valid => "",
                 CampaignSaveState.Missing => UiText.CampaignMissing,
                 CampaignSaveState.Invalid => UiText.CampaignInvalid,
+                CampaignSaveState.Legacy => UiText.CampaignLegacy,
                 CampaignSaveState.Interrupted => UiText.CampaignRecovery(observed.RecoveryLocation),
                 CampaignSaveState.IoError => UiText.CampaignReadFailed,
                 _ => UiText.CampaignCliUnavailable

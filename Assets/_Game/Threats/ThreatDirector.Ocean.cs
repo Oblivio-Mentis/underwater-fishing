@@ -7,11 +7,13 @@ namespace Raid
     {
         readonly double[] oceanArrival = new double[Enum.GetValues(typeof(DefenseSpecies)).Length];
         System.Random oceanRandom;
+        bool angryPatrols;
 
         void ResetOceanPopulation()
         {
             Array.Clear(oceanArrival,0,oceanArrival.Length);
             oceanRandom=null;
+            angryPatrols=false;
             coverTier=0;
             nextBasePulse=nextPressureSurvey=0;
             baseArrivalsRemaining=0;
@@ -33,10 +35,17 @@ namespace Raid
             if(!reefState.Value.Active)return;
             oceanRandom??=MarineSpawn.NewStream(1907+depthTier);
             double now=DefenseClock;
-            bool spawnAllowed = !RaidWorld.Instance.PauseTutorialSeaSpawns;
-            if (spawnAllowed) TickReinforcements(now);
+            var world = RaidWorld.Instance;
+            bool angry = world.KrakenAngry;
+            if (angry != angryPatrols)
+            {
+                angryPatrols = angry;
+                var tuning = world.progression.manualFeeding;
+                oceanArrival[(int)DefenseSpecies.Stalker] = now + tuning.moodArrivalDelay;
+                oceanArrival[(int)DefenseSpecies.Rammer] = now + tuning.moodArrivalDelay;
+            }
             bool publish=!DefenseActive && now>=nextActorSnapshot;
-            if(publish && spawnAllowed)
+            if(publish)
             {
                 RefreshLabAmbushes();
                 foreach(var card in defenseTuning.species)
@@ -57,25 +66,12 @@ namespace Raid
             {
                 var actor = attackers[i];
                 if (!actor.data.ocean) continue;
-                if (spawnAllowed) TickOceanPredator(i, dt, ref main);
-                else RetreatFromTutorial(i, actor, dt);
+                if (!angryPatrols && actor.moodPatrol && !actor.fleeingOcean && actor.data.victim < 0 &&
+                    !actor.target && actor.hooks.Count == 0 && actor.oceanCatch.id == 0)
+                    FleeOcean(actor, actor.data.position);
+                TickOceanPredator(i, dt, ref main);
             }
             if(publish)PublishAttackers();
-        }
-
-        void RetreatFromTutorial(int index, DefenseAttacker actor, float dt)
-        {
-            if (!actor.fleeingOcean)
-            {
-                var origin = actor.target ? CaptiveChest(actor.target) : DefenseCenter;
-                ReleaseVictim(actor);
-                ClearHooks(actor, false);
-                FleeOcean(actor, origin);
-            }
-            if (DefenseClock - actor.data.poseAt >= 12)
-                RemoveOceanPredator(index, false, false);
-            else
-                TickDefenseEscape(index, actor, dt, false);
         }
 
         Vector3 OceanSpawnHeading(Vector3 point)
@@ -84,21 +80,40 @@ namespace Raid
             return heading.sqrMagnitude<.01f?Vector3.forward:heading;
         }
 
-        bool OutdoorPatrolFull(DefenseSpecies kind)
+        int BasePatrolCapacity(DefenseSpecies kind)
         {
             var coast=depthTier==1 ? Nereid.ProceduralReef.Active : null;
-            int capacity=coast && coast.Layout!=null && RovesOcean(kind) ? Mathf.Clamp(coast.Tuning.roamingPacks,1,3) : 1;
+            return coast && coast.Layout!=null && RovesOcean(kind) ? Mathf.Clamp(coast.Tuning.roamingPacks,1,3) : 1;
+        }
+
+        int OutdoorPatrolCount(DefenseSpecies kind)
+        {
             int count=0;
             foreach(var actor in attackers)
-                if(actor.data.ocean && actor.populationRole==PopulationRole.Habitat && actor.labRoom==null && actor.data.kind==kind && ++count>=capacity)return true;
-            return false;
+                if(actor.data.ocean && actor.populationRole==PopulationRole.Habitat && actor.labRoom==null && actor.data.kind==kind)
+                    count++;
+            return count;
+        }
+
+        bool OutdoorPatrolFull(DefenseSpecies kind)
+        {
+            int capacity = BasePatrolCapacity(kind);
+            if (angryPatrols)
+            {
+                int bonus = RaidWorld.Instance.progression.manualFeeding.extraPatrols;
+                if ((kind == DefenseSpecies.Stalker && bonus >= 1) || (kind == DefenseSpecies.Rammer && bonus >= 2))
+                    capacity++;
+            }
+            return OutdoorPatrolCount(kind) >= capacity;
         }
 
         DefenseAttacker SpawnOceanPredator(DefenseTuning.Species card,Vector3 point,PopulationRole role=PopulationRole.Habitat)
         {
+            bool bonus = angryPatrols && role == PopulationRole.Habitat && OutdoorPatrolCount(card.kind) >= BasePatrolCapacity(card.kind);
             float scale=OceanScale(card);
             var a=CreateAttacker(card,point,OceanSpawnHeading(point),scale,-1,0,0,card.health,Vector3.zero,true);
             a.populationRole=role;
+            a.moodPatrol=bonus;
             a.patrolPoint=a.previousPatrol=a.patrolLegStart=point;
             if(role==PopulationRole.Habitat)
                 oceanArrival[(int)card.kind]=OutdoorPatrolFull(card.kind) ? double.PositiveInfinity : DefenseClock+9;

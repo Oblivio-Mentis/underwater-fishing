@@ -16,6 +16,7 @@ namespace Raid
             airlock.UpdateSettings(new SyncTypeSettings(.06f));
             outerPassage.Clear();
             returningPassage.Clear();
+            firstCatchProtection.Clear();
             airlock.Value=team.shipOnboardingReleased ? AirlockSnapshot.Dry : AirlockSnapshot.Locked;
             if(NereidAirlock.Active!=null)NereidAirlock.Active.ApplyDoors(airlock.Value);
         }
@@ -28,7 +29,6 @@ namespace Raid
             var diver=sender.FirstObject.GetComponent<DiverMotor>();
             if(diver==null || diver.IsHelpless || look.sqrMagnitude<.95f || look.sqrMagnitude>1.05f)return;
             if(!chamber.ValidatePress(diver,padId,look,out var pad))return;
-            if (pad.Sea && chamber.Contains(diver.transform.position) && !CanLeaveTutorial(diver)) return;
             var state=airlock.Value;
             if(state.Request(pad.Sea))
             {

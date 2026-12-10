@@ -27,6 +27,7 @@ namespace Raid
     [CreateAssetMenu(menuName = "RAID/Progression Tuning")]
     public sealed class ProgressionTuning : ScriptableObject
     {
+        public ManualFeedingTuning manualFeeding = new();
         [Header("Adaptive feeding and day/night cycle")]
         public FeedingTimerSettings feeding = new();
         [Min(1)] public int cargoCapacity = 8;

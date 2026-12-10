@@ -12,6 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd37fd5bfb16f3d4098d7bb9aee47a7f, type: 3}
   m_Name: ProgressionTuning
   m_EditorClassIdentifier: Raid.Progression::Raid.ProgressionTuning
+  manualFeeding:
+    quotaForFour: 04000000060000000c000000100000001400000018000000
+    quotaStep: 4
+    quotaCap: 40
+    angryWaterBlend: 0.65
+    moodFadeSeconds: 2.5
+    extraPatrols: 2
+    moodArrivalDelay: 2
+    angryFishDensity: 0.85
+    minimumFishPerDiver: 2
+    firstCatchProtectionSeconds: 50
+    firstCatchProtectionRadius: 24
   feeding:
     minFeedingTime: 600
     maxFeedingTime: 780

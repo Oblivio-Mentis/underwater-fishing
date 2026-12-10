@@ -9,7 +9,7 @@ namespace Raid
         DiverMotor viewed;
         bool initialFog,appliedFog;
         FogMode initialMode;
-        float initialDensity,wetBlend;
+        float initialDensity,wetBlend,waterMood;
         Color initialColor;
         UnityEngine.Rendering.AmbientMode deckAmbientMode;
         Color deckSky,deckHorizon,deckGround;
@@ -183,13 +183,20 @@ namespace Raid
                     range=Mathf.Max(range,Nereid.DefenseAtmosphereView.Stock.BankViewDistance+80);
                 if(camera.farClipPlane!=range)camera.farClipPlane=range;
             }
-            float blackout=threats?threats.DefenseBlackout:0;
-            float concealment=threats?threats.DefenseConcealment:0;
+            var world = RaidWorld.Instance;
+            var mood = world ? world.progression?.manualFeeding : null;
+            float targetMood = mood != null && world.KrakenAngry ? mood.angryWaterBlend : 0f;
+            float change = (mood?.angryWaterBlend ?? .65f) / Mathf.Max(.01f, mood?.moodFadeSeconds ?? 2.5f);
+            waterMood = Mathf.MoveTowards(waterMood, targetMood, dt * change);
+            float defenseConcealment = threats ? threats.DefenseConcealment : 0f;
+            float blackout = Mathf.Max(threats ? threats.DefenseBlackout : 0f, waterMood * wetBlend);
+            float concealment = Mathf.Max(defenseConcealment, waterMood *
+                (threats && threats.defenseTuning ? threats.defenseTuning.concealment : 1f));
             Shader.SetGlobalFloat("_NereidCoastHorizon",onCoast ? 1f-Mathf.Clamp01(concealment) : 0f);
             bool abyss=RaidWorld.Instance!=null && RaidWorld.Instance.CurrentDepth>=2;
             bool night = RaidWorld.Instance && RaidWorld.Instance.IsNight;
             Shader.SetGlobalVector(WaterLightShader,new Vector4(abyss?1:-1,blackout,blackout*(1-grading.defenseReefDaylight),night ? 1f : 0f));
-            float dryHaze=(1-wetBlend)*concealment;
+            float dryHaze=(1-wetBlend)*defenseConcealment;
             Shader.SetGlobalFloat("_RaidDryHaze",dryHaze);
             UpdateDiveLamp(wet);
             bool inLock=InAirlock();

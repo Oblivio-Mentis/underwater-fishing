@@ -53,6 +53,7 @@ namespace Raid
             public bool latchBackout;
             public Vector3 goal, waypoint, pathGoal, exit, fleeGoal;
             public Vector3? stockApproach;
+            public bool moodPatrol;
             public DiverMotor target;
             public List<CatchItem> haul;
             public int fishToSnatch;

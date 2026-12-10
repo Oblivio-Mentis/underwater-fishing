@@ -49,10 +49,11 @@ namespace Raid
         private InputAction interact;
         private bool showTerminal;
         private float nextSnapshot,nextSave,transitionRemaining;
-        private int pendingDepth,waveLossBudget;
+        private int pendingDepth;
         private readonly System.Collections.Generic.Dictionary<int,float> commandTimes=new();
         private string savePath;
         private bool saveFailed;
+        bool incompatibleStartup;
         IDisposable saveLease;
         CampaignLaunch startupCampaign;
         bool CanSave => !saveFailed && team != null && !string.IsNullOrEmpty(savePath) &&
@@ -110,10 +111,15 @@ namespace Raid
             ResetFishRoute();
             message.Value="Depth 1: catch fish and deliver cargo";
             saveFailed=false;
+            incompatibleStartup=false;
+            cycleClockRunning=false;
+            nextCyclePending=null;
+            nextCycleSaveRetry=0;
+            lastCycleUpdate=Time.timeAsDouble;
             travelDisplay.Value=0; stockLossDisplay.Value=0;
             // Activate the fishing ground on the first tick after all network actors have started.
             depth.Value=1; pendingDepth=1; transitionRemaining=Time.fixedDeltaTime;
-            waveLossBudget=0; commandTimes.Clear();
+            commandTimes.Clear();
             startupCampaign = ServerManager.GetComponent<RaidSession>()?.StartingCampaign;
             savePath = startupCampaign?.Path ?? ActiveCampaignPath();
             if (startupCampaign == null && UsesSeparateCliCampaign)
@@ -127,22 +133,17 @@ namespace Raid
             bool restarted = false;
             if (startupCampaign != null) team = startupCampaign.Progress;
             else team = LoadImplicitCampaign(out restarted);
+            if (team == null) return;
             ResetAirlock();
             StartSeabedSalvage();
             bool seeded=StartWorld();
             pendingDepth=team.expeditionDepth;
-            feedingRandom=MarineSpawn.NewStream(271828);
-            feedingRoll=FeedingRoll;
             team.MigrateReservoirSelection();
             team.MigratePlayerDrafts();
             if (team.r2Tutorial && !team.tutorialStockReady) team.RestoreFirstDiveCatchHistory();
-            team.EnsureFeedingCycle(progression,FeedingRoll);
-            team.ConfigureTutorialFeedingClock(FeedingRoll);
-            RestoreTutorialFeeding();
             StartTech();
             ClearRackOrders();
             StartGosha();
-            if(threats!=null) threats.StockAttacked+=OnStockAttacked;
             if(restarted || seeded) Save();
             publishedMaterials = team.Treasury;
             publishedFood = team.offeringPoints;
@@ -154,6 +155,13 @@ namespace Raid
         {
             restarted = false;
             try { return File.Exists(savePath) ? TeamSave.Load(savePath, progression) : new TeamProgress(progression); }
+            catch (IncompatibleCampaignException error)
+            {
+                incompatibleStartup = saveFailed = true;
+                Debug.LogWarning("[RAID Save] " + error.Message);
+                message.Value = UI.UiText.CampaignLegacy;
+                return null;
+            }
             catch(Exception e)
             {
                 // An unreadable or pre-V6 expedition cannot be carried forward: keep the
@@ -200,7 +208,7 @@ namespace Raid
             Nereid.ProceduralReef.Active?.CancelBuild();
             ServerManager.OnRemoteConnectionState-=UnbindProfile;
             StopGosha();
-            Save(); if(threats!=null) threats.StockAttacked-=OnStockAttacked;
+            Save();
             saveLease?.Dispose();
             saveLease = null;
             startupCampaign = null;
@@ -266,9 +274,17 @@ namespace Raid
         }
         private void FixedUpdate()
         {
-            if(!IsServerInitialized || team==null) return;
+            if (!IsServerInitialized) return;
+            if (incompatibleStartup)
+            {
+                incompatibleStartup = false;
+                if (ServerManager.TryGetComponent<RaidSession>(out var session)) session.RejectImplicitCampaign();
+                else ServerManager.StopConnection(true);
+                return;
+            }
+            if (team == null) return;
             if (publishedDepth.Value==0 && (GeneratingWorld || FishActor.ServerSchool.Exists(fish=>fish && fish.PreparingRuntime))) return;
-            team.ObserveFoodOpportunity(CountAvailableFood());
+            RefreshManualCycle();
             EnsureInventionRack();
             TickRackOrders(Time.fixedDeltaTime);
             TickLooseFish(Time.fixedDeltaTime);
@@ -277,7 +293,7 @@ namespace Raid
             TickTech(Time.fixedDeltaTime);
             TickKrakenBreath(Time.fixedDeltaTime);
             TickGosha();
-            TickRouteClock();
+            if (!team.manualCycle.CanClose) TickRouteClock();
             TickCoastSalvage();
             TickSeabedSalvageRespawn();
             AbsorbCageDrops();
@@ -297,7 +313,6 @@ namespace Raid
             }
             if(!salvageYield.IsEmpty)
                 SendProcessingReceipt(salvageYield,beforeHoist,team.Treasury,fromSalvage:true);
-            TickAdaptiveFeeding(Time.fixedDeltaTime);
             if(transitionRemaining>0)
             {
                 transitionRemaining-=Time.fixedDeltaTime;
@@ -360,6 +375,11 @@ namespace Raid
         {
             if(sender==null || sender.FirstObject==null || team==null || !Enum.IsDefined(typeof(WorldAction),action)) return;
             if(transitionRemaining>0) { Respond(sender,requestId,false,"travel"); return; }
+            if (action is WorldAction.Feed or WorldAction.FeedAll or WorldAction.SendFeedingDraft or WorldAction.StopFeeding)
+            {
+                Respond(sender, requestId, false, "unavailable");
+                return;
+            }
             var diver=sender.FirstObject.GetComponent<DiverMotor>();
             if(diver==null || diver.IsHelpless) { Respond(sender,requestId,false,"helpless"); return; }
             if(commandTimes.TryGetValue(sender.ClientId,out float last) && Time.unscaledTime-last<.15f) { Respond(sender,requestId,false,"cooldown"); return; }
@@ -372,11 +392,11 @@ namespace Raid
                 return;
             }
             bool cargo=action==WorldAction.LoadCargo || action==WorldAction.Hoist;
-            if((action==WorldAction.ProcessAll || action==WorldAction.FeedAll || action==WorldAction.StopProcessing || action==WorldAction.StopFeeding) && ShipConsole.Stations.Count==0)
+            if((action==WorldAction.ProcessAll || action==WorldAction.StopProcessing) && ShipConsole.Stations.Count==0)
             {Respond(sender,requestId,false,"unavailable");return;}
             Vector3 target=cargo?CargoLoadingPosition:tuning.terminalPosition;
             bool factory=Nereid.NereidVessel.Active!=null;
-            if(factory && (action==WorldAction.LoadCargo || action==WorldAction.ProcessAll || action==WorldAction.FeedAll))
+            if(factory && (action==WorldAction.LoadCargo || action==WorldAction.ProcessAll))
             {Respond(sender,requestId,false,"unavailable");return;}
             bool stationCommand=!cargo && ShipConsole.Stations.Count>0;
             if(!cargo && !diver.IsInside) { Respond(sender,requestId,false,"onboard"); return; }
@@ -391,24 +411,18 @@ namespace Raid
             }
             else if(!(factory && action==WorldAction.Hoist) && (stationCommand?!ShipConsole.CanUse(diver,action):Vector3.Distance(diver.transform.position,target)>tuning.interactionRange))
             { Respond(sender,requestId,false,"range"); return; }
-            bool dispatch=action is WorldAction.SendFish or WorldAction.SendProcessingDraft or WorldAction.SendFeedingDraft;
-            CatchDestination? dispatchDestination=action switch
-            {
-                WorldAction.SendProcessingDraft=>CatchDestination.Process,
-                WorldAction.SendFeedingDraft=>CatchDestination.Feed,
-                _=>null
-            };
+            bool dispatch=action is WorldAction.SendFish or WorldAction.SendProcessingDraft;
+            CatchDestination? dispatchDestination = action == WorldAction.SendProcessingDraft ? CatchDestination.Process : null;
             if((!team.shipOnboardingReleased || FirstPractice) && action is (WorldAction.DiveOne or WorldAction.DiveTwo))
             {Respond(sender,requestId,false,"onboarding");return;}
             if(HasFishDispatch && action is (WorldAction.DiveOne or WorldAction.DiveTwo))
             {Respond(sender,requestId,false,"route_busy");return;}
-            if (FirstAllocation(team) && action is (WorldAction.Process or WorldAction.Feed or WorldAction.HoldFish or
-                WorldAction.ProcessAll or WorldAction.FeedAll or WorldAction.SendFish or WorldAction.SendFeedingDraft or
-                WorldAction.StopProcessing or WorldAction.StopFeeding))
+            if (FirstAllocation(team) && action is (WorldAction.Process or WorldAction.HoldFish or
+                WorldAction.ProcessAll or WorldAction.SendFish or WorldAction.StopProcessing))
             { Respond(sender,requestId,false,"onboarding"); return; }
             if(dispatch && (!factory || id==0 || !dispatchDestination.HasValue || id!=PersonalQuote(dispatchDestination.Value,TutorialPlayer(sender),team)))
             {Respond(sender,requestId,false,"changed");return;}
-            if((action==WorldAction.ProcessAll || action==WorldAction.FeedAll) && id!=FishRouteQuote.Compute(team.tank,Mathf.Max(1,progression.foodRequired+(team.highestDepth-1)*progression.foodPerDepth)))
+            if(action==WorldAction.ProcessAll && id!=FishRouteQuote.Compute(team.tank,Mathf.Max(1,progression.foodRequired+(team.highestDepth-1)*progression.foodPerDepth)))
             {Respond(sender,requestId,false,"changed");return;}
             if(action==WorldAction.Hoist && team.cargo.Count>0 && team.HoistFishCount(progression)==0)
             {
@@ -424,19 +438,12 @@ namespace Raid
                     if(chosen==CurrentDepth || !team.CanVisitDepth(chosen) || !AllInside() || team.hoistPhase!=HoistPhase.Loading || team.cargo.Count>0) break;
                     publishedDepth.Value=0; pendingDepth=chosen; transitionRemaining=tuning.transitionSeconds; message.Value="Changing depth…"; success=true; break;
                 case WorldAction.Process: success=factory?ChoosePlayerFish(sender,id,CatchDestination.Process):DispatchSingleFish(id,CatchDestination.Process); break;
-                case WorldAction.Feed:
-                    if(factory)success=ChoosePlayerFish(sender,id,CatchDestination.Feed);
-                    else success=DispatchSingleFish(id,CatchDestination.Feed);
-                    break;
                 case WorldAction.HoldFish: success=ChoosePlayerFish(sender,id,CatchDestination.Hold);break;
                 case WorldAction.SendFish:
                 case WorldAction.SendProcessingDraft:
-                case WorldAction.SendFeedingDraft:
                     success=DispatchPlayerDraft(dispatchDestination.Value,sender);break;
                 case WorldAction.ProcessAll: success=BeginFishRoute(false); break;
-                case WorldAction.FeedAll: success=BeginFishRoute(true); break;
                 case WorldAction.StopProcessing: success=StopFishRoute(false,id); break;
-                case WorldAction.StopFeeding: success=StopFishRoute(true,id); break;
                 case WorldAction.LoadCargo:
                     var tool=diver.GetComponent<HarpoonTool>();
                     if(tool==null || team.hoistPhase!=HoistPhase.Loading)break;
@@ -450,16 +457,15 @@ namespace Raid
             {
                 diver.ConfirmInteraction();
                 if(action == WorldAction.SendProcessingDraft) LearnTutorial(diver,"practice.process");
-                if(action == WorldAction.SendFeedingDraft && (!team.r2Tutorial || team.TutorialFeedingPending)) LearnTutorial(diver,"practice.feed");
                 if(action == WorldAction.Hoist) LearnCargoAction(diver,"practice.dispatch");
                 if(switchKind.HasValue) ShowDispatchPress(switchKind.Value,sender.ClientId);
                 Publish();
-                if (!dispatch && action is not (WorldAction.Process or WorldAction.Feed or WorldAction.HoldFish or
-                    WorldAction.ProcessAll or WorldAction.FeedAll or WorldAction.StopProcessing or WorldAction.StopFeeding))
+                if (!dispatch && action is not (WorldAction.Process or WorldAction.HoldFish or
+                    WorldAction.ProcessAll or WorldAction.StopProcessing))
                     Save();
             }
-            else if(!factory && action is (WorldAction.Process or WorldAction.Feed) &&
-                team.tank.Exists(item=>item.id==id && CanRoute(item,action==WorldAction.Feed?CatchDestination.Feed:CatchDestination.Process)))
+            else if(!factory && action==WorldAction.Process &&
+                team.tank.Exists(item=>item.id==id && CanRoute(item,CatchDestination.Process)))
             {Respond(sender,requestId,false,"resource_full");return;}
             else message.Value="Action unavailable: distance, team inside, resources, capacity or phase";
             Respond(sender,requestId,success,success?"ok":"unavailable");
@@ -534,32 +540,12 @@ namespace Raid
             }
             Save();
             foreach(var fish in FishActor.FindObjectsByType<FishActor>()) fish.EnterHabitat(fish.depthTier==pendingDepth);
-            ApplyCycleToHabitat();
             LayOutCoastSalvage();
             RebuildSeabedSalvage();
             foreach(var loot in FindObjectsByType<LootActor>()) loot.SetDepth(pendingDepth);
-            if(threats!=null){threats.SetDepth(pendingDepth);threats.ResumeDefense(team.ongoingDefense);}
+            if(threats!=null) threats.SetDepth(pendingDepth);
             publishedDepth.Value=depth.Value;
             if(!saveFailed) message.Value="Depth "+depth.Value+": catch fish and deliver cargo";
-        }
-        private void OnStockAttacked(float severity)
-        {
-            if(!IsServerInitialized || waveLossBudget<=0) return;
-            int count=Mathf.Min(waveLossBudget,Mathf.Max(1,Mathf.CeilToInt(severity)));
-            var available = team.tank.FindAll(ExposedStock);
-            count = Mathf.Min(count, available.Count);
-            if (count == 0) return;
-            var rollback = team.DispatchRollback();
-            for (int i = 0; i < count; i++)
-            {
-                var fish = available[available.Count - 1 - i];
-                team.RemoveWaitingAssignment(fish);
-                team.tank.Remove(fish);
-            }
-            if (!SaveTransaction()) { rollback(); return; }
-            waveLossBudget -= count;
-            stockLossDisplay.Value += count;
-            Publish(lostFish:count);
         }
         private void Publish(int lostFish = 0)
         {
@@ -582,7 +568,10 @@ namespace Raid
                 SendReservoirStock(fish, lostFish);
                 publishedFish = fish;
             }
-            snapshot.Value=JsonUtility.ToJson(team.PublicView());
+            var projection = team.PublicView();
+            projection.cycleSampleTime = cycleClockRunning ? CycleNetworkTime : 0;
+            projection.cycleRunning = cycleClockRunning;
+            snapshot.Value=JsonUtility.ToJson(projection);
         }
         // Snapshots may coalesce between network ticks. Deliver each published balance
         // change in order to current observers, independently of processor VFX.

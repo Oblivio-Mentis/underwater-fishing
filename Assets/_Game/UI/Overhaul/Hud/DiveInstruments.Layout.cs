@@ -15,8 +15,7 @@ namespace Raid.UI
         float healingStart,healingUntil;
         Canvas hudCanvas;
         float trailUntil;
-        int previousStock=-1,previousCapacity=-1,previousMinimum=-1,previousMaximum=-1,previousDepth=int.MinValue;
-        bool lastCountMode;
+        int previousStock=-1,previousCapacity=-1,previousMinimum=-1,previousDepth=int.MinValue;
         long previousFood=-1;
         int previousRequirement=-1;
         int previousHealth=-1,previousAir=-1,previousPressure=-1;
@@ -105,19 +104,18 @@ namespace Raid.UI
             foreach(var label in cardinals)Type(label,18,FontWeight.Medium,TextAlignmentOptions.Center,Pearl);
             At(cycle,Vector2.one,Vector2.one,-36,-23,250,138);
             At(normalFeeding,Vector2.one,Vector2.one,0,0,210,65);
-            var heading=normalFeeding.Find("MIN label").GetComponent<TMP_Text>();
-            At(heading.rectTransform,Vector2.one,Vector2.one,0,2,202,34);
-            heading.margin=Vector4.zero;
-            heading.overflowMode=TextOverflowModes.Overflow;
-            Type(heading,20,FontWeight.Medium,TextAlignmentOptions.MidlineRight,Quiet);
+            feedingGoal=normalFeeding.Find("MIN label").GetComponent<TMP_Text>();
+            At(feedingGoal.rectTransform,Vector2.one,Vector2.one,0,2,202,34);
+            feedingGoal.margin=Vector4.zero;
+            feedingGoal.overflowMode=TextOverflowModes.Overflow;
+            Type(feedingGoal,20,FontWeight.Medium,TextAlignmentOptions.MidlineRight,Quiet);
             Type(foodReserve,21,FontWeight.SemiBold,TextAlignmentOptions.MidlineLeft,Pearl);
             foodReserve.enableAutoSizing=true;
             foodReserve.fontSizeMin=16; foodReserve.fontSizeMax=21;
-            At(minimum.rectTransform,Vector2.one,Vector2.one,-94,-25,124,35);
-            At(maximum.rectTransform,Vector2.one,Vector2.one,0,-25,94,35);
+            At(minimum.rectTransform,Vector2.one,Vector2.one,0,-25,124,35);
+            Active(maximum, false);
             Type(minimum,27,FontWeight.SemiBold,TextAlignmentOptions.MidlineRight,Pearl);
-            Type(maximum,27,FontWeight.SemiBold,TextAlignmentOptions.MidlineRight,Pearl);
-            maximum.overflowMode = minimum.overflowMode = TextOverflowModes.Overflow;
+            minimum.overflowMode = TextOverflowModes.Overflow;
             At(stock.rectTransform,Vector2.one,Vector2.one,0,-69,82,30);
             At(stockIcon.rectTransform,Vector2.one,Vector2.one,-85,-68,34,30);
             Type(stock,21,FontWeight.SemiBold,TextAlignmentOptions.MidlineLeft,Pearl);
@@ -158,11 +156,9 @@ namespace Raid.UI
             Type(value,23,FontWeight.SemiBold,TextAlignmentOptions.MidlineLeft,Pearl);
         }
 
-        void LayoutCycleCounts(bool ordinary)
+        void LayoutCycleCounts()
         {
-            lastCountMode = ordinary;
-            float width = stock.GetPreferredValues(stock.text).x;
-            if (ordinary) width = Mathf.Max(width, foodReserve.GetPreferredValues(foodReserve.text).x);
+            float width = Mathf.Max(stock.GetPreferredValues(stock.text).x, foodReserve.GetPreferredValues(foodReserve.text).x);
             width = Mathf.Clamp(Mathf.Ceil(width) + 2f, 62f, 200f);
             stock.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
             foodReserve.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
@@ -181,7 +177,8 @@ namespace Raid.UI
         void ResetReadings()
         {
             previousFood=previousRequirement=-1;
-            previousStock=previousCapacity=previousMinimum=previousMaximum=-1;
+            previousStock=previousCapacity=previousMinimum=-1;
+            cycleHadGoal=cycleWasSatisfied=false;
             previousHealth=previousAir=previousPressure=-1;
             previousDepth=int.MinValue;
             trailUntil=0;

@@ -309,6 +309,7 @@ namespace Raid
             teamRevision++;
             processingRemainder = remainder;
             tank.RemoveAt(index);
+            manualCycle.RecordProcessed(fish);
             yield = total;
             return true;
         }

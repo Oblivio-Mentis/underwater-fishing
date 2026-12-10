@@ -88,6 +88,12 @@ namespace Raid
 
         public void HostLocal()
         {
+            if (CanStartConnection && !RaidWorld.UsesSeparateCliCampaign &&
+                CampaignSave.Inspect(RaidWorld.ActiveCampaignPath()).State == CampaignSaveState.Legacy)
+            {
+                SetStatus(UI.UiText.CampaignLegacy);
+                return;
+            }
             if (!SelectTransport(false)) return;
             SetStatus("Запускается локальный хост…");
             PresentWorld("local-host", () => { if (!multipass.StartConnection(true, 0)) Disconnect(); });
@@ -174,6 +180,16 @@ namespace Raid
         {
             if (StartingCampaign != null) lobby.Fail(message);
             else Disconnect();
+        }
+
+        internal void RejectImplicitCampaign()
+        {
+            if (SteamMode) lobby.Fail(UI.UiText.CampaignLegacy);
+            else
+            {
+                Disconnect();
+                SetStatus(UI.UiText.CampaignLegacy);
+            }
         }
 
         public void StartSteamClient(string owner)

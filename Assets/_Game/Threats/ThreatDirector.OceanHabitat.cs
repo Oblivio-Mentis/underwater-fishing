@@ -430,6 +430,7 @@ namespace Raid
         bool OceanQuarryInReach(DefenseAttacker a,DiverMotor prey)
         {
             if(!EligibleVictim(prey,ocean:true))return false;
+            if (RaidWorld.Instance && RaidWorld.Instance.OnProtectedFirstDive(prey)) return false;
             if(a.labRoom!=null)return InAmbushRoom(a,prey);
             var position=prey.transform.position;
             if(ReefHabitats.InShelter(BodyPoint(prey)) || ShieldContains(CaptiveChest(prey)) ||

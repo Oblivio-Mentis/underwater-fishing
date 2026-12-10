@@ -90,6 +90,7 @@ namespace Raid
             var stock = tank.ToArray();
             var assignments = Array.ConvertAll(stock, f => (f.destination, f.dispatchCommitted, f.processingOperator));
             var treasury = Treasury;
+            var cycle = manualCycle;
             var remainder = processingRemainder;
             int sequence = processingSequence, revision = teamRevision, selection = reservoirSelectionRevision;
             int offering = offeringPoints;
@@ -105,6 +106,7 @@ namespace Raid
                     (stock[i].destination, stock[i].dispatchCommitted, stock[i].processingOperator) = assignments[i];
                 processingSequence = sequence; reservoirSelectionRevision = selection;
                 Treasury = treasury; processingRemainder = remainder; teamRevision = revision;
+                manualCycle = cycle;
                 offeringPoints = offering; launchCooldown = cooldown; processingBlocked = blocked;
                 feedingStarted = started; cycleFoodPeak = peak; cycleDivertedFood = diverted;
                 availableFoodBeforeFeeding = available; reservoirFoodBeforeFeeding = reservoir;

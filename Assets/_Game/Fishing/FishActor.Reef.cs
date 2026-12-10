@@ -149,7 +149,15 @@ namespace Raid
             int budget = 0;
             foreach (var other in ServerSchool)
                 if (other != this && other.depthTier == depthTier && other.IsWildInHabitat) budget++;
-            if (budget >= HabitatPopulationLimit) { arrivalAt = Time.time + Rand(1f,2.5f); return; }
+            int limit = HabitatPopulationLimit;
+            var world = RaidWorld.Instance;
+            if (world && world.KrakenAngry)
+            {
+                var tuning = world.progression.manualFeeding;
+                int minimum = tuning.minimumFishPerDiver * world.Team.manualCycle.crewSizeAtStart;
+                limit = Mathf.Clamp(Mathf.RoundToInt(limit * tuning.angryFishDensity), Mathf.Min(minimum, limit), limit);
+            }
+            if (budget >= limit) { arrivalAt = Time.time + Rand(1f,2.5f); return; }
 
             var spec=Profile;
             int count=GatherZones(out var zones);

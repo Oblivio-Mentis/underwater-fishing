@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using FishNet.Connection;
 using FishNet.Object;
 using UnityEngine;
@@ -9,176 +8,137 @@ namespace Raid
 {
     public sealed partial class RaidWorld
     {
-        System.Random feedingRandom;
-        Func<double> feedingRoll;
         readonly HashSet<long> foodIds = new();
-        long availableFood;
-        float nextFeedingDebug;
+        double lastCycleUpdate;
+        bool cycleClockRunning;
+        ManualFeedingCycle? nextCyclePending;
+        float nextCycleSaveRetry, nextFeedingDebug;
         string feedingDebug = "";
         public string FeedingDebug => feedingDebug;
-        public bool IsNight
+        public bool IsNight => false;
+        internal bool PauseTutorialSeaSpawns => false;
+        internal bool KrakenAngry => (IsServerInitialized ? team : view)?.manualCycle.krakenAngry == true;
+        double CycleNetworkTime => BreathClock;
+
+        internal float DisplayCycleSeconds(TeamProgress progress)
         {
-            get
-            {
-                var progress = NetworkObject && IsServerInitialized ? team : view;
-                return progress?.gamePhase == GameCyclePhase.Night &&
-                    (!progress.r2Tutorial || progress.firstFeedingClockStarted);
-            }
+            double elapsed = progress.cycleRunning ? Math.Max(0, CycleNetworkTime - progress.cycleSampleTime) : 0;
+            return (float)Math.Max(0, progress.manualCycle.remainingSeconds - elapsed);
         }
 
-        internal bool PauseTutorialSeaSpawns => team is { r2Tutorial: true, firstFeedingClockStarted: true, tutorialSeaEvacuating: true };
-
-        void RestoreTutorialFeeding()
+        int PlayingCrewCount()
         {
-            if (!team.TutorialFeedingPending || team.firstFeedingClockStarted) return;
-            team.tutorialSeaEvacuating = team.tutorialFeedingReady = team.tutorialFeedingCrewAboard = false;
-            if (team.gamePhase != GameCyclePhase.Day) team.BeginFeedingDay(progression, feedingRoll);
-        }
-
-        bool TutorialCrewOnBoard()
-        {
-            var chamber = Nereid.NereidAirlock.Active;
-            bool hasCrew = false;
+            int count = 0;
             foreach (var connection in ServerManager.Clients.Values)
-            {
-                if (!TryCampaignDiver(connection, out var diver)) continue;
-                hasCrew = true;
-                if (TutorialPlayer(connection) == null || !TutorialDiverAboard(diver, chamber)) return false;
-            }
-            return hasCrew;
+                if (TryCampaignDiver(connection, out _)) count++;
+            return count;
         }
 
-        double FeedingRoll() => (feedingRandom ??= MarineSpawn.NewStream(271828)).NextDouble();
-
-        long CountAvailableFood()
+        int CountAvailableCatch()
         {
             foodIds.Clear();
-            long value = team.offeringPoints;
             void Add(CatchItem fish)
             {
-                if (fish != null && !fish.IsSalvage && fish.id > 0 && foodIds.Add(fish.id))
-                    value += team.FoodValue(fish, progression);
+                if (ManualFeedingCycle.IsEdible(fish)) foodIds.Add(fish.id);
             }
-            void AddActor(FishActor fish,long id)
-            {
-                if(fish && id>0 && foodIds.Add(id))value+=team.FoodValue(fish.offering);
-            }
-            foreach (var fish in team.tank) if (!team.InProcessor(fish.id)) Add(fish);
-            foreach (var fish in team.cargo) Add(fish);
+            foreach (var connection in ServerManager.Clients.Values)
+                if (TryCampaignDiver(connection, out var diver) && diver.TryGetComponent<HarpoonTool>(out var tool))
+                    tool.VisitCarriedCatch(Add);
             foreach (var rig in team.rigs)
             {
-                Add(rig.localStock);
+                if (rig.kind is not ("net" or "vacuum") || rig.depth != CurrentDepth || rig.mode is "stored" or "spent" ||
+                    rig.mode == "carried" && !TechDiver(rig.operatorId)) continue;
+                if (rig.mode == "dropped" && !MarineSpawn.WithinExpedition(rig.position)) continue;
                 foreach (var fish in rig.contents) Add(fish);
-                foreach (var fish in rig.brood) Add(fish);
-            }
-            foreach (var diver in DiverMotor.ServerDivers)
-            {
-                var tool = diver ? diver.GetComponent<HarpoonTool>() : null;
-                if (!tool) continue;
-                if (tool.HoldingHeavyCatch) AddActor(tool.CarriedFish,tool.HeldCargoId);
-                for (int slot = TechSlot.FirstPocket; slot < tool.SlotCount; slot++)
-                {
-                    var species = tool.FishInSlot(slot);
-                    long id = tool.CatchIdInSlot(slot);
-                    AddActor(species,id);
-                }
             }
             foreach (var item in dropped)
-                if (item.kind == DroppedKind.Catch && !item.spoiled) AddActor(item.Fish,item.id);
-            // Gosha can carry an already caught fish before it reaches a diver or the receiver.
-            foreach (var fish in FishActor.ServerSchool)
-                if (fish && fish.GoshaCarried) AddActor(fish,fish.CargoId);
-            return value;
+                if (item.kind == DroppedKind.Catch && !item.spoiled && !item.crabCarried &&
+                    item.depth == CurrentDepth && item.Fish && MarineSpawn.WithinExpedition(item.position))
+                    Add(item.Fish.ToCargo(item.id));
+            return foodIds.Count;
         }
 
-        void TickAdaptiveFeeding(float dt)
+        void StartManualCycle()
         {
-            if (!team.firstFeedingClockStarted || transitionRemaining > 0) return;
-            availableFood = CountAvailableFood();
-            var previous = team.gamePhase;
-            bool inFlight = team.feedingRoute.active;
-            bool tutorialCompleted = false;
-            if (team.TickFeedingCycle(dt, availableFood, inFlight, progression, feedingRoll))
-            {
-                bool firstAttempt = team.TutorialFeedingPending;
-                var report = team.CompleteCycleFeeding(availableFood, progression);
-                bool fed = report.required > 0 && report.paid >= report.required;
-                if (team.r2Tutorial && fed) team.tutorialFed = true;
-                if (firstAttempt)
-                {
-                    team.ResolveTutorialFeedingAttempt();
-                    if (fed)
-                    {
-                        team.BeginFeedingDay(progression, feedingRoll);
-                        tutorialCompleted = true;
-                    }
-                }
-                message.Value = "Feeding: " + report.outcome + " (" + TeamProgress.FoodText(report.paid) + "/" + TeamProgress.FoodText(report.required) + ")";
-                if (report.Attack && threats != null)
-                {
-                    if (Nereid.NereidVessel.Active) threats.BeginDefense(report);
-                    else
-                    {
-                        waveLossBudget = team.StockLossLimit(progression);
-                        threats.StartWave(report.deficit * (1 - report.mitigation), Mathf.Max(1, team.highestDepth - 1));
-                    }
-                }
-            }
-            bool ready = team.TutorialFeedingOpen && team.tutorialExtendedWindow && team.SecondDiveFoodReady(progression);
-            bool aboard = ready && TutorialCrewOnBoard();
-            // The accepted batch temporarily leaves the available reservoir stock.
-            bool evacuating = ready || team.TutorialFeedingPending && team.tutorialSeaEvacuating && inFlight;
-            bool tutorialChanged = team.tutorialFeedingReady != ready || team.tutorialFeedingCrewAboard != aboard ||
-                team.tutorialSeaEvacuating != evacuating;
-            team.tutorialSeaEvacuating = evacuating;
-            team.tutorialFeedingReady = ready;
-            team.tutorialFeedingCrewAboard = aboard;
-            if (previous != team.gamePhase || tutorialChanged)
-            {
-                if (previous != team.gamePhase && team.gamePhase == GameCyclePhase.Feeding) message.Value = "Кракен голоден! Начните кормление за " + Mathf.CeilToInt(team.feedingStartRemaining) + " с.";
-                if (tutorialCompleted || previous == GameCyclePhase.Night) message.Value = "Новый день. Рыба вернулась в открытое море.";
-                if (previous != team.gamePhase) ApplyCycleToHabitat();
-                Publish();
-                Save();
-            }
+            if (team.manualCycle.started) return;
+            int crew = PlayingCrewCount();
+            if (crew == 0) return;
+            team.manualCycle.SetCrew(crew, progression);
+            team.manualCycle.started = true;
+            team.manualCycle.revision++;
+            lastCycleUpdate = Time.timeAsDouble;
+            cycleClockRunning = true;
+            Save();
+            Publish();
         }
 
-        void ApplyCycleToHabitat()
+        // Catch transactions refresh this clock before validating the client's cycle ID.
+        void RefreshManualCycle()
         {
-            foreach (var fish in FishActor.ServerSchool)
-                if (fish) fish.SetNightSuppressed(IsNight);
+            double now = Time.timeAsDouble;
+            double elapsed = Math.Max(0, now - lastCycleUpdate);
+            lastCycleUpdate = now;
+            AdvanceManualCycle(elapsed);
         }
 
-        bool CanBeginFeeding => team.gamePhase == GameCyclePhase.Feeding &&
-            team.feedingStartRemaining > 0 && !team.feedingStarted;
+        void AdvanceManualCycle(double elapsed)
+        {
+            int crew = PlayingCrewCount();
+            ref var cycle = ref team.manualCycle;
+            if (!cycle.started)
+            {
+                int previousCrew = cycle.crewSizeAtStart;
+                cycle.SetCrew(crew, progression);
+                if (previousCrew != cycle.crewSizeAtStart) Publish();
+                return;
+            }
+            bool wasRunning = cycleClockRunning;
+            cycleClockRunning = crew > 0;
+            if (wasRunning && cycleClockRunning)
+                cycle.remainingSeconds = Math.Max(0, cycle.remainingSeconds - elapsed);
+            if (wasRunning != cycleClockRunning) { Save(); Publish(); }
+            if (crew == 0 || !cycle.CanClose) return;
 
+            var expired = cycle;
+            if (nextCyclePending == null)
+            {
+                var next = expired;
+                next.Next(CountAvailableCatch(), crew, progression);
+                nextCyclePending = next;
+            }
+            if (Time.unscaledTime < nextCycleSaveRetry) return;
+            cycle = nextCyclePending.Value;
+            if (!SaveTransaction())
+            {
+                cycle = expired;
+                nextCycleSaveRetry = Time.unscaledTime + 1f;
+                return;
+            }
+            nextCyclePending = null;
+            nextCycleSaveRetry = 0;
+            message.Value = expired.satisfied ? "????? ???? ???????" : "?????? ???. ???? ?????????? ???????.";
+            Publish();
+        }
+
+        // Retired panel requests may still arrive from authored content until its removal.
         [ServerRpc(RequireOwnership = false)]
         public void RequestSleep(NetworkConnection sender = null)
         {
-            if (sender?.IsAuthenticated != true || sender.FirstObject == null || team == null || transitionRemaining > 0) return;
-            var diver = sender.FirstObject.GetComponent<DiverMotor>();
-            if (!diver || diver.IsHelpless || !diver.IsInside) return;
-            bool pressedRestKey = ShipConsole.CanUseKind(diver, ShipConsoleKind.Sleep);
-            if (!pressedRestKey && !ShipConsole.CanUseKind(diver, ShipConsoleKind.Depths)) return;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            ValidatedRestRequest?.Invoke(diver,team.gamePhase);
+            if (team != null && TryCampaignDiver(sender, out var diver) && !diver.IsHelpless && diver.IsInside &&
+                ShipConsole.CanUseKind(diver, ShipConsoleKind.Sleep))
+                ValidatedRestRequest?.Invoke(diver, team.gamePhase);
 #endif
-            if (pressedRestKey)
-                ShowDispatchPress(ShipConsoleKind.Sleep,sender.ClientId);
-            if (!team.TrySleep(progression, FeedingRoll)) return;
-            ApplyCycleToHabitat();
-            message.Value = "Новый день. Экипаж проснулся.";
-            diver.ConfirmInteraction();
-            Publish();
-            Save();
         }
 
-        // Debug state is requested only by the cheat panel and sent only to that connection.
         [ServerRpc(RequireOwnership = false)]
         public void RequestFeedingDebug(NetworkConnection sender = null)
         {
-            if (sender?.IsAuthenticated != true || sender.FirstObject == null || team?.feedingTimer == null) return;
-            ReplyFeedingDebug(sender, DescribeFeedingDebug());
+            if (sender?.IsAuthenticated != true || sender.FirstObject == null || team == null) return;
+            var cycle = team.manualCycle;
+            ReplyFeedingDebug(sender, $"???? {cycle.cycleId} ? {cycle.remainingSeconds:F1} ? ? ??????? {cycle.quotaTier}\n" +
+                $"?????? {cycle.crewSizeAtStart} ? ?????????? {cycle.fedFish}/{cycle.requiredFish} ? " +
+                $"???????????? {cycle.processedFishThisCycle} ? ???????? {CountAvailableCatch()}");
         }
 
         [TargetRpc]
@@ -189,21 +149,6 @@ namespace Raid
             if (!IsClientInitialized || Time.unscaledTime < nextFeedingDebug) return;
             nextFeedingDebug = Time.unscaledTime + .5f;
             RequestFeedingDebug();
-        }
-
-        string DescribeFeedingDebug()
-        {
-            var clock = team.feedingTimer;
-            var text = new StringBuilder();
-            text.AppendLine($"Фаза: {team.gamePhase} · день {team.dayElapsed:F1} с");
-            float remaining=team.gamePhase==GameCyclePhase.Day?Mathf.Max(0,clock.hiddenFeedingTime-team.dayElapsed):0;
-            text.AppendLine($"Скрытый срок: {clock.hiddenFeedingTime:F1} с · осталось {remaining:F1} с");
-            text.AppendLine($"Ветка: {clock.branch}\n{clock.reason}");
-            text.AppendLine($"Пища: {(double)availableFood / Math.Max(1, team.cycleRequiredFood):P1} · блокировка: {clock.historyLocked}");
-            text.AppendLine($"Броски: ускорение ({progression.feeding.acceleratedChance:P0})={clock.accelerationRoll:F3}, избыток={clock.surplusRoll:F3} (−1: не было)");
-            foreach (var entry in team.feedingHistory)
-                text.AppendLine($"Нужно {entry.requiredFood / (float)TeamProgress.FoodScale:0.##}, было {entry.availableFood / (float)TeamProgress.FoodScale:0.##}, бак {entry.reservoirFood / (float)TeamProgress.FoodScale:0.##} ({entry.reservoirRatio:P0}), съел {entry.actualFed / (float)TeamProgress.FoodScale:0.##} ({entry.saturation:P0}), хватало: {entry.couldFullyFeed}");
-            return text.ToString();
         }
     }
 }

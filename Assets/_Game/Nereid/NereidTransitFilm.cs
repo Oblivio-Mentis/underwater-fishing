@@ -133,11 +133,8 @@ namespace Raid
         internal bool StartFilmHoist() { bool ok=team.BeginHoist(progression); Publish(); return ok; }
         internal bool StartFilmDispatch(long id,bool feed)
         {
-            var destination=feed ? CatchDestination.Feed : CatchDestination.Process;
-            // Advance the disposable day's clock to its scheduled feeding window.
-            // Dispatch itself still goes through the station's timing and stock rules.
-            if (feed && team.gamePhase == GameCyclePhase.Day)
-                TickAdaptiveFeeding(Mathf.Max(0, team.dayMaxTime - team.dayElapsed) + .1f);
+            if (feed) return false;
+            const CatchDestination destination = CatchDestination.Process;
             bool ok=ChooseFishRoute(id,destination) && CommitFishDispatch(destination);
             Publish(); return ok;
         }

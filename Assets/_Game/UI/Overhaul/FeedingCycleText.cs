@@ -8,11 +8,14 @@ namespace Raid.UI
             int value = Mathf.CeilToInt(Mathf.Max(0, seconds));
             return $"{value / 60:00}:{value % 60:00}";
         }
-        internal static string Status(TeamProgress view) => view == null ? "" : view.gamePhase switch
+        internal static string Goal(ManualFeedingCycle cycle) => cycle.satisfied
+            ? "Кракен сыт" : "Покормите Кракена";
+
+        internal static string Status(TeamProgress view)
         {
-            GameCyclePhase.Day => $"ДЕНЬ · кормление через {Time(view.EarliestFeedingRemaining)}–{Time(view.LatestFeedingRemaining)}",
-            GameCyclePhase.Feeding => view.feedingStarted ? "КОРМЛЕНИЕ · дождитесь окончания подачи" : $"КРАКЕН ГОЛОДЕН · начните кормление за {Time(view.feedingStartRemaining)}",
-            _ => $"НОЧЬ · до нового дня {Time(view.nightRemaining)}"
-        };
+            if (view == null) return "";
+            var cycle = view.manualCycle;
+            return $"{Goal(cycle)} · {cycle.fedFish}/{cycle.requiredFish} · {Time((float)cycle.remainingSeconds)}";
+        }
     }
 }

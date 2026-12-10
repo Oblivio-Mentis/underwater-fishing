@@ -33,7 +33,7 @@ namespace Raid.UI
             limited = tutorial && tutorial.ConcealInstruments;
             tourVitals = context.View != null && (!tutorial || tutorial.ShowTourVitals);
             tourStock = context.View != null && (!tutorial || tutorial.ShowTourStock);
-            tourFeeding = context.View != null && (!tutorial || tutorial.ShowTourFeeding);
+            tourFeeding = context.View != null;
             if (!receivedHudState && !limited)
             {
                 vitalOpacity.alpha=tourVitals?1:0;

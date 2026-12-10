@@ -56,12 +56,21 @@ namespace Raid
     [Serializable]
     public sealed partial class TeamProgress
     {
-        public const int CurrentSchema = 17;
+        public const int CurrentSchema = 18;
+        public const string CurrentRuleset = "manual-coop-2026-12";
+        public const int CurrentTutorialVersion = 3;
         public int schemaVersion = CurrentSchema;
+        public string rulesetId = CurrentRuleset;
+        public int tutorialVersion = CurrentTutorialVersion;
+        public ManualFeedingCycle manualCycle = ManualFeedingCycle.New;
+        // Populated only in the public snapshot so clients can interpolate the published time.
+        public double cycleSampleTime;
+        public bool cycleRunning;
         public string tutorialCampaignId = Guid.NewGuid().ToString("N");
         public bool r2Tutorial = true;
         public bool tutorialStockReady, tutorialProcessingReleased, tutorialSecondExitReady, tutorialFed;
-        public bool shipOnboardingReleased, firstFeedingClockStarted, migratedOnboarding;
+        public bool shipOnboardingReleased = true;
+        public bool firstFeedingClockStarted, migratedOnboarding;
         public int biomass, chitin, scrap, electronics;
         public long lifetimeCatch;
         public bool goshaMet,goshaTamed;
@@ -81,7 +90,7 @@ namespace Raid
         public HoistPhase hoistPhase;
         public float hoistRemaining;
         public TeamProgress() { }
-        public TeamProgress(ProgressionTuning tuning) { ScheduleHunger(tuning); }
+        public TeamProgress(ProgressionTuning tuning) { manualCycle.SetCrew(1, tuning); }
         public int CargoUsed { get { int used = 0; foreach (CatchItem fish in cargo) used = checked(used + fish.cargoSize); return used; } }
 
         public int Capacity(ProgressionTuning tuning) => checked(tuning.cargoCapacity + TeamValue(SkillLine.Cage));
@@ -311,8 +320,12 @@ namespace Raid
         {
             if (!Guid.TryParseExact(tutorialCampaignId,"N",out _) || firstFeedingClockStarted && !shipOnboardingReleased)
                 throw new InvalidOperationException("Invalid ship tutorial state.");
-            ValidateFeedingCycle();
-            if (schemaVersion != CurrentSchema) throw new InvalidOperationException("Unsupported team save schema: " + schemaVersion);
+            if (schemaVersion != CurrentSchema || rulesetId != CurrentRuleset || tutorialVersion != CurrentTutorialVersion)
+                throw new InvalidOperationException("Unsupported team save rules.");
+            manualCycle.Validate();
+            if (gamePhase != GameCyclePhase.Day || feedingRoute.active || feedingFish is not { Count: 0 } || offeringPoints != 0 ||
+                ongoingDefense != null)
+                throw new InvalidOperationException("This campaign contains retired feeding or defense state.");
             if (biomass < 0 || chitin < 0 || scrap < 0 || electronics < 0 || lifetimeCatch < 0 || offeringPoints < 0 ||
                 expeditionDepth < 1 || expeditionDepth > highestDepth || rationCyclesUntilReady < 0 || rationCyclesUntilReady > 2 ||
                 !Enum.IsDefined(typeof(HoistPhase), hoistPhase) ||

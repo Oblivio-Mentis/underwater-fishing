@@ -178,7 +178,7 @@ namespace Raid
         internal bool BeginDefense(HungerReport report,bool provoked=false)
         {
             var world=RaidWorld.Instance;
-            if(!IsServerInitialized || WaitingForTutorialFeeding || world?.Team==null || !NereidVessel.Active || WaveActive || !report.Attack ||
+            if(!BaseRaidsEnabled || !IsServerInitialized || world?.Team==null || !NereidVessel.Active || WaveActive || !report.Attack ||
                 SpawnLayout?.raiderEnabled==false)return false;
             int crew=0;
             foreach(var diver in DiverMotor.ServerDivers)if(diver && !diver.IsDead)crew++;
@@ -199,7 +199,7 @@ namespace Raid
 
         internal void ResumeDefense(DefenseRecord record)
         {
-            if(record==null || WaitingForTutorialFeeding || DefenseActive || !NereidVessel.Active)return;
+            if(!BaseRaidsEnabled || !IsServerInitialized || !WorldReady || record==null || DefenseActive || !NereidVessel.Active)return;
             var world=RaidWorld.Instance;
             world.Team.tank.AddRange(record.inTransit);
             record.inTransit.Clear();
@@ -380,7 +380,7 @@ namespace Raid
             }
             double now=DefenseClock;
             if(inkClouds.Count>0 && now-inkClouds[0].at>=defenseTuning.inkSeconds)inkClouds.RemoveAt(0);
-            if(!DefenseActive || activeRaid==null)return;
+            if(!BaseRaidsEnabled || !DefenseActive || activeRaid==null)return;
             var snapshot=Defense;
             float age=(float)(now-snapshot.phaseAt);
             switch(snapshot.phase)

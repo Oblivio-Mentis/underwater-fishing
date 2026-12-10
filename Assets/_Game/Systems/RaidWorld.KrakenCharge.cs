@@ -6,7 +6,7 @@ namespace Raid
 {
     public struct KrakenBreathState
     {
-        public const float Ignite=.86f, Extinguish=2.23f, Roar=2.39f, RaidAt=3.18f, End=3.55f, Reach=12f;
+        public const float Ignite=.86f, Extinguish=2.23f, Roar=2.39f, End=3.55f, Reach=12f;
         public int sequence;
         public double startedAt;
         public Vector3 origin, forward;
@@ -41,7 +41,6 @@ namespace Raid
         readonly SyncVar<KrakenBreathState> krakenBreath=new();
         readonly HashSet<DiverMotor> singedDivers=new();
         Factory.FactoryVisuals bowFactory;
-        bool pendingKrakenRaid;
         int breathSequence;
 
         internal KrakenBreathState BowBreath => krakenBreath.Value;
@@ -51,7 +50,6 @@ namespace Raid
         void ResetKrakenBreath()
         {
             krakenBreath.Value=default;
-            pendingKrakenRaid=false;
             singedDivers.Clear();
         }
 
@@ -82,7 +80,7 @@ namespace Raid
             if(!SaveTransaction()){charge.mode="fuse";return false;}
             charge.anchor=Vector3.zero;
             charge.position+=travel*fraction;
-            if(pendingKrakenRaid || BowBreath.sequence!=0)return true;
+            if(BowBreath.sequence!=0)return true;
             singedDivers.Clear();
             krakenBreath.Value=new KrakenBreathState
             {
@@ -90,7 +88,6 @@ namespace Raid
                 origin=outlet?outlet.position:mouth.TransformPoint(new Vector3(0,-.12f,-1.03f)),
                 forward=outlet?outlet.forward:(-mouth.forward-mouth.up*.25f).normalized
             };
-            pendingKrakenRaid=true;
             return true;
         }
 
@@ -144,12 +141,7 @@ namespace Raid
                     krakenBreath.Value=default;
                     singedDivers.Clear();
                 }
-                if(age<KrakenBreathState.RaidAt)return;
             }
-            if(!pendingKrakenRaid || !threats || threats.WaveActive)return;
-            waveLossBudget=team.StockLossLimit(progression);
-            threats.StartWave(1,Mathf.Max(1,team.highestDepth-1),provoked:true);
-            pendingKrakenRaid=false;
         }
     }
 }

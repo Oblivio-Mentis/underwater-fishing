@@ -142,7 +142,7 @@ namespace Raid
             progression.feeding.minFeedingTime=5;
             progression.feeding.maxFeedingTime=8;
             progression.feeding.acceleratedChance=0;
-            team.BeginFeedingDay(progression,FeedingRoll);
+            team.BeginFeedingDay(progression, () => .5);
             var specimen=FishActor.ServerSchool.First(f=>f && f.offering>0);
             int food=0;
             for(int i=0;food<team.cycleRequiredFood && i<24;i++)
