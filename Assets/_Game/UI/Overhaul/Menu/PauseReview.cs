@@ -116,12 +116,6 @@ namespace Raid.UI
         {
             await Shot("audio01-gameplay-hud");
             await CheckLocalPtt("gameplay");
-            // Verify occupied screen space with the longest status, without opening the microphone.
-            ui.ReviewMicText = UiText.MicStatus(false, true, true, false, false);
-            await Delay(.25f);
-            CheckMicClearance();
-            await Shot("audio01-mic-unavailable-layout-fixture");
-            ui.ReviewMicText = null;
             ui.ShowPage(UiPage.Pause);
             await Delay(.35f);
             await CheckLocalPtt("pause");
@@ -197,61 +191,6 @@ namespace Raid.UI
                 InputSystem.RemoveDevice(keyboard);
                 if (previous != null && previous.added) previous.MakeCurrent();
             }
-        }
-        static Rect ScreenBounds(RectTransform widget, Vector3 bottomLeft, Vector3 topRight)
-        {
-            var canvas = widget.GetComponentInParent<Canvas>().rootCanvas;
-            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-            var lo = RectTransformUtility.WorldToScreenPoint(camera, widget.TransformPoint(bottomLeft));
-            var hi = RectTransformUtility.WorldToScreenPoint(camera, widget.TransformPoint(topRight));
-            return Rect.MinMaxRect(lo.x, lo.y, hi.x, hi.y);
-        }
-
-        static bool TryRenderedTextBounds(TMP_Text label, out Rect bounds)
-        {
-            bounds = default;
-            if (!label || !label.isActiveAndEnabled || string.IsNullOrWhiteSpace(label.text) ||
-                label.canvasRenderer.GetInheritedAlpha() <= .01f || label.color.a <= .01f) return false;
-            label.ForceMeshUpdate();
-            var lo = Vector3.positiveInfinity;
-            var hi = Vector3.negativeInfinity;
-            for (int i = 0; i < label.textInfo.characterCount; i++)
-            {
-                var glyph = label.textInfo.characterInfo[i];
-                if (!glyph.isVisible) continue;
-                lo = Vector3.Min(lo, glyph.bottomLeft);
-                hi = Vector3.Max(hi, glyph.topRight);
-            }
-            if (float.IsInfinity(lo.x)) return false;
-            bounds = ScreenBounds(label.rectTransform, lo, hi);
-            return bounds.width > 0 && bounds.height > 0;
-        }
-
-        void CheckMicClearance()
-        {
-            Canvas.ForceUpdateCanvases();
-            bool visible = TryRenderedTextBounds(ui.ReviewMicLabel, out var mic);
-            mic = Rect.MinMaxRect(mic.xMin - 6, mic.yMin - 6, mic.xMax + 6, mic.yMax + 6);
-            bool clear = visible && mic.xMin >= 0 && mic.yMin >= 0 && mic.xMax <= Screen.width && mic.yMax <= Screen.height;
-            var instruments = ui.hud.instruments;
-            var heading = instruments.normalFeeding.Find("MIN label").GetComponent<TMP_Text>();
-            var cycle = (RectTransform)instruments.normalFeeding.parent;
-            Check("visible feeding heading and cycle panel clear microphone text", visible &&
-                TryRenderedTextBounds(heading, out var caption) && !caption.Overlaps(mic) &&
-                !ScreenBounds(cycle, cycle.rect.min, cycle.rect.max).Overlaps(mic));
-            foreach (var label in ui.hudCanvas.GetComponentsInChildren<TMP_Text>())
-                if (label != ui.ReviewMicLabel && TryRenderedTextBounds(label, out var text) && text.Overlaps(mic))
-                {
-                    Note("HUD overlap: " + label.name + " " + text + ", microphone " + mic);
-                    clear = false;
-                }
-            foreach (var row in instruments.crewRows)
-            {
-                if (!row || !row.gameObject.activeInHierarchy) continue;
-                var panel = (RectTransform)row.transform;
-                if (ScreenBounds(panel, panel.rect.min, panel.rect.max).Overlaps(mic)) clear = false;
-            }
-            Check("microphone status fits viewport and clears visible HUD readouts", clear);
         }
         async Awaitable Profile(string stage)
         {

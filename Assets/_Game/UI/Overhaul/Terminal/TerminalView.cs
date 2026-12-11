@@ -47,7 +47,9 @@ namespace Raid.UI
             base.Bind(app);
             var travelCaption = diveButton.GetComponentInChildren<TMP_Text>();
             if (travelCaption) travelCaption.text = "COMING SOON";
-            diveButton.interactable = false;
+            diveButton.gameObject.SetActive(false);
+            foreach (var location in depths)
+                location.button.onClick.AddListener(location.ShowComingSoon);
             backButton.onClick.RemoveListener(BackToCatalog);
             backButton.onClick.AddListener(BackToCatalog);
             quantitySlider.onValueChanged.RemoveListener(ChangeQuantity);
@@ -273,8 +275,7 @@ namespace Raid.UI
             foreach (var card in depths)
             {
                 bool current = card.depth == App.Context.World.CurrentDepth;
-                card.Present(current,current);
-                card.button.interactable = false;
+                card.Present(true,current);
             }
         }
     }

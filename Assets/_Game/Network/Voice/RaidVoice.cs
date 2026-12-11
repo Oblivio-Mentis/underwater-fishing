@@ -10,8 +10,6 @@ namespace Raid
     [DisallowMultipleComponent]
     public sealed class RaidVoice : MonoBehaviour
     {
-        [SerializeField,Min(.1f)] float nearDistance=3;
-        [SerializeField,Min(1)] float farDistance=35;
         readonly SteamVoiceCodec codec=new SteamVoiceCodec();
         VoiceCapture capture;
         SteamVoiceChannel channel;
@@ -228,7 +226,6 @@ namespace Raid
                 }
                 if(avatar!=peer.Diver || peer.Muted || now-peer.LastFrame>1.5)peer.Silence();
                 peer.Diver=avatar;
-                if (avatar) peer.Playback?.Follow(avatar.VoiceAnchor);
                 peer.Playback?.Tick(codec,listener,peer.Gain,app.audio.VoiceGain*app.Settings.masterVolume,now);
             }
         }
@@ -236,8 +233,7 @@ namespace Raid
         {
             var group=UiRoot.Instance.audio.VoiceGroup;
             if(!group || peer.Gain<=0)return;
-            Transform anchor=phase==2 ? peer.Diver.VoiceAnchor : transform;
-            peer.Playback??=new VoicePlayback(anchor,phase==2,group,nearDistance,farDistance);
+            peer.Playback??=new VoicePlayback(transform, false, group);
             peer.LastFrame=now;peer.Playback.Push(sequence,buffer,length,now);
         }
         void Deliver(VoiceDestination destination,byte[] data,int length)

@@ -266,7 +266,7 @@ namespace Raid.UI
                 if (item.name != peer.Name)
                 {
                     item.name = peer.Name;
-                    UiKit.Set(item.row.caption, (peer.Name ?? "").Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' '));
+                    UiKit.Set(item.row.caption, PlayerDisplayNames.Clean(peer.Name));
                 }
                 bool muted = voice.PeerMuted(peer.Id);
                 UiKit.Set(item.muteLabel, muted ? UiText.PeerSilent : UiText.PeerSound);

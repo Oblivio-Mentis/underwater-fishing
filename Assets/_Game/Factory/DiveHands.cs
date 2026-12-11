@@ -110,7 +110,8 @@ namespace Raid
             var captureStow=new Vector3(.055f,-.58f,-.07f)*struggle;
             float cast=world!=null && selectedBall?GoshaBallGrip.Stroke(world,world.Gosha):0;
             BallCenter=GoshaBallGrip.CameraCenter(avatar,wind,cast)+stowOffset+captureStow;
-            bool ranged=equipment.OwnsHarpoon && !ball && !cuddling && releaseStroke==0 && displaySlot==0 && !displayedHeavy && !grip;
+            bool stowing=showHeld && equipment.ShowingStow;
+            bool ranged=!stowing && equipment.OwnsHarpoon && !ball && !cuddling && releaseStroke==0 && displaySlot==0 && !displayedHeavy && !grip;
             var salvage=showHeld && displayedHeavy?equipment.CarriedSalvage:null;
             var inventionStack=equipment.InventionInSlot(displaySlot);
             string heldKind=!showHeld||ball||cuddling||displayedHeavy||grip||panelPress||releaseStroke>0||inventionStack.count<=0
@@ -118,7 +119,8 @@ namespace Raid
             var caught=displayedHeavy ? (equipment.HoldingHeavyCatch ? equipment.HeavySpeciesKey : null) : equipment.CatchSpeciesInSlot(displaySlot);
             if(!showHeld || releaseStroke>0 || ball || cuddling || salvage!=null || heldKind!=null) caught=null;
             long nextId=caught==null?0:displayedHeavy?equipment.HeldCargoId:equipment.CatchIdInSlot(displaySlot);
-            UpdateFish(caught,nextId,equipment.CatchIsDead(displaySlot,displayedHeavy));
+            UpdateFish(stowing ? equipment.StowingSpecies : caught, stowing ? equipment.StowingId : nextId,
+                stowing ? equipment.StowingDead : equipment.CatchIsDead(displaySlot,displayedHeavy));
             stride.Advance(actor,Time.deltaTime);
             float freedom=(1f-aim)*(1f-push);
             float breath=Mathf.Sin(Time.time*1.7f)*Mathf.Lerp(.0024f,.00035f,aim);
@@ -146,6 +148,12 @@ namespace Raid
             gun.localRotation*=Quaternion.Euler(37*struggle,0,-12*struggle);
             var fishRest=new Vector3(displayedHeavy?0:.11f,displayedHeavy?-.245f:-.207f,displayedHeavy?.47f:.39f);
             Vector3 fishPos=Vector3.Lerp(fishRest, avatar.ballWind, equipment.FishWind)+stride.Offset*.55f+lower+captureStow;
+            if (stowing)
+            {
+                float t=equipment.StowProgress;
+                fishPos=Vector3.Lerp(new Vector3(.10f,-.21f,.54f),new Vector3(.32f,-.06f,-.30f),t)
+                    + Vector3.up*(.08f*Mathf.Sin(t*Mathf.PI));
+            }
             fishAnchor.localPosition=fishPos;
             fishAnchor.localRotation=Quaternion.Euler(-8,displayedHeavy?77:57,displayedHeavy?-8:-19);
             fishAnchor.localScale=Vector3.one*(displayedHeavy?.63f:.29f);
@@ -160,9 +168,14 @@ namespace Raid
                 (i==0?avatar.leftSleeve:avatar.rightSleeve).enabled=visible;
                 if(!visible)continue;
                 Vector3 wrist,angles;
-                if(netGrip && s>0)
+                if(stowing && s>0)
                 {
-                    wrist=root.InverseTransformPoint(equipment.HandAnchor);
+                    wrist=fishPos+new Vector3(.05f,-.045f,-.05f);
+                    angles=new Vector3(-15,-35,-42);
+                }
+                else if(netGrip && s>0)
+                {
+                    wrist=root.InverseTransformPoint(equipment.NetAnchor(true));
                     angles=new Vector3(-15,-25,-55);
                 }
                 else if(ranged)
@@ -225,7 +238,8 @@ namespace Raid
                 {
                     stride.FreeHand(s,avatar,out wrist,out angles);
                     wrist+=lower;
-                    if(grip)wrist=Vector3.Lerp(wrist,new Vector3(s*.14f,-.14f,.46f),.85f);
+                    if(netGrip) wrist+=new Vector3(-.055f,-.08f,0);
+                    else if(grip)wrist=Vector3.Lerp(wrist,new Vector3(s*.14f,-.14f,.46f),.85f);
                 }
                 if(s<0 && keyPress && heldKind==null && !cuddling && !displayedHeavy)
                 {

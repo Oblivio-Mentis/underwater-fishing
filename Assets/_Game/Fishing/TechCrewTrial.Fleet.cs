@@ -72,7 +72,7 @@ namespace Raid
             int expected=world.tuning.maxSampleBaskets;
             foreach(var definition in TechCatalog.Items)
             {
-                int limit=TechRig.TotalLimit(team,definition);
+                int limit=TechRig.HasTeamLimit(definition.id) ? TechRig.TotalLimit(team,definition) : 2;
                 expected+=limit;
                 while(team.rigs.Count(r=>r.kind==definition.id)<limit)
                 {

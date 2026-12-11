@@ -9,7 +9,7 @@ namespace Raid.UI
         public static string CargoName(CatchItem item) => item.offering>0 || item.biomass>0 || item.chitin>0 ?
             string.IsNullOrEmpty(item.species)?"Рыба":ReelReadout.Species(item.species) : "Технический груз";
         public static string ItemName(CatchItem item) => CargoName(item)+" · горизонт "+item.depthTier;
-        public static string PlayerName(DiverMotor p) => "Водолаз "+(p.OwnerId+1).ToString("00")+(p.IsOwner?" · вы":"");
+        public static string PlayerName(DiverMotor p) => HudPlayerName(p)+(p.IsOwner?" · вы":"");
         public static string PlayerState(DiverMotor p) => p.IsDead?"Погиб":p.IsTrapped?"Нужна помощь":p.IsHypoxic?"Гипоксия":p.IsHelpless?"Нет кислорода":p.IsInside?"На борту":"Под водой";
         public static string Time(float value) => Math.Max(0,(int)Math.Ceiling(value))/60+":"+(Math.Max(0,(int)Math.Ceiling(value))%60).ToString("00");
         public static string WorldMessage(string raw)

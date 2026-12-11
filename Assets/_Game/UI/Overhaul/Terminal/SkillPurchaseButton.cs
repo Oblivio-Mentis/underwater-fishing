@@ -8,64 +8,36 @@ namespace Raid.UI
     public sealed class SkillPurchaseButton : Button
     {
         public Action Purchase;
-        [Min(.15f)] public float holdSeconds = .85f;
         public Image charge;
         public InstrumentFrame holdFrame;
-        float started;
-        bool holding;
-        float visible, fadeFrom, fadeStarted;
+        float flashAt, strength;
         public Func<bool> Eligible;
-        public void ConfirmPurchase()
-        {
-            if (!isActiveAndEnabled) return;
-            holding=false;
-            Paint(1);
-            BeginFade();
-        }
-        void Paint(float value, float opacity = 1)
-        {
-            visible=value;
-            if (holdFrame) holdFrame.SetCharge(value * opacity);
-            if (!charge) return;
-            charge.canvasRenderer.SetAlpha(opacity);
-            charge.fillAmount=value;
-            charge.enabled=value>.001f;
-        }
-        void BeginFade() { fadeFrom=visible; fadeStarted=Time.unscaledTime; }
+        public void ConfirmPurchase() => Flash(1f);
+        void Flash(float amount) { strength=amount; flashAt=Time.unscaledTime; }
         void LateUpdate()
         {
-            if (holding || visible<=0) return;
-            float remaining = 1 - Mathf.SmoothStep(0, 1, (Time.unscaledTime - fadeStarted) / .16f);
-            Paint(fadeFrom * remaining, remaining);
+            if (strength<=0) return;
+            float light=strength*Mathf.Clamp01(1-(Time.unscaledTime-flashAt)/.22f);
+            if (holdFrame) holdFrame.SetCharge(light);
+            if (light<=0) strength=0;
         }
         public override void OnPointerDown(PointerEventData data)
         {
             base.OnPointerDown(data);
-            if (!IsInteractable() || data.button != PointerEventData.InputButton.Left || Purchase == null || Eligible?.Invoke()==false) return;
-            Paint(0);
-            started = Time.unscaledTime;
-            holding = true;
+            if(data.button==PointerEventData.InputButton.Left && IsInteractable()) Flash(.45f);
         }
-
-        public override void OnPointerUp(PointerEventData data) { CancelHold(); base.OnPointerUp(data); }
-        protected override void OnDisable() { holding=false; Paint(0); base.OnDisable(); }
-
-        internal bool AdvanceHold()
+        public override void OnPointerClick(PointerEventData data)
         {
-            if (!holding || !IsInteractable() || Eligible?.Invoke()==false) { CancelHold(); return false; }
-            float t = Mathf.Clamp01((Time.unscaledTime-started)/holdSeconds);
-            Paint(t);
-            if (t < 1) return false;
-            CancelHold();
+            if (data.button!=PointerEventData.InputButton.Left || data.dragging || !data.eligibleForClick ||
+                !IsInteractable() || Eligible?.Invoke()==false) return;
             Purchase?.Invoke();
-            return true;
         }
-
-        internal void CancelHold()
+        protected override void OnDisable()
         {
-            if (!holding) return;
-            holding = false;
-            BeginFade();
+            strength=0;
+            if(holdFrame)holdFrame.SetCharge(0);
+            if(charge)charge.enabled=false;
+            base.OnDisable();
         }
     }
 }

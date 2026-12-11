@@ -105,6 +105,7 @@ namespace Raid
         static Material cord;
         bool hasSurface;
         float foldAt=-1;
+        Color ropeColor;
         public static void Present(GameObject model,TechRig rig)
         {
             if (rig.kind=="cage") { model.GetComponent<TechRigShell>().DisplayCageHandset(rig); return; }
@@ -113,7 +114,12 @@ namespace Raid
             if (!lines) lines=model.AddComponent<RigFishingLines>();
             var a=DiverMotor.CrewView(rig.operatorId); var b=DiverMotor.CrewView(rig.helperId);
             if (!a || !b) return;
-            lines.panel.Sample(a.GetComponent<HarpoonTool>().HandAnchor,b.GetComponent<HarpoonTool>().HandAnchor);
+            var left=a.GetComponent<HarpoonTool>().NetAnchor(true);
+            var right=b.GetComponent<HarpoonTool>().NetAnchor(true);
+            float tension=Mathf.InverseLerp(ActiveFisheryTuning.Get.netComfortMin,
+                TechCatalog.Find("net").range,Vector3.Distance(left,right));
+            lines.ropeColor=Color.Lerp(new Color(.65f,.82f,.81f),new Color(1f,.075f,.035f),tension);
+            lines.panel.Sample(left,right);
             lines.hasSurface=true;
             lines.ShowContents(rig);
             lines.Draw(0);
@@ -152,10 +158,10 @@ namespace Raid
                     var rope=strands[i]=go.AddComponent<LineRenderer>();
                     if (!cord) cord=new Material(Shader.Find("Sprites/Default"));
                     rope.sharedMaterial=cord;rope.positionCount=Rows*4+3;rope.widthMultiplier=.024f;
-                    rope.startColor=rope.endColor=new Color(.65f,.82f,.81f);
                     rope.useWorldSpace=true;rope.shadowCastingMode=ShadowCastingMode.Off;
                 }
                 var strand=strands[i];
+                strand.startColor=strand.endColor=ropeColor;
                 strand.enabled=panel.Clear(i);
                 if (!strand.enabled) continue;
                 int index=0;

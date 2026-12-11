@@ -126,7 +126,7 @@ namespace Raid.UI
                     ui.Tutorial.ReviewHint.SpotlightUI, "first swim highlights oxygen on guest");
                 File.WriteAllText(Path.Combine(shared, "client-at-sea"), "ok");
                 var tool = diver.GetComponent<HarpoonTool>();
-                await Wait(() => tool.HeldCargoId == 71001 && hud.stock.text == "2" && world.View.manualCycle.started, 40);
+                await Wait(() => tool.HeldCargoId == 71001 && hud.stock.text == "2" && !world.View.manualCycle.started, 40);
                 Check(!hud.normalFeeding.gameObject.activeSelf, "both inventories counted; clock hidden before upgrade");
                 var belt = world.TutorialCatchSink(false, diver.transform.position);
                 await Wait(() =>
@@ -142,7 +142,7 @@ namespace Raid.UI
                 Check(hud.normalFeeding.gameObject.activeSelf && ui.Tutorial.ReviewHint.Target == hud.minimum.transform &&
                     ui.Tutorial.ReviewHint.Text == "Успейте покормить кракена" && ui.Tutorial.ReviewHint.Duration == 2, "two-second timer lesson");
                 await Wait(() => ui.Tutorial.VisibleId == "manual.feedingQuota", 30);
-                Check(ui.Tutorial.ReviewHint.Text.Contains("2 рыбы") && ui.Tutorial.ReviewHint.Target == hud.foodIcon.transform && ui.Tutorial.ReviewHint.Duration == 2 &&
+                Check(ui.Tutorial.ReviewHint.Text.Contains("2 рыбы") && ui.Tutorial.ReviewHint.Target == hud.foodIcon.transform && ui.Tutorial.ReviewHint.Duration == 6 &&
                     ui.Tutorial.ReviewHint.FocusEnd == hud.foodReserve.rectTransform, "second lesson highlights the two-fish quota");
                 File.WriteAllText(Path.Combine(shared, "client-quota"), "ok");
                 await Wait(() => ui.Tutorial.VisibleId == "manual.missed.1", 45);
@@ -206,6 +206,10 @@ namespace Raid.UI
             Check(world.Team.Player(world.ProgressKey(diver)).pocketStacks.Sum(s => s.kind == "charge" ? s.count : 0) == 1,
                 "dispenser delivered exactly one charge");
             await Wait(() => File.Exists(Path.Combine(shared, "client-quota")), 65);
+            Check(!world.Team.manualCycle.started,"upgrade and quota lesson leave the clock stopped");
+            world.RecordFirstReturn(peer);
+            LeaveShip(peer);
+            await Wait(()=>world.Team.manualCycle.started,5);
             var mouth = world.TutorialCatchSink(true, diver.transform.position);
             void ThrowAtMouth(long id)
             {

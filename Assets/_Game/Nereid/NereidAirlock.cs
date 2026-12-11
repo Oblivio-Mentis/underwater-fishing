@@ -31,6 +31,14 @@ namespace Raid.Nereid
         public Bounds ChamberBounds => new(new Vector3(OuterX*.5f,Height*.5f,0),
             new Vector3(OuterX+.34f,Height+.36f,6.52f));
         public AirlockPad GetPad(int index) => index>=0&&index<pads.Length?pads[index]:null;
+        internal Vector3 DoorCentre(bool sea)
+        {
+            var frame = authored ? (sea ? authored.seaFrame : authored.cabinFrame) : null;
+            var centre = frame ? transform.InverseTransformPoint(frame.position) : new Vector3(sea ? OuterX : 0f, 0, 0);
+            centre.y = Height * .45f;
+            return transform.TransformPoint(centre);
+        }
+
         internal Vector3 PassagePoint(bool sea, bool chamberSide)
         {
             float inward = sea ? -1f : 1f;
@@ -175,10 +183,10 @@ namespace Raid.Nereid
                         new Vector3(1.90f,1.36f,.092f),steel);
                     Box("Machined windowless pressure insert",new Vector3(center,2.47f,side*2.961f),
                         new Vector3(1.73f,1.19f,.052f),pressedSteel);
-                    Box("High water witness line",new Vector3(center,3.05f,side*2.929f),
+                    Box("High water witness line",new Vector3(center,3.022f,side*2.929f),
                         new Vector3(1.57f,.031f,.025f),paint);
                 }
-                Box("Waist rail",new Vector3(OuterX*.5f,1.06f,side*2.97f),new Vector3(OuterX-.48f,.08f,.10f),paint);
+                Box("Waist rail",new Vector3(OuterX*.5f,1.06f,side*2.97f),new Vector3(OuterX-.53f,.08f,.10f),paint);
                 Box("Flood chamber egress line",new Vector3(OuterX*.5f,.038f,side*1.69f),new Vector3(OuterX-.24f,.013f,.052f),cold);
                 for(int i=0;i<4;i++)
                 {

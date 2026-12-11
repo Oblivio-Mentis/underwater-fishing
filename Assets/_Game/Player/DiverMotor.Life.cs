@@ -62,6 +62,46 @@ namespace Raid
             if(IsServerInitialized && !IsDead)interactionSequence.Value++;
         }
 
+        ShipConsole openMonitor;
+        bool sentUiBusy;
+        uint busyRevision, receivedBusyRevision;
+        internal bool UiBusy { get; private set; }
+        internal void ReportUiBusy(bool busy)
+        {
+            if (!IsOwner || sentUiBusy == busy) return;
+            sentUiBusy=busy;
+            SetUiBusy(busy,++busyRevision);
+        }
+        [ServerRpc] void SetUiBusy(bool busy,uint revision)
+        {
+            if (revision<=receivedBusyRevision) return;
+            receivedBusyRevision=revision;
+            UiBusy=busy && !IsDead;
+        }
+        uint monitorRequest;
+        internal void CloseMonitorSession() { ++monitorRequest; EndMonitor(); }
+        [ServerRpc] void EndMonitor() => openMonitor=null;
+        internal void OpenMonitorSession(Vector3 aim) => RequestMonitor(aim,++monitorRequest);
+        [ServerRpc] void RequestMonitor(Vector3 aim,uint request)
+        {
+            openMonitor=null;
+            if (!IsHelpless && !IsTrapped && IsInside && RaidWorld.Instance && !RaidWorld.Instance.GoshaKnocked(this) &&
+                aim.sqrMagnitude is > .99f and < 1.01f && Vector3.Dot(AimDirection,aim)>=.65f)
+            {
+                var station=ShipConsole.ResolveSight(this,new Ray(transform.position+Vector3.up*.6f,aim));
+                if (station && station.kind==ShipConsoleKind.SkillTree && station.gameObject.scene==gameObject.scene)
+                { openMonitor=station; ConfirmInteraction(); return; }
+            }
+            RejectMonitor(Owner,request);
+        }
+        [TargetRpc] void RejectMonitor(FishNet.Connection.NetworkConnection target,uint request)
+        {
+            var ui=UI.UiRoot.Instance;
+            if (request==monitorRequest && ui && ui.Page==UI.UiPage.SkillTree) ui.ShowPage(UI.UiPage.None);
+        }
+        internal bool AtOpenMonitor() => openMonitor && openMonitor.CanKeepMonitor(this) &&
+            RaidWorld.Instance && !RaidWorld.Instance.GoshaKnocked(this);
+
         [ServerRpc]
         public void TouchTerminal(ShipConsoleKind kind)
         {
@@ -81,6 +121,7 @@ namespace Raid
         void BeginDeath(bool consumed, bool swallowedByVessel = false)
         {
             if(IsDead)return;
+            openMonitor=null; UiBusy=false;
             var state=_state.Value;
             departureAir = default;
             if (state.Noclip && !consumed && FindFlightExit(out var exit))
@@ -287,6 +328,7 @@ namespace Raid
             eyeFollowing=smooth || follow && (eye-followedEye).sqrMagnitude>.001f*.001f;
             // Follow movement between physics updates without letting the camera fall behind the diver.
             followedEye=eyeFollowing ? eye+Vector3.ClampMagnitude(followedEye-eye,.052f) : eye;
+            if (!knocked && UI.UiRoot.Instance && UI.UiRoot.Instance.FramePhysicalMonitor(this,_camera)) return;
             _camera.transform.SetPositionAndRotation(followedEye,Quaternion.Euler(_pitch,_yaw,goshaFall*11));
         }
     }

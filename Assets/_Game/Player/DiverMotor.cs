@@ -386,7 +386,7 @@ namespace Raid
                 else
                 {
                     float threshold = Personal(SkillLine.OxygenSurge);
-                    if (threshold > 0 && state.Oxygen <= AirCapacity * threshold)
+                    if (threshold > 0 && state.Oxygen < AirCapacity * threshold)
                         speed *= 1 + (RaidWorld.Instance?.progression?.oxygenSurgeBoost ?? 0);
                 }
                 if(PressureEnabled && state.Stress>=tuning.stressDanger) speed*=.5f;
@@ -574,7 +574,7 @@ namespace Raid
                 else if (loss > .05f) sounds?.Shot(WorldSound.DiverHurt, position);
                 float travel = Vector3.Distance(position, audioPosition);
                 if (IsHelpless || audioInside != IsInside || travel > 2.8f) audioTravel = 0;
-                else if ((audioTravel += travel) >= (IsInside ? .92f : 2.4f))
+                else if ((audioTravel += travel) >= (IsInside ? 2.76f : 2.4f))
                 {
                     sounds?.Shot(IsInside ? WorldSound.DeckStep : WorldSound.DiverKick, position);
                     audioTravel = 0;

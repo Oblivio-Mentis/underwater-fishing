@@ -8,16 +8,18 @@ namespace Raid
         readonly List<CatchableSchool> schools=new();
         readonly List<FishActor> schoolPool=new();
         float nextSchoolSearch;
+        int schoolDiverIndex;
         void ResetNetSession()
         {
-            ResetNetSweep();
+            sweeps.Clear();
             schools.Clear();
             nextSchoolSearch=0;
+            schoolDiverIndex=0;
         }
 
         void TickNetSchools()
         {
-            if (!team.netIntroductionStarted || CurrentDepth!=1 || GeneratingWorld || crewProfiles.Count==0) return;
+            if (CurrentDepth!=1 || GeneratingWorld || crewProfiles.Count==0) return;
             team.nextNetSchoolSeconds=Mathf.Max(0,team.nextNetSchoolSeconds-Time.fixedDeltaTime);
             if (Time.time<nextSchoolSearch) return;
             nextSchoolSearch=Time.time+Fishery.schoolSearchInterval;
@@ -33,19 +35,30 @@ namespace Raid
             }
             if (team.nextNetSchoolSeconds>0) return;
             var rig=team.rigs.Find(r=>r.NetOpen);
-            if (rig==null && team.netSchoolsIssued==0) return;
             bool intro=rig!=null && team.netSchoolsIssued<Fishery.schoolIntroCount;
             Vector3 focus;
-            if (rig!=null) focus=rig.position;
+            if (intro) focus=rig.position;
             else
             {
-                var diver=DiverMotor.ServerDivers.Find(d=>d && !d.IsInside && !d.IsHelpless);
+                var crew=DiverMotor.ServerDivers;
+                DiverMotor diver=null;
+                for (int i=0;i<crew.Count;i++)
+                {
+                    int index=(schoolDiverIndex+i)%crew.Count;
+                    var member=crew[index];
+                    if (!member || member.IsInside || member.IsHelpless || ReefHabitats.InShelter(member.transform.position)) continue;
+                    diver=member;
+                    schoolDiverIndex=(index+1)%crew.Count;
+                    break;
+                }
                 if (!diver) return;
                 focus=diver.transform.position;
             }
-            int count=intro && team.netSchoolsIssued==0 ? Fishery.schoolSize :
-                Mathf.Min(4,Mathf.Min(schoolPool.Count,Fishery.schoolBudget-occupied));
-            if (count<3 || schoolPool.Count<count || occupied+count>Fishery.schoolBudget) return;
+            float offshore=FishActor.OffshoreFraction(focus);
+            int budget=Mathf.RoundToInt(Mathf.Lerp(Fishery.schoolSize,Fishery.schoolBudget,offshore));
+            int groupSize=intro ? Fishery.schoolSize : Mathf.RoundToInt(Mathf.Lerp(6,Fishery.schoolSize,offshore));
+            int count=Mathf.Min(groupSize,Mathf.Min(schoolPool.Count,budget-occupied));
+            if (count<5) return;
             for(int attempt=0;attempt<Fishery.schoolSearchAttempts;attempt++)
             {
                 float angle=Random.Range(0f,360f);
@@ -60,10 +73,11 @@ namespace Raid
                 var school=new CatchableSchool(at,-radial,count,intro?Fishery.schoolIntroSpeed:Fishery.schoolSpeed,intro);
                 if (!SchoolSiteClear(school)) continue;
                 if (intro) { team.netSchoolsIssued++; team.netIntroSites.Add(at); }
-                team.nextNetSchoolSeconds=intro ? Fishery.schoolIntroInterval : Fishery.schoolCooldown;
-                if (!SaveTransaction())
+                team.nextNetSchoolSeconds=intro ? Fishery.schoolIntroInterval :
+                    Fishery.schoolCooldown*Mathf.Lerp(.48f,.12f,offshore);
+                if (intro && !SaveTransaction())
                 {
-                    if (intro) { team.netSchoolsIssued--; team.netIntroSites.RemoveAt(team.netIntroSites.Count-1); }
+                    team.netSchoolsIssued--; team.netIntroSites.RemoveAt(team.netIntroSites.Count-1);
                     team.nextNetSchoolSeconds=0;
                     return;
                 }

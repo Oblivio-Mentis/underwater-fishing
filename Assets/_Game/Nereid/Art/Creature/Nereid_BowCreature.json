@@ -9,16 +9,16 @@
     "Nereid_CreatureGill"
   ],
   "mesh_count": 5,
-  "triangles": 55260,
+  "triangles": 58964,
   "unity_bounds_min": [
-    -16.247215270996094,
-    -13.720890045166016,
-    6.6079792976379395
+    -17.49803924560547,
+    -10.241390228271484,
+    7.5621724128723145
   ],
   "unity_bounds_max": [
-    17.92319107055664,
-    16.30694580078125,
-    59.519989013671875
+    18.00041961669922,
+    16.761638641357422,
+    53.00007629394531
   ],
   "feeding_opening": {
     "centre": [
@@ -30,7 +30,7 @@
     "clear_height": 6,
     "clear_depth_end": 19.0
   },
-  "design": "Entire octopus sculpture with a continuous web, pear-shaped mantle and paired rows of volumetric suckers. Eight arms grip the shoulder plates, lower coamings and keel wear strips on the hull. The original teeth, gullet and oral folds remain inside the pressure collar.",
+  "design": "Pressure-collar Tripo cephalopod. Eight tapered muscular arms sweep into measured steel contact pads, with a continuous web and paired staggered rows of suction cups. Fluted teardrop mantle, sculpted brow folds and recessed eyes surround the retained gullet.",
   "mantle_source_task": "01a238d6-1fed-7d81-939b-a77e58e4c1bf",
   "collar_datum_z": 19.0
 }

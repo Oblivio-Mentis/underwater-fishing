@@ -64,16 +64,10 @@ namespace Raid.UI
                 min = Vector2.Max(screen.min, min);
                 max = Vector2.Min(screen.max, max);
                 desiredCentre = (min + max) * .5f;
-                desiredRadius = (max - min) * .5f + new Vector2(9, 7);
+                desiredRadius = (max - min) * .5f + Vector2.one*14;
             }
-            if (opacity <= 0 || reduced) { centre=desiredCentre; radius=desiredRadius; }
-            else
-            {
-                float move = 1-Mathf.Exp(-dt*12);
-                centre=Vector2.Lerp(centre,desiredCentre,move);
-                radius=Vector2.Lerp(radius,desiredRadius,move);
-            }
-            float next = Mathf.MoveTowards(opacity,visible?1:0,dt*4);
+            centre=desiredCentre; radius=desiredRadius;
+            float next = Mathf.MoveTowards(opacity,visible?1:0,dt * (visible ? 4f : 1.65f));
             if (opacity==0 && next==0) return;
             opacity = next;
             SetVerticesDirty();
@@ -85,7 +79,7 @@ namespace Raid.UI
             if (opacity<=0) return;
             float outer = rectTransform.rect.size.magnitude * 2;
             float corner=Mathf.Min(radius.x,radius.y)*.45f;
-            float feather=Mathf.Clamp(Mathf.Min(radius.x,radius.y)*.35f,12,30);
+            float feather=16;
             for (int i=0;i<Segments;i++)
             {
                 float angle = 2*Mathf.PI*i/Segments;
@@ -93,11 +87,11 @@ namespace Raid.UI
                 float sx=i<Segments/4 || i>=Segments*3/4 ? 1 : -1;
                 float sy=i<Segments/2 ? 1 : -1;
                 Vector2 boundary=centre+new Vector2(sx*(radius.x-corner),sy*(radius.y-corner))+normal*corner;
-                mesh.AddVert(boundary,Color.clear,Vector2.zero);
+                mesh.AddVert(boundary,new Color(.89f,.96f,1f,.42f*opacity),Vector2.zero);
                 mesh.AddVert(boundary+normal*(feather*.25f),new Color(0,0,0,.06f*opacity),Vector2.zero);
                 mesh.AddVert(boundary+normal*(feather*.65f),new Color(0,0,0,.29f*opacity),Vector2.zero);
-                mesh.AddVert(boundary+normal*feather,new Color(0,0,0,.43f*opacity),Vector2.zero);
-                mesh.AddVert(centre+normal*outer,new Color(0,0,0,.43f*opacity),Vector2.zero);
+                mesh.AddVert(boundary+normal*feather,new Color(0,0,0,.65f*opacity),Vector2.zero);
+                mesh.AddVert(centre+normal*outer,new Color(0,0,0,.65f*opacity),Vector2.zero);
             }
             for (int i=0;i<Segments;i++)
                 for (int j=0;j<4;j++)

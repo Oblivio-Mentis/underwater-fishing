@@ -33,8 +33,25 @@ namespace Raid
         public float FleeSpeed => Profile.fleeSpeed;
         public bool InHabitat => _snapshot.Value.Active;
         bool OnGeneratedCoast => depthTier==1 && Nereid.ProceduralReef.ShallowZones is {Length: > 0};
-        public int HabitatPopulationLimit => Profile.habitat
-            ? Mathf.Max(1, OnGeneratedCoast ? Profile.habitat.firstReefPopulation : Profile.habitat.populationPerDepth) : 20;
+        internal static float OffshoreFraction(Vector3 point)
+        {
+            var vessel=Nereid.NereidVessel.Active;
+            return vessel ? Mathf.InverseLerp(6,65,Mathf.Sqrt(vessel.HullDistanceSquared(point))) : 0;
+        }
+
+        public int HabitatPopulationLimit
+        {
+            get
+            {
+                int limit=Profile.habitat ? Mathf.Max(1,OnGeneratedCoast ? Profile.habitat.firstReefPopulation :
+                    Profile.habitat.populationPerDepth) : 20;
+                float offshore=0;
+                foreach (var diver in DiverMotor.ServerDivers)
+                    if (diver && !diver.IsInside && !diver.IsDead)
+                        offshore=Mathf.Max(offshore,OffshoreFraction(diver.transform.position));
+                return Mathf.RoundToInt(limit*Mathf.Lerp(1,1.8f,offshore));
+            }
+        }
         FishHabitat.Zone transitLane;
         static float nextCrewSurvey;
         static int nextCrewIndex;
@@ -96,7 +113,7 @@ namespace Raid
         static DiverMotor UnderservedDiver()
         {
             DiverMotor focus=null;
-            int least=2;
+            int greatestShortage=0;
             var crew=DiverMotor.ServerDivers;
             int start=nextCrewIndex;
             for(int i=0;i<crew.Count;i++)
@@ -104,18 +121,18 @@ namespace Raid
                 int index=(start+i)%crew.Count;
                 var diver=crew[index];
                 if(!diver || diver.IsInside || diver.IsDead || ReefHabitats.InShelter(diver.transform.position))continue;
+                int desired=2+Mathf.RoundToInt(OffshoreFraction(diver.transform.position)*5);
                 int count=0;
                 foreach(var fish in ServerSchool)
                 {
                     if(!fish || fish.schoolReserve || fish.depthTier!=1 || !fish.IsFreeSwimming || fish.RequiresPartner ||
                         fish.lines.Count>0 || fish.leaving)continue;
-                    if((fish.transform.position-diver.transform.position).sqrMagnitude<46f*46f && ++count>=least)break;
+                    if((fish.transform.position-diver.transform.position).sqrMagnitude<46f*46f && ++count>=desired)break;
                 }
-                if(count>=least)continue;
+                if(desired-count<=greatestShortage)continue;
                 focus=diver;
                 nextCrewIndex=(index+1)%crew.Count;
-                least=count;
-                if(count==0)break;
+                greatestShortage=desired-count;
             }
             return focus;
         }
@@ -187,7 +204,8 @@ namespace Raid
                 // First seed the approach to the dive, then spread each wave across the map.
                 int entryBonus=!focus && zone.entrySchool && !RequiresPartner && localCount<3 ? 16 : 0;
                 int travel=focus ? Mathf.RoundToInt(Vector3.Distance(zone.Anchor,focus.transform.position)*1.1f) : 0;
-                zoneRank[i]=localCount>=capacity || zone.anchors==null || zone.anchors.Length==0
+                int localCapacity=capacity+Mathf.RoundToInt(capacity*OffshoreFraction(zone.Anchor));
+                zoneRank[i]=localCount>=localCapacity || zone.anchors==null || zone.anchors.Length==0
                     ? int.MaxValue : travel+4*localCount+(zone.role==spec.preferredHabitat?0:2)+(zone==lastHabitat?1:0)-entryBonus;
             }
             System.Array.Sort(zoneRank,zoneBuffer,0,count);

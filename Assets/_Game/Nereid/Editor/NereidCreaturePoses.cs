@@ -9,7 +9,7 @@ namespace Raid.Nereid.Editor
     public sealed class NereidCreaturePoses : AssetPostprocessor
     {
         const string CreaturePath = "Assets/_Game/Nereid/Art/Creature/Nereid_BowCreature.fbx";
-        public override uint GetVersion() => 16;
+        public override uint GetVersion() => 17;
 
         void OnPostprocessModel(GameObject imported)
         {
@@ -34,8 +34,8 @@ namespace Raid.Nereid.Editor
                 var swallowNeck=new Vector3[vertices.Length];
                 var swallowSac=new Vector3[vertices.Length];
                 // Measured orbital centres in the same bow-space metres as both published LODs.
-                var portIris=new Vector3(-5.45f,11.04f,33.97f);
-                var starboardIris=new Vector3(6.31f,11.38f,34.56f);
+                var portIris=new Vector3(-5.695f,11.04f,33.969f);
+                var starboardIris=new Vector3(6.415f,11.38f,34.565f);
                 for (int i=0;i<vertices.Length;i++)
                 {
                     Vector3 p=model.MultiplyPoint3x4(vertices[i]);
@@ -44,11 +44,11 @@ namespace Raid.Nereid.Editor
                     float t=arm ? armCoordinates[i].y : 0f;
                     float free=arm ? 1f-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.16f,.69f,t)) : 1f;
                     float cuff=Mathf.SmoothStep(0,1,Mathf.InverseLerp(20.3f,29.3f,p.z));
-                    float sac=Mathf.Exp(-Mathf.Pow((p.z-46f)/9.6f,2));
+                    float sac=Mathf.Exp(-Mathf.Pow((p.z-44.5f)/7.6f,2));
                     float neck=Mathf.Exp(-Mathf.Pow((p.z-31.7f)/5.7f,2));
                     float gill=Mathf.Exp(-Mathf.Pow((Mathf.Abs(p.x)-6.4f)/2.4f,2)-
                         Mathf.Pow((p.y-8.8f)/2.5f,2)-Mathf.Pow((p.z-37.6f)/4.3f,2));
-                    float along=Mathf.InverseLerp(19.8f,58.8f,p.z);
+                    float along=Mathf.InverseLerp(19.8f,53f,p.z);
                     float flank=Mathf.Clamp01((Mathf.Abs(p.x)-1.4f)*.35f);
                     Vector3 radial=new Vector3(p.x*.095f,(p.y-7.9f)*.10f,.19f);
                     Vector3 filling=(radial*(.51f+sac*.75f)+new Vector3(side*.22f,.13f,.10f)*gill)*cuff*free;

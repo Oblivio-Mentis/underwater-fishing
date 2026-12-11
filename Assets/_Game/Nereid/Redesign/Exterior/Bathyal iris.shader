@@ -6,6 +6,7 @@ Shader "RAID/NEREID/Bathyal iris"
         _VeinColor("Dark limbus",Color)=(.129,.080,.050,1)
         _EmissionColor("Retinal glint",Color)=(.42,.17,.043,1)
         [HideInInspector] _NereidMantleResponse("Inhale, meal, charge, release",Vector)=(0,-2,0,0)
+        [HideInInspector] _NereidEyeClosure("Lid closure",Range(0,1))=0
         [HideInInspector] _NereidEyeResponse("Feeding response",Float)=1
     }
     SubShader
@@ -18,7 +19,7 @@ Shader "RAID/NEREID/Bathyal iris"
         half4 _BaseColor;
         half4 _VeinColor;
         half4 _EmissionColor;
-        half _NereidEyeResponse;
+        half _NereidEyeResponse, _NereidEyeClosure;
         half4 _NereidMantleResponse;
         CBUFFER_END
         struct Attributes {float4 positionOS:POSITION;float3 normalOS:NORMAL;float2 uv:TEXCOORD0;};
@@ -80,6 +81,13 @@ Shader "RAID/NEREID/Bathyal iris"
                 aperture*=1-smoothstep(.56,.73,abs(uv.x));
                 half lidShade=1-.60*smoothstep(.36,.86,uv.y+.15*uv.x);
                 half socket=smoothstep(.82,.95,radius);
+                // The wet skin meets across the horizontally elongated eye. All optical highlights disappear under it.
+                half height=sqrt(saturate(1-uv.x*uv.x));
+                half seam=-.15+.09*uv.x;
+                half upperEdge=lerp(height,seam-.032,_NereidEyeClosure);
+                half lowerEdge=lerp(-height,seam+.032,_NereidEyeClosure);
+                half cover=max(smoothstep(upperEdge-.025,upperEdge+.025,uv.y),1-smoothstep(lowerEdge-.025,lowerEdge+.025,uv.y));
+                socket=max(socket,cover);
                 half ridge=1-smoothstep(.018,.155,abs(radius-1.04));
                 half3 iris=lerp(_BaseColor.rgb*(.47+.62*fibers),_VeinColor.rgb,limbus)*lidShade;
                 half ring=(1-smoothstep(.04,.19,abs(radius-.54)))*(1-aperture);
@@ -89,12 +97,12 @@ Shader "RAID/NEREID/Bathyal iris"
                 surface.specular=half3(.020,.017,.013);surface.smoothness=lerp(.57,.39,socket);
                 surface.normalTS=half3(0,0,1);surface.occlusion=1;surface.alpha=1;
 
-                surface.emission=_EmissionColor.rgb*(.105+.15*fibers+.43*ring)*lidShade*(1-aperture)*(1-limbus)*_NereidEyeResponse;
+                surface.emission=_EmissionColor.rgb*(.105+.15*fibers+.43*ring)*lidShade*(1-aperture)*(1-limbus)*(1-socket)*_NereidEyeResponse;
                 half4 color=UniversalFragmentPBR(lighting,surface);
                 // Deep water retains a pale iris around the dark horizontal pupil.
                 Light eyeLight=GetMainLight(lighting.shadowCoord);
                 half glint=pow(saturate(dot(normal,SafeNormalize(eyeLight.direction+viewDir))),68);
-                color.rgb+=surface.albedo*.10+_BaseColor.rgb*ring*.07+glint*eyeLight.color*.115;
+                color.rgb+=surface.albedo*.10+(_BaseColor.rgb*ring*.07+glint*eyeLight.color*.115)*(1-socket);
                 half bright=max(max(color.r,color.g),color.b);
                 color.rgb=color.rgb/(1+.18*bright);
                 color.rgb=MixFog(color.rgb,input.fog);return color;

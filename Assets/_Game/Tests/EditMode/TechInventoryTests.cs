@@ -63,7 +63,8 @@ namespace Raid.Tests
         {
             var team=Team("charge");
             var owner=team.RegisterPlayer("thrower");
-            Assert.That(TechRig.HasTeamLimit("charge"),Is.True);
+            team.biomass=1000;
+            Assert.That(TechRig.HasTeamLimit("charge"),Is.False);
             for(int i=0;i<2;i++)
             {
                 Assert.That(team.TakeTechFromRack(owner,"charge",0,()=>true,out _));
@@ -71,9 +72,11 @@ namespace Raid.Tests
                     rig=>{rig.Detach();rig.mode="fuse";},()=>true,out _));
             }
             Assert.That(team.rigs.Count,Is.EqualTo(2));
-            Assert.That(team.TakeTechFromRack(owner,"charge",0,()=>true,out _),Is.False);
-            team.rigs[0].mode="spent";
             Assert.That(team.TakeTechFromRack(owner,"charge",0,()=>true,out _),Is.True);
+            Assert.That(team.TakeTechFromRack(owner,"charge",0,()=>true,out _),Is.False);
+            Assert.That(team.TakeTechFromRack(owner,"charge",1,()=>true,out _),Is.True);
+            Assert.That(owner.pocketStacks[0].count,Is.EqualTo(1));
+            Assert.That(owner.pocketStacks[1].count,Is.EqualTo(1));
         }
 
         [Test] public void ReleasingALoadedOrSharedRigKeepsItsSpecimensAndSerial()
@@ -138,6 +141,7 @@ namespace Raid.Tests
         {
             var team=Team("charge");
             var owner=team.RegisterPlayer("one");
+            team.biomass=SkillTreeDefinition.ChargePrice;
             Assert.That(team.TakeTechFromRack(owner,"charge",0,()=>false,out _),Is.False);
             Assert.That(owner.revision,Is.Zero);
             Assert.That(team.TakeTechFromRack(owner,"charge",0,()=>true,out _),Is.True);
@@ -160,7 +164,7 @@ namespace Raid.Tests
             Assert.That(team.StoreTechInSlot(owner,rig.serial,3,8,()=>true,out _),Is.False);
             Assert.That(owner.pocketStacks[3].count,Is.EqualTo(1));
             Assert.That(team.rigs,Is.Empty);Assert.That(owner.revision,Is.EqualTo(3));
-            Assert.That(team.teamRevision,Is.Zero);Assert.That(team.Treasury,Is.EqualTo(default(MaterialCost)));
+            Assert.That(team.teamRevision,Is.EqualTo(1));Assert.That(team.biomass,Is.Zero);
         }
 
         [Test] public void RackPreflightValidatesTheLiveOwnerSlotAndCapacityWithoutIssuingOrWriting()

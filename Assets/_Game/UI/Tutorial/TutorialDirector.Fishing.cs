@@ -17,9 +17,7 @@ namespace Raid.UI
             if (!room) return Note(id, text);
             bool insideLock = InLock;
             bool seaDoor = returning != insideLock;
-            var pad = room.GetPad(seaDoor ? insideLock ? 2 : 3 : insideLock ? 1 : 0);
-            if (pad && pad.CanRequest && World.Airlock.CanRequest(seaDoor)) return Aim(id, text, pad.transform);
-            return Point(id, text, room.PassagePoint(seaDoor, !insideLock));
+            return Point(id, text, room.DoorCentre(seaDoor));
         }
 
         TutorialHint PracticeFightHint()
@@ -45,7 +43,7 @@ namespace Raid.UI
                 reel && reel.ShowsStamina(fish) && eye && (fish.Stamina > 0 || VisibleId == "manual.stamina"))
             {
                 var point = eye.WorldToViewportPoint(fish.transform.position);
-                if (point.z > eye.nearClipPlane && point.x is >= 0 and <= 1 && point.y is >= 0 and <= 1)
+                if (phase != FishLessonStage.None || point.z > eye.nearClipPlane && point.x is >= 0 and <= 1 && point.y is >= 0 and <= 1)
                     return ArcHint("manual.stamina", "Удерживайте {primary} — силы рыбы снижаются",
                         reel.staminaArc, reel.staminaArc.Load * .5f, true, 3f);
             }
@@ -62,28 +60,31 @@ namespace Raid.UI
             return UiAim(id, text, arc.rectTransform, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * arc.radius, timed, seconds);
         }
 
-        TutorialHint FishingHint()
+        TutorialHint FishingHint(bool feed)
         {
             var tool = Ctx.Harpoon;
             if (!tool || tool.HookedFish && !tool.HoldingHeavyCatch || tool.AssistTarget || tool.TetherActive ||
                 tool.HasDefenseLine || tool.OpenNet != null || tool.NetInputContext) return default;
             bool processed = Done(TutorialMilestones.Processed);
-            bool fed = Done(TutorialMilestones.Fed);
-            if (processed && fed) return default;
-            if (tool.CatchCount > 0 || tool.HoldingHeavyCatch || tool.HasPackedFish(Ctx.View))
+            var cycle = Ctx.View.manualCycle;
+            if (processed && (cycle.satisfied || Done(TutorialMilestones.Fed) && !(feed && cycle.cycleId == 1))) return default;
+            bool hasLooseFish = tool.CatchCount > 0;
+            bool hasCatch = hasLooseFish || tool.HasPackedFish(Ctx.View);
+            if (hasCatch || (feed && Player.IsInside && !InLock && Ctx.View.crewHeldFish > 0))
             {
-                bool feed = processed && ShowTourFeeding && Ctx.View.manualCycle.started && !Ctx.View.manualCycle.satisfied;
                 string id = feed ? "manual.mouth" : "manual.belt";
-                string text = feed ? "Покормите Кракена" : "Рыбу можно переработать";
+                string text = "Рыбу можно переработать";
+                if (feed) text = hasLooseFish ? "Выберите рыбу и бросьте её в пасть кракена" :
+                    hasCatch ? "Выгрузите улов из невода в пасть кракена" : "Экипаж уже поймал рыбу. Принесите её к пасти кракена";
                 if (!Player.IsInside || InLock)
                     return PassageHint("manual.return.catch", feed ? "Вернитесь через шлюз, чтобы покормить кракена" :
                         "Рыбу можно переработать. Вернитесь с уловом через шлюз", true);
                 var target = World.TutorialCatchSink(feed, Player.transform.position);
                 return target ? Aim(id, text, target) : Note(id, text);
             }
-            if (Player.IsInside || InLock) return PassageHint("manual.exit", "Выходите в море", false);
-            if (Done("fish.solo")) return processed && !fed && ShowTourFeeding && Ctx.View.manualCycle.started && !Ctx.View.manualCycle.satisfied
-                ? Note("manual.catchForKraken", "Принесите рыбу для кракена") : default;
+            if (Player.IsInside || InLock)
+                return PassageHint("manual.exit", feed ? "Выйдите в море за рыбой для кракена" : "Выходите в море", false);
+            if (Done("fish.solo")) return feed ? Note("manual.catchForKraken", "Поймайте рыбу для кракена") : default;
             if (tool.HandsFull || !eye || !tool.tuning) return default;
             var from = eye.transform.position;
             if (!SuitableFish(firstFish, tool, from, float.PositiveInfinity)) firstFish = null;

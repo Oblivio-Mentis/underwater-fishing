@@ -65,7 +65,7 @@ namespace Raid.Nereid
             stencil.localRotation=Quaternion.Euler(0,-side*90,0);
             var text=stencil.gameObject.AddComponent<TextMeshPro>();
             text.font=font;
-            text.color=new Color(.76f,.79f,.746f);
+            text.color=Color.white;
             text.alignment=TextAlignmentOptions.Center;
             text.rectTransform.sizeDelta=new(5.42f,.69f);
             text.fontSize=6.38f;

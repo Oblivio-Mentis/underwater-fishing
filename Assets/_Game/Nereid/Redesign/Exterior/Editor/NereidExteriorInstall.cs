@@ -84,7 +84,7 @@ namespace Raid.Nereid.Editor
             label.characterSpacing = 7;
             label.alignment = TextAlignmentOptions.Center;
             label.textWrappingMode = TextWrappingModes.NoWrap;
-            label.color = new Color32(231, 212, 158, 255);
+            label.color = Color.white;
             label.rectTransform.sizeDelta = new Vector2(7, 2.02f);
         }
 

@@ -57,6 +57,7 @@ namespace Raid.Nereid
             }
             if(gap>contactHeight)return;
             settled=true;
+            RaidWorld.Instance?.Sounds?.Shot(WorldSound.CageTouchdown,bottom.point);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             Impacts++;ImpactGap=gap;
 #endif

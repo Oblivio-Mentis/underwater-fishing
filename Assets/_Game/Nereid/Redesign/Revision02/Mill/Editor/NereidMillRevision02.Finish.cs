@@ -37,6 +37,8 @@ namespace Raid.Nereid.Editor
                     Sign(roof,"Separator plate","Переработчик",new(0,1.245f,.373f),Vector3.forward,.68f,.11f);
                     var plate=roof.Find("Separator plate");
                     plate.localScale=new(side,1,1);Mark(plate);
+                    var lettering=plate.GetComponent<TextMeshPro>();
+                    lettering.color=Color.white;Mark(lettering);
 
                     // Only the second physical roller follows the tighter nip in the installed cassette.
                     // The original game contacts and the driven scoring shaft are the gameplay datum.

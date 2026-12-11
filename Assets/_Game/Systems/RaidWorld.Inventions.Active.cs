@@ -193,9 +193,11 @@ namespace Raid
         void AnnounceRigPulse(Vector3 position, byte cue)
         {
             FisheryEffects.Play(position,cue);
+            if (cue == 1 && WorldAcoustics.Wetness(position) > .5f) Sounds?.Shot(WorldSound.ChargeBlast, position);
             if (cue == 2) Sounds?.Shot(WorldSound.GearWake, position);
             if (cue == 3) Sounds?.Shot(WorldSound.CageClose, position);
             if (cue == 4) Sounds?.Shot(WorldSound.CageTug, position);
+            if (cue == 5) Sounds?.Shot(WorldSound.CageTouchdown, position);
         }
     }
 

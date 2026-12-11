@@ -19,6 +19,7 @@ namespace Raid
 
     public sealed partial class RaidWorld
     {
+        internal const string OffshorePlacementMessage = "Установка доступна за бортом";
         GameObject placementProjection;
         MeshFilter projectionShape;
         MeshRenderer projectionRenderer;
@@ -42,7 +43,7 @@ namespace Raid
             float reach=Mathf.Max(4.1f,bounds.extents.magnitude*3f);
             point=eye+aim*reach;
             reason="Наведитесь на свободное дно";
-            if(diver.IsInside){reason="Установка доступна за бортом";return false;}
+            if(diver.IsInside){reason=OffshorePlacementMessage;return false;}
             if(!Physics.Raycast(eye,aim,out var floor,reach,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) ||
                floor.normal.y<.62f || floor.collider.GetComponentInParent<DiverMotor>() ||
                floor.collider.GetComponentInParent<FishActor>())return false;
@@ -74,7 +75,7 @@ namespace Raid
                 {reason="Здесь уже стоит оборудование";return false;}
             }
             if(kind=="vacuum" && !state.CanPlaceVacuum(movingSerial,out reason))return false;
-            if(movingSerial==0 && kind!="vacuum" &&
+            if(movingSerial==0 && TechRig.HasTeamLimit(kind) &&
                state.rigs.FindAll(r=>r.kind==kind && r.mode is not ("dropped" or "spent" or "stored" or "pending")).Count>=
                TechRig.TotalLimit(state,TechCatalog.Find(kind)))
             {reason="Достигнут лимит установок экипажа";return false;}
@@ -95,7 +96,11 @@ namespace Raid
             {InventoryReceipt(diver,profile,false,reason);return;}
             bool placed=team.DeployTechFromSlot(profile,slot-FirstCargoSlot,position,diver.OwnerId,
                 rig=>{rig.Detach();rig.yaw=yaw;},SaveTransaction,out reason);
-            if(placed)Publish();
+            if (placed)
+            {
+                Publish();
+                if (kind == "cage") AnnounceRigPulse(position, 5);
+            }
             InventoryReceipt(diver,profile,placed,placed?"Установка закреплена":reason);
         }
 

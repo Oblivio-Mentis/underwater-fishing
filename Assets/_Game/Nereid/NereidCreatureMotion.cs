@@ -28,6 +28,7 @@ namespace Raid.Nereid
 
         static readonly int MantleResponse=Shader.PropertyToID("_NereidMantleResponse");
         static readonly int AlarmTravel=Shader.PropertyToID("_NereidAlarmTravel");
+        static readonly int EyeClosure=Shader.PropertyToID("_NereidEyeClosure");
         static readonly int EyeResponse=Shader.PropertyToID("_NereidEyeResponse");
         static readonly int Tendon=Shader.PropertyToID("_AttachmentTissue");
         readonly List<Surface> articulated=new();
@@ -149,7 +150,11 @@ namespace Raid.Nereid
             float meal=EnvelopePhase(mealAge,swallowTravel);
             float alarm=EnvelopePhase(burpAge,1.35f);
             float alarmGain=alarm<0 ? 0 : Mathf.Clamp01((burpSeverity-.55f)/1.4f);
-            float lidClosure=.07f*inhale+.56f*swallow+.40f*charge+.72f*release;
+            float blinkTime=(float)(clock % 18.5) - 7f;
+            float blink=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(0f,.6f,blinkTime)) *
+                (1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.75f,1.5f,blinkTime)));
+            float lidClosure=Mathf.Clamp01(Mathf.Max(blink,.07f*inhale+.56f*swallow+.40f*charge+.72f*release));
+            block.SetFloat(EyeClosure,lidClosure);
 
             float eyeGain=1;
             if(networked && world.View!=null)

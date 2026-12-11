@@ -25,7 +25,6 @@ namespace Raid
         {
             meetingStage=MeetingStage.Wait;
             meetingTime=0;
-            rodeThroughLock=false;
             meetingRoute.Reset();
         }
 
@@ -54,7 +53,7 @@ namespace Raid
 
             if(pet.Mode==GoshaMode.Riding)
             {
-                TickShoulderRide(diver,lockRoom,dt);
+                TickShoulderRide(diver,lockRoom);
                 return;
             }
 
@@ -112,9 +111,6 @@ namespace Raid
                     {
                         pet.Position=perch;
                         SetMode(GoshaMode.Riding);
-                        rodeThroughLock=false;
-                        idleAtSea=0;
-                        lastRiderPosition=diver.transform.position;
                     }
                     else if(remaining>2.5f || (pet.Position-old).sqrMagnitude<.000001f)
                     {
@@ -164,32 +160,12 @@ namespace Raid
         void SwimForMeeting(Vector3 goal,float speed,float dt,bool detour=true) =>
             pet.Position=meetingRoute.Step(pet.Position,goal,speed*dt,detour,0f);
 
-        void TickShoulderRide(DiverMotor diver,NereidAirlock lockRoom,float dt)
+        void TickShoulderRide(DiverMotor diver,NereidAirlock lockRoom)
         {
             pet.Position=Shoulder(diver);
             pet.Heading=diver.transform.forward;
-            if(lockRoom.Contains(diver.transform.position))rodeThroughLock=true;
-            if(!rodeThroughLock)
-            {
-                if((diver.transform.position-lastRiderPosition).sqrMagnitude>1)
-                {idleAtSea=0;lastRiderPosition=diver.transform.position;}
-                else idleAtSea+=dt;
-                if(idleAtSea>tuning.lostCompanionSeconds)
-                    foreach(var other in DiverMotor.ServerDivers)
-                    {
-                        if(other==diver || !Outside(other,lockRoom) ||
-                            Vector3.Distance(other.transform.position,pet.Position)>=9 ||
-                            !meetingRoute.Clear(pet.Position,Shoulder(other)))continue;
-                        pet.Rider=other.OwnerId;
-                        previousDiverPosition=other.transform.position;
-                        meetingStage=MeetingStage.Behind;
-                        meetingTime=0;
-                        meetingRoute.Reset();
-                        SetMode(GoshaMode.Swimming);
-                        return;
-                    }
-            }
-            if(!rodeThroughLock || !OnDeck(diver) || lockRoom.transform.InverseTransformPoint(diver.transform.position).x>=-.55f)return;
+            if (!diver.IsInside || lockRoom.Contains(diver.transform.position)) return;
+            pet.Position = deck.RecoveryMark(diver.transform.position);
             team.goshaTamed=true;
             pet.Rider=-1;
             SetMode(GoshaMode.Roaming);

@@ -22,6 +22,9 @@ namespace Raid.UI
             {
                 var crew=(RectTransform)crewGroup.transform;
                 float right=overlay.InverseTransformPoint(crew.TransformPoint(new Vector3(crew.rect.xMax,crew.rect.yMax,0))).x;
+                foreach (var row in indicators)
+                    if (row && row.present)
+                        right=Mathf.Max(right,overlay.InverseTransformPoint(row.CaptionRight).x);
                 width=Mathf.Min(width,2*(centre-right-16));
             }
             return Mathf.Max(88,width);
@@ -33,7 +36,7 @@ namespace Raid.UI
             limited = tutorial && tutorial.ConcealInstruments;
             tourVitals = context.View != null && (!tutorial || tutorial.ShowTourVitals);
             tourStock = context.View != null && (!tutorial || tutorial.ShowTourStock);
-            tourFeeding = context.View != null && (!tutorial || tutorial.ShowTourFeeding);
+            tourFeeding = context.View?.manualCycle.FeedingAvailable == true;
             if (!receivedHudState && !limited)
             {
                 vitalOpacity.alpha=tourVitals?1:0;

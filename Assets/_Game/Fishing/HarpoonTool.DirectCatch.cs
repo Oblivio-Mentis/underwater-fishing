@@ -88,12 +88,33 @@ namespace Raid
             return true;
         }
 
+        const float StowDuration = .64f;
+        float stowUntil;
+        internal string StowingSpecies { get; private set; }
+        internal long StowingId { get; private set; }
+        internal bool StowingDead { get; private set; }
+        internal bool ShowingStow => Time.time < stowUntil;
+        internal float StowProgress => Mathf.SmoothStep(0f, 1f, 1f - (stowUntil - Time.time) / StowDuration);
+
+        [ObserversRpc]
+        void ShowStowedFish(string species, long id, bool dead)
+        {
+            StowingSpecies = species;
+            StowingId = id;
+            StowingDead = dead;
+            stowUntil = Time.time + StowDuration;
+        }
+
         void ProjectReceivedCatch(CatchItem fish,int slot,bool heavy,FishActor template)
         {
             RaidWorld.Instance.ReleaseLoadedCatchOwner(fish.id);
             var item = ProjectCatch(fish, template);
             if (heavy) _liftedHeavy.Value = item;
-            else PushCatch(slot, item);
+            else
+            {
+                PushCatch(slot, item);
+                ShowStowedFish(fish.species, fish.id, fish.dead);
+            }
             heldRevision.Value = CatchOwner.catchRevision;
         }
 

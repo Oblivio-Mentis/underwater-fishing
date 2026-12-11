@@ -30,10 +30,12 @@ namespace Raid
         public CatchItem localStock;
         public List<CatchItem> contents=new(), brood=new();
         public bool Carrying(int player) => mode=="carried" && (operatorId==player || helperId==player);
-        public static bool HasTeamLimit(string kind) => TechCatalog.Find(kind) != null;
+        public bool personalPending;
+        public static bool HasTeamLimit(string kind) => TechCatalog.Find(kind) != null && !SkillTreeDefinition.ActiveDevice(kind);
         public static int TotalLimit(TeamProgress team,TechItem item)
         {
             if(item==null)return 0;
+            if (SkillTreeDefinition.ActiveDevice(item.id)) return int.MaxValue;
             if (item.id == "trap") return Mathf.RoundToInt(team.TechValue(item.id, "limit", item.limit));
             if (item.id == "charge") return item.limit + Mathf.RoundToInt(team.TechValue(item.id, "limit"));
             return item.limit;
@@ -88,18 +90,6 @@ namespace Raid
         }
         public bool CanPlaceVacuum(int existingSerial,out string reason)
         {
-            int limit=TechRig.TotalLimit(this,TechCatalog.Find("vacuum"));
-            int placed=0;
-            foreach(var rig in rigs)
-            {
-                if(rig.serial==existingSerial || rig.kind!="vacuum" || rig.mode is "carried" or "stored" or "pending" or "dropped")continue;
-                placed++;
-            }
-            if(placed>=limit)
-            {
-                reason=$"Уже установлено рыбососов: {placed}/{limit}.";
-                return false;
-            }
             reason=null;
             return true;
         }
@@ -119,7 +109,7 @@ namespace Raid
             if (netIntroSites.Count>netSchoolsIssued || netIntroSites.Exists(p=>!FiniteRig(p)) || netSchoolsIssued<0 || !netIntroductionStarted && netSchoolsIssued!=0 ||
                 !float.IsFinite(nextNetSchoolSeconds) || nextNetSchoolSeconds<0)
                 throw new InvalidOperationException("Invalid fishing school ticket.");
-            if(rigs.Count>400 || techCatchSequence<0 || techCatchSequence>=TechIdPrefix || lastRigSerial<0)
+            if(techCatchSequence<0 || techCatchSequence>=TechIdPrefix || lastRigSerial<0)
                 throw new InvalidOperationException("Invalid equipment ledger.");
             var serials=new HashSet<int>();
             var used=new HashSet<long>(deliveredIds);

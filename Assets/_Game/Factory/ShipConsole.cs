@@ -58,7 +58,7 @@ namespace Raid
 
         void OnDisable() { Stations.Remove(this); if (displayLight) displayLight.enabled = false; }
         public bool InRange(DiverMotor diver) => diver!=null && (diver.transform.position-transform.position).sqrMagnitude<=range*range;
-        internal bool Retired => kind is ShipConsoleKind.Depths or ShipConsoleKind.Reservoir or ShipConsoleKind.Process or ShipConsoleKind.Feed or ShipConsoleKind.CargoControl or ShipConsoleKind.Sleep;
+        internal bool Retired => kind is ShipConsoleKind.Reservoir or ShipConsoleKind.Process or ShipConsoleKind.Feed or ShipConsoleKind.CargoControl or ShipConsoleKind.Sleep;
         public bool IsMonitor => kind==ShipConsoleKind.Depths || kind==ShipConsoleKind.Reservoir || kind==ShipConsoleKind.SkillTree;
 
         // Use the physical face collider and its actual world-space display plane. Hull props occlude the ray.
@@ -69,7 +69,7 @@ namespace Raid
             return ResolveSight(player,ray);
         }
 
-        static ShipConsole ResolveSight(DiverMotor player, Ray ray)
+        internal static ShipConsole ResolveSight(DiverMotor player, Ray ray)
         {
             if(!Physics.Raycast(ray,out var hit,4f,~0,QueryTriggerInteraction.Ignore))return null;
             var station=hit.collider.GetComponentInParent<ShipConsole>();
@@ -78,6 +78,14 @@ namespace Raid
                 return hit.collider==station.dispatchButton.hitFace && Vector3.Dot(ray.direction,station.screenAnchor.forward)>.12f ? station : null;
             if(!station.IsMonitor)return station;
             return station.MatchesDisplayPlane(ray,hit.distance)?station:null;
+        }
+
+        internal bool CanKeepMonitor(DiverMotor diver)
+        {
+            if (Retired || !isActiveAndEnabled || !screenAnchor || !InRange(diver) || !diver.IsInside ||
+                diver.IsHelpless || diver.IsTrapped || gameObject.scene != diver.gameObject.scene) return false;
+            return !Physics.Linecast(diver.transform.position+Vector3.up*.6f,screenAnchor.position,out var hit,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) || hit.collider.GetComponentInParent<ShipConsole>()==this;
         }
 
         public bool MatchesDisplayPlane(Ray ray,float hitDistance)

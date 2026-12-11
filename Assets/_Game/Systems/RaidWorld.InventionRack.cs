@@ -185,7 +185,11 @@ namespace Raid
                 InventoryReceipt(diver, profile, false, "Дождитесь выдачи товара");
                 return;
             }
-            LaunchRackParcel(diver, kind);
+            if (!team.ReserveRackItem(profile,kind,slot-FirstCargoSlot,ClaimInFlight,SaveTransaction,out int claim,out reason))
+            { InventoryReceipt(diver,profile,false,reason); return; }
+            LaunchRackParcel(diver,kind,claim);
+            Publish();
+            SendProfile(diver.Owner,profile);
         }
         internal void EquipRackItem(DiverMotor diver,int slot)
         {

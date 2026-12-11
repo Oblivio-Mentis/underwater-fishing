@@ -230,10 +230,13 @@ namespace Raid
             var inventionGrip=Quaternion.Euler(-8,heldKind=="charge"?-37:-14,-6);
             invention.Present(heldKind,inventionCenter,inventionGrip);
             var pocket=!ball&&!cuddling&&!held?tool.CatchSpeciesInSlot(displaySlot):null;
-            gun.gameObject.SetActive(!diver.IsHelpless && struggle<.90f && !cuddling && !held && !helper && throwFollow<=0 && tool.OwnsHarpoon && displaySlot==0);
+            bool stowing=showHeld && tool.ShowingStow;
+            gun.gameObject.SetActive(!stowing && !diver.IsHelpless && struggle<.90f && !cuddling && !held && !helper && throwFollow<=0 && tool.OwnsHarpoon && displaySlot==0);
             var shownFish=tool.HoldingHeavyCatch?tool.HeavySpeciesKey:pocket;
             long shownId=tool.HoldingHeavyCatch?tool.HeldCargoId:tool.CatchIdInSlot(displaySlot);
-            UpdateFish(showHeld ? shownFish : null,showHeld && shownFish != null ? shownId : 0,tool.CatchIsDead(displaySlot,tool.HoldingHeavyCatch));
+            UpdateFish(stowing ? tool.StowingSpecies : showHeld ? shownFish : null,
+                stowing ? tool.StowingId : showHeld && shownFish != null ? shownId : 0,
+                stowing ? tool.StowingDead : tool.CatchIsDead(displaySlot,tool.HoldingHeavyCatch));
             avatar.BeginPose();
             arms[0].Upper.localPosition=leftShoulderRest;
             if(diver.IsDead)
@@ -286,9 +289,17 @@ namespace Raid
                 if(swimming>.01f&&(held||helper||gun.gameObject.activeSelf||pocket!=null||heldKind!=null))shoulder-=lean*.73f;
                 Pose(arms[i],shoulder,yaw,roll,elbow,0,wrist);
             }
-            if(netGrip)
+            if(stowing)
             {
-                ReachGrip(arms[1],tool.HandAnchor,look*Quaternion.Euler(-15,-25,-55),
+                float t=tool.StowProgress;
+                var wrist=Vector3.Lerp(new Vector3(.22f,.13f,.46f),new Vector3(.27f,.25f,-.30f),t)
+                    + Vector3.up*(.24f*Mathf.Sin(t*Mathf.PI));
+                ReachGrip(arms[1],visualRoot.TransformPoint(wrist),visualRoot.rotation*Quaternion.Euler(-22,-25,-55),
+                    visualRoot.TransformDirection(new Vector3(.85f,-.25f,-.4f)));
+            }
+            else if(netGrip)
+            {
+                ReachGrip(arms[1],tool.NetAnchor(true),look*Quaternion.Euler(-15,-25,-55),
                     visualRoot.TransformDirection(new Vector3(.8f,-.65f,-.3f)));
             }
             else if(heldKind!=null)

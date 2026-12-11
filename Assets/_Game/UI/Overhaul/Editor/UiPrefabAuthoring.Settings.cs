@@ -17,8 +17,11 @@ namespace Raid.UI.Editor
         }
         static void AssignMenuAudio(UiAudioController audio)
         {
-            audio.score=AssetDatabase.LoadAssetAtPath<AudioClip>(AudioFolder+"/Pelagic nocturne.wav");
+            audio.score=AssetDatabase.LoadAssetAtPath<AudioClip>(AudioFolder+"/Exploration Theme.ogg");
             audio.defaults.click=AssetDatabase.LoadAssetAtPath<AudioClip>(AudioFolder+"/Menu touch.wav");
+            audio.defaults.open=AssetDatabase.LoadAssetAtPath<AudioClip>(AudioFolder+"/Panel and pocket.wav");
+            audio.defaults.pocket=audio.defaults.open;
+            audio.defaults.crewProgress=AssetDatabase.LoadAssetAtPath<AudioClip>(AudioFolder+"/Crew progress.wav");
             EditorUtility.SetDirty(audio.defaults);
         }
         [MenuItem("RAID/UI/Install MM-04 Settings")]

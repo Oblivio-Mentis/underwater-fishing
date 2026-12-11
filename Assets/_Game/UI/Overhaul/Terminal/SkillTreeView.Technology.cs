@@ -45,7 +45,8 @@ namespace Raid.UI
                 Active(categories[i], i < TechnologyCategories.Length);
                 if (i >= TechnologyCategories.Length) continue;
                 categories[i].caption.text = TechnologyCategories[i];
-                categories[i].crown.color = categories[i].rim.color = categories[i].tentacle.color = technologyAccent;
+                bool comingSoon = !TechCatalog.Items.Any(item => item.category == i && SkillTreeDefinition.ActiveDevice(item.id));
+                categories[i].SetAppearance(technologyAccent, comingSoon);
                 categories[i].icon.sprite = marks.For(i == 0 ? "active" : i == 1 ? "passive" : i == 2 ? "hunt" : "industry");
             }
             BeginPageTransition();
@@ -56,7 +57,7 @@ namespace Raid.UI
         {
             technologyCategory = category;
             categoryItems.Clear();
-            categoryItems.AddRange(TechCatalog.Items.Where(item => item.category == category));
+            categoryItems.AddRange(TechCatalog.Items.Where(item => item.category == category && item.id != "magnet"));
             Active(hubBack, true);
             Active(hubPage, true);
             Active(branchPage, false);
@@ -68,7 +69,7 @@ namespace Raid.UI
                 Active(categories[i], i < categoryItems.Count);
                 if (i >= categoryItems.Count) continue;
                 categories[i].caption.text = categoryItems[i].title;
-                categories[i].crown.color = categories[i].rim.color = categories[i].tentacle.color = technologyAccent;
+                categories[i].SetAppearance(technologyAccent, !SkillTreeDefinition.ActiveDevice(categoryItems[i].id));
                 categories[i].icon.sprite = TechnologySprite(categoryItems[i]);
             }
             selectedTechnology = categoryItems.FirstOrDefault();

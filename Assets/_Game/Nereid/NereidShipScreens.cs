@@ -11,31 +11,16 @@ namespace Raid.Nereid
         float next;
         void Update()
         {
-            bool updateLabels=Time.unscaledTime>=next;
-            if(updateLabels)next=Time.unscaledTime+.25f;
-            var w=RaidWorld.Instance;
-            if(w==null||w.NetworkObject==null||!w.IsClientInitialized)return;
-            var team=w.View;if(team==null)return;
-            var ui=UI.UiRoot.Instance;
-            for(int i=0;i<screens.Length;i++)
+            if(Time.unscaledTime<next)return;
+            next=Time.unscaledTime+.25f;
+            for(int i=0;i<screens.Length && i<stations.Length;i++)
             {
-                var station=stations[i];var text=screens[i];if(station==null||text==null)continue;
-                bool interactive=ui!=null&&ui.Page==UI.UiPage.Terminal&&ui.Context.SelectedConsole==station;
-                bool changed=text.gameObject.activeSelf==interactive;
-                if(changed)text.gameObject.SetActive(!interactive);
-                if(interactive || (!changed && !updateLabels))continue;
-                string status;
-                if(station.kind==ShipConsoleKind.Workshop){text.gameObject.SetActive(false);continue;}
-                if(station.kind==ShipConsoleKind.Depths)
-                    status="НАВИГАЦИЯ NEREID\n\nГЛУБИНА "+w.CurrentDepth+"\n\nПЕРВАЯ ГЛУБИНА · ДОСТУПНА\nВТОРАЯ ГЛУБИНА · "+(team.CanVisitDepth(2)?"ДОСТУПНА":"НУЖЕН КОРПУС")+"\n\n"+(w.TravelRemaining>0?"ПЕРЕХОД · "+Mathf.CeilToInt(w.TravelRemaining)+" С":"НАВЕДИТЕ ПРИЦЕЛ · КУРС");
-                else
-                {
-                    var feed = w.FeedingRoute;
-                    status = $"РЕЗЕРВУАР\n\nРЫБА  {team.ReservoirCount}\nНАСЫЩЕНИЕ  {TeamProgress.FoodText(team.offeringPoints)}\n\n" +
-                        UI.ProcessingReadout.Summary(w);
-                    if (feed.active) status += $"\nКормление   {feed.completed} / {feed.total}";
-                }
-                if(text.text!=status)text.SetText(status);
+                var station=stations[i];
+                var text=screens[i];
+                if (!text) continue;
+                bool available=station && station.isActiveAndEnabled && station.kind==ShipConsoleKind.SkillTree;
+                if (text.gameObject.activeSelf!=available) text.gameObject.SetActive(available);
+                if (available && text.text!="УЛУЧШЕНИЯ") text.SetText("УЛУЧШЕНИЯ");
             }
         }
     }

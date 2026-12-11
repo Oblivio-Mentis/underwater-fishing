@@ -74,19 +74,19 @@ namespace Raid
         }
 
         internal const float VendorGlassZ=.125f;
-        internal const float CellHalfWidth=.107f,CellHalfHeight=.111f;
+        internal const float CellHalfWidth=.148f,CellHalfHeight=.168f;
         static Vector3 Cell(int row,int column) => new(.255f-column*.235f,.465f-row*.253f,-.017f);
         internal static Vector3 VendorCell(int index)
         {
-            var center=Cell(index/4,index%4);
-            center.z=VendorGlassZ;
-            return center;
+            float x=TechCatalog.Items[index].id switch { "charge"=>.22f, "vacuum"=>-.11f, "net"=>-.44f, _=>-5f };
+            return new Vector3(x,.15f,VendorGlassZ);
         }
         internal static bool TryVendorCell(Vector3 point,out TechItem item)
         {
             var items=TechCatalog.Items;
             for(int i=0;i<items.Length;i++)
             {
+                if (!SkillTreeDefinition.ActiveDevice(items[i].id)) continue;
                 var distance=point-VendorCell(i);
                 if(Mathf.Abs(distance.x)>CellHalfWidth || Mathf.Abs(distance.y)>CellHalfHeight)continue;
                 item=items[i];
@@ -184,7 +184,7 @@ namespace Raid
             display.purpose.overflowMode=TextOverflowModes.Ellipsis;
             display.status=VendorLegend(housing.transform,InventionVendorDisplay.ReadyHint,new(0,.742f,.124f),.46f,1.13f,Color.white);
             display.status.name="Состояние выдачи";
-            VendorLegend(housing.transform,"ВЫДАЧА",new(-.075f,-.926f,.003f),.48f,.75f,new Color(.92f,.84f,.62f));
+            VendorLegend(housing.transform,"ВЫДАЧА",new(-.075f,-.926f,.003f),.48f,.75f,new Color(.81f,.87f,.88f));
             display.code=VendorLegend(housing.transform,"ГОТОВ",new(.52f,.485f,.123f),.34f,.163f,tint);
             for(int row=0;row<4;row++)for(int col=0;col<3;col++)
             {
@@ -193,16 +193,14 @@ namespace Raid
             }
             for(int i=0;i<TechCatalog.Items.Length;i++)
             {
-                var item=TechCatalog.Items[i];int row=i/4,col=i%4;
+                var item=TechCatalog.Items[i];
+                if (!SkillTreeDefinition.ActiveDevice(item.id)) continue;
                 var anchor=new GameObject(item.title);anchor.transform.SetParent(housing.transform,false);
-                anchor.transform.localPosition=Cell(row,col);anchor.transform.localRotation=Quaternion.Euler(6,-24,0);
-                BuildSaleSample(anchor,item.id,.178f);
-                string code=((char)('A'+row)).ToString()+(col+1);
-
                 var pos=VendorCell(i);
-                var label=VendorLegend(housing.transform,code+" −",
-                    new Vector3(pos.x,pos.y-.09f,pos.z+.009f),.30f,.19f,InventionVendorDisplay.Locked);
-                display.AddSlot(item.id,code,anchor.transform,label);
+                anchor.transform.localPosition=new Vector3(pos.x,pos.y,-.017f);
+                anchor.transform.localRotation=Quaternion.Euler(6,-24,0);
+                BuildSaleSample(anchor,item.id,.27f);
+                display.AddSlot(item.id,"",anchor.transform,null);
             }
             var selection=new GameObject("Контур выбранного товара");selection.transform.SetParent(housing.transform,false);
             var frame=selection.AddComponent<LineRenderer>();
@@ -212,6 +210,7 @@ namespace Raid
             frame.widthMultiplier=.010f;frame.numCornerVertices=2;
             frame.sharedMaterial=displayGlass;frame.shadowCastingMode=ShadowCastingMode.Off;frame.receiveShadows=false;
             frame.enabled=false;display.frame=frame;
+            display.StyleReadout();
             return display;
         }
     }

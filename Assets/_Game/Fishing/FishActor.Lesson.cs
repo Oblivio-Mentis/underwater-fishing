@@ -86,7 +86,6 @@ namespace Raid
                 return false;
             }
 
-            if (LandWithinReach()) return true;
             var previous = lesson.Stage;
             int winding = 0;
             bool missingRelease = false;
@@ -159,7 +158,7 @@ namespace Raid
                         (RaidWorld.Instance?.SkillFactor(leader.Tool.Motor, SkillLine.SyncPull) ?? 0);
                     leader.Spool.Wind(leader.Distance, tuning.slackAllowance, speed, dt);
                     Vector3 motion = leader.PullDirection * Mathf.Min(speed * dt, Mathf.Max(0, leader.Distance - leader.Spool.PaidOut));
-                    if (!SolidAhead(transform.position, transform.position + motion)) transform.position += motion;
+                    PullAlongLine(motion, true);
                 }
             }
             else

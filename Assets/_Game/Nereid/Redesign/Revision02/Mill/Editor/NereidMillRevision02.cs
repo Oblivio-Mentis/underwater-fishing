@@ -115,8 +115,7 @@ namespace Raid.Nereid.Editor
                     Sign(gear,"Watch number","0"+(i+1),new(0,2.207f,.434f),Vector3.forward,.43f,.12f);
                 }
                 Instance("Inspection bench tooling",Named(vessel,"Barrel inspection bench"));
-                var vendor=Instance("Deck supply vendor trim",layout.dispenser);
-                Sign(vendor,"Service strip","СНАРЯЖЕНИЕ",new(0,1.080f,.110f),Vector3.forward,.79f,.089f);
+                Instance("Deck supply vendor trim",layout.dispenser);
                 var bottleRack=Named(vessel,"Hinged reservoir bottle cassette");
                 Fit("Emergency air cradle",bottleRack,bottleRack.position,vessel.rotation,vessel.lossyScale);
                 HideMesh(bottleRack);

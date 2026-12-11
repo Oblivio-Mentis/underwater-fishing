@@ -12,6 +12,7 @@ namespace Raid
     public sealed class FishLessonTiming
     {
         [Min(.05f)] public float firstHold = 2.5f, reaction = 3f, secondHold = 1.5f, exhaust = 3f;
+        [Min(.05f)] public float finalReel = 2f;
         [Min(.05f)] public float redWarning = .5f, failureNotice = 6f, transition = .35f;
     }
 
@@ -28,6 +29,7 @@ namespace Raid
         public float Load { get; private set; }
         public float Stamina { get; private set; }
         public bool Failed { get; private set; }
+        public bool ReadyToLand { get; private set; }
 
         public FishLesson(FishLessonTiming timing, float stamina)
         {
@@ -94,6 +96,9 @@ namespace Raid
                         Enter(FishLessonStage.Reeling);
                     }
                     else Stamina = initialStamina * Mathf.Clamp01(1 - elapsed / Mathf.Max(.05f, timing.exhaust));
+                    break;
+                case FishLessonStage.Reeling:
+                    if (held && !ReadyToLand) ReadyToLand = Advance(dt, timing.finalReel);
                     break;
                 case FishLessonStage.RedFailure:
                     Failed = Advance(dt, timing.redWarning);

@@ -66,6 +66,7 @@ namespace Raid.UI
                 if (i < FoodRow) materialFields[i] = row.Root;
                 Active(row, false);
             }
+            lifeStatus.richText = lifeStatus.parseCtrlCharacters = false;
             Active(lifeStatus, false);
             Active(this, false);
         }

@@ -20,10 +20,14 @@ namespace Raid
         {
             var side=Vector3.Cross(Vector3.up,heading);
             float phase=elapsed*speed/9f;
-            float lateral=(i%3-1)*spacing;
-            float height=((i/3)%2-.5f)*spacing;
-            return origin+heading*(9*Mathf.Sin(phase)-(i/3)*spacing*.8f)+
-                side*(2*(1-Mathf.Cos(phase))+lateral)+Vector3.up*(height+.16f*Mathf.Sin(phase+i));
+            // Rotate the formation with the school so every fish turns into the same heading.
+            var forward=heading*Mathf.Cos(phase)+side*Mathf.Sin(phase);
+            var across=Vector3.Cross(Vector3.up,forward);
+            float lateral=(i%3-1)*spacing+.15f*Mathf.Sin(phase*2+i);
+            float back=(i/3)*spacing*.9f+Mathf.Abs(i%3-1)*.35f;
+            float height=((i/3)%2-.5f)*spacing+.18f*Mathf.Sin(phase*3+i);
+            var centre=origin+heading*(9*Mathf.Sin(phase))+side*(9*(1-Mathf.Cos(phase)));
+            return centre-forward*back+across*lateral+Vector3.up*height;
         }
         internal static bool OutOfView(Vector3 center,float radius)
         {

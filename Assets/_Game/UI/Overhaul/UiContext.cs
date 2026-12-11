@@ -21,7 +21,7 @@ namespace Raid.UI
         public bool Connected => Session!=null && Session.Connected && Player!=null;
         public ShipConsole SelectedConsole {get;set;}
         public ShipConsole AimedConsole {get;private set;}
-        public bool NearTerminal => Player && Player.IsInside && SelectedConsole && !SelectedConsole.Retired && SelectedConsole.InRange(Player);
+        public bool NearTerminal => Player && Player.IsInside && SelectedConsole && SelectedConsole.CanKeepMonitor(Player);
         public bool NearCargo => Player!=null && World!=null && Vector3.Distance(Player.transform.position,World.CargoLoadingPosition)<World.tuning.interactionRange;
         public bool AllInside => Players.Count>0 && Players.All(p=>p!=null && p.IsClientInitialized && p.IsInside);
         public int FoodRequired => View==null||Tuning==null?0:View.CurrentFoodRequirement(Tuning);

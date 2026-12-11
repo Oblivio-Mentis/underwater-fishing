@@ -36,7 +36,6 @@ namespace Raid.UI
             pointer.pointerCurrentRaycast = hits.Count == 0 ? default : hits[0];
             GameObject hit = pointer.pointerCurrentRaycast.gameObject;
             GameObject next = ExecuteEvents.GetEventHandler<IPointerEnterHandler>(hit);
-            bool purchased=false;
             if (next != hovered)
             {
                 if (hovered != null) ExecuteEvents.Execute(hovered, pointer, ExecuteEvents.pointerExitHandler);
@@ -76,7 +75,6 @@ namespace Raid.UI
                     float threshold = graphCapture.deadZonePixels * (camera ? camera.pixelHeight : Screen.height) / 1080f;
                     if (!pointer.dragging && (center - pressOnScreen).sqrMagnitude > threshold * threshold)
                     {
-                        if (pressed && pressed.TryGetComponent<SkillPurchaseButton>(out var perk)) perk.CancelHold();
                         pointer.dragging = true;
                         float offset=(center-pressOnScreen).magnitude;
                         lastPoint=Vector2.Lerp(graphPress,point,threshold/offset);
@@ -105,12 +103,6 @@ namespace Raid.UI
                     }
                 }
             }
-            if (pressed && pressed.TryGetComponent<SkillPurchaseButton>(out var learning))
-            {
-                if (up || !held || pointer.dragging || hit == null || hit.GetComponentInParent<SkillPurchaseButton>() != learning)
-                    learning.CancelHold();
-                else purchased = learning.AdvanceHold();
-            }
             if (!held && !down && !up && graphCapture) Release();
             bool clicked = false;
             if (up)
@@ -126,7 +118,7 @@ namespace Raid.UI
                         clicked = ExecuteEvents.Execute(prior, pointer, ExecuteEvents.pointerClickHandler);
                 }
             }
-            return clicked || purchased;
+            return clicked;
         }
 
         public void Clear()

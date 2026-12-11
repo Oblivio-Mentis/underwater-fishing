@@ -12,15 +12,11 @@ namespace Raid.UI
         readonly HashSet<Transform> wanted = new();
         readonly List<Transform> stale = new();
         readonly List<Transform> stations = new();
-        readonly List<Tint> tints = new();
-        Transform previousTarget, previousEnd;
-        RectTransform[] previousGroup;
         Material mask, edge, halo, monitorEdge, monitorHalo, stationInk;
         Mesh faceQuad;
         readonly MaterialPropertyBlock stationProperties=new();
         float stationDeadline;
         struct Part { internal Renderer source, mask, edge, halo; internal Mesh hull; }
-        sealed class Tint { internal Graphic graphic; internal Color original, applied; }
 
         internal void Stations(List<Transform> targets)
         {
@@ -60,52 +56,8 @@ namespace Raid.UI
 
             if (monitorEdge) monitorEdge.SetFloat("_Opacity", Mathf.Lerp(.85f, 1, pulse));
             if (monitorHalo) monitorHalo.SetFloat("_Opacity", Mathf.Lerp(.55f, .9f, pulse));
-            if (hint.FocusOnly)
-            {
-                ResetTint();
-                return;
-            }
-            var uiTarget = hint.Target as RectTransform;
-            if (uiTarget != previousTarget || previousEnd != hint.FocusEnd || previousGroup != hint.FocusGroup)
-            {
-                ResetTint();
-                previousTarget = uiTarget;
-                previousEnd = hint.FocusEnd;
-                previousGroup = hint.FocusGroup;
-                AddTint(uiTarget);
-                AddTint(hint.FocusEnd);
-                if (hint.FocusGroup != null)
-                    foreach (var r in hint.FocusGroup) AddTint(r);
-            }
-            foreach (var tint in tints)
-            {
-                if (!tint.graphic) continue;
-                // Keep live changes such as a critical health or feeding colour.
-                if (tint.graphic.color != tint.applied) tint.original = tint.graphic.color;
-                Color c = tint.original * Mathf.Lerp(.68f,2.45f,pulse);
-                c.a = tint.original.a;
-                tint.applied = c;
-                if (tint.graphic.color != c) tint.graphic.color = c;
-            }
         }
 
-        void AddTint(RectTransform r)
-        {
-            if (!r) return;
-            foreach (var graphic in r.GetComponentsInChildren<Graphic>(true))
-            {
-                if (tints.Exists(t => t.graphic == graphic)) continue;
-                tints.Add(new Tint { graphic = graphic, original = graphic.color, applied = graphic.color });
-            }
-        }
-        void ResetTint()
-        {
-            foreach (var tint in tints)
-                if (tint.graphic && tint.graphic.color == tint.applied) tint.graphic.color = tint.original;
-            tints.Clear();
-            previousTarget = previousEnd = null;
-            previousGroup = null;
-        }
         internal static bool ButtonSize(Nereid.NereidDispatchButton button, Transform face, out Vector2 size)
         {
             size=default;
@@ -213,14 +165,14 @@ namespace Raid.UI
                 var shader = Resources.Load<Shader>("RaidFishOutline");
                 if (!shader) return parts;
                 mask = DroppedItemView.OutlinePass(shader,0,Color.clear,2995,true,32);
-                halo = DroppedItemView.OutlinePass(shader,4.1f,new Color(.89f,.045f,.021f,.55f),3007,false,32);
-                edge = DroppedItemView.OutlinePass(shader,1.8f,new Color(1f,.27f,.15f,1f),3008,false,32);
+                halo = DroppedItemView.OutlinePass(shader,4.1f,new Color(.87f,.95f,1f,.55f),3007,false,32);
+                edge = DroppedItemView.OutlinePass(shader,1.8f,new Color(.87f,.95f,1f,1f),3008,false,32);
             }
             if (monitor && !monitorEdge)
             {
                 var shader = mask.shader;
-                monitorEdge = DroppedItemView.OutlinePass(shader, 3.2f, new Color(1f, .105f, .074f, 1f), 3008, false, 32);
-                monitorHalo = DroppedItemView.OutlinePass(shader, 4.8f, new Color(.89f, .045f, .021f, .55f), 3007, false, 32);
+                monitorEdge = DroppedItemView.OutlinePass(shader, 3.2f, new Color(.87f,.95f,1f,1f), 3008, false, 32);
+                monitorHalo = DroppedItemView.OutlinePass(shader, 4.8f, new Color(.87f,.95f,1f,.55f), 3007, false, 32);
             }
             foreach (var r in target.GetComponentsInChildren<Renderer>(true))
             {
@@ -252,7 +204,6 @@ namespace Raid.UI
         }
         internal void Clear()
         {
-            ResetTint();
             stale.Clear();
             stale.AddRange(outlines.Keys);
             foreach (var t in stale) Remove(t);

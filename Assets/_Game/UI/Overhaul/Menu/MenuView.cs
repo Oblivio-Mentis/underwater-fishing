@@ -75,6 +75,7 @@ namespace Raid.UI
 
         public void Open(UiPage value)
         {
+            bool playOpen = page != UiPage.None && page != value;
             bool begin = value == UiPage.CreateSession && page != value;
             bool selectCampaign = value == UiPage.CampaignSelection && page != value;
             bool openSlots = value == UiPage.CampaignSlots && page != value;
@@ -113,7 +114,7 @@ namespace Raid.UI
             if (value == UiPage.Connection) RenderConnectionTabs();
             if(value==UiPage.Settings) settings.Open(App.Context.Connected);
             Refresh();
-            sound?.PlayOpen();
+            if (playOpen) sound?.PlayOpen();
         }
 
         public void Refresh()
@@ -155,9 +156,10 @@ namespace Raid.UI
                 {
                     var row = crewRows[i];
                     var player = i < context.Players.Count ? context.Players[i] : null;
+                    row.caption.richText = row.caption.parseCtrlCharacters = false;
                     Set(row.caption, player == null ? UiText.MenuCrewEmpty : UiText.PlayerName(player));
                     Set(row.state, player == null ? UiText.MenuCrewWaiting :
-                        session?.Voice?.IsDiverSpeaking(player.OwnerId) == true ? UiText.Speaking : UiText.PlayerState(player));
+                        UiText.PlayerState(player));
                     Color signal = player == null ? UiTheme.Edge : player.IsDead || player.IsHelpless || player.IsTrapped ? UiTheme.Red : player.IsHypoxic ? UiTheme.Amber : player.IsInside ? UiTheme.Green : UiTheme.Cyan;
                     row.icon.color = signal;
                     row.state.color = player == null ? UiTheme.Muted : signal;

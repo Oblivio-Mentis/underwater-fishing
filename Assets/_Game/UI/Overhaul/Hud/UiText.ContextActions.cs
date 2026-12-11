@@ -13,13 +13,13 @@ namespace Raid.UI
             var player=c.Player;var world=c.World;var tool=c.Harpoon;var ui=UiRoot.Instance;
             if(!player || !world || !tool)return default;
             if(player.IsHelpless || player.RaidGripVisual!=0)return default;
+            if (ui && ui.PhysicalStation && ui.PhysicalStation.kind is (ShipConsoleKind.SkillTree or ShipConsoleKind.Depths))
+                return new HudHint(Mark.Wrench,new(Key.Left,"Открыть")).At(ui.PhysicalStation.screenAnchor);
             if (tool.OpenNet!=null)
                 return new HudHint(Mark.Glove,new(Key.R,"Отпустить край",tool.ReleaseBinding));
             if (tool.NetInputContext)
             {
                 var partner=tool.NetPartner(tool.NetAim,false);
-                if (partner && partner.GetComponent<HarpoonTool>() is HarpoonTool candidate && !candidate.FreeNetHands(false))
-                    return new HudHint(Mark.Glove,note:"Напарник занят").At(partner.transform);
                 return partner ? new HudHint(Mark.Glove,new(Key.E,"Растянуть сеть с напарником",tool.AssistBinding)).At(partner.transform)
                     : new HudHint(Mark.Glove,note:"Нужен напарник");
             }
@@ -48,9 +48,9 @@ namespace Raid.UI
                 return new HudHint(Mark.Glove,new(Key.F,"Удерживайте для спасения")){progress=c.Rescue.DisplayTargetOwnerId==c.RescueTarget.OwnerId?progress:0}.BoundTo(c.Rescue.RescueBinding).At(c.RescueTarget.transform,Vector3.up*.45f);
             }
             if(world.HasGoshaBall(player) && world.Gosha.Mode is GoshaMode.Chasing or GoshaMode.Pouncing)
-                return new(Mark.Ball,new(Key.Q,"Выложить мяч"),note:"Гоша бежит за вами");
+                return new(Mark.Ball,new(Key.Q,"Положить"),note:"Гоша бежит за вами");
             if(world.GoshaBallInHands(player))
-                return new(Mark.Ball,new(ui!=null && ui.WindingBall?Key.LiftLeft:Key.Left,ui!=null && ui.WindingBall?"Отпустите для броска":"Удерживайте для замаха"),new(Key.Q,"Выложить мяч"));
+                return new(Mark.Ball,new(ui!=null && ui.WindingBall?Key.LiftLeft:Key.Left,ui!=null && ui.WindingBall?"Отпустите для броска":"Удерживайте для замаха"),new(Key.Q,"Положить"));
             if(world.IsHoldingGosha(player))return new(Mark.Glove,new(Key.E,"Опустить Гошу"));
             if(tool.IsPulled)
                 return new HudHint(Mark.Spear,new(Key.R,"Отцепиться от троса",tool.ReleaseBinding),note:UiText.HudTetherActor(tool.TetherOwner,true)){caution=true};
@@ -68,7 +68,7 @@ namespace Raid.UI
                 string label=TechCatalog.Find(rig.kind)?.title ?? "Корзина улова";
                 var place=rig.operatorId!=player.OwnerId?default:rig.kind=="charge"
                     ?new HudBinding(Key.Left,"Бросить")
-                    :new HudBinding(Key.Left,world.PlacementHint??"Установить");
+                    :new HudBinding(Key.Left,world.PlacementHint==RaidWorld.OffshorePlacementMessage ? "Установить" : world.PlacementHint??"Установить");
                 return new(Mark.Wrench,place,stow,new(Key.Q,"Отпустить"),note:label){caution=world.PlacementHint!=null};
             }
             var assist=tool.AssistTarget;
@@ -116,8 +116,11 @@ namespace Raid.UI
                         tool.WindingCharge?"Отпустите для броска":"Бросить · удерживайте для замаха"),new(Key.Q,"Выложить 1 шт."),note:note);
                 if (stack.kind=="net")
                     return new(Mark.Wrench,new(Key.Q,"Выложить невод"),note:note);
+                bool offshoreOnly=world.PlacementHint==RaidWorld.OffshorePlacementMessage;
                 bool available=world.PlacementHint==null;
-                return new(Mark.Wrench,new(available?Key.Left:Key.None,world.PlacementHint??"Поставьте на пути рыбы",tool.FireBinding),new(Key.Q,"Выложить 1 шт."),note:note){caution=!available};
+                return new(Mark.Wrench,new(available || offshoreOnly ? Key.Left : Key.None,
+                    offshoreOnly ? "Установить" : world.PlacementHint??"Поставьте на пути рыбы",tool.FireBinding),
+                    new(Key.Q,"Выложить 1 шт."),note:note){caution=!available && !offshoreOnly};
             }
             if(world.AimedInvention!=null && !UiInputGate.PointerReserved)return InstalledEquipment(c,world.AimedInvention).At(world.RigAnchor(world.AimedInvention.serial));
             if(ui.PhysicalStation)

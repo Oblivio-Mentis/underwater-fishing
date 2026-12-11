@@ -6,5 +6,6 @@ namespace Raid.UI
     public sealed class UiSoundSet : ScriptableObject
     {
         public AudioClip hover, click, press, release, dragStart, dragEnd, change, open, close, confirm, error, notification;
+        public AudioClip pocket, crewProgress;
     }
 }

@@ -124,7 +124,7 @@ namespace Raid.UI
             }
 
             var screen = eye.WorldToScreenPoint(point);
-            if (!SharedCatch && (screen.z <= eye.nearClipPlane || !eye.pixelRect.Contains(screen))) return;
+            if (!KeepReadoutOnScreen && (screen.z <= eye.nearClipPlane || !eye.pixelRect.Contains(screen))) return;
 
             // Reuse the suspended mesh and finish with current data. Do not replay the entrance or
             // emit a danger accent for a threshold that may have been crossed while offscreen.
@@ -136,10 +136,11 @@ namespace Raid.UI
         }
 
         internal bool ShowsStamina(FishActor fish) => Visible && lastFish == fish && opacity >= .99f &&
-            staminaArc && staminaArc.isActiveAndEnabled && staminaArc.Load > 0;
+            staminaArc && staminaArc.isActiveAndEnabled;
 
         float FishStamina() => Mathf.Clamp01(lastFish.Stamina / Mathf.Max(.01f, lastFish.tuning.initialStamina * lastFish.power));
         bool SharedCatch => lastFish && lastFish.RequiresPartner;
+        bool KeepReadoutOnScreen => SharedCatch || lastFish && lastFish.LessonStage != FishLessonStage.None;
         bool ShowCrewResistance => SharedCatch && lastFish.LessonStage == FishLessonStage.None;
 
         static bool ReduceMotion => UiRoot.Instance && UiRoot.Instance.Settings.reduceInterfaceMotion;
@@ -185,9 +186,9 @@ namespace Raid.UI
             {
                 var screen = eye.WorldToScreenPoint(point);
                 tracking = screen.z > eye.nearClipPlane && eye.pixelRect.Contains(screen);
-                if (!tracking && SharedCatch)
+                if (!tracking && KeepReadoutOnScreen)
                 {
-                    // Keep the crew readout available when the fish passes behind a diver.
+                    // A fish against the suit can cross the camera's near plane mid-lesson.
                     screen = eye.ViewportToScreenPoint(new Vector3(.56f,.44f,1));
                     tracking = true;
                 }

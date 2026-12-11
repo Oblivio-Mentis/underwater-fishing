@@ -49,9 +49,8 @@ namespace Raid
         GoshaSnapshot pet;
         float moodTime,ballAge,knockTime,petCooldown,pathClock,blockedTime;
         int patrol;
-        bool rodeThroughLock,relocatedThrow;
-        Vector3 nextFootstep,lastRouteGoal,lastRiderPosition;
-        float idleAtSea;
+        bool relocatedThrow;
+        Vector3 nextFootstep,lastRouteGoal;
         float ballWindStarted;
         public GoshaSnapshot Gosha=>gosha.Value;
         public GoshaHuntTuning goshaHunt;
@@ -87,7 +86,7 @@ namespace Raid
             ResetMeeting();
             pet=new GoshaSnapshot{Active=true,OrderOwner=-1,Rider=-1,Holder=-1,Thrower=-1,Knocked=-1,Heading=Vector3.forward,
                 Mode=team.goshaTamed?GoshaMode.Roaming:GoshaMode.Waiting,Position=deck.Mark(7)};
-            patrol=7;rodeThroughLock=false;knockTime=petCooldown=0;
+            patrol=7;knockTime=petCooldown=0;
             DropBall(deck.Mark(7)+Vector3.right,Vector3.zero,false);
             gosha.Value=pet;
         }
@@ -226,7 +225,9 @@ namespace Raid
                 if(returning && !OnDeck(recipient)){CancelFetch();return;}
                 var target=returning?recipient.transform.position:deck.Mark(patrol);
                 if(!Walk(target,returning?3.8f:5.1f,dt) && moodTime>0)return;
-                if(!returning || Vector3.Distance(deck.Ground(recipient.transform.position),pet.Position)>=1 ||
+                if(returning && Vector3.Distance(deck.Ground(recipient.transform.position),pet.Position)<1 && recipient.UiBusy)
+                { moodTime+=dt; return; }
+                if(!returning || !deck.Clear(pet.Position,recipient.transform.position,.035f) || Vector3.Distance(deck.Ground(recipient.transform.position),pet.Position)>=1 ||
                     !CanHoldBall(recipient) || !GiveBall(recipient))
                     DropBall(pet.Position+Vector3.up*.12f,Vector3.zero,false);
                 SetMode(GoshaMode.Resting,2.2f);return;

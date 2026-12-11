@@ -15,7 +15,8 @@ namespace Raid
         LockDoorDrive, LockSwitch, FieldHum, FieldBreak, FieldRestore, StockStolen,
         GoshaStep, GoshaSetDown, GoshaHarvest, NetSpread, NetStrain, CageClose,
         CageTug, DryCabinBed, Processing, FishDeposit,
-        SalvageBiomass, SalvageChitin, SalvageScrap, SalvageElectronics
+        SalvageBiomass, SalvageChitin, SalvageScrap, SalvageElectronics,
+        BarrierAssault, ChargeBlast, CageTouchdown, ExhaustedCatch, ChargeWindup
     }
 
     [CreateAssetMenu(menuName = "RAID/World sound bank")]

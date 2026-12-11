@@ -17,6 +17,7 @@ MonoBehaviour:
     reaction: 3
     secondHold: 1.5
     exhaust: 3
+    finalReel: 2
     redWarning: 0.5
     failureNotice: 6
     transition: 0.35

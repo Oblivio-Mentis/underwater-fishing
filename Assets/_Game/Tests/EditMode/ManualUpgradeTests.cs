@@ -33,9 +33,34 @@ namespace Raid.Tests
                 tuning,()=>save,out _,slot);
 
         [Test]
+        public void CrewCanFeedTheFirstQuotaOnDeckBeforeTheClockStarts()
+        {
+            var buyer = team.RegisterPlayer("buyer");
+            var fisher = team.RegisterPlayer("fisher");
+            team.manualCycle.SetCrew(2, tuning);
+            team.biomass = 20;
+            Assert.That(Buy(buyer, SkillLine.Fins, save: false), Is.False);
+            Assert.That(team.PublicView().manualCycle.FeedingAvailable, Is.False);
+            Assert.That(Buy(buyer, SkillLine.Fins), Is.True);
+            Assert.That(team.PublicView().manualCycle.FeedingAvailable, Is.True);
+            int slot = TechSlot.FirstPocket;
+            for (int id = 1; id <= 2; id++)
+            {
+                fisher.carriedCatch.Add(new PocketCatch { slot = slot, fish = new CatchItem(id, 2, 0, 1, 1, 1, species:"Lanternfish") });
+                Assert.That(team.TryAcceptCatchBatch(fisher, slot, false, null, id, fisher.catchRevision,
+                    CatchDestination.Feed, 1, "meal-" + id, () => { team.Validate(); return true; }, out _, out _, out _), Is.True);
+                team.manualCycle.SetCrew(1, tuning);
+                Assert.That(team.manualCycle.requiredFish, Is.EqualTo(2));
+            }
+            Assert.That(team.manualCycle.satisfied, Is.True);
+            Assert.That(team.manualCycle.started, Is.False);
+            Assert.That(team.manualCycle.remainingSeconds, Is.EqualTo(ManualFeedingCycle.Duration));
+        }
+
+        [Test]
         public void FourFirstPurchasesSpendOnlyTheOwnersShare()
         {
-            for (int i=0;i<4;i++) Process(team.RegisterPlayer("diver"+i),100+i,2);
+            for (int i=0;i<4;i++) Process(team.RegisterPlayer("diver"+i),100+i,1);
             Assert.That(team.biomass,Is.EqualTo(8));
             Assert.That(team.totalReserved,Is.EqualTo(8));
             foreach (var player in team.players)
@@ -60,7 +85,7 @@ namespace Raid.Tests
         {
             var a=team.RegisterPlayer("a");
             var b=team.RegisterPlayer("b");
-            Process(a,11,2);
+            Process(a,11,1);
             Assert.That(team.SyncPresence(a,false,59,()=>true,out _),Is.True);
             Assert.That(team.totalReserved,Is.EqualTo(2));
             team.manualCycle.cycleId++;
@@ -69,11 +94,12 @@ namespace Raid.Tests
             Assert.That(Buy(b,SkillLine.Fins),Is.True);
             team.SyncPresence(a,true,0,()=>true,out _);
             Assert.That(a.starter.pendingClaim,Is.True);
-            Process(b,12,1);
+            // Salvage supplies one gram, so the reconnecting diver initially receives only half the reserve.
+            Assert.That(team.TryCollectSeabedSalvage("salvage-1",new MaterialCost(1),()=>true,out _),Is.True);
             Assert.That(b.starter.reserveAmount,Is.Zero);
             Assert.That(a.starter.reserveAmount,Is.EqualTo(1));
             var c=team.RegisterPlayer("c");
-            Process(c,13,2);
+            Process(c,13,1);
             Assert.That(c.starter.reserveAmount,Is.EqualTo(2));
             Assert.That(a.starter.reserveAmount,Is.EqualTo(1));
             Assert.That(team.TryCollectSeabedSalvage("salvage",new MaterialCost(1,0,0,0),()=>true,out _),Is.True);
@@ -112,10 +138,11 @@ namespace Raid.Tests
                 team.SyncPresence(buyer,false,1,()=>true,out _);
                 var other=team.RegisterPlayer("other");
                 Assert.That(team.TakeTechFromRack(other,kind,0,()=>true,out _),Is.True);
-                Assert.That(team.TakeTechFromRack(other,kind,1,()=>true,out _),Is.False);
+                Assert.That(team.TakeTechFromRack(other,kind,1,()=>true,out _),Is.True);
+                Assert.That(other.pocketStacks[1].serial,Is.Not.EqualTo(paid.serial));
                 Assert.That(other.pocketStacks[0].serial,Is.EqualTo(paid.serial));
                 Assert.That(buyer.pocketStacks[0].count,Is.Zero);
-                Assert.That(team.rigs,Has.Count.EqualTo(1));
+                Assert.That(team.rigs,Has.Count.EqualTo(2));
                 Assert.That(team.rigs[0].contents,Has.Count.EqualTo(capacity));
                 Assert.That(team.rigs[0].contents[0].id,Is.EqualTo(81));
             }
@@ -160,28 +187,29 @@ namespace Raid.Tests
             Assert.That(team.AppendVacuumCatch(pump,Fish(201),()=>true),Is.False);
             Assert.That(team.TryAcceptCatchBatch(collector,pocket,false,null,101,collector.catchRevision,
                 CatchDestination.Process,team.manualCycle.cycleId,"vacuum-process",()=>true,out var earned,out _,out _),Is.True);
-            Assert.That(earned.biomass,Is.EqualTo(9));
-            Assert.That(earned.scrap,Is.EqualTo(3));
+            Assert.That(earned.biomass,Is.EqualTo(18));
+            Assert.That(earned.scrap,Is.EqualTo(6));
             Assert.That(team.deliveredIds,Does.Contain(101L));
         }
 
         [Test]
-        public void IncludedChargeAndRefillRespectWalletAndTeamLimit()
+        public void IncludedChargeAndRefillRespectWalletAndSeparatePockets()
         {
             var buyer=team.RegisterPlayer("buyer");
             team.biomass=6;
             Assert.That(Buy(buyer,SkillLine.TechDynamiteUnlock,0),Is.True);
             Assert.That(buyer.pocketStacks[0].count,Is.EqualTo(1));
-            Assert.That(team.TakeTechFromRack(buyer,"charge",0,()=>true,out _),Is.False);
+            Assert.That(team.TakeTechFromRack(buyer,"charge",1,()=>true,out _),Is.False);
             Process(team.RegisterPlayer("other"),42,2);
-            Assert.That(team.TakeTechFromRack(buyer,"charge",0,()=>true,out _),Is.False);
+            Assert.That(team.TakeTechFromRack(buyer,"charge",1,()=>true,out _),Is.False);
             Process(buyer,43,3);
             int balance=team.biomass;
-            Assert.That(team.TakeTechFromRack(buyer,"charge",0,()=>false,out _),Is.False);
+            Assert.That(team.TakeTechFromRack(buyer,"charge",1,()=>false,out _),Is.False);
             Assert.That(team.biomass,Is.EqualTo(balance));
-            Assert.That(team.TakeTechFromRack(buyer,"charge",0,()=>true,out _),Is.True);
+            Assert.That(team.TakeTechFromRack(buyer,"charge",1,()=>true,out _),Is.True);
             Assert.That(team.biomass,Is.EqualTo(balance-1));
-            Assert.That(buyer.pocketStacks[0].count,Is.EqualTo(2));
+            Assert.That(buyer.pocketStacks[1].count,Is.EqualTo(1));
+            Assert.That(buyer.pocketStacks[0].count,Is.EqualTo(1));
             Assert.That(team.TakeTechFromRack(buyer,"charge",1,()=>true,out _),Is.False);
         }
     }

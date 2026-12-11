@@ -20,6 +20,8 @@ namespace Raid
             if(state.ConnectionState==FishNet.Transporting.RemoteConnectionState.Stopped)
             {
                 if (team == null) return;
+                if (pet.Thrower==sender.ClientId && pet.Mode is GoshaMode.Delivering or GoshaMode.Fetching)
+                    CancelFetch();
                 ReleaseTechOwner(sender.ClientId);
                 ClearTrainingChoice(sender,TutorialPlayer(sender));
                 crewProfiles.Remove(sender);
@@ -47,28 +49,6 @@ namespace Raid
         public float TeamSkillFactor(SkillLine line) =>
             NetworkObject==null ? 0 : (IsServerInitialized ? team : view)?.TeamFactor(line) ?? 0;
         public int LocalRank(SkillLine line) => SkillTreeDefinition.Rank(LocalProgress?.skills,line);
-
-        void PullPersonalMagnet(DiverMotor diver, float dt)
-        {
-            if (diver.IsInside || diver.IsHelpless) return;
-            int radius = SkillValue(diver, SkillLine.PersonalMagnet);
-            if (radius <= 0) return;
-            var target = diver.transform.position + diver.transform.forward * .9f;
-            foreach (var loot in LootActor.VisibleStock)
-                if (loot && loot.tier == CurrentDepth && loot.IsFreeOnSeabed &&
-                    (loot.transform.position - target).sqrMagnitude <= radius * radius)
-                    loot.PullWithMagnet(target, dt * 3);
-            // Dropped inventory objects are already authoritative replicated records.
-            for (int i = 0; i < dropped.Count; i++)
-            {
-                var item = dropped[i];
-                float distance = (item.position - target).sqrMagnitude;
-                if (item.depth != CurrentDepth || item.crabCarried || distance > radius * radius ||
-                    distance < .09f || !IndustryCanPull(item.position, target, .12f)) continue;
-                item.position = Vector3.MoveTowards(item.position, target, dt * 3);
-                dropped[i] = item;
-            }
-        }
 
         internal void RecordCatch(long id,IEnumerable<string> keys)
         {
@@ -164,13 +144,16 @@ namespace Raid
                 tool.SetPocketCapacity(TechSlot.BasePocketCount+SkillTreeDefinition.Value(profile.skills,SkillLine.Pockets));
             }
             SendReservoirDraft(connection,profile);
-            ApplyProfile(connection,profile.skills,profile.revision);
+            ApplyProfile(connection,profile.skills,profile.revision,profile.rackClaims);
             SendTutorialProfile(connection,profile);
         }
 
         [TargetRpc]
-        void ApplyProfile(NetworkConnection target,List<SkillId> skills,int revision) =>
+        void ApplyProfile(NetworkConnection target,List<SkillId> skills,int revision,List<int> claims)
+        {
             UpdateLocalSkills(skills,revision);
+            LocalProgress.rackClaims = claims ?? new List<int>();
+        }
 
         void UpdateLocalSkills(List<SkillId> skills,int revision)
         {
@@ -220,28 +203,34 @@ namespace Raid
             var diver=sender.FirstObject==null?null:sender.FirstObject.GetComponent<DiverMotor>();
             var player=team?.Player(ProgressKey(diver));
             if(player==null || diver.IsHelpless || transitionRemaining>0 ||
-                !ShipConsole.CanUseKind(diver,ShipConsoleKind.SkillTree))
+                !diver.AtOpenMonitor())
             {SkillReply(sender,false,"Подойдите к монитору прокачки");return;}
             RefreshManualCycle();
             if (!SyncCrewPresence(0)) { SkillReply(sender,false,"Не удалось сохранить состояние экипажа"); return; }
             var perk = SkillTreeDefinition.Get(id)?.Definition;
             var tool = diver.GetComponent<HarpoonTool>();
             int giftSlot = perk?.IsUnlock == true && tool ? tool.FindInventionPocket(perk.item,team.TechStackLimit(perk.item)) - FirstCargoSlot : -1;
-            if(!team.TryPurchase(player,id,revision,profileRevision,progression,SaveTransaction,out var reason,giftSlot))
+            if(!team.TryPurchase(player,id,revision,profileRevision,progression,SaveTransaction,out var reason))
             {
                 Publish();
                 SendProfile(sender,player);
                 SkillReply(sender,false,reason);
                 return;
             }
-            if (perk?.IsUnlock == true && giftSlot >= 0 && giftSlot < player.pocketStacks.Length &&
-                player.pocketStacks[giftSlot].kind == perk.item && player.pocketStacks[giftSlot].count > 0)
-                LaunchRackParcel(diver, perk.item, alreadyIssued:true);
+            if (perk?.IsUnlock == true && giftSlot >= 0 && HasRoomForRackOrder(diver,team,perk.item))
+            {
+                int serial=player.rackClaims[player.rackClaims.Count-1];
+                LaunchRackParcel(diver,perk.item,serial);
+            }
             Publish();
             SendProfile(sender,player);
             diver.ConfirmInteraction();
-            SkillReply(sender,true,reason,purchased:true);
+            AnnounceCrewUpgrade();
+            SkillReply(sender,true,perk?.Line == SkillLine.ReleaseCooldown ? null : reason,purchased:true);
         }
+
+        [ObserversRpc]
+        void AnnounceCrewUpgrade() => UI.UiRoot.Instance?.Audio?.PlayCrewProgress();
 
         bool SaveTransaction()
         {
@@ -257,7 +246,9 @@ namespace Raid
         [TargetRpc]
         void SkillReply(NetworkConnection target,bool accepted,string explanation,bool purchased=false)
         {
-            if (!string.IsNullOrEmpty(explanation)) UI.UiRoot.Instance?.Toast(explanation);
+            if (explanation==OffshorePlacementMessage)
+                UI.TutorialDirector.Instance?.ShowPlacementReminder();
+            else if (!string.IsNullOrEmpty(explanation)) UI.UiRoot.Instance?.Toast(explanation);
             SkillResponded?.Invoke(accepted,explanation);
             if (accepted && purchased) LocalUpgradePurchased?.Invoke();
         }

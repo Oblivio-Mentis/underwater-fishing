@@ -71,8 +71,8 @@ namespace Raid.UI
             {
                 float t = Mathf.Clamp01((Time.unscaledTime - celebrationStart) / celebrationDuration);
                 float wave = Mathf.Sin(t * Mathf.PI);
-                Band(mesh, rect, -4 - 9 * t, 0, t);
-                Band(mesh, rect, -2 - 5 * t, wave * .96f, t);
+                Band(mesh, rect, -2, 0, t);
+                Band(mesh, rect, -1, wave * .96f, t);
                 Band(mesh, rect, 1, 0, t);
             }
         }

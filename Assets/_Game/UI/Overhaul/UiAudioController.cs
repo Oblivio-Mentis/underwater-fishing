@@ -95,7 +95,15 @@ namespace Raid.UI
 
         public void Play(AudioClip clip, float volume = 1f)
         {
-            if (clip != null && uiSource != null) uiSource.PlayOneShot(clip, Mathf.Clamp01(volume));
+            if (started && clip != null && uiSource != null) uiSource.PlayOneShot(clip, Mathf.Clamp01(volume));
+        }
+
+        float nextCrewProgressAt;
+        internal void PlayCrewProgress()
+        {
+            if (!defaults || Time.unscaledTime < nextCrewProgressAt) return;
+            nextCrewProgressAt = Time.unscaledTime + .45f;
+            Play(defaults.crewProgress, .75f);
         }
 
         public void PlayChange(AudioClip clip)

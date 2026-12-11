@@ -82,10 +82,11 @@ namespace Raid
             }
             var fish = thrown?.fish ?? (net != null ? net.contents[0] : row?.fish);
             if (fish == null || fish.id != firstId || sourceRevision != (net == null ? actor.catchRevision : net.catchRevision)) return false;
-            if (destination == CatchDestination.Feed && (manualCycle.cycleId != expectedCycleId || !manualCycle.started || manualCycle.satisfied))
+            if (destination == CatchDestination.Feed)
             {
-                reason = manualCycle.satisfied ? "Кракен сыт" : "Цель кормления обновилась";
-                return false;
+                if (!manualCycle.FeedingAvailable) { reason = "Кормление откроется после первого улучшения"; return false; }
+                if (manualCycle.satisfied) { reason = "Кракен сыт"; return false; }
+                if (manualCycle.cycleId != expectedCycleId) { reason = "Начался новый цикл кормления"; return false; }
             }
 
             var batch = new List<CatchItem>();
@@ -109,7 +110,11 @@ namespace Raid
                 }
                 batch.Add(item);
             }
-            if (batch.Count == 0 || !Treasury.CanAdd(sum)) return false;
+            if (batch.Count == 0) return false;
+            var oldRemainder = processingRemainder;
+            var remainder = oldRemainder;
+            var payout = default(MaterialCost);
+            if (destination == CatchDestination.Process && !TryQuoteFishBatch(sum, out payout, out remainder)) return false;
             if (destination == CatchDestination.Feed && cycle.TryFeed(expectedCycleId, batch.Count) != batch.Count) return false;
             var oldCycle = manualCycle;
             var oldMoney = Treasury;
@@ -132,7 +137,8 @@ namespace Raid
                 if (newGuide) actor.tutorialSteps.Add(guide);
                 foreach (var item in batch) deliveredIds.Add(item.id);
                 manualCycle = cycle;
-                Treasury = Treasury.Add(sum);
+                Treasury = Treasury.Add(payout);
+                processingRemainder = remainder;
                 teamRevision = checked(teamRevision + 1);
                 catchReceipt = checked(catchReceipt + 1);
                 if (thrown != null) looseCatches.RemoveAt(looseIndex);
@@ -159,6 +165,7 @@ namespace Raid
                 if (!saved)
                 {
                     deliveredIds.RemoveRange(oldLedgerCount,deliveredIds.Count-oldLedgerCount);
+                    processingRemainder = oldRemainder;
                     manualCycle = oldCycle; Treasury = oldMoney; teamRevision = oldRevision; catchReceipt = oldReceipt;
                     if (thrown != null) looseCatches.Insert(looseIndex, thrown);
                     else if (net == null)
@@ -176,7 +183,7 @@ namespace Raid
             }
             if (!saved) { reason = "Не удалось сохранить сдачу"; return false; }
             accepted = batch.Count;
-            earned = sum;
+            earned = payout;
             reason = null;
             return true;
         }

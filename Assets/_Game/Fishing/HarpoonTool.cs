@@ -305,6 +305,7 @@ namespace Raid
             if (ropeMaterial != null) _line.sharedMaterial = ropeMaterial;
             _line.enabled = false;
             if (!IsOwner) return;
+            audiblePocket = ActiveSlot;
             _actions = new InputActionMap("Harpoon");
             _fire = _actions.AddAction("FireAndReel", InputActionType.Button, "<Mouse>/leftButton");
             _release = _actions.AddAction("Release", InputActionType.Button, "<Keyboard>/r");
@@ -326,6 +327,8 @@ namespace Raid
             if (_line != null) { _line.gameObject.SetActive(false); Destroy(_line.gameObject); _line = null; }
         }
 
+        int audiblePocket;
+
         private void Update()
         {
             if (IsClientInitialized && _reelingActive.Value)
@@ -333,10 +336,19 @@ namespace Raid
             if (IsClientInitialized && LineTension > .1f)
                 RaidWorld.Instance?.Sounds?.Loop(WorldSound.LineStrain, transform, Mathf.Clamp01(LineTension));
             if (!IsClientInitialized || !IsOwner || _actions == null || tuning == null) return;
+            if (ActiveSlot != audiblePocket)
+            {
+                audiblePocket = ActiveSlot;
+                var audio = UI.UiRoot.Instance?.Audio;
+                if (audio && audio.defaults) audio.Play(audio.defaults.pocket, .65f);
+            }
             bool gameplay = Application.isFocused && !UI.UiInputGate.Blocked;
             UpdateCatchInputGate(!gameplay || UI.UiInputGate.MonitorLook || UI.CheatPanel.PointerActive);
-            if(!gameplay || UI.CheatPanel.PointerActive || UI.UiInputGate.MonitorLook)
+            if(!gameplay || UI.CheatPanel.PointerActive || UI.UiInputGate.MonitorLook ||
+               WindingCharge && !_fire.IsPressed() && !_fire.WasReleasedThisFrame())
                 CancelInventionGesture();
+            if (WindingCharge)
+                RaidWorld.Instance?.Sounds?.Loop(WorldSound.ChargeWindup, transform, 1f);
             if (gameplay && !UI.UiInputGate.MonitorLook && !UI.CheatPanel.PointerActive && NetInputContext)
             {
                 if (OpenNet != null && (_release.WasPressedThisFrame() || Keyboard.current?.qKey.wasPressedThisFrame == true))

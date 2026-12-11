@@ -15,7 +15,7 @@ namespace Raid
         internal string OutputMetrics(Transform ear)
         {
             Vector3 offset = ear && source.spatialBlend > 0 ? ear.InverseTransformDirection(emitter.transform.position - ear.position) : Vector3.zero;
-            return FormattableString.Invariant($"decodedBytes={decodedBytes} earOffset={offset:F2} blocked={obstructed} gain={source.volume:F3} cutoffHz={filter.cutoffFrequency:F0} {dsp.OutputMetrics()}");
+            return FormattableString.Invariant($"decodedBytes={decodedBytes} earOffset={offset:F2} blocked={obstructed} gain={source.volume:F3} cutoffHz={(filter ? filter.cutoffFrequency : 0f):F0} {dsp.OutputMetrics()}");
         }
 #endif
         readonly int decodeRate;
@@ -32,7 +32,7 @@ namespace Raid
         internal long Duplicates => jitter.Duplicate;
         internal int Underruns => pcm.Underruns;
         internal bool Speaking { get; private set; }
-        internal VoicePlayback(Transform anchor,bool spatial,AudioMixerGroup group,float near,float far)
+        internal VoicePlayback(Transform anchor,bool spatial,AudioMixerGroup group,float near=3,float far=35)
         {
             emitter=new GameObject("Crew voice");
             emitter.transform.SetParent(anchor,false);
@@ -42,9 +42,13 @@ namespace Raid
             int outputRate=Mathf.Max(8000,AudioSettings.outputSampleRate);
             decodeRate=Mathf.Clamp(outputRate,11025,48000);
             pcm=new VoicePcm(outputRate,decodeRate);
-            filter=emitter.AddComponent<AudioLowPassFilter>();filter.lowpassResonanceQ=1;
+            if (spatial)
+            {
+                filter=emitter.AddComponent<AudioLowPassFilter>();
+                filter.lowpassResonanceQ=1;
+                acoustics=Resources.Load<WorldSoundBank>("WorldSoundBank");
+            }
             source.outputAudioMixerGroup=group;
-            acoustics=Resources.Load<WorldSoundBank>("WorldSoundBank");
             GameSpatialAudio.Apply(source, spatial ? 1f : 0f);
             source.dopplerLevel=0;source.spread=0;
             source.minDistance=near;source.maxDistance=far;source.priority=40;
@@ -53,11 +57,6 @@ namespace Raid
         }
         internal void Push(uint seq,byte[] buffer,int length,double now) =>
             jitter.Push(seq,buffer,VoicePacket.Header,length,now);
-        internal void Follow(Transform anchor)
-        {
-            if (emitter && emitter.transform.parent != anchor)
-                emitter.transform.SetParent(anchor, false);
-        }
         internal void Tick(SteamVoiceCodec codec,DiverMotor listener,float gain,float mixGain,double now)
         {
             if(!source)return;
@@ -69,6 +68,13 @@ namespace Raid
                     decodedBytes += bytes;
 #endif
                 }
+            if(pcm.TakeSignal())signalUntil=(float)now+.22f;
+            Speaking=now<signalUntil && gain*mixGain>0;
+            if (!filter)
+            {
+                source.volume=gain;
+                return;
+            }
             GameSpatialAudio.Apply(source, source.spatialBlend);
             var hearingPoint = listener ? UI.UiRoot.Instance?.Audio?.HearingPoint : null;
             bool spatial = source.spatialBlend > 0 && hearingPoint;
@@ -96,8 +102,7 @@ namespace Raid
             barrierGain = Mathf.Lerp(barrierGain, wallGain, blend);
             source.volume=gain*barrierGain;
             filter.cutoffFrequency=Mathf.Lerp(filter.cutoffFrequency,cutoff,blend);
-            if(pcm.TakeSignal())signalUntil=(float)now+.22f;
-            Speaking=now<signalUntil && gain*mixGain>0 && distance<source.maxDistance;
+            Speaking &= distance<source.maxDistance;
         }
 #if DEVELOPMENT_BUILD && !UNITY_EDITOR
         internal void WriteQaPcm(byte[] samples) => pcm.Write(samples,samples.Length);

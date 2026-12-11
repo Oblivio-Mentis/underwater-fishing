@@ -303,7 +303,6 @@ namespace Raid
             foreach(var diver in DiverMotor.ServerDivers)
             {
                 diver.OxygenMultiplier=1+SkillFactor(diver,SkillLine.Oxygen);
-                PullPersonalMagnet(diver,Time.fixedDeltaTime);
                 diver.SafeDepthBonus=team.TeamValue(SkillLine.Hull)+SkillValue(diver,SkillLine.Pressure);
                 diver.DepthOffset=tuning.DepthMetres(depth.Value);
                 var tool=diver.GetComponent<HarpoonTool>();
@@ -415,7 +414,7 @@ namespace Raid
             publishedDepth.Value=depth.Value;
             if(!saveFailed) message.Value="Глубина " + depth.Value + " · доставьте улов к пасти или к переработчику";
         }
-        private void Publish(int lostFish = 0)
+        private void Publish(int lostFish = 0, bool resourceHasWorldSound = false)
         {
             if(team==null)return;
             ReconcileReservoirDrafts();
@@ -424,7 +423,7 @@ namespace Raid
             int food = team.offeringPoints;
             if (!materials.Equals(publishedMaterials) || food != publishedFood)
             {
-                SendWalletChange(publishedMaterials, materials, publishedFood, food);
+                SendWalletChange(publishedMaterials, materials, publishedFood, food, resourceHasWorldSound);
                 publishedMaterials = materials;
                 publishedFood = food;
             }
@@ -445,8 +444,13 @@ namespace Raid
         // Snapshots may coalesce between network ticks. Deliver each published balance
         // change in order to current observers, independently of processor VFX.
         [ObserversRpc]
-        void SendWalletChange(MaterialCost before, MaterialCost after, int oldFood, int newFood)
-            => WalletChanged?.Invoke(before, after, oldFood, newFood);
+        void SendWalletChange(MaterialCost before, MaterialCost after, int oldFood, int newFood, bool resourceHasWorldSound)
+        {
+            WalletChanged?.Invoke(before, after, oldFood, newFood);
+            if (!resourceHasWorldSound && (after.biomass > before.biomass || after.chitin > before.chitin ||
+                after.scrap > before.scrap || after.electronics > before.electronics))
+                UI.UiRoot.Instance?.Audio?.PlayCrewProgress();
+        }
 
         [ObserversRpc]
         void SendReservoirStock(int currentFish, int lostFish)

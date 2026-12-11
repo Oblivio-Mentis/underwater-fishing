@@ -12,7 +12,27 @@ namespace Raid.UI
         public Sprite structuralBackground, structuralOutline, cardBackground, cardOutline;
         public Vector2 structuralSize = new(148,148);
         internal Vector2 CardSize { get; private set; }
-        void Awake() => CardSize = ((RectTransform)transform).sizeDelta;
+        public static readonly Vector2 FullCard = new(340,222);
+        void Awake() { CardSize=FullCard; ApplyCardLayout(); }
+        public void ApplyCardLayout()
+        {
+            var center=Vector2.one*.5f;
+            void Place(RectTransform r,float x,float y,float w,float h) => UiKit.Place(r,center,center,new Vector2(x,y),new Vector2(w,h));
+            ((RectTransform)transform).sizeDelta=FullCard;
+            Place(icon.rectTransform,-132,72,38,38); icon.preserveAspect=true;
+            Place(caption.rectTransform,24,71,258,64);
+            caption.enableAutoSizing=true;
+            caption.fontSizeMax=23;
+            caption.fontSizeMin=18;
+            caption.maxVisibleLines=2;
+            caption.overflowMode=TextOverflowModes.Overflow;
+            caption.textWrappingMode=TextWrappingModes.Normal;
+            Place(effect.rectTransform,0,10,306,60); effect.enableAutoSizing=true;
+            effect.fontSizeMin=18; effect.fontSizeMax=20;
+            if (rankLabel) {Place(rankLabel.rectTransform,0,-89,306,21); rankLabel.fontSize=16;}
+            if (metric) metric.gameObject.SetActive(false);
+            if (transform.Find("Cost divider") is RectTransform rule) Place(rule,0,-28,306,1);
+        }
         [Min(0)] public float iconCaptionInset = 54;
         public TMP_Text caption, effect, structuralCaption, rankLabel, metric;
         public SkillCardWash wash;
@@ -34,13 +54,6 @@ namespace Raid.UI
             if(descriptionGroup)descriptionGroup.alpha=amount;
             if(!divider)divider=transform.Find("Cost divider")?.GetComponent<CanvasRenderer>();
             if(divider)divider.SetAlpha(amount);
-            icon.rectTransform.anchoredPosition=Vector2.Lerp(new Vector2(-110,5),new Vector2(-127,54),amount);
-            icon.rectTransform.localScale=Vector3.one*Mathf.Lerp(1.48f,1,amount);
-            caption.rectTransform.anchoredPosition=Vector2.Lerp(new Vector2(43,6),new Vector2(32,54),amount);
-            caption.rectTransform.localScale=Vector3.one*Mathf.Lerp(1.15f,1,amount);
-            if (!rankLabel) return;
-            rankLabel.rectTransform.anchoredPosition=Vector2.Lerp(new Vector2(43,-55),new Vector2(26,83),amount);
-            rankLabel.rectTransform.localScale=Vector3.one*Mathf.Lerp(1.38f,1,amount);
         }
         internal void Reveal(bool reducedMotion, float delay = 0)
         {

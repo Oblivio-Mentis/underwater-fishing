@@ -50,6 +50,11 @@ namespace Raid
             if(team?.rigs==null || owner<0)return;
             rigRequests.Remove(owner);
             CancelRackOrder(owner);
+            ReleaseAssignedRigs(owner);
+        }
+
+        void ReleaseAssignedRigs(int owner)
+        {
             foreach(var r in team.rigs)
             {
                 if(r.HoldsNetEdge(owner)){FoldNet(r);continue;}
@@ -138,6 +143,7 @@ namespace Raid
                         if(!FindInstallationSite(diver,r.kind,r.serial,diver.AimDirection,team,out var at,out var yaw,out var reason))
                         {SkillReply(diver.Owner,false,reason);return;}
                         r.Detach();r.position=r.anchor=at;r.yaw=yaw;r.localStock=null;r.timer=0;r.progress=0;
+                        if (r.kind == "cage") AnnounceRigPulse(at, 5);
                     }
                 }
                 else if(!Engaged(who) && r.mode=="carried" && r.helperId<0 && Heavy(r) && diver.GetComponent<HarpoonTool>()?.HandsFull!=true){r.helperId=who;}

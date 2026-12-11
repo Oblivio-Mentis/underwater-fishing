@@ -283,7 +283,7 @@ namespace Raid
             RemoveSeabedSalvage(id);
             seabedRecords.Remove(SeabedSalvageRecord.FromSlot(slot, worldSeed.Value));
             diver.ConfirmInteraction();
-            Publish();
+            Publish(resourceHasWorldSound: true);
             SeabedSalvageCollected(id, (byte)resource, at, ground, rotation, scale);
         }
 

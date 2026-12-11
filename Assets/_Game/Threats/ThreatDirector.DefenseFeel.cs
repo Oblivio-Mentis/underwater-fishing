@@ -31,6 +31,15 @@ namespace Raid
             if (field && !snapshot.breached && snapshot.phase != DefensePhase.Idle)
                 RaidWorld.Instance?.Sounds?.Loop(WorldSound.FieldHum, field.transform, 1f);
 
+            if (field && !snapshot.breached && snapshot.phase == DefensePhase.Assault)
+            {
+                bool attacking = snapshot.impact > 0 && DefenseClock - snapshot.impactAt < 1.0;
+                if (!attacking)
+                    foreach (var attacker in defenseActors)
+                        if (attacker.shieldAttached) { attacking = true; break; }
+                if (attacking) RaidWorld.Instance?.Sounds?.Loop(WorldSound.BarrierAssault, field.transform, 1f);
+            }
+
             if(pressureSeed!=snapshot.seed || snapshot.impact<observedImpact)
             {
                 pressureSeed=snapshot.seed;

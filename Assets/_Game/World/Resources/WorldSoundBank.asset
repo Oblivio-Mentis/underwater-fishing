@@ -247,10 +247,10 @@ MonoBehaviour:
     occlusion: 1
     directionalVoice: 0
   - id: 18
-    clip: {fileID: 0}
-    gain: 0.35
+    clip: {fileID: 8300000, guid: f9fd5e596fb05cf798e56f7a6d2c3258, type: 3}
+    gain: 0.175
     spatialBlend: 1
-    pitch: {x: 1, y: 1}
+    pitch: {x: 0.92, y: 1.08}
     near: 1.5
     far: 13
     priority: 128
@@ -631,7 +631,7 @@ MonoBehaviour:
     occlusion: 0
     directionalVoice: 0
   - id: 50
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: bb9723edb3435d51a356b9c3132cbecd, type: 3}
     gain: 0.35
     spatialBlend: 1
     pitch: {x: 1, y: 1}
@@ -700,5 +700,65 @@ MonoBehaviour:
     priority: 126
     instances: 2
     loop: 0
+    occlusion: 1
+    directionalVoice: 0
+  - id: 56
+    clip: {fileID: 8300000, guid: a887c0b7e6125441a96d95ed311c0b06, type: 3}
+    gain: 0.65
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 5
+    far: 44
+    priority: 80
+    instances: 1
+    loop: 1
+    occlusion: 1
+    directionalVoice: 0
+  - id: 57
+    clip: {fileID: 8300000, guid: 692aec083957509a9ba0b070e4c82424, type: 3}
+    gain: 0.78
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 4
+    far: 50
+    priority: 53
+    instances: 3
+    loop: 0
+    occlusion: 1
+    directionalVoice: 0
+  - id: 58
+    clip: {fileID: 8300000, guid: 692aec083957509a9ba0b070e4c82424, type: 3}
+    gain: 0.45
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 2
+    far: 24
+    priority: 112
+    instances: 2
+    loop: 0
+    occlusion: 1
+    directionalVoice: 0
+  - id: 59
+    clip: {fileID: 8300000, guid: e1c3ede7df3054a8860f5502f2768f6b, type: 3}
+    gain: 0.55
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 2
+    far: 18
+    priority: 102
+    instances: 3
+    loop: 0
+    occlusion: 1
+    directionalVoice: 0
+  - id: 60
+    clip: {fileID: 8300000, guid: 4a92cde909615ed895bb234e35166043, type: 3}
+    gain: 0.55
+    spatialBlend: 1
+    pitch: {x: 1, y: 1}
+    near: 1
+    far: 11
+    priority: 122
+    instances: 4
+    loop: 1
     occlusion: 1
     directionalVoice: 0

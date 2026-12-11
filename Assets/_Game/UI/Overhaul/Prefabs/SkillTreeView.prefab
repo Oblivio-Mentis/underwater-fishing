@@ -1732,9 +1732,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0423\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0442\u044C \u041B\u041A\u041C
-    \u2014 \u0438\u0437\u0443\u0447\u0438\u0442\u044C     \xB7     \u0422\u044F\u043D\u0443\u0442\u044C
-    \u2014 \u0441\u0434\u0432\u0438\u0433"
+  m_text: "\u041b\u041a\u041c \u2014 \u043a\u0443\u043f\u0438\u0442\u044c \u00b7 \u043f\u0435\u0440\u0435\u0442\u0430\u0441\u043a\u0438\u0432\u0430\u043d\u0438\u0435 \u2014 \u043e\u0431\u0437\u043e\u0440"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e5bb931785cc91344b1d548137ed7f68, type: 2}
   m_sharedMaterial: {fileID: -7196618550866998133, guid: e5bb931785cc91344b1d548137ed7f68, type: 2}
@@ -8599,7 +8597,7 @@ MonoBehaviour:
   graphInput: {fileID: 1621315298086540038}
   sound: {fileID: 6766123159566569913}
   personalAccent: {r: 0.9254902, g: 0.45882353, b: 0.5254902, a: 1}
-  teamAccent: {r: 0.9529412, g: 0.8039216, b: 0.2901961, a: 1}
+  teamAccent: {r: 0.3960784, g: 0.6235294, b: 0.7960784, a: 1}
   technologyAccent: {r: 0.7058824, g: 0.5058824, b: 0.91764706, a: 1}
   transitionSeconds: 0.46
   columnSpacing: 369

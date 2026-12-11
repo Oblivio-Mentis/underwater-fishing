@@ -74,6 +74,7 @@ namespace Raid.UI.Editor
             n.metric.rectTransform.SetParent(detail,false);
             foreach(var amount in n.costs)amount.transform.parent.SetParent(detail,false);
             detail.SetSiblingIndex(n.caption.transform.GetSiblingIndex());
+            n.ApplyCardLayout();
         }
 
         static void SkillKey(Button key, ReservoirKeyInk.Key symbol, float x, float y, float width, float height, bool reverse = false)
@@ -124,7 +125,7 @@ namespace Raid.UI.Editor
                 AssetDatabase.CreateAsset(v.armMaterial,materialPath);
             }
             v.marksTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(SkillArtFolder + "SkillMarks.png");
-            v.personalAccent = Hex("EC7586"); v.teamAccent = Hex("F3CD4A"); v.technologyAccent = Hex("B481EA");
+            v.personalAccent = Hex("EC7586"); v.teamAccent = Hex("659FCB"); v.technologyAccent = Hex("B481EA");
             v.transitionSeconds = .46f; v.columnSpacing = 369; v.rowSpacing = 248;
             v.openingZoom = 1.06f; v.wires.width = 1.75f; v.wires.halo = .16f;
             var resources = new[] { "MarkBiomass", "MarkChitin", "MarkScrap", "MarkElectronics" };

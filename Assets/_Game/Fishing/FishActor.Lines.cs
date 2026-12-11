@@ -63,6 +63,7 @@ namespace Raid
             var state = _snapshot.Value;
             if (first)
             {
+                exhaustedPullAnnounced = false;
                 state.CrewResistance = 0;
                 DesiredState = FishMode.Hooked;
                 // One brain per fight: seeded from the catch so a replay with the same cargo id fights the same way.
@@ -185,6 +186,7 @@ namespace Raid
 
         bool LandWithinReach()
         {
+            if (lesson != null && !lesson.ReadyToLand) return false;
             int clearLines = 0;
             foreach (var line in lines)
                 if (line.BlockedTime == 0) clearLines++;
@@ -230,6 +232,20 @@ namespace Raid
                     return true;
             return false;
         }
+
+        bool exhaustedPullAnnounced;
+        void PullAlongLine(Vector3 motion, bool exhausted)
+        {
+            if (motion.sqrMagnitude == 0 || SolidAhead(transform.position, transform.position + motion)) return;
+            transform.position += motion;
+            if (!exhausted || exhaustedPullAnnounced) return;
+            exhaustedPullAnnounced = true;
+            AnnounceExhaustedPull(transform.position);
+        }
+
+        [FishNet.Object.ObserversRpc]
+        void AnnounceExhaustedPull(Vector3 position) =>
+            RaidWorld.Instance?.Sounds?.Shot(WorldSound.ExhaustedCatch, position);
 
         void SimulateLine(ref FishSnapshot state, bool tired, float dt)
         {
@@ -337,8 +353,8 @@ namespace Raid
                 bool working = !soloTow && line.Working && (!RequiresPartner || teamHook || line.Paired);
                 var motor=line.Tool.Motor;
                 float teamTiming=line.Paired||crewPull?(world?.SkillFactor(motor,SkillLine.SyncPull)??0):0;
-                float reel=Mathf.Clamp(line.Tool.ReelMultiplier*(1+teamTiming),.1f,2.2f);
-                float lineStrength=1+Mathf.Clamp(world?.SkillFactor(motor,SkillLine.Cable)??0,0,.85f);
+                float reel=Mathf.Max(.1f,line.Tool.ReelMultiplier*(1+teamTiming));
+                float lineStrength=1+(world?.SkillFactor(motor,SkillLine.Cable)??0);
                 float brake=working ? world?.SkillFactor(motor,SkillLine.Brake)??0 : 0;
                 float counter=world?.SkillFactor(motor,SkillLine.HarpoonResistance)??0;
                 float resistance = soloTow ? 1f : state.Surging ? Mathf.Lerp(1, tuning.burstTensionMultiplier, state.TugStrength) : weakened ? profile.weakenedTension : 1;
@@ -434,7 +450,7 @@ namespace Raid
                 // Move only the excess separation. A diver swimming towards a slack line cannot pull the fish.
                 float excess = Mathf.Max(0, leader.Distance - leader.Spool.PaidOut);
                 Vector3 motion = leader.PullDirection * Mathf.Min(excess, speed * dt);
-                if (!SolidAhead(transform.position, transform.position + motion)) transform.position += motion;
+                PullAlongLine(motion, tired);
                 // Lateral arcs under the reel: sideways within the paid-out line, so the fish
                 // swings across the diver instead of walking straight to the hand.
                 if (!tired && Nereid.NereidVessel.Active != null) StruggleSideways(leader, side, dt);

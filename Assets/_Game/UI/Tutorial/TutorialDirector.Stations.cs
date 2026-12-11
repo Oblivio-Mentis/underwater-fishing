@@ -9,7 +9,7 @@ namespace Raid.UI
 
         bool Examining(ShipConsole station, UiPage page) => station && station.isActiveAndEnabled &&
             Player && Player.IsInside && !Player.IsHelpless && station.gameObject.scene == Player.gameObject.scene &&
-            ui.PhysicalStation == station && Ctx.SelectedConsole == station && ui.Page == page && station.InRange(Player);
+            Ctx.SelectedConsole == station && ui.Page == page && station.InRange(Player);
 
         Transform StationFace(ShipConsoleKind kind)
         {
@@ -59,7 +59,7 @@ namespace Raid.UI
 
         TutorialHint AvailableUpgrade()
         {
-            if (Done("manual.shopOpened") || FirstAffordableUpgrade() == null) return default;
+            if (FirstAffordableUpgrade() == null) return default;
             return AtStation("manual.upgrade", "Доступно улучшение", ShipConsoleKind.SkillTree);
         }
 
@@ -71,13 +71,13 @@ namespace Raid.UI
             var shop = ui.skills;
             if (!shop || !station || station.kind != ShipConsoleKind.SkillTree ||
                 !Examining(station, UiPage.SkillTree)) return default;
-            Complete("manual.shopOpened");
+            if (!Done(TutorialMilestones.Processed)) return default;
             if (World.LocalProgress.starter.HasBoughtUpgrade) return default;
-            if (!Done("manual.wallet") && shop.treasury is { Length: > 0 } && shop.treasury[0])
+            if (!Done("manual.afterProcessWallet") && shop.treasury is { Length: > 0 } && shop.treasury[0])
             {
                 if (treasuryFields == null || treasuryFields.Length != shop.treasury.Length || treasuryFields[0] != shop.treasury[0].transform)
                     treasuryFields = System.Array.ConvertAll(shop.treasury, field => (RectTransform)field.transform);
-                var wallet = InstrumentHint("manual.wallet", "Ресурсы общие на весь экипаж", treasuryFields[0], 4f);
+                var wallet = InstrumentHint("manual.afterProcessWallet", "Ресурсы общие на весь экипаж", treasuryFields[0], 4f);
                 wallet.FocusGroup = treasuryFields;
                 if (wallet.HasTarget && display.CanFocus(wallet, eye)) return wallet;
             }
@@ -88,7 +88,7 @@ namespace Raid.UI
             {
                 var card = shop.TutorialUpgrade(true);
                 if (card && Ctx.View.CanPurchasePerk(World.LocalProgress, SkillTreeDefinition.Get(card.skill), out _))
-                    return Aim("manual.buy", "Удерживайте {primary}, чтобы купить улучшение", card.button.transform);
+                    return Aim("manual.buy", "Нажмите {primary}, чтобы купить улучшение", card.button.transform);
                 return default;
             }
             return Aim("manual.shopBranch", "Выберите личное улучшение", shop.TutorialBranchTarget(node));

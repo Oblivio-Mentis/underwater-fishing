@@ -16,9 +16,8 @@ MonoBehaviour:
   freeSwimDelay: 4
   informationSeconds: 4
   fadeSeconds: 0.28
-  pulseSeconds: 1.8
+  pulseSeconds: 1.6
   arrowSize: 150
-  arrowScalePulse: 0.24
   arrowGlowMinimum: 0.2
   arrowGlowMaximum: 2.5
   pipeTurnSeconds: 0.95
@@ -55,6 +54,6 @@ MonoBehaviour:
   - id: manual.upgrade
     text: "Доступно улучшение"
     duration: 0
-  - id: manual.wallet
+  - id: manual.afterProcessWallet
     text: "Ресурсы общие на весь экипаж"
     duration: 0

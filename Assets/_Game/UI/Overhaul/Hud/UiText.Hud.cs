@@ -44,7 +44,7 @@ namespace Raid.UI
         public const string HudPressureWarning="ДАВЛЕНИЕ РАСТЁТ";
         public const string HudPressureWarningHint="Двигайтесь к безопасной глубине";
         public static string HudCrewCount(int value) => HudCrew+"  "+value+" / 5";
-        public static string HudPlayerName(DiverMotor player) => (player.OwnerId+1).ToString("00")+(player.IsOwner?" · ВЫ":"");
+        public static string HudPlayerName(DiverMotor player) => UiRoot.Instance?.CrewNames?.For(player) ?? ("Игрок " + (player.OwnerId + 1));
         public static string HudStockDetail(int technicalCount) => technicalCount>0?"Техгруз: "+technicalCount:HudReservoir;
         public static string HudOxygen(float current,float capacity) => "Кислород  "+current.ToString("0")+" / "+capacity.ToString("0");
         public static string HudStress(float stress,bool inside) => "Нагрузка  "+stress.ToString("0")+"%"+(inside && stress>1?" · снижается":"");

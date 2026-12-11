@@ -30,7 +30,7 @@ namespace Raid.UI.Editor
             var legacy=v.branchPage.Find("Selected upgrade");
             if (legacy) Object.DestroyImmediate(legacy.gameObject);
             var guide=v.branchPage.Find("Graph controls").GetComponent<TMP_Text>();
-            guide.text="Наведите на навык и удерживайте ЛКМ";
+            guide.text="ЛКМ — купить · перетаскивание — обзор";
             guide.fontSize=19;
             var mouth=(RectTransform)v.hubPage.Find("Central mouth");
             mouth.sizeDelta=new Vector2(196,196);
@@ -136,14 +136,14 @@ namespace Raid.UI.Editor
             map.SetAsFirstSibling();
             v.chart=map.gameObject.AddComponent<SonarChart>(); v.chart.raycastTarget=false;
             v.chart.material=Resources.Load<Material>("UiOverhaul/SonarRelief");
-            Text(dial,"Own heading","▲",17,TextColor,Vector2.zero,new Vector2(24,25),TextAlignmentOptions.Center);
+            Image(dial,"Own heading",null,TextColor,Vector2.zero,new Vector2(24,25)).raycastTarget=false;
             v.predators=new Image[32];
             for(int i=0;i<v.predators.Length;i++)
             {
-                v.predators[i]=Image(dial,"Predator "+i,Sprite("Disc"),Hex("FFA55F"),Vector2.zero,new Vector2(6,6));
+                v.predators[i]=Image(dial,"Predator "+i,Sprite("Disc"),Hex("BE4B4B"),Vector2.zero,new Vector2(6,6));
                 v.predators[i].enabled=false;
             }
-            v.submarine.rectTransform.sizeDelta=new Vector2(21,17);
+            v.submarine.rectTransform.sizeDelta=new Vector2(32,26);
             Refine(hud);
         }
     }

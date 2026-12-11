@@ -388,7 +388,7 @@ def publish():
     points=np.column_stack((verts[:,0],verts[:,2],-verts[:,1]))
     data=json.loads(NEAR.with_suffix(".json").read_text())
     for o in objects:o.data.calc_loop_triangles()
-    data.update(mantle_source_task="01a238d6-1fed-7d81-939b-a77e58e4c1bf",design="Entire octopus sculpture with a continuous web, pear-shaped mantle and paired rows of volumetric suckers. Eight arms grip the shoulder plates, lower coamings and keel wear strips on the hull. The original teeth, gullet and oral folds remain inside the pressure collar.",triangles=sum(len(o.data.loop_triangles) for o in objects),unity_bounds_min=points.min(0).tolist(),unity_bounds_max=points.max(0).tolist())
+    data.update(mantle_source_task="01a238d6-1fed-7d81-939b-a77e58e4c1bf",triangles=sum(len(o.data.loop_triangles) for o in objects),unity_bounds_min=points.min(0).tolist(),unity_bounds_max=points.max(0).tolist())
     NEAR.with_suffix(".json").write_text(json.dumps(data,indent=2)+"\n")
     protected = skin.vertex_groups.new(name="Hull contact surfaces")
     protected.add(contacts, 1.0, "REPLACE")

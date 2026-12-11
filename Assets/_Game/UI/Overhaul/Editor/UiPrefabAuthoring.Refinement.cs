@@ -121,7 +121,7 @@ namespace Raid.UI.Editor
             }
             if (!v.pageSweep.TryGetComponent<CanvasRenderer>(out _))
                 v.pageSweep.gameObject.AddComponent<CanvasRenderer>();
-            v.personalAccent=Hex("C4777B"); v.teamAccent=Hex("69B4CE"); v.technologyAccent=Hex("B18ACD");
+            v.personalAccent=Hex("C4777B"); v.teamAccent=Hex("659FCB"); v.technologyAccent=Hex("B18ACD");
             v.transitionSeconds = .24f;
             Place(v.graphViewport,0,-66,1128,532);
             v.openingZoom = 1.02f;

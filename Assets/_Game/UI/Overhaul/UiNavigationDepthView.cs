@@ -26,6 +26,27 @@ namespace Raid.UI
             foreach (var route in outgoing) route.SetActive(discovered);
         }
 
+        string locationName;
+        float restoreTitleAt;
+        public void ShowComingSoon()
+        {
+            if (locationName==null) locationName=title.text;
+            title.SetText("comming soon");
+            restoreTitleAt=Time.unscaledTime+2.5f;
+        }
+
+        void Update()
+        {
+            if (locationName!=null && Time.unscaledTime>=restoreTitleAt) RestoreTitle();
+        }
+        void OnDisable() => RestoreTitle();
+        void RestoreTitle()
+        {
+            if (locationName==null) return;
+            title.SetText(locationName);
+            locationName=null;
+        }
+
         public bool IsRaycastLocationValid(Vector2 screen, Camera camera)
         {
             var rect = artwork.rectTransform;

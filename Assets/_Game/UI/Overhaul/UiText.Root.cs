@@ -8,7 +8,7 @@ namespace Raid.UI
         public const string Cancel="Отмена";
         public const string Confirm="Подтвердить";
         public const string ModalTag="NEREID / ПОДТВЕРЖДЕНИЕ";
-        public const string LostHost="Соединение завершено. Состояние команды хранится у хоста";
+        public const string LostHost="Соединение с хостом закрыто. Прогресс команды хранится у хоста.";
         public const string FocusPause="Управление приостановлено локально. Другие участники продолжают играть";
         public const string CaptureContext="Подойдите к точке взаимодействия";
         public const string RootVersion="RAID-011 • ИНТЕРФЕЙС NEREID";

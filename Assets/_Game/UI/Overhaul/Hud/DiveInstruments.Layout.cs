@@ -51,6 +51,15 @@ namespace Raid.UI
             label.textWrappingMode=TextWrappingModes.NoWrap;
         }
 
+        sealed class VitalAlarm
+        {
+            public Canvas Layer;
+            public CanvasGroup Group;
+            public Image Icon, Halo;
+            public float Strength;
+        }
+        readonly VitalAlarm[] alarms = new VitalAlarm[2];
+
         void Awake()
         {
             hudCanvas=GetComponentInParent<Canvas>();
@@ -99,6 +108,15 @@ namespace Raid.UI
             foreach(var slot in slots)slot.Style();
             At(navigation,Vector2.right,Vector2.right,-32,18,278,300);
             At(radarDial,Center,Center,0,12,270,270);
+            if(radarDial.Find("Own heading") is Transform heading)
+            {
+                var arrow=heading.GetComponent<Image>() ?? heading.gameObject.AddComponent<Image>();
+                arrow.sprite=DiverMark(true); arrow.color=new Color32(236,244,244,255);
+                arrow.raycastTarget=false; arrow.preserveAspect=true;
+                At(arrow.rectTransform,Center,Center,0,0,24,25);
+                submarine.transform.SetAsLastSibling();
+                arrow.transform.SetAsLastSibling();
+            }
             At(depth.rectTransform,Center,Center,0,-136,236,28);
             Type(depth,21,FontWeight.SemiBold,TextAlignmentOptions.Center,Pearl);
             foreach(var label in cardinals)Type(label,18,FontWeight.Medium,TextAlignmentOptions.Center,Pearl);
@@ -150,6 +168,17 @@ namespace Raid.UI
             icon.sprite=DialMark(cell);
             icon.preserveAspect=true;
             icon.color=Pearl;
+            if (cell < 2)
+            {
+                var layer = row.gameObject.AddComponent<Canvas>();
+                var group = row.gameObject.AddComponent<CanvasGroup>();
+                group.interactable = group.blocksRaycasts = false;
+                var halo = UiKit.Panel(row, "Critical glow", Color.clear);
+                halo.sprite = vitals.Find("Shade").GetComponent<Image>().sprite;
+                UiKit.Fill(halo.rectTransform, -4);
+                halo.transform.SetAsFirstSibling();
+                alarms[cell] = new VitalAlarm { Layer = layer, Group = group, Icon = icon, Halo = halo };
+            }
             At(track.rectTransform,Vector2.zero,Vector2.zero,44,15,168,7);
             track.color=new Color(.28f,.38f,.37f,.72f);
             At(value.rectTransform,Vector2.zero,Vector2.zero,222,2,75,31);

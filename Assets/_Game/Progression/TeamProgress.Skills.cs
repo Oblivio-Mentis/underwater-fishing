@@ -25,6 +25,7 @@ namespace Raid
         public int draftRevision;
         public List<long> firstDiveCatchIds = new();
         public List<long> firstDiveDeliveredIds = new();
+        public List<int> rackClaims = new();
 
         public bool RecordFirstDiveCatch(long id)
         {
@@ -165,15 +166,36 @@ namespace Raid
         }
 
         public MaterialCost ProcessPreview(CatchItem item, ProgressionTuning tuning) =>
-            ProcessPreview(new MaterialCost(item.biomass, item.chitin, item.scrap, item.electronics));
+            ProcessPreview(new MaterialCost(item.biomass, item.chitin, item.scrap, item.electronics),
+                item.IsSalvage ? 1 : FishProcessingMultiplier);
 
-        public MaterialCost ProcessPreview(MaterialCost materials)
+        const int FishProcessingMultiplier = 2;
+
+        long ProcessingPoints(int units, SkillLine resource, int multiplier) =>
+            (long)units * multiplier * (100 + TeamValue(SkillLine.Separator) + TeamValue(resource));
+
+        public MaterialCost ProcessPreview(MaterialCost materials, int multiplier = 1)
         {
-            int scale=100+TeamValue(SkillLine.Separator);
-            return new MaterialCost(checked(materials.biomass*(scale+TeamValue(SkillLine.Biomass))),
-                checked(materials.chitin*(scale+TeamValue(SkillLine.Chitin))),
-                checked(materials.scrap*(scale+TeamValue(SkillLine.Scrap))),
-                checked(materials.electronics*(scale+TeamValue(SkillLine.Electronics))));
+            checked
+            {
+                return new MaterialCost((int)ProcessingPoints(materials.biomass, SkillLine.Biomass, multiplier),
+                    (int)ProcessingPoints(materials.chitin, SkillLine.Chitin, multiplier),
+                    (int)ProcessingPoints(materials.scrap, SkillLine.Scrap, multiplier),
+                    (int)ProcessingPoints(materials.electronics, SkillLine.Electronics, multiplier));
+            }
+        }
+
+        bool TryQuoteFishBatch(MaterialCost raw, out MaterialCost payout, out MaterialCost remainder)
+        {
+            long b = ProcessingPoints(raw.biomass, SkillLine.Biomass, FishProcessingMultiplier) + processingRemainder.biomass;
+            long c = ProcessingPoints(raw.chitin, SkillLine.Chitin, FishProcessingMultiplier) + processingRemainder.chitin;
+            long s = ProcessingPoints(raw.scrap, SkillLine.Scrap, FishProcessingMultiplier) + processingRemainder.scrap;
+            long e = ProcessingPoints(raw.electronics, SkillLine.Electronics, FishProcessingMultiplier) + processingRemainder.electronics;
+            remainder = new MaterialCost((int)(b % 100), (int)(c % 100), (int)(s % 100), (int)(e % 100));
+            payout = default;
+            if (Math.Max(Math.Max(b, c), Math.Max(s, e)) / 100 > int.MaxValue) return false;
+            payout = new MaterialCost((int)(b / 100), (int)(c / 100), (int)(s / 100), (int)(e / 100));
+            return Treasury.CanAdd(payout);
         }
 
         public MaterialCost Treasury
@@ -265,16 +287,21 @@ namespace Raid
             int previousSerial = lastRigSerial;
             TechRig issued = null;
             var oldSlot = default(TechSlot);
-            if (gift != null && (IssuedDevices(gift) != 0 || lastRigSerial == int.MaxValue || rigs.Count >= 400))
+            if (gift != null && lastRigSerial == int.MaxValue)
             { reason = "Нет места для оборудования"; return false; }
             bool first = !perk.Team && !buyer.starter.purchaseDone;
             bool addMilestone = first && !buyer.tutorialSteps.Contains(TutorialMilestones.PersonalUpgrade);
             var priorStarter = buyer?.starter ?? default;
+            bool quotaWasUnlocked = manualCycle.firstQuotaUnlocked;
             int priorReserved = totalReserved;
             bool fits = false, committed = false;
             try
             {
-                if (buyer != null) buyer.starter.boughtUpgrade = true;
+                if (buyer != null)
+                {
+                    buyer.starter.boughtUpgrade = true;
+                    manualCycle.firstQuotaUnlocked = true;
+                }
                 if (!perk.Team)
                 {
                     totalReserved -= buyer.starter.reserveAmount;
@@ -292,6 +319,11 @@ namespace Raid
                     {
                         issued = AddRig(gift,UnityEngine.Vector3.zero,-1);
                         issued.mode = fits ? "stored" : "pending";
+                        if (!fits && buyer != null)
+                        {
+                            issued.personalPending = true;
+                            (buyer.rackClaims ??= new List<int>()).Add(issued.serial);
+                        }
                     }
                     if (fits)
                     {
@@ -300,7 +332,7 @@ namespace Raid
                     }
                 }
                 if (addMilestone) buyer.tutorialSteps.Add(TutorialMilestones.PersonalUpgrade);
-                if (!perk.Team || fits) buyer.revision++;
+                if (!perk.Team || fits || issued?.personalPending == true) buyer.revision++;
                 committed = persist == null || persist();
             }
             finally
@@ -308,6 +340,7 @@ namespace Raid
                 if (!committed)
                 {
                     owned.Remove(id);
+                    manualCycle.firstQuotaUnlocked = quotaWasUnlocked;
                     totalReserved = priorReserved;
                     if (buyer != null) buyer.starter = priorStarter;
                     Treasury=before;
@@ -315,7 +348,7 @@ namespace Raid
                     if (buyer != null) buyer.revision=personalRevision;
                     if (addMilestone) buyer.tutorialSteps.Remove(TutorialMilestones.PersonalUpgrade);
                     if (fits) buyer.pocketStacks[giftSlot] = oldSlot;
-                    if (issued != null) { rigs.Remove(issued); lastRigSerial = previousSerial; }
+                    if (issued != null) { buyer?.rackClaims?.Remove(issued.serial); rigs.Remove(issued); lastRigSerial = previousSerial; }
                 }
             }
             if (!committed) { reason="Ошибка записи. Материалы остались в казне"; return false; }

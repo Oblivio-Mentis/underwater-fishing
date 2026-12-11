@@ -31,6 +31,7 @@ namespace Raid.Nereid.Editor
             InstallNavigation(vessel,layout);
             Directory.CreateDirectory(Stations);
             AssetDatabase.Refresh();
+            Fit(layout, NereidRoomRole.Command, ShipConsoleKind.Depths);
             Fit(layout, NereidRoomRole.Equipment, ShipConsoleKind.SkillTree);
             AlignOperatorStations(layout);
             foreach (var station in Object.FindObjectsByType<ShipConsole>())

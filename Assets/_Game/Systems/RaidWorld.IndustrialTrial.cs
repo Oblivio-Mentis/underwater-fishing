@@ -277,7 +277,7 @@ namespace Raid
                         for(int j=0;j<2;j++)rig.brood.Add(new CatchItem(team.NewTechCatchId(),2,0,1,1,1,species:"Needlefish"));
                 }
                 foreach(var def in TechCatalog.Items)
-                    for(int i=0;i<TechRig.TotalLimit(team,def);i++)Add(def.id,team.rigs.Count);
+                    for(int i=0;i<(TechRig.HasTeamLimit(def.id) ? TechRig.TotalLimit(team,def) : 2);i++)Add(def.id,team.rigs.Count);
                 for(int i=0;i<tuning.maxSampleBaskets;i++)Add("basket",team.rigs.Count);
                 report.fullRigCount=team.rigs.Count;report.fullSamples=iterations;report.hostPlayers=DiverMotor.ServerDivers.Count;
                 TickTech(.02f);Publish();

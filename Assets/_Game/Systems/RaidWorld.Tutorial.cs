@@ -109,6 +109,8 @@ namespace Raid
                 if (steps.Contains("dive.third")) StartGosha();
             }
             else if (steps.Contains(TutorialMilestones.Return)) LearnTutorial(diver, "dive.second");
+            if (!team.manualCycle.started && steps.Contains("dive.second") &&
+                (team.manualCycle.FeedingAvailable || !player.optionalTutorial)) StartManualCycle();
         }
 
         internal void RecordFirstReturn(DiverMotor diver)
@@ -122,7 +124,7 @@ namespace Raid
                 return;
             }
             player.tutorialSteps.Add(TutorialMilestones.Return);
-            if (!(team.manualCycle.started ? SaveTransaction() : StartManualCycle()))
+            if (!SaveTransaction())
             {
                 player.tutorialSteps.Remove(TutorialMilestones.Return);
                 return;

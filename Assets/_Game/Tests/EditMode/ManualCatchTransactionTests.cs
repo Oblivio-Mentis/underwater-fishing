@@ -54,7 +54,7 @@ namespace Raid.Tests
                 Assert.That(team.HeldCatch(actor,Pocket+1,false).fish.id, Is.EqualTo(23));
                 Assert.That(team.looseCatches[0].fish.biomass, Is.EqualTo(9));
                 Assert.That(team.looseCatches[0].position, Is.EqualTo(Vector3.left));
-                Assert.That(team.biomass, Is.EqualTo(7));
+                Assert.That(team.biomass, Is.EqualTo(14));
                 Assert.That(actor.starter.reserveAmount, Is.EqualTo(2));
                 Assert.That(actor.tutorialSteps, Does.Contain("practice.processed"));
                 Assert.That(team.manualCycle.processedFishThisCycle, Is.EqualTo(1));
@@ -83,7 +83,7 @@ namespace Raid.Tests
             Assert.That(Submit(1,1,CatchDestination.Feed,"full",()=>true,net:net), Is.False);
             Assert.That(Submit(1,1,CatchDestination.Process,"retry",()=>true,net:net), Is.False);
             Assert.That(Submit(1,1,CatchDestination.Process,"remaining",()=>true,cycle:0,net:net), Is.True);
-            Assert.That(team.biomass, Is.EqualTo(24));
+            Assert.That(team.biomass, Is.EqualTo(48));
             Assert.That(team.manualCycle.processedFishThisCycle, Is.EqualTo(7));
             Assert.That(net.contents, Is.Empty);
             Assert.That(actor.pocketStacks[0].serial, Is.EqualTo(net.serial));
@@ -176,7 +176,7 @@ namespace Raid.Tests
                 Assert.That(Submit(5,revision,CatchDestination.Process,"process",()=>true,net:net),Is.True);
                 Assert.That(Submit(5,revision,CatchDestination.Process,"retry",()=>true,net:net),Is.False);
                 Assert.That(team.deliveredIds,Is.EqualTo(fish.ConvertAll(item=>item.id)));
-                Assert.That(team.biomass,Is.EqualTo(12));
+                Assert.That(team.biomass,Is.EqualTo(24));
                 Assert.That(net.contents,Is.Empty);
                 Assert.That(actor.pocketStacks[0].serial,Is.EqualTo(serial));
             }
@@ -227,7 +227,7 @@ namespace Raid.Tests
             Assert.That(team.TryAcceptCatchBatch(second,Pocket,true,null,72,0,CatchDestination.Process,1,"second",
                 ()=>true,out var earned,out int count,out _), Is.True);
             Assert.That(count, Is.EqualTo(1));
-            Assert.That(earned.biomass, Is.EqualTo(4));
+            Assert.That(earned.biomass, Is.EqualTo(8));
             Assert.That(team.manualCycle.processedFishThisCycle, Is.EqualTo(2));
             Assert.That(team.catchReceipt, Is.EqualTo(2));
             Assert.That(second.carriedCatch, Is.Empty);

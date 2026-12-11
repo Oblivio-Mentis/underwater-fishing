@@ -11,9 +11,8 @@ namespace Raid.UI
         [Min(0)] public float freeSwimDelay = 4;
         [Min(.5f)] public float informationSeconds = 4;
         [Range(.05f, 1)] public float fadeSeconds = .28f;
-        [Min(.5f)] public float pulseSeconds = 1.8f;
+        [Min(.5f)] public float pulseSeconds = 1.6f;
         [Range(48, 180)] public float arrowSize = 150;
-        [Range(0, .35f)] public float arrowScalePulse = .24f;
         [Range(.05f, .8f)] public float arrowGlowMinimum = .20f;
         [Range(.85f, 2.5f)] public float arrowGlowMaximum = 2.5f;
         [Range(.5f, 2f)] public float pipeTurnSeconds = .95f;

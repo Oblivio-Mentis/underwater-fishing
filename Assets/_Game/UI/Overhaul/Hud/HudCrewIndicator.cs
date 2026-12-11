@@ -12,8 +12,9 @@ namespace Raid.UI
         internal CrewVitalsDial dial;
         internal DiverMotor diver;
         internal bool present;
-        bool showingVoice;
         CanvasGroup opacity;
+        internal Vector3 CaptionRight => caption.rectTransform.TransformPoint(
+            new Vector3(caption.rectTransform.rect.xMax,0));
 
         internal void Initialize(UiCrewRowView row, Sprite portrait)
         {
@@ -31,21 +32,22 @@ namespace Raid.UI
             icon.sprite=portrait;
             icon.preserveAspect=true;
             UiKit.Place(icon.rectTransform,Vector2.zero,Vector2.one*.5f,new Vector2(46,46),Vector2.one*53);
-            UiKit.Place(caption.rectTransform,Vector2.zero,new Vector2(0,.5f),new Vector2(109,46),new Vector2(170,42));
+            UiKit.Place(caption.rectTransform,Vector2.zero,new Vector2(0,.5f),new Vector2(109,46),new Vector2(880,74));
             caption.alignment=TextAlignmentOptions.MidlineLeft;
-            caption.enableAutoSizing=false;
+            caption.enableAutoSizing=true; caption.fontSizeMin=14; caption.fontSizeMax=23;
             caption.fontSize=23; caption.fontWeight=FontWeight.Medium;
-            caption.characterSpacing=3.0f;
-            caption.fontStyle|=FontStyles.UpperCase;
+            caption.characterSpacing=0;
+            caption.richText=caption.parseCtrlCharacters=false;
+            caption.fontStyle &= ~FontStyles.UpperCase;
             if (!caption.TryGetComponent<Shadow>(out var shadow)) shadow = caption.gameObject.AddComponent<Shadow>();
             shadow.effectColor=new Color(.015f,.041f,.052f,.85f);
             shadow.effectDistance=new Vector2(.7f,-1.15f);
-            caption.overflowMode=TextOverflowModes.Ellipsis;
-            caption.textWrappingMode=TextWrappingModes.NoWrap;
-            UiKit.Place(state.rectTransform,Vector2.zero,new Vector2(0,.5f),new Vector2(282,46),new Vector2(22,28));
+            caption.overflowMode=TextOverflowModes.Overflow;
+            caption.textWrappingMode=TextWrappingModes.Normal;
+            UiKit.Place(state.rectTransform,Vector2.zero,new Vector2(0,.5f),new Vector2(81,19),new Vector2(22,28));
         }
 
-        internal void Display(DiverMotor player, bool speaking = false)
+        internal void Display(DiverMotor player)
         {
             bool joining=!gameObject.activeSelf || diver!=player;
             if (joining)
@@ -54,11 +56,12 @@ namespace Raid.UI
                 gameObject.SetActive(true);
                 diver=player;
             }
-            if (joining || speaking!=showingVoice)
+            string name=UiText.HudPlayerName(player);
+            if (joining || caption.text!=name)
             {
-                showingVoice=speaking;
-                string name=UiText.PlayerName(player);
-                caption.text=speaking ? ")))  "+name : name;
+                UiKit.Set(caption,name);
+                float naturalWidth=caption.GetPreferredValues(name,Mathf.Infinity,Mathf.Infinity).x;
+                caption.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,Mathf.Min(880,naturalWidth+8));
             }
             present=true;
             dial.SetReadings(player.IsDead?0:Mathf.Clamp01(player.Health/100f),

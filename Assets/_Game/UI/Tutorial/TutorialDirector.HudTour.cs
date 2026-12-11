@@ -7,7 +7,7 @@ namespace Raid.UI
         internal bool ConcealInstruments => false;
         internal bool ShowTourVitals => true;
         internal bool ShowTourStock => true;
-        internal bool ShowTourFeeding => !HintsEnabled || World && World.LocalProgress?.starter.HasBoughtUpgrade == true;
+        internal bool ShowTourFeeding => World && World.View?.manualCycle.FeedingAvailable == true;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         internal bool ReviewKey(string name) => display != null && display.ReviewKey(name);

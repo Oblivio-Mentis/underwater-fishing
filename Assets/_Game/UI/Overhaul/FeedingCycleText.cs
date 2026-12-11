@@ -13,7 +13,7 @@ namespace Raid.UI
 
         internal static string Status(TeamProgress view)
         {
-            if (view == null || !view.manualCycle.started) return "";
+            if (view == null || !view.manualCycle.FeedingAvailable) return "";
             var cycle = view.manualCycle;
             return $"{Goal(cycle)} · {cycle.fedFish}/{cycle.requiredFish} · {Time((float)cycle.remainingSeconds)}";
         }

@@ -126,6 +126,8 @@ namespace Raid
         public static int MaxRank(SkillLine line) => Data.Lines.TryGetValue(line, out var node) ? node.MaxRank : 0;
         public static PerkDefinition Find(string key) => key != null && Data.Keys.TryGetValue(key, out var perk) ? perk : null;
         static SkillId WireId(SkillLine line, int rank) => (SkillId)(V6Base + (int)line * IdStride + rank);
+        internal static bool IsRetiredMagnet(SkillId id) =>
+            (int)id > (int)WireId(SkillLine.PersonalMagnet,0) && (int)id <= (int)WireId(SkillLine.PersonalMagnet,3);
         public static SkillId Id(SkillLine line, int rank) => rank > 0 && rank <= MaxRank(line) ? WireId(line, rank) : SkillId.None;
         public static SkillNode Get(SkillId id) => Data.Purchases.TryGetValue(id, out var node) ? node : null;
         public static IReadOnlyList<SkillId> Dependencies(SkillId id) => Get(id)?.Requirements ?? Array.Empty<SkillId>();

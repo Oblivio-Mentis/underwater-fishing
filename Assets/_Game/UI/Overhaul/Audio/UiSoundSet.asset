@@ -19,8 +19,10 @@ MonoBehaviour:
   dragStart: {fileID: 0}
   dragEnd: {fileID: 0}
   change: {fileID: 0}
-  open: {fileID: 0}
+  open: {fileID: 8300000, guid: 6b24c3e0799356b7aa2b44bc0ebdbc78, type: 3}
   close: {fileID: 0}
   confirm: {fileID: 0}
   error: {fileID: 0}
   notification: {fileID: 0}
+  pocket: {fileID: 8300000, guid: 6b24c3e0799356b7aa2b44bc0ebdbc78, type: 3}
+  crewProgress: {fileID: 8300000, guid: 58e21495c27b55a29c857755ffcf7d7e, type: 3}

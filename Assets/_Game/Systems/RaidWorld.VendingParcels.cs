@@ -8,11 +8,11 @@ namespace Raid
 {
     public struct RackParcel
     {
-        public int serial,owner;
+        public int serial,owner,claim;
         public string kind;
         public Vector3 position,velocity;
         public double sampledAt;
-        public bool resting, issued;
+        public bool resting;
     }
 
     public sealed partial class RaidWorld
@@ -68,14 +68,6 @@ namespace Raid
             foreach(var product in TechCatalog.Items)
             {
                 countedInventions.TryGetValue(product.id,out int total);
-                if (orders.Count>0)
-                {
-                    int parcels=0, pending=0;
-                    foreach (var order in orders) if (!order.parcel.issued && order.parcel.kind==product.id) parcels++;
-                    foreach (var rig in team.rigs) if (rig.kind==product.id && rig.mode=="pending") pending++;
-                    // A case fulfilling a paid serial replaces its pending entitlement.
-                    total+=Mathf.Max(0,parcels-pending);
-                }
                 if(VendorIssuedCount(product.id)!=total)issuedInventions[product.id]=total;
             }
         }
@@ -122,7 +114,7 @@ namespace Raid
             // stack occupies the same pockets as collected stock, even for mixed purchases.
             foreach(var parcel in vendingParcels)
             {
-                if(parcel.issued || parcel.owner!=diver.OwnerId)continue;
+                if(parcel.owner!=diver.OwnerId)continue;
                 int reserved=FindPlannedRackPocket(slots,parcel.kind,state.TechStackLimit(parcel.kind));
                 if(reserved>=0)
                     plannedRackPockets[reserved]=new TechSlot{kind=parcel.kind,count=plannedRackPockets[reserved].count+1};
@@ -142,7 +134,13 @@ namespace Raid
             return empty;
         }
 
-        void LaunchRackParcel(DiverMotor diver,string kind, bool alreadyIssued = false)
+        internal bool ClaimInFlight(int serial)
+        {
+            foreach (var parcel in vendingParcels) if (parcel.claim == serial) return true;
+            return false;
+        }
+
+        void LaunchRackParcel(DiverMotor diver,string kind,int claim)
         {
             EnsureInventionRack();
             if (!inventionRack) return;
@@ -154,7 +152,7 @@ namespace Raid
             {
                 parcel=new RackParcel
                 {
-                    serial=++vendingSequence,owner=diver.OwnerId,kind=kind,position=start,sampledAt=ParcelClock,issued=alreadyIssued,
+                    serial=++vendingSequence,owner=diver.OwnerId,kind=kind,position=start,sampledAt=ParcelClock,claim=claim,
                     velocity=(target-start)/flight-ParcelGravity*(flight*.5f)
                 }
             };
@@ -167,7 +165,7 @@ namespace Raid
             if(profile==null)return false;
             string kind=order.parcel.kind;
             bool ok=FindStoragePocket(diver.GetComponent<HarpoonTool>(),profile,kind,out int slot,out var reason) &&
-                team.TakeTechFromRack(profile,kind,slot-FirstCargoSlot,SaveTransaction,out reason);
+                team.ReceiveRackItem(profile,kind,slot-FirstCargoSlot,order.parcel.claim,SaveTransaction,out reason);
             // The new pocket item replaces its reservation only after the save commits.
             if(ok)
             {
@@ -211,24 +209,6 @@ namespace Raid
                 order.parcel.velocity+=ParcelGravity*dt;
                 float length=step.magnitude;
                 Vector3 destination=from+step;
-                // The inventory transaction has already committed. This parcel only presents the delivery.
-                if (order.parcel.issued)
-                {
-                    if (order.age >= Mathf.Max(.45f, tuning.dispenserFlightSeconds))
-                    {
-                        RackParcelCaught(order.parcel.serial, diver.OwnerId, RackHand(diver));
-                        RemoveOrder(i);
-                        continue;
-                    }
-                    order.parcel.position = destination;
-                    if (order.age >= order.sendAt)
-                    {
-                        order.sendAt = order.age + .08f;
-                        order.parcel.sampledAt = ParcelClock;
-                        vendingParcels[i] = order.parcel;
-                    }
-                    continue;
-                }
                 bool blocked=false;RaycastHit nearest=default;
                 if(length>.0001f)
                 {

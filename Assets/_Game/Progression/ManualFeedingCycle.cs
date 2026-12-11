@@ -12,6 +12,8 @@ namespace Raid
         public int quotaTier, crewSizeAtStart, requiredFish, fedFish, processedFishThisCycle;
         public double remainingSeconds;
         public bool started, satisfied, krakenAngry, lastQuotaMissed, lastQuotaPartiallyFed;
+        public bool firstQuotaUnlocked;
+        public bool FeedingAvailable => started || firstQuotaUnlocked;
 
         internal static ManualFeedingCycle New => new()
         {
@@ -20,6 +22,8 @@ namespace Raid
 
         public void SetCrew(int playingCrew, ProgressionTuning tuning)
         {
+            // Once the first fish is credited, keep the advertised quota through crew changes and departure.
+            if (!started && fedFish > 0) return;
             crewSizeAtStart = Mathf.Clamp(playingCrew, 1, 4);
             int quotaForFour = tuning.manualFeeding.QuotaForFour(quotaTier);
             requiredFish = (int)Math.Max(1L, ((long)quotaForFour * crewSizeAtStart + 3) / 4);
@@ -48,7 +52,7 @@ namespace Raid
 
         public int TryFeed(long expectedCycleId, int edibleCount)
         {
-            if (!started || CanClose || cycleId != expectedCycleId || edibleCount <= 0 || satisfied) return 0;
+            if (!FeedingAvailable || CanClose || cycleId != expectedCycleId || edibleCount <= 0 || satisfied) return 0;
             int accepted = Math.Min(edibleCount, requiredFish - fedFish);
             revision = checked(revision + 1);
             fedFish += accepted;
@@ -74,7 +78,7 @@ namespace Raid
                 processedFishThisCycle < 0 || !double.IsFinite(remainingSeconds) ||
                 remainingSeconds < 0 || remainingSeconds > Duration ||
                 satisfied != (fedFish == requiredFish) || satisfied && krakenAngry ||
-                !started && (cycleId != 1 || fedFish != 0 || processedFishThisCycle != 0 ||
+                !started && (cycleId != 1 || (!firstQuotaUnlocked && fedFish != 0) || processedFishThisCycle != 0 ||
                     krakenAngry || remainingSeconds != Duration))
                 throw new InvalidOperationException("Invalid manual feeding cycle.");
         }

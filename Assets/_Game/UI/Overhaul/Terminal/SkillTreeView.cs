@@ -26,7 +26,7 @@ namespace Raid.UI
         public Button hubBack, previousColumn, nextColumn, zoomIn, zoomOut, centerGraph;
         public SkillGraphPan graphInput;
         public UiSoundFeedback sound;
-        public Color personalAccent = new(.72f, .25f, .31f), teamAccent = new Color32(243, 205, 74, 255), technologyAccent = new(.57f, .36f, .78f);
+        public Color personalAccent = new(.72f, .25f, .31f), teamAccent = new Color32(101,159,203,255), technologyAccent = new(.57f, .36f, .78f);
         public float transitionSeconds = .28f;
         [Header("Branch layout in monitor pixels")]
         [Min(1)] public float columnSpacing = 246, rowSpacing = 165;
@@ -98,6 +98,7 @@ namespace Raid.UI
                 if(equipment && count>1) angle = count==2 ? 167-154*i : 170-160*i/(count-1f);
                 float radians=angle*Mathf.Deg2Rad;
                 Vector2 offset=new(Mathf.Cos(radians)*(count==1?307:400),Mathf.Sin(radians)*(equipment?120:count>=5?192:161));
+                if (equipment && categoryItems[i].id == "vacuum") offset.y += 52;
                 var c=categories[i];
                 ((RectTransform)c.transform).anchoredPosition=origin+offset;
                 c.button.GetComponent<RectTransform>().sizeDelta=new Vector2(radius*1.74f,height*1.66f);
@@ -106,6 +107,8 @@ namespace Raid.UI
                 art.anchoredPosition=-offset;
                 art.localRotation=Quaternion.identity;
                 art.sizeDelta=new Vector2(1160,660);
+                c.icon.rectTransform.anchoredPosition = new Vector2(0, 29);
+                c.caption.rectTransform.anchoredPosition = new Vector2(0, -30);
                 c.Ink.Layout(offset,new Vector2(radius,height),i);
                 pulses[i]=new Vector4(-100,0,-100,-100);
             }
@@ -220,7 +223,13 @@ namespace Raid.UI
             marks = new SkillMarks(marksTexture,perkIconKeys);
             ink=new Material(armMaterial);
             backButton.onClick.AddListener(() => Back(true));
-            hubBack.onClick.AddListener(() => Back(true));
+            foreach (var escape in new[]{hubBack,backButton})
+            {
+                var foreground=escape.GetComponent<Canvas>() ?? escape.gameObject.AddComponent<Canvas>();
+                foreground.overrideSorting=true; foreground.sortingOrder=125;
+                if(!escape.GetComponent<GraphicRaycaster>()) escape.gameObject.AddComponent<GraphicRaycaster>();
+            }
+            hubBack.onClick.AddListener(() => { if (!Back(true)) App.ClosePanel(); });
             previousColumn.onClick.AddListener(() => Pan(Vector2.right * columnSpacing * targetZoom * 2));
             nextColumn.onClick.AddListener(() => Pan(Vector2.left * columnSpacing * targetZoom * 2));
             zoomIn.onClick.AddListener(() => ZoomAt(Vector2.zero, 1));
@@ -296,7 +305,8 @@ namespace Raid.UI
 
         void ShowHub()
         {
-            Active(hubBack, scope.Length != 0);
+            Active(hubBack, true);
+            if (hubBack.GetComponentInChildren<TMP_Text>(true) is TMP_Text label) label.text=scope.Length==0 ? "Закрыть" : "‹ Назад";
             Active(hubPage, true);
             Active(branchPage, false);
             Active(equipmentPanel, false);
@@ -313,7 +323,9 @@ namespace Raid.UI
                 category.caption.text = Section(key).title;
                 category.caption.color = UiTheme.Text;
                 var accent = key == "technology" ? technologyAccent : key == "team" || index >= 3 ? teamAccent : personalAccent;
-                category.crown.color = category.rim.color = category.tentacle.color = accent;
+                bool comingSoon = index >= 0 && index < SkillTreeDefinition.BranchCount &&
+                    SkillTreeDefinition.Perks.Where(perk => perk.branch == index).All(perk => !string.IsNullOrEmpty(perk.blocker));
+                category.SetAppearance(accent, comingSoon);
                 category.icon.sprite = marks.For(key);
             }
             RefreshTreasury();
@@ -400,7 +412,7 @@ namespace Raid.UI
                 UpdateDetail();
                 return;
             }
-            var cardSize = ((RectTransform)nodePrefab.transform).sizeDelta;
+            var cardSize = UiSkillNodeView.FullCard;
             float horizontal = Mathf.Max(columnSpacing, cardSize.x + 38);
             float vertical = Mathf.Max(rowSpacing, cardSize.y + 46);
 
@@ -430,19 +442,12 @@ namespace Raid.UI
                 }
                 var keys = row.OrderBy(Preferred).ToArray();
                 var lanes = keys.Select((key,i) => row.Key == 0 ? (i - (keys.Length - 1) * .5f) * horizontal : Preferred(key)).ToArray();
-                for (int i = 0; i < lanes.Length; )
-                {
-                    int end = i + 1;
-                    float center = lanes[i];
-                    while (end < lanes.Length && lanes[end] < center + (end - i + 1) * horizontal * .5f)
-                    {
-                        center += (lanes[end] - center) / (end - i + 1);
-                        end++;
-                    }
-                    for (int j = i; j < end; j++)
-                        positions[keys[j]] = new Vector2(center + (j - (i + end - 1) * .5f) * horizontal, rootHeight - row.Key * vertical);
-                    i = end;
-                }
+                float desiredCentre = lanes.Average();
+                for (int i = 1; i < lanes.Length; i++)
+                    lanes[i] = Mathf.Max(lanes[i], lanes[i - 1] + horizontal);
+                float adjustment = desiredCentre - lanes.Average();
+                for (int i = 0; i < lanes.Length; i++)
+                    positions[keys[i]] = new Vector2(lanes[i] + adjustment, rootHeight - row.Key * vertical);
             }
 
             var root = new Vector2(0, rootHeight + cardSize.y * .5f + 84);
@@ -483,7 +488,7 @@ namespace Raid.UI
 
         SkillWires.Link Connect(Vector2 start, Vector2 end, bool fromCircle, bool toCircle, bool owned, Color tint)
         {
-            float cardHeight = ((RectTransform)nodePrefab.transform).sizeDelta.y;
+            float cardHeight = UiSkillNodeView.FullCard.y;
             float circleHeight = nodePrefab.structuralSize.y;
             float direction = Mathf.Sign(end.y - start.y);
             float gap = Mathf.Abs(end.y - start.y);
@@ -523,12 +528,6 @@ namespace Raid.UI
             view.caption.text = definition.title;
             if (view.metric) view.metric.text = "";
             view.effect.text = definition.rankDescriptions[shownRank - 1] == definition.blocker ? "" : definition.rankDescriptions[shownRank - 1];
-            view.effect.enableAutoSizing = true;
-            view.effect.fontSizeMin = 14;
-            view.effect.fontSizeMax = 23;
-            view.effect.rectTransform.anchoredPosition = Vector2.zero;
-            view.effect.rectTransform.sizeDelta = new Vector2(307,52);
-
             view.icon.sprite = marks.Perk(definition.key,icon);
             view.RootPosition(position);
             view.SetStructural(false);
@@ -554,8 +553,7 @@ namespace Raid.UI
             view.frame.color = view.outline.color;
             view.frame.fill = learned ? .16f : .025f;
             string state = closed ? "COMING SOON" : owned ? "Приобретено" :
-                money.Covers(cost) ? "Купить" : "Недостаточно ресурсов";
-            if (!closed && def.MaxRank > 1) state = view.rank + "/" + def.MaxRank + " · " + state;
+                !available ? "Закрыто" : money.Covers(cost) ? "Купить" : "Недостаточно ресурсов";
             if (view.rankLabel) view.rankLabel.text = state;
             else view.caption.text = def.title + " · " + state;
             view.wash.color = new Color(accent.r, accent.g, accent.b, learned ? .32f : .14f);
@@ -570,11 +568,12 @@ namespace Raid.UI
             for (int i = 0; i < view.costs.Length; i++)
             {
                 int required = MaterialStrip.Amount(cost, i);
+                view.costs[i].transform.parent.gameObject.SetActive(required > 0);
                 Active(view.costs[i], required > 0);
                 Active(view.costIcons[i], required > 0);
                 if (required <= 0) continue;
                 ((RectTransform)view.costs[i].transform.parent).anchoredPosition =
-                    new Vector2(-78 + 155 * (slot % 2), -49 - 27 * (slot / 2));
+                    new Vector2(-78 + 155 * (slot % 2), -44 - 24 * (slot / 2));
                 slot++;
                 int current = MaterialStrip.Amount(money, i);
                 view.costs[i].text = UiNumber.Grams(required);
@@ -784,7 +783,7 @@ namespace Raid.UI
             else
             {
                 var size=nodePrefab.CardSize;
-                if(size.x<1)size=((RectTransform)nodePrefab.transform).sizeDelta;
+                if(size.x<1)size=UiSkillNodeView.FullCard;
                 float left=float.MaxValue;
                 int count=0;
                 foreach(var n in nodes)
@@ -878,7 +877,7 @@ namespace Raid.UI
                 view.structuralCaption.gameObject.SetActive(structural);
                 view.icon.gameObject.SetActive(!structural);
                 if (view.rankLabel) view.rankLabel.gameObject.SetActive(!structural);
-                if (view.metric) view.metric.gameObject.SetActive(!structural);
+                if (view.metric) view.metric.gameObject.SetActive(false);
                 view.wash.enabled = !structural;
                 view.caption.margin = Vector4.zero;
                 view.caption.gameObject.SetActive(!structural);

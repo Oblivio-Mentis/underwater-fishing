@@ -38,14 +38,14 @@ namespace Raid.Tests
             placed.Detach();
             int capacity=team.TechUnitCapacity("vacuum");
             Assert.That(team.TryBuyTech("vacuum","capacity"), Is.True);
-            Assert.That(TechRig.TotalLimit(team,item), Is.EqualTo(1));
+            Assert.That(TechRig.HasTeamLimit(item.id), Is.False);
             Assert.That(team.TechUnitCapacity("vacuum"), Is.GreaterThan(capacity));
-            Assert.That(team.CanPlaceVacuum(0,out _), Is.False);
+            Assert.That(team.CanPlaceVacuum(0,out _), Is.True);
             Assert.That(team.CanPlaceVacuum(placed.serial,out _), Is.True);
             TeamSave.Save(savePath,team);
             var restored=TeamSave.Load(savePath);
             Assert.That(restored.TechRank("vacuum","capacity"), Is.EqualTo(1));
-            Assert.That(restored.rigs.Single().serial, Is.EqualTo(placed.serial));
+            Assert.That(restored.rigs.Any(r=>r.serial==placed.serial && r.kind=="vacuum"), Is.True);
         }
 
         [TestCase("charge")]

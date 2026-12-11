@@ -86,12 +86,14 @@ namespace Raid.Nereid
             var platform=vessel.Find("Stern platform");
             if(platform!=null && platform.TryGetComponent<Renderer>(out var oldDeck))oldDeck.enabled=false;
             // The bevels hug the existing collider. Reach to the sea pads and the underside cargo light is retained.
+            // Recess the casting below the adjoining sponson tread (-.020 m).
+            const float platformY=-.047f;
             Vector3[] plan={
-                new(4.57f,-.018f,-4.32f),new(7.74f,-.018f,-4.64f),new(9.47f,-.018f,-4.64f),
-                new(9.62f,-.018f,-4.34f),new(9.62f,-.018f,4.34f),new(9.47f,-.018f,4.64f),
-                new(7.74f,-.018f,4.64f),new(4.57f,-.018f,4.32f)
+                new(4.57f,platformY,-4.32f),new(7.74f,platformY,-4.64f),new(9.47f,platformY,-4.64f),
+                new(9.62f,platformY,-4.34f),new(9.62f,platformY,4.34f),new(9.47f,platformY,4.64f),
+                new(7.74f,platformY,4.64f),new(4.57f,platformY,4.32f)
             };
-            int top=mesh.Add(new Vector3(7.08f,-.018f,0),Color.white);
+            int top=mesh.Add(new Vector3(7.08f,platformY,0),Color.white);
             for(int i=0;i<plan.Length;i++)
             {
                 Vector3 a=plan[i],b=plan[(i+1)%plan.Length];
@@ -105,7 +107,7 @@ namespace Raid.Nereid
             for(int i=0;i<6;i++)
             {
                 float z=-3.99f+i*1.60f;
-                CollarTube(strakes,new[]{new Vector3(9.20f,-.041f,z),new Vector3(9.52f,-.051f,z)},.036f);
+                CollarTube(strakes,new[]{new Vector3(9.20f,platformY-.023f,z),new Vector3(9.52f,platformY-.033f,z)},.036f);
             }
         }
 

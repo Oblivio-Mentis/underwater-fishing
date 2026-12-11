@@ -36,15 +36,12 @@ namespace Raid.Tests
         }
 
         [Test]
-        public void CompleteCatalogHasValidGraphAndNineBlueprints()
+        public void CatalogRetiresMagnetAndKeepsCurrentBlueprints()
         {
-            Assert.That(SkillTreeDefinition.Perks.Count, Is.EqualTo(99));
-            Assert.That(SkillTreeDefinition.Sections.Count, Is.EqualTo(16));
-            Assert.That(SkillTreeDefinition.Gates.Count, Is.EqualTo(17));
+            Assert.That(SkillTreeDefinition.Perks.Any(p=>p.item=="magnet" || p.Line==SkillLine.PersonalMagnet),Is.False);
             Assert.That(TechCatalog.Items.Select(item => item.id),
-                Is.EquivalentTo(new[] { "charge", "vacuum", "net", "trap", "lure", "cage", "magnet", "oxygen", "mail" }));
-            CollectionAssert.AreEqual(new[] { 120f, 60f, 30f }, SkillTreeDefinition.Find("harpoon.release.cooldown").values);
-            CollectionAssert.AreEqual(new[] { 48f, 24f, 12f, 6f, 3f }, SkillTreeDefinition.Find("harpoon.release.tension").values);
+                Is.EquivalentTo(new[] { "charge", "vacuum", "net", "trap", "lure", "cage", "oxygen", "mail" }));
+            CollectionAssert.AreEqual(new[] { 60f, 30f, 15f }, SkillTreeDefinition.Find("harpoon.release.cooldown").values);
             Assert.That(team.TechRank("charge","unlock"), Is.Zero);
         }
 
@@ -66,7 +63,7 @@ namespace Raid.Tests
             Assert.That(team.TechValue("charge","range"), Is.EqualTo(1.48f).Within(.0001f));
             Assert.That(team.TechValue("charge","quality"), Is.EqualTo(.52f).Within(.0001f));
             Max("dynamite.stock1");
-            Assert.That(TechRig.TotalLimit(team, TechCatalog.Find("charge")), Is.EqualTo(6));
+            Assert.That(TechRig.HasTeamLimit("charge"), Is.False);
         }
 
         [Test]
@@ -142,7 +139,7 @@ namespace Raid.Tests
         {
             Buy("process.bio1"); Buy("process.bio1"); Buy("process.bio1");
             var item = new CatchItem(100, 4, 1, 2, 1, 1);
-            Assert.That(team.ProcessPreview(item, tuning).biomass, Is.EqualTo(448));
+            Assert.That(team.ProcessPreview(item, tuning).biomass, Is.EqualTo(2080));
             var copy = JsonUtility.FromJson<TeamProgress>(JsonUtility.ToJson(team));
             Assert.That(copy.ProcessPreview(item, tuning), Is.EqualTo(team.ProcessPreview(item, tuning)));
         }

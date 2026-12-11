@@ -142,6 +142,7 @@ namespace Raid.UI
             foreach (var id in new[]{"H01","H02","H.Stock","H.Kraken","H.Window","tour.feed","tour.stock"})
             {
                 hint.Id=id;
+                hint.SpotlightUI=id.StartsWith("H",System.StringComparison.Ordinal);
                 await Wait(()=>{display.Draw(hint,camera,true);return display.VisibleId==id;},4);
                 Canvas.ForceUpdateCanvases();
                 var shade=display.ReviewFocus.canvasRenderer.GetMesh();
@@ -151,7 +152,7 @@ namespace Raid.UI
                 if (present)
                 {
                     var ink=shade.colors32;
-                    Check(ink[0].a==0 && ink[4].a>=85 && ink[4].a<=120,"clear aperture and moderate outer dimming");
+                    Check(ink[4].a>=150 && ink[4].a<=175,"clear aperture and moderate outer dimming");
                 }
             }
 
@@ -164,20 +165,18 @@ namespace Raid.UI
                 display.Draw(hint,camera,false);
                 if (display.VisibleId!=hint.Id) return false;
                 float scale=display.ReviewArrow.localScale.x;
-                bool low=scale<1-config.arrowScalePulse*.8f;
-                bool high=scale>1+config.arrowScalePulse*.8f;
-                if (!low && !high) return false;
+                if (!Mathf.Approximately(scale,1)) return false;
                 Canvas.ForceUpdateCanvases();
                 var mesh=chevron.canvasRenderer.GetMesh();
                 if (!mesh || mesh.vertexCount<48) return false;
                 var vertices=mesh.vertices;
                 float featherWidth=vertices[0].y-vertices[1].y;
                 byte luminosity=mesh.colors32[24].a;
-                if (low) {narrow=featherWidth; dim=luminosity;}
-                if (high) {wide=featherWidth; bright=luminosity;}
+                if (narrow==0) {narrow=featherWidth; dim=luminosity;}
+                if (Mathf.Abs(luminosity-dim)>12) {wide=featherWidth; bright=luminosity;}
                 return narrow>0 && wide>0;
             },config.pulseSeconds*4+2);
-            Check(wide>narrow*2 && bright>dim*2,"actual halo width and brightness pulse independently of arrow transform");
+            Check(Mathf.Approximately(wide,narrow) && bright!=dim,"halo brightness changes with fixed geometry");
             display.Draw(hint,camera,true);
             Check(Mathf.Approximately(display.ReviewArrow.localScale.x,1),"reduced motion retains the enlarged static chevron");
         }

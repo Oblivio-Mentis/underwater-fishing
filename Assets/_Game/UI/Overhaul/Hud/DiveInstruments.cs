@@ -39,6 +39,32 @@ namespace Raid.UI
         public Image[] predators;
         DiverMotor mapDiver;
         int mapLevel;
+        float mapHeading;
+        readonly List<(float distance, FishActor fish)> fishEchoes=new();
+        readonly Image[] fishDots=new Image[64];
+        DiverMotor[] previousPeers;
+        Vector3[] previousPositions;
+        float[] sampledAt,peerCourse;
+        static Sprite diverMark, ownMark;
+        static Sprite DiverMark(bool local=false)
+        {
+            var cached=local ? ownMark : diverMark;
+            if(cached) return cached;
+            const int side=40;
+            var texture=new Texture2D(side,side,TextureFormat.RGBA32,false);
+            var pixels=new Color32[side*side];
+            for(int y=0;y<side;y++) for(int x=0;x<side;x++)
+            {
+                float dx=(x+.5f)/side-.5f, dy=(y+.5f)/side-.5f;
+                float circle=.33f-Mathf.Sqrt(dx*dx+(dy+.10f)*(dy+.10f));
+                float tip=Mathf.Min(dy+.10f,(.47f-dy)*.65f-Mathf.Abs(dx));
+                pixels[y*side+x]=new Color32(255,255,255,(byte)(255*Mathf.Clamp01(.5f+side*(local ? Mathf.Min((.46f-dy)*.55f-Mathf.Abs(dx),dy+.38f-Mathf.Max(0,.15f-Mathf.Abs(dx))) : Mathf.Max(circle,tip)))));
+            }
+            texture.SetPixels32(pixels); texture.Apply(false,true);
+            cached=Sprite.Create(texture,new Rect(0,0,side,side),Center);
+            if (local) ownMark=cached; else diverMark=cached;
+            return cached;
+        }
         DiverMotor vitalsOwner;
         float targetHealth, targetAir;
         TMP_Text feedingGoal;
@@ -51,6 +77,13 @@ namespace Raid.UI
             if (crewGroup) crewGroup.alpha=0;
             if (navigation) Active(navigation,false);
             ApplyCycleOpacity();
+            foreach (var alarm in alarms)
+                if (alarm != null)
+                {
+                    alarm.Strength = 0;
+                    alarm.Group.ignoreParentGroups = alarm.Layer.overrideSorting = false;
+                    alarm.Halo.color = Color.clear;
+                }
             vitalsOwner=null;
             ResetReadings();
         }
@@ -62,8 +95,10 @@ namespace Raid.UI
             if (vitalsOwner && vitals.gameObject.activeInHierarchy)
             {
                 float dt=Time.unscaledDeltaTime;
+                UpdateAlarm(alarms[0], targetHealth, healthBar, healthValue);
+                UpdateAlarm(alarms[1], targetAir, oxygenBar, oxygenValue);
                 float remaining=healingUntil-Time.unscaledTime;
-                if(remaining>0 && healthBar.fillAmount>healingStart)
+                if(remaining>0 && targetHealth >= .20f && healthBar.fillAmount>healingStart)
                 {
                     healing.rectTransform.anchorMin=new Vector2(healingStart,0);
                     healing.rectTransform.anchorMax=new Vector2(healthBar.fillAmount,1);
@@ -75,9 +110,33 @@ namespace Raid.UI
                 if (Time.unscaledTime>=trailUntil)
                     healthTrail.fillAmount=Mathf.MoveTowards(healthTrail.fillAmount,targetHealth,dt*5);
             }
-            if (chart && chart.isActiveAndEnabled && mapDiver)
-                chart.Navigate(mapDiver.transform.position,mapDiver.transform.eulerAngles.y,mapLevel);
+            if (chart && chart.isActiveAndEnabled && mapDiver && UiRoot.Instance.Context.World)
+            {
+                ProjectRadar(UiRoot.Instance.Context,mapDiver);
+                chart.Navigate(mapDiver.PresentedPosition,mapHeading,mapLevel);
+            }
         }
+        static void UpdateAlarm(VitalAlarm alarm, float value, Image bar, TMP_Text caption)
+        {
+            bool critical = value < .20f;
+            bool steady = UiRoot.Instance.Settings.reduceInterfaceMotion;
+            alarm.Strength = critical ? 1f : steady ? 0f : Mathf.MoveTowards(alarm.Strength, 0, Time.unscaledDeltaTime * 5);
+            bool raised = alarm.Strength > 0;
+            if (alarm.Layer.overrideSorting != raised)
+            {
+                alarm.Layer.overrideSorting = raised;
+                if (raised) alarm.Layer.sortingOrder = 140;
+            }
+            alarm.Group.ignoreParentGroups = raised;
+            float wave = steady ? 1 : .5f + .5f * Mathf.Cos(Time.unscaledTime * (2 * Mathf.PI / 1.1f));
+            var red = new Color(.745f,.294f,.294f) * Mathf.Lerp(.72f,1f,wave);
+            red.a = 1;
+            var ink = Color.Lerp(Pearl, red, alarm.Strength);
+            bar.color = caption.color = alarm.Icon.color = ink;
+            red.a = Mathf.Lerp(.2f,.65f,wave) * alarm.Strength;
+            alarm.Halo.color = red;
+        }
+
         public Image[] contacts;
         public TMP_Text[] cardinals;
         public Image[] vitalIcons;
@@ -112,7 +171,7 @@ namespace Raid.UI
                     if(indicator.diver==player) { target=indicator;break; }
                     if(!target && !indicator.diver)target=indicator;
                 }
-                if(target)target.Display(player, context.Session?.Voice?.IsDiverSpeaking(player.OwnerId)==true);
+                if(target)target.Display(player);
             }
             // Keep existing players in their own rows while a leaving row fades.
             int visible=0;
@@ -156,8 +215,6 @@ namespace Raid.UI
             if(snap || air<.25f || Mathf.Abs(oxygenBar.fillAmount-air)>.12f)Fraction(oxygenBar,air);
             vitalsOwner=diver;
             Fraction(pressureBar,1-stress);
-            healthBar.color=diver.IsHypoxic || health<.2f ? UiTheme.Red : health<.45f ? UiTheme.Amber : Pearl;
-            oxygenBar.color=air<.14f ? UiTheme.Red : air<.25f ? UiTheme.Amber : new Color(.79f,.89f,.90f);
             pressureBar.color=stress>.8f ? UiTheme.Red : stress>.55f ? UiTheme.Amber : Quiet;
             Percentage(healthValue,ref previousHealth,Mathf.CeilToInt(diver.Health));
             Percentage(oxygenValue,ref previousAir,Mathf.RoundToInt(air*100));
@@ -207,7 +264,7 @@ namespace Raid.UI
                 int count = carrying ? 0 : stack.count > 0 ? stack.count : tool.FishCountInSlot(i);
                 var net=stack.kind=="net" ? context.View?.rigs.Find(r=>r.serial==stack.serial) : null;
                 if (net!=null) count=net.contents.Count;
-                slot.Present(i, context.Harpoon?.SlotBinding(i), selected, item, empty && !selected ? Quiet : Pearl, count, net!=null ? count>0 : stack.count > 0 || count > 1,net!=null);
+                slot.Present(i, context.Harpoon?.SlotBinding(i), selected, item, empty && !selected ? Quiet : Pearl, count, net!=null ? count>0 : count > 1,net!=null);
             }
         }
 
@@ -215,7 +272,7 @@ namespace Raid.UI
         {
             var view = context.View;
             bool visible = view != null && context.Tuning != null;
-            Active(normalFeeding, visible && tourFeeding && view.manualCycle.started);
+            Active(normalFeeding, visible && tourFeeding);
             Active(urgentFeeding, false);
             Active(defense, false);
             Active(stock, visible && tourStock);
@@ -264,41 +321,100 @@ namespace Raid.UI
             if(metres!=previousDepth){Set(depth,"−"+metres+" м");previousDepth=metres;}
             mapDiver = diver;
             mapLevel = context.World.CurrentDepth;
-            float yaw = diver.transform.eulerAngles.y;
-            float scale = radarDial ? Mathf.Min(radarDial.rect.width,radarDial.rect.height)/310f : 1f;
+            fishEchoes.Clear();
+            float limit=chart ? chart.range : 68;
+            foreach(var obj in context.World.ClientManager.Objects.Spawned.Values)
+            {
+                if(!obj || !obj.TryGetComponent<FishActor>(out var fish) || !fish.InHabitat || fish.IsStowed ||
+                    fish.depthTier!=mapLevel || fish.Mode is FishMode.Captured or FishMode.Transported) continue;
+                var point=fish.transform.position;
+                var offset=point-diver.PresentedPosition;
+                float distance=offset.x*offset.x+offset.z*offset.z;
+                if(distance<=limit*limit) fishEchoes.Add((distance,fish));
+            }
+            fishEchoes.Sort((a,b)=> {
+                int order=a.distance.CompareTo(b.distance);
+                return order!=0 ? order : a.fish.ObjectId.CompareTo(b.fish.ObjectId);
+            });
+        }
+
+        void ProjectRadar(UiContext context,DiverMotor diver)
+        {
+            Vector3 facing=Vector3.ProjectOnPlane(diver.ViewHeading*Vector3.forward,Vector3.up);
+            if(facing.sqrMagnitude>.0001f) mapHeading=Mathf.Atan2(facing.x,facing.z)*Mathf.Rad2Deg;
+            float yaw=mapHeading;
+            float radius=ChartRadius;
             for (int i = 0; i < cardinals.Length; i++)
             {
                 float angle = (i * 90f - yaw) * Mathf.Deg2Rad;
-                cardinals[i].rectTransform.anchoredPosition = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * (162f * scale);
+                cardinals[i].rectTransform.anchoredPosition = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * (radius + 18f);
             }
             var boat = Raid.Nereid.NereidVessel.Active;
-            Plot(submarine, diver, boat ? boat.transform.position : context.World.tuning.terminalPosition, true, yaw, scale);
+            Plot(submarine, diver, boat ? boat.transform.position : context.World.tuning.terminalPosition, true, yaw);
+            submarine.color=new Color32(236,244,244,255);
+            submarine.rectTransform.sizeDelta=new Vector2(32,26);
             int threats = 0;
             if (context.Threats && predators != null)
                 for(int i=0;i<context.Threats.SonarActorCount && threats<predators.Length;i++)
                 {
                     var actor=context.Threats.DefenseActorAt(i);
-                    if(Plot(predators[threats],diver,actor.position,false,yaw,scale)) threats++;
+                    predators[threats].color=new Color32(190,75,75,255);
+                    if(Plot(predators[threats],diver,actor.position,false,yaw)) threats++;
                 }
             if (predators != null) for (;threats<predators.Length;threats++) predators[threats].enabled=false;
+            for(int i=0;i<fishDots.Length;i++)
+            {
+                if(i>=fishEchoes.Count || !fishEchoes[i].fish) {if(fishDots[i])fishDots[i].enabled=false;continue;}
+                if(!fishDots[i])
+                {
+                    var dot=fishDots[i]=Instantiate(predators[0],radarDial,false);
+                    dot.name="Fish echo"; dot.raycastTarget=false; dot.color=new Color32(115,170,145,255);
+                    dot.rectTransform.sizeDelta=new Vector2(5,5); dot.transform.SetSiblingIndex(submarine.transform.GetSiblingIndex());
+                }
+                Plot(fishDots[i],diver,fishEchoes[i].fish.transform.position,false,yaw);
+            }
+            previousPeers??=new DiverMotor[contacts.Length];
+            previousPositions??=new Vector3[contacts.Length];
+            sampledAt??=new float[contacts.Length];
+            peerCourse??=new float[contacts.Length];
             int used = 0;
             foreach (var player in context.Players)
             {
                 if (player == null || player == diver || player.IsDead || used >= contacts.Length) continue;
-                Plot(contacts[used++], diver, player.transform.position, false, yaw, scale);
+                var body=player.ObserverSuit ? player.ObserverSuit.InterpolatedRoot : null;
+                var pos=body ? body.position : player.PresentedPosition;
+                bool rebound=previousPeers[used]!=player;
+                if (rebound || Time.unscaledTime-sampledAt[used]>=.12f)
+                {
+                    var motion=Vector3.ProjectOnPlane(pos-previousPositions[used],Vector3.up);
+                    peerCourse[used]=!rebound && motion.sqrMagnitude>.0004f ?
+                        Mathf.Atan2(motion.x,motion.z)*Mathf.Rad2Deg : (body ? body.eulerAngles.y : player.PresentedRotation.eulerAngles.y);
+                    previousPositions[used]=pos;
+                    sampledAt[used]=Time.unscaledTime;
+                }
+                var marker=contacts[used];
+                marker.sprite=DiverMark(); marker.color=new Color32(236,244,244,255); marker.raycastTarget=false;
+                marker.rectTransform.sizeDelta=Vector2.one*12;
+                Plot(marker,diver,pos,true,yaw);
+                marker.rectTransform.localRotation=Quaternion.Euler(0,0,yaw-peerCourse[used]);
+                previousPeers[used++]=player;
             }
             for (; used < contacts.Length; used++) contacts[used].enabled = false;
         }
 
-        bool Plot(Image image, DiverMotor diver, Vector3 point, bool clampToRim, float yaw, float scale)
+        float ChartRadius => chart ? Mathf.Min(chart.rectTransform.rect.width,chart.rectTransform.rect.height)*.5f : radarDial.rect.width*.45f;
+
+        bool Plot(Image image, DiverMotor diver, Vector3 point, bool clampToRim, float yaw)
         {
-            var offset = Quaternion.Euler(0, -yaw, 0) * (point - diver.transform.position);
-            var blip = new Vector2(offset.x, offset.z) * (143f / (chart ? chart.range : 68f));
-            image.enabled = clampToRim || blip.magnitude <= 143;
-            blip = Vector2.ClampMagnitude(blip, 140);
-            image.rectTransform.anchorMin = image.rectTransform.anchorMax = image.rectTransform.pivot = Center;
-            image.rectTransform.anchoredPosition = blip * scale;
-            if (clampToRim) image.rectTransform.localRotation = Quaternion.Euler(0, 0, yaw);
+            var offset = Quaternion.Euler(0,-yaw,0)*(point-diver.PresentedPosition);
+            float radius=ChartRadius;
+            float range=chart ? chart.range : 68;
+            var direction=new Vector2(offset.x,offset.z);
+            image.enabled=clampToRim || direction.sqrMagnitude<=range*range;
+            var blip=direction*(radius/range);
+            image.rectTransform.anchorMin=image.rectTransform.anchorMax=image.rectTransform.pivot=Center;
+            image.rectTransform.anchoredPosition=Vector2.ClampMagnitude(blip,radius);
+
             return image.enabled;
         }
 

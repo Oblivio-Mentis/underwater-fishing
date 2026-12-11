@@ -50,7 +50,12 @@ namespace Raid
 
         /// <summary>Missing/corrupt/unsupported saves throw; callers must explicitly choose recovery or a new team.</summary>
         public static TeamProgress Load(string path, ProgressionTuning tuning=null)
-            => LoadDocument(File.ReadAllText(path, Encoding.UTF8), path, tuning);
+            {
+                using var lease = LockPath(Path.GetFullPath(path));
+                var progress = LoadDocument(File.ReadAllText(path, Encoding.UTF8), path, tuning);
+                if (progress.inventoryNormalized) Save(path,progress);
+                return progress;
+            }
 
         internal static TeamProgress LoadDocument(string document, string path, ProgressionTuning tuning)
         {
@@ -80,6 +85,13 @@ namespace Raid
                             if (!progress.CloseNetPair(rig,false,rig.position,()=>true))
                                 throw new InvalidDataException("Unable to recover open net.");
                         }
+                if (progress.players != null)
+                    foreach (var member in progress.players)
+                    {
+                        member?.skills?.RemoveAll(SkillTreeDefinition.IsRetiredMagnet);
+                        if (member?.starter.HasBoughtUpgrade == true) progress.manualCycle.firstQuotaUnlocked = true;
+                    }
+                progress.NormalizeEquipmentSlots();
                 progress.Validate();
                 return progress;
             }

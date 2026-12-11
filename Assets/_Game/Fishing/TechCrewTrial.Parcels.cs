@@ -103,8 +103,8 @@ namespace Raid
             var screen=ShipConsole.Stations.Single(s=>s.kind==ShipConsoleKind.SkillTree).screenAnchor;
             var research=screen.position-screen.forward*1.66f-screen.right*.72f-Vector3.up*.39f;
             int rank=world.View.TechRank(product,upgrade);
-            int issuedBefore=TechRig.TotalLimit(world.View,TechCatalog.Find(product));
-            yield return Wait("the loaded fleet occupies every available vacuum allocation",()=>world.VendorIssuedCount(product)==issuedBefore);
+            int issuedBefore=world.VendorIssuedCount(product);
+            Assert(issuedBefore>0 && !TechRig.HasTeamLimit(product),"the existing fleet is visible without a vacuum quota");
             Mark("cancel-previous-cap-"+report.seat);
             if(Host)
             {
@@ -118,8 +118,8 @@ namespace Raid
                 yield return FaceStation(screen,research,"returned player aims at research to free one team allocation");
                 local.CmdTechBuy(product,upgrade,rank,world.View.teamRevision);
             }
-            yield return Wait("a paid vacuum capacity rank opens exactly one team allocation",()=>
-                world.View.TechRank(product,upgrade)==rank+1 && TechRig.TotalLimit(world.View,TechCatalog.Find(product))==issuedBefore+1);
+            yield return Wait("vacuum capacity changes without a team quota",()=>
+                world.View.TechRank(product,upgrade)==rank+1 && !TechRig.HasTeamLimit(product));
             string beforeOrder=FleetDigest(world.View);
             Mark("cancel-ready-"+report.seat);
             if(Host)

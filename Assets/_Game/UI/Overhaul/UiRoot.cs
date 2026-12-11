@@ -31,6 +31,7 @@ namespace Raid.UI
         public UiContext Context {get;}=new UiContext();
         public TutorialConfig tutorialConfig;
         internal TutorialDirector Tutorial { get; private set; }
+        internal PlayerDisplayNames CrewNames { get; private set; }
         public UiSettings Settings {get;private set;}
         public UiPage Page {get;private set;}=UiPage.Main;
         public bool CommandPending {get;private set;}
@@ -69,11 +70,6 @@ namespace Raid.UI
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         internal PauseExitDialog ExitForReview => pauseExit;
 #endif
-        TMP_Text localVoiceLabel;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        internal string ReviewMicText { get; set; }
-        internal TMP_Text ReviewMicLabel => localVoiceLabel;
-#endif
         bool leavingSession;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD || RAID_IGUI_REVIEW
         internal FishSchoolTransition LoadingForReview => loading;
@@ -103,7 +99,8 @@ namespace Raid.UI
         string acceptText, cancelText;
         RaidWorld subscribedWorld;
         bool connectedBefore,overlayBefore,replyReceived,wasPulled,wasDead;
-        float nextRefresh,toastUntil,pendingSince,replyAt;
+        float nextRefresh,pendingSince,replyAt;
+        UiSystemNotice notice;
         WorldAction pendingAction;
         long pendingId;
         int requestSequence,pendingRequestId;
@@ -145,7 +142,10 @@ namespace Raid.UI
                 enabled=false;
                 return;
             }
-            if(Instance!=null){Destroy(gameObject);return;}Instance=this;UiInputGate.Reset();UiInputGate.Active=true;
+            if(Instance!=null){Destroy(gameObject);return;}Instance=this;
+            CrewNames = gameObject.AddComponent<PlayerDisplayNames>();
+            gameObject.AddComponent<CrewNameplates>();
+            UiInputGate.Reset();UiInputGate.Active=true;
             Settings=UiSettings.Load();UiKit.Font=font;
             gameObject.AddComponent<UnderwaterLook>();
             canvas=overlayCanvas;scaler=overlayCanvas.GetComponent<CanvasScaler>();canvasRect=(RectTransform)overlayCanvas.transform;
@@ -160,6 +160,7 @@ namespace Raid.UI
             inputModule=events.GetComponent<InputSystemUIInputModule>();if(inputModule==null)inputModule=events.gameObject.AddComponent<InputSystemUIInputModule>();
             events.sendNavigationEvents=true;
             boardInput=new ReticleBoardInput(overlayCanvas.GetComponent<GraphicRaycaster>(),events);
+            notice = new UiSystemNotice(receiptCanvas, toastPanel, toastText);
             Tutorial=gameObject.AddComponent<TutorialDirector>();
             Tutorial.Bind(this);
             menu.Bind(this);hud.Bind(this);processingReceipt.Bind(this);terminal.Bind(this);cargo.Bind(this);skills.Bind(this);confirmationView.Bind(this);
@@ -167,10 +168,6 @@ namespace Raid.UI
             pauseExit = new PauseExitDialog(this, inputModule);
             modalGroups=new[]{pause.Group,menu.Root.GetComponent<CanvasGroup>(),terminal.Root.GetComponent<CanvasGroup>(),cargo.Root.GetComponent<CanvasGroup>(),skills.Root.GetComponent<CanvasGroup>()};
             MakeConfirmation();
-            localVoiceLabel = UiKit.Label(overlayCanvas.transform, "Microphone state", "", 19, Color.white);
-            // Leave the upper centre free for life state, receipts and action hints.
-            UiKit.Place(localVoiceLabel.rectTransform, Vector2.up, Vector2.up, new Vector2(36, -326), new Vector2(220, 30));
-            localVoiceLabel.alignment = TextAlignmentOptions.MidlineLeft;
             SettingsDisplay.Validate(Settings,SettingsDisplay.Sizes());
             ApplySettings();ShowPage(UiPage.Main);
         }
@@ -259,7 +256,8 @@ namespace Raid.UI
         }
         public void ShowPage(UiPage value)
         {
-            if (value is UiPage.Cargo or UiPage.Terminal) value = UiPage.None;
+            if (value == UiPage.Cargo || value == UiPage.Terminal && Context.SelectedConsole?.kind != ShipConsoleKind.Depths)
+                value = UiPage.None;
             pauseExit?.Dismiss();
             if(menu.exitDialog && menu.exitDialog.Visible)menu.exitDialog.DismissForNavigation();
             if(Page==UiPage.Terminal&&value!=UiPage.Terminal)terminal.Close();
@@ -282,13 +280,15 @@ namespace Raid.UI
             if(value == UiPage.None && Page != UiPage.None) UiInputGate.WaitForRelease();
             if(value!=UiPage.None)CancelBallGesture();
             bool wasMonitor=computerSurface;
+            if (wasMonitor && value != UiPage.SkillTree) {
+                Context.Player?.CloseMonitorSession();
+                ClearSkillStation();
+            }
             Page=value;
             if(value!=UiPage.Terminal && value!=UiPage.SkillTree)Context.SelectedConsole=null;
             if(value!=UiPage.SkillTree && value!=UiPage.None)ClearSkillStation();
             boardInput.Clear();
             ConfigureSurface(value);
-            if(toastPanel!=null)UiKit.Place(toastPanel.rectTransform,new Vector2(.5f,1),new Vector2(.5f,1),
-                new Vector2(0,value==UiPage.None?-270:0),new Vector2(value==UiPage.None?760:1080,38));
             bool menuPage=value==UiPage.Main||value==UiPage.CampaignSlots||value==UiPage.CampaignSelection||value==UiPage.CreateSession||value==UiPage.JoinSession||value==UiPage.Connection||value==UiPage.Crew||value==UiPage.Settings;
             menu.Root.gameObject.SetActive(menuPage);if(menuPage)menu.Open(value);
             terminal.Root.gameObject.SetActive(value==UiPage.Terminal);cargo.Root.gameObject.SetActive(value==UiPage.Cargo);skills.Root.gameObject.SetActive(value==UiPage.SkillTree);
@@ -316,24 +316,45 @@ namespace Raid.UI
         {
             var station=Context.SelectedConsole;
             computerSurface=(page==UiPage.Terminal || page==UiPage.SkillTree) && station!=null && station.screenAnchor!=null;
-            // The terminal canvas moves onto the physical monitor. Keep the mic status on screen.
-            localVoiceLabel.rectTransform.SetParent(computerSurface ? hudCanvas.transform : overlayCanvas.transform, false);
-            canvas.sortingOrder=computerSurface?80:100;
-            if(computerSurface)
+            canvas.sortingOrder=computerSurface ? 80 : 100;
+            if (computerSurface)
             {
-                canvas.renderMode=RenderMode.WorldSpace;canvas.worldCamera=Context.Player.GetComponentInChildren<Camera>();
-                var face=station.screenAnchor;
-                var size=station.DisplaySize;
+                canvas.renderMode=RenderMode.WorldSpace;
+                canvas.worldCamera=Context.Player.GetComponentInChildren<Camera>();
+                canvasRect.pivot=Vector2.one*.5f;
                 canvasRect.sizeDelta=BoardSize;
-                canvasRect.SetPositionAndRotation(face.position-face.forward*.006f,face.rotation);
+                var size=station.DisplaySize;
                 canvasRect.localScale=new Vector3(size.x/BoardSize.x,size.y/BoardSize.y,station.screenScale);
+                PlaceMonitorSurface(station);
+                return;
             }
-            else
-            {
-                canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.worldCamera=null;
-                canvasRect.localScale=Vector3.one;canvasRect.localRotation=Quaternion.identity;
-            }
+            canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+            canvasRect.pivot=Vector2.zero;
+            canvas.worldCamera=null;
+            canvasRect.localScale=Vector3.one;
+            canvasRect.localRotation=Quaternion.identity;
         }
+        void PlaceMonitorSurface(ShipConsole station)
+        {
+            var face=station.screenAnchor;
+            canvasRect.SetPositionAndRotation(face.position-face.forward*.014f,face.rotation);
+        }
+
+        internal bool FramePhysicalMonitor(DiverMotor player,Camera camera)
+        {
+            var station=Context.SelectedConsole;
+            if (!computerSurface || Context.Player!=player || !station || !station.screenAnchor) return false;
+            var face=station.screenAnchor;
+            var size=station.DisplaySize;
+            float halfHeight=Mathf.Max(size.y,size.x/Mathf.Max(.1f,camera.aspect))*.5f;
+            float distance=halfHeight/(.83f*Mathf.Tan(camera.fieldOfView*.5f*Mathf.Deg2Rad));
+            PlaceMonitorSurface(station);
+            camera.transform.SetPositionAndRotation(face.position-face.forward*(distance+.014f),face.rotation);
+            return true;
+        }
+
+        int releasePointerFrame = -1;
+        bool openingPointer;
         public void ClosePanel()
         {
             if(pauseExit.Visible){pauseExit.Cancel();return;}
@@ -369,33 +390,36 @@ namespace Raid.UI
             bool overlay=Context.Session!=null&&Context.Session.lobby!=null&&Context.Session.lobby.OverlayActive;
             if(inputModule!=null)
             {
-                inputModule.cursorLockBehavior=computerSurface?InputSystemUIInputModule.CursorLockBehavior.ScreenCenter:InputSystemUIInputModule.CursorLockBehavior.OutsideScreen;
-                inputModule.enabled=Application.isFocused&&!overlay&&!computerSurface&&!UiInputGate.WorldLoading;
+                inputModule.cursorLockBehavior=InputSystemUIInputModule.CursorLockBehavior.OutsideScreen;
+                inputModule.enabled=Application.isFocused&&!overlay&&!openingPointer&&!UiInputGate.WorldLoading;
             }
             if(EventSystem.current!=null)EventSystem.current.sendNavigationEvents=!computerSurface && !CheatsOpen;
-            UiInputGate.MonitorLook=computerSurface && !overlay && !UiInputGate.WorldLoading;
-            UiInputGate.Modal=(!computerSurface && Page!=UiPage.None) || confirmation.gameObject.activeSelf || overlay;
+            UiInputGate.MonitorLook=false;
+            UiInputGate.Modal=(Page!=UiPage.None) || confirmation.gameObject.activeSelf || overlay;
             bool locked=!UiInputGate.WorldLoading && Context.Connected && !CheatsOpen && (!UiInputGate.Modal || UiInputGate.MonitorLook) && Application.isFocused;
             Cursor.lockState=locked?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!locked;
         }
         void Update()
         {
             if(menu==null)return;
+            notice.Tick(Page == UiPage.None);
             UiInputGate.PollRelease();
+            if (openingPointer && Mouse.current?.leftButton.isPressed != true)
+            {
+                if (releasePointerFrame < 0) releasePointerFrame = Time.frameCount;
+                if (Time.frameCount > releasePointerFrame) { openingPointer=false; SetCursor(); }
+            }
+            if (Context.Connected)
+            {
+                Context.Player.ReportUiBusy(UiInputGate.Blocked || CheatsOpen || openingPointer);
+                if (Page != UiPage.None && Context.World && Context.World.GoshaKnocked(Context.Player))
+                {
+                    if (HasDialog) CancelConfirmation();
+                    ShowPage(UiPage.None);
+                }
+            }
             pause.Tick();
             pauseExit.Tick();
-            var voice = Context.Session?.Voice;
-            var lobby = Context.Session?.lobby;
-            bool showVoice = Context.Session && Context.Session.SteamMode && lobby &&
-                (lobby.AwaitingPlayer || lobby.State == SteamLobby.Phase.InGame && !UiInputGate.WorldLoading);
-            string micState = "";
-            if (voice != null && (showVoice || voice.Testing))
-                micState = UiText.MicStatus(!Settings.voiceChat || Settings.micMode == 2 || voice.MicSuppressed,
-                    voice.Available, voice.CaptureError, voice.Testing, voice.Recording);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            micState = ReviewMicText ?? micState;
-#endif
-            UiKit.Set(localVoiceLabel, micState);
             if (leavingSession && (Context.Session == null || Context.Session.manager.IsOffline))
             {
                 leavingSession = false;
@@ -490,7 +514,7 @@ namespace Raid.UI
                 bool dead=connected && Context.Player.IsDead;
                 if(dead && !wasDead)
                 {
-                    if (toastText.text == UiText.FocusPause) { toastUntil=0; toastPanel.gameObject.SetActive(false); }
+                    if (toastText.text == UiText.FocusPause) notice.Hide();
                     if(confirmation.gameObject.activeSelf)CancelConfirmation();
                     if(Page!=UiPage.None)ShowPage(UiPage.None);
                 }
@@ -510,7 +534,7 @@ namespace Raid.UI
                     else if(!worldMessage.StartsWith("SAVE ERROR")&&!worldMessage.StartsWith("Сохранение несовместимо")&&!worldMessage.StartsWith("Подача остановлена:"))lastSaveMessage="";
                 }
                 if(menu.Root.gameObject.activeSelf)menu.Refresh();UpdatePending();
-                toastPanel.gameObject.SetActive(Time.unscaledTime<toastUntil);UiKit.Set(pendingText,CommandPending?UiText.WaitCommand:"");
+                UiKit.Set(pendingText,CommandPending?UiText.WaitCommand:"");
             }
             processingReceipt.Tick(Context.World,Context.Connected);
             hud.AnimateReeling();
@@ -614,7 +638,7 @@ namespace Raid.UI
             if(activeSkillStation!=null && (player==null || player!=skillStationPlayer || player.IsHelpless ||
                 !player.IsInside || !activeSkillStation.InRange(player)))ClearSkillStation();
             if(WindingBall && (UiInputGate.Modal || !Context.Connected || player==null || player.IsHelpless || overlayBefore || Context.World==null || !Context.World.GoshaBallInHands(player)))CancelBallGesture();
-            if(!Context.Connected || player==null || player.IsDead || overlayBefore || (Page!=UiPage.None&&!computerSurface))
+            if(!Context.Connected || player==null || player.IsDead || overlayBefore || Page!=UiPage.None || !Context.World || Context.World.GoshaKnocked(player))
             {
                 Context.World?.ClearVendingAim();
                 return false;
@@ -622,17 +646,11 @@ namespace Raid.UI
             var cam=player.GetComponentInChildren<Camera>();
             var station=ShipConsole.ResolveSight(player,cam);
             PhysicalStation=station;
-            if(station!=dismissedMonitor)dismissedMonitor=null;
-            if(computerSurface && (station!=Context.SelectedConsole || player.IsHelpless))
+            if (station && station.kind is (ShipConsoleKind.SkillTree or ShipConsoleKind.Depths))
             {
-                if(confirmAction!=null)CancelConfirmation();
-                ShowPage(UiPage.None);
-            }
-            if (reserveGraphUntilRelease && (!computerSurface || !allowed || !boardInput.CapturesGraph))
-            {
-                boardInput.Clear();
                 UiInputGate.PointerReserved=true;
-                if(released || !held) reserveGraphUntilRelease=false;
+                Context.World.ClearVendingAim();
+                if(clicked && allowed)UseConsole(station);
                 return true;
             }
             var tool=Context.Harpoon;
@@ -695,26 +713,13 @@ namespace Raid.UI
                 if(clicked && allowed && !player.IsHelpless && aimedPad.CanInteract){aimedPad.Press(player);return true;}
                 return false;
             }
-            if(station==null || !allowed || player.IsHelpless || station==dismissedMonitor)return false;
-            if(station.IsMonitor)
-            {
-                if (player.TutorialControlsLook && !clicked) return false;
-                if(!computerSurface)UseConsole(station);
-                return computerSurface && UpdateMonitorReticle(player,cam,station,clicked,released,scroll,allowed,held);
-            }
+            if(station==null || !allowed || player.IsHelpless)return false;
             if(!clicked)return false;
             UseConsole(station);
             return true;
         }
 
-        bool UpdateMonitorReticle(DiverMotor player,Camera cam,ShipConsole station,bool clicked,bool released,float scroll,bool allowed,bool held)
-        {
-            var screenCenter=cam.pixelRect.center;
-            if(clicked && allowed)player.TouchTerminal(station.kind);
-            bool result=boardInput.Update(screenCenter,clicked&&allowed,released,allowed?scroll:0,held&&allowed);
-            reserveGraphUntilRelease=boardInput.CapturesGraph && held;
-            return result;
-        }
+
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public bool QaClickReticle() => UpdatePhysicalPointer(true,true,0,!UiInputGate.Modal || UiInputGate.MonitorLook);
         public bool QaPointAtMonitor() { UpdatePhysicalPointer(false,false,0,true);return computerSurface; }
@@ -759,17 +764,31 @@ namespace Raid.UI
         }
         public void UseConsole(ShipConsole station)
         {
-            if (!station || station.kind != ShipConsoleKind.SkillTree) return;
+            if (!station || station.kind is not (ShipConsoleKind.SkillTree or ShipConsoleKind.Depths)) return;
             if(!Context.Connected || Context.Player.IsHelpless || confirmAction!=null)return;
             if(!station.InRange(Context.Player)){Toast(UiText.NeedTerminal,true);return;}
+            if (Context.World.GoshaKnocked(Context.Player)) return;
+            var eye=Context.Player.GetComponentInChildren<Camera>();
+            if (!eye) return;
+            openingPointer=true;
+            releasePointerFrame=-1;
             Context.SelectedConsole=station;
+            if (station.kind==ShipConsoleKind.Depths)
+            {
+                terminal.ResetStationPage();
+                ShowPage(UiPage.Terminal);
+                terminal.sound?.PlayOpen();
+                return;
+            }
             if(activeSkillStation!=station || skillStationPlayer!=Context.Player)
             {
                 skills.Open();
                 activeSkillStation=station;
                 skillStationPlayer=Context.Player;
             }
+            var look=eye.ViewportPointToRay(new Vector3(.5f,.5f)).direction;
             ShowPage(UiPage.SkillTree);
+            Context.Player.OpenMonitorSession(look);
         }
 
         public void Send(WorldAction action,long id=0)
@@ -836,7 +855,7 @@ namespace Raid.UI
         }
         public void Toast(string message,bool dangerous=false)
         {
-            UiKit.Set(toastText,message);toastText.color=dangerous?UiTheme.Red:UiTheme.Text;toastPanel.gameObject.SetActive(true);toastUntil=Time.unscaledTime+4.5f;
+            notice.Show(message, Page == UiPage.None);
             var feedback=toastPanel.GetComponent<UiSoundFeedback>();if(dangerous)feedback?.PlayError();else feedback?.PlayNotification();
         }
         readonly SettingsGraphics graphicsSettings = new();
@@ -924,14 +943,7 @@ namespace Raid.UI
                     viewCamera.fieldOfView=aim.ResolveFieldOfView(Settings.fov) + fightZoom;
                 else
                 {
-                    float framedFov = desiredFov;
-                    if (computerSurface && (Page == UiPage.SkillTree || Context.SelectedConsole?.kind == ShipConsoleKind.Reservoir) && viewCamera.aspect < 1.65f)
-                    {
-                        // Keep the usable horizontal angle of the reservoir glass on a narrow viewport.
-                        float tangent = Mathf.Tan(desiredFov * Mathf.Deg2Rad * .5f) * 1.65f / viewCamera.aspect;
-                        framedFov = 2 * Mathf.Atan(tangent) * Mathf.Rad2Deg;
-                    }
-                    viewCamera.fieldOfView=Mathf.Lerp(viewCamera.fieldOfView,framedFov+fightZoom,
+                    viewCamera.fieldOfView=Mathf.Lerp(viewCamera.fieldOfView,desiredFov+fightZoom,
                         1-Mathf.Exp(-Time.unscaledDeltaTime*18));
                 }
             }
@@ -948,6 +960,7 @@ namespace Raid.UI
         }
         void OnDestroy()
         {
+            notice?.Dispose();
             graphicsSettings.Restore();
             pauseExit?.Dispose();
             pause?.Dispose();

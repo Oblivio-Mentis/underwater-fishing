@@ -34,6 +34,8 @@ namespace Raid.UI
         string installationId;
         Camera eye;
         bool resetPending;
+        float placementReminderUntil;
+        internal void ShowPlacementReminder() => placementReminderUntil=Time.unscaledTime+3f;
         static readonly Unity.Profiling.ProfilerMarker updateCost = new("RAID.Tutorial.Update");
         TutorialHint desired;
         UiContext Ctx => ui.Context;
@@ -67,6 +69,7 @@ namespace Raid.UI
         void ResetSession()
         {
             ResetPipeCamera();
+            placementReminderUntil=0;
             ResetFishing();
             ResetContext();
             desired = default;
@@ -93,7 +96,7 @@ namespace Raid.UI
 
         internal bool Done(string id)
         {
-            if (id == "manual.wallet" && World && World.LocalProgress?.starter.purchaseDone == true) return true;
+            if (id == "manual.afterProcessWallet" && World && World.LocalProgress?.starter.purchaseDone == true) return true;
             var steps = World ? World.LocalProgress?.tutorialSteps : null;
             if (steps?.Contains("guide.replay") == true && (id == TutorialMilestones.Processed || id == TutorialMilestones.Fed))
                 return steps.Contains("guide." + id);
@@ -128,6 +131,7 @@ namespace Raid.UI
             hint.Target = target;
             hint.HasTarget = true;
             hint.Canvas = target.GetComponentInParent<Canvas>()?.rootCanvas;
+            hint.SpotlightUI = true;
             hint.Offset = localOffset;
             return hint;
         }
@@ -145,13 +149,15 @@ namespace Raid.UI
             var critical = CriticalHint();
             if (critical.Id != null || Player.IsHelpless || Player.IsTrapped || Player.IsHypoxic) return critical;
             if (ui.Page == UiPage.SkillTree) return ShopHint();
+            var fight = PracticeFightHint();
+            if (fight.Id != null) return fight;
             var cycle = Ctx.View.manualCycle;
             var instruments = ui.hud.instruments;
             if (!Player.IsInside && !InLock && Done(TutorialMilestones.Exit) &&
                 (!Done(TutorialMilestones.Return) || World.LocalProgress.tutorialSteps.Contains("guide.replay")) && !Done("manual.oxygenAtSea"))
                 return InstrumentHint("manual.oxygenAtSea", "Следите за запасом кислорода под водой. Возвращайтесь в шлюз, пока шкала не опустела.",
                     instruments.oxygenValue.rectTransform.parent, 5f);
-            bool feeding = cycle.started && ShowTourFeeding;
+            bool feeding = ShowTourFeeding;
             if (feeding && !Done("manual.feedingIntro"))
                 return InstrumentHint("manual.feedingIntro", "Успейте покормить кракена",
                     instruments.minimum.transform, 2f);
@@ -160,7 +166,7 @@ namespace Raid.UI
                 int remaining = Mathf.Max(0, cycle.requiredFish - cycle.fedFish);
                 string need = remaining == 0 ? "Кракен сыт" : remaining == 1
                     ? "Скормите кракену одну рыбу" : "Скормите кракену " + TechRig.NetCatchCount(remaining);
-                return InstrumentHint("manual.feedingQuota", need, instruments.foodIcon.transform, 2f, instruments.foodReserve.rectTransform);
+                return InstrumentHint("manual.feedingQuota", need, instruments.foodIcon.transform, 6f, instruments.foodReserve.rectTransform);
             }
             if (feeding && (cycle.lastQuotaMissed || cycle.krakenAngry))
             {
@@ -169,13 +175,14 @@ namespace Raid.UI
                     ? "Вы не докормили кракена. В воде стало опаснее."
                     : "Вы не покормили кракена. В воде стало опаснее.", true, 3f);
             }
-            var fight = PracticeFightHint();
-            if (fight.Id != null) return fight;
             var tool = Ctx.Harpoon;
             if (tool && (tool.NetInputContext || tool.AssistTarget || tool.HasDefenseLine || tool.HookedFish && !tool.HoldingHeavyCatch)) return default;
-            if (tool && !tool.CarriedSalvage && tool.DirectTarget(out int sink, out var anchor, out string action) && (sink > 0 || feeding))
+            bool needsMeal = feeding && !cycle.satisfied;
+            if (tool && !tool.CarriedSalvage && tool.DirectTarget(out int sink, out var anchor, out string action) &&
+                (sink == 0 ? feeding : !needsMeal))
                 return Aim(action == "Выгрузить улов" ? "manual.unload" : sink == 0 ? "manual.feed" : "manual.process", "{primary} " + action, anchor);
 
+            if (needsMeal && Player.IsInside && Ctx.View.crewHeldFish > 0) return FishingHint(true);
             bool income = Done(TutorialMilestones.Processed) && !Done("manual.income");
             var receipt = ui.processingReceipt;
             if (income && receipt && receipt.Visible && receipt.FirstVisibleMaterial is RectTransform material)
@@ -190,7 +197,7 @@ namespace Raid.UI
                 return Note("manual.income", "Ресурсы общие", true, 2f);
             var encounter = PredatorEncounterHint();
             if (encounter.Id != null) return encounter;
-            return FishingHint();
+            return FishingHint(needsMeal);
         }
 
         void LateUpdate()
@@ -244,8 +251,9 @@ namespace Raid.UI
                 World.SetTutorialOption(profile.Enabled);
                 sentOption=profile.Enabled;
             }
+            bool placementReminder=owner && owner.IsInside && ui.Page==UiPage.None && Time.unscaledTime<placementReminderUntil;
             bool presenting = owner && World && World.View?.rulesetId == TeamProgress.CurrentRuleset &&
-                World.TutorialProfileReceived && profile.Enabled && !owner.IsDead &&
+                (placementReminder || World.TutorialProfileReceived && profile.Enabled) && !owner.IsDead &&
                 ui.hudCanvas && ui.hudCanvas.isActiveAndEnabled &&
                 ui.Page is (UiPage.None or UiPage.SkillTree) && !ui.HasDialog && !ui.CheatsOpen &&
                 !UiInputGate.WorldLoading && !(Ctx.Session.lobby && Ctx.Session.lobby.OverlayActive);
@@ -253,7 +261,12 @@ namespace Raid.UI
             if (!eye) eye = owner.GetComponentInChildren<Camera>();
             if (guidedLowAir && Player.IsInside && !InLock) Complete("Oxygen.Return");
             if (!LowAir) guidedLowAir = false;
-            desired = Choose();
+            if (placementReminder)
+            {
+                desired=profile.Enabled ? CriticalHint() : default;
+                if (desired.Id==null) desired=Note("gear.placementAtSea",RaidWorld.OffshorePlacementMessage);
+            }
+            else desired=Choose();
             if (desired.Timed && !ReadableTarget(desired)) desired = default;
             display.Draw(desired, eye, ui.Settings.reduceInterfaceMotion);
             if (desired.Timed && Application.isFocused)

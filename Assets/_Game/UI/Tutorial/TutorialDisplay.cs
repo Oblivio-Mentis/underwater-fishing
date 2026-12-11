@@ -51,30 +51,24 @@ namespace Raid.UI
             this.config = config;
             area = UiKit.Node(canvas.transform, "Обучение");
             UiKit.Fill(area);
+            var layer=area.gameObject.AddComponent<Canvas>();
+            layer.overrideSorting=true;
+            layer.sortingOrder=120;
             group = area.gameObject.AddComponent<CanvasGroup>();
             group.interactable = group.blocksRaycasts = false;
             group.alpha = 0;
             focus = UiKit.Node(area,"Фокус прибора").gameObject.AddComponent<TutorialFocus>();
             UiKit.Fill(focus.rectTransform);
             focus.raycastTarget = false;
+            var shadeGroup = focus.gameObject.AddComponent<CanvasGroup>();
+            shadeGroup.ignoreParentGroups = true;
+            shadeGroup.interactable = shadeGroup.blocksRaycasts = false;
             arrow = UiKit.Node(area, "Направление");
             UiKit.Place(arrow, Vector2.one * .5f, Vector2.one * .5f, Vector2.zero, Vector2.one * config.arrowSize);
             chevron = arrow.gameObject.AddComponent<TutorialChevron>();
             chevron.raycastTarget = false;
             backing=UiKit.Panel(area,"Тень под текстом",Color.white);
-            var shade=Resources.Load<Sprite>("UiOverhaul/SoftShade");
-            if (shade)
-            {
-                // Stretch the dark central region while keeping the existing soft edges
-                // the same thickness for a short label or a long wrapped sentence.
-                Rect rect=shade.rect;
-                float border=Mathf.Min(rect.width,rect.height)*.46f;
-                shadeSprite=Sprite.Create(shade.texture,rect,Vector2.one*.5f,shade.pixelsPerUnit,
-                    0,SpriteMeshType.FullRect,Vector4.one*border);
-                backing.sprite=shadeSprite;
-                backing.type=Image.Type.Sliced;
-                backing.pixelsPerUnitMultiplier=4;
-            }
+            shadeSprite = TutorialCaptionStyle.ApplyBacking(backing);
             backing.enabled=false;
             caption = UiKit.Label(area, "Подсказка", "", config.textSize, Color.white);
             caption.alignment = TextAlignmentOptions.Center;
@@ -82,13 +76,7 @@ namespace Raid.UI
             caption.richText = true;
             inline = new TutorialInlineKeys(caption);
             caption.raycastTarget = false;
-            captionMaterial = new Material(caption.fontSharedMaterial);
-            captionMaterial.EnableKeyword("UNDERLAY_ON");
-            captionMaterial.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(.015f,.025f,.03f,.95f));
-            captionMaterial.SetFloat(ShaderUtilities.ID_UnderlayDilate, .5f);
-            captionMaterial.SetFloat(ShaderUtilities.ID_UnderlaySoftness, .28f);
-            caption.fontSharedMaterial = captionMaterial;
-            caption.UpdateMeshPadding();
+            captionMaterial = TutorialCaptionStyle.ApplyInk(caption);
         }
 
         internal void Hide()
@@ -131,6 +119,59 @@ namespace Raid.UI
             return true;
         }
 
+        readonly RaycastHit[] blockers = new RaycastHit[40];
+        Transform measuredTarget, targetRoot;
+        Collider targetCollider;
+        ShipConsole targetStation;
+        bool WorldDirectionOnly(TutorialHint hint, Camera eye, out Rect face)
+        {
+            face=default;
+            if (!eye || hint.Canvas || !hint.HasPosition && !hint.Target) return false;
+            if (measuredTarget != hint.Target)
+            {
+                measuredTarget=hint.Target;
+                targetStation=measuredTarget ? measuredTarget.GetComponentInParent<ShipConsole>() : null;
+                targetRoot=targetStation ? targetStation.transform : hint.WorldHighlight ? hint.WorldHighlight : measuredTarget;
+                targetCollider=targetStation && targetStation.dispatchButton ? targetStation.dispatchButton.hitFace :
+                    measuredTarget ? measuredTarget.GetComponent<Collider>() : null;
+            }
+            Vector3 at=hint.Target ? hint.Target.TransformPoint(hint.Offset) : hint.Position;
+            var ray=at-eye.transform.position;
+            int count=Physics.RaycastNonAlloc(eye.transform.position,ray.normalized,blockers,
+                Mathf.Max(0,ray.magnitude-.08f),Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            if (count==blockers.Length) return true;
+            var owner=UiRoot.Instance.Context.Player;
+            for (int i=0;i<count;i++)
+            {
+                var hit=blockers[i].transform;
+                if (owner && hit.IsChildOf(owner.transform) || targetRoot && hit.IsChildOf(targetRoot)) continue;
+                return true;
+            }
+            if (!hint.Target) return false;
+            Vector2 lo=Vector2.positiveInfinity,hi=Vector2.negativeInfinity;
+            void Include(Vector3 point)
+            {
+                var screen=eye.WorldToScreenPoint(point);
+                if (screen.z<=eye.nearClipPlane) return;
+                Vector2 local=ScreenToCanvas(area,screen);
+                lo=Vector2.Min(lo,local); hi=Vector2.Max(hi,local);
+            }
+            if (targetStation && targetStation.screenAnchor==hint.Target && !targetStation.dispatchButton)
+            {
+                var half=targetStation.DisplaySize*.5f;
+                for (int i=0;i<4;i++) Include(at+hint.Target.right*((i&1)==0?-half.x:half.x)
+                    +hint.Target.up*((i&2)==0?-half.y:half.y));
+            }
+            else if (targetCollider && targetCollider.enabled)
+            {
+                var box=targetCollider.bounds;
+                for (int i=0;i<8;i++) Include(box.center+Vector3.Scale(box.extents,
+                    new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1)));
+            }
+            if (hi.x>=lo.x && hi.y>=lo.y) face=Rect.MinMaxRect(lo.x,lo.y,hi.x,hi.y);
+            return false;
+        }
+
         static bool Urgent(string id) => id is "fish.lesson.yellow" or "fish.lesson.red" or "fish.lesson.lost"
             or "Oxygen.Gauge" or "Oxygen.Return" or "Pressure" or "Rescue.Self" or "Rescue.Crew" or "Rescue.Predator" or "D05";
 
@@ -140,7 +181,15 @@ namespace Raid.UI
             float dt = Time.unscaledDeltaTime;
             float step = dt / Mathf.Max(.05f, config.fadeSeconds);
             bool sameHint = desired.Id == shown.Id;
-            if (!sameHint) Hide();
+            if (!sameHint)
+            {
+                group.alpha = 0;
+                positioned = false;
+                velocity = Vector2.zero;
+                headingSpeed = 0;
+                arrow.gameObject.SetActive(false);
+                highlights.Clear();
+            }
             else if (shown.Target != desired.Target)
             {
                 positioned = false;
@@ -149,7 +198,7 @@ namespace Raid.UI
             }
             if (shown.Text != desired.Text) VisibleTime = 0;
             shown = desired;
-            if (shown.Id == null) return;
+            if (shown.Id == null) { focus.Present(default, eye, reducedMotion); return; }
             bool critical = Urgent(shown.Id);
             group.alpha = critical ? 1 : Mathf.MoveTowards(group.alpha, 1, step);
             if (group.alpha >= .999f)
@@ -168,7 +217,7 @@ namespace Raid.UI
             Vector2 max = ScreenToCanvas(area, safe.max);
             Vector2 centre = (min + max) * .5f;
             Vector2 half = (max - min) * .5f;
-            float glowRadius = config.arrowSize * .79f * (1 + config.arrowScalePulse);
+            float glowRadius = config.arrowSize * .55f;
             float fit = Mathf.Min(1, Mathf.Min(half.x, half.y) * .48f / glowRadius);
             glowRadius *= fit;
             float inset=Mathf.Min(Mathf.Max(config.edgeInset,glowRadius),Mathf.Min(half.x,half.y)*.49f);
@@ -198,15 +247,49 @@ namespace Raid.UI
             if (textChanged || resized || caption.havePropertiesChanged) inline.Place();
             float cycle = Mathf.Cos(Time.unscaledTime * 2 * Mathf.PI / Mathf.Max(.5f,config.pulseSeconds));
             float pulse = reducedMotion ? .3f : .5f - .5f*cycle;
-            highlights.Draw(shown,pulse);
-            bool hudStep=shown.Id is "H01" or "H02" or "H.Stock" or "H.Kraken" or "H.Window";
-            focus.Present(hudStep || shown.FocusOnly || shown.SpotlightUI ? shown : default,eye,reducedMotion);
-            arrow.localScale=Vector3.one * fit * (reducedMotion ? 1f : 1f + config.arrowScalePulse * (2*pulse-1));
+            bool occluded=WorldDirectionOnly(shown,eye,out var worldFace);
+            highlights.Draw(occluded ? default : shown,pulse);
+            focus.Present(shown.FocusOnly || shown.SpotlightUI ? shown : default,eye,reducedMotion);
+            arrow.localScale=Vector3.one*fit;
             chevron.Glow(Mathf.Lerp(config.arrowGlowMinimum,config.arrowGlowMaximum,reducedMotion ? .6f : pulse));
             bool projected = Project(shown, eye, out var pixel, out bool behind);
             bool hasArrow = !shown.FocusOnly && projected;
             if (arrow.gameObject.activeSelf != hasArrow) arrow.gameObject.SetActive(hasArrow);
             if (!hasArrow) return;
+            if (shown.Target is RectTransform)
+            {
+                if (!focus.TryBounds(shown,eye,out var lo,out var hi))
+                { arrow.gameObject.SetActive(false); ReadableDelta=0; return; }
+                Rect target=Rect.MinMaxRect(lo.x,lo.y,hi.x,hi.y);
+                var exit=UiRoot.Instance.Page==UiPage.SkillTree ? UiRoot.Instance.skills.TutorialBack as RectTransform : null;
+                Rect exitRect=default;
+                if(exit && exit.gameObject.activeInHierarchy)
+                {
+                    var unused=shown;
+                    unused.Target=exit; unused.FocusEnd=null; unused.FocusGroup=null;
+                    if(focus.TryBounds(unused,eye,out var a,out var b))exitRect=Rect.MinMaxRect(a.x,a.y,b.x,b.y);
+                }
+                Rect shadeBounds=backing.rectTransform.rect;
+                shadeBounds.position+=(Vector2)backing.rectTransform.localPosition;
+                for(int side=0;side<4;side++)
+                {
+                    Vector2 away=side==0 ? Vector2.left : side==1 ? Vector2.right : side==2 ? Vector2.up : Vector2.down;
+                    Vector2 edge=target.center+Vector2.Scale(target.size*.5f,away);
+                    float arrowSize=config.arrowSize*fit;
+                    Vector2 at=edge+away*(arrowSize*.49f+10);
+                    Vector2 extent=new Vector2(Mathf.Abs(away.x)*.50f+Mathf.Abs(away.y)*.35f,
+                        Mathf.Abs(away.y)*.50f+Mathf.Abs(away.x)*.35f)*arrowSize;
+                    var footprint=new Rect(at-extent,2*extent);
+                    if(!new Rect(min,max-min).Contains(footprint.min) || !new Rect(min,max-min).Contains(footprint.max) ||
+                        footprint.Overlaps(shadeBounds) || footprint.Overlaps(exitRect)) continue;
+                    arrow.anchoredPosition=at;
+                    arrow.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(-away.y,-away.x)*Mathf.Rad2Deg-90);
+                    positioned=false;
+                    return;
+                }
+                arrow.gameObject.SetActive(false);
+                return;
+            }
 
             Vector2 delta = ScreenToCanvas(area, pixel) - centre;
             Vector2 direction, dest;
@@ -221,10 +304,14 @@ namespace Raid.UI
             else
             {
                 Vector2 target = centre + delta;
-                float gap = Mathf.Max(config.arrowSize * fit, glowRadius + 14);
+                float gap = config.arrowSize * fit * .49f + 10;
+                if (worldFace.size.sqrMagnitude > 0) target = new Vector2(worldFace.center.x,worldFace.yMax);
                 dest = target + Vector2.up * gap;
-                if (dest.y < centre.y - bounds.y)
-                    dest = target + (delta.x <= 0 ? Vector2.right : Vector2.left) * gap;
+                if (dest.y > centre.y + bounds.y)
+                {
+                    if (worldFace.size.sqrMagnitude > 0) target.y=worldFace.yMin;
+                    dest = target + Vector2.down * gap;
+                }
                 dest = centre + Vector2.Max(-bounds, Vector2.Min(bounds, dest - centre));
                 direction = target - dest;
                 if (direction.sqrMagnitude < 1) direction = Vector2.down;
@@ -238,7 +325,11 @@ namespace Raid.UI
             {
                 if (backing.enabled && (new Vector2(Mathf.Clamp(at.x,label.xMin,label.xMax), Mathf.Clamp(at.y,label.yMin,label.yMax)) - at).sqrMagnitude < glowRadius * glowRadius) return false;
                 if ((at - centre).sqrMagnitude < (glowRadius + 16) * (glowRadius + 16)) return false;
-                return behind || (at - targetPixel).sqrMagnitude >= (glowRadius + 20) * (glowRadius + 20);
+                if (behind) return true;
+                if (worldFace.size.sqrMagnitude > 0)
+                    return (at-new Vector2(Mathf.Clamp(at.x,worldFace.xMin,worldFace.xMax),
+                        Mathf.Clamp(at.y,worldFace.yMin,worldFace.yMax))).sqrMagnitude >= glowRadius*glowRadius;
+                return (at - targetPixel).sqrMagnitude >= glowRadius*glowRadius;
             }
             if (!Clear(dest))
             {
@@ -274,6 +365,35 @@ namespace Raid.UI
         }
     }
 
+    internal static class TutorialCaptionStyle
+    {
+        internal static Sprite ApplyBacking(Image backing)
+        {
+            var shade = Resources.Load<Sprite>("UiOverhaul/SoftShade");
+            if (!shade) return null;
+            var rect = shade.rect;
+            float border = Mathf.Min(rect.width, rect.height) * .46f;
+            var sliced = Sprite.Create(shade.texture, rect, Vector2.one * .5f, shade.pixelsPerUnit,
+                0, SpriteMeshType.FullRect, Vector4.one * border);
+            backing.sprite = sliced;
+            backing.type = Image.Type.Sliced;
+            backing.pixelsPerUnitMultiplier = 4;
+            return sliced;
+        }
+
+        internal static Material ApplyInk(TMP_Text caption)
+        {
+            var captionMaterial = new Material(caption.fontSharedMaterial);
+            captionMaterial.EnableKeyword("UNDERLAY_ON");
+            captionMaterial.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(.015f,.025f,.03f,.95f));
+            captionMaterial.SetFloat(ShaderUtilities.ID_UnderlayDilate, .5f);
+            captionMaterial.SetFloat(ShaderUtilities.ID_UnderlaySoftness, .28f);
+            caption.fontSharedMaterial = captionMaterial;
+            caption.UpdateMeshPadding();
+            return captionMaterial;
+        }
+    }
+
     // Concentric tapered chevrons give the small white marker a soft halo at any UI scale.
     internal sealed class TutorialChevron : MaskableGraphic
     {
@@ -291,7 +411,7 @@ namespace Raid.UI
             for (int band=0;band<=8;band++)
             {
                 float spread=1-band/8f;
-                float w=s*(.066f+spread*intensity*.16f);
+                float w=s*(.066f+spread*.13f);
                 // Keep a dark edge to the core on bright windows. The surrounding
                 // white falloff broadens and brightens independently of the solid tip.
                 Color tint=band==8 ? Color.white : band==7 ? new Color(.035f,.055f,.06f,.55f) :

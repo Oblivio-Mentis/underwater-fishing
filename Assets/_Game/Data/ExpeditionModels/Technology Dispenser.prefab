@@ -474,7 +474,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &8122647977721424122
 RectTransform:
   m_ObjectHideFlags: 0
@@ -758,8 +758,8 @@ Transform:
   m_GameObject: {fileID: 866712092214511072}
   serializedVersion: 2
   m_LocalRotation: {x: 0.0511923, y: -0.20762677, z: 0.010881259, w: 0.9768071}
-  m_LocalPosition: {x: -0.215, y: 0.465, z: -0.017}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -0.44, y: 0.15, z: -0.017}
+  m_LocalScale: {x: 1.51685, y: 1.51685, z: 1.51685}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2274778907723164620}
@@ -877,7 +877,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2909719085446027104
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1056,7 +1056,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &3077690128511837059
 Transform:
   m_ObjectHideFlags: 0
@@ -1090,7 +1090,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &8121755589222401912
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1271,7 +1271,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &8868498779674095355
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1450,7 +1450,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2628047857484461146
 Transform:
   m_ObjectHideFlags: 0
@@ -1611,7 +1611,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &8483471924188614746
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2243,8 +2243,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u041D\u0430\u0432\u0435\u0434\u0438\u0442\u0435\u0441\u044C \u043D\u0430
-    \u0442\u043E\u0432\u0430\u0440"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e5bb931785cc91344b1d548137ed7f68, type: 2}
   m_sharedMaterial: {fileID: -7196618550866998133, guid: e5bb931785cc91344b1d548137ed7f68, type: 2}
@@ -2336,7 +2335,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1632756444746804176
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2515,7 +2514,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &5521488514652945251
 Transform:
   m_ObjectHideFlags: 0
@@ -2738,8 +2737,8 @@ Transform:
   m_GameObject: {fileID: 4191869820411636068}
   serializedVersion: 2
   m_LocalRotation: {x: 0.0511923, y: -0.20762677, z: 0.010881259, w: 0.9768071}
-  m_LocalPosition: {x: 0.255, y: 0.465, z: -0.017}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0.22, y: 0.15, z: -0.017}
+  m_LocalScale: {x: 1.51685, y: 1.51685, z: 1.51685}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4180588954734552218}
@@ -2760,7 +2759,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &5342534814611649585
 Transform:
   m_ObjectHideFlags: 0
@@ -2889,7 +2888,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &6045348427906870981
 RectTransform:
   m_ObjectHideFlags: 0
@@ -3441,7 +3440,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &5373784163395684301
 RectTransform:
   m_ObjectHideFlags: 0
@@ -3711,8 +3710,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "N E R E I D   /   \u0421 \u041D \u0410 \u0411 \u0416 \u0415 \u041D \u0418
-    \u0415"
+  m_text: "\u0422\u0415\u0425\u041d\u041e\u041b\u041e\u0413\u0418\u0418"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e5bb931785cc91344b1d548137ed7f68, type: 2}
   m_sharedMaterial: {fileID: -7196618550866998133, guid: e5bb931785cc91344b1d548137ed7f68, type: 2}
@@ -3812,8 +3810,8 @@ Transform:
   m_GameObject: {fileID: 4459685127674430352}
   serializedVersion: 2
   m_LocalRotation: {x: 0.0511923, y: -0.20762677, z: 0.010881259, w: 0.9768071}
-  m_LocalPosition: {x: 0.019999996, y: 0.465, z: -0.017}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -0.11, y: 0.15, z: -0.017}
+  m_LocalScale: {x: 1.51685, y: 1.51685, z: 1.51685}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4854014417397395788}
@@ -4002,67 +4000,17 @@ MonoBehaviour:
     code: A1
     sample: {fileID: 4980152262016336664}
     label: {fileID: 6400469963410481846}
-    halfSize: {x: 0.107, y: 0.111}
+    halfSize: {x: 0.148, y: 0.168}
   - id: vacuum
     code: A2
     sample: {fileID: 432105393348448651}
     label: {fileID: 3316029040869626058}
-    halfSize: {x: 0.107, y: 0.111}
+    halfSize: {x: 0.148, y: 0.168}
   - id: net
     code: A3
     sample: {fileID: 4845908617373996820}
     label: {fileID: 3333015701943178317}
-    halfSize: {x: 0.107, y: 0.111}
-  - id: trap
-    code: A4
-    sample: {fileID: 5613153518007575983}
-    label: {fileID: 7846935786983595682}
-    halfSize: {x: 0.107, y: 0.111}
-  - id: lure
-    code: B1
-    sample: {fileID: 2578822800275889017}
-    label: {fileID: 4937268507784395329}
-    halfSize: {x: 0.107, y: 0.111}
-  - id: bubbles
-    code: B2
-    sample: {fileID: 6999470732459235292}
-    label: {fileID: 6727922327843192816}
-    halfSize: {x: 0.107, y: 0.111}
-  - id: farm
-    code: B3
-    sample: {fileID: 2628047857484461146}
-    label: {fileID: 3698537606157275251}
-    halfSize: {x: 0.107, y: 0.111}
-  - id: cage
-    code: B4
-    sample: {fileID: 5521488514652945251}
-    label: {fileID: 1029284741363145896}
-    halfSize: {x: 0.107, y: 0.111}
-  - id: winch
-    code: C1
-    sample: {fileID: 6851606317559961522}
-    label: {fileID: 6448365844556829630}
-    halfSize: {x: 0.107, y: 0.111}
-  - id: magnet
-    code: C2
-    sample: {fileID: 7604668071576245373}
-    label: {fileID: 6375283456482690750}
-    halfSize: {x: 0.107, y: 0.111}
-  - id: oxygen
-    code: C3
-    sample: {fileID: 3077690128511837059}
-    label: {fileID: 1433065339077631638}
-    halfSize: {x: 0.107, y: 0.111}
-  - id: robot
-    code: C4
-    sample: {fileID: 5819057448609580107}
-    label: {fileID: 1613109213769087206}
-    halfSize: {x: 0.107, y: 0.111}
-  - id: mail
-    code: D1
-    sample: {fileID: 5342534814611649585}
-    label: {fileID: 1728821167337007043}
-    halfSize: {x: 0.107, y: 0.111}
+    halfSize: {x: 0.148, y: 0.168}
   flap: {fileID: 3893059180885418954}
   code: {fileID: 8425230102388208926}
   title: {fileID: 7544973307396481993}
@@ -4366,7 +4314,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &3643539460380742984
 RectTransform:
   m_ObjectHideFlags: 0
@@ -4830,7 +4778,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &6851606317559961522
 Transform:
   m_ObjectHideFlags: 0
@@ -5140,7 +5088,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &480462529340231956
 RectTransform:
   m_ObjectHideFlags: 0
@@ -5321,7 +5269,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &34944162563734506
 RectTransform:
   m_ObjectHideFlags: 0
@@ -5502,7 +5450,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &911562486895394869
 RectTransform:
   m_ObjectHideFlags: 0
@@ -5864,7 +5812,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2378473389836951744
 RectTransform:
   m_ObjectHideFlags: 0
@@ -6043,7 +5991,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &5819057448609580107
 Transform:
   m_ObjectHideFlags: 0
@@ -6077,7 +6025,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &4149609185270187571
 RectTransform:
   m_ObjectHideFlags: 0
@@ -6351,7 +6299,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &7604668071576245373
 Transform:
   m_ObjectHideFlags: 0
@@ -6835,7 +6783,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &5613153518007575983
 Transform:
   m_ObjectHideFlags: 0
@@ -6964,7 +6912,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &7450957707555632245
 RectTransform:
   m_ObjectHideFlags: 0
@@ -7144,7 +7092,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2578822800275889017
 Transform:
   m_ObjectHideFlags: 0
@@ -7176,7 +7124,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &6999470732459235292
 Transform:
   m_ObjectHideFlags: 0
@@ -7733,10 +7681,10 @@ LineRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Positions:
-  - {x: -0.107, y: -0.111, z: 0}
-  - {x: -0.107, y: 0.111, z: 0}
-  - {x: 0.107, y: 0.111, z: 0}
-  - {x: 0.107, y: -0.111, z: 0}
+  - {x: -0.148, y: -0.168, z: 0}
+  - {x: -0.148, y: 0.168, z: 0}
+  - {x: 0.148, y: 0.168, z: 0}
+  - {x: 0.148, y: -0.168, z: 0}
   m_Parameters:
     serializedVersion: 3
     widthMultiplier: 0.01
